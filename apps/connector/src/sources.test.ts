@@ -332,7 +332,7 @@ describe("printers through a connector", {
     h.app.printerStatus.refresh();
     await until(() => c.link.sources?.watching() === 0);
     expect(readFileSync(join(devDir, "sources.json"), "utf8")).not.toContain(SECRET);
-    c.link.unpair();
+    await c.link.unpair();
     expect(() => readFileSync(join(devDir, "sources.json"))).toThrow();
   });
 

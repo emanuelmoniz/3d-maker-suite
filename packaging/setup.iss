@@ -11,6 +11,10 @@
 ;             [/NAME="Server"] [/ACCOUNT=DOMAIN\name /PASSWORDFILE=C:\path\pw.txt]
 ; Run again without them, it keeps the task's address, code, name and account. Exit code 8: the task
 ; wasn't set up (the reason is in logs\headless-task.log); 1: /HEADLESS without /ALLUSERS.
+; The uninstaller (6.3.0 Step 7c) stops the running program, unpairs the connector with its hub, takes
+; the Start at login value back whoever set it, and asks "Also delete your data?" (default No).
+; Silent: /DELETEDATA=yes|no, and for the connector /DELETESYNC=yes|no (the sync folder; never asked,
+; since the uninstaller can't tell whether every file reached the hub). Project files are never touched.
 #ifndef Name
   #define Name "3D Maker Suite"
 #endif
@@ -48,6 +52,7 @@ RedirectionGuard=no
 
 [CustomMessages]
 StartAtLogin=Start {#Name} when I sign in
+DeleteData=Also delete the data of {#Name} in %1? This can't be undone. Your project files are not touched.
 #ifdef Headless
 HeadlessGroup=Windows Server:
 Headless=Start at boot with nobody signed in (headless)
@@ -104,7 +109,7 @@ Filename: "{#Start}"; Parameters: """{app}\launcher.mjs"""; WorkingDir: "{app}";
 #ifdef Headless
 [UninstallRun]
 ; Before the files go: end and delete the task, take back the batch logon right it granted (the
-; uninstaller of an all-users install runs elevated). Step 7c adds unpairing.
+; uninstaller of an all-users install runs elevated). Unpairing and stopping come first, in [Code].
 Filename: "{#Start}"; Parameters: """{app}\headless-task.mjs"" remove"; WorkingDir: "{app}"; Flags: waituntilterminated runhidden; RunOnceId: "RemoveHeadlessTask"; Check: IsHeadless
 #endif
 
@@ -349,3 +354,103 @@ begin
   Result := False;
 end;
 #endif
+
+{ Uninstall (6.3.0 Step 7c). }
+var
+  DeleteData, DeleteSync: Boolean;
+
+{ A silent uninstall answers with /<Param>=yes|no; otherwise it asks, and No is the default. }
+function Answer(const Param, Question: String): Boolean;
+var
+  V: String;
+begin
+  V := LowerCase(ExpandConstant('{param:' + Param + '|}'));
+  if V <> '' then
+    Result := (V = 'yes') or (V = '1') or (V = 'true')
+  else
+    Result := SuppressibleMsgBox(Question, mbConfirmation, MB_YESNO or MB_DEFBUTTON2, IDNO) = IDYES;
+end;
+
+function InitializeUninstall: Boolean;
+begin
+  Result := True;
+  DeleteData := Answer('DELETEDATA',
+    FmtMessage(CustomMessage('DeleteData'), [ExpandConstant('{userappdata}\{#AppId}')]));
+#ifdef AlwaysStart
+  { Never asked: the sync folder holds the user's files, and only the app can tell if they all reached the hub. }
+  DeleteSync := LowerCase(ExpandConstant('{param:DELETESYNC|}')) = 'yes';
+#endif
+end;
+
+#ifdef AlwaysStart
+{ A running connector unpairs itself through its own page, whichever account it runs as (a headless
+  task may run as a named one, whose data this uninstaller can't read). Port 4301 unless the
+  connector's config says otherwise, which then falls through to CanUnpair below. }
+procedure UnpairRunning;
+var
+  Code: Integer;
+begin
+  Exec('powershell.exe', '-NoProfile -NonInteractive -ExecutionPolicy Bypass -Command "try { ' +
+    'Invoke-WebRequest -UseBasicParsing -Method Post -Uri http://127.0.0.1:4301/unpair ' +
+    '-Headers @{ Origin = ''http://127.0.0.1:4301'' } -TimeoutSec 20 | Out-Null } catch { }"',
+    '', SW_HIDE, ewWaitUntilTerminated, Code);
+end;
+#endif
+
+{ The connector's data is in this account's profile; a headless task run as another account has its
+  own: only UnpairRunning reaches that one (otherwise it stays listed offline until an admin revokes it). }
+function CanUnpair: Boolean;
+#ifdef Headless
+var
+  S: AnsiString;
+#endif
+begin
+  Result := True;
+#ifdef Headless
+  if IsHeadless and LoadStringFromFile(ExpandConstant('{app}\headless'), S) then
+    Result := CompareText(Trim(String(S)), GetEnv('USERDOMAIN') + '\' + GetUserNameString) = 0;
+#endif
+end;
+
+{ Ends the program so its files can go and nothing is left to unpair: the task first (so it isn't
+  started again), then whatever still runs from this folder. }
+procedure StopProgram;
+var
+  Code: Integer;
+begin
+#ifdef Headless
+  if IsHeadless then
+    Exec(ExpandConstant('{#Start}'), '"' + ExpandConstant('{app}\headless-task.mjs') + '" stop',
+      ExpandConstant('{app}'), SW_HIDE, ewWaitUntilTerminated, Code);
+#endif
+  Exec('powershell.exe', '-NoProfile -NonInteractive -ExecutionPolicy Bypass -Command "Get-CimInstance Win32_Process | ' +
+    'Where-Object { $_.ExecutablePath -like ''' + ExpandConstant('{app}') + '\node\*'' } | ' +
+    'ForEach-Object { Stop-Process -Id $_.ProcessId -Force }"', '', SW_HIDE, ewWaitUntilTerminated, Code);
+end;
+
+procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
+var
+  Code: Integer;
+begin
+  if CurUninstallStep = usUninstall then begin
+#ifdef AlwaysStart
+    { The connector tells its hub to remove this device; an unreachable hub keeps it listed offline. }
+    UnpairRunning;
+#endif
+    StopProgram;
+#ifdef AlwaysStart
+    { Not running (or on another port): the same from this account's data, if it is the one it runs as. }
+    if CanUnpair then
+      Exec(ExpandConstant('{#Start}'), '"' + ExpandConstant('{app}\launcher.mjs') + '" --unpair',
+        ExpandConstant('{app}'), SW_HIDE, ewWaitUntilTerminated, Code);
+#endif
+    { Settings -> Start at login writes it too, which the installer's own flag doesn't cover. }
+    RegDeleteValue(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Run', '{#Name}');
+  end;
+  if CurUninstallStep = usPostUninstall then begin
+    if DeleteData then
+      DelTree(ExpandConstant('{userappdata}\{#AppId}'), True, True, True);
+    if DeleteSync then
+      DelTree(ExpandConstant('{%USERPROFILE}\3D Maker Suite'), True, True, True);
+  end;
+end;

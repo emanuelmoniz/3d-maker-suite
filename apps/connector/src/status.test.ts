@@ -19,7 +19,10 @@ afterEach(() => {
 });
 
 /** The page on a free port; `call` sends any Host/Origin (fetch won't set Host). */
-const serve = async (fake: Partial<Link> = {}) => {
+const serve = async (
+  fake: Partial<Link> = {},
+  removal: Pick<Parameters<typeof createStatusPage>[0], "removable" | "uninstall"> = {},
+) => {
   const store = openStore(dir);
   const link = { ...createLink({ store, version: "1.0.0", os: "x" }), ...fake };
   const opened: string[] = [];
@@ -36,6 +39,7 @@ const serve = async (fake: Partial<Link> = {}) => {
     syncDir,
     open: (d) => opened.push(d),
     exit: (c) => exits.push(c),
+    ...removal,
   });
   await new Promise<void>((r) => page.listen(0, "127.0.0.1", r));
   const { port } = page.address() as AddressInfo;
@@ -375,14 +379,85 @@ it("offers restart and stop on the pair screen, and unpairs only once confirmed"
   expect(pair.body).toContain('action="/stop"');
   expect(pair.body).not.toContain('action="/unpair"');
 
-  s.store.set({ hubUrl: "https://hub.example", deviceId: "d1", deviceName: "Desk", token: "tok" });
+  // Nothing listens on port 1: the hub can't be told, and the page says so.
+  s.store.set({ hubUrl: "http://127.0.0.1:1", deviceId: "d1", deviceName: "Desk", token: "tok" });
   expect((await s.call("POST", "/unpair", { origin: "https://evil.example" })).status).toBe(403);
   expect(s.store.token()).toBe("tok");
   expect((await s.call("GET", "/unpair")).body).toContain(t("connector:unpair.body"));
   expect(s.store.token()).toBe("tok");
-  expect(await s.call("POST", "/unpair", { origin: s.origin() })).toMatchObject({ status: 303 });
+  const done = await s.call("POST", "/unpair", { origin: s.origin() });
+  expect(done.status).toBe(200);
+  expect(done.body).toContain(t("connector:unpair.notTold"));
   expect(s.store.token()).toBeUndefined();
-  expect(s.store.get()).toEqual({ hubUrl: "https://hub.example", deviceName: "Desk" });
+  expect(s.store.get()).toEqual({ hubUrl: "http://127.0.0.1:1", deviceName: "Desk" });
+});
+
+it("says the hub removed the device when unpair reached it", async () => {
+  const s = await serve({ unpair: async () => true });
+  const done = await s.call("POST", "/unpair", { origin: s.origin() });
+  expect(done.body).toContain(t("connector:unpair.done"));
+});
+
+it("removes this computer: two boxes, and the sync one waits for what hasn't reached the hub", async () => {
+  const chosen: unknown[] = [];
+  let unpaired = 0;
+  let pending = 3;
+  let status = "online";
+  const s = await serve(
+    {
+      state: () => ({ status, error: undefined }) as ReturnType<Link["state"]>,
+      unpair: async () => {
+        unpaired++;
+        return true;
+      },
+      sync: {
+        state: () => ({ state: "syncing", files: 9, pending, held: [] }),
+      } as unknown as Link["sync"],
+    },
+    {
+      removable: () => true,
+      uninstall: async (c) => {
+        chosen.push(c);
+        return true;
+      },
+    },
+  );
+  s.store.set({ hubUrl: "http://hub.example", deviceId: "d1", token: "tok" });
+  const form = { "content-type": "application/x-www-form-urlencoded", origin: s.origin() };
+  expect((await s.call("GET", "/local")).body).toContain('action="/remove"');
+
+  // Changes wait: the sync box is greyed out with the count, and a forced post leaves it out.
+  const page = (await s.call("GET", "/remove")).body;
+  expect(page).toContain(t("connector:remove.syncWaiting", { count: 3 }));
+  expect(page).toMatch(/name="sync"[^>]* disabled/);
+  expect(page).not.toMatch(/name="data"[^>]* disabled/);
+  expect((await s.call("POST", "/remove", { origin: "https://evil.example" }, "")).status).toBe(
+    403,
+  );
+  expect(unpaired).toBe(0);
+  const first = await s.call("POST", "/remove", form, "data=1&sync=1");
+  expect(first.body).toContain(t("connector:remove.done"));
+  expect(chosen).toEqual([{ deleteData: true, deleteSync: false }]);
+  expect(unpaired).toBe(1);
+  expect(s.exits).toEqual([0]);
+
+  // Nothing waits: the box is open and counts.
+  pending = 0;
+  expect((await s.call("GET", "/remove")).body).not.toMatch(/name="sync"[^>]* disabled/);
+  await s.call("POST", "/remove", form, "sync=1");
+  expect(chosen.at(-1)).toEqual({ deleteData: false, deleteSync: true });
+
+  // The hub can't be reached: nothing can be checked, so the box stays shut.
+  status = "offline";
+  expect((await s.call("GET", "/remove")).body).toContain(t("connector:remove.syncUnknown"));
+  await s.call("POST", "/remove", form, "sync=1");
+  expect(chosen.at(-1)).toEqual({ deleteData: false, deleteSync: false });
+});
+
+it("has no Remove on an install that can't remove itself", async () => {
+  const s = await serve({}, { removable: () => false });
+  expect((await s.call("GET", "/")).body).not.toContain('action="/remove"');
+  expect((await s.call("GET", "/remove")).status).toBe(404);
 });
 
 it("leaves the shared folders to the hub (ADR-0021)", async () => {

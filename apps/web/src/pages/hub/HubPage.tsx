@@ -22,7 +22,12 @@ import { api } from "../../lib/api.ts";
 import { textLink } from "../../lib/cx.ts";
 import { formatDateTime, formatTime } from "../../lib/format.ts";
 import { useDeviceActions, useDevices, usePairingCodes } from "../../lib/hub.ts";
-import { DOCKER_UP, pairCommands, WINDOWS_ACCOUNT_SWITCHES } from "../../lib/pairCommands.ts";
+import {
+  DOCKER_DOWN,
+  DOCKER_UP,
+  pairCommands,
+  WINDOWS_ACCOUNT_SWITCHES,
+} from "../../lib/pairCommands.ts";
 import { useVersion } from "../../lib/updates.ts";
 import { useUsers } from "../../lib/users.ts";
 import { tileClass } from "../settings/IntegrationFormPage.tsx";
@@ -296,6 +301,12 @@ function HeadlessDialog({
             <CommandBlock
               name={t("hub:headless.copyCommand")}
               text={DOCKER_UP}
+              copyLabel={t("hub:headless.copyCommand")}
+            />
+            <p className="text-muted">{t("hub:headless.dockerRemove")}</p>
+            <CommandBlock
+              name={t("hub:headless.copyCommand")}
+              text={DOCKER_DOWN}
               copyLabel={t("hub:headless.copyCommand")}
             />
           </>

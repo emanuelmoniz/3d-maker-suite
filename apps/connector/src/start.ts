@@ -198,7 +198,7 @@ export async function followHubAtStart({
       if (!(e instanceof HubAddressError)) throw e;
       if (e.code === "unknownDevice") {
         log(`hub address: the hub at ${hub} doesn't know this device; pair it again: ${NEW_CODE}`);
-        link.unpair();
+        await link.unpair({ tellHub: false });
         store.set({ hubUrl: hub });
         return;
       }

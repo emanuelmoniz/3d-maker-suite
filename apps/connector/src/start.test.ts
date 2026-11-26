@@ -333,6 +333,8 @@ describe("pairing at start", () => {
       expect(moved.lines.at(-1)).toMatch(/doesn't know this device; pair it again/);
       expect(moved.store.token()).toBeUndefined();
       expect(moved.store.get().hubUrl).toBe(other.url); // kept for the pair form
+      // Unpairing for a hub that doesn't know it must not remove the device from the hub it left.
+      expect((await h.send("GET", "/api/hub/devices")).json()).toHaveLength(1);
       await moved.run(other.url, (await other.code()).code);
       await until(() => moved.link.state().status === "online");
       expect(moved.store.get().startedWith).toBe(other.url);
@@ -354,7 +356,7 @@ describe("pairing at start", () => {
         if (++tries < 3) throw new HubAddressError("unreachable");
         state.hubUrl = url;
       },
-      unpair: () => {},
+      unpair: async () => false,
     };
     await followHubAtStart({
       link,

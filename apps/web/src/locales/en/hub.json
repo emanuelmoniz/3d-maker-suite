@@ -26,7 +26,9 @@
     "restart": "Restart connector",
     "revoke": "Revoke",
     "revokeTitle": "Revoke {{name}}?",
-    "revokeBody": "The device loses access at once. Its local files stay on its disk. To use it again, pair it with a new code.",
+    "revokeBody": "The device is removed from the hub and loses access at once, also when it is switched off or gone for good. Its local files stay on its disk. To use it again, pair it with a new code.",
+    "revokeDocker": "This connector runs in a container, which keeps running, unpaired, until you stop it. In the folder with its compose file, run:",
+    "revokeDockerVolume": "Use this one instead to also delete its volume, with the pairing and the data in it (a mounted folder is deleted by hand):",
     "sync": {
       "idle_one": "Up to date · {{count}} file",
       "idle_other": "Up to date · {{count}} files",
@@ -121,6 +123,7 @@
     "linuxHint": "For a Raspberry Pi or a Linux server without Docker. Download the connector file for this version from the releases page (linux-arm64 on ARM), then run these. It needs systemd, and prints one sudo line if it can't keep running after you sign out.",
     "windowsHint": "In an administrator PowerShell, in the folder with the setup file. It installs for all users and starts at boot with nobody signed in.",
     "windowsAccount": "To run as a named account, which a network share needs, add these two. The password goes in the file, never on the command line:",
+    "dockerRemove": "To remove this connector later, revoke it on its page here, then run this in the same folder (add -v to also delete its volume):",
     "copyCompose": "Copy compose file",
     "copyCommand": "Copy command",
     "copyCommands": "Copy commands",

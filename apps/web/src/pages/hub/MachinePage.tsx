@@ -42,7 +42,7 @@ import {
   useAdapters,
   useIntegrations,
 } from "../../lib/integrations.ts";
-import { DOCKER_UPDATE } from "../../lib/pairCommands.ts";
+import { DOCKER_DOWN, DOCKER_DOWN_VOLUME, DOCKER_UPDATE } from "../../lib/pairCommands.ts";
 import { usePrinters } from "../../lib/printers.ts";
 import { CONNECTOR_PORT, useConnectorId } from "../../lib/projects.ts";
 import { useUsers } from "../../lib/users.ts";
@@ -1001,7 +1001,24 @@ function useActions(d: Device) {
         onConfirm={() =>
           revoke.mutate(d.id, { onSuccess: () => navigate({ to: "/settings/hub" }) })
         }
-      />
+      >
+        {d.install === "docker" && (
+          <>
+            <p className="text-muted">{t("hub:devices.revokeDocker")}</p>
+            <CommandBlock
+              name={t("hub:machine.copyUpdate")}
+              text={DOCKER_DOWN}
+              copyLabel={t("hub:machine.copyUpdate")}
+            />
+            <p className="text-muted">{t("hub:devices.revokeDockerVolume")}</p>
+            <CommandBlock
+              name={t("hub:machine.copyUpdate")}
+              text={DOCKER_DOWN_VOLUME}
+              copyLabel={t("hub:machine.copyUpdate")}
+            />
+          </>
+        )}
+      </ConfirmDialog>
     </>
   );
   return { buttons, messages };

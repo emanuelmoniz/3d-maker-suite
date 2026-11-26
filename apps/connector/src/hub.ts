@@ -54,6 +54,22 @@ export class HubAddressError extends Error {
   }
 }
 
+/**
+ * Asks the hub to remove this device (6.3.0 Step 7c). True when it is gone from the hub: 204, a
+ * 401 (the hub already forgot it) or a 404 (the hub is off, so nothing lists it). False when the
+ * hub couldn't be reached or there is no token. The token and state stay: the caller forgets them.
+ */
+export async function removeFromHub(store: Pick<Store, "get" | "token">) {
+  const token = store.token();
+  if (!token) return false;
+  const res = await fetch(`${store.get().hubUrl}/api/hub/device/me`, {
+    method: "DELETE",
+    headers: { authorization: `Bearer ${token}` },
+    signal: AbortSignal.timeout(10_000),
+  }).catch(() => undefined);
+  return !!res && (res.ok || res.status === 401 || res.status === 404);
+}
+
 /** Three missed heartbeats: the stream is dead even if the socket isn't. */
 const WATCHDOG_MS = 3 * HUB_HEARTBEAT_MS;
 const MAX_DELAY_MS = 30_000;
@@ -667,10 +683,13 @@ export function createLink({
     branding: () => branding,
     userName: () => userName,
     /**
-     * Unpair from this side (the hub is broken or being reinstalled): the token and state go, the
-     * stream closes, and the hub shows the device offline until an admin removes it.
+     * Unpair from this side: the hub is told to remove this device (6.3.0 Step 7c), then the token
+     * and state go and the stream closes. Resolves `false` when the hub couldn't be reached (or
+     * `tellHub` is off, for a hub that moved or doesn't know the device): the unpair still happens,
+     * and the hub lists the device offline until an admin revokes it.
      */
-    unpair: () => {
+    async unpair({ tellHub = true }: { tellHub?: boolean } = {}) {
+      const told = tellHub && (await removeFromHub(store));
       running?.abort();
       roots.stop();
       system.stop();
@@ -686,7 +705,8 @@ export function createLink({
       status = "unpaired";
       error = undefined;
       online = false;
-      log("unpaired");
+      log(told ? "unpaired, removed from the hub" : "unpaired");
+      return told;
     },
     roots,
     sync,

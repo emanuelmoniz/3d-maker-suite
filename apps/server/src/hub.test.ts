@@ -398,6 +398,37 @@ describe("hub devices", () => {
     expect((await bearer(again.json().token)).statusCode).toBe(404);
   });
 
+  it("lets a device remove itself, and only itself (6.3.0 Step 7c)", async () => {
+    const { app, viewer, send, bearer, pair } = await setup();
+    await send("PATCH", "/api/preferences", { hubEnabled: true });
+    const make = async () =>
+      (
+        await pair(
+          (await send("POST", "/api/hub/pairing-codes", { userId: viewer.id })).json().code,
+        )
+      ).json() as { token: string; deviceId: string };
+    const mine = await make();
+    const other = await make();
+    const remove = (token?: string) =>
+      app.inject({
+        method: "DELETE",
+        url: "/api/hub/device/me",
+        headers: token ? { authorization: `Bearer ${token}` } : {},
+      });
+
+    expect((await remove()).statusCode).toBe(401); // no token
+    expect((await remove("nope")).statusCode).toBe(401);
+    expect((await send("DELETE", "/api/hub/device/me")).statusCode).toBe(403); // a session isn't a device
+    expect((await send("GET", "/api/hub/devices")).json()).toHaveLength(2);
+
+    expect((await remove(mine.token)).statusCode).toBe(204);
+    const left = (await send("GET", "/api/hub/devices")).json();
+    expect(left.map((d: { id: string }) => d.id)).toEqual([other.deviceId]);
+    expect((await bearer(mine.token)).statusCode).toBe(401); // its token is gone too
+    expect((await bearer(other.token)).statusCode).toBe(200);
+    expect((await remove(mine.token)).statusCode).toBe(401); // a second try: unknown now
+  });
+
   it("refuses expired codes and locks an IP after 5 wrong ones", async () => {
     const { db, viewer, send, pair } = await setup();
     await send("PATCH", "/api/preferences", { hubEnabled: true });

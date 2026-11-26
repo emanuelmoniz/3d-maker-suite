@@ -136,6 +136,20 @@ export const hubDeviceRoutes =
       id: deviceOf(req),
     }));
 
+    // A connector that is unpaired or removed on its own machine takes its entry off the hub (6.3.0
+    // Step 7c): the same as an admin's revoke, which is also what ends its open stream.
+    app.delete(
+      "/me",
+      { schema: { response: { 204: z.null(), ...errors } } },
+      async (req, reply) => {
+        const id = deviceOf(req);
+        db.delete(devices).where(eq(devices.id, id)).run();
+        channel.end(id);
+        req.log.info({ deviceId: id }, "device removed by its connector");
+        return reply.status(204).send(null);
+      },
+    );
+
     app.get(
       "/roots",
       { schema: { response: { 200: z.array(deviceRootSchema), ...errors } } },

@@ -175,8 +175,10 @@ The hub's one library of slicer presets is a tab of Catalog settings, not of Hub
 ### Revoke a computer
 
 1. Open the computer and press **Revoke**, or tick it in the table.
-2. Confirm **Revoke**. The computer loses access at once. Its local files stay on its disk.
+2. Confirm **Revoke**. The computer is removed from the list and loses access at once, also when it is switched off or gone for good. Its local files stay on its disk. A container connector shows the `docker compose down` commands to stop it too.
 3. To use it again, pair it with a new code.
+
+A computer that is unpaired or removed on its own page, or uninstalled, takes itself off the list. Only when the hub couldn't be reached then does it stay listed as offline until you revoke it. See [Connector setup](Connector-Setup.md#unpair-or-remove-it).
 
 ## Related settings
 

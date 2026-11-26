@@ -156,6 +156,16 @@ jobs:
           node scripts/headless-test.mjs update --hub "$HUB" --version "$NEW"
           # The name the release's zip has for this machine.
           ls packaging/out/*-app-linux-"$(node -p process.arch)".zip
+      - name: Uninstall headless (the hub drops the device; service, program and files go)
+        run: |
+          share="${XDG_DATA_HOME:-$HOME/.local/share}"
+          # The copy of install.sh the install keeps, run the way Remove this computer runs it (6.3.0 Step 7c).
+          "$share/3d-maker-suite-connector/install/install.sh" --uninstall --yes --delete-data
+          node scripts/headless-test.mjs gone --hub "$HUB"
+          test ! -e "$share/3d-maker-suite-connector"
+          test ! -e "$HOME/.config/systemd/user/3d-maker-suite-connector.service"
+          ! systemctl --user is-enabled 3d-maker-suite-connector
+          ! curl -sf http://127.0.0.1:4301/api/health
       - name: Logs
         if: failure()
         run: |
@@ -354,6 +364,9 @@ jobs:
           if (Get-ScheduledTask -TaskPath '\' -TaskName $env:TASK -ErrorAction SilentlyContinue) { throw "the uninstaller left the task" }
           if (Get-CimInstance Win32_Process -Filter "Name='nodew.exe'" | Where-Object { $_.ExecutablePath -like "$env:DIR\*" }) { throw "a connector still runs" }
           if (Test-Path "$env:DIR\versions") { throw "the uninstaller left $env:DIR\versions" }
+          # It ran as ciconn: the uninstaller had it unpair itself through its page (6.3.0 Step 7c).
+          node scripts/headless-test.mjs gone --hub $env:HUB
+          if ($LASTEXITCODE) { throw "the hub still lists the device" }
           secedit /export /cfg "$env:RUNNER_TEMP\rights.inf" /areas USER_RIGHTS /quiet | Out-Null
           if (Select-String "$env:RUNNER_TEMP\rights.inf" -Pattern '^SeBatchLogonRight\b.*\bciconn\b') { throw "ciconn still has the batch logon right" }
       - name: Logs

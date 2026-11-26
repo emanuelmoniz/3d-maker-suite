@@ -284,6 +284,8 @@ if (platform === "win32") {
     { mode: 0o755 },
   );
   cpSync(join(stage, icon), join(res, icon));
+  // Run as `install.sh --uninstall` by Remove this computer / Uninstall… (6.3.0 Step 7c).
+  cpSync(join(here, "install.sh"), join(res, "install.sh"));
   writeFileSync(join(res, "..", "Info.plist"), infoPlist());
   execFileSync("codesign", ["--force", "--deep", "-s", "-", join(dmgDir, `${p.name}.app`)], {
     stdio: "inherit",

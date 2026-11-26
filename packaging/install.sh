@@ -11,19 +11,43 @@
 #   stays in the data folder, so the code is ignored from then on. Without them, an existing
 #   service keeps the ones it has. A new --hub-url alone moves a paired connector to a hub that
 #   moved (6.3.0 Step 7b): it keeps its pairing.
+#
+# ./install.sh --uninstall [--delete-data] [--delete-sync] [--yes] [--wait-pid PID]
+#   Removes what an install made (6.3.0 Step 7c): stops the program, unpairs the connector with its
+#   hub, then deletes the install folder, the app menu entry, the autostart entry (LaunchAgent or
+#   .desktop), the systemd service and, on macOS, the .app it runs from. The install keeps a copy of
+#   this script, and the app runs it (detached, with --wait-pid of its own process). The data
+#   folder goes only with --delete-data and the connector's sync folder only with --delete-sync;
+#   without --yes and without those flags a terminal is asked, default No. Project files are never
+#   touched. Linger (loginctl) stays as it is: other services of the user may need it.
 set -eu
 src=$(cd "$(dirname "$0")" && pwd)
 usage() {
   echo "Usage: ./install.sh [--headless [--hub-url URL] [--pairing-code CODE] [--name NAME]]" >&2
+  echo "       ./install.sh --uninstall [--delete-data] [--delete-sync] [--yes] [--wait-pid PID]" >&2
   exit 2
 }
 headless=
+uninstall=
+del_data=
+del_sync=
+yes=
+wait_pid=
 hub=${CONNECTOR_HUB_URL:-}
 code=${CONNECTOR_PAIRING_CODE:-}
 cname=${CONNECTOR_NAME:-}
 while [ $# -gt 0 ]; do
   case $1 in
     --headless) headless=1 ;;
+    --uninstall) uninstall=1 ;;
+    --delete-data) del_data=1 ;;
+    --delete-sync) del_sync=1 ;;
+    --yes) yes=1 ;;
+    --wait-pid)
+      [ $# -ge 2 ] || usage
+      wait_pid=$2
+      shift
+      ;;
     --hub-url | --pairing-code | --name)
       [ $# -ge 2 ] || usage
       case $1 in
@@ -45,10 +69,72 @@ if [ -n "$headless" ] && [ "$id" != 3d-maker-suite-connector ]; then
   exit 2
 fi
 share=${XDG_DATA_HOME:-$HOME/.local/share}
+
+if [ -n "$uninstall" ]; then
+  [ -n "$id" ] || exit 1
+  # The data folder holds the install folder (`<data>/install`) on Linux and macOS.
+  if [ "$(uname)" = Darwin ]; then
+    home_data=$HOME/Library/Application\ Support/$id
+    label=com.3dmakersuite.login
+    [ "$id" = 3d-maker-suite-connector ] && label=com.3dmakersuite.connector.login
+  else
+    home_data=$share/$id
+  fi
+  data=${APP_DATA_DIR:-$home_data}
+  dir=$home_data/install
+  unit=${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user/$id.service
+  ask() {
+    [ -z "$yes" ] && [ -t 0 ] || return 1
+    printf '%s [y/N] ' "$1"
+    read -r answer || return 1
+    case $answer in y | Y | yes | YES) return 0 ;; *) return 1 ;; esac
+  }
+  [ -n "$del_data" ] || ! ask "Also delete $name's data in $data? (can't be undone)" || del_data=1
+  if [ "$id" = 3d-maker-suite-connector ]; then
+    [ -n "$del_sync" ] || ! ask "Also delete the sync folder $HOME/3D Maker Suite? (can't be undone)" || del_sync=1
+  else
+    del_sync=
+  fi
+
+  # Stop it: the app's own process first (it asked for this), else the service and the launcher.
+  if [ -n "$wait_pid" ]; then
+    i=0
+    while kill -0 "$wait_pid" 2> /dev/null && [ "$i" -lt 30 ]; do
+      sleep 1
+      i=$((i + 1))
+    done
+  fi
+  if [ -f "$unit" ]; then
+    systemctl --user stop "$id.service" 2> /dev/null || true
+    systemctl --user disable "$id.service" 2> /dev/null || true
+  fi
+  # ponytail: pkill -f matches the launcher's command line; a NAS shell with no pkill leaves a
+  # running program to stop by hand.
+  for l in "$dir/launcher.mjs" "$src/launcher.mjs"; do pkill -f "$l" 2> /dev/null || true; done
+  sleep 1
+  # The hub is told to drop this device (best effort: an unreachable hub keeps it listed offline).
+  if [ "$id" = 3d-maker-suite-connector ] && [ -x "$src/node/bin/node" ]; then
+    "$src/node/bin/node" "$src/launcher.mjs" --unpair || echo "Not unpaired with the hub; revoke it in Hub management." >&2
+  fi
+
+  rm -f "$share/applications/$id.desktop" "${XDG_CONFIG_HOME:-$HOME/.config}/autostart/$id.desktop" "$unit"
+  [ -n "${label:-}" ] && rm -f "$HOME/Library/LaunchAgents/$label.plist"
+  [ -f "$unit" ] || systemctl --user daemon-reload 2> /dev/null || true
+  [ -n "$del_sync" ] && rm -rf "${HOME:?}/3D Maker Suite"
+  rm -rf "${dir:?}"
+  [ -n "$del_data" ] && rm -rf "${data:?}"
+  case $src in
+    *.app/Contents/Resources) rm -rf "${src%/Contents/Resources}" ;;
+  esac
+  echo "$name was removed."
+  exit 0
+fi
+
 dir=$share/$id/install
 mkdir -p "$dir/versions" "$share/applications"
 rm -rf "$dir/node"
 cp -R "$src/node" "$src/launcher.mjs" "$src/loader.html" "$src/product.json" "$src/icon.png" "$dir/"
+cp "$src/install.sh" "$dir/"
 cp -R "$src/versions/." "$dir/versions/"
 echo "Installed to $dir"
 

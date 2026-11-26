@@ -5171,7 +5171,7 @@ Do Step 7 of the 6.3.0 plan in PLAN.md.
 Do Step 7b of the 6.3.0 plan in PLAN.md.
 ```
 
-### [ ] Step 7c - Remove a connector, and unpair tells the hub  **[plan mode]**
+### [x] Step 7c - Remove a connector, and unpair tells the hub  **[plan mode]**
 **Model:** Sonnet · **Effort:** High
 **Why:** on macOS and Linux a connector is removed by hand (program folder, launcher entry, autostart file), and **Unpair** only forgets the pairing locally: the hub never hears it, so the machine stays in Hub management as offline until an admin revokes it. Found in the Wiki plan's Step 9; agreed with the user.
 **Scope:**
@@ -5182,6 +5182,17 @@ Do Step 7b of the 6.3.0 plan in PLAN.md.
 - Stale label: `connector.json` (`pair.errors.hubOff`, `user.errors.hubOff`) says the **Hub** switch is in "Settings → Server"; it is in **Settings → General**.
 - Tests: unpair online removes the device on the hub; offline leaves it, and **Remove** clears it; the sync-folder box is blocked while files wait; the uninstall script on temp folders. The e2e spec for **Remove** on the machine page.
 - Wiki: `Connector-Setup` (Remove a connector), `Hub-Management`.
+
+**Done (2026-11-26):**
+- **Unpair tells the hub:** `DELETE /api/hub/device/me` (the device removes only itself); `link.unpair({ tellHub })` calls it first and says on the page whether the hub was told. Offline it unpairs locally. Agreed with the user: **no separate Remove button**, because **Revoke** already deletes the device row, so Revoke is the removal for a device that never comes back (its dialog and the wiki say so). The two unpairs made because a hub doesn't know the device pass `tellHub: false`.
+- **Remove this computer…** on the connector's page (`/remove`) with the two boxes. The sync box is greyed out while changes wait, held deletes or a sync error exist, and also while the hub can't be reached (nothing can be checked then). The count is of *changes* as the sync reports them, not of files.
+- **The shared uninstall script is `packaging/install.sh --uninstall`** (macOS and Linux, app and connector; `--delete-data`, `--delete-sync`, `--yes`, `--wait-pid`). It is copied into the install folder and the macOS `.app`; the launcher gives its folder as `APP_HOME_DIR`; `startUninstall` (`packages/host`) builds the command for macOS, Linux and Windows. **Step 8f only has to build the app's Uninstall… dialog, Undo restore and the `pre-restore` clean-up on it.** `--unpair` is a new one-shot of the connector (`launcher.mjs --unpair`).
+- **The Windows uninstaller** (`setup.iss`, app and connector, so Step 8f's "stops the running app" and "always removes Start at login" are done): it stops the program, unpairs the connector, deletes the Run value and asks "Also delete the data?" (`/DELETEDATA=`; the connector's `/DELETESYNC=` is never asked). A headless task that runs as another account is unpaired through its own page on port 4301; on another port it stays listed until Revoke.
+- **Docker:** the Hub management pairing dialog and the Revoke dialog of a container connector show `docker compose … down` and `down -v`.
+- The stale "Settings → Server" label was already "Settings → General" in `connector.json`; nothing to change.
+- Installs from before 6.3.0 have no `install.sh` copy: their page says it can't remove itself until this version's installer is run once.
+- Tests: `DELETE /device/me` in `apps/server/src/hub.test.ts`; unpair online, offline, `tellHub: false` and an unknown token in `apps/connector/src/hub.test.ts`; the Remove and unpair pages in `status.test.ts`; `packages/host/src/uninstall.test.ts`; `packaging/uninstall.test.mjs` (the script on a temp home, macOS and Linux only; checked by hand in Git Bash here); `e2e/connector-remove.e2e.ts`; the CI uninstall steps in `release.yml` and `connector.yml` (not run here, they need the runners). The Windows uninstaller was compiled in all three variants and run on this PC with and without `/DELETEDATA`.
+- Docs: wiki `Connector-Setup` (Unpair or remove it, Remove a container) and `Hub-Management` (Revoke); `docs/architecture.md`; ADR-0014 and ADR-0024 amendments; README. `Move-or-Uninstall` is left for Step 7d.
 
 **Done when:** removing a connector on any system leaves nothing behind and no entry on the hub; tests, lint, `pnpm typecheck` and `pnpm i18n:check` pass.
 **Prompt:**
@@ -5297,6 +5308,7 @@ Do Step 8e of the 6.3.0 plan in PLAN.md.
 
 ### [ ] Step 8f - Uninstall from the app, and the pre-restore folder  **[plan mode]**
 **Model:** Sonnet · **Effort:** High
+**Note (Step 7c, 2026-11-26):** the shared script (`install.sh --uninstall`), `startUninstall` and the Windows uninstaller's stop, Start at login removal and data question exist; this step builds the app's dialog on them.
 **Why:** on macOS and Linux the user deletes the program folder, the menu entry and the autostart entry by hand. On Windows the uninstaller doesn't stop the running app and leaves the **Start at login** entry when Settings set it. No system removes the data on request. And `pre-restore` (the data from right before a restore) stays forever, with no screen mentioning it.
 **Scope (agreed with the user):**
 - **Uninstall… in Settings → About & updates, on every install.** The dialog offers **Download a backup** first, and **Also delete my data (can't be undone)**, off by default. Project files are never touched.

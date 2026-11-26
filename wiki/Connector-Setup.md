@@ -172,6 +172,7 @@ What to know:
 - **A wrong, used or expired code.** The connector keeps running, unpaired, and writes one line about it in its log (`docker compose -f docker-compose.connector.yml logs`). Make a new code, put it in the file and run `up -d` again. A code that was refused is never sent twice.
 - **A printer you type an address for.** Bridge networking works for that: take out `network_mode: host`. A hub on the same machine is then reached at the machine's address on your network, not `localhost`.
 - **Not next to a hub.** The connector doesn't start in host networking on a machine where a hub runs, because there is one hub per machine. A hub that runs on the NAS reads its folders itself.
+- **Removing it.** A container can't remove itself: revoke it in Hub management, then run `docker compose -f docker-compose.connector.yml down`, see [Remove a container](#remove-a-container).
 - **Updates.** The connector in a container doesn't update itself. When the hub is newer, the machine shows **Outdated** in Hub management, and its page shows this command with a **Copy command** button. In the folder with your compose file, run `docker compose -f docker-compose.connector.yml pull` and then `up -d` again.
 - **Shares.** A folder on the NAS's own disk, which is where a NAS keeps its shared folders, sends change events to the connector, also in new subfolders. A share that the machine mounts from another computer sends events only for changes made through that mount. The folder shows **Rescanned only**, and the hub's scheduled rescan finds the rest, see [Network shares and live updates](Project-Folders.md#network-shares-and-live-updates).
 - **A share that comes back.** If a share drops and is mounted again, the connector notices within a minute, watches it again and reads what changed. While it is gone the folder shows **Missing** and is skipped.
@@ -321,7 +322,7 @@ The buttons are:
 - **Change hub address.** See [Change the hub address](#change-the-hub-address).
 - **Change user.** See [Change the computer's user](#change-the-computers-user).
 - **Restart server** and **Stop server.**
-- **Unpair.** See [Unpair or remove it](#unpair-or-remove-it).
+- **Unpair** and **Remove this computer…**. See [Unpair or remove it](#unpair-or-remove-it).
 
 Every other setting is on the computer's page in the web app, not here.
 
@@ -394,21 +395,41 @@ A stopped connector keeps the computer offline for the hub until you start it ag
 
 ## Unpair or remove it
 
-**Unpair.** On the connector's page, click **Unpair** and confirm. The computer forgets the hub. Its files stay where they are. The hub shows the computer as offline until an admin removes it.
+**Unpair.** On the connector's page, click **Unpair** and confirm. The connector asks the hub to remove the computer, so it leaves **Hub management** at once, and then forgets the hub. Its files stay where they are. If the hub can't be reached, the page says so: the connector is unpaired anyway, and the hub keeps listing the computer as offline until an admin presses **Revoke**.
 
-**Revoke.** An admin can remove a computer from the hub: in **Hub management** choose **Revoke**. The computer loses access at once. The connector shows **This device was removed from the hub. Pair it again to reconnect.** To use it again, make a new code and pair.
+**Revoke.** An admin can remove a computer from the hub: in **Hub management** choose **Revoke**. It takes the computer off the list at once and ends its access, also when the computer is switched off or gone for good. The connector shows **This device was removed from the hub. Pair it again to reconnect.** To use it again, make a new code and pair.
 
-**Uninstall.** Unpair first, then remove the program. Uninstalling keeps the sync folder and the connector's data.
+**Remove this computer.** On the connector's page, click **Remove this computer…**. The connector unpairs, as above, and then deletes the program, its menu entry and its start at sign-in. Two boxes, both off:
+
+- **Also delete the connector's data.** Its settings and the slicers it installed.
+- **Also delete the sync folders.** The `3D Maker Suite` folder in your home folder. It is greyed out while changes haven't reached the hub yet (the page says how many), while the sync has an error and while the hub can't be reached, because then nothing tells whether every file got there. Wait for the sync to finish and try again.
+
+Your project files are never touched. The button is missing on an install made before version 6.3.0, which says **This install can't remove itself**: run the installer of the current version once, then try again, or use the table below. A connector run from source or in Docker has no button either.
+
+From a terminal, or when the connector doesn't run, remove it with the system's own way:
 
 | System | How to remove it |
 |---|---|
-| Windows | **Settings → Apps → Installed apps → 3D Maker Suite Connector → Uninstall**. It also stops starting at sign-in |
-| macOS | Drag **3D Maker Suite Connector** from Applications to the Bin, then delete `~/Library/LaunchAgents/com.3dmakersuite.connector.login.plist` |
-| Linux | Delete `~/.local/share/3d-maker-suite-connector/install`, `~/.local/share/applications/3d-maker-suite-connector.desktop` and `~/.config/autostart/3d-maker-suite-connector.desktop` |
-| Linux, with no desktop | Run `systemctl --user disable --now 3d-maker-suite-connector`, then delete `~/.config/systemd/user/3d-maker-suite-connector.service` and `~/.local/share/3d-maker-suite-connector/install` |
-| Windows Server, headless | **Settings → Apps → Installed apps → 3D Maker Suite Connector → Uninstall**, or `& "$env:ProgramFiles\3D Maker Suite Connector\unins000.exe" /VERYSILENT` in an administrator PowerShell. It stops the connector, removes the task and takes back the **Log on as a batch job** right if the setup granted it |
+| Windows | **Settings → Apps → Installed apps → 3D Maker Suite Connector → Uninstall**. It stops the connector, unpairs it with the hub, stops it starting at sign-in and asks **Also delete the data?** (No is the default). Silent: `unins000.exe /VERYSILENT /DELETEDATA=yes /DELETESYNC=yes` (both are optional, and `/DELETESYNC` is never asked) |
+| macOS | In Terminal: `"/Applications/3D Maker Suite Connector.app/Contents/Resources/install.sh" --uninstall`, with the path of the app. It stops and unpairs the connector, then deletes the app, its start at login and its program folder |
+| Linux | `~/.local/share/3d-maker-suite-connector/install/install.sh --uninstall`. It stops and unpairs the connector, then deletes the program folder, the menu entry and the start at sign-in |
+| Linux, with no desktop | The same command. It also stops and deletes the service, and leaves `loginctl enable-linger` as it is, since other services may need it |
+| Windows Server, headless | **Settings → Apps → Installed apps → 3D Maker Suite Connector → Uninstall**, or `& "$env:ProgramFiles\3D Maker Suite Connector\unins000.exe" /VERYSILENT` in an administrator PowerShell. It stops the connector, has it unpair itself (also when it runs as another account), removes the task and takes back the **Log on as a batch job** right if the setup granted it |
+| Docker | See [below](#remove-a-container) |
 
-To remove everything, also delete the data folder (see the table below) and the `3D Maker Suite` folder in your home folder. The data folder holds the pairing, so the computer is unpaired once it is gone.
+On macOS and Linux the script asks about the data and the sync folder in a terminal, with No as the answer, or takes `--delete-data` and `--delete-sync`. `--yes` asks nothing.
+
+### Remove a container
+
+A container can't remove itself. In **Hub management** open the computer and press **Revoke**: the dialog shows the commands. Then, in the folder with its compose file, run:
+
+```sh
+docker compose -f docker-compose.connector.yml down
+```
+
+The pairing stays in the volume. Add `-v` to delete the volume too. A folder you mounted from the NAS, with the connector's data or your projects, is deleted by hand if you want it gone.
+
+To remove everything of a desktop install by hand instead, delete the data folder (see the table below) and the `3D Maker Suite` folder in your home folder. The data folder holds the pairing, so the computer is unpaired once it is gone, but the hub keeps listing it until an admin presses **Revoke**.
 
 ## For company IT
 

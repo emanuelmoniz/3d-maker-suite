@@ -93,10 +93,12 @@ jobs:
           for ($n = 0; $n -lt 120 -and -not $h; $n++) { try { $h = (Invoke-WebRequest http://127.0.0.1:4300/api/health -TimeoutSec 1).Content } catch { Start-Sleep -Milliseconds 500 } }
           if (-not $h) { Get-Content "$dir\logs\launcher.log"; throw "no answer from the installed app" }
           "health: $h"
-          Get-Process nodew | Stop-Process -Force; Start-Sleep 2
+          # Still running: the uninstaller ends it itself (6.3.0 Step 7c), and keeps the data unless asked.
           Start-Process "$dir\unins000.exe" -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES' -Wait
           for ($n = 0; $n -lt 60 -and (Test-Path "$dir\versions"); $n++) { Start-Sleep 1 }
           if (Test-Path "$dir\versions") { throw "the uninstaller left $dir\versions" }
+          if (Get-Process nodew -ErrorAction SilentlyContinue) { throw "the uninstaller left the app running" }
+          if (-not (Test-Path "$env:APPDATA\3d-maker-suite")) { throw "the uninstaller deleted the data without being asked" }
       - name: Install and start (macOS)
         if: runner.os == 'macOS'
         run: |
@@ -155,11 +157,18 @@ jobs:
           for ($n = 0; $n -lt 120 -and -not $h; $n++) { try { $h = (Invoke-WebRequest http://127.0.0.1:4301/api/health -TimeoutSec 1).Content } catch { Start-Sleep -Milliseconds 500 } }
           if (-not $h) { Get-Content "$dir\logs\launcher.log"; Get-Content "$dir\logs\server.log"; throw "no answer from the installed connector" }
           "health: $h"
-          Get-Process nodew | Stop-Process -Force; Start-Sleep 2
-          Start-Process "$dir\unins000.exe" -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES' -Wait
+          $data = "$env:APPDATA\3d-maker-suite-connector"
+          $sync = "$env:USERPROFILE\3D Maker Suite"
+          if (-not (Test-Path $data)) { throw "the connector made no data folder" }
+          New-Item -ItemType Directory -Force $sync | Out-Null
+          # Still running: the uninstaller ends it, unpairs it and deletes what it is asked to.
+          Start-Process "$dir\unins000.exe" -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/DELETEDATA=yes', '/DELETESYNC=yes' -Wait
           for ($n = 0; $n -lt 60 -and (Test-Path "$dir\versions"); $n++) { Start-Sleep 1 }
           if (Test-Path "$dir\versions") { throw "the uninstaller left $dir\versions" }
           if ((Get-ItemProperty $run).'3D Maker Suite Connector') { throw "the uninstaller left the Run value" }
+          if (Get-Process nodew -ErrorAction SilentlyContinue) { throw "the uninstaller left the connector running" }
+          if (Test-Path $data) { throw "the uninstaller left the data folder" }
+          if (Test-Path $sync) { throw "the uninstaller left the sync folder" }
       - name: Install and start the connector (macOS)
         if: runner.os == 'macOS'
         run: |
@@ -177,6 +186,20 @@ jobs:
           done
           cat "$HOME/Library/Application Support/3d-maker-suite-connector/install/logs/launcher.log"
           exit 1
+      # install.sh --uninstall, run from the .app the way Remove this computer / Uninstall… run it (6.3.0 Step 7c).
+      - name: Uninstall the connector and the app (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          support="$HOME/Library/Application Support"
+          "/tmp/3D Maker Suite Connector.app/Contents/Resources/install.sh" --uninstall --yes --delete-data
+          ! curl -sf http://127.0.0.1:4301/api/health
+          test ! -e "/tmp/3D Maker Suite Connector.app"
+          test ! -e "$support/3d-maker-suite-connector"
+          test ! -e "$HOME/Library/LaunchAgents/com.3dmakersuite.connector.login.plist"
+          "/tmp/3D Maker Suite.app/Contents/Resources/install.sh" --uninstall --yes
+          test ! -e "/tmp/3D Maker Suite.app"
+          test ! -e "$support/3d-maker-suite/install"
+          test -e "$support/3d-maker-suite"  # its data stays unless asked
       - name: Install and start the connector (Linux)
         if: runner.os == 'Linux'
         run: |
@@ -192,6 +215,21 @@ jobs:
           done
           cat "$HOME/.local/share/3d-maker-suite-connector/install/logs/launcher.log"
           exit 1
+      # install.sh --uninstall, from the install folder, the way Remove this computer / Uninstall… run it (6.3.0 Step 7c).
+      - name: Uninstall the connector and the app (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          export HOME="$RUNNER_TEMP/home"
+          share="$HOME/.local/share"
+          "$share/3d-maker-suite-connector/install/install.sh" --uninstall --yes --delete-data
+          ! curl -sf http://127.0.0.1:4301/api/health
+          test ! -e "$share/3d-maker-suite-connector"
+          test ! -e "$share/applications/3d-maker-suite-connector.desktop"
+          test ! -e "$HOME/.config/autostart/3d-maker-suite-connector.desktop"
+          "$share/3d-maker-suite/install/install.sh" --uninstall --yes
+          test ! -e "$share/3d-maker-suite/install"
+          test ! -e "$share/applications/3d-maker-suite.desktop"
+          test -e "$share/3d-maker-suite"  # its data stays unless asked
       - uses: actions/upload-artifact@v7
         with:
           name: build-${{ matrix.os }}-${{ matrix.arch }}

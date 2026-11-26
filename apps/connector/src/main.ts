@@ -6,7 +6,7 @@ import { existsSync } from "node:fs";
 import { arch, release, type } from "node:os";
 import { join } from "node:path";
 import { createAutostart } from "@3d-maker-suite/host";
-import { createLink } from "./hub.ts";
+import { createLink, removeFromHub } from "./hub.ts";
 import { sourceAdapters } from "./sources/registry.ts";
 import { followHubAtStart, openSpentCodes, pairAtStart, startOptions } from "./start.ts";
 import {
@@ -38,6 +38,14 @@ if (hubVersion) {
   process.exit(1);
 }
 const store = openStore(dir);
+// `--unpair`, for the uninstall script and the Windows uninstaller (6.3.0 Step 7c): the hub is told
+// to remove this device, the token goes, and the process ends. The connector must not be running.
+if (process.argv.includes("--unpair")) {
+  const told = await removeFromHub(store);
+  store.forget();
+  log(told ? "unpaired, removed from the hub" : "unpaired; the hub wasn't told");
+  process.exit(0);
+}
 const started = startOptions();
 const updater = createUpdater({ version: VERSION, log });
 // Always on unless the admin turned it off on the Edit connector page. APP_LAUNCH_CMD comes from

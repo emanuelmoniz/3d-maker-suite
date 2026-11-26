@@ -16,6 +16,8 @@
 //     a folder on an SMB share (Windows, as a named account: Step 5b): shared and added as a
 //     project root, it is indexed as a share; the project folder in it is found, one the hub makes
 //     lands on the share, and one added on the share shows up
+//   node scripts/headless-test.mjs gone [--hub ...] [--name ...]
+//     after the uninstall: the hub no longer lists the device (the connector unpaired itself)
 // Also --connector http://127.0.0.1:4301, --service 3d-maker-suite-connector (Windows: the task,
 // "3D Maker Suite Connector"), --email, --password.
 import { execFileSync } from "node:child_process";
@@ -234,6 +236,12 @@ if (command === "code") {
   if (now.id !== device.id) fail("the update made a new device");
   step(`connector ${on.version}, online, outdated: ${now.outdated}, same device`);
   console.log("The connector followed the hub.");
+} else if (command === "gone") {
+  // After the uninstall (6.3.0 Step 7c): the connector unpaired itself, so the hub dropped the device.
+  await signIn();
+  if (await mine()) fail(`${a.name} is still listed in Hub management after the uninstall`);
+  step(`${a.name} is no longer listed`);
+  console.log("The hub dropped the device.");
 } else if (command === "share") {
   if (!a.path || !a.local) fail("--path (the share) and --local (its folder on disk) are needed");
   await signIn();

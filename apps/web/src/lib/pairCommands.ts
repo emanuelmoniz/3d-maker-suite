@@ -67,5 +67,10 @@ export const DOCKER_UP = "docker compose -f docker-compose.connector.yml up -d";
 export const DOCKER_UPDATE =
   "docker compose -f docker-compose.connector.yml pull && docker compose -f docker-compose.connector.yml up -d";
 
+/** Stops and removes a container connector (6.3.0 Step 7c); its volume, with the pairing, stays. */
+export const DOCKER_DOWN = "docker compose -f docker-compose.connector.yml down";
+/** The same, and deletes its named volume too (a bind-mounted folder is deleted by hand). */
+export const DOCKER_DOWN_VOLUME = "docker compose -f docker-compose.connector.yml down -v";
+
 /** The two switches that run the Windows Server connector as a named account (network shares). */
 export const WINDOWS_ACCOUNT_SWITCHES = String.raw`/ACCOUNT=DOMAIN\name /PASSWORDFILE=C:\path\password.txt`;

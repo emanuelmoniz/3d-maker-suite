@@ -38,6 +38,7 @@
     "openHub": "Open on the hub",
     "hubUnreachable": "Can't reach {{hub}}. Files sync again when it's back.",
     "manage": "Change this machine's settings on its page on the hub. Unpair here if the hub needs a fresh install.",
+    "remove": "Remove this computer…",
     "updateFailed": "The update to version {{version}} did not start, so this connector stays on {{current}}.",
     "updateError": "Could not download the update: {{error}}",
     "hubOlder": "The hub runs an older version than this connector. Install the connector that matches the hub.",
@@ -92,9 +93,28 @@
   },
   "unpair": {
     "title": "Unpair from the hub?",
-    "body": "This connector forgets the hub and its pairing. The hub shows this device as offline until an admin removes it in Hub management. Pair again with a new code to reconnect.",
+    "body": "This connector tells the hub to remove this device, then forgets the hub and its pairing. If the hub can't be reached, it keeps listing this device as offline until an admin revokes it in Hub management. Pair again with a new code to reconnect.",
     "confirm": "Unpair",
-    "cancel": "Cancel"
+    "cancel": "Cancel",
+    "done": "Unpaired. The hub removed this device.",
+    "notTold": "Unpaired, but the hub couldn't be reached, so it still lists this device as offline. An admin removes it with Revoke on its page in Hub management."
+  },
+  "remove": {
+    "title": "Remove this computer?",
+    "body": "This connector unpairs and tells the hub to remove this device, then the program, its menu entry and its start at login are deleted. Your project files are never touched.",
+    "data": "Also delete the connector's data",
+    "dataHint": "Its settings and the slicers it installed. It can't be undone.",
+    "sync": "Also delete the sync folders",
+    "syncHint": "The sync folder, {{folder}}, with the hub's project folders in it. It can't be undone.",
+    "syncWaiting_one": "{{count}} change hasn't reached the hub yet.",
+    "syncWaiting_other": "{{count}} changes haven't reached the hub yet.",
+    "syncError": "Syncing has an error, so some files may not have reached the hub.",
+    "syncUnknown": "The hub can't be reached, so it can't be checked that every file reached it.",
+    "confirm": "Remove this computer",
+    "cancel": "Cancel",
+    "unavailable": "This install can't remove itself. Run the installer of this version once, then try again, or remove it by hand: see Connector setup in the guide.",
+    "done": "Removing this computer. This page stops answering in a moment.",
+    "notTold": "The hub couldn't be reached, so it still lists this device as offline. An admin removes it with Revoke on its page in Hub management."
   },
   "restarting": "Restarting… This page reloads by itself in a few seconds.",
   "stopped": "The connector stopped. Start it again from the Start menu or the launcher, or it starts at your next login.",

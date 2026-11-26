@@ -7,7 +7,12 @@ import {
 } from "node:http";
 import { hostname } from "node:os";
 import type { DeviceSyncState, DeviceUserPreview } from "@3d-maker-suite/core";
-import { openFolder } from "@3d-maker-suite/host";
+import {
+  openFolder,
+  startUninstall,
+  type UninstallChoices,
+  uninstallCommand,
+} from "@3d-maker-suite/host";
 import {
   HubAddressError,
   type HubAddressErrorCode,
@@ -159,6 +164,10 @@ type Options = {
   open?: (dir: string) => void;
   /** Ends the connector; RESTART asks the launcher to start it again. */
   exit?: (code: number) => void;
+  /** Whether this install can remove itself (6.3.0 Step 7c); not a source or Docker one. */
+  removable?: () => boolean;
+  /** Starts the removal (install.sh --uninstall, or the Windows uninstaller); false if it can't. */
+  uninstall?: (choices: UninstallChoices) => Promise<boolean>;
 };
 
 /**
@@ -173,6 +182,8 @@ export function createStatusPage({
   syncDir,
   open = openDir,
   exit = (code) => process.exit(code),
+  removable = () => !!uninstallCommand(process.env.APP_HOME_DIR, {}),
+  uninstall = (choices) => startUninstall(process.env.APP_HOME_DIR, choices),
 }: Options) {
   /** This machine's page on the hub; undefined until paired. */
   const machineUrl = () => {
@@ -198,6 +209,7 @@ export function createStatusPage({
 <form method="post" action="/restart"><button type="submit" class="secondary">${t("connector:status.restart")}</button></form>
 <form method="get" action="/stop"><button type="submit" class="danger">${t("connector:status.stop")}</button></form>
 ${unpair ? `<form method="get" action="/unpair"><button type="submit" class="danger">${t("connector:status.unpair")}</button></form>` : ""}
+${removable() ? `<form method="get" action="/remove"><button type="submit" class="danger">${t("connector:status.remove")}</button></form>` : ""}
 </div>`;
 
   const pairForm = (error?: PairErrorCode, form?: URLSearchParams) => {
@@ -361,7 +373,39 @@ ${unknown}
 <a href="${HOME}">${t("connector:stop.cancel")}</a>
 </div>
 </section>`;
-  // Unpair clears the token and state here; the hub keeps the device, offline, until an admin removes it.
+  /**
+   * Why the sync folders can't be deleted yet (6.3.0 Step 7c): changes still waiting, or no way to
+   * tell. Nothing waits for a hub when unpaired. Changes are counted as the sync reports them, which
+   * is per change, not per file.
+   */
+  const syncBlock = () => {
+    if (!store.token()) return undefined;
+    const s = link.sync?.state();
+    const waiting = (s?.pending ?? 0) + (s?.held.reduce((n, h) => n + h.files, 0) ?? 0);
+    if (waiting) return t("connector:remove.syncWaiting", { count: waiting });
+    if (s?.state === "error") return t("connector:remove.syncError");
+    if (link.state().status !== "online") return t("connector:remove.syncUnknown");
+    return undefined;
+  };
+
+  const removeForm = () => {
+    const blocked = syncBlock();
+    return `<section aria-labelledby="remove">
+<h2 id="remove">${t("connector:remove.title")}</h2>
+<p>${t("connector:remove.body")}</p>
+<form method="post" action="/remove">
+<label class="choice"><input type="checkbox" name="data" value="1" aria-describedby="data-hint">${t("connector:remove.data")}</label>
+<small id="data-hint">${t("connector:remove.dataHint")}</small>
+<label class="choice"><input type="checkbox" name="sync" value="1" aria-describedby="sync-hint"${blocked ? " disabled" : ""}>${t("connector:remove.sync")}</label>
+<small id="sync-hint">${blocked ?? t("connector:remove.syncHint", { folder: syncDir })}</small>
+<div class="actions">
+<button type="submit" class="danger">${t("connector:remove.confirm")}</button>
+<a href="${HOME}">${t("connector:remove.cancel")}</a>
+</div>
+</form>
+</section>`;
+  };
+  // Unpair tells the hub to drop this device and clears the token and state here. Offline, it only does the second.
   const unpairForm = `<section aria-labelledby="unpair">
 <h2 id="unpair">${t("connector:unpair.title")}</h2>
 <p>${t("connector:unpair.body")}</p>
@@ -498,8 +542,36 @@ ${body}
       if (req.method === "GET" && path === "/unpair")
         return send(200, html, page(unpairForm, false));
       if (req.method === "POST" && path === "/unpair") {
-        link.unpair();
-        return back();
+        const told = await link.unpair();
+        return send(
+          200,
+          html,
+          page(note(t(told ? "connector:unpair.done" : "connector:unpair.notTold")), true),
+        );
+      }
+      if (path === "/remove") {
+        if (!removable())
+          return send(404, html, page(note(t("connector:remove.unavailable")), false));
+        if (req.method === "GET") return send(200, html, page(removeForm(), false));
+        if (req.method === "POST") {
+          const form = await readForm(req);
+          // The sync box counts only if nothing is waiting; the page greys it, this is the check.
+          const choices = {
+            deleteData: form.get("data") === "1",
+            deleteSync: form.get("sync") === "1" && !syncBlock(),
+          };
+          const told = await link.unpair();
+          if (!(await uninstall(choices)))
+            return send(409, html, page(note(t("connector:remove.unavailable")), false));
+          // The answer goes out first; the script waits for this process to end.
+          res.on("finish", () => exit(0));
+          const text = t("connector:remove.done");
+          return send(
+            200,
+            html,
+            page(note(told ? text : `${text} ${t("connector:remove.notTold")}`), false),
+          );
+        }
       }
       if (path === "/hub" || path === "/hub/pair") {
         if (!store.token()) return back();
@@ -508,7 +580,7 @@ ${body}
           const typed = (await readForm(req)).get("hub") ?? "";
           // The hub there doesn't know this device: pair with it, its address already filled in.
           if (path === "/hub/pair") {
-            link.unpair();
+            await link.unpair({ tellHub: false });
             store.set({ hubUrl: typed.trim() });
             return back();
           }

@@ -8,7 +8,7 @@
 // (.update/pending.json) the new version gets TRIAL_MS to answer, or the launcher goes back.
 // Node stdlib only. It ships with the installer and doesn't change with updates, so keep it small.
 // node launcher.mjs [--background] [server args, e.g. --port 4400]
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import {
   closeSync,
   cpSync,
@@ -317,6 +317,18 @@ async function main() {
     app: join(here, "app"),
   };
   const { background, args } = launchArgs(process.argv.slice(2));
+  // `--unpair` (uninstall, 6.3.0 Step 7c): the connector's own one-shot, run in the newest program.
+  // The connector must be stopped first: a running one would only open its page.
+  if (args.includes("--unpair")) {
+    const run = newest(install, shipped || undefined);
+    if (!run) process.exit(1);
+    const done = spawnSync(process.execPath, ["src/main.ts", "--unpair"], {
+      cwd: join(run.app, "apps", p.app),
+      stdio: "inherit",
+      windowsHide: true,
+    });
+    process.exit(done.status ?? 1);
+  }
   // Single instance: a second double-click only opens the browser.
   const dir = dataDir(process.env, process.platform, p.id);
   const headless = isHeadless(args);
@@ -394,6 +406,8 @@ async function main() {
             APP_LAUNCHER: "1",
             APP_INSTALL: "bundle",
             APP_INSTALL_DIR: install,
+            // Where launcher.mjs and install.sh are (the .app's Resources on macOS).
+            APP_HOME_DIR: here,
             ...(shipped && { APP_SHIPPED_VERSION: shipped.version }),
             // What Settings -> Start at login registers; same string as the installer's checkbox.
             APP_LAUNCH_CMD: `"${process.execPath}" "${fileURLToPath(import.meta.url)}" ${BACKGROUND}`,

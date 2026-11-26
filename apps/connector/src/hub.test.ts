@@ -31,7 +31,14 @@ import { loadConfig } from "@3d-maker-suite/server/src/config.ts";
 import { hashPassword } from "@3d-maker-suite/server/src/lib/password.ts";
 import { VERSION } from "@3d-maker-suite/server/src/updates/updates.ts";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createLink, type HubAddressError, type Link, PairError, sseParser } from "./hub.ts";
+import {
+  createLink,
+  type HubAddressError,
+  type Link,
+  PairError,
+  removeFromHub,
+  sseParser,
+} from "./hub.ts";
 import { openStore } from "./state.ts";
 import { createStatusPage, t } from "./status.ts";
 import { tcpProxy } from "./testProxy.ts";
@@ -325,8 +332,63 @@ describe("connector and hub", () => {
     vi.advanceTimersByTime(15_000);
     await until(() => c.link.userName() === "Zoë");
 
-    c.link.unpair();
+    await c.link.unpair();
     expect(c.link.userName()).toBeUndefined();
+  });
+
+  describe("unpair (6.3.0 Step 7c)", () => {
+    const devices = async (h: Awaited<ReturnType<typeof hub>>) =>
+      (await h.send("GET", "/api/hub/devices")).json() as unknown[];
+
+    it("online, takes the device off the hub", async () => {
+      const h = await hub();
+      const c = connector();
+      await c.link.pair(h.url, await h.code(), "WS-1");
+      await until(() => status(c.link) === "online");
+      expect(await devices(h)).toHaveLength(1);
+
+      expect(await c.link.unpair()).toBe(true);
+      expect(await devices(h)).toHaveLength(0);
+      expect(status(c.link)).toBe("unpaired");
+      expect(c.store.token()).toBeUndefined();
+    });
+
+    it("offline, unpairs here and leaves the device on the hub until it is revoked", async () => {
+      const h = await hub();
+      const c = connector();
+      await c.link.pair(h.url, await h.code(), "WS-1");
+      await until(() => status(c.link) === "online");
+      // The hub's address stops answering (nothing listens on port 1).
+      c.store.set({ hubUrl: "http://127.0.0.1:1" });
+
+      expect(await c.link.unpair()).toBe(false);
+      expect(c.store.token()).toBeUndefined();
+      expect(await devices(h)).toHaveLength(1);
+      const [device] = await devices(h);
+      expect(
+        (await h.send("DELETE", `/api/hub/devices/${(device as { id: string }).id}`)).statusCode,
+      ).toBe(204);
+      expect(await devices(h)).toHaveLength(0);
+    });
+
+    it("tellHub: false leaves the device alone (the hub moved or doesn't know it)", async () => {
+      const h = await hub();
+      const c = connector();
+      await c.link.pair(h.url, await h.code(), "WS-1");
+      await until(() => status(c.link) === "online");
+
+      expect(await c.link.unpair({ tellHub: false })).toBe(false);
+      expect(await devices(h)).toHaveLength(1);
+    });
+
+    it("counts a hub that doesn't know the token as told, and no token as not told", async () => {
+      const h = await hub();
+      const c = connector();
+      c.store.set({ hubUrl: h.url, token: "not-a-device-token" });
+      expect(await removeFromHub(c.store)).toBe(true); // 401: nothing of it to remove
+      c.store.forget();
+      expect(await removeFromHub(c.store)).toBe(false);
+    });
   });
 
   it("changes its user with a code and keeps its pairing", async () => {
