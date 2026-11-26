@@ -5346,6 +5346,46 @@ Do Step 8f of the 6.3.0 plan in PLAN.md. Tell me what to check by hand on macOS 
 Do Step 8g of the 6.3.0 plan in PLAN.md.
 ```
 
+## Phase 67d - Print tracking
+
+### [ ] Step 8h - Grams of a Bambu LAN print  **[plan mode]**
+**Model:** Opus · **Effort:** High
+**Why:** found on the VPS on 2026-11-26 (print #623): the Bambu LAN source, through `BEKKAS-SERVER`, recorded an A1 print sent from Bambu Studio through the cloud, and charged it 0 g and €0. The start command was seen (slots `[2]`, plate 1), but the job's 3MF was never read. Four gaps lined up:
+- `readFile` (`packages/adapters/bambu/src/lan/index.ts`) tries as soon as `gcode_file` appears. That's in the first `PREPARE` report, 2 s after the start, while a cloud-sent file may still be downloading. Each report (about every 2 s) uses one of the 3 `FILE_TRIES`, and nothing tries again for the rest of the print. The failure is logged at debug only, so it left no trace. The printer's FTPS port 990 was reachable from the connector.
+- The project's plate was saved unsliced, so `plateTotals` had nothing.
+- Bambu Cloud's copy of the same task has the sliced weight, but `sourceRows.ts` drops it as a twin (neither new nor an update).
+- `sourceRows.ts` turns the missing grams into `0` (`grams ?? 0`). The loaded spool was charged 0 g with no review, against ADR-0015 "Grams" rule 4 (the review queue).
+
+**Scope:**
+- **Check on the A1 first** (read-only, with the user): where a cloud-sent job and a job sent from Studio over LAN land (`/cache/<gcode_file>`, or another name or path), and how long after `PREPARE` the file is complete (`gcode_file_prepare_percent`). Write it in `packages/adapters/bambu/fixtures/lan/SOURCE.md`.
+- **Read the file once it's there, and keep trying.**
+  - Make the first try once the printer says the file is prepared, or at `RUNNING`. Then retry with a backoff (for example 10 s, 30 s, 1 min, then every 5 min) for as long as the job runs.
+  - Keep the last known file name for the job, so one more try just after the end still works (the end message clears `gcode_file`).
+  - A file that doesn't open as a zip counts as not there yet.
+- **Say when it fails.** Log one `info` line per job on the connector, and on the hub through its log, naming why the grams weren't read: not found at which paths, refused, unreachable, or the totals couldn't be placed on a slot. Never log the access code.
+- **The Cloud twin fills empty grams.**
+  - When the Bambu Cloud print is the twin of one the printer's other source recorded, its per-slot weight fills the slots that have no grams, matched by slot. It never overwrites grams from the printer, the file or the plate, nor a person's edit.
+  - These grams get `gramsSource` `cloud`, a new value in `GRAMS_SOURCES`.
+  - It also fills prints already stored, so a Bambu Cloud sync with a range over 2026-11-26 fixes #623.
+  - It becomes ADR-0015's "Grams" rule 4, before the review.
+- **No grams is not 0 g.**
+  - A slot that no source gives grams for waits in Filament to review as "grams unknown" instead of being charged 0 g. That means changing `grams ?? 0` in `sourceRows.ts` (two places), and the print page shows it.
+  - Check first how a usage without grams can be held (`grams` is `NOT NULL` in `print_filament_usages`): a migration to nullable, or a flag. Plan mode decides.
+  - Costs and stats leave an unknown slot out and count it the way `unpricedGrams` does.
+- Tests:
+  - **File read timing:** a file missing for the first reports is read later in the job, and a try after the end uses the kept name. No try runs before the file is prepared, and the backoff spacing holds.
+  - **Failure log:** each failure kind logs once per job.
+  - **Cloud twin:** it fills an empty slot and leaves a printer's, file's, plate's or edited grams alone.
+  - **Unknown grams:** a slot with no grams goes to review and is never charged 0 g, and costs leave it out.
+- Docs: ADR-0015 (amend "Grams": when the file is read, the Cloud twin and the review for unknown grams; say which step). Wiki pages `Bambu-LAN` (when it reads the file, what shows when it can't), `Bambu-Cloud` (it fills a LAN print's missing grams), `Filament-Review` (grams unknown) and `Prints`. Update `docs/architecture.md` if it describes this flow.
+- Real test with the A1: a short print sent from Studio through the cloud gets its grams from the file (`gramsSource` `file`). Then one where the file can't be read, for example a wrong path set for the test, gets them from the Cloud twin after the next sync.
+
+**Done when:** a Bambu LAN print gets its grams from the job file even when the file arrives late. If it can't, the grams come from the Bambu Cloud twin, and failing that the slot waits in review instead of being charged 0 g. #623 is fixed by a ranged Cloud sync. Tests, lint, `pnpm typecheck` and `pnpm i18n:check` pass; `pnpm wiki:check` passes.
+**Prompt:**
+```
+Do Step 8h of the 6.3.0 plan in PLAN.md.
+```
+
 ## Phase 68 - Release
 
 ### [ ] Step 9 - Real test, docs, push & v6.3.0-alpha.1
@@ -5480,6 +5520,7 @@ Then fast-forward main to dev, push, push the v6.3.0 tag and confirm the release
 | printers: Maintenance as a tab | 6.1 · 25 |
 | wiki: full guide for install, deploy and every page | Wiki · 1-27 |
 | help link on every page, opening the wiki | 6.2 · 1-3 |
+| LAN print tracked with 0 g filament | 6.3 · 8h |
 
 ---
 
