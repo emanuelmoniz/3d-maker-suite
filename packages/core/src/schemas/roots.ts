@@ -17,6 +17,20 @@ export function devicePathIn(folder: string, path: string) {
 }
 
 /**
+ * `path`, inside `from` (`devicePathIn`), at the same place inside `to`, with `to`'s separators: a
+ * shared folder that moved, also from a Windows computer to a Mac (6.3.0 Step 7d).
+ */
+export function devicePathMoved(from: string, to: string, path: string) {
+  const parts = path
+    .slice(from.replace(/[\\/]+$/, "").length)
+    .split(/[\\/]/)
+    .filter(Boolean);
+  if (!parts.length) return to;
+  const sep = /^([A-Za-z]:|\\\\)/.test(to) ? "\\" : "/";
+  return [to.replace(/[\\/]+$/, ""), ...parts].join(sep);
+}
+
+/**
  * A root's periodic rescan: the safety net for watcher events lost on SMB, NFS and cloud folders.
  * The hub runs it on the schedule of catalog sync (`schedulePattern`), for a device root too.
  */

@@ -517,10 +517,26 @@ export const hubDeviceRoutes =
         },
       },
       async (req, reply) => {
+        const id = deviceOf(req);
+        const pending = db
+          .select({ on: devices.pendingSetup })
+          .from(devices)
+          .where(eq(devices.id, id))
+          .get()?.on;
         db.update(devices)
-          .set({ slicers: req.body })
-          .where(eq(devices.id, deviceOf(req)))
+          .set({ slicers: req.body, pendingSetup: false })
+          .where(eq(devices.id, id))
           .run();
+        // A new computer's first report (6.3.0 Step 7d): its worker slicers are set up again.
+        if (pending)
+          void workers
+            .setUpAgain(id, req.body)
+            .then((done) =>
+              req.log.info({ deviceId: id, workers: done }, "worker slicers set up again"),
+            )
+            .catch((e) =>
+              req.log.warn({ deviceId: id, err: e }, "worker slicers not set up again"),
+            );
         return reply.status(204).send(null);
       },
     );

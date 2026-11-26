@@ -5200,7 +5200,7 @@ Do Step 7b of the 6.3.0 plan in PLAN.md.
 Do Step 7c of the 6.3.0 plan in PLAN.md. If Step 8f isn't done yet, build the shared uninstall script here.
 ```
 
-### [ ] Step 7d - Replace a machine with a new computer  **[plan mode]**
+### [x] Step 7d - Replace a machine with a new computer  **[plan mode]**
 **Model:** Opus · **Effort:** High
 **Why:** a connector keeps almost nothing of its own: its name, user, shared folders, switches, projects, bridged printers and slicer or catalog source are on the hub, tied to the device; the device token is bound to that machine's key. A new computer paired today becomes a second device, and everything tied to the old one has to be set up again by hand. Agreed with the user: no connector backup, a replace flow instead.
 **Scope:**
@@ -5210,6 +5210,15 @@ Do Step 7c of the 6.3.0 plan in PLAN.md. If Step 8f isn't done yet, build the sh
 - The machine page links to the wiki's steps for the user's part.
 - Tests: the takeover keeps every link on the hub and revokes the old token; a found path re-indexes with the same projects; **Change path** maps a missing one; a replace code can't pair a second device. The e2e spec for **Replace with a new computer**.
 - Wiki: `Connector-Setup` gets **Move to a new computer** (let the old one finish syncing, copy the shared folders keeping the layout inside each, replace, then remove the old one with Step 7c without deleting the sync folders while copying), `Hub-Management`, `Move-or-Uninstall` (links to it). ADR-0014 (amend) and `docs/architecture.md`.
+
+**Done (2026-11-26):**
+- **Replace code:** `POST /api/hub/devices/:id/replace-code` (`{ kind }`), a `pairing_codes` row with `device_id` and the new `replaces` (migration 0146). Only the device's latest one works; it isn't listed under Unused pairing codes, never changes a user, and a user code never pairs.
+- **Takeover at `POST /pair`:** new token, the new machine's `os`/`connectorVersion`/`install`, what only the old machine reported cleared, its queued events deleted, managed worker slicers' path cleared (version kept), `pending_setup` set. Name, user, switches, folders, picks, roots and integrations stay. **The old token is revoked at the takeover** (its stream ends), not when the code is made, so the old computer syncs until the new one pairs. The answer carries the hub's `name`, which the connector keeps.
+- **Folders:** the machine page's Projects card lists **Shared folders** with **Found** / **Not on this computer** (`GET .../folders/check`, `fs.list` on the device, online only) and **Change path** for a missing one (`POST .../folders/move`): the folder and every device root inside it move (`devicePathMoved`, separators follow the new path, so Windows → Mac works); projects match again by their place in the root.
+- **Slicers:** the new machine's first `PUT /device/slicers` clears `pending_setup` and runs `setUpAgain`: managed → installed again at its version; installed → checked among the slicers it found (the old path first), else its path is cleared (Integrations shows none).
+- The dialog links to `Connector-Setup#move-to-a-new-computer`; the headless kind shows the same commands as Pair a device.
+- Tests: `apps/server/src/hub.test.ts` (takeover keeps every link and revokes the old token, codes kept apart, a found folder re-indexes into the same project, check and Change path), `sliceWorker.test.ts` (reinstall and re-find, missing), `apps/connector/src/hub.test.ts`, `packages/core/src/schemas/roots.test.ts`, `e2e/connector-replace.e2e.ts` (two real connectors).
+- Docs: wiki `Connector-Setup` (Move to a new computer), `Hub-Management` (header button, Shared folders, Replace a computer), `Move-or-Uninstall` (link); ADR-0014 amendment; `docs/architecture.md`; README; `wiki-hub-machine.png`.
 
 **Done when:** a connector moved to a new computer keeps its projects, printers and settings on the hub without setting anything up again; tests, lint, `pnpm typecheck` and `pnpm i18n:check` pass.
 **Prompt:**

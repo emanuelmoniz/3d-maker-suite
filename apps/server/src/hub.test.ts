@@ -735,6 +735,260 @@ describe("hub events", () => {
     expect(await s.until("never")).toBeNull();
   });
 
+  describe("replacing a device with a new computer", () => {
+    const replaceCode = async (
+      send: (m: "POST", u: string, p?: object) => Promise<{ json: () => { code: string } }>,
+      id: string,
+      kind = "desktop",
+    ) => (await send("POST", `/api/hub/devices/${id}/replace-code`, { kind })).json().code;
+    const newPc = (app: Awaited<ReturnType<typeof setup>>["app"], code: string) =>
+      app.inject({
+        method: "POST",
+        url: "/api/hub/pair",
+        payload: {
+          code,
+          name: "New PC",
+          os: "darwin",
+          connectorVersion: VERSION,
+          install: "bundle",
+        },
+      });
+
+    it("takes the device over with every link, and the old token stops at once", async () => {
+      const { db, app, send, bearer, open, token, deviceId, viewer, logged } = await live();
+      const hubRoot = db
+        .insert(schema.roots)
+        .values({ name: "Hub", location: "hub", path: "/hub", position: 0 })
+        .returning()
+        .get();
+      const mine = db
+        .insert(schema.roots)
+        .values({ name: "Acme", location: deviceId, path: "C:\\3D\\Acme", position: 1 })
+        .returning()
+        .get();
+      db.insert(schema.devicePicks)
+        .values({ deviceId, rootId: hubRoot.id, path: "", level: "edit" })
+        .run();
+      const folders = [{ path: "C:\\3D", paused: false }];
+      db.update(schema.devices)
+        .set({
+          name: "Old PC",
+          reachPrinters: true,
+          shareCatalog: false,
+          sharedFolders: folders,
+          slicers: [{ id: "bambu-studio", version: "2.0.0", path: "C:\\Bambu" }],
+          syncState: { ok: true, reportedAt: new Date().toISOString() } as never,
+        })
+        .where(eq(schema.devices.id, deviceId))
+        .run();
+      const old = await open();
+      await old.until(": open");
+      // Queued for the old machine: not replayed on the new one.
+      await send("PATCH", `/api/hub/devices/${deviceId}`, { name: "Old PC" });
+      db.insert(schema.hubEvents)
+        .values({
+          deviceId,
+          type: "roots.changed",
+          data: { type: "roots.changed" },
+          createdAt: "x",
+        })
+        .run();
+
+      const code = await replaceCode(send, deviceId);
+      expect(code).toMatch(/^[A-Z2-9]{4}-[A-Z2-9]{4}$/);
+      const paired = await newPc(app, code);
+      expect(paired.statusCode).toBe(201);
+      const { token: fresh, ...rest } = paired.json();
+      expect(rest).toEqual({ deviceId, name: "Old PC" });
+
+      expect(await old.until("never")).toBeNull();
+      expect((await bearer(token)).statusCode).toBe(401);
+      expect((await bearer(fresh)).json().user.id).toBe(viewer.id);
+
+      const devices = db.select().from(schema.devices).all();
+      expect(devices).toHaveLength(1);
+      expect(devices[0]).toMatchObject({
+        id: deviceId,
+        name: "Old PC",
+        userId: viewer.id,
+        reachPrinters: true,
+        shareCatalog: false,
+        sharedFolders: folders,
+        os: "darwin",
+        install: "bundle",
+        slicers: [],
+        syncState: null,
+        pendingSetup: true,
+      });
+      expect(db.select().from(schema.devicePicks).all()).toHaveLength(1);
+      expect(
+        db.select().from(schema.roots).where(eq(schema.roots.id, mine.id)).get()?.location,
+      ).toBe(deviceId);
+      expect(db.select().from(schema.hubEvents).all()).toEqual([]);
+      expect(logged.some((l) => l.includes("device replaced by a new computer"))).toBe(true);
+      expect(logged.join("\n")).not.toContain(code);
+
+      // One use: it can't pair a second computer.
+      expect((await newPc(app, code)).statusCode).toBe(401);
+      expect(db.select().from(schema.devices).all()).toHaveLength(1);
+    });
+
+    it("keeps replace codes apart from user codes, and only the latest works", async () => {
+      const { app, send, token, deviceId, admin } = await live();
+      const first = await replaceCode(send, deviceId, "headless");
+      const second = await replaceCode(send, deviceId);
+      // Not a user change, and not used up trying.
+      const asUser = await app.inject({
+        method: "POST",
+        url: "/api/hub/device/user",
+        payload: { code: second, projects: "stay" },
+        headers: { authorization: `Bearer ${token}` },
+      });
+      expect(asUser.statusCode).toBe(400);
+      // A user code made after it leaves it working, and doesn't pair.
+      const user = await send("POST", `/api/hub/devices/${deviceId}/user-code`, {
+        userId: admin.id,
+      });
+      expect((await newPc(app, user.json().code)).statusCode).toBe(401);
+      expect((await newPc(app, first)).statusCode).toBe(401);
+      expect((await newPc(app, second)).statusCode).toBe(201);
+      // Not in the unused pairing codes, and none for a device that isn't there.
+      expect((await send("GET", "/api/hub/pairing-codes")).json()).toEqual([]);
+      const none = await send("POST", `/api/hub/devices/${crypto.randomUUID()}/replace-code`, {});
+      expect(none.statusCode).toBe(404);
+    });
+
+    it("re-indexes a found folder with the same projects", async () => {
+      const { db, app, send, open, token, deviceId } = await live();
+      const root = db
+        .insert(schema.roots)
+        .values({ name: "WS", location: deviceId, path: "C:\\3D", position: 0 })
+        .returning()
+        .get();
+      const dev = (as: string, method: "PUT", url: string, payload: object) =>
+        app.inject({
+          method,
+          url: `/api/hub/device${url}`,
+          payload,
+          headers: { authorization: `Bearer ${as}` },
+        });
+      const folder = {
+        rel: "001_Box",
+        digest: "a",
+        scan: {
+          files: [{ path: "box.stl", kind: "model", size: 5, mtime: 1 }],
+          models: [],
+          mainFile: "box.stl",
+          sourceUrl: null,
+          hasModel: true,
+          unreadable: 0,
+        },
+        texts: {},
+        cover: null,
+        previews: [],
+        gallery: [],
+        galleryLeftOut: [],
+      };
+      const index = { state: "ok", folders: [{ rel: "001_Box", digest: "a" }] };
+      await dev(token, "PUT", `/roots/${root.id}/index`, index);
+      expect((await dev(token, "PUT", `/roots/${root.id}/folders`, folder)).statusCode).toBe(204);
+      const [before] = (await send("GET", "/api/projects")).json().items;
+      // The old computer lost it; the new one has it at the same place.
+      await dev(token, "PUT", `/roots/${root.id}/index`, { state: "missing" });
+      const fresh = (await newPc(app, await replaceCode(send, deviceId))).json().token;
+      expect((await dev(fresh, "PUT", `/roots/${root.id}/index`, index)).json()).toEqual({
+        want: ["001_Box"],
+      });
+      expect((await dev(fresh, "PUT", `/roots/${root.id}/folders`, folder)).statusCode).toBe(204);
+      const after = (await send("GET", "/api/projects")).json().items;
+      expect(after).toHaveLength(1);
+      expect(after[0]).toMatchObject({ id: before.id, number: before.number });
+      // Online with the new token: the folder is there again.
+      const s = await open({ authorization: `Bearer ${fresh}` });
+      await s.until(": open");
+      expect((await send("GET", `/api/projects/${before.id}`)).json().folderState).toBe("ok");
+      await s.cancel();
+    });
+
+    it("checks the shared folders on the machine, and Change path moves a missing one with its roots", async () => {
+      const { db, app, send, open, token, deviceId, logged } = await live();
+      db.update(schema.devices)
+        .set({
+          sharedFolders: [
+            { path: "C:\\3D", paused: false },
+            { path: "E:\\Other", paused: true },
+          ],
+        })
+        .where(eq(schema.devices.id, deviceId))
+        .run();
+      const root = db
+        .insert(schema.roots)
+        .values({ name: "Acme", location: deviceId, path: "C:\\3D\\Acme\\Parts", position: 0 })
+        .returning()
+        .get();
+      const url = `/api/hub/devices/${deviceId}/folders`;
+      expect((await send("GET", `${url}/check`)).json().error.code).toBe("device_offline");
+
+      const s = await open();
+      await s.until(": open");
+      let seen = 0;
+      /** Answers the next fs.list for `path`, with `ok` or not found. */
+      const answer = async (path: string, ok: boolean) => {
+        const lists = (t: string) => [
+          ...t.matchAll(/"type":"fs\.list","requestId":"([^"]+)","path":"((?:[^"\\]|\\.)*)"/g),
+        ];
+        const text = (await s.until((t) => lists(t).length > seen)) ?? "";
+        const [, requestId, sent] = lists(text)[seen++] ?? [];
+        expect(JSON.parse(`"${sent}"`)).toBe(path);
+        await app.inject({
+          method: "POST",
+          url: `/api/hub/device/replies/${requestId}`,
+          payload: ok
+            ? { ok: true, result: { path, parent: null, sep: "/", entries: [] } }
+            : { ok: false, code: "ENOENT" },
+          headers: { authorization: `Bearer ${token}` },
+        });
+      };
+
+      const check = send("GET", `${url}/check`);
+      await answer("C:\\3D", false);
+      await answer("E:\\Other", true);
+      expect((await check).json()).toEqual([
+        { path: "C:\\3D", paused: false, found: false },
+        { path: "E:\\Other", paused: true, found: true },
+      ]);
+
+      // Refused before the machine is asked: not listed, not absolute, inside another one.
+      const move = (from: string, to: string) => send("POST", `${url}/move`, { from, to });
+      expect((await move("D:\\3D", "/Users/me/3D")).statusCode).toBe(404);
+      expect((await move("C:\\3D", "3D")).statusCode).toBe(400);
+      expect((await move("C:\\3D", "E:\\Other\\3D")).json().error.code).toBe("folder_covered");
+      // Not on the machine.
+      const missing = move("C:\\3D", "/Users/me/Nope");
+      await answer("/Users/me/Nope", false);
+      expect((await missing).json().error.code).toBe("invalid_folder");
+
+      const moving = move("C:\\3D", "/Users/me/3D");
+      await answer("/Users/me/3D", true);
+      expect((await moving).json()).toEqual([
+        { path: "/Users/me/3D", paused: false },
+        { path: "E:\\Other", paused: true },
+      ]);
+      expect(db.select().from(schema.roots).where(eq(schema.roots.id, root.id)).get()?.path).toBe(
+        "/Users/me/3D/Acme/Parts",
+      );
+      // The new list first, then it reads its roots again.
+      const queued = db
+        .select()
+        .from(schema.hubEvents)
+        .all()
+        .map((e) => (e.data as { type: string }).type);
+      expect(queued.slice(-2)).toEqual(["folders.set", "roots.changed"]);
+      expect(logged.some((l) => l.includes("roots moved with their shared folder"))).toBe(true);
+      await s.cancel();
+    });
+  });
+
   it("keeps a device's system report in memory while it's online, for its machine page", async () => {
     const { app, db, send, open, token, deviceId } = await live();
     const report = {

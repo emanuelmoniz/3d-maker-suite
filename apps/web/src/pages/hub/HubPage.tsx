@@ -232,7 +232,7 @@ function DeviceTable({ devices }: { devices: Device[] }) {
 const choiceClass = `${tileClass} items-center py-2`;
 
 // Literal keys so `pnpm i18n:check` sees them.
-const KINDS = {
+export const KINDS = {
   desktop: { label: "hub:pair.kind.desktop", hint: "hub:pair.kindHint.desktop" },
   headless: { label: "hub:pair.kind.headless", hint: "hub:pair.kindHint.headless" },
 } as const;
@@ -246,14 +246,19 @@ const PENDING_KINDS = {
   headless: "hub:pending.kind.headless",
 } as const;
 
-/** The commands for a NAS, server or container: the code and the hub's address filled in (ADR-0024). */
-function HeadlessDialog({
+/**
+ * The commands for a NAS, server or container: the code and the hub's address filled in (ADR-0024).
+ * `title`: another dialog's, such as Replace with a new computer's.
+ */
+export function HeadlessDialog({
   code,
   expiresAt,
+  title,
   onClose,
 }: {
   code: string;
   expiresAt: string;
+  title?: string;
   onClose: () => void;
 }) {
   const { t } = useTranslation();
@@ -262,7 +267,7 @@ function HeadlessDialog({
   const [how, setHow] = useState<"docker" | "linux" | "windows">("docker");
   const commands = pairCommands({ hubUrl: hubUrl.trim().replace(/\/+$/, ""), code, version });
   return (
-    <AddDialog open title={t("hub:headless.title")} wide onClose={onClose}>
+    <AddDialog open title={title ?? t("hub:headless.title")} wide onClose={onClose}>
       <div className="grid gap-4">
         <p className="text-muted">{t("hub:headless.body", { time: formatDateTime(expiresAt) })}</p>
         <p className="select-all text-center font-mono text-2xl font-semibold tracking-widest">

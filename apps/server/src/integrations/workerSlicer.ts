@@ -4,6 +4,7 @@ import { join, sep } from "node:path";
 import type { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import {
+  type DeviceSlicer,
   type DeviceSlicerInstall,
   deviceSlicerCheckSchema,
   deviceSliceSchema,
@@ -22,6 +23,7 @@ import { HttpError } from "../errors.ts";
 import type { HubChannel } from "../lib/hubChannel.ts";
 import { fingerprint } from "../projects/fingerprint.ts";
 import { SliceWait } from "../projects/sliceQueue.ts";
+import { presetLibrary } from "./capabilities.ts";
 import type { SlicerInstaller } from "./managedSlicer.ts";
 
 // A worker integration's slicer lives on its device (ADR-0014): one installed there, checked with
@@ -201,6 +203,51 @@ export function createWorkerSlicers(
           throw e;
         });
       return status(id);
+    },
+
+    /**
+     * A new computer took the device over (6.3.0 Step 7d), and reported its slicers: a managed
+     * slicer is installed again at its version, an installed one is found again among `found`, or
+     * its path is cleared, so Integrations shows it missing. What happened, per worker.
+     */
+    async setUpAgain(deviceId: string, found: DeviceSlicer[]) {
+      const done: { id: string; outcome: "installing" | "found" | "missing" | "failed" }[] = [];
+      for (const row of db.select().from(integrations).all()) {
+        const config = workerConfigSchema.safeParse(row.config).data;
+        const adapter = adapters.find((a) => a.id === row.adapterId);
+        if (config?.deviceId !== deviceId || adapter?.kind !== "worker") continue;
+        try {
+          if (config.source === "managed") {
+            const version = row.slicerVersion;
+            const rel = version
+              ? (await installer.installable(row.id, true)).find(
+                  (r) => r.tag.replace(/^v/i, "") === version,
+                )
+              : undefined;
+            if (!rel) {
+              done.push({ id: row.id, outcome: "failed" });
+              continue;
+            }
+            await this.install(row.id, rel.tag);
+            done.push({ id: row.id, outcome: "installing" });
+          } else {
+            const library = presetLibrary(adapter);
+            const mine = found.filter((s) => {
+              const a = adapters.find((x) => x.id === s.id && x.desktop);
+              return a && presetLibrary(a) === library;
+            });
+            const s = mine.find((m) => m.path === row.slicerPath) ?? mine[0];
+            if (!s) throw new HttpError(409, "device_no_slicer", "No such slicer on the device");
+            await this.check(row.id, { slicer: s.id });
+            done.push({ id: row.id, outcome: "found" });
+          }
+        } catch {
+          if (config.source === "installed")
+            save(row.id, { slicerPath: null, slicerVersion: null });
+          done.push({ id: row.id, outcome: config.source === "installed" ? "missing" : "failed" });
+        }
+      }
+      return done;
     },
 
     /** The device's progress; `done` puts its program and version on the row. */

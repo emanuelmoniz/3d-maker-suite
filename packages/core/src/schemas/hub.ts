@@ -219,6 +219,11 @@ export const deviceSchema = z.object({
 
 /** Add or remove one of a machine's shared folders (`/api/hub/devices/:id/folders`). */
 export const sharedFolderPathSchema = z.object({ path: devicePath });
+/** A shared folder as its machine has it now (`GET .../folders/check`, 6.3.0 Step 7d). */
+export const sharedFolderCheckSchema = sharedFolderSchema.extend({ found: z.boolean() });
+/** Change path: the folder is at `to` on this machine now (`POST .../folders/move`); its roots follow. */
+export const sharedFolderMoveSchema = z.object({ from: devicePath, to: devicePath });
+export type SharedFolderCheck = z.infer<typeof sharedFolderCheckSchema>;
 
 const name = z.string().trim().min(1).max(100);
 
@@ -267,6 +272,11 @@ export const pairingCodeCreateSchema = z.object({
   userId: id,
   kind: pairingCodeKindSchema.default("desktop"),
 });
+/**
+ * A code that pairs a new computer in this device's place (`POST /api/hub/devices/:id/replace-code`,
+ * 6.3.0 Step 7d): it keeps the device's user.
+ */
+export const replaceCodeCreateSchema = z.object({ kind: pairingCodeKindSchema.default("desktop") });
 /** Shown once; only its sha256 is stored. `id` withdraws it while unused. */
 export const pairingCodeSchema = z.object({
   id,
@@ -293,8 +303,15 @@ export const pairSchema = z.object({
   // A kind this hub doesn't know (a newer connector) pairs all the same.
   install: connectorInstallSchema.optional().catch(undefined),
 });
-/** `token` goes in `Authorization: Bearer`; it's returned only here. */
-export const pairResultSchema = z.object({ token: z.string(), deviceId: id });
+/**
+ * `token` goes in `Authorization: Bearer`; it's returned only here. `name`: the hub's, which a
+ * replace code keeps (6.3.0 Step 7d); a hub before that doesn't send it.
+ */
+export const pairResultSchema = z.object({
+  token: z.string(),
+  deviceId: id,
+  name: z.string().optional(),
+});
 
 /** A code to change a device's user, as the connector checks it (`.../device/user/check`): not used up. */
 export const deviceUserCheckSchema = z.object({ code: z.string().max(20) });

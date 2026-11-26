@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { devicePathIn } from "./roots.ts";
+import { devicePathIn, devicePathMoved } from "./roots.ts";
 
 describe("devicePathIn", () => {
   it("compares Windows paths in any case and separator", () => {
@@ -18,5 +18,21 @@ describe("devicePathIn", () => {
     expect(devicePathIn("/srv/models", "/srv/models/a")).toBe(true);
     expect(devicePathIn("/srv/models", "/srv/Models/a")).toBe(false);
     expect(devicePathIn("/", "/home")).toBe(true);
+  });
+});
+
+describe("devicePathMoved", () => {
+  it("keeps the place inside the folder", () => {
+    expect(devicePathMoved("C:\\3D", "D:\\3D", "C:\\3D\\Acme\\Parts")).toBe("D:\\3D\\Acme\\Parts");
+    expect(devicePathMoved("C:\\3D\\", "D:\\", "c:\\3d\\Acme")).toBe("D:\\Acme");
+    expect(devicePathMoved("C:\\3D", "D:\\3D", "C:\\3D")).toBe("D:\\3D");
+  });
+
+  it("takes the new folder's separators", () => {
+    expect(devicePathMoved("C:\\3D", "/Users/me/3D", "C:\\3D\\Acme\\Parts")).toBe(
+      "/Users/me/3D/Acme/Parts",
+    );
+    expect(devicePathMoved("/srv/3d", "E:\\3D", "/srv/3d/Acme")).toBe("E:\\3D\\Acme");
+    expect(devicePathMoved("/srv/3d", "/", "/srv/3d/Acme")).toBe("/Acme");
   });
 });

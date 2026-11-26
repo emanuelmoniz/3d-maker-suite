@@ -1412,6 +1412,8 @@ export const devices = sqliteTable(
      * connector sent its own list once (`PUT .../folders`).
      */
     sharedFolders: text({ mode: "json" }).$type<SharedFolder[]>(),
+    /** Taken over by a new computer (6.3.0 Step 7d): its first connect sets up its worker slicers again. */
+    pendingSetup: integer({ mode: "boolean" }).notNull().default(false),
     lastSeenAt: text(),
     ...timestamps,
   },
@@ -1457,8 +1459,12 @@ export const pairingCodes = sqliteTable(
     userId: text()
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
-    /** Set: not for pairing, it changes this device's user to `userId`. */
+    /**
+     * Set: not for pairing, it changes this device's user to `userId`; with `replaces`, it pairs a
+     * new computer that takes this device over (6.3.0 Step 7d).
+     */
     deviceId: text().references(() => devices.id, { onDelete: "cascade" }),
+    replaces: integer({ mode: "boolean" }).notNull().default(false),
     /** A desktop's lasts 10 minutes, a NAS's, server's or container's 24 hours (ADR-0024). */
     kind: text({ enum: PAIRING_CODE_KINDS }).notNull().default("desktop"),
     expiresAt: text().notNull(),

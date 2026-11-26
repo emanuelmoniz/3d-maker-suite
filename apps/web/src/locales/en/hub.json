@@ -88,6 +88,33 @@
     "done_one": "Now acting as {{name}}. {{count}} project moved.",
     "done_other": "Now acting as {{name}}. {{count}} projects moved."
   },
+  "replace": {
+    "action": "Replace with a new computer",
+    "title": "Replace {{name}} with a new computer",
+    "hint": "Pair the new computer with this code instead of a new one. It takes over {{name}}: its name, user, settings, folders, projects, printers and slicers stay as they are. {{name}} stops working on the hub as soon as the new one pairs.",
+    "steps": "Steps for the move",
+    "codeTitle": "Code for the new computer",
+    "codeBody": "Enter this code on the new computer's connector page. It works once, until {{time}}, and isn't shown again."
+  },
+  "folders": {
+    "title": "Shared folders",
+    "found": "Found",
+    "missing": "Not on this computer",
+    "paused": "Paused",
+    "offline": "Shown with their state while the computer is online.",
+    "checkFailed": "Couldn't check the folders. Try again in a moment.",
+    "change": "Change path",
+    "changeNamed": "Change path of {{path}}",
+    "changeTitle": "Change path of {{path}}",
+    "changeHint": "Where this folder is on this computer now. The project folders inside it move along, keeping their place in it.",
+    "path": "Path on this computer",
+    "save": "Save",
+    "errors": {
+      "invalid_folder": "There is no such folder on this computer.",
+      "folder_covered": "Another shared folder holds this folder, or is inside it.",
+      "validation_error": "Type the full path, such as D:\\3D or /Users/me/3D."
+    }
+  },
   "pair": {
     "action": "Pair a device",
     "title": "Pair a device",

@@ -380,6 +380,26 @@ Use this to make the computer act as someone else, without pairing again.
 
 The computer keeps its name, folders and settings. After 5 wrong codes, wait 15 minutes.
 
+## Move to a new computer
+
+A new computer can take the old one's place on the hub, so nothing has to be set up again. It keeps the old computer's name, user and switches, its shared folders and their projects, its picks, the printers and spool libraries it reaches, its slicers and its part in the slicers catalog.
+
+1. Let the old computer finish syncing: on its page, **Sync** says **Up to date**.
+2. Copy the shared folders to the new computer. Keep the layout inside each one, because the projects are found again by their place in the folder. The drive or the folder's own path may change. The sync folder (`3D Maker Suite`) doesn't need copying: it downloads again.
+3. [Install](#install) the connector on the new computer.
+4. In **Hub management**, open the old computer and click **Replace with a new computer**. Choose where the new connector runs, and click **Create code**. The **Steps for the move** link opens this section.
+5. Pair the new computer with that code, on its page as in [Pair the computer](#pair-the-computer), or for a NAS, server or container with the commands the dialog shows (`CONNECTOR_PAIRING_CODE`). It keeps the old computer's name, whatever name you type.
+6. On the computer's page in the web app, look at **Shared folders** in **Projects**. Each says **Found** or **Not on this computer**. For one that isn't there, click **Change path** and enter where it is now, for example `D:\3D` instead of `C:\3D`. The project folders inside it move along, also from Windows to a Mac or Linux.
+7. Remove the old computer with **Remove this computer…**, see [Unpair or remove it](#unpair-or-remove-it). Leave **Also delete the sync folders** off while you still copy from it.
+
+What happens then:
+
+- As soon as the new computer pairs, the old one loses access and shows **This device was removed from the hub. Pair it again to reconnect.** What it hadn't synced by then stays only on its disk.
+- A slicer the hub installed on the old computer is installed again on the new one, at the same version. A slicer that was installed on the old computer is looked for on the new one. If there is none, the worker in **Settings → Integrations** says no slicer is set, until you pick one.
+- The code works once: 10 minutes for a computer with a screen, 24 hours for a NAS, server or container. Only the latest code made for a computer works, and it isn't listed under **Unused pairing codes**.
+
+To move the hub itself, see [Move or uninstall](Move-or-Uninstall.md).
+
 ## Updates
 
 The connector follows the hub's version. After you update the hub, each connector downloads the same version (the file for its own system, ARM64 Linux included) and restarts by itself when it reconnects. The release file is checked against `SHA256SUMS` first.

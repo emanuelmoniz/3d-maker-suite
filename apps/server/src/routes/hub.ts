@@ -13,6 +13,7 @@ import {
   deviceHeldActionSchema,
   deviceLibraryUpdateSchema,
   devicePathIn,
+  devicePathMoved,
   deviceSchema,
   deviceSystemSchema,
   deviceUpdateSchema,
@@ -22,6 +23,7 @@ import {
   deviceUserResultSchema,
   deviceUserSetSchema,
   emptyPresetLibrary,
+  fsListResponseSchema,
   HUB_HEARTBEAT_MS,
   type HubEvent,
   type HubVersionsUsage,
@@ -41,7 +43,10 @@ import {
   pickUpdateSchema,
   presetSwitches,
   ROOT_HUB,
+  replaceCodeCreateSchema,
   type SharedFolder,
+  sharedFolderCheckSchema,
+  sharedFolderMoveSchema,
   sharedFolderPathSchema,
   sharedFolderSchema,
   workerConfigSchema,
@@ -547,6 +552,81 @@ export const hubRoutes =
       },
     );
 
+    /** The folder is on the device now (it lists it); offline or no answer stays an error. */
+    const folderThere = (deviceId: string, path: string) =>
+      channel
+        .ask(deviceId, (requestId) => ({ type: "fs.list", requestId, path }), fsListResponseSchema)
+        .then(
+          () => true,
+          (e) => {
+            if (e instanceof HttpError && e.statusCode < 500 && e.code !== "device_offline")
+              return false;
+            throw e;
+          },
+        );
+
+    // Which shared folders the machine has (6.3.0 Step 7d): a new computer may keep them elsewhere.
+    app.get(
+      "/devices/:id/folders/check",
+      {
+        schema: {
+          params,
+          response: { 200: z.array(sharedFolderCheckSchema), ...settingsErrors },
+        },
+      },
+      async (req) => {
+        const row = machineGuard(db, req.user, req.params.id);
+        const list = row.sharedFolders ?? [];
+        const found = await Promise.all(list.map((f) => folderThere(row.id, f.path)));
+        return list.map((f, i) => ({ ...f, found: found[i] ?? false }));
+      },
+    );
+
+    // Change path: the folder is at `to` on this machine now. Its roots move with it, and their
+    // projects match again by their place inside (6.3.0 Step 7d).
+    app.post(
+      "/devices/:id/folders/move",
+      {
+        schema: {
+          ...foldersSchema,
+          body: sharedFolderMoveSchema,
+          response: { ...foldersSchema.response, ...settingsErrors },
+        },
+      },
+      async (req) => {
+        const { row, list } = foldersOf(req, req.params.id);
+        const { from, to } = req.body;
+        listed(list, from);
+        if (!win32.isAbsolute(to) && !posix.isAbsolute(to))
+          throw new HttpError(400, "validation_error", "Path must be absolute");
+        const others = list.filter((f) => f.path !== from);
+        if (others.some((f) => devicePathIn(f.path, to) || devicePathIn(to, f.path)))
+          throw new HttpError(409, "folder_covered", "Another shared folder holds this one");
+        if (!(await folderThere(row.id, to)))
+          throw new HttpError(400, "invalid_folder", "Folder not found");
+        const next = list.map((f) => (f.path === from ? { ...f, path: to } : f));
+        const moved = db.transaction((tx) => {
+          const inside = tx
+            .select({ id: roots.id, path: roots.path })
+            .from(roots)
+            .where(eq(roots.location, row.id))
+            .all()
+            .filter((r) => devicePathIn(from, r.path));
+          for (const r of inside)
+            tx.update(roots)
+              .set({ path: devicePathMoved(from, to, r.path) })
+              .where(eq(roots.id, r.id))
+              .run();
+          return inside.length;
+        });
+        const saved = saveFolders(req, row.id, next, `shared folder moved from ${from}`, to);
+        // After `folders.set`: it checks its roots against the new list.
+        channel.publish(row.id, { type: "roots.changed" });
+        req.log.info({ deviceId: row.id, roots: moved }, "roots moved with their shared folder");
+        return saved;
+      },
+    );
+
     // A machine's switches for one slicer library (ADR-0022), set on Catalog settings → Sources.
     app.patch(
       "/devices/:id/slicers/:library",
@@ -850,11 +930,15 @@ export const hubRoutes =
 
     const dropExpired = () =>
       db.delete(pairingCodes).where(lte(pairingCodes.expiresAt, new Date().toISOString())).run();
-    /** A code for `userId`: to pair a new device, or with `deviceId` to change that device's user. */
+    /**
+     * A code for `userId`: to pair a new device, or with `deviceId` to change that device's user, or
+     * with `replaces` too to pair a new computer in its place.
+     */
     const makeCode = (
       userId: string,
       deviceId: string | null = null,
       kind: PairingCodeKind = "desktop",
+      replaces = false,
     ) => {
       const user = db.select().from(users).where(eq(users.id, userId)).get();
       if (!user) throw new HttpError(404, "not_found", "User not found");
@@ -864,7 +948,7 @@ export const hubRoutes =
       const expiresAt = new Date(Date.now() + CODE_TTL_MS[kind]).toISOString();
       const { id } = db
         .insert(pairingCodes)
-        .values({ codeHash: codeHash(code), userId: user.id, deviceId, kind, expiresAt })
+        .values({ codeHash: codeHash(code), userId: user.id, deviceId, kind, replaces, expiresAt })
         .returning({ id: pairingCodes.id })
         .get();
       return { id, code, kind, expiresAt };
@@ -924,6 +1008,33 @@ export const hubRoutes =
       },
     );
 
+    /** A device's codes that change its user (not one that replaces it). */
+    const userCodesOf = (deviceId: string) =>
+      and(eq(pairingCodes.deviceId, deviceId), eq(pairingCodes.replaces, false));
+
+    // Replace with a new computer (6.3.0 Step 7d): the computer that pairs with this code takes the
+    // device over, with its user, settings and links. Its latest code is the only one that works.
+    app.post(
+      "/devices/:id/replace-code",
+      {
+        schema: {
+          params,
+          body: replaceCodeCreateSchema,
+          response: { 201: pairingCodeSchema, ...errors },
+        },
+      },
+      async (req, reply) => {
+        const device = db.select().from(devices).where(eq(devices.id, req.params.id)).get();
+        if (!device) throw new HttpError(404, "not_found", "Device not found");
+        db.delete(pairingCodes)
+          .where(and(eq(pairingCodes.deviceId, device.id), eq(pairingCodes.replaces, true)))
+          .run();
+        const made = makeCode(device.userId, device.id, req.body.kind, true);
+        req.log.info({ deviceId: device.id, kind: made.kind }, "device replace code created");
+        return reply.status(201).send(made);
+      },
+    );
+
     // The connector's page has no login, so its user only changes with a code from here. Its latest
     // code is the only one that works.
     app.post(
@@ -941,7 +1052,7 @@ export const hubRoutes =
         if (!device) throw new HttpError(404, "not_found", "Device not found");
         if (device.userId === userId)
           throw new HttpError(409, "same_user", "The device already acts as this user");
-        db.delete(pairingCodes).where(eq(pairingCodes.deviceId, device.id)).run();
+        db.delete(pairingCodes).where(userCodesOf(device.id)).run();
         const made = makeCode(userId, device.id);
         req.log.info({ deviceId: device.id, userId }, "device user code created");
         return reply.status(201).send(made);
@@ -965,6 +1076,7 @@ export const hubRoutes =
         .get();
       const usable =
         found?.code.deviceId === deviceId &&
+        !found.code.replaces &&
         Date.parse(found.code.expiresAt) > Date.now() &&
         isEnabled(found);
       return usable ? found.user : null;
@@ -1100,7 +1212,7 @@ export const hubRoutes =
         if (!isEnabled(found)) throw new HttpError(409, "user_disabled", "The user is disabled");
         const moved = db.transaction((tx) => {
           // A code made for it earlier would change it again.
-          tx.delete(pairingCodes).where(eq(pairingCodes.deviceId, device.id)).run();
+          tx.delete(pairingCodes).where(userCodesOf(device.id)).run();
           return setDeviceUser(tx, device.id, userId, choice);
         });
         userChanged(device.id, found.user.displayName);
@@ -1117,6 +1229,57 @@ export const hubRoutes =
         return { userName: found.user.displayName, moved };
       },
     );
+
+    /**
+     * A new computer takes the device over (6.3.0 Step 7d): a new token, and what the old machine
+     * reported goes. Its name, user, switches, folders, picks, roots and integrations stay. A
+     * managed slicer isn't on the new machine: its version stays, to install again on its first
+     * connect (`pendingSetup`). Events queued for the old machine go with it.
+     */
+    const takeOver = (
+      tx: Pick<Db, "select" | "update" | "delete">,
+      deviceId: string,
+      device: Omit<z.infer<typeof pairSchema>, "code" | "name">,
+      token: string,
+    ) => {
+      const owner = tx
+        .select({ disabled: users.disabled })
+        .from(devices)
+        .innerJoin(users, eq(users.id, devices.userId))
+        .where(eq(devices.id, deviceId))
+        .get();
+      if (!owner || owner.disabled) return null;
+      for (const { row } of workerRows(deviceId))
+        if (workerConfigSchema.safeParse(row.config).data?.source === "managed")
+          tx.update(integrations)
+            .set({ slicerPath: null })
+            .where(eq(integrations.id, row.id))
+            .run();
+      tx.delete(hubEvents).where(eq(hubEvents.deviceId, deviceId)).run();
+      const taken = tx
+        .update(devices)
+        .set({
+          tokenHash: tokenHash(token),
+          os: device.os ?? null,
+          connectorVersion: device.connectorVersion ?? null,
+          install: device.install ?? null,
+          system: null,
+          hubUrl: null,
+          updateFailed: null,
+          outdatedSince: null,
+          syncState: null,
+          slicers: [],
+          presetInstall: null,
+          catalogInstall: null,
+          presetAccounts: {},
+          pendingSetup: true,
+          lastSeenAt: null,
+        })
+        .where(eq(devices.id, deviceId))
+        .returning({ id: devices.id, name: devices.name })
+        .get();
+      return taken ? { ...taken, replaced: true } : null;
+    };
 
     app.post(
       "/pair",
@@ -1137,21 +1300,32 @@ export const hubRoutes =
         const row = db.transaction((tx) => {
           const found = tx.select().from(pairingCodes).where(eq(pairingCodes.codeHash, hash)).get();
           // A code to change a device's user never pairs a new one, and isn't used up trying.
-          if (!found || found.deviceId) return null;
+          if (!found || (found.deviceId && !found.replaces)) return null;
           tx.delete(pairingCodes).where(eq(pairingCodes.id, found.id)).run();
+          if (Date.parse(found.expiresAt) <= Date.now()) return null;
+          if (found.deviceId) return takeOver(tx, found.deviceId, device, token);
           const user = tx.select().from(users).where(eq(users.id, found.userId)).get();
-          if (Date.parse(found.expiresAt) <= Date.now() || !user || user.disabled) return null;
-          return tx
-            .insert(devices)
-            .values({ ...device, userId: user.id, tokenHash: tokenHash(token) })
-            .returning({ id: devices.id, userId: devices.userId })
-            .get();
+          if (!user || user.disabled) return null;
+          return {
+            ...tx
+              .insert(devices)
+              .values({ ...device, userId: user.id, tokenHash: tokenHash(token) })
+              .returning({ id: devices.id, name: devices.name })
+              .get(),
+            replaced: false,
+          };
         });
         if (!row) {
           limiter.fail(key);
           throw new HttpError(401, "invalid_code", "The pairing code is wrong, used or expired");
         }
         limiter.clear(key);
+        if (row.replaced) {
+          // The old computer's token is gone: its stream ends, its next call is refused.
+          channel.end(row.id);
+          req.log.info({ deviceId: row.id }, "device replaced by a new computer");
+          return reply.status(201).send({ token, deviceId: row.id, name: row.name });
+        }
         // New machines receive every hub project folder, or nothing until picked (ADR-0021).
         if (receive === "all")
           for (const r of db
@@ -1161,7 +1335,7 @@ export const hubRoutes =
             .all())
             ensurePick(db, row.id, r.id, "", "edit");
         req.log.info({ deviceId: row.id }, "device paired");
-        return reply.status(201).send({ token, deviceId: row.id });
+        return reply.status(201).send({ token, deviceId: row.id, name: row.name });
       },
     );
   };

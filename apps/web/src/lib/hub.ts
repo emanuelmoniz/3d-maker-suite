@@ -16,6 +16,7 @@ import {
   type PickLevel,
   type ServerSystem,
   type SharedFolder,
+  type SharedFolderCheck,
   SYSTEM_REPORT_MS,
 } from "@3d-maker-suite/core";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -57,6 +58,15 @@ export const useDeviceSystem = (id: string, online: boolean) =>
     queryFn: () => api<DeviceSystem>("GET", `/api/hub/devices/${id}/system`),
     enabled: online,
     refetchInterval: SYSTEM_REPORT_MS,
+    retry: false,
+  });
+
+/** Which shared folders the machine has (6.3.0 Step 7d), asked live: none while it's offline. */
+export const useFolderCheck = (id: string, enabled: boolean) =>
+  useQuery({
+    queryKey: ["hub", "folders", id],
+    queryFn: () => api<SharedFolderCheck[]>("GET", `/api/hub/devices/${id}/folders/check`),
+    enabled,
     retry: false,
   });
 
@@ -128,6 +138,22 @@ export function useDeviceActions() {
       onSuccess: () => {
         for (const ms of [500, 2_000, 6_000]) setTimeout(refresh, ms);
       },
+    }),
+    /** Replace with a new computer (6.3.0 Step 7d): the code a new connector pairs with. */
+    replaceCode: useMutation({
+      mutationFn: ({ id, kind }: { id: string; kind: PairingCodeKind }) =>
+        api<PairingCode>("POST", `/api/hub/devices/${id}/replace-code`, { kind }),
+    }),
+    /** Change path: a shared folder is somewhere else on the machine now; its roots follow. */
+    moveFolder: useMutation({
+      mutationFn: ({ id, from, to }: { id: string; from: string; to: string }) =>
+        api<SharedFolder[]>("POST", `/api/hub/devices/${id}/folders/move`, { from, to }),
+      onSuccess: (_, { id }) =>
+        Promise.all([
+          refresh(),
+          qc.invalidateQueries({ queryKey: ["hub", "folders", id] }),
+          qc.invalidateQueries({ queryKey: ["roots"] }),
+        ]),
     }),
     userCode: useMutation({
       mutationFn: ({ id, userId }: { id: string; userId: string }) =>

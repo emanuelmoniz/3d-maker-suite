@@ -59,7 +59,7 @@ A code for a NAS or server outlives your visit, so unused codes are listed under
 
 ## Machine page
 
-Open a computer from the table. The title is its name, with an **Online** or **Offline** pill. Top right are **Restart connector**, **Stop connector** and **Revoke**, for those allowed to use each. **Stop connector** asks **Stop the connector on {name}?**: it goes offline and starts again only when someone logs in on that computer or starts it by hand. While the computer is offline, a note says changes apply when it reconnects. If your browser runs on that computer, a link opens its local page.
+Open a computer from the table. The title is its name, with an **Online** or **Offline** pill. Top right are **Restart connector**, **Stop connector**, **Replace with a new computer** and **Revoke**, for those allowed to use each. **Stop connector** asks **Stop the connector on {name}?**: it goes offline and starts again only when someone logs in on that computer or starts it by hand. While the computer is offline, a note says changes apply when it reconnects. If your browser runs on that computer, a link opens its local page.
 
 ![A machine page](../docs/images/wiki-hub-machine.png)
 
@@ -112,6 +112,7 @@ Shows only when the computer has a slicer.
 
   Both need the connector online. The connector's own local page offers the same two choices. Turning it off asks first: **Stop receiving projects on…?** removes its copies from the computer and deletes nothing on the hub.
 - **Send projects to server:** the folders it shares with the hub, shown as a count with **Up to date** once reported.
+- **Shared folders:** each folder it shares, with **Found** or **Not on this computer** while it is online, as the computer checks them now. For one that isn't there, those who may change the projects switches get **Change path**: enter where the folder is on this computer now. The project folders inside it move along and keep their projects. The new folder must exist on the computer and not be inside another shared folder. This is mostly needed after [Replace a computer](#replace-a-computer).
 
 The links **Projects consumers** and **Projects sources** open the same tabs in [Projects settings](Projects-Settings.md).
 
@@ -171,6 +172,14 @@ The hub's one library of slicer presets is a tab of Catalog settings, not of Hub
 
 1. Set up the printer or spool library in **Integrations**, choosing this computer under **Reached from**.
 2. Open the computer and switch on **Reach printers** or **Reach spool libraries**.
+
+### Replace a computer
+
+1. Open the old computer and press **Replace with a new computer**.
+2. Choose **This computer, with a screen** or **A NAS, server or container**, and press **Create code**.
+3. Pair the new computer with that code, see [Move to a new computer](Connector-Setup.md#move-to-a-new-computer) for the whole move.
+4. The table still shows one computer, with the old name, now online through the new one. The old computer loses access at once.
+5. In **Projects**, use **Change path** for any shared folder that is **Not on this computer**.
 
 ### Revoke a computer
 

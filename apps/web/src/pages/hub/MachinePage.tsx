@@ -3,6 +3,7 @@ import {
   type DeviceUserResult,
   deviceCanSlice,
   deviceSystem,
+  docsUrl,
   isHeadless,
   type MachineSection,
   mayEditMachine,
@@ -33,6 +34,7 @@ import {
   useDeviceActions,
   useDeviceSystem,
   useDevices,
+  useFolderCheck,
 } from "../../lib/hub.ts";
 import {
   deviceOf,
@@ -46,8 +48,10 @@ import { DOCKER_DOWN, DOCKER_DOWN_VOLUME, DOCKER_UPDATE } from "../../lib/pairCo
 import { usePrinters } from "../../lib/printers.ts";
 import { CONNECTOR_PORT, useConnectorId } from "../../lib/projects.ts";
 import { useUsers } from "../../lib/users.ts";
+import { tileClass } from "../settings/IntegrationFormPage.tsx";
 import { SourceBadge } from "../settings/Sources.tsx";
 import { CommandBlock } from "./CommandBlock.tsx";
+import { HeadlessDialog, KINDS } from "./HubPage.tsx";
 import { SyncLine } from "./SyncLine.tsx";
 
 // Written out so `pnpm i18n:check` sees the keys.
@@ -230,6 +234,90 @@ function ChangeUserDialogs({
           name: d.name,
           time: made ? formatTime(made.expiresAt) : "",
         })}
+        confirmLabel={t("hub:code.done")}
+        onCancel={close}
+        onConfirm={close}
+      >
+        <p className="select-all text-center font-mono text-2xl font-semibold tracking-widest">
+          {made?.code}
+        </p>
+        <div className="mt-3">
+          <CopyButton value={made?.code ?? ""} label={t("hub:code.copy")} />
+        </div>
+      </ConfirmDialog>
+    </>
+  );
+}
+
+/**
+ * Replace with a new computer (6.3.0 Step 7d): a code that pairs a new connector in this device's
+ * place, keeping its user, settings and links. A desktop gets the code, a NAS or server the commands.
+ */
+function ReplaceDialogs({
+  device: d,
+  open,
+  onClose,
+}: {
+  device: Device;
+  open: boolean;
+  onClose: () => void;
+}) {
+  const { t } = useTranslation();
+  const { replaceCode } = useDeviceActions();
+  const [made, setMade] = useState<PairingCode | null>(null);
+  const close = () => {
+    setMade(null);
+    replaceCode.reset();
+    onClose();
+  };
+  const title = t("hub:replace.title", { name: d.name });
+  return (
+    <>
+      <FormDialog
+        open={open && !made}
+        title={title}
+        submitLabel={t("hub:pair.submit")}
+        error={replaceCode.isError ? t("hub:errors.generic") : undefined}
+        busy={replaceCode.isPending}
+        onCancel={close}
+        onSubmit={(f) =>
+          replaceCode.mutate(
+            { id: d.id, kind: f.get("kind") === "headless" ? "headless" : "desktop" },
+            { onSuccess: setMade },
+          )
+        }
+      >
+        <p className="text-muted">{t("hub:replace.hint", { name: d.name })}</p>
+        <p>
+          <a
+            href={docsUrl("Connector-Setup", "move-to-a-new-computer")}
+            target="_blank"
+            rel="noreferrer"
+            className={textLink}
+          >
+            {t("hub:replace.steps")}
+          </a>
+        </p>
+        <fieldset className="grid gap-2">
+          <legend className="mb-1.5 font-medium">{t("hub:pair.kindLegend")}</legend>
+          {(Object.keys(KINDS) as (keyof typeof KINDS)[]).map((k) => (
+            <label key={k} className={tileClass}>
+              <input type="radio" name="kind" value={k} defaultChecked={k === "desktop"} />
+              <span className="grid">
+                <span className="font-medium">{t(KINDS[k].label)}</span>
+                <span className="text-muted">{t(KINDS[k].hint)}</span>
+              </span>
+            </label>
+          ))}
+        </fieldset>
+      </FormDialog>
+      {open && made?.kind === "headless" && (
+        <HeadlessDialog code={made.code} expiresAt={made.expiresAt} title={title} onClose={close} />
+      )}
+      <ConfirmDialog
+        open={open && made?.kind === "desktop"}
+        title={t("hub:replace.codeTitle")}
+        description={t("hub:replace.codeBody", { time: made ? formatTime(made.expiresAt) : "" })}
         confirmLabel={t("hub:code.done")}
         onCancel={close}
         onConfirm={close}
@@ -745,6 +833,84 @@ function HeldFolders({ device: d, edit }: { device: Device; edit: boolean }) {
   );
 }
 
+// Literal keys so `pnpm i18n:check` sees them.
+const MOVE_ERRORS: Record<string, string> = {
+  invalid_folder: "hub:folders.errors.invalid_folder",
+  folder_covered: "hub:folders.errors.folder_covered",
+  validation_error: "hub:folders.errors.validation_error",
+};
+
+/**
+ * Its shared folders as the machine has them (6.3.0 Step 7d): a new computer may keep one
+ * elsewhere, so a missing one gets Change path, and its project folders follow.
+ */
+function SharedFolders({ device: d, edit }: { device: Device; edit: boolean }) {
+  const { t } = useTranslation();
+  const check = useFolderCheck(d.id, d.online && !!d.sharedFolders?.length);
+  const { moveFolder } = useDeviceActions();
+  const [moving, setMoving] = useState<string | null>(null);
+  const close = () => {
+    setMoving(null);
+    moveFolder.reset();
+  };
+  const list: { path: string; paused: boolean; found?: boolean }[] =
+    d.online && check.data ? check.data : (d.sharedFolders ?? []);
+  if (!list.length) return null;
+  const moveError =
+    moveFolder.error instanceof ApiError && moveFolder.error.code
+      ? MOVE_ERRORS[moveFolder.error.code]
+      : undefined;
+  return (
+    <div className="grid gap-2">
+      <h3 className="font-medium">{t("hub:folders.title")}</h3>
+      <ul className="grid gap-2">
+        {list.map((f) => (
+          <li key={f.path} className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <span className="font-mono wrap-anywhere">{f.path}</span>
+            {f.paused && <span className="text-muted">{t("hub:folders.paused")}</span>}
+            {f.found === true && <span className="text-ok">{t("hub:folders.found")}</span>}
+            {f.found === false && <span className="text-bad">{t("hub:folders.missing")}</span>}
+            {f.found === false && edit && (
+              <Button
+                aria-label={t("hub:folders.changeNamed", { path: f.path })}
+                onClick={() => setMoving(f.path)}
+              >
+                {t("hub:folders.change")}
+              </Button>
+            )}
+          </li>
+        ))}
+      </ul>
+      {!d.online && <p className="text-muted">{t("hub:folders.offline")}</p>}
+      {check.isError && (
+        <p role="alert" className="text-bad">
+          {t("hub:folders.checkFailed")}
+        </p>
+      )}
+      <FormDialog
+        open={moving !== null}
+        title={t("hub:folders.changeTitle", { path: moving ?? "" })}
+        submitLabel={t("hub:folders.save")}
+        error={moveFolder.isError ? t(moveError ?? "hub:errors.generic") : undefined}
+        busy={moveFolder.isPending}
+        onCancel={close}
+        onSubmit={(f) => {
+          if (moving)
+            moveFolder.mutate(
+              { id: d.id, from: moving, to: String(f.get("path") ?? "").trim() },
+              { onSuccess: close },
+            );
+        }}
+      >
+        <p className="text-muted">{t("hub:folders.changeHint")}</p>
+        <FormField label={t("hub:folders.path")}>
+          {(p) => <input {...p} name="path" required className={inputClass} />}
+        </FormField>
+      </FormDialog>
+    </div>
+  );
+}
+
 function Projects({ device: d }: { device: Device }) {
   const { t } = useTranslation();
   const may = useMay(d);
@@ -802,6 +968,7 @@ function Projects({ device: d }: { device: Device }) {
           <span className="text-muted">{t("hub:machine.upToDate")}</span>
         )}
       </div>
+      {d.shareProjects && <SharedFolders device={d} edit={edit} />}
       <Alert error={projects.error} />
       <ConfirmDialog
         open={confirm}
@@ -946,7 +1113,7 @@ function useActions(d: Device) {
   const navigate = useNavigate();
   const { restart, stop } = useConnectorActions(d.id);
   const { revoke } = useDeviceActions();
-  const [dialog, setDialog] = useState<"stop" | "revoke" | null>(null);
+  const [dialog, setDialog] = useState<"stop" | "revoke" | "replace" | null>(null);
   const connection = may.edit("connection");
   const buttons = (
     <>
@@ -959,6 +1126,9 @@ function useActions(d: Device) {
             {t("hub:machine.stop")}
           </Button>
         </>
+      )}
+      {may.manage && (
+        <Button onClick={() => setDialog("replace")}>{t("hub:replace.action")}</Button>
       )}
       {may.manage && (
         <Button variant="danger" onClick={() => setDialog("revoke")}>
@@ -988,6 +1158,9 @@ function useActions(d: Device) {
         onCancel={() => setDialog(null)}
         onConfirm={() => stop.mutate(undefined, { onSettled: () => setDialog(null) })}
       />
+      {may.manage && (
+        <ReplaceDialogs device={d} open={dialog === "replace"} onClose={() => setDialog(null)} />
+      )}
       <ConfirmDialog
         open={dialog === "revoke"}
         destructive

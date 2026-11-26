@@ -31,6 +31,8 @@ Connectors keep their pairing when the hub moves, because the backup holds it. O
 
 A connector that was offline during the change still keeps its old address. Give it the new one the same way.
 
+To move a connector to a new computer instead of the hub, see [Move to a new computer](Connector-Setup.md#move-to-a-new-computer): the new computer takes the old one's place on the hub.
+
 ## Uninstall
 
 First stop the app and turn off **Start at login**, so no entry is left behind. Both are in **Settings**: **Start at login** in the **General** card, **Stop server** at the top right.

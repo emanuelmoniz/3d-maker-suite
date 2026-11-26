@@ -3,7 +3,7 @@ import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { buffer } from "node:stream/consumers";
-import { bambuStudioWorkerAdapter } from "@3d-maker-suite/adapter-bambu";
+import { bambuStudioAdapter, bambuStudioWorkerAdapter } from "@3d-maker-suite/adapter-bambu";
 import { fixture, mockAdapter } from "@3d-maker-suite/adapter-mock";
 import { BUILT_IN_ROLE_IDS, type IntegrationAdapter } from "@3d-maker-suite/core";
 import { openDb, schema } from "@3d-maker-suite/db";
@@ -98,10 +98,10 @@ async function live(adapters: IntegrationAdapter[] = []) {
   let reader: ReadableStreamDefaultReader<Uint8Array>;
   let text = "";
   /** Opens the device's stream (again). */
-  const connect = async () => {
+  const connect = async (as = token) => {
     const res = await fetch(`${base}/api/hub/events`, {
       headers: {
-        authorization: `Bearer ${token}`,
+        authorization: `Bearer ${as}`,
         "x-connector-system": JSON.stringify({ platform: "darwin", arch: "arm64" }),
       },
     });
@@ -403,6 +403,66 @@ it("slices on the hub's slicer, whatever install of its type a plate picks; offl
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+it("a new computer in a worker's place installs its managed slicer again and finds its installed one", async () => {
+  const { app, db, send, dev, next, deviceId, connect } = await live([bambuStudioAdapter()]);
+  const worker = (source: "managed" | "installed", slicerPath: string) =>
+    db
+      .insert(schema.integrations)
+      .values({
+        adapterId: "bambu-studio-worker",
+        config: { deviceId, source },
+        slicerPath,
+        slicerVersion: "02.08.02.61",
+      })
+      .returning()
+      .get().id;
+  const managed = worker("managed", "/Users/old/slicers/BambuStudio");
+  const installed = worker("installed", "/Applications/BambuStudio.app");
+  db.update(schema.devices).set({ sliceWorker: true }).run();
+  const row = (id: string) =>
+    db.select().from(schema.integrations).where(eq(schema.integrations.id, id)).get();
+
+  const { code } = (
+    await send("POST", `/api/hub/devices/${deviceId}/replace-code`, { kind: "desktop" })
+  ).json();
+  const paired = await app.inject({
+    method: "POST",
+    url: "/api/hub/pair",
+    payload: { code, name: "New Mac" },
+  });
+  const fresh = paired.json().token as string;
+  // The managed one isn't on the new computer; its version stays, to install again.
+  expect(row(managed)).toMatchObject({ slicerPath: null, slicerVersion: "02.08.02.61" });
+  await connect(fresh);
+
+  // Its first slicer report sets them up again.
+  const found = {
+    id: "bambu-studio",
+    version: "02.08.02.61",
+    path: "/Applications/BambuStudio.app",
+  };
+  expect((await dev("PUT", "/slicers", [found], fresh)).statusCode).toBe(204);
+  const install = await next("slicer.install");
+  expect(install).toMatchObject({ integrationId: managed, target: { version: "02.08.02.61" } });
+  // As the new computer: the old token is refused.
+  await dev("POST", `/replies/${install.requestId}`, { ok: true, result: null }, fresh);
+  const check = await next("slicer.check");
+  expect(check.slicer).toBe("bambu-studio");
+  const result = { path: found.path, version: found.version };
+  await dev("POST", `/replies/${check.requestId}`, { ok: true, result }, fresh);
+  const settled = async (test: () => boolean) => {
+    for (let i = 0; i < 100 && !test(); i++) await new Promise((r) => setTimeout(r, 20));
+    expect(test()).toBe(true);
+  };
+  await settled(() => row(installed)?.slicerPath === found.path);
+  expect(db.select().from(schema.devices).get()?.pendingSetup).toBe(false);
+
+  // Taken over again by a computer without that slicer: reported missing (no path).
+  db.update(schema.devices).set({ pendingSetup: true }).run();
+  expect((await dev("PUT", "/slicers", [], fresh)).statusCode).toBe(204);
+  await settled(() => row(installed)?.slicerPath === null);
 });
 
 it("an installed slicer becomes the worker's once it runs there; offline, nothing is sent", async () => {

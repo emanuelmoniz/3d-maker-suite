@@ -182,6 +182,26 @@ describe("connector and hub", () => {
     expect(again.store.get().hubUrl).toBe(h.url); // kept for the pair form
   });
 
+  it("a new computer paired with a replace code takes the device's name, and the old one is removed", async () => {
+    const h = await hub();
+    const old = connector();
+    await old.link.pair(h.url, await h.code(), "Old PC");
+    await until(() => status(old.link) === "online");
+    const id = old.store.get().deviceId;
+
+    const { code } = (
+      await h.send("POST", `/api/hub/devices/${id}/replace-code`, { kind: "desktop" })
+    ).json();
+    const fresh = connector();
+    await fresh.link.pair(h.url, code, "New PC");
+    await until(() => status(fresh.link) === "online");
+    expect(fresh.store.get()).toMatchObject({ deviceId: id, deviceName: "Old PC" });
+    await until(() => status(old.link) === "revoked");
+    expect((await h.send("GET", "/api/hub/devices")).json()).toMatchObject([
+      { id, name: "Old PC", online: true },
+    ]);
+  });
+
   describe("a new hub address (6.3.0 Step 7b)", () => {
     /** Another address for the hub, closed when the test ends (or earlier, as the hub moving). */
     const proxy = async (url: string) => {

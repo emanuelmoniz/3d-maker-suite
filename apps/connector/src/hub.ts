@@ -746,7 +746,8 @@ export function createLink({
         nextHubUrls: [],
         link: `${hub}|${deviceId}`,
         deviceId,
-        deviceName: name,
+        // A replace code keeps the hub's name (6.3.0 Step 7d).
+        deviceName: result.data.name ?? name,
         cursor: 0,
         token,
       });
