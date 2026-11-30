@@ -889,8 +889,8 @@ describe("migration 0088", () => {
       spool_no_open_date: "off",
     });
     // The 15 kinds of 0088, the two preset kinds 0090 adds and 0101's, 0127's three printer kinds,
-    // 0130's filament_review and 0134's printer_unreachable.
-    expect(Object.keys(off.admin ?? {})).toHaveLength(23);
+    // 0130's filament_review, 0134's printer_unreachable and 0147's slicer_reinstall_failed.
+    expect(Object.keys(off.admin ?? {})).toHaveLength(24);
     expect([off.editor, off.viewer, off.nf]).toEqual([{}, {}, {}]);
 
     const on = kinds({ price: true, openDate: true });
@@ -2736,5 +2736,38 @@ describe("migration 0144", () => {
     );
     expect(Date.parse(code?.createdAt ?? "")).not.toBeNaN();
     expect(now.select({ install: s.devices.install }).from(s.devices).all()).toEqual([]);
+  });
+});
+
+describe("migration 0147", () => {
+  it("adds slicer_reinstall_failed, notify for Admin, and keeps alert states", () => {
+    const now = migrateAcross(146, (sqlite) => {
+      const run = (q: string) => sqlite.prepare(q).run();
+      run(
+        `insert into users (id, email, display_name, password_hash, role_id, created_at, updated_at) values ('u', 'u@x.io', 'u', 'x', '${BUILT_IN_ROLE_IDS.admin}', 'x', 'x')`,
+      );
+      run(
+        "insert into alerts (id, kind, severity, module, task, entity_type, entity_id, created_at) values ('a', 'slicer_update', 'success', 'integrations', 't', 'integration', 'i', 'x')",
+      );
+      run(
+        "insert into alert_states (alert_id, user_id, read_at, updated_at) values ('a', 'u', 'r', 'x')",
+      );
+    });
+    expect(now.select().from(s.alertStates).all()).toEqual([
+      expect.objectContaining({ alertId: "a", readAt: "r" }),
+    ]);
+    const kinds = Object.fromEntries(
+      now
+        .select()
+        .from(s.roles)
+        .all()
+        .map((r) => [r.builtIn, r.alertKinds.slicer_reinstall_failed]),
+    );
+    expect(kinds).toEqual({ admin: "notify", editor: undefined, viewer: undefined });
+    now.$client
+      .prepare(
+        "insert into alerts (id, kind, severity, module, task, entity_type, entity_id, created_at) values ('b', 'slicer_reinstall_failed', 'error', 'integrations', 't', 'integration', 'i:1', 'x')",
+      )
+      .run();
   });
 });

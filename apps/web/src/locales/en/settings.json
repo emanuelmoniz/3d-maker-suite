@@ -468,7 +468,7 @@
     "withVersions": "Includes file versions",
     "empty": "No backups yet.",
     "error": "That didn't work. Check that the file is a backup made by this app.",
-    "restaged": "Backup ready. Restart the app to finish restoring; your current data is kept in the pre-restore folder.",
+    "restaged": "Backup ready. Restart the app to finish restoring; your current data is kept in the pre-restore folder. Host and port stay as they are on this machine, and slicers installed from the app are installed again after the restart.",
     "confirmTitle": "Restore this backup?",
     "confirmBody": "All current data is replaced by the backup when you restart the app."
   },

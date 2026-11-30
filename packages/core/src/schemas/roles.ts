@@ -289,6 +289,11 @@ export const ALERT_KIND_CATALOG: Record<AlertKind, KindRule> = {
   },
   update_available: { needs: (p) => p["settings.server"], condition: false, default: "app" },
   slicer_update: { needs: (p) => p["integrations.manage"], condition: false, default: "app" },
+  slicer_reinstall_failed: {
+    needs: (p) => p["integrations.manage"],
+    condition: false,
+    default: "app",
+  },
   connector_outdated: { needs: (p) => p["hub.manage"], condition: true, default: "app" },
   hub_conflict: { needs: (p) => hasLevel(p, "projects", "read"), condition: false, default: "app" },
   hub_mass_delete: { needs: (p) => p["hub.manage"], condition: true, default: "app" },

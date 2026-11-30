@@ -1,6 +1,6 @@
 # ADR-0009: Updates through a small launcher, git tags and pre-update backups
 
-- Status: Accepted, amended by ADR-0011 (installers and bundle updates), ADR-0024 (the connector in Docker, see below) and Plan 6.3.0 Step 8 (a backup before every migration, rollback in Docker, see below)
+- Status: Accepted, amended by ADR-0011 (installers and bundle updates), ADR-0024 (the connector in Docker, see below), Plan 6.3.0 Step 8 (a backup before every migration, rollback in Docker, see below) and Step 8b (what a backup holds, see below)
 - Date: 2026-10-22
 
 ## Context
@@ -67,6 +67,14 @@ Only the in-app update backed up first: `docker compose pull` + `up -d` or a man
 - **Rollback in Docker.** **Roll back to X** stages the restore and writes `<dataDir>/rollback.json` with X; the server keeps running and shows the two steps with the tag filled in (`image: …:X`, `docker compose up -d`). Only version X applies it at start, before the database opens. A newer version that starts meanwhile leaves it staged and shows a banner with **Cancel rollback**. A pre-6.3.0 X applies any staged restore, which is also right; the next start records the rollback either way.
 - **History stays at 5:** each update backup is a full copy, and the nightly backups cover older dates.
 - Rejected: naming the backup `update-<old>-<new>` (backup names allow no dots, and the history entry already carries the versions); keeping the record in the database (a restored backup would bring back an older record, or none).
+
+### What a backup holds (amended 2026-11-30, Plan 6.3.0 Step 8b)
+A restore pointed at images it never had, lost the Public address, and a move lost the slicers and the user presets of a zip imported with the hub off.
+- **In the backup:** the database (now with the **Public address**, a `settings` row moved once from `config.json` at start), `secret.key`, `photos/`, `thumbnails/`, `quote-files/`, `versions/`, and now `models/`, `brands/`, `filament-brands/` and each real `slicers/<id>/config/user` folder (hub off; with the hub on it is a junction to the preset library, rebuilt from the database). No `FORMAT` bump: older backups just don't have them.
+- **Host and port stay out:** they belong to the machine (a PC's `127.0.0.1` restored into Docker, or a port taken on the new machine, would lock the user out), so they stay in `config.json` and a restore leaves them.
+- **Slicers are installed again, not backed up** (hundreds of MB, built for one system): at each start, a server slicer installed from the app whose program is missing is installed again, same version, one at a time; one that can't be raises `slicer_reinstall_failed`, which an install resolves. Not on a system that can't slice (ADR-0024).
+- **A guard:** every entry the server writes in the data folder is in `DIRS`/`FILES` or in `NOT_BACKED_UP` (`backup/backup.ts`) with "rebuilt" or "machine"; `backup.test.ts` scans the sources and fails for one in neither.
+- Rejected: backing up `slicers/` whole (size, and a build for another system); reinstalling only right after a restore (a restart mid-download would leave it undone).
 
 ### Errors and logs
 - Error codes (`dirty`, `busy`, `fetch_failed`, `git_failed`, `not_git`, `not_newer`, `bad_tag`, `invalid_backup`) and failed steps (`checkout`, `node`, `install`, `build`) are i18n keys (ADR-0004).

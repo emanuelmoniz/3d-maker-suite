@@ -44,6 +44,7 @@ import { authGuard } from "./lib/auth.ts";
 import { createHubChannel } from "./lib/hubChannel.ts";
 import { CUSTOM_LEVELS, createLogSink, moduleOf, pruneLogs, success } from "./lib/logSink.ts";
 import { readPreferences } from "./lib/preferences.ts";
+import { savedPublicUrl } from "./lib/publicUrl.ts";
 import { pruneSessions } from "./lib/session.ts";
 import { autoSlice, autoSliceSlicer } from "./projects/autoSlice.ts";
 import { createDeviceFiles } from "./projects/deviceFiles.ts";
@@ -168,6 +169,8 @@ export async function buildApp(
     updater?: Parameters<typeof createUpdater>[3];
     /** Test seam for managed slicer installs (releases, download, smoke test, system). */
     slicerInstaller?: Parameters<typeof createSlicerInstaller>[4];
+    /** Installs again, at start, a slicer from the app whose program is missing (off in tests). */
+    reinstallSlicers?: boolean;
     /** Finds the slicers installed on this computer, to fill in Slicer program (off in tests). */
     findSlicers?: typeof findSlicers;
   } = {},
@@ -258,7 +261,8 @@ export async function buildApp(
   const key = dataDir ? loadKey(dataDir) : randomBytes(32);
   await app.register(healthRoutes);
   // Links in notifications, read each time so a changed public address needs no restart.
-  const link = () => (opts.serverConfig ? linkBase(opts.serverConfig, detectedIps()) : undefined);
+  const link = () =>
+    opts.serverConfig ? linkBase(opts.serverConfig, detectedIps(), savedPublicUrl(db)) : undefined;
   await app.register(authRoutes(db, key, !!opts.access?.password, opts.setupToken, link), {
     prefix: "/api/auth",
   });
@@ -295,7 +299,10 @@ export async function buildApp(
       // Called on a request, once `workers` and `installer` (set up below) exist.
       (deviceId) => removeWorkersOf(db, syncer, installer, workers, deviceId),
       (deviceId) => sourceBridge.tell(deviceId),
-      (used) => (opts.serverConfig ? connectorAddress(opts.serverConfig, used) : undefined),
+      (used) =>
+        opts.serverConfig
+          ? connectorAddress(opts.serverConfig, used, savedPublicUrl(db))
+          : undefined,
     ),
     { prefix: "/api/hub" },
   );
@@ -338,17 +345,18 @@ export async function buildApp(
   const logFor = (module: LogModule) => app.log.child({ module });
   if (opts.serverConfig)
     await app.register(
-      serverConfigRoutes(opts.serverConfig, opts.restart, opts.stop, opts.autostart, () => {
+      serverConfigRoutes(db, opts.serverConfig, opts.restart, opts.stop, opts.autostart, () => {
         // A new Public address, or a port for the next restart: the connectors online hear it
         // now, the others when they next connect (`X-Hub-Address`, 6.3.0 Step 7b).
         const config = opts.serverConfig;
         if (!config) return;
+        const saved = savedPublicUrl(db);
         const rows = db
           .select({ id: schema.devices.id, used: schema.devices.hubUrl })
           .from(schema.devices)
           .all();
         for (const { id, used } of rows) {
-          const url = connectorAddress(config, used ?? undefined);
+          const url = connectorAddress(config, used ?? undefined, saved);
           if (url) hub.tell(id, { type: "hub.address", url });
         }
       }),
@@ -528,6 +536,13 @@ export async function buildApp(
     },
     ...opts.slicerInstaller,
   });
+  // After a restore or a move: slicers stay out of a backup (6.3.0 Step 8b).
+  if (opts.reinstallSlicers)
+    app.addHook("onReady", async () => {
+      void installer
+        .reinstallMissing()
+        .catch((err) => logFor("integrations").error({ err }, "slicer reinstall failed"));
+    });
   const workers = createWorkerSlicers(db, syncer.adapters, hub, installer);
   workers.syncWorkers();
   useSliceWorkers(db, (id) => workers.runner(id));

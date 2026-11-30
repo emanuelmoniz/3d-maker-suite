@@ -10,12 +10,19 @@ Making, downloading and deleting backups needs the backup right in **Settings**.
 
 | Included | Not included |
 |---|---|
-| The database: printers, filament, prints, projects, costs, accounts, settings | Your project files, the 3D files in your project folders |
-| Photos, thumbnails and quote files | Slicers you installed from the app |
-| The hub's file versions, if there are any | The saved host, port and public address (`config.json`) |
-| `secret.key`, which protects saved logins | Logs |
+| The database: printers, filament, prints, projects, costs, accounts, settings, logs, and the **Public address** | Your project files, the 3D files in your project folders |
+| Photos, thumbnails and quote files | Slicers you installed from the app. They are installed again on their own, see below |
+| Printer model images, and brand and filament brand logos | The saved **Host** and **Port** (`config.json`) |
+| The hub's file versions, if there are any | |
+| User presets imported from a slicer config zip while the hub is off | |
+| `secret.key`, which protects saved logins | |
 
 Saved logins, such as Bambu Cloud, keep working after a restore because the backup holds their key. For the same reason, **keep backup files private**.
+
+Two things stay out on purpose:
+
+- **Host and port** belong to the machine. A PC's `127.0.0.1` restored into Docker, or a port already taken on the new machine, would lock you out. A restore leaves them as they are on this machine.
+- **Slicers installed from the app** are hundreds of MB each and built for one system. After a restore, each one missing on this machine is downloaded and installed again in the background, same app and version. If that fails, the alert **Slicer not installed again** says so: install it from its card in **Settings → Integrations**. On a system with no slicer build, such as Linux on ARM, the card says why instead.
 
 ## Kinds of backup
 
@@ -53,11 +60,11 @@ A restore replaces **all current data** with the backup. Your current data is ke
 
 1. Go to **Settings → Backup & export**.
 2. Click **Restore** on the backup you want, and confirm.
-3. The app says **Backup ready. Restart the app to finish restoring.** Nothing has changed yet.
+3. The app says **Backup ready. Restart the app to finish restoring**, and that host and port stay as they are on this machine. Nothing has changed yet.
 4. Restart the app:
    - Installed app or source install: **Restart server** at the top right of **Settings**.
    - Docker or NAS: `docker compose restart app`, or restart the container from the NAS.
-5. The app swaps in the backup before it opens the database. Sign in with the accounts from the backup.
+5. The app swaps in the backup before it opens the database. Sign in with the accounts from the backup. Slicers installed from the app are installed again in the background, see [What a backup holds](#what-a-backup-holds).
 
 If you restore an older backup, you also go back in data, not in version. The app keeps its current version, and any database changes the newer version needs are applied when it starts.
 
@@ -86,6 +93,7 @@ Instead of uploading, you can copy the `.zip` into the `backups` folder of the d
 - **The restore didn't happen.** It only applies on the next start. Restart the app.
 - **I can't see Restore.** Only the Admin role has it.
 - **Saved logins ask to be set up again.** The backup was made without its key. Add the integration again.
+- **Alert: Slicer not installed again.** After a restore or a move, a slicer installed from the app couldn't be downloaded or installed again, for example without internet or when that version is gone. Install it from its card in **Settings → Integrations**. The alert closes once a version is installed.
 
 ## Related pages
 

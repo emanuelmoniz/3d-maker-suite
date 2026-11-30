@@ -220,6 +220,11 @@ export function Title({ a, inList }: { a: Alert; inList?: boolean }) {
     slice_setup_changed: () => t("alerts:kinds.slice_setup_changed", { file: c.file }),
     slice_failed: () => t("alerts:kinds.slice_failed", { file: c.file, plate: c.plate }),
     update_available: () => t("alerts:kinds.update_available", { version: c.version }),
+    slicer_reinstall_failed: () =>
+      t("alerts:kinds.slicer_reinstall_failed", {
+        name: adapterName(String(c.adapterId)),
+        version: c.version,
+      }),
     slicer_update: () =>
       t("alerts:kinds.slicer_update", {
         name: adapterName(String(c.adapterId)),
@@ -349,6 +354,7 @@ export function Title({ a, inList }: { a: Alert; inList?: boolean }) {
         </Link>
       );
     case "slicer_update":
+    case "slicer_reinstall_failed":
       if (!integrationsManage) return <span className="font-medium">{text}</span>;
       return (
         <Link to="/settings/integrations" hash={integrationHash(a)} className={textLink}>
@@ -521,6 +527,7 @@ const KIND_NAMES: Record<AlertKind, string> = {
   slice_failed: "alerts:kindNames.slice_failed",
   update_available: "alerts:kindNames.update_available",
   slicer_update: "alerts:kindNames.slicer_update",
+  slicer_reinstall_failed: "alerts:kindNames.slicer_reinstall_failed",
   connector_outdated: "alerts:kindNames.connector_outdated",
   hub_conflict: "alerts:kindNames.hub_conflict",
   hub_mass_delete: "alerts:kindNames.hub_mass_delete",

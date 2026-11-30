@@ -1,6 +1,7 @@
 import {
   createWriteStream,
   existsSync,
+  lstatSync,
   mkdirSync,
   readdirSync,
   readFileSync,
@@ -10,7 +11,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { mkdir, readFile } from "node:fs/promises";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { pipeline } from "node:stream/promises";
 import type { Db } from "@3d-maker-suite/db";
 import { extract } from "@3d-maker-suite/host";
@@ -23,14 +24,52 @@ import { readPreferences } from "../lib/preferences.ts";
  *   manifest.json   { format, app, createdAt }
  *   app.sqlite      consistent snapshot (SQLite online backup)
  *   secret.key      encrypts the integration tokens inside app.sqlite
- *   photos/ thumbnails/ quote-files/ versions/   files the database points at
+ *   photos/ thumbnails/ quote-files/ versions/ models/ brands/ filament-brands/   files the database points at
+ *   slicers/<id>/config/user/   a slicer's user presets from a zip, hub off (not in the database)
  * Bump FORMAT when the layout changes and add the step to UPGRADES (runs on a staged restore).
  */
 export const FORMAT = 1;
 const APP = "3d-maker-suite";
 // A new folder needs no FORMAT bump: older backups just don't have it.
-const DIRS = ["photos", "thumbnails", "quote-files", "versions"];
-const FILES = ["app.sqlite", "secret.key"];
+export const DIRS = [
+  "photos",
+  "thumbnails",
+  "quote-files",
+  "versions",
+  "models",
+  "brands",
+  "filament-brands",
+];
+export const FILES = ["app.sqlite", "secret.key"];
+/**
+ * Every other entry the server writes in the data folder, and why it stays out (6.3.0 Step 8b; the
+ * guard in backup.test.ts fails for one in neither list). Host and port (`config.json`) belong to the
+ * machine: a PC's 127.0.0.1 restored into Docker would lock the user out.
+ */
+export const NOT_BACKED_UP: Record<string, "rebuilt" | "machine"> = {
+  presets: "rebuilt", // from the database at start
+  "cloud-presets": "rebuilt", // fetched again on sync
+  avatars: "rebuilt", // fetched again when shown
+  "slicer-zips": "rebuilt", // temporary, a day
+  imports: "rebuilt", // temporary, a day
+  cache: "rebuilt", // size-capped copies of connector files
+  slicers: "machine", // installed again at start; only real `config/user` folders are backed up
+  "config.json": "machine",
+  "updates.json": "machine",
+  "update-seen.json": "machine",
+  "last-run.json": "machine",
+  backups: "machine",
+  "catalog-backups": "machine",
+  "preset-backups": "machine",
+  "restore-pending": "machine",
+  "pre-restore": "machine",
+  "rollback.json": "machine",
+  "update-undo": "machine",
+};
+const SLICERS = "slicers";
+/** A slicer's user presets: a real folder with the hub off, a junction to the library with it on. */
+const userPresets = (dataDir: string, id: string) => join(dataDir, SLICERS, id, "config", "user");
+const USER_PRESETS = /^slicers\/[\w-]+\/config\/user\//;
 /** format N → function that turns the staged files of format N into format N+1. */
 const UPGRADES: Record<number, (stagedDir: string) => void> = {};
 
@@ -81,6 +120,13 @@ export async function createBackup(
     if (existsSync(join(dataDir, "secret.key")))
       zip.addFile(join(dataDir, "secret.key"), "secret.key");
     for (const d of DIRS) addDir(zip, join(dataDir, d), d);
+    if (existsSync(join(dataDir, SLICERS)))
+      for (const id of readdirSync(join(dataDir, SLICERS))) {
+        const user = userPresets(dataDir, id);
+        const st = lstatSync(user, { throwIfNoEntry: false });
+        if (st?.isDirectory() && !st.isSymbolicLink())
+          addDir(zip, user, `${SLICERS}/${id}/config/user`);
+      }
     zip.end();
     await pipeline(zip.outputStream, createWriteStream(tmp));
     renameSync(tmp, join(dir, name));
@@ -140,7 +186,8 @@ export async function runAutoBackup(db: Db, dataDir: string) {
 const allowed = (entry: string) =>
   entry === "manifest.json" ||
   FILES.includes(entry) ||
-  DIRS.some((d) => entry.startsWith(`${d}/`) && !entry.split("/").includes(".."));
+  ((DIRS.some((d) => entry.startsWith(`${d}/`)) || USER_PRESETS.test(entry)) &&
+    !entry.split("/").includes(".."));
 
 export class BackupError extends Error {}
 
@@ -211,7 +258,19 @@ export function applyPendingRestore(dataDir: string, version?: string): boolean 
     (n) => n.startsWith("app.sqlite") || FILES.includes(n) || DIRS.includes(n),
   );
   for (const n of live) renameSync(join(dataDir, n), join(prev, n));
-  for (const n of readdirSync(staged).filter((n) => n !== "manifest.json"))
+  // Slicers stay (this machine's installs): only the user presets the backup holds are swapped.
+  const slicers = join(staged, SLICERS);
+  if (existsSync(slicers))
+    for (const id of readdirSync(slicers)) {
+      const user = userPresets(dataDir, id);
+      if (lstatSync(user, { throwIfNoEntry: false })) {
+        mkdirSync(dirname(userPresets(prev, id)), { recursive: true });
+        renameSync(user, userPresets(prev, id));
+      }
+      mkdirSync(dirname(user), { recursive: true });
+      renameSync(userPresets(staged, id), user);
+    }
+  for (const n of readdirSync(staged).filter((n) => n !== "manifest.json" && n !== SLICERS))
     renameSync(join(staged, n), join(dataDir, n));
   rmSync(staged, { recursive: true, force: true });
   return true;

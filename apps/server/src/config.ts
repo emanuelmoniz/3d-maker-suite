@@ -14,6 +14,7 @@ const portSchema = {
 
 type Env = Record<string, string | undefined>;
 export type Source = "cli" | "env" | "file" | "default";
+/** `publicUrl`: only read to move it into the database (6.3.0 Step 8b, `movePublicUrl`). */
 export type SavedNet = { host?: string; port?: number; publicUrl?: string };
 
 export function dataDir(env: Env = process.env, platform = process.platform): string {
@@ -27,7 +28,7 @@ export function dataDir(env: Env = process.env, platform = process.platform): st
 
 const configFile = (dir: string) => join(dir, "config.json");
 
-/** Host/port saved from Settings. A missing or damaged file just means "nothing saved". */
+/** Host and port saved from Settings. A missing or damaged file just means "nothing saved". */
 export function readSavedConfig(dir: string): SavedNet {
   try {
     const raw = JSON.parse(readFileSync(configFile(dir), "utf8"));
@@ -137,7 +138,7 @@ export function loadConfig(env: Env = process.env, argv: string[] = process.argv
   return {
     host,
     port,
-    /** `APP_PUBLIC_URL` only; the saved one is read when used (`publicUrlOf`), so no restart. */
+    /** `APP_PUBLIC_URL` only; the saved one is in the database (`savedPublicUrl`), read when used. */
     publicUrlEnv: parsePublicUrl(env.APP_PUBLIC_URL),
     /** Docker: the machine's own addresses are container addresses, useless in a link. */
     docker: env.APP_INSTALL === "docker",
@@ -159,9 +160,9 @@ export type Config = ReturnType<typeof loadConfig>;
 
 const LOOPBACK = ["localhost", "127.0.0.1", "::1", "[::1]"];
 
-/** The address the user typed in Settings, unless `APP_PUBLIC_URL` is set. */
-export function publicUrlOf(config: Config) {
-  return config.publicUrlEnv ?? readSavedConfig(config.dataDir).publicUrl;
+/** The address the user typed in Settings (`saved`, from the database), unless `APP_PUBLIC_URL` is set. */
+export function publicUrlOf(config: Config, saved: string | undefined) {
+  return config.publicUrlEnv ?? saved;
 }
 
 /**
@@ -171,8 +172,12 @@ export function publicUrlOf(config: Config) {
  * where the port inside the container isn't the one connectors reach. A flag or env port wins over
  * the saved one, so then nothing changes.
  */
-export function connectorAddress(config: Config, used?: string): string | undefined {
-  const pub = publicUrlOf(config);
+export function connectorAddress(
+  config: Config,
+  used: string | undefined,
+  saved: string | undefined,
+): string | undefined {
+  const pub = publicUrlOf(config, saved);
   if (pub) return pub === used ? undefined : pub;
   if (!used || config.docker || config.portSource === "cli" || config.portSource === "env")
     return undefined;
@@ -192,8 +197,12 @@ export function connectorAddress(config: Config, used?: string): string | undefi
  * The app's address for links in notifications; undefined = no link. Read each time, no restart.
  * `ips`: the machine's addresses (`detectedIps` in the host package; this file can't import it).
  */
-export function linkBase(config: Config, ips: string[]): string | undefined {
-  const pub = publicUrlOf(config);
+export function linkBase(
+  config: Config,
+  ips: string[],
+  saved: string | undefined,
+): string | undefined {
+  const pub = publicUrlOf(config, saved);
   if (pub) return pub;
   const { host, port } = config;
   if (["0.0.0.0", "::", "[::]"].includes(host)) {

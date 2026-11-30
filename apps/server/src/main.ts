@@ -13,6 +13,7 @@ import { adapters } from "./integrations/registry.ts";
 import { isLoopback } from "./lib/access.ts";
 import { accountsOn, hasUsers } from "./lib/auth.ts";
 import { registerGuide } from "./lib/guide.ts";
+import { movePublicUrl } from "./lib/publicUrl.ts";
 import { backupBeforeMigrations, VERSION } from "./updates/updates.ts";
 
 /** Exit code that asks the launcher for a restart (RESTART in scripts/update.mjs). */
@@ -29,6 +30,7 @@ const autostart = process.env.APP_LAUNCH_CMD
 const db = openDb(join(config.dataDir, "app.sqlite"), false);
 await backupBeforeMigrations(db, config.dataDir); // a new version backs up before it migrates
 migrateDb(db);
+movePublicUrl(db, config.dataDir); // once: the Public address leaves config.json (6.3.0 Step 8b)
 // ADR-0012: a new one each boot while no users exist; console only, never the logs table.
 const setupToken = hasUsers(db) ? undefined : randomBytes(18).toString("base64url");
 
@@ -41,6 +43,7 @@ const app = await buildApp(db, true, config.dataDir, {
   updateCheckSchedule: "0 9 * * *",
   watchProjects: true,
   findSlicers,
+  reinstallSlicers: true,
   printerStatus: true,
   spoolPush: true,
   access: { host: config.host, password: config.password, allowedHosts: config.allowedHosts },

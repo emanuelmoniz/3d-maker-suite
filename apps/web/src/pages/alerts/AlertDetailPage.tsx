@@ -36,7 +36,8 @@ function taskOf(a: Alert, t: TFunction) {
   const c = a.context;
   if (a.kind === "maintenance_due") return String(c.task);
   if (a.kind.startsWith("sync_")) return t(CAPS[c.type as Capability] ?? "");
-  if (a.kind === "update_available" || a.kind === "slicer_update") return String(c.version);
+  if (["update_available", "slicer_update", "slicer_reinstall_failed"].includes(a.kind))
+    return String(c.version);
   if (a.kind === "filament_review") return t("alerts:kindNames.filament_review");
   return String(c.name);
 }
@@ -188,7 +189,8 @@ export function AlertDetailPage() {
                     ? t("alerts:view.openSources")
                     : t("alerts:view.openIntegration")}
                 </Link>
-              ) : a.kind === "slicer_update" && integrationsManage ? (
+              ) : (a.kind === "slicer_update" || a.kind === "slicer_reinstall_failed") &&
+                integrationsManage ? (
                 <Link to="/settings/integrations" hash={integrationHash(a)} className={buttonLink}>
                   {t("alerts:view.openIntegration")}
                 </Link>

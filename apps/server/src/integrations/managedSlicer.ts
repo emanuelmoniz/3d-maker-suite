@@ -28,6 +28,7 @@ import { HttpError } from "../errors.ts";
 import { readPreferences } from "../lib/preferences.ts";
 import { fetchReleases, repoReleasesUrl } from "../updates/updates.ts";
 import { libraryDir, mergeUserPresets, type SavedBy } from "./presetLibrary.ts";
+import { programExists } from "./slicerProgram.ts";
 
 // Server integrations download their slicer from the vendor's GitHub releases (ADR-0013):
 // <dataDir>/slicers/<integrationId>/<version>/ holds the program (packages/host installs it),
@@ -202,21 +203,26 @@ export function createSlicerInstaller(
     return installable(hit.list, managed, sys, pre);
   }
 
-  /** Resolves the integration's open "slicer update" alerts whose version `stale` says is no news. */
-  function resolveAlerts(id: string, stale: (version: string) => boolean) {
+  /** Resolves the integration's open alerts of `kind` whose version `stale` says is no news. */
+  function resolveAlerts(
+    id: string,
+    stale: (version: string) => boolean,
+    kind: "slicer_update" | "slicer_reinstall_failed" = "slicer_update",
+  ) {
     const now = new Date().toISOString();
     for (const a of db
       .select({ id: alerts.id, context: alerts.context })
       .from(alerts)
-      .where(and(eq(alerts.kind, "slicer_update"), isNull(alerts.resolvedAt)))
+      .where(and(eq(alerts.kind, kind), isNull(alerts.resolvedAt)))
       .all())
       if (a.context.integrationId === id && stale(String(a.context.version)))
         db.update(alerts).set({ resolvedAt: now, updatedAt: now }).where(eq(alerts.id, a.id)).run();
   }
 
-  /** A version is in place: its update alerts are done, its slices outdated. */
+  /** A version is in place: its update and reinstall alerts are done, its slices outdated. */
   function installed(id: string, version: string) {
     resolveAlerts(id, (v) => compareVersions(v, version) <= 0);
+    resolveAlerts(id, () => true, "slicer_reinstall_failed");
     onInstalled(id);
   }
 
@@ -266,6 +272,20 @@ export function createSlicerInstaller(
         finishedAt: new Date().toISOString(),
       });
     }
+  }
+
+  /** Takes the job; the caller checked `busy` after its last await. */
+  function start(id: string, rel: InstallableRelease) {
+    job = {
+      ...idle(),
+      id,
+      state: "running",
+      phase: "download",
+      tag: rel.tag,
+      total: rel.asset.size,
+      startedAt: new Date().toISOString(),
+    };
+    return run(id, rel);
   }
 
   if (dataDir) cleanPartials(root);
@@ -338,18 +358,41 @@ export function createSlicerInstaller(
       const rel = (await list(id, true)).find((r) => r.tag === tag);
       if (!rel) throw new HttpError(404, "unknown_release", "No such release for this system");
       busy(); // the list may have taken a while
-      job = {
-        ...idle(),
-        id,
-        state: "running",
-        phase: "download",
-        tag,
-        total: rel.asset.size,
-        startedAt: new Date().toISOString(),
-      };
-      void run(id, rel);
+      void start(id, rel);
       const { id: _, ...s } = job;
       return s;
+    },
+
+    /**
+     * At start (6.3.0 Step 8b): a server slicer installed from the app whose program is missing here
+     * (slicers stay out of a backup, so after a restore or a move) is installed again, same version,
+     * one at a time. One that can't be raises an alert. Nothing on a system that can't slice: its
+     * card says why.
+     */
+    async reinstallMissing() {
+      if (!slicingSupported(system)) return;
+      for (const { row, adapter } of managedOf(db, adapters)) {
+        const version = row.slicerVersion;
+        if (adapter.kind === "worker" || !version || programExists(row)) continue;
+        const rel = await list(row.id, true).then(
+          (l) => l.find((r) => r.tag.replace(/^v/i, "") === version),
+          () => undefined, // logged by `list`
+        );
+        if (running()) continue; // someone installs one now
+        if (rel) {
+          await start(row.id, rel);
+          if (job.state === "done") continue;
+        }
+        raise(db, {
+          kind: "slicer_reinstall_failed",
+          severity: "error",
+          module: "integrations",
+          task: `slicer:${row.id}`,
+          entityType: "integration",
+          entityId: `${row.id}:${version}`,
+          context: { integrationId: row.id, adapterId: row.adapterId, version },
+        });
+      }
     },
 
     /**
@@ -360,6 +403,7 @@ export function createSlicerInstaller(
       if (job.id === id) busy();
       const dir = dirOf(id);
       resolveAlerts(id, () => true);
+      resolveAlerts(id, () => true, "slicer_reinstall_failed");
       if (!forget) rmSync(dir, { recursive: true, force: true });
       else {
         removeSlicer(dir, ["config"]);

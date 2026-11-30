@@ -359,3 +359,99 @@ describe("managed slicer", () => {
     expect(can(viewer, "/api/integrations/x", "GET")).toBe(true);
   });
 });
+
+describe("a slicer missing after a restore or a move (6.3.0 Step 8b)", () => {
+  const installerOn = (system = { platform: "win32", arch: "x64" }) => {
+    const downloads: string[] = [];
+    const installer = createSlicerInstaller(
+      db,
+      dir,
+      [adapter],
+      { warn: () => {} },
+      {
+        releases: async () => releases,
+        download: (async (url: string) => {
+          downloads.push(url);
+          const f = files[url];
+          return new Response(f ? new Uint8Array(f) : null, { status: f ? 200 : 404 });
+        }) as typeof fetch,
+        smoke: async () => {},
+        system,
+      },
+    );
+    return { installer, downloads };
+  };
+  const row = (id: string) =>
+    db
+      .select()
+      .from(schema.integrations)
+      .all()
+      .find((r) => r.id === id);
+  const failed = () =>
+    db
+      .select()
+      .from(schema.alerts)
+      .all()
+      .filter((a) => a.kind === "slicer_reinstall_failed" && !a.resolvedAt);
+  /** A row restored from another machine: its version, a path to that machine's data folder. */
+  const restored = () =>
+    db
+      .insert(schema.integrations)
+      .values({
+        adapterId: "srv",
+        slicerVersion: "1.0.0",
+        slicerPath: join(dir, "elsewhere", "slicer.exe"),
+      })
+      .returning()
+      .get().id;
+
+  it("installs the same version again, keeping the restored user presets", async () => {
+    const { installer, downloads } = installerOn();
+    const id = restored();
+    const user = join(dir, "slicers", id, "config", "user");
+    mkdirSync(user, { recursive: true });
+    writeFileSync(join(user, "mine.json"), "{}");
+
+    await installer.reinstallMissing();
+    expect(downloads).toEqual(["v1.0.0"]);
+    const exe = join(dir, "slicers", id, "1.0.0", "bin", "slicer.exe");
+    expect(row(id)).toMatchObject({ slicerVersion: "1.0.0", slicerPath: exe });
+    expect(readFileSync(exe, "utf8")).toBe("1.0.0");
+    expect(existsSync(join(user, "mine.json"))).toBe(true);
+    expect(failed()).toEqual([]);
+
+    // There now: nothing to do.
+    await installer.reinstallMissing();
+    expect(downloads).toEqual(["v1.0.0"]);
+  });
+
+  it("alerts when it can't, and an install resolves the alert", async () => {
+    const { installer } = installerOn();
+    const id = restored();
+    const zip = files["v1.0.0"] as Buffer;
+    delete files["v1.0.0"];
+    await installer.reinstallMissing();
+    expect(failed()).toMatchObject([
+      {
+        severity: "error",
+        entityId: `${id}:1.0.0`,
+        context: { integrationId: id, version: "1.0.0" },
+      },
+    ]);
+    // The next start tries again: still open once, not twice.
+    await installer.reinstallMissing();
+    expect(failed()).toHaveLength(1);
+
+    files["v1.0.0"] = zip;
+    await installer.reinstallMissing();
+    expect(failed()).toEqual([]);
+  });
+
+  it("leaves it on a system that can't slice: the card says why", async () => {
+    const { installer, downloads } = installerOn({ platform: "linux", arch: "arm64" });
+    restored();
+    await installer.reinstallMissing();
+    expect(downloads).toEqual([]);
+    expect(failed()).toEqual([]);
+  });
+});

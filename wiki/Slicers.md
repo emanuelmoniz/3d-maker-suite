@@ -115,7 +115,9 @@ The row shows the progress: **Downloading {version}…**, **Checking the downloa
 | **Try again** | After a failed install |
 | **Remove slicer** | Asks **Remove {name}'s slicer?**, then deletes the program from this server, or from the computer. Imported presets stay. Slicing stops until you install again |
 
-A daily check raises a **Slicer update** alert when a newer release exists. It counts pre-releases only when one is installed. Installing or removing resolves it. A slice remembers the slicer version it was made with: a new version marks it outdated, and an install slices it again for projects with automatic slicing on.
+A daily check raises a **Slicer update** alert when a newer release exists. It counts pre-releases only when one is installed. Installing or removing resolves it.
+
+A backup doesn't hold the slicers. After a restore or a move, the app installs each missing one again at its start, in the background, same version. If it can't, the alert **Slicer not installed again** says so, and the card offers **Install** as usual. See [Backups and restore](Backups-and-Restore.md#what-a-backup-holds). A slice remembers the slicer version it was made with: a new version marks it outdated, and an install slices it again for projects with automatic slicing on.
 
 The slicers don't change your own presets. To bring in your brands, printers and presets, use **Choose brands**, or upload them as a zip. See [Presets](#presets).
 

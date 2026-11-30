@@ -24,6 +24,7 @@ const KIND_LABELS: Record<AlertKind, string> = {
   slice_failed: "alerts:kindNames.slice_failed",
   update_available: "alerts:kindNames.update_available",
   slicer_update: "alerts:kindNames.slicer_update",
+  slicer_reinstall_failed: "alerts:kindNames.slicer_reinstall_failed",
   connector_outdated: "alerts:kindNames.connector_outdated",
   hub_conflict: "alerts:kindNames.hub_conflict",
   hub_mass_delete: "alerts:kindNames.hub_mass_delete",

@@ -78,6 +78,8 @@ const ONE_SHOT = new Set<AlertKind>([
   "update_available",
   // The same for an installed slicer (integrations/managedSlicer.ts).
   "slicer_update",
+  // Raised by the reinstall at start, keyed by slicer and version; an install resolves it (6.3.0 Step 8b).
+  "slicer_reinstall_failed",
   // Raised by an upload that lost to a newer version, keyed by its conflict copy (projects/hubFiles.ts).
   "hub_conflict",
   // Raised by the preset library, keyed by the preset's content (integrations/presetLibrary.ts).
@@ -427,6 +429,11 @@ function textOf(a: typeof alerts.$inferSelect): { title: string; body: string } 
       return { title: "Update available", body: `Version ${c.version} is out` };
     case "slicer_update":
       return { title: "Slicer update available", body: `Version ${c.version} can be installed` };
+    case "slicer_reinstall_failed":
+      return {
+        title: "Slicer not installed again",
+        body: `Version ${c.version} could not be installed again after a restore or move`,
+      };
     case "connector_outdated":
       return {
         title: c.reason ? "Connector update failed" : "Connector outdated",

@@ -4,7 +4,15 @@ import { join } from "node:path";
 import { openDb } from "@3d-maker-suite/db";
 import { describe, expect, it, vi } from "vitest";
 import { buildApp } from "./app.ts";
-import { connectorAddress, dataDir, linkBase, loadConfig, writeSavedConfig } from "./config.ts";
+import {
+  connectorAddress,
+  dataDir,
+  linkBase,
+  loadConfig,
+  readSavedConfig,
+  writeSavedConfig,
+} from "./config.ts";
+import { movePublicUrl, savedPublicUrl, savePublicUrl } from "./lib/publicUrl.ts";
 
 describe("config", () => {
   it("binds to loopback on 4300 by default", () => {
@@ -144,43 +152,53 @@ describe("config", () => {
   describe("the address connectors move to (6.3.0 Step 7b)", () => {
     const d = () => mkdtempSync(join(tmpdir(), "cfg-"));
     it("is the Public address for every connector, unless it uses that already", () => {
+      const pub = "https://maker.example.com";
       const dir = d();
       const config = loadConfig({ APP_DATA_DIR: dir }, []);
-      expect(connectorAddress(config, "http://192.168.1.10:4300")).toBeUndefined();
-      writeSavedConfig(dir, { publicUrl: "https://maker.example.com" });
-      expect(connectorAddress(config, "http://192.168.1.10:4300")).toBe(
+      expect(connectorAddress(config, "http://192.168.1.10:4300", undefined)).toBeUndefined();
+      expect(connectorAddress(config, "http://192.168.1.10:4300", pub)).toBe(
         "https://maker.example.com",
       );
-      expect(connectorAddress(config, undefined)).toBe("https://maker.example.com");
-      expect(connectorAddress(config, "https://maker.example.com")).toBeUndefined();
+      expect(connectorAddress(config, undefined, pub)).toBe("https://maker.example.com");
+      expect(connectorAddress(config, pub, pub)).toBeUndefined();
       const env = loadConfig({ APP_DATA_DIR: dir, APP_PUBLIC_URL: "http://nas.lan/" }, []);
-      expect(connectorAddress(env, "https://maker.example.com")).toBe("http://nas.lan");
+      expect(connectorAddress(env, pub, pub)).toBe("http://nas.lan");
     });
     it("without one, a saved port for the next restart, only for an address on the port in use", () => {
       const dir = d();
       const config = loadConfig({ APP_DATA_DIR: dir }, []);
       writeSavedConfig(dir, { port: 4400 });
-      expect(connectorAddress(config, "http://192.168.1.10:4300")).toBe("http://192.168.1.10:4400");
-      expect(connectorAddress(config, "http://[fe80::1]:4300/maker")).toBe(
+      expect(connectorAddress(config, "http://192.168.1.10:4300", undefined)).toBe(
+        "http://192.168.1.10:4400",
+      );
+      expect(connectorAddress(config, "http://[fe80::1]:4300/maker", undefined)).toBe(
         "http://[fe80::1]:4400/maker",
       );
       // Behind a reverse proxy, or on another port: not this port's address.
-      expect(connectorAddress(config, "https://maker.example.com")).toBeUndefined();
-      expect(connectorAddress(config, "http://192.168.1.10:8080")).toBeUndefined();
-      expect(connectorAddress(config, undefined)).toBeUndefined();
+      expect(connectorAddress(config, "https://maker.example.com", undefined)).toBeUndefined();
+      expect(connectorAddress(config, "http://192.168.1.10:8080", undefined)).toBeUndefined();
+      expect(connectorAddress(config, undefined, undefined)).toBeUndefined();
       // Saved back to the port in use: nothing changes.
       writeSavedConfig(dir, { port: 4300 });
-      expect(connectorAddress(config, "http://192.168.1.10:4300")).toBeUndefined();
+      expect(connectorAddress(config, "http://192.168.1.10:4300", undefined)).toBeUndefined();
       writeSavedConfig(dir, { port: 4400 });
       // A flag or env port wins at the restart; Docker maps its own port.
       expect(
-        connectorAddress(loadConfig({ APP_DATA_DIR: dir }, ["--port", "4300"]), "http://h:4300"),
+        connectorAddress(
+          loadConfig({ APP_DATA_DIR: dir }, ["--port", "4300"]),
+          "http://h:4300",
+          undefined,
+        ),
       ).toBeUndefined();
       expect(
-        connectorAddress(loadConfig({ APP_DATA_DIR: dir, PORT: "4300" }, []), "http://h:4300"),
+        connectorAddress(
+          loadConfig({ APP_DATA_DIR: dir, PORT: "4300" }, []),
+          "http://h:4300",
+          undefined,
+        ),
       ).toBeUndefined();
       const docker = loadConfig({ APP_DATA_DIR: dir, APP_INSTALL: "docker" }, []);
-      expect(connectorAddress(docker, "http://h:4400")).toBeUndefined();
+      expect(connectorAddress(docker, "http://h:4400", undefined)).toBeUndefined();
     });
   });
 
@@ -190,16 +208,17 @@ describe("config", () => {
       env: Record<string, string>,
       argv: string[] = [],
       ips = ["192.168.1.5", "10.0.0.2"],
-    ) => linkBase(loadConfig({ APP_DATA_DIR: d(), ...env }, argv), ips);
+    ) => linkBase(loadConfig({ APP_DATA_DIR: d(), ...env }, argv), ips, undefined);
 
     it("1: the public address wins, env over saved, without a restart", () => {
       const dir = d();
       const config = loadConfig({ APP_DATA_DIR: dir }, ["--host", "0.0.0.0"]);
-      expect(linkBase(config, ["1.1.1.1"])).toBe("http://1.1.1.1:4300");
-      writeSavedConfig(dir, { publicUrl: "https://maker.example.com" });
-      expect(linkBase(config, ["1.1.1.1"])).toBe("https://maker.example.com");
+      expect(linkBase(config, ["1.1.1.1"], undefined)).toBe("http://1.1.1.1:4300");
+      expect(linkBase(config, ["1.1.1.1"], "https://maker.example.com")).toBe(
+        "https://maker.example.com",
+      );
       const env = loadConfig({ APP_DATA_DIR: dir, APP_PUBLIC_URL: "http://nas.lan:80/" }, []);
-      expect(linkBase(env, [])).toBe("http://nas.lan:80");
+      expect(linkBase(env, [], "https://maker.example.com")).toBe("http://nas.lan:80");
     });
     it("2: a specific host", () => {
       expect(link({ HOST: "10.0.0.9", PORT: "5000" })).toBe("http://10.0.0.9:5000");
@@ -228,6 +247,49 @@ describe("config", () => {
       expect(ok).toMatchObject({
         effective: { publicUrlSource: "file" },
         link: "https://maker.example.com",
+      });
+    });
+  });
+
+  describe("the Public address lives in the database (6.3.0 Step 8b)", () => {
+    it("moves out of config.json once; host and port stay there", () => {
+      const dir = mkdtempSync(join(tmpdir(), "cfg-"));
+      const db = openDb(":memory:");
+      writeSavedConfig(dir, { host: "0.0.0.0", port: 4400, publicUrl: "https://old.example.com" });
+      movePublicUrl(db, dir);
+      expect(savedPublicUrl(db)).toBe("https://old.example.com");
+      expect(readSavedConfig(dir)).toEqual({ host: "0.0.0.0", port: 4400 });
+      // A row already there wins over a stale file.
+      savePublicUrl(db, "https://new.example.com");
+      writeSavedConfig(dir, { publicUrl: "https://stale.example.com" });
+      movePublicUrl(db, dir);
+      expect(savedPublicUrl(db)).toBe("https://new.example.com");
+      expect(readSavedConfig(dir).publicUrl).toBeUndefined();
+    });
+
+    it("saves to the database, the port to the file; APP_PUBLIC_URL still wins", async () => {
+      const dir = mkdtempSync(join(tmpdir(), "cfg-"));
+      const db = openDb(":memory:");
+      const app = await buildApp(db, false, dir, {
+        serverConfig: loadConfig({ APP_DATA_DIR: dir }, []),
+      });
+      const patch = (payload: object) =>
+        app.inject({ method: "PATCH", url: "/api/server-config", payload });
+      await patch({ port: 4400 });
+      await patch({ publicUrl: "https://maker.example.com" });
+      expect(savedPublicUrl(db)).toBe("https://maker.example.com");
+      expect(readSavedConfig(dir)).toEqual({ port: 4400 });
+      expect((await patch({ publicUrl: null })).json().saved.publicUrl).toBeUndefined();
+      expect(savedPublicUrl(db)).toBeUndefined();
+      expect(readSavedConfig(dir)).toEqual({ port: 4400 });
+
+      savePublicUrl(db, "https://maker.example.com");
+      const env = await buildApp(db, false, dir, {
+        serverConfig: loadConfig({ APP_DATA_DIR: dir, APP_PUBLIC_URL: "http://nas.lan" }, []),
+      });
+      expect((await env.inject("/api/server-config")).json()).toMatchObject({
+        effective: { publicUrl: "http://nas.lan", publicUrlSource: "env" },
+        saved: { publicUrl: "https://maker.example.com" },
       });
     });
   });

@@ -25,6 +25,7 @@ export const ALERT_KINDS = [
   "slice_failed",
   "update_available",
   "slicer_update",
+  "slicer_reinstall_failed",
   "connector_outdated",
   "hub_conflict",
   "hub_mass_delete",

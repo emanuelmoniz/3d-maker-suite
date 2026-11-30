@@ -105,6 +105,8 @@ A typed address has the button **Use this address**, which fills in the address 
 
 The line under the choices says what an alert links to, for example **Alerts link to {address}. Applies at once, no restart.** With **Automatic** and no address found, it says **Alerts carry no link.** If the `APP_PUBLIC_URL` variable is set, the choices are locked and the line says **Set by the APP_PUBLIC_URL environment variable**.
 
+The Public address is saved in the database, so a backup carries it to a new machine. **Host** and **Port** stay with this machine and a restore leaves them as they are.
+
 With the hub on, paired connectors are told a new Public address, and switch to it once the hub answers there. Without a Public address, a new **Port** is told the same way, with each connector's own address. A line under the choices says so. See [When the address changes](Hub-Setup.md#when-the-address-changes).
 
 **Test** asks the server to open the address, and **Open address** opens it in a new tab. The test says one of:
@@ -150,7 +152,7 @@ For people with **Backups**. It makes, downloads, uploads and restores backups, 
 | **Back up automatically every night** | A backup at 03:00 | On |
 | **Automatic backups to keep** | How many automatic backups stay, 1 to 100 | 7 |
 
-Buttons: **Back up now**, **Upload a backup**. Each backup in the list shows its date, size, **Automatic** and **Includes file versions** where they apply, with **Download**, **Restore** (Admin only) and **Delete**. **Restore** asks **Restore this backup?** and then **Backup ready. Restart the app to finish restoring.** Your data from before is kept in a pre-restore folder.
+Buttons: **Back up now**, **Upload a backup**. Each backup in the list shows its date, size, **Automatic** and **Includes file versions** where they apply, with **Download**, **Restore** (Admin only) and **Delete**. **Restore** asks **Restore this backup?** and then **Backup ready. Restart the app to finish restoring**. Your data from before is kept in a pre-restore folder. Host and port stay as they are on this machine, and slicers installed from the app are installed again after the restart.
 
 The full guide, including restoring on a new install, is [Backups and restore](Backups-and-Restore.md). Exporting your data to files is on the **Data** tab, not on this card.
 

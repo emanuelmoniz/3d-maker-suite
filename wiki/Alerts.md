@@ -38,6 +38,7 @@ Nothing. Alerts are raised by the app itself. The menu item shows a count of the
 | **Preset conflict**, **Preset skipped**, **Preset deletes held** | A slicer preset changed in two places, wasn't stored, or too many were removed at once | **Catalog** write |
 | **Update available** | A new version of the app | **Server and updates** |
 | **Slicer update** | A new version of a slicer | **Set up integrations** |
+| **Slicer not installed again** | After a restore or a move, a slicer installed from the app couldn't be installed again. Installing a version closes it | **Set up integrations** |
 | **Connector outdated**, **Sync paused: many deletes** | A workstation needs updating, or deleted many files at once | **Manage the hub** |
 
 Most are **In app** by default. **Spool without price** and **Spool without open date** are **Off** by default. **Admin** gets every kind as **Notify**.
@@ -96,7 +97,7 @@ Each alert offers the button that gets you to the fix, shown when you may use it
 | Sync conflict | **Open project** |
 | Filament to review | **Review filament** |
 | Update available | **Open updates** |
-| Slicer update | **Open integration** |
+| Slicer update, Slicer not installed again | **Open integration** |
 | Connector outdated, sync paused | **Open Hub management** |
 
 **Mark as done** opens the maintenance log, and the alert closes when you save.

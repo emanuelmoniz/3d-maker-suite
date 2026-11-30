@@ -6,6 +6,7 @@ import {
   testAddressResponseSchema,
   testAddressSchema,
 } from "@3d-maker-suite/core";
+import type { Db } from "@3d-maker-suite/db";
 import { type Autostart, detectedIps } from "@3d-maker-suite/host";
 import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import {
@@ -17,11 +18,13 @@ import {
   readSavedConfig,
   writeSavedConfig,
 } from "../config.ts";
+import { savedPublicUrl, savePublicUrl } from "../lib/publicUrl.ts";
 import { testAddress } from "../lib/testAddress.ts";
 import { STARTED_AT } from "./health.ts";
 
 export const serverConfigRoutes =
   (
+    db: Db,
     config: Config,
     restart?: () => void,
     stop?: () => void,
@@ -30,41 +33,50 @@ export const serverConfigRoutes =
     onSaved: () => void = () => {},
   ): FastifyPluginAsyncZod =>
   async (app) => {
-    const view = () => ({
-      effective: {
-        host: config.host,
-        port: config.port,
-        hostSource: config.hostSource,
-        portSource: config.portSource,
-        publicUrl: publicUrlOf(config),
-        publicUrlSource: config.publicUrlEnv
-          ? ("env" as const)
-          : publicUrlOf(config)
-            ? ("file" as const)
-            : ("default" as const),
-      },
-      saved: readSavedConfig(config.dataDir),
-      defaults: { host: DEFAULT_HOST, port: DEFAULT_PORT },
-      passwordSet: !!config.password,
-      detected: config.docker ? [] : detectedIps(),
-      docker: config.docker,
-      link: linkBase(config, detectedIps()),
-    });
+    const view = () => {
+      const saved = savedPublicUrl(db);
+      const publicUrl = publicUrlOf(config, saved);
+      const { host, port } = readSavedConfig(config.dataDir);
+      return {
+        effective: {
+          host: config.host,
+          port: config.port,
+          hostSource: config.hostSource,
+          portSource: config.portSource,
+          publicUrl,
+          publicUrlSource: config.publicUrlEnv
+            ? ("env" as const)
+            : publicUrl
+              ? ("file" as const)
+              : ("default" as const),
+        },
+        saved: { host, port, publicUrl: saved },
+        defaults: { host: DEFAULT_HOST, port: DEFAULT_PORT },
+        passwordSet: !!config.password,
+        detected: config.docker ? [] : detectedIps(),
+        docker: config.docker,
+        link: linkBase(config, detectedIps(), saved),
+      };
+    };
 
     app.get("/", { schema: { response: { 200: serverConfigResponseSchema } } }, async () => view());
 
-    // Only writes the file; host and port apply on restart, the public address at once. The password rule still holds then:
+    // Host and port go to `config.json` (this machine's) and apply on restart; the public address to
+    // the database (a backup carries it) and applies at once. The password rule still holds then:
     // a non-loopback host without APP_PASSWORD only answers requests addressed to localhost/that host.
     app.patch(
       "/",
       { schema: { body: serverConfigPatchSchema, response: { 200: serverConfigResponseSchema } } },
       async (req) => {
-        const next = { ...readSavedConfig(config.dataDir) };
-        for (const [key, value] of Object.entries(req.body)) {
-          if (value === null) delete next[key as "host" | "port" | "publicUrl"];
+        const { publicUrl, ...net } = req.body;
+        if (publicUrl !== undefined) savePublicUrl(db, publicUrl);
+        const { host, port } = readSavedConfig(config.dataDir);
+        const next = { host, port };
+        for (const [key, value] of Object.entries(net)) {
+          if (value === null) delete next[key as "host" | "port"];
           else Object.assign(next, { [key]: value });
         }
-        writeSavedConfig(config.dataDir, next);
+        if (Object.keys(net).length) writeSavedConfig(config.dataDir, next);
         onSaved();
         return view();
       },

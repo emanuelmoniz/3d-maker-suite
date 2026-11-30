@@ -1,11 +1,22 @@
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { openDb } from "@3d-maker-suite/db";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { buildApp } from "./app.ts";
-import { applyPendingRestore } from "./backup/backup.ts";
+import { applyPendingRestore, DIRS, FILES, NOT_BACKED_UP, stageRestore } from "./backup/backup.ts";
 import { modelIdFor } from "./lib/catalog.ts";
+import { savedPublicUrl, savePublicUrl } from "./lib/publicUrl.ts";
 
 let dir: string;
 const opened: ReturnType<typeof openDb>[] = [];
@@ -83,6 +94,90 @@ describe("backup", () => {
     expect(readFileSync(join(b.dataDir, "photos", "x.png"), "utf8")).toBe("img");
     expect(existsSync(join(b.dataDir, "restore-pending"))).toBe(false);
     await app.close();
+  });
+
+  it("carries the public address, catalog images and zip user presets; host, port and slicers stay (6.3.0 Step 8b)", async () => {
+    const a = await mk("a");
+    savePublicUrl(a.db, "https://maker.example.com");
+    for (const d of ["models", "brands", "filament-brands"]) {
+      mkdirSync(join(a.dataDir, d));
+      writeFileSync(join(a.dataDir, d, "x.png"), d);
+    }
+    // Hub off: a real folder of user presets. Hub on: a junction to the library, not backed up.
+    const user = join(a.dataDir, "slicers", "s1", "config", "user");
+    mkdirSync(join(user, "filament"), { recursive: true });
+    writeFileSync(join(user, "filament", "mine.json"), "{}");
+    mkdirSync(join(a.dataDir, "presets", "lib"), { recursive: true });
+    writeFileSync(join(a.dataDir, "presets", "lib", "shared.json"), "{}");
+    mkdirSync(join(a.dataDir, "slicers", "s2", "config"), { recursive: true });
+    symlinkSync(
+      join(a.dataDir, "presets", "lib"),
+      join(a.dataDir, "slicers", "s2", "config", "user"),
+      "junction",
+    );
+    mkdirSync(join(a.dataDir, "slicers", "s1", "2.0.0"));
+    writeFileSync(join(a.dataDir, "slicers", "s1", "2.0.0", "slicer.exe"), "big");
+    writeFileSync(join(a.dataDir, "config.json"), JSON.stringify({ host: "0.0.0.0", port: 4400 }));
+    const made = (await a.app.inject({ method: "POST", url: "/api/backups" })).json();
+    const file = join(a.dataDir, "backups", made.name);
+    await a.app.close();
+
+    const b = await mk("b");
+    writeFileSync(
+      join(b.dataDir, "config.json"),
+      JSON.stringify({ host: "127.0.0.1", port: 4300 }),
+    );
+    const old = join(b.dataDir, "slicers", "s1", "config", "user");
+    mkdirSync(old, { recursive: true });
+    writeFileSync(join(old, "before.json"), "{}");
+    await stageRestore(b.dataDir, file);
+    await b.app.close();
+    b.db.$client.close();
+    expect(applyPendingRestore(b.dataDir)).toBe(true);
+
+    const restored = openDb(join(b.dataDir, "app.sqlite"));
+    opened.push(restored);
+    expect(savedPublicUrl(restored)).toBe("https://maker.example.com");
+    for (const d of ["models", "brands", "filament-brands"])
+      expect(readFileSync(join(b.dataDir, d, "x.png"), "utf8")).toBe(d);
+    expect(existsSync(join(old, "filament", "mine.json"))).toBe(true);
+    expect(existsSync(join(old, "before.json"))).toBe(false);
+    expect(
+      existsSync(join(b.dataDir, "pre-restore", "slicers", "s1", "config", "user", "before.json")),
+    ).toBe(true);
+    // Only the user presets: no program, no junction's content.
+    expect(existsSync(join(b.dataDir, "slicers", "s1", "2.0.0"))).toBe(false);
+    expect(existsSync(join(b.dataDir, "slicers", "s2"))).toBe(false);
+    expect(JSON.parse(readFileSync(join(b.dataDir, "config.json"), "utf8"))).toEqual({
+      host: "127.0.0.1",
+      port: 4300,
+    });
+  });
+
+  // ponytail: finds joins on a `dataDir` variable and image route `dir:`s; a path built another way
+  // slips past, so keep new data-folder paths in that form.
+  it("guard: every entry the server writes in the data folder is backed up or says why not", () => {
+    const roots = ["apps/server/src", "packages/host/src"].map((r) =>
+      fileURLToPath(new URL(`../../../${r}`, import.meta.url)),
+    );
+    const found = new Set<string>();
+    for (const root of roots)
+      for (const f of readdirSync(root, { recursive: true, encoding: "utf8" })) {
+        if (!f.endsWith(".ts") || /test/i.test(f)) continue;
+        const src = readFileSync(join(root, f), "utf8");
+        const consts = Object.fromEntries(
+          [...src.matchAll(/const ([A-Z_]+) = "([^"]+)"/g)].map((m) => [m[1], m[2]]),
+        );
+        for (const m of src.matchAll(/join\(\s*[\w.]*[dD]ataDir\w*\s*,\s*(?:"([^"]+)"|([A-Z_]+))/g))
+          found.add(m[1] ?? consts[m[2] ?? ""] ?? `${f}: ${m[2]}`);
+        for (const m of src.matchAll(/\bdir: "([^"]+)"/g)) found.add(m[1] ?? "");
+      }
+    const marked = new Set([...DIRS, ...FILES, ...Object.keys(NOT_BACKED_UP)]);
+    const unmarked = (names: Iterable<string>) => [...names].filter((n) => !marked.has(n));
+    for (const n of ["photos", "models", "brands", "slicers", "thumbnails", "quote-files"])
+      expect(found).toContain(n);
+    expect(unmarked(found)).toEqual([]);
+    expect(unmarked([...found, "new-folder"])).toEqual(["new-folder"]);
   });
 
   it("rejects a backup from a newer format", async () => {

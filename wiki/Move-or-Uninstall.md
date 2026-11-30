@@ -8,7 +8,7 @@ Make sure you have a current backup and know where your data is. See [Backups an
 
 ## Move to a new computer
 
-A backup holds your database, photos and saved logins, but not your project files. They move separately.
+A backup holds your database, photos, public address and saved logins, but not your project files. They move separately.
 
 1. **Back up on the old computer.** Go to **Settings → Backup & export**, click **Back up now**, then **Download**. Stop the app afterwards, with **Stop server** at the top right of **Settings**, so nothing changes after the backup.
 2. **Copy your project files.** Copy each project folder to the new computer. Keep the layout under each folder, because projects remember their place inside it. In Docker, mount the new folders, see [Docker](Docker.md#project-folders).
@@ -16,8 +16,8 @@ A backup holds your database, photos and saved logins, but not your project file
 4. **Restore.** Follow [Restore on a new or empty install](Backups-and-Restore.md#restore-on-a-new-or-empty-install). Sign in with your old accounts.
 5. **Point to the new project folders.** The old folders are still listed and a scan reports them as missing. Their projects stay. Add the new folders in **Projects settings** (the gear on **Projects**), then use **Change project folder…** with **Move files from the previous folder to the new one** off.
 6. **Set again what a backup doesn't hold:**
-   - **Settings:** host, port and public address in **Network**, and **Start at login** in **General**.
-   - Slicers you installed from the app: install them again in **Settings → Integrations**.
+   - **Settings:** host and port in **Network**, and **Start at login** in **General**. The public address comes with the backup.
+   - Nothing for slicers you installed from the app: they are installed again on their own after the restore. If one can't be, an alert says so, see [Backups and restore](Backups-and-Restore.md#what-a-backup-holds).
    - Environment variables or compose settings: copy them from the old computer. See [Configuration](Configuration.md).
 
 Check the printers, prints and costs before you remove the old install.

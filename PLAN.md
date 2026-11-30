@@ -5246,7 +5246,7 @@ Found while writing the Wiki plan's Step 8 ("Out of scope for the Wiki plan"), d
 Do Step 8 of the 6.3.0 plan in PLAN.md.
 ```
 
-### [ ] Step 8b - What a backup holds  **[plan mode]**
+### [x] Step 8b - What a backup holds  **[plan mode]**
 **Model:** Sonnet · **Effort:** High
 **Why:** a backup (`apps/server/src/backup/backup.ts`: the database, `secret.key`, `photos`, `thumbnails`, `quote-files`, `versions`) leaves out the public address in `config.json`, the slicers installed from the app (`slicers/`), and the catalog model images (`models/`), whose path the database keeps, so a restore points at missing images that are never downloaded again.
 **Scope (agreed with the user):**
