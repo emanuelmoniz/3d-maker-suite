@@ -212,7 +212,7 @@ test("a field set by another is read-only", async ({ page, app }) => {
     secrets: { token: "t" },
   });
   await app.api("PATCH", `/api/integrations/${id}`, {
-    policies: [{ type: "prints", mode: "auto", frequency: "1h" }],
+    policies: [{ type: "prints", mode: "manual" }], // auto: a scheduler tick on the quarter hour imports them first
   });
   await app.api("POST", `/api/integrations/${id}/sync`, { type: "printers" });
   await seedSpool(app.api);
@@ -373,7 +373,7 @@ test("prints: Project and Spool from the form reach the server", async ({ page, 
     secrets: { token: "t" },
   });
   await app.api("PATCH", `/api/integrations/${id}`, {
-    policies: [{ type: "prints", mode: "auto", frequency: "1h" }],
+    policies: [{ type: "prints", mode: "manual" }], // auto: a scheduler tick on the quarter hour imports them first
   });
   await app.api("POST", `/api/integrations/${id}/sync`, { type: "printers" });
   const spool = await seedSpool(app.api);

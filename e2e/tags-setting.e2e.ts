@@ -31,6 +31,8 @@ test("tags setting: off hides column, picker and filters; on restores them", asy
   );
   expect(tagged).toHaveLength(2);
 
+  // Off the list first: its refetch after the save above, still on its way, isn't a page with tags off.
+  await page.goto("about:blank");
   await app.api("PATCH", "/api/preferences", { tagsEnabled: false });
   const requests: string[] = [];
   page.on("request", (r) => {
