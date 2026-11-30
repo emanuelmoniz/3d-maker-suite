@@ -52,7 +52,8 @@ function install(id, name) {
     writeFileSync(f, "x");
   }
   const sync = join(home, "3D Maker Suite");
-  mkdirSync(sync);
+  // A second install in one test finds the folder the first uninstall kept.
+  mkdirSync(sync, { recursive: true });
   writeFileSync(join(sync, "model.3mf"), "x");
   return { data, dir, entries, sync, script: join(dir, "install.sh") };
 }
