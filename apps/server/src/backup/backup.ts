@@ -3,9 +3,11 @@ import {
   existsSync,
   mkdirSync,
   readdirSync,
+  readFileSync,
   renameSync,
   rmSync,
   statSync,
+  writeFileSync,
 } from "node:fs";
 import { mkdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -36,6 +38,8 @@ export const BACKUP_NAME = /^[\w-]+\.zip$/;
 const BACKUPS = "backups";
 const STAGED = "restore-pending";
 const PREVIOUS = "pre-restore";
+/** Docker: the staged restore waits for this version (Plan 6.3.0 Step 8). Outside STAGED on purpose. */
+const ROLLBACK = "rollback.json";
 
 export const backupsDir = (dataDir: string) => join(dataDir, BACKUPS);
 
@@ -143,8 +147,25 @@ export class BackupError extends Error {}
 /** Where a restore waits for the next start. */
 export const stagedDir = (dataDir: string) => join(dataDir, STAGED);
 
-export const discardStaged = (dataDir: string) =>
+export type StagedRollback = { version: string; from: string; backup: string };
+
+/** A Docker rollback: the staged restore is for `version` only (the image the user starts next). */
+export function readRollback(dataDir: string): StagedRollback | null {
+  try {
+    const r = JSON.parse(readFileSync(join(dataDir, ROLLBACK), "utf8"));
+    return typeof r.version === "string" ? r : null;
+  } catch {
+    return null;
+  }
+}
+export const writeRollback = (dataDir: string, r: StagedRollback) =>
+  writeFileSync(join(dataDir, ROLLBACK), JSON.stringify(r));
+export const dropRollback = (dataDir: string) => rmSync(join(dataDir, ROLLBACK), { force: true });
+
+export function discardStaged(dataDir: string) {
   rmSync(stagedDir(dataDir), { recursive: true, force: true });
+  dropRollback(dataDir);
+}
 
 /**
  * Unpacks and validates a backup into `<dataDir>/restore-pending`; it replaces the live data at the
@@ -152,7 +173,7 @@ export const discardStaged = (dataDir: string) =>
  */
 export async function stageRestore(dataDir: string, file: string) {
   const staged = join(dataDir, STAGED);
-  rmSync(staged, { recursive: true, force: true });
+  discardStaged(dataDir); // a new restore is for whichever version starts next
   try {
     await extract(file, staged, allowed).catch(() => {
       throw new BackupError("Not a valid backup file");
@@ -174,10 +195,15 @@ export async function stageRestore(dataDir: string, file: string) {
   }
 }
 
-/** Called before the database opens. Swaps in a staged restore, keeping the old data in `pre-restore`. */
-export function applyPendingRestore(dataDir: string): boolean {
+/**
+ * Called before the database opens. Swaps in a staged restore, keeping the old data in `pre-restore`.
+ * A Docker rollback staged for another version stays staged (that version applies it).
+ */
+export function applyPendingRestore(dataDir: string, version?: string): boolean {
   const staged = join(dataDir, STAGED);
   if (!existsSync(join(staged, "manifest.json"))) return false;
+  const r = readRollback(dataDir);
+  if (r && version && r.version !== version) return false;
   const prev = join(dataDir, PREVIOUS);
   rmSync(prev, { recursive: true, force: true });
   mkdirSync(prev, { recursive: true });

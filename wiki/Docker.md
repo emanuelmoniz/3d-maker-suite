@@ -163,17 +163,16 @@ Keep the data folder on the NAS's own disk, never on a share the NAS mounts from
 
 ## Updating
 
-1. Make a backup. Updates apply database migrations, and a migration only goes forward.
-2. In the folder with your compose file, run:
+In the folder with your compose file, run:
 
 ```bash
 docker compose pull
 docker compose up -d
 ```
 
-**Settings → About & updates** shows the same two commands when a new version is out. It has no **Update** button in Docker, because the container can't replace its own image.
+**Settings → About & updates** shows the same two commands when a new version is out. It has no **Update** button in Docker, because the container can't replace its own image. A new version that changes the database backs it up first, and the update joins **Update history**.
 
-To go back, set the image to the older tag (for example `:6.1.0`), run `docker compose up -d`, and restore the backup you made before updating. The database has moved forward, so an older version may not open it as it is. A backup made by a newer version can't be restored into an older one.
+To go back, click **Roll back to X** in **Update history**. The app prepares that update's backup for version X and shows the image tag to set and `docker compose up -d`. Version X restores the backup when it starts. See [Go back to an earlier version](Updates.md#in-docker).
 
 ## Slicing in Docker
 

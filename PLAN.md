@@ -5230,7 +5230,7 @@ Do Step 7d of the 6.3.0 plan in PLAN.md.
 
 Found while writing the Wiki plan's Step 8 ("Out of scope for the Wiki plan"), decided with the user one by one. Wiki pages: `Updates`, `Backups-and-Restore`, `Move-or-Uninstall`, `Docker`, `First-Run`.
 
-### [ ] Step 8 - A backup before every migration, rollback in Docker  **[plan mode]**
+### [x] Step 8 - A backup before every migration, rollback in Docker  **[plan mode]**
 **Model:** Opus · **Effort:** High
 **Why:** only the in-app **Update** backs up first. `docker compose pull` + `up -d`, or a manual `git checkout`, starts the new version and its migrations run at once, forward only, with no backup. And Docker has no rollback in the app: going back means a tag change and a hand restore in the right order.
 **Scope:**

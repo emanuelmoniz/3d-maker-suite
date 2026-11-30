@@ -8,6 +8,7 @@ export const UPDATE_FAILED_STEPS = ["checkout", "node", "install", "build", "sta
 export const updateHistoryEntrySchema = z.object({
   action: z.enum(["update", "rollback"]),
   at: z.string(),
+  /** Empty: the version before is unknown (the first start of 6.3.0 after an older one). */
   fromVersion: z.string(),
   toVersion: z.string(),
   /** The commit (git) or version (bundle) that ran before; a rollback goes back to it. */
@@ -30,6 +31,8 @@ export const updatesResponseSchema = z.object({
   checkFailed: z.boolean(),
   /** Newest first; `canRollBack` = its backup still exists and it goes to an older version. */
   history: z.array(updateHistoryEntrySchema.extend({ canRollBack: z.boolean() })),
+  /** Docker: a rollback staged for `version`; it applies when the image `:tag` starts. */
+  rollback: z.object({ version: z.string(), backup: z.string(), tag: z.string() }).nullable(),
 });
 
 export const updateApplySchema = z.object({ tag: z.string() }).strict();

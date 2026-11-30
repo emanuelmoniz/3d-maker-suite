@@ -69,7 +69,7 @@ pnpm start
 
 Then open <http://127.0.0.1:4300>. Steps for Windows, macOS, Linux, Docker (x64 and ARM64, also for a NAS) and from source: [the install pages](https://emanuelmoniz.github.io/3d-maker-suite/Choose-How-to-Run).
 
-To update, use **Settings → About & updates → Update**: the app backs up, installs the new release, restarts, and lets you roll back ([details](https://emanuelmoniz.github.io/3d-maker-suite/Updates)).
+To update, use **Settings → About & updates → Update**: the app backs up, installs the new release, restarts, and lets you roll back. In Docker, `docker compose pull` and `docker compose up -d`; a new version backs up the data before it changes it, and **Roll back** works there too ([details](https://emanuelmoniz.github.io/3d-maker-suite/Updates)).
 
 ## Connect Bambu Cloud (optional)
 

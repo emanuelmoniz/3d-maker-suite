@@ -27,6 +27,22 @@ export function useCheckUpdates() {
   });
 }
 
+/** Docker: stages a rollback for the older image, or cancels it; the server keeps running. */
+export function useDockerRollback() {
+  const qc = useQueryClient();
+  const done = () => qc.invalidateQueries({ queryKey: KEY });
+  return {
+    stage: useMutation({
+      mutationFn: (backup: string) => api("POST", "/api/updates/rollback", { backup }),
+      onSuccess: done,
+    }),
+    cancel: useMutation({
+      mutationFn: () => api("DELETE", "/api/updates/rollback"),
+      onSuccess: done,
+    }),
+  };
+}
+
 /** The health route on this origin; null while the server is away (a proxy error counts as away). */
 export const health = () =>
   fetch("/api/health", { cache: "no-store" }).then(

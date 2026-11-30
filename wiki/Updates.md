@@ -4,12 +4,12 @@ How to move 3D Maker Suite to a newer version, and how to go back if something g
 
 ## Who can use it
 
-Whoever runs the app. In the app, the update controls are in **Settings**. Docker installs update from the server's command line.
+Whoever runs the app. In the app, the update controls are in **Settings**. Docker installs update from the server's command line, and roll back with the app's help.
 
 ## Before you start
 
-- Check that a backup exists, see [Backups and restore](Backups-and-Restore.md). The app makes one by itself before an in-app update. Docker and manual updates don't.
 - Updates apply database changes (migrations) when the app starts, and a migration only goes forward.
+- The app backs up its data by itself before a new version changes the database, however you update: in the app, in Docker or by hand. The backup is listed in **Update history** and in [Backups and restore](Backups-and-Restore.md). A version that doesn't change the database makes no backup, so keep your own as well.
 
 ## What your install can do
 
@@ -18,7 +18,7 @@ Whoever runs the app. In the app, the update controls are in **Settings**. Docke
 | Installed app (Windows, macOS, Linux) | Yes | Yes | [In the app](#update-in-the-app) |
 | `pnpm start` from a copy with no local changes | Yes | Yes | [In the app](#update-in-the-app) |
 | Source copy with local changes, or started another way | No, **Settings** shows commands | No | [From source by hand](#from-source-by-hand) |
-| Docker or a NAS | No, **Settings** shows commands | No | [Docker](#docker) |
+| Docker or a NAS | No, **Settings** shows commands | Yes, then you start the older image | [Docker](#docker) |
 
 ## Update in the app
 
@@ -54,8 +54,7 @@ pnpm start
 
 ## Docker
 
-1. Make a backup first.
-2. In the folder with your compose file, run:
+1. In the folder with your compose file, run:
 
 ```bash
 docker compose pull
@@ -68,27 +67,29 @@ To follow pre-releases, set the image to `:dev`, or to an exact tag such as `:6.
 
 ### In the app
 
-**Update history** in **About & updates** lists the last 5 updates. Each update that worked has **Roll back to X** while its backup exists.
+**Update history** in **About & updates** lists the last 5 updates, Docker and manual ones included. Each update that worked has **Roll back to X** while its backup exists.
 
 1. Click **Roll back to X** and confirm.
 2. The app goes to that version and restores the backup it made before that update.
 3. **Everything you changed after that update is lost**, because the backup is the data as it was right before the update.
 
-The button is missing when the backup was deleted, or when an installed app no longer has that version's folder.
+The button is missing when the backup was deleted, when an installed app no longer has that version's folder, or when the version before the update isn't known (an update to 6.3.0 from an older version reads **Updated to 6.3.0**: its backup is still in [Backups and restore](Backups-and-Restore.md)). A source copy started another way has no button.
 
 ### In Docker
 
-1. Set the image to the older tag, for example `:6.2.0`.
-2. Run `docker compose up -d`.
-3. Restore the backup you made before updating, see [Restore a backup](Backups-and-Restore.md#restore-a-backup).
+1. In **Update history**, click **Roll back to X** and confirm. The app prepares the backup for version X and keeps running.
+2. The section shows two steps with the tag filled in, each with a copy button:
+   - in your compose file, set the image to `ghcr.io/emanuelmoniz/3d-maker-suite:X` (`:X-slicer` on the slicer image),
+   - next to it, run `docker compose up -d`.
+3. Version X starts and restores the backup before it opens the database.
 
-A newer database may not open in an older version as it is, so don't skip the restore.
+Only version X restores it. While it waits, every page shows **A rollback to X waits for the image :X**, with **Cancel rollback**. A newer version started meanwhile keeps running on the current data and shows the same banner.
 
 ## Limits and tips
 
 - An update needs a free minute. Don't close the terminal of a source install while it runs.
 - A release can need a newer Node.js than your installed app has. The app then says so and asks you to download the installer from the release page. Your data stays.
-- Only the last 5 updates can be rolled back. Older ones lose their backup.
+- Only the last 5 updates can be rolled back. Older ones lose their backup. Each one is a full copy of the data, and the nightly backups cover older dates.
 - Backups made by a newer version can't be restored into an older one.
 
 ## Problems and fixes

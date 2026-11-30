@@ -38,13 +38,19 @@ export const updatesRoutes =
         return reply.status(202).send({ ok: true as const });
       },
     );
+    // Docker: staged for the older image, which the user starts; this server keeps running.
     app.post(
       "/rollback",
       { schema: { body: updateRollbackSchema, response: thenRestart } },
       async (req, reply) => {
         await updater.rollback(req.body.backup);
-        reply.raw.once("finish", () => setTimeout(() => restart?.(), 50));
+        if (updater.install !== "docker")
+          reply.raw.once("finish", () => setTimeout(() => restart?.(), 50));
         return reply.status(202).send({ ok: true as const });
       },
     );
+    app.delete("/rollback", { schema: { response: { 204: z.null() } } }, async (_req, reply) => {
+      updater.cancelRollback();
+      return reply.status(204).send(null);
+    });
   };

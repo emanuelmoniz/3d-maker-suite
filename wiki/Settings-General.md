@@ -164,9 +164,9 @@ For people with **Server and updates**. It shows **Version {x}**, the update cha
 | **Check now** | Looks for a new version right away. The app also checks once a day |
 | **Update to {version}** | Shown when your install can update itself. Confirm, and the app backs up, installs and restarts |
 | **What's new** | The release notes of the new version |
-| **Roll back** | In **Update history**, goes back to the version before an update and restores its backup |
+| **Roll back** | In **Update history**, goes back to the version before an update and restores its backup. In Docker it prepares the backup and shows the image tag and command to run, with **Cancel rollback** |
 
-When your install can't update itself (Docker, a source copy), the card shows the commands to run instead. The full guide is [Updates](Updates.md). The banner **Version {x} is available** in the app links straight to this card.
+**Update history** also lists Docker and manual updates: a new version backs up the data before it changes the database. When your install can't update itself (Docker, a source copy), the card shows the commands to run instead. The full guide is [Updates](Updates.md). The banner **Version {x} is available** in the app links straight to this card.
 
 ## Common tasks
 

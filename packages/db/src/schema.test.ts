@@ -8,7 +8,7 @@ import { count, eq, getTableColumns, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/better-sqlite3";
 import { migrate } from "drizzle-orm/better-sqlite3/migrator";
 import { beforeEach, describe, expect, it } from "vitest";
-import { type Db, openDb } from "./index.ts";
+import { type Db, migrateDb, openDb, pendingMigrations } from "./index.ts";
 import * as s from "./schema.ts";
 import { seed } from "./seed.ts";
 
@@ -43,6 +43,17 @@ const insertPrint = (values: Partial<typeof s.prints.$inferInsert> = {}) =>
     .get();
 
 describe("schema", () => {
+  it("pendingMigrations: none on a new or migrated database, some when one is missing", () => {
+    const fresh = openDb(":memory:", false);
+    expect(pendingMigrations(fresh)).toBe(false);
+    migrateDb(fresh);
+    expect(pendingMigrations(fresh)).toBe(false);
+    fresh.$client.exec(
+      "DELETE FROM __drizzle_migrations WHERE created_at = (SELECT max(created_at) FROM __drizzle_migrations)",
+    );
+    expect(pendingMigrations(fresh)).toBe(true);
+  });
+
   it("stores a multi-spool print", () => {
     const print = insertPrint({ energyWh: 120, energySource: "estimated" });
     db.insert(s.printFilamentUsages)

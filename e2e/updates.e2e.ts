@@ -160,3 +160,56 @@ test("updates: the banner reads on any page and leads to Settings", async ({ pag
   await expect(page).toHaveURL(/\/settings#updates$/);
   await expect(page.locator("#updates")).toBeVisible();
 });
+
+test("updates: Docker rolls back by staging the backup for the older image", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  let staged = false;
+  await page.route("**/api/updates", (r) =>
+    r.fulfill({
+      json: {
+        version,
+        install: "docker",
+        latest: null,
+        checkedAt: null,
+        checkFailed: false,
+        history: [
+          {
+            action: "update",
+            at: new Date().toISOString(),
+            fromVersion: "1.0.0",
+            toVersion: version,
+            fromSha: "1.0.0",
+            backup: "update-1.zip",
+            ok: true,
+            canRollBack: true,
+          },
+        ],
+        rollback: staged ? { version: "1.0.0", backup: "update-1.zip", tag: "1.0.0" } : null,
+      },
+    }),
+  );
+  await page.route("**/api/updates/rollback", (r) => {
+    staged = r.request().method() === "POST";
+    return r.fulfill(staged ? { status: 202, json: { ok: true } } : { status: 204 });
+  });
+  await page.goto("/settings");
+  const about = page.locator("#updates");
+  await about.getByRole("button", { name: "Roll back to 1.0.0" }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toContainText("you start next");
+  await dialog.getByRole("button", { name: "Roll back" }).click();
+
+  // No restart: the steps, with the tag filled in.
+  await expect(about.getByText("Rollback to 1.0.0 is ready.")).toBeVisible();
+  await expect(about.getByText("image: ghcr.io/emanuelmoniz/3d-maker-suite:1.0.0")).toBeVisible();
+  await expect(about.getByText("docker compose up -d")).toBeVisible();
+  await expect(about.getByRole("button", { name: "Copy image" })).toBeVisible();
+  await expect(about.getByRole("button", { name: "Copy command" })).toBeVisible();
+
+  // Every page says it waits, and it can be cancelled from there.
+  await page.goto("/");
+  const banner = page.getByRole("status").filter({ hasText: "A rollback to 1.0.0 waits" });
+  await expect(banner).toContainText(":1.0.0");
+  await banner.getByRole("button", { name: "Cancel rollback" }).click();
+  await expect(banner).toHaveCount(0);
+});

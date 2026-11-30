@@ -3,7 +3,7 @@ import { randomBytes } from "node:crypto";
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { openDb } from "@3d-maker-suite/db";
+import { migrateDb, openDb } from "@3d-maker-suite/db";
 import { createAutostart, findSlicers } from "@3d-maker-suite/host";
 import fastifyStatic from "@fastify/static";
 import { buildApp } from "./app.ts";
@@ -13,19 +13,22 @@ import { adapters } from "./integrations/registry.ts";
 import { isLoopback } from "./lib/access.ts";
 import { accountsOn, hasUsers } from "./lib/auth.ts";
 import { registerGuide } from "./lib/guide.ts";
+import { backupBeforeMigrations, VERSION } from "./updates/updates.ts";
 
 /** Exit code that asks the launcher for a restart (RESTART in scripts/update.mjs). */
 const RESTART = 75;
 
 const config = loadConfig();
 mkdirSync(config.dataDir, { recursive: true });
-applyPendingRestore(config.dataDir); // before the database opens
+applyPendingRestore(config.dataDir, VERSION); // before the database opens
 // Set by the installed launcher and by `pnpm start`; without it the toggle is hidden.
 const autostart = process.env.APP_LAUNCH_CMD
   ? createAutostart(process.env.APP_LAUNCH_CMD)
   : undefined;
 
-const db = openDb(join(config.dataDir, "app.sqlite"));
+const db = openDb(join(config.dataDir, "app.sqlite"), false);
+await backupBeforeMigrations(db, config.dataDir); // a new version backs up before it migrates
+migrateDb(db);
 // ADR-0012: a new one each boot while no users exist; console only, never the logs table.
 const setupToken = hasUsers(db) ? undefined : randomBytes(18).toString("base64url");
 

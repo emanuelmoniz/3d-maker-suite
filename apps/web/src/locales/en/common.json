@@ -230,6 +230,11 @@
     "stable": "Stable",
     "preRelease": "Pre-Release"
   },
+  "rollbackBanner": {
+    "waiting": "A rollback to {{version}} waits for the image :{{tag}}",
+    "see": "See steps",
+    "cancel": "Cancel rollback"
+  },
   "updateBanner": {
     "available": "Version {{version}} is available",
     "see": "See update",

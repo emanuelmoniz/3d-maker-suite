@@ -17,7 +17,8 @@ import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import yazl from "yazl";
 import { buildApp } from "./app.ts";
-import { createUpdater } from "./updates/updates.ts";
+import { applyPendingRestore, createBackup } from "./backup/backup.ts";
+import { backupBeforeMigrations, createUpdater } from "./updates/updates.ts";
 
 let dir: string;
 let db: ReturnType<typeof openDb>;
@@ -171,6 +172,11 @@ describe("update and rollback on a git install", () => {
     const pending = JSON.parse(readFileSync(join(root, ".update", "pending.json"), "utf8"));
     expect(pending).toMatchObject({ action: "update", ref: "v1.1.0", from, fromVersion: "1.0.0" });
     expect(existsSync(join(dataDir, "backups", pending.backup))).toBe(true);
+    // 1.1.0's start won't back up a second time.
+    expect(JSON.parse(readFileSync(join(dataDir, "last-run.json"), "utf8"))).toEqual({
+      version: "1.0.0",
+      backupFor: "1.1.0",
+    });
     expect(git(root, "tag", "-l", "v1.1.0")).toBe("v1.1.0");
     await app.close();
 
@@ -335,6 +341,147 @@ describe("update and rollback on a bundle", () => {
     app = await start("1.1.0");
     expect((await app.inject("/api/updates")).json().history[0].canRollBack).toBe(false);
     await app.close();
+    fileDb.$client.close();
+  });
+});
+
+describe("a backup before migrations, rollback in Docker (Plan 6.3.0 Step 8)", () => {
+  const dataDir = () => {
+    const d = join(dir, "data");
+    mkdirSync(d, { recursive: true });
+    return d;
+  };
+  /** A database an older version left: its newest migration not applied yet. */
+  const older = (d: string) => {
+    const fileDb = openDb(join(d, "app.sqlite"));
+    fileDb.$client.exec(
+      "DELETE FROM __drizzle_migrations WHERE created_at = (SELECT max(created_at) FROM __drizzle_migrations)",
+    );
+    return fileDb;
+  };
+  const lastRun = (d: string, r: object) =>
+    writeFileSync(join(d, "last-run.json"), JSON.stringify(r));
+  const history = (d: string) => JSON.parse(readFileSync(join(d, "updates.json"), "utf8"));
+  const backups = (d: string) => readdirSync(join(d, "backups"));
+
+  it("a newer version on an older database backs up once and joins the history", async () => {
+    const d = dataDir();
+    const fileDb = older(d);
+    lastRun(d, { version: "1.0.0" });
+    await backupBeforeMigrations(fileDb, d, "1.1.0");
+    await backupBeforeMigrations(fileDb, d, "1.1.0"); // the same version again: nothing new
+    expect(backups(d)).toHaveLength(1);
+    expect(history(d)).toMatchObject([
+      {
+        action: "update",
+        fromVersion: "1.0.0",
+        toVersion: "1.1.0",
+        backup: backups(d)[0],
+        ok: true,
+      },
+    ]);
+    fileDb.$client.close();
+  });
+
+  it("the in-app update's backup counts; with no record it still backs up, with no rollback", async () => {
+    const d = dataDir();
+    const fileDb = older(d);
+    lastRun(d, { version: "1.0.0", backupFor: "1.1.0" });
+    await backupBeforeMigrations(fileDb, d, "1.1.0");
+    expect(existsSync(join(d, "backups"))).toBe(false);
+
+    rmSync(join(d, "last-run.json"));
+    await backupBeforeMigrations(fileDb, d, "1.2.0");
+    expect(backups(d)).toHaveLength(1);
+    const updater = createUpdater(
+      fileDb,
+      d,
+      { warn() {} },
+      { install: "docker", version: "1.2.0" },
+    );
+    expect(updater.view().history).toMatchObject([
+      { fromVersion: "", toVersion: "1.2.0", canRollBack: false },
+    ]);
+    fileDb.$client.close();
+  });
+
+  it("no backup without pending migrations", async () => {
+    const d = dataDir();
+    const fileDb = openDb(join(d, "app.sqlite"));
+    lastRun(d, { version: "1.0.0" });
+    await backupBeforeMigrations(fileDb, d, "1.1.0");
+    expect(existsSync(join(d, "backups"))).toBe(false);
+    expect(JSON.parse(readFileSync(join(d, "last-run.json"), "utf8"))).toEqual({
+      version: "1.1.0",
+    });
+    fileDb.$client.close();
+  });
+
+  it("Docker: a rollback waits for its version; cancel and a Backups restore drop it", async () => {
+    const d = dataDir();
+    let fileDb = openDb(join(d, "app.sqlite"));
+    const { name } = await createBackup(fileDb, d, "update");
+    const entry = { action: "update", at: "t", fromVersion: "1.0.0", toVersion: "1.1.0" };
+    writeFileSync(
+      join(d, "updates.json"),
+      JSON.stringify([{ ...entry, fromSha: "1.0.0", backup: name, ok: true }]),
+    );
+    let restarted = false;
+    const app = await buildApp(fileDb, false, d, {
+      updater: { install: "docker", version: "1.1.0", releases, imageTagSuffix: "-slicer" },
+      restart: () => {
+        restarted = true;
+      },
+    });
+    const view = async () => (await app.inject("/api/updates")).json();
+    const rollBack = () =>
+      app.inject({ method: "POST", url: "/api/updates/rollback", payload: { backup: name } });
+    expect((await view()).history[0].canRollBack).toBe(true);
+
+    expect((await rollBack()).statusCode).toBe(202);
+    await new Promise((r) => setTimeout(r, 100));
+    expect(restarted).toBe(false); // the user starts the older image
+    expect((await view()).rollback).toEqual({
+      version: "1.0.0",
+      backup: name,
+      tag: "1.0.0-slicer",
+    });
+    // A newer version that starts leaves it staged.
+    expect(applyPendingRestore(d, "1.2.0")).toBe(false);
+    expect(existsSync(join(d, "restore-pending", "app.sqlite"))).toBe(true);
+
+    expect((await app.inject({ method: "DELETE", url: "/api/updates/rollback" })).statusCode).toBe(
+      204,
+    );
+    expect((await view()).rollback).toBeNull();
+    expect(existsSync(join(d, "restore-pending"))).toBe(false);
+
+    // A restore from Backups is for whichever version starts next.
+    await rollBack();
+    const restore = await app.inject({
+      method: "POST",
+      url: `/api/backups/${name}/restore`,
+      payload: { confirm: true },
+    });
+    expect(restore.statusCode).toBe(200);
+    expect((await view()).rollback).toBeNull();
+    expect(existsSync(join(d, "rollback.json"))).toBe(false);
+
+    // Version 1.0.0 applies it, and joins the history at its start.
+    await rollBack();
+    await app.close();
+    fileDb.$client.close();
+    expect(applyPendingRestore(d, "1.0.0")).toBe(true);
+    fileDb = openDb(join(d, "app.sqlite"), false);
+    await backupBeforeMigrations(fileDb, d, "1.0.0");
+    expect(history(d)[0]).toMatchObject({
+      action: "rollback",
+      fromVersion: "1.1.0",
+      toVersion: "1.0.0",
+      backup: name,
+    });
+    expect(existsSync(join(d, "rollback.json"))).toBe(false);
+    expect(backups(d)).toEqual([name]); // the restored database needs no migration: no backup
     fileDb.$client.close();
   });
 });

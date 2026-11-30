@@ -27,6 +27,8 @@ CMD ["node", "--import", "./apps/server/node_modules/tsx/dist/loader.mjs", "apps
 FROM base AS slicer
 LABEL org.opencontainers.image.description="3D Maker Suite with the libraries to slice on the server (linux/amd64 only: Bambu Studio has no Linux ARM build)"
 RUN apt-get update && apt-get install -y --no-install-recommends   libgtk-3-0t64 libwebkit2gtk-4.1-0 libgstreamer1.0-0 libgstreamer-plugins-base1.0-0   libgl1 libegl1 libglu1-mesa libsm6 libice6 libopengl0 libmspack0t64   && rm -rf /var/lib/apt/lists/*
+# Its tags are X.Y.Z-slicer: a rollback in the app names this image's tag (ADR-0009).
+ENV APP_IMAGE_TAG_SUFFIX=-slicer
 
 # The connector (ADR-0014, ADR-0024): only the pruned tree its archive holds (packaging/build.mjs --image), not the source tree.
 # `docker build --target connector .` makes it; it joins a hub that runs elsewhere and is never a hub itself.

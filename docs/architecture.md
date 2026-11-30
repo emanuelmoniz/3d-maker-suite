@@ -349,6 +349,12 @@ ode`, `launcher.mjs --unpair` if the account's own data is the connector's, dele
 - **Folders:** `GET /api/hub/devices/:id/folders/check` (live, the machine page's guard) answers each shared folder with `found` from an `fs.list` on the device (a 4xx answer is not found; offline 409, no answer 504). `POST /api/hub/devices/:id/folders/move` (`{ from, to }`, the folders' guard) checks `from` is listed, `to` absolute, not overlapping another shared folder and there on the device, then rewrites the folder and every device root inside it with `devicePathMoved` (`packages/core/src/schemas/roots.ts`), queues `folders.set` and then `roots.changed`.
 - **Slicers:** the first `PUT /api/hub/device/slicers` with `pending_setup` clears it and runs `workers.setUpAgain(deviceId, found)` (`integrations/workerSlicer.ts`) in the background: managed → `install(id, tag)` for the release whose tag is `slicerVersion`; installed → `check(id, { slicer })` with a found slicer of its library (the one at the old path first), else `slicerPath` cleared. It logs each worker's outcome.
 
+### A backup before every migration, rollback in Docker (6.3.0 Step 8, ADR-0009)
+
+- **Start order** (`apps/server/src/main.ts`): `applyPendingRestore(dataDir, VERSION)`, then `openDb(file, false)`, `backupBeforeMigrations(db, dataDir)` (`updates/updates.ts`), then `migrateDb(db)` (`packages/db`).
+- **Backup:** `<dataDir>/last-run.json` `{ version, backupFor? }` keeps the version that last opened the data. When it differs from this one and `pendingMigrations(db)` (drizzle's rule: a migration newer than the last `__drizzle_migrations.created_at`; no table = a new database = none), an `update-<time>.zip` is made and an `update` entry joins `updates.json` (5 kept, as before). No record (the first start of 6.3.0) still backs up, with `fromVersion: ""` and no rollback. The in-app update writes `backupFor: <toVersion>` with its own backup, so that start makes none. The record is written before migrating, so a failed migration doesn't back up twice.
+- **Docker rollback:** `POST /api/updates/rollback` on `APP_INSTALL=docker` stages the backup (`stageRestore`) and writes `<dataDir>/rollback.json` `{ version, from, backup }`; no hand-over, no restart. `applyPendingRestore` leaves the staged restore alone while the marker names another version. `GET /api/updates` returns `rollback: { version, backup, tag }` (`tag` adds `APP_IMAGE_TAG_SUFFIX`, `-slicer` on the slicer image) while both exist; the shell's banner and **About & updates** show it. `DELETE /api/updates/rollback` (`discardStaged`) cancels it; any `stageRestore` (a Backups restore) drops the marker first. At start, a marker without a staged restore means the rollback was applied (by X, or earlier by a pre-6.3.0 X): a `rollback` entry joins the history and `last-run` counts as X.
+
 ### Public branding (6.1.0 Step 13b)
 
 The sign-in page has no session, so two branding reads are public (`isPublic`, `lib/auth.ts`, GET and HEAD only): `GET /api/branding/public` answers `{ appName, showName, logo }` (`appName` is empty for the default; `logo` is the image's version or null), and `GET /api/branding/logo` serves the logo image. Nothing else from the preferences leaks; the favicon, `GET /api/branding` and every write stay behind a session. `brandMark` (`apps/web/src/lib/branding.ts`) is the one rule for the sidebar and the sign-in card; the connector's status page has its own copy of it (`header` in `status.ts`), fed by `loadBranding`, which also reads `brandShowName`.
@@ -434,4 +440,7 @@ app.sqlite        database (WAL mode)
 secret.key        32-byte encryption key, user-only permissions
 thumbnails/       extracted 3MF / print thumbnails
 backups/          VACUUM INTO snapshots
+updates.json      update history (outside the database a rollback restores)
+last-run.json     the version that last opened this data (6.3.0 Step 8)
+rollback.json     Docker: the version a staged restore waits for (6.3.0 Step 8)
 ```

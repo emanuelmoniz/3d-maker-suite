@@ -4,6 +4,7 @@ import {
   CircleUser,
   Download,
   Ellipsis,
+  History,
   LoaderCircle,
   Power,
   ShieldAlert,
@@ -22,7 +23,7 @@ import { cx, textLink } from "../lib/cx.ts";
 import { setDateTimePrefs } from "../lib/format.ts";
 import { usePreferences } from "../lib/preferences.ts";
 import { useServerState, useSetServerState } from "../lib/serverState.ts";
-import { useVersion } from "../lib/updates.ts";
+import { useDockerRollback, useUpdates, useVersion } from "../lib/updates.ts";
 import { ALL_ITEMS, NAV_GROUPS, type NavItem, SETTINGS_ITEM, SETTINGS_SUB_PAGES } from "./nav.ts";
 import { RouteGuard } from "./RouteGuard.tsx";
 import { ThemeToggle } from "./ThemeToggle.tsx";
@@ -153,6 +154,31 @@ function UpdateBanner() {
       >
         <X className="size-4" aria-hidden />
       </button>
+    </div>
+  );
+}
+
+/** Docker: a rollback staged for an older image, while another version runs (ADR-0009). Admins only. */
+function RollbackBanner() {
+  const { t } = useTranslation();
+  const r = useUpdates().data?.rollback;
+  const { cancel } = useDockerRollback();
+  if (!r) return null;
+  return (
+    <div
+      role="status"
+      className="mb-5 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border border-warn/40 bg-surface-2 px-4 py-2.5"
+    >
+      <History className="size-4 shrink-0 text-warn" aria-hidden />
+      <span className="min-w-0 flex-1 font-medium">
+        {t("common:rollbackBanner.waiting", { version: r.version, tag: r.tag })}
+      </span>
+      <Link to="/settings" hash="updates" className={textLink}>
+        {t("common:rollbackBanner.see")}
+      </Link>
+      <Button busy={cancel.isPending} onClick={() => cancel.mutate()}>
+        {t("common:rollbackBanner.cancel")}
+      </Button>
     </div>
   );
 }
@@ -458,6 +484,7 @@ export function AppShell() {
         <div className="mx-auto w-full max-w-6xl flex-1">
           <Brand mobile />
           <ForbiddenBanner />
+          <RollbackBanner />
           <UpdateBanner />
           <RouteGuard>
             <Outlet />

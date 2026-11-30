@@ -23,7 +23,7 @@ Saved logins, such as Bambu Cloud, keep working after a restore because the back
 |---|---|---|
 | **Automatic** | Every night at 03:00, if the app is running then | The newest 7 by default |
 | **Manual** | When you click **Back up now** | Until you delete it |
-| **Before an update** | Before each in-app update | With the update history, the last 5 |
+| **Before an update** | Before an in-app update, and when a new version starts on data it must change (Docker and manual updates too) | With the update history, the last 5 |
 | **Uploaded** | When you use **Upload a backup** | Until you delete it |
 
 An automatic backup is skipped when the app is off at 03:00. It doesn't run later to catch up.

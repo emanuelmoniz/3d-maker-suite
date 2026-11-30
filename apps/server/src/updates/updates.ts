@@ -14,7 +14,7 @@ import {
   type UpdatesResponse,
   updateHistoryEntrySchema,
 } from "@3d-maker-suite/core";
-import { type Db, schema } from "@3d-maker-suite/db";
+import { type Db, pendingMigrations, schema } from "@3d-maker-suite/db";
 import { BundleError, bundleAsset, fetchBundle as downloadBundle } from "@3d-maker-suite/host";
 import { and, eq, isNull } from "drizzle-orm";
 import { z } from "zod";
@@ -23,8 +23,12 @@ import {
   BackupError,
   backupsDir,
   createBackup,
+  discardStaged,
+  dropRollback,
+  readRollback,
   stagedDir,
   stageRestore,
+  writeRollback,
 } from "../backup/backup.ts";
 import { HttpError } from "../errors.ts";
 import { readPreferences } from "../lib/preferences.ts";
@@ -63,6 +67,74 @@ const githubReleases = z.array(
   }),
 );
 const history = z.array(updateHistoryEntrySchema);
+/** The version that last opened this data folder; `backupFor`: the in-app update already backed up for it. */
+const LAST_RUN = "last-run.json";
+const lastRun = z.object({ version: z.string(), backupFor: z.string().optional() });
+/** Installs with Roll back in the app: through the launcher, or staged for the user's image (Docker). */
+const CAN_ROLL_BACK: InstallType[] = ["git", "bundle", "docker"];
+
+const historyFile = (dataDir: string) => join(dataDir, "updates.json");
+function readHistory(dataDir: string): UpdateHistoryEntry[] {
+  try {
+    return history.parse(JSON.parse(readFileSync(historyFile(dataDir), "utf8")));
+  } catch {
+    return [];
+  }
+}
+/** Newest first, the last KEEP; update backups belong to their entry and go with it. */
+function addHistory(dataDir: string, entry: UpdateHistoryEntry) {
+  const all = [entry, ...readHistory(dataDir)];
+  const kept = all.slice(0, KEEP);
+  for (const e of all.slice(KEEP))
+    if (e.backup.startsWith("update-") && !kept.some((k) => k.backup === e.backup))
+      rmSync(join(backupsDir(dataDir), e.backup), { force: true });
+  writeFileSync(historyFile(dataDir), `${JSON.stringify(kept, null, 2)}\n`);
+}
+const writeLastRun = (dataDir: string, r: z.infer<typeof lastRun>) =>
+  writeFileSync(join(dataDir, LAST_RUN), JSON.stringify(r));
+
+/**
+ * At start, before migrations run (Plan 6.3.0 Step 8): a new version on a database with pending
+ * migrations backs it up first and joins the update history, on every install. The in-app
+ * update's own backup counts. A Docker rollback applied since the last start joins the history too.
+ */
+export async function backupBeforeMigrations(db: Db, dataDir: string, version = VERSION) {
+  let rec: z.infer<typeof lastRun> | undefined;
+  try {
+    rec = lastRun.parse(JSON.parse(readFileSync(join(dataDir, LAST_RUN), "utf8")));
+  } catch {}
+  let last = rec?.version;
+  const r = readRollback(dataDir);
+  if (r && !existsSync(stagedDir(dataDir))) {
+    // Applied by its version: this one, or an older one that doesn't know the marker.
+    addHistory(dataDir, {
+      action: "rollback",
+      at: new Date().toISOString(),
+      fromVersion: r.from,
+      toVersion: r.version,
+      fromSha: r.from,
+      backup: r.backup,
+      ok: true,
+    });
+    dropRollback(dataDir);
+    last = r.version;
+  }
+  if (rec?.backupFor !== version && last !== version && pendingMigrations(db)) {
+    const b = await createBackup(db, dataDir, "update");
+    // No record: the first start of a version that keeps one. The old version is unknown.
+    addHistory(dataDir, {
+      action: "update",
+      at: b.createdAt,
+      fromVersion: last ?? "",
+      toVersion: version,
+      fromSha: last ?? "",
+      backup: b.name,
+      ok: true,
+    });
+  }
+  // Before migrating: a migration that fails and is retried doesn't back up again.
+  writeLastRun(dataDir, { version });
+}
 
 /** Which kind of install this is decides what Update does (ADR-0009, ADR-0011). */
 export function installType(root = ROOT, env = process.env): InstallType {
@@ -115,6 +187,7 @@ export function createUpdater(
     installDir = process.env.APP_INSTALL_DIR ?? "",
     shipped = process.env.APP_SHIPPED_VERSION,
     download = fetch,
+    imageTagSuffix = process.env.APP_IMAGE_TAG_SUFFIX ?? "",
   }: {
     root?: string;
     version?: string;
@@ -125,9 +198,10 @@ export function createUpdater(
     /** macOS: the version inside the .app, which is never deleted. */
     shipped?: string;
     download?: typeof fetch;
+    /** Docker: `-slicer` on the slicer image, whose tags are `X.Y.Z-slicer`. */
+    imageTagSuffix?: string;
   } = {},
 ) {
-  const historyFile = dataDir && join(dataDir, "updates.json");
   const bundle = install === "bundle";
   const updateDir = join(bundle ? installDir : root, ".update");
   const versionsDir = join(installDir, "versions");
@@ -140,16 +214,11 @@ export function createUpdater(
   const git = async (...args: string[]) =>
     (await promisify(execFile)("git", args, { cwd: root })).stdout.trim();
 
-  const readHistory = (): UpdateHistoryEntry[] => {
-    try {
-      return history.parse(JSON.parse(readFileSync(historyFile, "utf8")));
-    } catch {
-      return [];
-    }
-  };
   const canRollBack = (e: UpdateHistoryEntry) =>
+    CAN_ROLL_BACK.includes(install) &&
     e.action === "update" &&
     e.ok &&
+    e.fromVersion !== "" &&
     existsSync(join(backupsDir(dataDir), e.backup)) &&
     compareVersions(e.fromVersion, version) < 0 &&
     // A bundle goes back to a version folder it still has.
@@ -158,19 +227,13 @@ export function createUpdater(
   /** The launcher's result of the last update or rollback joins the history, newest first. */
   function collectResult() {
     const file = join(updateDir, "result.json");
-    if (!historyFile || !existsSync(file)) return;
+    if (!dataDir || !existsSync(file)) return;
     try {
       const r = JSON.parse(readFileSync(file, "utf8"));
-      const all = [
+      addHistory(
+        dataDir,
         updateHistoryEntrySchema.parse({ ...r, at: new Date().toISOString(), fromSha: r.from }),
-        ...readHistory(),
-      ];
-      const kept = all.slice(0, KEEP);
-      // Update backups belong to their entry and go with it.
-      for (const e of all.slice(KEEP))
-        if (e.backup.startsWith("update-") && !kept.some((k) => k.backup === e.backup))
-          rmSync(join(backupsDir(dataDir), e.backup), { force: true });
-      writeFileSync(historyFile, `${JSON.stringify(kept, null, 2)}\n`);
+      );
     } catch (err) {
       log.warn({ err }, "could not read the last update's result");
     } finally {
@@ -267,6 +330,9 @@ export function createUpdater(
         from = await git("rev-parse", "HEAD");
       }
       const pending = { ...(await make()), from, fromVersion: version };
+      // An update's backup is made: the next version's start doesn't make a second one.
+      if (pending.action === "update" && dataDir)
+        writeLastRun(dataDir, { version, backupFor: pending.toVersion });
       mkdirSync(updateDir, { recursive: true });
       writeFileSync(join(updateDir, "pending.json"), JSON.stringify(pending, null, 2));
       after?.();
@@ -313,25 +379,45 @@ export function createUpdater(
     return partial;
   }
 
+  const find = (backup: string) => {
+    const e = readHistory(dataDir).find((h) => h.backup === backup && canRollBack(h));
+    if (!e) throw new HttpError(404, "not_found", "Nothing to roll back to with that backup");
+    return e;
+  };
+  const stage = async (backup: string) => {
+    try {
+      await stageRestore(dataDir, join(backupsDir(dataDir), backup));
+    } catch (err) {
+      if (err instanceof BackupError) throw new HttpError(400, "invalid_backup", err.message);
+      throw err;
+    }
+  };
+
   // At start: record what the launcher did, and drop alerts for versions already running.
   if (install === "git" || bundle) collectResult();
   resolveAlerts((tag) => !RELEASE_TAG.test(tag) || compareVersions(tag, version) <= 0);
 
   return {
+    install,
     check,
     view: (): UpdatesResponse => {
       // A bundle's launcher writes its result once the new version answers, after this started.
       if (bundle) collectResult();
       const l = latest();
+      const r = dataDir ? readRollback(dataDir) : null;
       return {
         version,
         install,
         latest: l ? { tag: l.tag, url: l.url } : null,
         checkedAt,
         checkFailed,
-        history: historyFile
-          ? readHistory().map((e) => ({ ...e, canRollBack: canRollBack(e) }))
+        history: dataDir
+          ? readHistory(dataDir).map((e) => ({ ...e, canRollBack: canRollBack(e) }))
           : [],
+        rollback:
+          r && existsSync(stagedDir(dataDir))
+            ? { version: r.version, backup: r.backup, tag: `${r.version}${imageTagSuffix}` }
+            : null,
       };
     },
 
@@ -364,22 +450,23 @@ export function createUpdater(
       );
     },
 
-    rollback: (backup: string) =>
-      prepare(async () => {
-        const e = readHistory().find((h) => h.backup === backup && canRollBack(h));
-        if (!e) throw new HttpError(404, "not_found", "Nothing to roll back to with that backup");
+    /** Docker: the restore waits for the image of that version, which the user starts (ADR-0009). */
+    rollback: async (backup: string) => {
+      if (install === "docker") {
+        const e = find(backup);
+        await stage(backup);
+        writeRollback(dataDir, { version: e.fromVersion, from: version, backup });
+        return;
+      }
+      return prepare(async () => {
+        const e = find(backup);
         let undo: string | undefined;
         if (bundle) {
           // The undo only needs its staged copy (its own prefix: never the target's name).
           rmSync(join(backupsDir(dataDir), await stageUndo("undo")), { force: true });
           undo = undoDir;
         }
-        try {
-          await stageRestore(dataDir, join(backupsDir(dataDir), backup));
-        } catch (err) {
-          if (err instanceof BackupError) throw new HttpError(400, "invalid_backup", err.message);
-          throw err;
-        }
+        await stage(backup);
         return {
           action: "rollback",
           ref: e.fromSha,
@@ -389,7 +476,10 @@ export function createUpdater(
           restoreDir: stagedDir(dataDir),
           ...(undo && { undo }),
         };
-      }),
+      });
+    },
+
+    cancelRollback: () => discardStaged(dataDir),
   };
 }
 

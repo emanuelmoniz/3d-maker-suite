@@ -1,6 +1,6 @@
 # ADR-0009: Updates through a small launcher, git tags and pre-update backups
 
-- Status: Accepted, amended by ADR-0011 (installers and bundle updates) and ADR-0024 (the connector in Docker, see below)
+- Status: Accepted, amended by ADR-0011 (installers and bundle updates), ADR-0024 (the connector in Docker, see below) and Plan 6.3.0 Step 8 (a backup before every migration, rollback in Docker, see below)
 - Date: 2026-10-22
 
 ## Context
@@ -60,6 +60,13 @@ The connector's image follows the same rule (amended 2026-11-20, Plan 6.3.0 Step
 - **Launcher**: the same checkout, install and build. On failure it also deletes the staged restore, so the current version never starts on the old database, then goes back.
 - **The old version starts**: its own `applyPendingRestore()` swaps in the backup before the DB opens. Old code and old DB match, so no migration runs backwards. Every version since v2 has it.
 - Going back to a version without the updater (before 4.0.0-alpha.3) works the same way; from then on that version only offers the manual commands.
+
+### A backup before every migration, rollback in Docker (amended 2026-11-30, Plan 6.3.0 Step 8)
+Only the in-app update backed up first: `docker compose pull` + `up -d` or a manual `git checkout` ran forward-only migrations with no backup, and Docker had no rollback.
+- **Every install backs up.** At start, before migrations run, the server compares the version that last opened the data (`<dataDir>/last-run.json`) with its own. If it changed and migrations are pending, it makes an `update-` backup and adds an `update` entry to the history. The in-app update's own backup counts (it records `backupFor`), so no second one. With no record (the first start of 6.3.0) it still backs up; the entry has no `fromVersion` and no rollback.
+- **Rollback in Docker.** **Roll back to X** stages the restore and writes `<dataDir>/rollback.json` with X; the server keeps running and shows the two steps with the tag filled in (`image: …:X`, `docker compose up -d`). Only version X applies it at start, before the database opens. A newer version that starts meanwhile leaves it staged and shows a banner with **Cancel rollback**. A pre-6.3.0 X applies any staged restore, which is also right; the next start records the rollback either way.
+- **History stays at 5:** each update backup is a full copy, and the nightly backups cover older dates.
+- Rejected: naming the backup `update-<old>-<new>` (backup names allow no dots, and the history entry already carries the versions); keeping the record in the database (a restored backup would bring back an older record, or none).
 
 ### Errors and logs
 - Error codes (`dirty`, `busy`, `fetch_failed`, `git_failed`, `not_git`, `not_newer`, `bad_tag`, `invalid_backup`) and failed steps (`checkout`, `node`, `install`, `build`) are i18n keys (ADR-0004).

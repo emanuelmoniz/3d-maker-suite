@@ -4,12 +4,13 @@ import { useTranslation } from "react-i18next";
 import { Button } from "../../components/Button.tsx";
 import { Combobox } from "../../components/Combobox.tsx";
 import { ConfirmDialog } from "../../components/ConfirmDialog.tsx";
+import { CopyButton } from "../../components/CopyButton.tsx";
 import { FormField } from "../../components/FormField.tsx";
 import { ApiError } from "../../lib/api.ts";
 import { textLink } from "../../lib/cx.ts";
 import { formatDateTime } from "../../lib/format.ts";
 import { usePreferences, useSavePreferences } from "../../lib/preferences.ts";
-import { useCheckUpdates, useRunUpdate, useUpdates } from "../../lib/updates.ts";
+import { useCheckUpdates, useDockerRollback, useRunUpdate, useUpdates } from "../../lib/updates.ts";
 
 // i18n keys are written out in full so `pnpm i18n:check` can see them.
 const ERRORS: Record<string, string> = {
@@ -30,6 +31,7 @@ const STEPS = {
 } as const;
 /** Installs that update themselves through the launcher. */
 const SELF = ["git", "bundle"];
+const IMAGE = "ghcr.io/emanuelmoniz/3d-maker-suite";
 
 type Entry = UpdatesResponse["history"][number];
 const code = "block overflow-x-auto whitespace-pre rounded-md bg-surface-2 p-3 font-mono text-sm";
@@ -50,16 +52,50 @@ function Manual({ install, tag }: { install: UpdatesResponse["install"]; tag: st
   );
 }
 
+/** Docker: a staged rollback waits for the older image, which the user starts (ADR-0009). */
+function DockerRollback({ rollback }: { rollback: NonNullable<UpdatesResponse["rollback"]> }) {
+  const { t } = useTranslation();
+  const { cancel } = useDockerRollback();
+  const image = `image: ${IMAGE}:${rollback.tag}`;
+  const up = "docker compose up -d";
+  return (
+    <div role="status" className="grid gap-2 rounded-md border border-border p-3">
+      <p className="font-medium">
+        {t("settings:updates.rollbackReady", { version: rollback.version })}
+      </p>
+      <p>{t("settings:updates.rollbackImage")}</p>
+      <code className={code}>{image}</code>
+      <div className="justify-self-start">
+        <CopyButton value={image} label={t("settings:updates.copyImage")} />
+      </div>
+      <p>{t("settings:updates.rollbackUp")}</p>
+      <code className={code}>{up}</code>
+      <div className="justify-self-start">
+        <CopyButton value={up} label={t("settings:updates.copyCommand")} />
+      </div>
+      <div>
+        <Button busy={cancel.isPending} onClick={() => cancel.mutate()}>
+          {t("common:rollbackBanner.cancel")}
+        </Button>
+      </div>
+    </div>
+  );
+}
+
 function HistoryRow({ e, onRollBack }: { e: Entry; onRollBack: () => void }) {
   const { t } = useTranslation();
   return (
     <li className="flex flex-wrap items-center gap-x-4 gap-y-2 p-3">
       <div className="min-w-0 flex-1">
         <div className="font-medium">
-          {t(e.action === "update" ? "settings:updates.updated" : "settings:updates.rolledBack", {
-            from: e.fromVersion,
-            to: e.toVersion,
-          })}
+          {t(
+            e.action === "rollback"
+              ? "settings:updates.rolledBack"
+              : e.fromVersion
+                ? "settings:updates.updated"
+                : "settings:updates.updatedTo",
+            { from: e.fromVersion, to: e.toVersion },
+          )}
         </div>
         <div className={e.ok ? "text-muted" : "text-bad"}>
           {formatDateTime(e.at)}
@@ -86,6 +122,7 @@ export function AboutSection() {
   const save = useSavePreferences();
   const check = useCheckUpdates();
   const run = useRunUpdate();
+  const { stage } = useDockerRollback();
   const [confirm, setConfirm] = useState<{ tag: string } | Entry | null>(null);
   useEffect(() => {
     if (data && location.hash === "#updates") document.getElementById("updates")?.scrollIntoView();
@@ -93,9 +130,11 @@ export function AboutSection() {
   if (!data || !prefs) return null;
 
   const { latest, install } = data;
+  const docker = install === "docker";
   const last = data.history[0];
   const busy = run.isPending || run.phase === "slow";
   const err = run.error instanceof ApiError ? run.error.code : undefined;
+  const stageErr = stage.error instanceof ApiError ? stage.error.code : undefined;
 
   return (
     <div className="grid gap-4">
@@ -162,11 +201,13 @@ export function AboutSection() {
           })}
         </p>
       )}
-      {run.isError && (
+      {(run.isError || stage.isError) && (
         <p role="alert" className="text-bad">
-          {t(ERRORS[err ?? ""] ?? "settings:updates.errors.unknown")}
+          {t(ERRORS[err ?? stageErr ?? ""] ?? "settings:updates.errors.unknown")}
         </p>
       )}
+
+      {data.rollback && <DockerRollback rollback={data.rollback} />}
 
       {data.history.length > 0 && (
         <div className="grid gap-2">
@@ -192,9 +233,15 @@ export function AboutSection() {
         description={
           confirm && "tag" in confirm
             ? t("settings:updates.confirmUpdateBody")
-            : t("settings:updates.confirmRollBackBody", {
-                date: confirm && "at" in confirm ? formatDateTime(confirm.at) : "",
-              })
+            : t(
+                docker
+                  ? "settings:updates.confirmRollBackDocker"
+                  : "settings:updates.confirmRollBackBody",
+                {
+                  date: confirm && "at" in confirm ? formatDateTime(confirm.at) : "",
+                  version: (confirm as Entry | null)?.fromVersion,
+                },
+              )
         }
         confirmLabel={
           confirm && "tag" in confirm
@@ -202,7 +249,8 @@ export function AboutSection() {
             : t("settings:updates.rollBack")
         }
         onConfirm={() => {
-          if (confirm)
+          if (confirm && !("tag" in confirm) && docker) stage.mutate(confirm.backup);
+          else if (confirm)
             run.mutate("tag" in confirm ? { tag: confirm.tag } : { backup: confirm.backup });
           setConfirm(null);
         }}
