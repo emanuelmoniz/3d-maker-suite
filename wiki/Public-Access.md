@@ -24,7 +24,7 @@ The reverse proxy owns the public address and the certificate. The app listens o
 
 ## Set it up
 
-1. **Run the app** as shown on the [Docker](Docker.md) page, or from source. Create the first admin before anything else. Do it on the server itself at `http://localhost:4300`, so no token is needed.
+1. **Run the app** as shown on the [Docker](Docker.md) page, or from source. Create the first admin before anything else, on the server itself or from a PC on your network, with the setup token from the app's log. See [First run](First-Run.md).
 2. **Keep the app private.**
    - Docker, proxy on the same machine: publish the port to the machine only, `"127.0.0.1:4300:4300"` in `ports:`.
    - Docker, proxy in the same Compose project: remove `ports:`, and send the proxy to `app:4300`.
@@ -92,7 +92,7 @@ The app's live streams work behind Caddy, nginx and Traefik with their default s
 
 ## First admin through the public name
 
-Creating the first admin from the public name still needs the setup token. Only a request addressed to `localhost` from the server skips it. The token is in the app's log (`docker compose logs app` in Docker). Create the admin on the server first and the token never comes into it.
+Creating the first admin from the public name needs the setup token, as from any other device. The token is in the app's log (`docker compose logs app` in Docker). `APP_ALLOWED_HOSTS` is for the public name only: first setup doesn't need it. Create the admin before the proxy goes live, so the page is never open to the internet without an account.
 
 ## Hubs and connectors
 

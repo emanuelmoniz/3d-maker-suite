@@ -63,19 +63,9 @@ docker compose ps
 docker compose logs app
 ```
 
-4. Create the first admin, see [First run](First-Run.md). Open <http://localhost:4300> **on the server itself**. The setup page opens directly, with no token.
+4. Create the first admin, see [First run](First-Run.md). From any device on your network, open the server's address with port 4300, for example `http://192.168.1.20:4300`. The **Create the admin account** page opens. Enter the **Setup token** from the log, then the account. In Docker the page asks for the token on the server itself too (at `http://localhost:4300`): Docker's port mapping makes every request come from the container's network, not from the server.
 
-To open the app from another device, tell it that address first. Add it under `environment:`, with the address you type in the browser, and run `docker compose up -d` again:
-
-```yaml
-    environment:
-      HOST: 0.0.0.0
-      APP_ALLOWED_HOSTS: 192.168.1.20
-```
-
-Then open `http://192.168.1.20:4300` from the other device and enter the setup token from the log. Use a bare name or IP only: no `http://`, no port, no path. Separate several with commas.
-
-Without this, other devices get `403 forbidden_host` until the first admin exists. Once an account exists, any address works.
+No `APP_ALLOWED_HOSTS` is needed for this. Once an account exists, people sign in from any address.
 
 Moving from another install? Instead of creating the first admin, restore its backup from the same page: copy the backup `.zip` into the `backups` folder of the data volume (create the folder if it isn't there yet), reload the page and click **Restore** on it under **Restore from a backup**. Or upload it there. See [Restore a backup instead](First-Run.md#restore-a-backup-instead).
 
@@ -223,7 +213,8 @@ docker compose exec app pnpm user:reset-password you@example.com
 
 ## Problems and fixes
 
-- **`403 forbidden_host` from another device.** The app only answers to addresses it knows until the first admin exists. Add the address with `APP_ALLOWED_HOSTS`, as shown in [Start it](#start-it).
+- **The setup page asks for a token on the server itself.** That is expected in Docker: the request comes through the container's network. Enter the token from `docker compose logs app`.
+- **"This address isn't allowed" from another device.** Accounts are off and nobody has to sign in, so the app only answers at `localhost`. Turn accounts on, or see [This address isn't allowed](Troubleshooting.md#this-address-isnt-allowed).
 - **The image says `no matching manifest`.** You asked for a `-slicer` tag on an ARM machine. Those are x64 only: use the tag without `-slicer`.
 - **The app can't write to a mounted folder, or `/data` is refused.** The user from `PUID` and `PGID` may not write there. Give that user the folder, or leave the two out to run as `root`, see [Folder permissions](#folder-permissions).
 - **The port is already in use.** Change the left number in `ports:`, for example `"4400:4300"`, and run `docker compose up -d`.

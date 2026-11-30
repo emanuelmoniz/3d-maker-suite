@@ -85,7 +85,7 @@ If you restore an older backup, you also go back in data, not in version. The ap
 No account is needed first: the first-run page restores the backup instead.
 
 1. Install the same version as the backup, or a newer one. A backup made by a newer version is refused, see [Limits and tips](#limits-and-tips).
-2. Open the app. The **Create the admin account** page opens; from another device, enter the **Setup token**, see [First run](First-Run.md#find-the-setup-token).
+2. Open the **Create the admin account** page. From another device any page opens it: enter the **Setup token**, see [First run](First-Run.md#find-the-setup-token). On the server itself, go to **Settings → Users → Create the first admin**.
 3. Under **Restore from a backup**, click **Upload a backup** and choose the backup `.zip`. Or copy the `.zip` into the `backups` folder of the data folder (in Docker, of the data volume) and reload the page: it is listed without an upload.
 4. Click **Restore** on it, then **Restore and restart**.
 5. The sign-in page opens. Sign in with an account from the backup.

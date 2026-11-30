@@ -21,6 +21,8 @@ type App = {
   api: <T = unknown>(method: string, path: string, body?: unknown) => Promise<T>;
   /** Makes a project folder (README + model) under the data dir, returns its path. */
   makeProjectDir: (name: string) => string;
+  /** The setup token the server printed at start (no users yet), or "" (6.3.0 Step 1b). */
+  setupToken: () => string;
 };
 
 export const test = base.extend<{ app: App }>({
@@ -32,6 +34,7 @@ export const test = base.extend<{ app: App }>({
       execFileSync(process.execPath, ["--import", "tsx", "src/testRealSetup.ts", dataDir], {
         cwd: join(import.meta.dirname, "..", "apps", "server"),
       });
+    let token = "";
     // Another worker can take the free port before our server binds it: then ours exits, and the
     // port answers with the other test's server. Only our data dir counts; else a new port.
     const start = async () => {
@@ -46,7 +49,11 @@ export const test = base.extend<{ app: App }>({
           HOST: "127.0.0.1",
           APP_MOCK_INTEGRATION: "1", // the cloud source of the integrations hub tests
         },
-        stdio: "ignore",
+        // stdout for the setup token; read all along, so a full pipe never blocks the server.
+        stdio: ["ignore", "pipe", "ignore"],
+      });
+      server.stdout?.on("data", (b: Buffer) => {
+        token ||= /setup token: (\S+)/.exec(b.toString())?.[1] ?? "";
       });
       let gone = false;
       server.once("exit", () => {
@@ -89,7 +96,7 @@ export const test = base.extend<{ app: App }>({
       writeFileSync(join(dir, "model.stl"), "solid x\nendsolid x\n"); // a model file makes it a project
       return join(dataDir, "models");
     };
-    await use({ url, dataDir, api, makeProjectDir });
+    await use({ url, dataDir, api, makeProjectDir, setupToken: () => token });
     const exited = new Promise((r) => (gone() ? r(null) : server.once("exit", r)));
     server.kill();
     await exited; // release SQLite file handles (Windows) before removing the dir

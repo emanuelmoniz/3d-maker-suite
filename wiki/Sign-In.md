@@ -47,7 +47,7 @@ Click **Create account**. You are signed in as an admin.
 
 ### The setup token
 
-On the computer that runs the app, no token is needed. From another device, the page says **This device isn't on the server itself. Enter the setup token from the server's console.** and shows the **Setup token** field. The server prints the token when it starts, until the first account exists. In Docker, run `docker logs`. See [First run](First-Run.md#find-the-setup-token) for where to look.
+On the computer that runs the app, no token is needed, except in Docker. From another device, every page opens this one until the first account exists, and it says **This device isn't on the server itself. Enter the setup token from the server's console.** and shows the **Setup token** field. The server prints the token when it starts, until the first account exists. In Docker, run `docker logs`. See [First run](First-Run.md#find-the-setup-token) for where to look.
 
 If an admin already exists, the page says **An admin account already exists.** and shows **Go to sign in**.
 

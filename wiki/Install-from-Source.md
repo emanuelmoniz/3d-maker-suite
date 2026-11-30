@@ -44,10 +44,10 @@ Use this when a NAS has Node 22 but no Docker, or when a server has no desktop. 
 3. Start the app so other devices can reach it:
 
 ```bash
-HOST=0.0.0.0 APP_ALLOWED_HOSTS=192.168.1.20 pnpm start
+HOST=0.0.0.0 pnpm start
 ```
 
-Use the machine's own address in `APP_ALLOWED_HOSTS`. It is needed until the first admin exists, and takes a bare name or IP only. See [Use from another device](Use-From-Another-Device.md).
+From your PC, open `http://<machine-address>:4300`: the **Create the admin account** page opens and asks for the setup token the terminal printed. See [First run](First-Run.md).
 
 4. Make the app start by itself when the machine boots. A NAS's task scheduler, or a service on a Linux server, can run `pnpm start` in the app's folder at boot. **Start at login** needs a desktop sign-in, so it doesn't help here.
 

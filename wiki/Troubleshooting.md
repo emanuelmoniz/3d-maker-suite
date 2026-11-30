@@ -38,9 +38,18 @@ The log is stored with your data, so a backup includes it. Passwords, tokens and
 ## Reaching the app from another device
 
 - **The page doesn't open from a phone or another computer.** Check the network, that the host is `0.0.0.0`, and the firewall. See [Use from another device](Use-From-Another-Device.md#problems-and-fixes).
-- **`403 forbidden_host`.** The app doesn't know the address you typed. Add it to `APP_ALLOWED_HOSTS` and restart.
 - **Everybody is locked out after a few wrong passwords.** Behind a reverse proxy, set `APP_TRUST_PROXY`. See [Public access](Public-Access.md#problems-and-fixes).
 - **It worked yesterday and not today.** The computer's address changed. Give it a fixed address.
+
+### This address isn't allowed
+
+The page says **This address isn't allowed** (an API call answers `403 forbidden_host`). The app only answers its API at addresses it knows, so a web page somewhere else can't use it. This happens when nobody has to sign in (accounts are off) and you opened the app by a name or address other than `localhost`, or behind a reverse proxy with a name the app doesn't know. Do one of these:
+
+- On the computer that runs the app, open it at <http://localhost:4300> (or its port).
+- Behind a reverse proxy, add the proxy's name to `APP_ALLOWED_HOSTS` and restart. See [Public access](Public-Access.md).
+- To use it from other devices, turn on accounts in **Settings → Users**, or set `APP_PASSWORD`. See [Use from another device](Use-From-Another-Device.md).
+
+Before the first admin account exists, you don't get this page: every address opens **Create the admin account**, which asks for the setup token. See [First run](First-Run.md).
 
 ## Signing in
 

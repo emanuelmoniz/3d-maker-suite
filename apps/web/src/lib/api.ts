@@ -39,6 +39,16 @@ export function toLogin() {
   window.location.assign(`/login?next=${encodeURIComponent(pathname + search)}`);
 }
 
+/**
+ * An address the server refuses (6.3.0 Step 1b): before the first admin, to the first-run screen;
+ * otherwise to the page that says why. The bare pages make no call that is refused.
+ */
+function refusedHost(code: string | undefined) {
+  const to = code === "setup_required" ? "/setup" : code === "forbidden_host" ? "/blocked" : null;
+  if (to && !["/setup", "/blocked", "/login"].includes(window.location.pathname))
+    window.location.assign(to);
+}
+
 /** JSON fetch for the local API. Throws on non-2xx; 204 resolves to undefined. */
 export async function api<T = void>(
   method: "GET" | "POST" | "PATCH" | "PUT" | "DELETE",
@@ -58,6 +68,7 @@ export async function api<T = void>(
     if (res.status === 401 && !url.startsWith("/api/auth/login")) toLogin();
     if (res.status === 403 && method !== "GET") notifyDenied();
     const e = (await res.json().catch(() => null))?.error;
+    if (res.status === 403) refusedHost(e?.code);
     throw new ApiError(
       `${method} ${url} failed: ${res.status}`,
       e?.code,

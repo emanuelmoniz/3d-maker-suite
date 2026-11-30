@@ -180,6 +180,7 @@ export const WIKI_ROUTES = {
   "/account": { page: "My-Account", section: "my-account" },
   "/login": { page: "Sign-In", section: "sign-in" },
   "/setup": { page: "Sign-In", section: "create-the-admin-account" },
+  "/blocked": { page: "Troubleshooting", section: "this-address-isnt-allowed" },
 
   "/settings/integrations": { page: "Integrations", section: "integrations-page" },
   "/integrations/new": { page: "Integrations", section: "add-or-edit-an-integration" },

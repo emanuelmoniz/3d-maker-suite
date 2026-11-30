@@ -137,6 +137,27 @@ export function LoginPage() {
 }
 
 /** First run: creates the admin. Open to anyone only while no account exists (the server checks). */
+/**
+ * Where the app sends a page whose calls are refused for its address (6.3.0 Step 1b): what to do,
+ * since the server answers the API with `forbidden_host` only.
+ */
+export function BlockedPage() {
+  const { t } = useTranslation();
+  return (
+    <AuthCard
+      title={t("users:blocked.title")}
+      hint={t("users:blocked.hint", { host: window.location.host })}
+      help={WIKI_ROUTES["/blocked"]}
+    >
+      <ul className="grid list-disc gap-2 ps-5">
+        <li>{t("users:blocked.local")}</li>
+        <li>{t("users:blocked.proxy")}</li>
+        <li>{t("users:blocked.devices")}</li>
+      </ul>
+    </AuthCard>
+  );
+}
+
 export function SetupPage() {
   const { t } = useTranslation();
   const setup = useSetup();

@@ -26,7 +26,7 @@ import {
 } from "./lib/routeAccess.ts";
 import { AlertDetailPage } from "./pages/alerts/AlertDetailPage.tsx";
 import { AlertsPage } from "./pages/alerts/AlertsPage.tsx";
-import { LoginPage, SetupPage } from "./pages/auth/AuthPages.tsx";
+import { BlockedPage, LoginPage, SetupPage } from "./pages/auth/AuthPages.tsx";
 import { CATALOG_TABS, CatalogPage, tabOf } from "./pages/catalog/CatalogPage.tsx";
 import { ClientDetailPage } from "./pages/clients/ClientDetailPage.tsx";
 import { ClientCreatePage, ClientEditPage } from "./pages/clients/ClientFormPage.tsx";
@@ -113,7 +113,7 @@ function NotFound() {
  */
 function Root() {
   const bare = useRouterState({
-    select: (s) => ["/login", "/setup"].includes(s.location.pathname),
+    select: (s) => ["/login", "/setup", "/blocked"].includes(s.location.pathname),
   });
   return bare ? (
     <>
@@ -843,6 +843,7 @@ const routes: AnyRoute[] = [
     [
       ["/login", LoginPage, PUBLIC],
       ["/setup", SetupPage, PUBLIC],
+      ["/blocked", BlockedPage, PUBLIC],
       ["/account", MyAccountPage, SESSION],
     ] as const
   ).map(([path, component, need]) =>

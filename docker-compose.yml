@@ -1,4 +1,5 @@
-# Copy this file, then run: docker compose up -d (create the first admin: docs/users.md)
+# Copy this file, then run: docker compose up -d. Create the first admin from any browser at
+# http://<this machine>:4300 with the setup token from: docker compose logs app (wiki: First-Run)
 services:
   app:
     image: ghcr.io/emanuelmoniz/3d-maker-suite:latest # or :dev for pre-releases; :latest-slicer to slice, x64 only (docs/slicing.md); or `build: .`

@@ -488,6 +488,9 @@ const PROJECT_PATH = /^\/api\/projects\/([0-9a-f-]{36})(\/|$)/i;
 /** Read-only branding the sign-in page needs: the name, the show-name switch, the logo. */
 const PUBLIC_READS = ["/api/branding/public", "/api/branding/logo"];
 
+/** What the first-run screen calls from any address before the first admin (6.3.0 Step 1b). */
+const FIRST_RUN = ["/api/auth/setup", "/api/health", ...PUBLIC_READS];
+
 /** No session needed: the SPA and its assets (the login page has to load), health, setup (and its restore), login, device pairing, and the public branding reads. */
 export const isPublic = (url: string, method = "GET") => {
   const path = url.split("?")[0] ?? "";
@@ -565,7 +568,17 @@ export function authGuard(
     accessGuard({ host: access.host, allowedHosts: access.allowedHosts });
 
   return async (req: FastifyRequest, reply: FastifyReply) => {
-    if (!accountsOn(db)) return legacy?.(req, reply);
+    if (!accountsOn(db)) {
+      // No user yet (6.3.0 Step 1b): the first-run screen opens from any address. Setup itself
+      // still needs the token there (`firstRun`), so a DNS-rebinding page gets nowhere; every other
+      // call says to create the first admin. APP_PASSWORD keeps guarding everything.
+      if (access && !access.password && !hasUsers(db)) {
+        const path = req.url.split("?")[0] ?? "";
+        if (FIRST_RUN.includes(path) || path.startsWith("/api/auth/setup/")) return;
+        return legacy?.(req, reply, "setup_required");
+      }
+      return legacy?.(req, reply);
+    }
     const blocked = hostOnly && (await hostOnly(req, reply));
     if (blocked) return blocked;
     if (isPublic(req.url, req.method)) return;

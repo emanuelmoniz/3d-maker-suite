@@ -618,6 +618,57 @@ describe("users", () => {
     expect((await post({ token: "tok" }, "example.test")).statusCode).toBe(201);
   });
 
+  it("first admin from another device: the page and setup open with the token, nothing else (6.3.0 Step 1b)", async () => {
+    const { db, app } = await setup({ setupToken: "tok", access: { host: "0.0.0.0" } });
+    const at = (url: string, more: Record<string, unknown> = {}) =>
+      app.inject({
+        url,
+        remoteAddress: "192.168.1.9",
+        headers: { host: "nas.example:4300" },
+        ...more,
+      });
+    const code = async (url: string) => (await at(url)).json().error?.code;
+    // The page and the guide are files anyone may load: not a 403.
+    expect((await at("/")).statusCode).not.toBe(403);
+    expect((await at("/guide/First-Run")).statusCode).not.toBe(403);
+    expect((await at("/api/health")).statusCode).toBe(200);
+    expect((await at("/api/branding/public")).statusCode).toBe(200);
+    // Every other call says to create the first admin.
+    expect(await code("/api/printers")).toBe("setup_required");
+    expect(await code("/api/preferences")).toBe("setup_required");
+    expect((await at("/api/printers", { method: "DELETE" })).statusCode).toBe(403);
+    // The first-run restore and setup still need the token.
+    expect(await code("/api/auth/setup/backups")).toBe("setup_token");
+    const list = await at("/api/auth/setup/backups", {
+      headers: { host: "nas.example:4300", "x-setup-token": "tok" },
+    });
+    expect(list.statusCode).toBe(200);
+    const payload = { email: "me@x.io", displayName: "Me", password: PW };
+    const post = (extra: object) =>
+      at("/api/auth/setup", { method: "POST", payload: { ...payload, ...extra } });
+    expect((await post({})).json().error.code).toBe("setup_token");
+    expect((await post({ token: "nope" })).json().error.code).toBe("setup_token");
+    const ok = await post({ token: "tok" });
+    expect(ok.statusCode).toBe(201);
+    // From now on a session counts, from any address.
+    expect((await at("/api/printers")).statusCode).toBe(401);
+    expect(
+      (await at("/api/printers", { headers: { host: "nas.example", cookie: cookieOf(ok) } }))
+        .statusCode,
+    ).toBe(200);
+    // Users, but the accounts switch off: the host guard as before.
+    db.insert(schema.settings).values({ key: "accountsEnabled", value: false }).run();
+    expect(await code("/api/printers")).toBe("forbidden_host");
+    expect(await code("/api/auth/setup/backups")).toBe("forbidden_host");
+  });
+
+  it("first admin with APP_PASSWORD: Basic auth guards everything, as before", async () => {
+    const { app } = await setup({ setupToken: "tok", access: { host: "0.0.0.0", password: "pw" } });
+    const r = await app.inject({ url: "/", headers: { host: "nas.example" } });
+    expect(r.statusCode).toBe(401);
+    expect(r.headers["www-authenticate"]).toMatch(/^Basic /);
+  });
+
   it("the last enabled admin can't be deleted; nobody changes their own role or state", async () => {
     const { db, app } = await setup();
     const me = addUser(db, "admin");

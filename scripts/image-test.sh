@@ -14,14 +14,14 @@ work=$(mktemp -d)
 uid=1234
 
 cleanup() {
-  docker rm -f -v hub owner conn restore >/dev/null 2>&1 || true
-  docker volume rm -f hub-data owner-data conn-data restore-data >/dev/null 2>&1 || true
+  docker rm -f -v hub owner conn restore first >/dev/null 2>&1 || true
+  docker volume rm -f hub-data owner-data conn-data restore-data first-data >/dev/null 2>&1 || true
   sudo rm -rf "$work"
 }
 # A failed run shows what the containers said before they go.
 on_exit() {
   if [ $? -ne 0 ]; then
-    for c in hub owner conn restore; do
+    for c in hub owner conn restore first; do
       echo "--- $c" >&2
       docker logs "$c" 2>&1 | tail -40 >&2 || true
     done
@@ -114,4 +114,26 @@ docker run -d --name restore --network host --restart on-failure --health-interv
 healthy restore
 node "$here/image-test.mjs" restore --hub "$hub"
 [ "$(docker inspect -f '{{.RestartCount}}' restore)" = 1 ] || fail "the container restarted $(docker inspect -f '{{.RestartCount}}' restore) times, expected once"
+docker rm -f -v restore >/dev/null
+
+# 6. The first admin from another device (6.3.0 Step 1b), through Docker's port mapping and no
+#    APP_ALLOWED_HOSTS. The host's own localhost reaches the container from the bridge (172.17.0.1),
+#    not from loopback, so it needs the setup token too, as the wiki's First-Run page says.
+step "app image: first admin through a mapped port, with the setup token"
+docker run -d --name first -p 127.0.0.1:4320:4300 --health-interval 5s -v first-data:/data "$app" >/dev/null
+healthy first
+first=http://localhost:4320
+status() { curl -s -o /dev/null -w '%{http_code}' "$@"; }
+error() { curl -s "$@" | sed -n 's/.*"code":"\([a-z_]*\)".*/\1/p'; }
+admin='{"email":"first@example.test","displayName":"First","password":"correct horse"}'
+[ "$(status "$first/")" = 200 ] || fail "the page didn't open before setup"
+[ "$(error "$first/api/printers")" = setup_required ] || fail "an API call before setup wasn't refused with setup_required"
+[ "$(error -X POST -H 'content-type: application/json' -d "$admin" "$first/api/auth/setup")" = setup_token ] ||
+  fail "setup from the host through the mapped port didn't ask for the token"
+token=$(docker logs first 2>&1 | sed -n 's/.*setup token: \([^ ]*\).*/\1/p' | tail -1)
+[ -n "$token" ] || fail "no setup token in the log"
+with_token=$(printf '%s' "$admin" | sed "s/}\$/,\"token\":\"$token\"}/")
+[ "$(status -X POST -H 'content-type: application/json' -d "$with_token" "$first/api/auth/setup")" = 201 ] ||
+  fail "setup with the token failed"
+[ "$(status "$first/api/printers")" = 401 ] || fail "after setup, an API call without a session wasn't 401"
 echo "Images work on $arch."

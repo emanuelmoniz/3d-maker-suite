@@ -29,7 +29,7 @@ Anyone on your network can open the app once it listens. Do one of these before 
 1. Create the first admin on the machine itself, see [First run](First-Run.md). From then on everybody signs in.
 2. Or, before any account exists, set `APP_PASSWORD`. It is one shared password for HTTP Basic sign-in, with any user name. The app ignores it once the first account exists.
 
-Without a password or an account, the app refuses requests that aren't addressed to `localhost` or its own host.
+Before the first account exists, any device can open **Create the admin account** with the setup token, see [First run](First-Run.md). With accounts turned off and no password, the app refuses requests that aren't addressed to `localhost` or its own host: the page says **This address isn't allowed**.
 
 ## Open it
 
@@ -54,11 +54,11 @@ Never open the port to the internet. See [Public access](Public-Access.md#what-n
 
 ## Use a name instead of an address
 
-An address like `192.168.1.20` can change. Give the machine a fixed address in your router, then use it. If you use a name such as `nas.local` or `3d.example.com`, add it to `APP_ALLOWED_HOSTS`. The name must be a bare host name or IP: no `http://`, no port, no path.
+An address like `192.168.1.20` can change. Give the machine a fixed address in your router, then use it. A name such as `nas.local` works too once accounts are on. Behind a reverse proxy, add its public name to `APP_ALLOWED_HOSTS`, see [Public access](Public-Access.md).
 
 ## Limits and tips
 
-- The address must be the one you type in the browser. A different name for the same machine gets `403 forbidden_host`, until the first admin exists and accounts are on.
+- With accounts on, any address of the machine works. With accounts off, only `localhost` and the host the app listens on do; another name shows **This address isn't allowed**.
 - Changes to host and port apply after a restart. **Settings → Network** shows when a command-line flag or an environment variable is overriding the saved value.
 - Links in alert emails and ntfy messages follow **Public address** in **Settings → Network**. See [Public access](Public-Access.md).
 - In Docker, change the port in the `ports:` line of the compose file, not in the app. See [Docker](Docker.md).
@@ -66,7 +66,7 @@ An address like `192.168.1.20` can change. Give the machine a fixed address in y
 ## Problems and fixes
 
 - **The page doesn't open.** Check that both devices are on the same network, that the host is `0.0.0.0` and the app was restarted, and that the firewall allows port 4300.
-- **`403 forbidden_host`.** The app doesn't know that address. Add it to `APP_ALLOWED_HOSTS` and restart, or set `APP_PASSWORD`.
+- **"This address isn't allowed".** Accounts are off, so the app only answers at addresses it knows. Turn accounts on, or set `APP_PASSWORD`. See [This address isn't allowed](Troubleshooting.md#this-address-isnt-allowed).
 - **A password prompt from the browser.** `APP_PASSWORD` is set and no account exists yet. Type any user name and the password.
 - **It worked yesterday and not today.** The machine's address changed. Check the **This server** card in **Settings**, and give the machine a fixed address.
 

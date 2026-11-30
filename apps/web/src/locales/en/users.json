@@ -19,6 +19,13 @@
       "generic": "Couldn't sign in. Check the connection and try again."
     }
   },
+  "blocked": {
+    "title": "This address isn't allowed",
+    "hint": "The app refuses requests addressed to {{host}}, so a web page elsewhere can't use it.",
+    "local": "On the computer that runs the app, open it at http://localhost and its port.",
+    "proxy": "Behind a reverse proxy, add this name to APP_ALLOWED_HOSTS and restart the app.",
+    "devices": "To use it from other devices, turn on accounts in Settings → Users, or set APP_PASSWORD."
+  },
   "setup": {
     "title": "Create the admin account",
     "hint": "The first account manages everything and adds the others. Until it exists, anyone who can open this page has full access.",

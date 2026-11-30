@@ -13,6 +13,7 @@ export const hostname = (header: string | undefined) => {
     return null;
   }
 };
+const MESSAGES: Record<string, string> = { setup_required: "Create the first admin first" };
 const digest = (s: string) => createHash("sha256").update(s).digest();
 
 /**
@@ -34,7 +35,8 @@ export function accessGuard({
   if (!WILDCARD.includes(host)) allowed.add(host.includes(":") ? `[${host}]` : host);
   const expected = password ? digest(password) : null;
 
-  return async (req: FastifyRequest, reply: FastifyReply) => {
+  /** `code`: what a refused address is told; before the first admin, `setup_required` (Step 1b). */
+  return async (req: FastifyRequest, reply: FastifyReply, code = "forbidden_host") => {
     if (expected) {
       const [scheme, value = ""] = (req.headers.authorization ?? "").split(" ");
       const pass = Buffer.from(value, "base64").toString().split(":").slice(1).join(":");
@@ -44,10 +46,13 @@ export function accessGuard({
         .header("www-authenticate", 'Basic realm="3D Maker Suite", charset="UTF-8"')
         .send({ error: { code: "unauthorized", message: "Password required" } });
     }
+    // The web files (the SPA, its assets, /guide/) are public and hold no data, so any address may
+    // load them: the page then says why its API calls are refused (6.3.0 Step 1b).
+    if ((req.method === "GET" || req.method === "HEAD") && !req.url.startsWith("/api/")) return;
     const name = hostname(req.headers.host);
     if (!name || !allowed.has(name))
       return reply
         .status(403)
-        .send({ error: { code: "forbidden_host", message: "Host not allowed" } });
+        .send({ error: { code, message: MESSAGES[code] ?? "Host not allowed" } });
   };
 }
