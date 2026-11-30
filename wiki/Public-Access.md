@@ -43,7 +43,7 @@ The reverse proxy owns the public address and the certificate. The app listens o
 4. **Set up the proxy,** below.
 5. **Open the port 443** on the machine's firewall and on your router. Keep port 4300 closed.
 6. **Restart the app** so it reads the new variables.
-7. **Check it.** Open `https://3d.example.com` and sign in. In **Settings → Network**, set **Public address** to **Domain or external IP**, type `https://3d.example.com` and press **Test**.
+7. **Check it.** Open `https://3d.example.com` and sign in. In **Settings → Network**, set **Public address** to **Domain or other address**, type `https://3d.example.com` and press **Test**.
 
 ## Reverse proxy settings
 

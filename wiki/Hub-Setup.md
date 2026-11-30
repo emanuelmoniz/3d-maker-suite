@@ -60,7 +60,7 @@ If you put the hub behind a proxy, set `APP_TRUST_PROXY` too. Without it the hub
 Connectors keep their pairing when the hub gets a new address: a domain added later, a new IP, or a move to a new computer with a backup.
 
 - **Change it in the app first.** Set the new **Public address** in **Settings → Network**. The hub tells every paired connector at once, and a connector that is offline hears it when it next connects. Each connector tries the new address first, switches once the hub answers there, and keeps the old one until then. So you can set it before you move the hub. Without a Public address, a new **Port** saved there is told the same way, with each connector's own address.
-- **Already moved?** Give each connector the new address: **Change hub address** on its own page, or a new `CONNECTOR_HUB_URL` for a NAS, server or container. See [Change the hub address](Connector-Setup.md#change-the-hub-address).
+- **Already moved?** Give each connector the new address: **Change hub address** on its own page, or a new `CONNECTOR_HUB_URL` for a NAS, server or container. See [Change the hub address](Connector-Setup.md#change-the-hub-address). Set the new **Public address** too: the hub keeps telling its connectors the old one, and they try it first at each reconnect.
 
 Each machine's page in **Hub management** shows the address its connector uses. A Public address that connectors can't reach (for example, one only for the internet) costs them a few seconds at each reconnect, because they try it first.
 

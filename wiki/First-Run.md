@@ -14,7 +14,7 @@ Whoever starts the app first. Until the first account exists, anyone who can ope
 ## Create the admin account
 
 1. Open the app. On the computer that runs it, go to <http://localhost:4300>. In Docker, open the same address on the server itself.
-2. The **Create the admin account** page opens. On the server itself it asks for no token.
+2. On the server itself the app opens straight away, with no accounts: nobody has to sign in yet. Go to **Settings → Users** and click **Create the first admin** (or open <http://localhost:4300/setup>). The **Create the admin account** page asks for no token there.
 3. From another device, it also asks for the **Setup token**. Find the token in the app's console, see [Find the setup token](#find-the-setup-token).
 4. Fill in the fields below and click **Create account**.
 5. You are signed in as an admin. Further accounts are added later in **Settings**.

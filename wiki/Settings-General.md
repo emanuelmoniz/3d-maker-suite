@@ -84,7 +84,7 @@ For people with **Server and updates**. This card sets where the app listens, an
 |---|---|---|---|
 | **Host** | The address the app listens on. `127.0.0.1` is this computer only. `0.0.0.0` is every device on your network | No | `0.0.0.0` |
 | **Port** | The port, 1 to 65535 | No | `4300` |
-| **Public address** | The address that links in alert emails and ntfy messages open, see below | No | `https://3d.example.com` |
+| **Public address** | The address other devices reach this app at: links in alert emails and ntfy messages open it, and paired connectors use it. See below | No | `https://3d.example.com` |
 
 Under **Host** and **Port**, a line says what is in use and where it comes from: **In use: {value} ({source})**. The source is **command-line flag**, **environment variable**, **saved setting** or **default**. Leave a box empty to use the default.
 
@@ -97,9 +97,9 @@ Pick one of three choices:
 
 | Choice | What it does |
 |---|---|
-| **Automatic** | Links use the host and port above, or this computer's first network address |
-| **Internal IP** | An address of this computer on your network, for links opened from home or the office. Pick it from the list, or type it in Docker |
-| **Domain or external IP** | The address you reach the app at from outside, such as behind a reverse proxy. Start it with `http://` or `https://` |
+| **Automatic** | Links use the host and port above, or this computer's first network address. Virtual adapters (WSL, Hyper-V, Docker, VPN) come last, so it is the real network's address |
+| **Internal IP** | An address of this computer on your network, for links opened from home or the office. Pick it from the list (virtual adapters are at the end), or type it in Docker. Picking this choice saves the first address in the list at once |
+| **Domain or other address** | Any other address that reaches the app: a domain, an external IP, a reverse proxy or another port. Start it with `http://` or `https://`. It is saved when you leave the box |
 
 A typed address has the button **Use this address**, which fills in the address you are using right now. An address that doesn't start with `http://` or `https://` shows **Enter an address that starts with http:// or https://.**
 
@@ -194,7 +194,7 @@ For people with **Server and updates**. It shows **Version {x}**, the update cha
 
 ### Make alert links open the right address
 
-1. In **Network**, under **Public address**, pick **Internal IP** or **Domain or external IP**.
+1. In **Network**, under **Public address**, pick **Internal IP** or **Domain or other address**.
 2. Pick or type the address, then press **Test**.
 3. Press **Open address** to check it from your device.
 

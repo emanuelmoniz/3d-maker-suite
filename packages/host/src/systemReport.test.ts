@@ -73,4 +73,16 @@ describe("readSystemInfo", () => {
     expect((await readSystemInfo([], fakes({}))).addresses).toEqual(["192.168.1.20"]);
     expect(detectedIps({ lo: [nic("127.0.0.1", "IPv4", true)] })).toEqual([]);
   });
+
+  it("lists a virtual adapter's address after the real ones (6.3.0 Step 9)", () => {
+    expect(
+      detectedIps({
+        "vEthernet (Default Switch)": [nic("172.30.16.1", "IPv4")],
+        docker0: [nic("172.17.0.1", "IPv4")],
+        "br-4f2a": [nic("172.18.0.1", "IPv4")],
+        WiFi: [nic("192.168.1.70", "IPv4")],
+        eth0: [nic("10.0.0.5", "IPv4")],
+      }),
+    ).toEqual(["192.168.1.70", "10.0.0.5", "172.30.16.1", "172.17.0.1", "172.18.0.1"]);
+  });
 });

@@ -6,12 +6,24 @@ import type { SystemDisk, SystemInfo } from "@3d-maker-suite/core";
 /** Between the two CPU samples: Windows has no load average, so CPU % is measured over this. */
 const CPU_SAMPLE_MS = 500;
 
-/** The machine's non-internal IPv4 addresses. */
+/**
+ * Adapters other devices can't reach: Hyper-V/WSL, Docker, libvirt, VMware, VirtualBox, VPN tunnels.
+ * ponytail: by name; an unknown virtual adapter still sorts where the OS put it.
+ */
+const VIRTUAL =
+  /^(vEthernet|docker|br-|veth|virbr|vmnet|VMware|VirtualBox|tun|tap|utun|wg|zt|tailscale)/i;
+
+/**
+ * The machine's non-internal IPv4 addresses, virtual adapters last: the first one is what links use
+ * with an automatic Public address and what **Internal IP** picks (6.3.0 Step 9).
+ */
 export function detectedIps(nets: ReturnType<typeof networkInterfaces> = networkInterfaces()) {
-  return Object.values(nets)
-    .flat()
-    .filter((i) => i && i.family === "IPv4" && !i.internal)
-    .map((i) => (i as { address: string }).address);
+  const all = Object.entries(nets).flatMap(([name, list]) =>
+    (list ?? [])
+      .filter((i) => i.family === "IPv4" && !i.internal)
+      .map((i) => ({ address: i.address, virtual: VIRTUAL.test(name) })),
+  );
+  return [...all.filter((i) => !i.virtual), ...all.filter((i) => i.virtual)].map((i) => i.address);
 }
 
 type Deps = {

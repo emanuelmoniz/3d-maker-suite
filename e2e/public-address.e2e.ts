@@ -4,7 +4,7 @@ test("public address: pick, refuse a bad value, go back to automatic", async ({ 
   await page.goto("/settings");
   const group = page.getByRole("group", { name: "Public address" });
   const status = group.getByRole("status");
-  await group.getByRole("radio", { name: /Domain or external IP/ }).check();
+  await group.getByRole("radio", { name: /Domain or other address/ }).check();
   const field = group.getByRole("textbox", { name: "Address" });
 
   await field.fill("ftp://maker.example.com");
@@ -28,7 +28,7 @@ test("public address: test reaches this server; a failed test warns but still sa
 }) => {
   await page.goto("/settings");
   const group = page.getByRole("group", { name: "Public address" });
-  await group.getByRole("radio", { name: /Domain or external IP/ }).check();
+  await group.getByRole("radio", { name: /Domain or other address/ }).check();
   await group.getByRole("button", { name: "Use this address" }).click();
   await expect(page.getByRole("link", { name: "Open address" })).toHaveAttribute(
     "href",
