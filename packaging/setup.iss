@@ -455,6 +455,10 @@ begin
     RegDeleteValue(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Run', '{#Name}');
   end;
   if CurUninstallStep = usPostUninstall then begin
+    { The program StopProgram just ended can hold node\ a moment longer than the files take to go,
+      which left the empty folders behind (6.3.0 Step 9). Only empty ones are removed. }
+    RemoveDir(ExpandConstant('{app}\node'));
+    RemoveDir(ExpandConstant('{app}'));
     if DeleteData then
       DelTree(DataDir, True, True, True);
     if DeleteSync then
