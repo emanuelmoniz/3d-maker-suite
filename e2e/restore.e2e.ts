@@ -55,6 +55,46 @@ test("restore: one confirmation restores and restarts, then says what it restore
   await expect(page.getByText(`Restored from backup ${backup.name} (made on`)).toBeVisible();
 });
 
+test("restore: Undo restore stages the data from before it and restarts (6.3.0 Step 8f)", async ({
+  page,
+}) => {
+  await page.route("**/api/health", (r) =>
+    r.fulfill({ json: { status: "ok", version: "1.0.0", startedAt: "A" } }),
+  );
+  await page.route("**/api/backups/restore", (r) =>
+    r.fulfill({
+      json: {
+        waiting: null,
+        restored: null,
+        previous: {
+          ...info,
+          restoredAt: backup.createdAt,
+          until: "2026-11-08T00:00:00.000Z",
+          canUndo: true,
+          undo: false,
+        },
+      },
+    }),
+  );
+  let undone = false;
+  await page.route("**/api/backups/pre-restore/restore", (r) => {
+    undone = true;
+    return r.fulfill({ json: { restartRequired: true } });
+  });
+  let restarted = false;
+  await page.route("**/api/server-config/restart", (r) => {
+    restarted = true;
+    return r.fulfill({ status: 202, json: { ok: true } });
+  });
+  await page.goto("/settings");
+  await expect(page.getByText(/The data from before the restore is kept until/)).toBeVisible();
+  await page.getByRole("button", { name: "Undo restore" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Undo and restart" }).click();
+  await expect(page.getByRole("dialog", { name: /Restoring the backup/ })).toBeVisible();
+  expect(undone).toBe(true);
+  await expect.poll(() => restarted).toBe(true);
+});
+
 test("restore: a waiting restore shows its banner in Settings until it is cancelled", async ({
   page,
 }) => {

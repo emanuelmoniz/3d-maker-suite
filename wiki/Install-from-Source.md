@@ -66,6 +66,8 @@ Use the machine's own address in `APP_ALLOWED_HOSTS`. It is needed until the fir
 
 Set `APP_DATA_DIR` to use another folder.
 
+To uninstall, stop the app and delete the folder you cloned, and the data folder if you want your data gone too. **Uninstall…** in **Settings → About & updates** shows these steps with this machine's data folder, see [Move or uninstall](Move-or-Uninstall.md#source-install).
+
 ## Updating
 
 The copy starts on `main`, which is the latest stable release.

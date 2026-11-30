@@ -35,31 +35,64 @@ To move a connector to a new computer instead of the hub, see [Move to a new com
 
 ## Uninstall
 
-First stop the app and turn off **Start at login**, so no entry is left behind. Both are in **Settings**: **Start at login** in the **General** card, **Stop server** at the top right.
+Go to **Settings → About & updates** and click **Uninstall…** at the bottom. Only the Admin role sees it. What it offers depends on how you run the app:
+
+| How you run it | What **Uninstall…** does |
+|---|---|
+| Installed app (Windows, macOS, Linux) | Removes it for you, see below |
+| Docker | Shows the commands, see [Docker](#docker) |
+| Source install | Shows the steps, see [Source install](#source-install) |
+
+### Installed app
+
+1. **Download a backup** in the dialog if you might want your data again. It makes a backup and downloads it.
+2. Tick **Also delete my data (can't be undone)** only if you want the data folder gone too. It is off by default. The dialog shows which folder that is.
+3. Click **Uninstall**. The app stops and the page says it is being removed. You can close the tab.
+
+It removes the program, its menu entry and its **Start at login** entry. On macOS it also removes **3D Maker Suite** from Applications. Without the box ticked, your data stays: install again later and carry on where you were.
+
+On Windows you can also uninstall from **Settings → Apps → Installed apps → 3D Maker Suite → Uninstall**. It stops the running app first, removes **Start at login**, and asks **Also delete the data?** (default No).
+
+### Docker
+
+A container can't remove itself. In the folder with the compose file, run one of these:
+
+| Command | What goes |
+|---|---|
+| `docker compose down` | The container. The `app-data` volume and your data stay |
+| `docker compose down -v` | The container and the `app-data` volume with all your data. If you mounted a folder instead, delete that folder by hand |
+
+### Source install
+
+1. Stop the app with **Stop server** at the top right of **Settings**.
+2. Delete the folder you cloned.
+3. To delete your data too, delete the data folder. **Uninstall…** shows its path, and [Remove your data too](#remove-your-data-too) lists where it is.
+
+### An older install
+
+An install from before version 6.3.0 can't remove itself yet, and **Uninstall…** says so. Run this version's installer once, then use **Uninstall…** again. Or remove it by hand:
 
 | System | Remove the program |
 |---|---|
 | Windows | **Settings → Apps → Installed apps → 3D Maker Suite → Uninstall** |
-| macOS | Drag **3D Maker Suite** from Applications to the Trash, then delete `~/Library/Application Support/3d-maker-suite/install` |
-| Linux | Delete `~/.local/share/3d-maker-suite/install` and `~/.local/share/applications/3d-maker-suite.desktop`. If `XDG_DATA_HOME` is set, use that folder instead of `~/.local/share` |
-| Source install | Delete the folder you cloned |
-| Docker | `docker compose down` in the folder with the compose file |
-
-Uninstalling the program **keeps your data**. You can install again later and carry on where you were.
+| macOS | Drag **3D Maker Suite** from Applications to the Trash, then delete `~/Library/Application Support/3d-maker-suite/install` and `~/Library/LaunchAgents/com.3dmakersuite.login.plist` |
+| Linux | Delete `~/.local/share/3d-maker-suite/install`, `~/.local/share/applications/3d-maker-suite.desktop` and `~/.config/autostart/3d-maker-suite.desktop`. If `XDG_DATA_HOME` is set, use that folder instead of `~/.local/share` |
 
 ## Remove your data too
 
 This can't be undone. Download a backup first if you might want it back.
 
-| System | Delete this folder |
+On an installed app, tick **Also delete my data** in **Uninstall…**. Otherwise delete this folder by hand:
+
+| System | Data folder |
 |---|---|
-| Windows | `%APPDATA%\3d-maker-suite` |
+| Windows | `%APPDATA%d-maker-suite` |
 | macOS | `~/Library/Application Support/3d-maker-suite` |
 | Linux | `$XDG_DATA_HOME/3d-maker-suite`, or `~/.local/share/3d-maker-suite` |
 | Source install | The data folder for your system above, or the folder in `APP_DATA_DIR` |
 | Docker | `docker compose down -v` also deletes the `app-data` volume. If you mounted a folder instead, delete that folder |
 
-On Linux and macOS the program and the data share one parent folder, so deleting `3d-maker-suite` there removes both.
+If `APP_DATA_DIR` is set, the data is in that folder instead, and **Also delete my data** deletes that one.
 
 Your project files are never touched. They stay where they are.
 
@@ -70,7 +103,8 @@ Your project files are never touched. They stay where they are.
 
 ## Problems and fixes
 
-- **The old install still starts at login.** Turn off **Start at login** before you uninstall. If it's already gone: on Windows, remove **3D Maker Suite** under **Settings → Apps → Startup**; on macOS, delete `~/Library/LaunchAgents/com.3dmakersuite.login.plist`; on Linux, delete `~/.config/autostart/3d-maker-suite.desktop`.
+- **The old install still starts at login.** **Uninstall…** and the Windows uninstaller remove that entry. If an install was removed by hand: on Windows, remove **3D Maker Suite** under **Settings → Apps → Startup**; on macOS, delete `~/Library/LaunchAgents/com.3dmakersuite.login.plist`; on Linux, delete `~/.config/autostart/3d-maker-suite.desktop`.
+- **Uninstall… says the app couldn't start its removal.** The install folder is missing its uninstall file. Run this version's installer once, or remove it by hand, see [An older install](#an-older-install).
 - **The new install shows missing folders.** Add the new project folders and use **Change project folder…**.
 - **A restore on the new computer is refused.** The new version is older than the backup's. Install a newer one.
 

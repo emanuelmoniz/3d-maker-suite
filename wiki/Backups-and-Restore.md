@@ -56,7 +56,7 @@ Each backup in the list shows its date, its size, **Automatic** when it is one, 
 
 ## Restore a backup
 
-A restore replaces **all current data** with the backup. Your current data is kept for you in a `pre-restore` folder inside the data folder, until the next restore replaces it.
+A restore replaces **all current data** with the backup. Your current data is kept for 7 days, so you can undo the restore, see [Undo a restore](#undo-a-restore).
 
 1. Go to **Settings → Backup & export**.
 2. Click **Restore** on the backup you want. The dialog says the app restarts at once, and that host and port stay as they are on this machine. Click **Restore and restart**.
@@ -68,6 +68,14 @@ In Docker the app restarts its container: it exits with an error code, so `resta
 ### A restore that waits
 
 A restore that is prepared but not applied yet (the restart failed, or it was prepared before 6.3.0) replaces all data at the next start, whatever starts the app. While one waits, **Settings** shows **A restore is waiting** at the top, with **Restart now** to apply it and **Cancel restore** to drop it. A Docker rollback to an older image has its own banner instead, see [Updates](Updates.md).
+
+### Undo a restore
+
+After a restore, **Backup & export** says **The data from before the restore is kept until** a date, with **Undo restore**. Click it, then **Undo and restart**: the app restarts and your data from before the restore comes back, the same way a restore does.
+
+The data an undo replaces is kept in turn, so you can change your mind once more: the card then says **The data of the undone restore is kept until** a date, with **Restore it again**.
+
+The kept data is in the `pre-restore` folder inside the data folder. It is deleted on its own 7 days after the restore, or replaced by the next restore. After a failed update, that folder holds the newer version's data, so no **Undo restore** is offered for it.
 
 If you restore an older backup, you also go back in data, not in version. The app keeps its current version, and any database changes the newer version needs are applied when it starts.
 
@@ -90,7 +98,7 @@ See [Restore a backup instead](First-Run.md#restore-a-backup-instead).
 - Only the Admin role restores, or anyone at the first-run page while no account exists (with the setup token from another device). Keep a second admin account.
 - **Uploads have no size limit** but the free disk space of the data folder. The upload goes straight to disk, not into memory, and one larger than the free space is refused before it starts. A restore needs room again to unpack the backup. A reverse proxy may set its own limit, see [Public access](Public-Access.md#nginx).
 - Restoring changes the settings, accounts and integrations to the ones in the backup.
-- The `pre-restore` folder uses disk space. Delete it by hand when you are sure of the restore.
+- The data from before a restore uses disk space for 7 days, then it is deleted on its own.
 - **A backup made by a newer version can't be restored.** The app checks the database inside the backup when you upload or restore it: if it has changes this version doesn't know, it says **Made by X. This app is Y. Update the app first.** This works for any backup, also ones made before 6.3.0 (those say **Made by a newer version of the app** instead of the version). Versions before 6.3.0 don't check, so don't restore a newer backup into one.
 - **Settings → Data → Export** makes CSV and JSON files for spreadsheets. They are not a backup.
 

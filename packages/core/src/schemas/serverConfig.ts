@@ -67,7 +67,20 @@ export const autostartSchema = z.object({ enabled: z.boolean() });
 /** `supported` is false when the launch command is unknown (Docker, dev); then `enabled` is always false. */
 export const autostartStateSchema = autostartSchema.extend({ supported: z.boolean() });
 
+/**
+ * How Uninstall… removes this install (6.3.0 Step 8f): `self` runs the installer's own removal,
+ * `installer` is an install from before 6.3.0 (run this version's installer once first), `docker`
+ * and `source` show the commands and steps.
+ */
+export const UNINSTALL_KINDS = ["self", "installer", "docker", "source"] as const;
+export const uninstallInfoSchema = z.object({
+  kind: z.enum(UNINSTALL_KINDS),
+  dataDir: z.string(),
+});
+export const uninstallSchema = z.object({ deleteData: z.boolean() });
+
 export type ServerConfigPatch = z.infer<typeof serverConfigPatchSchema>;
 export type ServerConfigResponse = z.infer<typeof serverConfigResponseSchema>;
 export type TestAddressResult = z.infer<typeof testAddressResultSchema>;
 export type AutostartState = z.infer<typeof autostartStateSchema>;
+export type UninstallInfo = z.infer<typeof uninstallInfoSchema>;

@@ -117,7 +117,8 @@ if [ -n "$uninstall" ]; then
     "$src/node/bin/node" "$src/launcher.mjs" --unpair || echo "Not unpaired with the hub; revoke it in Hub management." >&2
   fi
 
-  rm -f "$share/applications/$id.desktop" "${XDG_CONFIG_HOME:-$HOME/.config}/autostart/$id.desktop" "$unit"
+  # Settings -> Start at login writes ~/.config/autostart whatever XDG_CONFIG_HOME says (autostart.ts).
+  rm -f "$share/applications/$id.desktop" "${XDG_CONFIG_HOME:-$HOME/.config}/autostart/$id.desktop"     "$HOME/.config/autostart/$id.desktop" "$unit"
   [ -n "${label:-}" ] && rm -f "$HOME/Library/LaunchAgents/$label.plist"
   [ -f "$unit" ] || systemctl --user daemon-reload 2> /dev/null || true
   [ -n "$del_sync" ] && rm -rf "${HOME:?}/3D Maker Suite"

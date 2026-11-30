@@ -17,8 +17,11 @@ import {
   discardStaged,
   hasVersions,
   listBackups,
+  previousData,
+  prunePrevious,
   type RestoreInfo,
   stageRestore,
+  stageUndoRestore,
   waitingRestore,
 } from "../backup/backup.ts";
 import { HttpError } from "../errors.ts";
@@ -34,7 +37,18 @@ export const backupSchema = z.object({
 export const backupParams = z.object({ name: z.string().regex(BACKUP_NAME) });
 const params = backupParams;
 const notFound = { 404: apiErrorSchema };
-const restoreInfo = z.object({ backup: z.string().nullable(), createdAt: z.string().nullable() });
+const restoreInfo = z.object({
+  backup: z.string().nullable(),
+  createdAt: z.string().nullable(),
+  undo: z.boolean(),
+});
+const previousInfo = z.object({
+  backup: z.string().nullable(),
+  restoredAt: z.string(),
+  until: z.string(),
+  canUndo: z.boolean(),
+  undo: z.boolean(),
+});
 
 /** A backup of `backups/` by name, 404 when it isn't there. */
 export function backupFile(dataDir: string, name: string) {
@@ -117,22 +131,51 @@ export const backupsRoutes =
       async (req, reply) => reply.status(201).send(await receiveBackup(dataDir, req)),
     );
 
-    // A restore waiting for the next start, and the one this start applied (6.3.0 Step 8d).
+    // A restore waiting for the next start, the one this start applied (6.3.0 Step 8d), and the data
+    // kept from before the last one (Step 8f).
     app.get(
       "/restore",
       {
         schema: {
           response: {
-            200: z.object({ waiting: restoreInfo.nullable(), restored: restoreInfo.nullable() }),
+            200: z.object({
+              waiting: restoreInfo.nullable(),
+              restored: restoreInfo.nullable(),
+              previous: previousInfo.nullable(),
+            }),
           },
         },
       },
-      async () => ({ waiting: waitingRestore(dataDir), restored }),
+      async () => {
+        prunePrevious(dataDir); // the hourly job may not have run since it expired
+        return { waiting: waitingRestore(dataDir), restored, previous: previousData(dataDir) };
+      },
     );
     app.delete("/restore", { schema: { response: { 204: z.null() } } }, async (_req, reply) => {
       if (waitingRestore(dataDir)) discardStaged(dataDir); // a Docker rollback is cancelled on its own banner
       return reply.status(204).send(null);
     });
+
+    // Undo restore (Step 8f): the data from before the last restore comes back at the next start.
+    // A static path, so it wins over /:name/restore; it matches the Admin-only restore rule.
+    app.post(
+      "/pre-restore/restore",
+      {
+        schema: {
+          body: z.object({ confirm: z.literal(true) }),
+          response: { 200: z.object({ restartRequired: z.literal(true) }), 409: apiErrorSchema },
+        },
+      },
+      async () => {
+        try {
+          stageUndoRestore(dataDir);
+        } catch (e) {
+          if (e instanceof BackupError) throw new HttpError(409, e.code, e.message);
+          throw e;
+        }
+        return { restartRequired: true as const };
+      },
+    );
 
     app.get("/:name", { schema: { params } }, async (req, reply) =>
       reply

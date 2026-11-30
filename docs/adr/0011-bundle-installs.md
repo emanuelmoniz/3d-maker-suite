@@ -138,3 +138,7 @@ Nothing is code-signed: that would take a Windows certificate (a few hundred eur
 ## Amendment (2026-11-22): the headless connector installs for all users (6.3.0 Step 5b, ADR-0024)
 - **Replaces the first point of the amendment above.** Node can't run the connector as another account from the installing admin's `%LOCALAPPDATA%`, so a headless install is per-machine. It goes to `C:\Program Files\3D Maker Suite Connector` with `setup.exe /ALLUSERS` (`PrivilegesRequiredOverridesAllowed=commandline`, `DefaultDirName={autopf}\…`, which stays `%LOCALAPPDATA%\Programs` per user). Setup for all users is always headless and runs elevated itself, and the uninstaller of that install is elevated too. The account the task runs as gets Modify on the folder, so the bundle updates of this ADR keep working there.
 - Desktop installs of the app and the connector are unchanged: per user, no admin, no new question.
+
+## Amendment (2026-11-30): `pre-restore` is kept 7 days and can be undone (6.3.0 Step 8f)
+- The data a restore replaces stays in `pre-restore/` for 7 days, then the hourly job deletes it; the next restore still replaces it sooner. A failed update's undo (above) also lands there: its database is the newer version's, so **Undo restore** is not offered for it and it ends after the same 7 days.
+- The installed app also removes itself (**Uninstall…** in Settings): the server starts the installer's own removal, `install.sh --uninstall` or `unins000.exe`, detached, and stops. The Windows uninstaller deletes `APP_DATA_DIR` when set, like `install.sh`.

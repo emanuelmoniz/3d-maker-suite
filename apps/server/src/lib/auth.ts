@@ -200,6 +200,8 @@ const RULES: [RegExp, string, Need][] = [
   [p("catalog/sources"), "R", either(at("catalog", "read"), on("integrations.manage"))],
   [p("presets"), "R", either(at("projects", "read"), at("catalog", "read"))],
   [p("presets"), "W", at("catalog", "write")],
+  // Removes the app and, if asked, all the data (6.3.0 Step 8f).
+  [/^\/api\/server-config\/uninstall$/, "*", ADMIN_ROLE],
   [p("server|server-config|updates|docs"), "*", on("settings.server")],
   // A restored database carries anyone's rights.
   [/^\/api\/backups\/([^/]+\/)?restore$/, "*", ADMIN_ROLE],

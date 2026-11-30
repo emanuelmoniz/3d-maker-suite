@@ -223,7 +223,7 @@ const PHASES = {
 } as const;
 
 /**
- * Stop, restart or update: the server is away, so the page is frosted over until it's back (the
+ * Stop, restart, update or uninstall: the server is away, so the page is frosted over until it's back (the
  * waiting code reloads it). A modal <dialog> like the others, but Escape doesn't close it.
  * Staying mounted underneath keeps About's own messages for when the overlay closes.
  */
@@ -241,7 +241,7 @@ export function ServerOverlay() {
   }, [s]);
   const failed = s?.kind === "restarting" && s.timedOut;
   const slow = s?.kind === "updating" && s.phase === "slow";
-  const waiting = !!s && s.kind !== "stopped" && !failed && !slow;
+  const waiting = !!s && s.kind !== "stopped" && s.kind !== "uninstalled" && !failed && !slow;
   const Icon = s?.kind === "updating" ? Download : Power;
   return (
     <dialog
@@ -281,6 +281,7 @@ export function ServerOverlay() {
             className="text-base font-medium text-balance"
           >
             {s.kind === "stopped" && t("common:serverOverlay.stopped")}
+            {s.kind === "uninstalled" && t("common:serverOverlay.uninstalled")}
             {s.kind === "restarting" &&
               t(
                 s.timedOut

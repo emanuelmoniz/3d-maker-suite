@@ -5316,7 +5316,7 @@ Do Step 8d of the 6.3.0 plan in PLAN.md.
 Do Step 8e of the 6.3.0 plan in PLAN.md.
 ```
 
-### [ ] Step 8f - Uninstall from the app, and the pre-restore folder  **[plan mode]**
+### [x] Step 8f - Uninstall from the app, and the pre-restore folder  **[plan mode]**
 **Model:** Sonnet · **Effort:** High
 **Note (Step 7c, 2026-11-26):** the shared script (`install.sh --uninstall`), `startUninstall` and the Windows uninstaller's stop, Start at login removal and data question exist; this step builds the app's dialog on them.
 **Why:** on macOS and Linux the user deletes the program folder, the menu entry and the autostart entry by hand. On Windows the uninstaller doesn't stop the running app and leaves the **Start at login** entry when Settings set it. No system removes the data on request. And `pre-restore` (the data from right before a restore) stays forever, with no screen mentioning it.
@@ -5333,6 +5333,12 @@ Do Step 8e of the 6.3.0 plan in PLAN.md.
 - Wiki: `Move-or-Uninstall`, `Backups-and-Restore`, `Install-on-Windows`, `Install-on-macOS`, `Install-on-Linux`, `Docker`, `Install-from-Source`.
 
 **Done when:** an installed app is removed from **Uninstall…** on each system with nothing left but, if asked, the data; Docker and source show the right commands; `pre-restore` can be undone and cleans itself up; tests, lint, `pnpm typecheck` and `pnpm i18n:check` pass.
+**Done (2026-11-30):**
+- **Uninstall…** at the bottom of About & updates, Admin role only (its own rule before `server-config`'s). `GET/POST /api/server-config/uninstall`: `self` runs `startUninstall` and stops with exit 0; `installer` is a bundle without `install.sh` or `APP_HOME_DIR` (installed before 6.3.0); `docker` and `source` show commands and steps. The page ends on an `uninstalled` overlay.
+- **Two gaps found on the way:** `install.sh` also removes `~/.config/autostart/<id>.desktop` (where `autostart.ts` writes it when `XDG_CONFIG_HOME` points elsewhere), and the Windows uninstaller deletes `APP_DATA_DIR` when set, as `install.sh` does.
+- **`pre-restore`:** keeps the staged manifest plus `restoredAt`; 7 days, pruned by the hourly log-retention job. **Undo restore** renames it to `restore-pending` (`undo: true`); a cancelled undo goes back. An undo can itself be undone (**Restore it again**). No undo for a newer database (a failed update's undo, a Docker rollback).
+- Tests: `backup.test.ts` (undo, cancel, prune, newer data), `config.test.ts` (kinds, POST, 409), `auth.test.ts` (Admin only), `uninstall.test.mjs` (the `XDG_CONFIG_HOME` case, run by hand in Git Bash), `e2e/uninstall.e2e.ts`, Undo in `e2e/restore.e2e.ts`, and a `/DELETEDATA=yes` run of the app's uninstaller in `release.yml` (not run here).
+- Not done here: compiling `setup.iss` (no Inno Setup on this PC); the macOS and Linux removal from the dialog needs a real install (added as R9).
 **Prompt:**
 ```
 Do Step 8f of the 6.3.0 plan in PLAN.md. Tell me what to check by hand on macOS and Linux.
@@ -5440,7 +5446,7 @@ Do Step 8h of the 6.3.0 plan in PLAN.md.
 **Scope:**
 - Real test, with the user's hardware: an ARM64 machine with the archive, a NAS or server with the container, a hub, a printer on the container's network, a project folder on the NAS shown in the hub, and one update of the hub with the connector following.- Updates and backups (Phase 67b): a Docker update leaves a backup, and a Docker rollback with the app's steps works; a newer backup is refused; a fresh install restores from the first-run screen and restarts by itself, with the public address and slicers back; **Uninstall…** on the user's PC.
 - Hub (Steps 1b, 7b to 7d): the first admin of a fresh container from another device; the hub moved to a new address with its connectors following; a connector replaced by another computer, and one removed.
-- The tests of "Open real-world tests" at the end of this file (R1 to R8) that the user's hardware at that point allows. Any still open go into the CHANGELOG as **Not tested on real hardware**.
+- The tests of "Open real-world tests" at the end of this file (R1 to R9) that the user's hardware at that point allows. Any still open go into the CHANGELOG as **Not tested on real hardware**.
 - Fix anything found. Docs and wiki: `docs/hub.md` (its "a NAS joins by running a connector" is now true, with the install steps), ADR-0014 amendment, README feature list and support matrix, the wiki pages named at the top of this plan (and their screenshots), CHANGELOG, version `6.3.0-alpha.1` in root, `apps/*` and `packages/*`, `pnpm version:check`, `pnpm wiki:check`.
 - Commit on `dev`, push, tag `v6.3.0-alpha.1` on `dev`.
 
@@ -5591,6 +5597,7 @@ How to use this section:
 | [ ] | **R6** Windows Server headless: a real reboot, and a share on another machine | A Windows Server or a Windows PC, a NAS with an SMB share | Open (6.3.0 Steps 3b, 5b) |
 | [ ] | **R7** Images: a managed slicer as the `PUID` user, and the bridge variant | An x64 Linux machine with Docker | Open (6.3.0 Step 4) |
 | [ ] | **R8** Older "not tested on real hardware" items | Two PCs, a VPS | Confirm, then strike or run (5.x) |
+| [ ] | **R9** Uninstall… and Undo restore on macOS and Linux | A Mac, a Linux desktop | Open (6.3.0 Step 8f) |
 
 The Phase 67b and Hub scenarios of 6.3.0 Step 9 (backups before migrations, restore on a new install, **Uninstall…**, the first admin from another device, the hub moved to a new address, a connector replaced or removed) stay in Step 9: they depend on steps not built yet, and Step 9 lists them. Two additions to Step 9 from this section: the first-admin check in Docker (R5, step 9) and the `PUID` check on a real NAS (R5).
 
@@ -5763,3 +5770,15 @@ docker run --rm --network host -v "$PWD/listen.mjs:/listen.mjs:ro" node:22-trixi
 - [ ] The machine page and **Unlink folders** on the real VPS (5.5.0).
 
 **Write down:** one line per item in the CHANGELOG's next entry ("Tested by hand: …") or move it to "Not tested" for good with the reason.
+
+## R9 - Uninstall… and Undo restore on macOS and Linux
+**Why here:** Step 8f's removal runs `install.sh --uninstall` from the app; CI covers the script, not the app starting it from a real desktop install. Use an install with nothing you need in it, or download a backup first.
+
+**Have ready:** the 6.3.0 installer (`.dmg` on macOS, the Linux archive and its `./install.sh`). Install from it, not by an in-app update, so the install folder holds `install.sh`.
+
+- [ ] **Keep the data.** Install, open the app, create an account, turn on **Start at login** (**Settings → General**). In **Settings → About & updates**, **Uninstall…**: the dialog offers **Download a backup** (a `.zip` downloads) and an unticked **Also delete my data**. Click **Uninstall**: the page says the app is being removed. Pass: no app process left (`pgrep -f launcher.mjs` prints nothing); gone: Linux `~/.local/share/3d-maker-suite/install`, `~/.local/share/applications/3d-maker-suite.desktop`, `~/.config/autostart/3d-maker-suite.desktop`; macOS **3D Maker Suite** in Applications, `~/Library/Application Support/3d-maker-suite/install`, `~/Library/LaunchAgents/com.3dmakersuite.login.plist` (`launchctl list | grep 3dmakersuite` prints nothing). The data folder is still there with `app.sqlite`. Sign out and in again: nothing starts.
+- [ ] **Delete the data.** Install again: the old data and account are back. **Uninstall…** with **Also delete my data** ticked. Pass: as above, and the whole data folder (`~/.local/share/3d-maker-suite`, or `~/Library/Application Support/3d-maker-suite`) is gone. A project folder you added is untouched.
+- [ ] **macOS from another place.** Run the `.app` from Downloads instead of Applications (Gatekeeper may run it from a read-only copy), then **Uninstall…**. Write down whether the `.app` was removed; if not, it is a fix or a plan step.
+- [ ] **Undo restore.** Make a backup, change something (add a printer), restore the backup: the printer is gone, and **Backup & export** says the data from before is kept until a date 7 days on. **Undo restore** → **Undo and restart**: the printer is back, and the card offers **Restore it again**.
+
+**Write down:** a line in the CHANGELOG's next entry ("Tested by hand: Uninstall… and Undo restore on macOS / Linux"), or the failure as a fix or plan step.

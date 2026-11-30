@@ -1,14 +1,26 @@
 import {
+  apiErrorSchema,
   autostartSchema,
   autostartStateSchema,
+  type InstallType,
   serverConfigPatchSchema,
   serverConfigResponseSchema,
   testAddressResponseSchema,
   testAddressSchema,
+  type UninstallInfo,
+  uninstallInfoSchema,
+  uninstallSchema,
 } from "@3d-maker-suite/core";
 import type { Db } from "@3d-maker-suite/db";
-import { type Autostart, detectedIps } from "@3d-maker-suite/host";
+import {
+  type Autostart,
+  detectedIps,
+  startUninstall,
+  type UninstallChoices,
+  uninstallCommand,
+} from "@3d-maker-suite/host";
 import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
+import { z } from "zod";
 import {
   type Config,
   DEFAULT_HOST,
@@ -18,9 +30,33 @@ import {
   readSavedConfig,
   writeSavedConfig,
 } from "../config.ts";
+import { HttpError } from "../errors.ts";
 import { savedPublicUrl, savePublicUrl } from "../lib/publicUrl.ts";
 import { testAddress } from "../lib/testAddress.ts";
+import { installType } from "../updates/updates.ts";
 import { STARTED_AT } from "./health.ts";
+
+/** What Uninstall… does on this install (6.3.0 Step 8f). */
+export function uninstallKind(
+  docker: boolean,
+  removable: boolean,
+  install: InstallType = installType(),
+): UninstallInfo["kind"] {
+  if (docker) return "docker";
+  if (removable) return "self";
+  // An installed app from before 6.3.0: no install.sh copy, or a launcher without APP_HOME_DIR.
+  return install === "bundle" ? "installer" : "source";
+}
+
+/** The installer's own removal (`install.sh --uninstall`, `unins000.exe`), replaceable in tests. */
+export type Removal = {
+  removable: () => boolean;
+  start: (choices: UninstallChoices) => Promise<boolean>;
+};
+const removal: Removal = {
+  removable: () => !!uninstallCommand(process.env.APP_HOME_DIR, {}),
+  start: (choices) => startUninstall(process.env.APP_HOME_DIR, choices),
+};
 
 export const serverConfigRoutes =
   (
@@ -31,6 +67,7 @@ export const serverConfigRoutes =
     autostart?: Autostart,
     /** Saved: the connectors may have to move to a new address (6.3.0 Step 7b). */
     onSaved: () => void = () => {},
+    { removable, start }: Removal = removal,
   ): FastifyPluginAsyncZod =>
   async (app) => {
     const view = () => {
@@ -119,4 +156,28 @@ export const serverConfigRoutes =
         reply.raw.once("finish", () => setTimeout(stop, 50));
         return reply.status(202).send({ ok: true });
       });
+
+    // Uninstall… (6.3.0 Step 8f). Admin only (lib/auth.ts): it can delete all the data.
+    app.get("/uninstall", { schema: { response: { 200: uninstallInfoSchema } } }, async () => ({
+      kind: uninstallKind(config.docker, removable()),
+      dataDir: config.dataDir,
+    }));
+    // The removal runs detached and waits for this process (install.sh --wait-pid; the Windows
+    // uninstaller stops it): the answer goes out, then the app stops with exit 0, which ends the launcher.
+    if (stop)
+      app.post(
+        "/uninstall",
+        {
+          schema: {
+            body: uninstallSchema,
+            response: { 202: z.object({ ok: z.literal(true) }), 409: apiErrorSchema },
+          },
+        },
+        async (req, reply) => {
+          if (!removable() || !(await start({ deleteData: req.body.deleteData })))
+            throw new HttpError(409, "not_removable", "This install can't remove itself");
+          reply.raw.once("finish", () => setTimeout(stop, 50));
+          return reply.status(202).send({ ok: true });
+        },
+      );
   };

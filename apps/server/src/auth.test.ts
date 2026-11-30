@@ -91,6 +91,8 @@ const MATRIX: Record<string, [viewer: string, editor: string]> = {
   "/api/backups/x/restore": ["-", "-"],
   "/api/logs/clear": ["-", "-"],
   "/api/server-config/stop": ["-", "-"],
+  "/api/server-config/uninstall": ["-", "-"],
+  "/api/backups/pre-restore/restore": ["-", "-"],
   "/api/server-config/autostart": ["-", "-"],
   "/api/server-config/test-address": ["-", "-"],
   "/api/integrations": ["R", "R"],
@@ -169,6 +171,12 @@ describe("permissions", () => {
     expect(can(helper, "/api/backups", "POST")).toBe(true);
     // Restore stays with the Admin role: a restored database carries anyone's rights.
     expect(can(helper, "/api/backups/x/restore", "POST")).toBe(false);
+    expect(can(helper, "/api/backups/pre-restore/restore", "POST")).toBe(false);
+    // Uninstall… can delete all the data: the Admin role only, not who runs the server (6.3.0 Step 8f).
+    const server = rights({ "settings.server": true });
+    expect(can(server, "/api/server-config/stop", "POST")).toBe(true);
+    expect(can(server, "/api/server-config/uninstall", "POST")).toBe(false);
+    expect(can(server, "/api/server-config/uninstall", "GET")).toBe(false);
     expect(can(helper, "/api/tags/taggings/spool/abc", "PUT")).toBe(true);
     expect(can(helper, "/api/tags/taggings/print/abc", "PUT")).toBe(false);
     expect(can(helper, "/api/tags", "POST")).toBe(true); // any write permission

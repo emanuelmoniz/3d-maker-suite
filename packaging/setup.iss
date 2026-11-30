@@ -371,11 +371,18 @@ begin
     Result := SuppressibleMsgBox(Question, mbConfirmation, MB_YESNO or MB_DEFBUTTON2, IDNO) = IDYES;
 end;
 
+{ The data folder: APP_DATA_DIR when set (the app passes its own on when it starts this, 6.3.0 Step 8f). }
+function DataDir: String;
+begin
+  Result := GetEnv('APP_DATA_DIR');
+  if Result = '' then
+    Result := ExpandConstant('{userappdata}\{#AppId}');
+end;
+
 function InitializeUninstall: Boolean;
 begin
   Result := True;
-  DeleteData := Answer('DELETEDATA',
-    FmtMessage(CustomMessage('DeleteData'), [ExpandConstant('{userappdata}\{#AppId}')]));
+  DeleteData := Answer('DELETEDATA', FmtMessage(CustomMessage('DeleteData'), [DataDir]));
 #ifdef AlwaysStart
   { Never asked: the sync folder holds the user's files, and only the app can tell if they all reached the hub. }
   DeleteSync := LowerCase(ExpandConstant('{param:DELETESYNC|}')) = 'yes';
@@ -449,7 +456,7 @@ begin
   end;
   if CurUninstallStep = usPostUninstall then begin
     if DeleteData then
-      DelTree(ExpandConstant('{userappdata}\{#AppId}'), True, True, True);
+      DelTree(DataDir, True, True, True);
     if DeleteSync then
       DelTree(ExpandConstant('{%USERPROFILE}\3D Maker Suite'), True, True, True);
   end;

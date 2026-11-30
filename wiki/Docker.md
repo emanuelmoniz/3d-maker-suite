@@ -104,6 +104,8 @@ Everything the app saves is in the `/data` folder of the container, which is the
 
 Back up this volume. Anyone who holds `secret.key` and the database can read your saved logins, so keep copies private.
 
+To remove the app, run `docker compose down` in the folder with the compose file; it keeps the volume. `docker compose down -v` also deletes the volume with all the data. **Uninstall…** in **Settings → About & updates** shows the same commands, see [Move or uninstall](Move-or-Uninstall.md#docker).
+
 To keep the data in a normal folder of the server instead, replace the volume line with a path, for example `- /volume1/docker/3d-maker-suite:/data`. The container runs as `root` unless you set `PUID` and `PGID`, see [Folder permissions](#folder-permissions). Either way it can write to a folder you create yourself, as long as that user may.
 
 ## Project folders

@@ -13,6 +13,7 @@ import {
   writeSavedConfig,
 } from "./config.ts";
 import { movePublicUrl, savedPublicUrl, savePublicUrl } from "./lib/publicUrl.ts";
+import { uninstallKind } from "./routes/serverConfig.ts";
 
 describe("config", () => {
   it("binds to loopback on 4300 by default", () => {
@@ -147,6 +148,44 @@ describe("config", () => {
     const app = await buildApp(openDb(":memory:"), false, d, { serverConfig: config, stop });
     expect((await post(app)).statusCode).toBe(202);
     await vi.waitFor(() => expect(stop).toHaveBeenCalled());
+  });
+
+  it("Uninstall… removes an installed app, and only says how for Docker and source (6.3.0 Step 8f)", async () => {
+    expect(uninstallKind(true, false, "docker")).toBe("docker");
+    expect(uninstallKind(false, true, "bundle")).toBe("self");
+    expect(uninstallKind(false, false, "bundle")).toBe("installer"); // installed before 6.3.0
+    for (const t of ["git", "dev", "other"] as const)
+      expect(uninstallKind(false, false, t)).toBe("source");
+
+    const d = mkdtempSync(join(tmpdir(), "cfg-"));
+    const serverConfig = loadConfig({ APP_DATA_DIR: d }, []);
+    const stop = vi.fn();
+    const start = vi.fn(async () => true);
+    let removable = true;
+    const app = await buildApp(openDb(":memory:"), false, d, {
+      serverConfig,
+      stop,
+      removal: { removable: () => removable, start },
+    });
+    expect((await app.inject("/api/server-config/uninstall")).json()).toEqual({
+      kind: "self",
+      dataDir: d,
+    });
+    const post = (deleteData: boolean) =>
+      app.inject({ method: "POST", url: "/api/server-config/uninstall", payload: { deleteData } });
+    const done = await post(true);
+    expect(done.statusCode).toBe(202);
+    expect(start).toHaveBeenCalledWith({ deleteData: true });
+    await vi.waitFor(() => expect(stop).toHaveBeenCalled());
+
+    // It can't start: nothing stops.
+    start.mockResolvedValueOnce(false);
+    stop.mockClear();
+    expect((await post(false)).statusCode).toBe(409);
+    removable = false;
+    expect((await post(false)).statusCode).toBe(409);
+    expect(stop).not.toHaveBeenCalled();
+    expect(start).toHaveBeenCalledTimes(2);
   });
 
   describe("the address connectors move to (6.3.0 Step 7b)", () => {

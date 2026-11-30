@@ -14,33 +14,48 @@ import { useRestartServer } from "./ServerSection.tsx";
 
 type Backup = { name: string; size: number; createdAt: string; auto: boolean; versions: boolean };
 const KEY = ["backups"];
-type RestoreInfo = { backup: string | null; createdAt: string | null };
+type RestoreInfo = { backup: string | null; createdAt: string | null; undo: boolean };
+/** The data kept from before the last restore (`pre-restore`, 7 days, 6.3.0 Step 8f). */
+type PreviousData = { until: string; canUndo: boolean; undo: boolean };
 const RESTORE_KEY = ["backups", "restore"];
 
-/** A restore waiting for the next start, and the one this start applied (6.3.0 Step 8d). Admins only. */
+/**
+ * A restore waiting for the next start, the one this start applied (6.3.0 Step 8d), and the data
+ * kept from before the last one (Step 8f). Admins only.
+ */
 const useRestoreStatus = () =>
   useQuery({
     queryKey: RESTORE_KEY,
     queryFn: () =>
-      api<{ waiting: RestoreInfo | null; restored: RestoreInfo | null }>(
-        "GET",
-        "/api/backups/restore",
-      ),
+      api<{
+        waiting: RestoreInfo | null;
+        restored: RestoreInfo | null;
+        previous: PreviousData | null;
+      }>("GET", "/api/backups/restore"),
     enabled: useIsAdmin(),
   });
 
 // i18n keys are written out in full so `pnpm i18n:check` can see them.
 const TEXTS = {
-  waiting: ["settings:backup.waiting", "settings:backup.waitingUnnamed"],
-  restored: ["settings:backup.restored", "settings:backup.restoredUnnamed"],
+  waiting: [
+    "settings:backup.waiting",
+    "settings:backup.waitingUnnamed",
+    "settings:backup.undoWaiting",
+  ],
+  restored: [
+    "settings:backup.restored",
+    "settings:backup.restoredUnnamed",
+    "settings:backup.undone",
+  ],
 } as const;
 
 /** "Restored from backup X (made on …)"; without the name for a restore staged before 6.3.0. */
 function restoreText(
   t: ReturnType<typeof useTranslation>["t"],
-  [named, unnamed]: (typeof TEXTS)[keyof typeof TEXTS],
+  [named, unnamed, undo]: (typeof TEXTS)[keyof typeof TEXTS],
   r: RestoreInfo,
 ) {
+  if (r.undo) return t(undo);
   const date = r.createdAt ? formatDateTime(r.createdAt) : "";
   return r.backup ? t(named, { backup: r.backup, date }) : t(unnamed, { date });
 }
@@ -117,7 +132,8 @@ export function BackupSection() {
     enabled: useCan("settings.backup"),
   });
   const [restoring, setRestoring] = useState<string | null>(null);
-  const restored = useRestoreStatus().data?.restored;
+  const [undoing, setUndoing] = useState(false);
+  const { restored, previous } = useRestoreStatus().data ?? {};
   const { restart, run } = useRestartServer();
   const refresh = () => qc.invalidateQueries({ queryKey: KEY });
 
@@ -150,8 +166,17 @@ export function BackupSection() {
     },
     onSettled: () => setRestoring(null),
   });
+  // Undo restore: the kept data is staged like a backup and the app restarts (6.3.0 Step 8f).
+  const undo = useMutation({
+    mutationFn: () => api("POST", "/api/backups/pre-restore/restore", { confirm: true }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: RESTORE_KEY });
+      run(true);
+    },
+    onSettled: () => setUndoing(false),
+  });
 
-  const error = [create, remove, upload, restore, restart].find((m) => m.isError)?.error;
+  const error = [create, remove, upload, restore, undo, restart].find((m) => m.isError)?.error;
 
   return (
     <div className="grid gap-4">
@@ -222,6 +247,18 @@ export function BackupSection() {
           {restoreText(t, TEXTS.restored, restored)}
         </p>
       )}
+      {previous?.canUndo && (
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <p className="min-w-0 flex-1">
+            {t(previous.undo ? "settings:backup.previousUndone" : "settings:backup.previous", {
+              date: formatDateTime(previous.until),
+            })}
+          </p>
+          <Button onClick={() => setUndoing(true)}>
+            {t(previous.undo ? "settings:backup.redoRestore" : "settings:backup.undoRestore")}
+          </Button>
+        </div>
+      )}
 
       {list.data?.length ? (
         <ul className="divide-y divide-border rounded-md border border-border">
@@ -260,6 +297,18 @@ export function BackupSection() {
         confirmLabel={t("settings:backup.restoreAndRestart")}
         onConfirm={() => restoring && restore.mutate(restoring)}
         onCancel={() => setRestoring(null)}
+      />
+      <ConfirmDialog
+        open={undoing}
+        destructive
+        busy={undo.isPending}
+        title={t(previous?.undo ? "settings:backup.redoTitle" : "settings:backup.undoTitle")}
+        description={t("settings:backup.undoBody")}
+        confirmLabel={t(
+          previous?.undo ? "settings:backup.redoAndRestart" : "settings:backup.undoAndRestart",
+        )}
+        onConfirm={() => undo.mutate()}
+        onCancel={() => setUndoing(false)}
       />
     </div>
   );

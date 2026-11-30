@@ -152,7 +152,7 @@ For people with **Backups**. It makes, downloads, uploads and restores backups, 
 | **Back up automatically every night** | A backup at 03:00 | On |
 | **Automatic backups to keep** | How many automatic backups stay, 1 to 100 | 7 |
 
-Buttons: **Back up now**, **Upload a backup**. Each backup in the list shows its date, size, **Automatic** and **Includes file versions** where they apply, with **Download**, **Restore** (Admin only) and **Delete**. **Restore** asks **Restore this backup?**, and **Restore and restart** restarts the app at once. Your data from before is kept in a pre-restore folder. Host and port stay as they are on this machine, and slicers installed from the app are installed again after the restart. After it, the card says **Restored from backup X (made on date)**. While a restore waits for a start, every Settings tab shows **A restore is waiting** with **Restart now** and **Cancel restore**.
+Buttons: **Back up now**, **Upload a backup**. Each backup in the list shows its date, size, **Automatic** and **Includes file versions** where they apply, with **Download**, **Restore** (Admin only) and **Delete**. **Restore** asks **Restore this backup?**, and **Restore and restart** restarts the app at once. Your data from before is kept for 7 days. Host and port stay as they are on this machine, and slicers installed from the app are installed again after the restart. After it, the card says **Restored from backup X (made on date)** and **The data from before the restore is kept until** a date, with **Undo restore** (Admin only), which asks **Undo the restore?** and restarts with **Undo and restart**. See [Undo a restore](Backups-and-Restore.md#undo-a-restore). While a restore waits for a start, every Settings tab shows **A restore is waiting** with **Restart now** and **Cancel restore**.
 
 The full guide, including restoring on a new install, is [Backups and restore](Backups-and-Restore.md). Exporting your data to files is on the **Data** tab, not on this card.
 
@@ -167,6 +167,7 @@ For people with **Server and updates**. It shows **Version {x}**, the update cha
 | **Update to {version}** | Shown when your install can update itself. Confirm, and the app backs up, installs and restarts |
 | **What's new** | The release notes of the new version |
 | **Roll back** | In **Update history**, goes back to the version before an update and restores its backup. In Docker it prepares the backup and shows the image tag and command to run, with **Cancel rollback** |
+| **Uninstall…** | Admin only. An installed app removes itself: **Download a backup**, **Also delete my data (can't be undone)** (off by default), then **Uninstall**. Docker and source installs show the commands and steps instead. See [Move or uninstall](Move-or-Uninstall.md#uninstall) |
 
 **Update history** also lists Docker and manual updates: a new version backs up the data before it changes the database. When your install can't update itself (Docker, a source copy), the card shows the commands to run instead. The full guide is [Updates](Updates.md). The banner **Version {x} is available** in the app links straight to this card.
 

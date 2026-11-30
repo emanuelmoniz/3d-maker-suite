@@ -52,7 +52,7 @@ Turn on **Start at login** in the **General** card of **Settings**, or tick the 
 | Logs | `logs\server.log` and `logs\launcher.log` in that folder |
 | Your data (database, key file, thumbnails, backups) | `%APPDATA%\3d-maker-suite` |
 
-Uninstalling removes the program and keeps your data. Back up the data folder to keep your history.
+To uninstall, use **Uninstall…** in **Settings → About & updates**. It keeps your data unless you tick **Also delete my data**. See [Move or uninstall](Move-or-Uninstall.md#uninstall).
 
 ## Updating
 

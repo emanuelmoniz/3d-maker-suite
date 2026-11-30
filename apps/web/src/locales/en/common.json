@@ -242,6 +242,7 @@
   },
   "serverOverlay": {
     "stopped": "The server has stopped. You can close this tab.",
+    "uninstalled": "The app has stopped and is being removed from this computer. You can close this tab.",
     "restarting": "The server is restarting. This page reloads by itself when it is back.",
     "timeout": "The server did not answer in time. Try opening it here:",
     "timeoutDocker": "The app is not back after a minute. Start its container again: in the folder with docker-compose.yml, run the command below, then open the app here:",

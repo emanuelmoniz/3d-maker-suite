@@ -39,7 +39,7 @@ declare module "fastify" {
   }
 }
 
-import type { RestoreInfo } from "./backup/backup.ts";
+import { prunePrevious, type RestoreInfo } from "./backup/backup.ts";
 import { createWorkerSlicers } from "./integrations/workerSlicer.ts";
 import { authGuard } from "./lib/auth.ts";
 import { createHubChannel } from "./lib/hubChannel.ts";
@@ -93,7 +93,7 @@ import { projectSlicingRoutes } from "./routes/projectSlicing.ts";
 import { projectsRoutes } from "./routes/projects.ts";
 import { rolesRoutes } from "./routes/roles.ts";
 import { rootsRoutes } from "./routes/roots.ts";
-import { serverConfigRoutes } from "./routes/serverConfig.ts";
+import { type Removal, serverConfigRoutes } from "./routes/serverConfig.ts";
 import { serverSystemRoutes } from "./routes/serverSystem.ts";
 import { slicerZipRoutes } from "./routes/slicerZip.ts";
 import { statsRoutes } from "./routes/stats.ts";
@@ -166,6 +166,8 @@ export async function buildApp(
     stop?: () => void;
     /** Makes GET/PUT /api/server-config/autostart available (needs the launch command). */
     autostart?: Autostart;
+    /** Test seam for Uninstall… (6.3.0 Step 8f); defaults to the installer's own removal. */
+    removal?: Removal;
     /** Cron for the update check; also checks a minute after start (ADR-0009). */
     updateCheckSchedule?: string;
     /** Test seam for the updater (install type, version, releases). */
@@ -346,6 +348,7 @@ export async function buildApp(
       try {
         pruneLogs(db, readPreferences(db));
         pruneSessions(db);
+        if (dataDir) prunePrevious(dataDir); // pre-restore after 7 days (6.3.0 Step 8f)
       } catch (err) {
         app.log.error({ err }, "log pruning failed");
       }
@@ -358,21 +361,29 @@ export async function buildApp(
   const logFor = (module: LogModule) => app.log.child({ module });
   if (opts.serverConfig)
     await app.register(
-      serverConfigRoutes(db, opts.serverConfig, opts.restart, opts.stop, opts.autostart, () => {
-        // A new Public address, or a port for the next restart: the connectors online hear it
-        // now, the others when they next connect (`X-Hub-Address`, 6.3.0 Step 7b).
-        const config = opts.serverConfig;
-        if (!config) return;
-        const saved = savedPublicUrl(db);
-        const rows = db
-          .select({ id: schema.devices.id, used: schema.devices.hubUrl })
-          .from(schema.devices)
-          .all();
-        for (const { id, used } of rows) {
-          const url = connectorAddress(config, used ?? undefined, saved);
-          if (url) hub.tell(id, { type: "hub.address", url });
-        }
-      }),
+      serverConfigRoutes(
+        db,
+        opts.serverConfig,
+        opts.restart,
+        opts.stop,
+        opts.autostart,
+        () => {
+          // A new Public address, or a port for the next restart: the connectors online hear it
+          // now, the others when they next connect (`X-Hub-Address`, 6.3.0 Step 7b).
+          const config = opts.serverConfig;
+          if (!config) return;
+          const saved = savedPublicUrl(db);
+          const rows = db
+            .select({ id: schema.devices.id, used: schema.devices.hubUrl })
+            .from(schema.devices)
+            .all();
+          for (const { id, used } of rows) {
+            const url = connectorAddress(config, used ?? undefined, saved);
+            if (url) hub.tell(id, { type: "hub.address", url });
+          }
+        },
+        opts.removal,
+      ),
       { prefix: "/api/server-config" },
     );
   await app.register(serverSystemRoutes(db, dataDir, opts.serverConfig?.docker ?? false), {

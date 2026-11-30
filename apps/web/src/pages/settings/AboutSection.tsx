@@ -1,4 +1,10 @@
-import type { Preferences, UpdatesResponse } from "@3d-maker-suite/core";
+import {
+  docsUrl,
+  type Preferences,
+  type UninstallInfo,
+  type UpdatesResponse,
+} from "@3d-maker-suite/core";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "../../components/Button.tsx";
@@ -6,10 +12,12 @@ import { Combobox } from "../../components/Combobox.tsx";
 import { ConfirmDialog } from "../../components/ConfirmDialog.tsx";
 import { CopyButton } from "../../components/CopyButton.tsx";
 import { FormField } from "../../components/FormField.tsx";
-import { ApiError } from "../../lib/api.ts";
+import { ApiError, api } from "../../lib/api.ts";
+import { useIsAdmin } from "../../lib/auth.ts";
 import { textLink } from "../../lib/cx.ts";
 import { formatDateTime } from "../../lib/format.ts";
 import { usePreferences, useSavePreferences } from "../../lib/preferences.ts";
+import { useSetServerState } from "../../lib/serverState.ts";
 import { useCheckUpdates, useDockerRollback, useRunUpdate, useUpdates } from "../../lib/updates.ts";
 
 // i18n keys are written out in full so `pnpm i18n:check` can see them.
@@ -82,6 +90,153 @@ function DockerRollback({ rollback }: { rollback: NonNullable<UpdatesResponse["r
   );
 }
 
+/** A command with its copy button. */
+function Command({ value, label }: { value: string; label: string }) {
+  const { t } = useTranslation();
+  return (
+    <div className="grid gap-2">
+      <p>{label}</p>
+      <code className={code}>{value}</code>
+      <div className="justify-self-start">
+        <CopyButton value={value} label={t("settings:updates.copyCommand")} />
+      </div>
+    </div>
+  );
+}
+
+// i18n keys are written out in full so `pnpm i18n:check` can see them.
+const UNINSTALL_BODY = {
+  self: "settings:uninstall.bodySelf",
+  installer: "settings:uninstall.bodyInstaller",
+  docker: "settings:uninstall.bodyDocker",
+  source: "settings:uninstall.bodySource",
+} as const;
+
+/**
+ * Uninstall… (6.3.0 Step 8f), Admin role only: an installed app removes itself (install.sh
+ * --uninstall or the Windows uninstaller, started by the server); Docker and source installs get
+ * the commands and steps, since they can't.
+ */
+function Uninstall() {
+  const { t } = useTranslation();
+  const [open, setOpen] = useState(false);
+  const [deleteData, setDeleteData] = useState(false);
+  const setServerState = useSetServerState();
+  const info = useQuery({
+    queryKey: ["server-config", "uninstall"],
+    queryFn: () => api<UninstallInfo>("GET", "/api/server-config/uninstall"),
+    enabled: open,
+  }).data;
+  // A backup to keep, downloaded at once; the link stays in case the browser blocked it.
+  const backup = useMutation({
+    mutationFn: () => api<{ name: string }>("POST", "/api/backups"),
+    onSuccess: ({ name }) => {
+      const a = document.createElement("a");
+      a.href = `/api/backups/${name}`;
+      a.download = name;
+      a.click();
+    },
+  });
+  const remove = useMutation({
+    mutationFn: () => api("POST", "/api/server-config/uninstall", { deleteData }),
+    onSuccess: () => {
+      setOpen(false);
+      setServerState({ kind: "uninstalled" });
+    },
+  });
+  const close = () => {
+    setOpen(false);
+    setDeleteData(false);
+    remove.reset();
+  };
+  const guide = (
+    <a
+      className={textLink}
+      href={docsUrl("Move-or-Uninstall", "uninstall")}
+      target="_blank"
+      rel="noreferrer"
+    >
+      {t("settings:uninstall.guide")}
+    </a>
+  );
+  return (
+    <div className="border-t border-border pt-4">
+      <Button variant="danger" onClick={() => setOpen(true)}>
+        {t("settings:uninstall.button")}
+      </Button>
+      <ConfirmDialog
+        open={open}
+        destructive
+        busy={remove.isPending}
+        title={t("settings:uninstall.title")}
+        description={info ? t(UNINSTALL_BODY[info.kind]) : ""}
+        confirmLabel={t("settings:uninstall.confirm")}
+        onConfirm={info?.kind === "self" ? () => remove.mutate() : undefined}
+        onCancel={close}
+      >
+        {info?.kind === "self" && (
+          <>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+              <Button busy={backup.isPending} onClick={() => backup.mutate()}>
+                {t("settings:uninstall.downloadBackup")}
+              </Button>
+              {backup.data && (
+                <a className={textLink} href={`/api/backups/${backup.data.name}`} download>
+                  {backup.data.name}
+                </a>
+              )}
+            </div>
+            {backup.isError && (
+              <p role="alert" className="text-bad">
+                {t("settings:backup.error")}
+              </p>
+            )}
+            <label className="flex items-start gap-2">
+              <input
+                type="checkbox"
+                className="mt-1"
+                checked={deleteData}
+                onChange={(e) => setDeleteData(e.target.checked)}
+              />
+              <span>
+                <span className="font-medium">{t("settings:uninstall.deleteData")}</span>
+                <span className="block text-muted wrap-anywhere">
+                  {t("settings:uninstall.deleteDataHint", { dir: info.dataDir })}
+                </span>
+              </span>
+            </label>
+            <p className="text-muted">{t("settings:uninstall.projects")}</p>
+            {remove.isError && (
+              <p role="alert" className="text-bad">
+                {t("settings:uninstall.failed")} {guide}
+              </p>
+            )}
+          </>
+        )}
+        {info?.kind === "docker" && (
+          <>
+            <Command value="docker compose down" label={t("settings:uninstall.dockerKeep")} />
+            <Command value="docker compose down -v" label={t("settings:uninstall.dockerAll")} />
+            <p className="text-muted">{t("settings:uninstall.dockerMounted")}</p>
+          </>
+        )}
+        {info?.kind === "source" && (
+          <>
+            <ol className="grid list-decimal gap-1 pl-5">
+              <li>{t("settings:uninstall.sourceStop")}</li>
+              <li>{t("settings:uninstall.sourceFolder")}</li>
+              <li>{t("settings:uninstall.sourceData")}</li>
+            </ol>
+            <code className={code}>{info.dataDir}</code>
+            <p className="text-muted">{t("settings:uninstall.projects")}</p>
+          </>
+        )}
+        {info?.kind === "installer" && <p>{guide}</p>}
+      </ConfirmDialog>
+    </div>
+  );
+}
+
 function HistoryRow({ e, onRollBack }: { e: Entry; onRollBack: () => void }) {
   const { t } = useTranslation();
   return (
@@ -114,7 +269,7 @@ function HistoryRow({ e, onRollBack }: { e: Entry; onRollBack: () => void }) {
   );
 }
 
-/** Version, channel, check, update and rollback (ADR-0009). */
+/** Version, channel, check, update and rollback (ADR-0009), and Uninstall… (6.3.0 Step 8f). */
 export function AboutSection() {
   const { t } = useTranslation();
   const { data } = useUpdates();
@@ -123,6 +278,7 @@ export function AboutSection() {
   const check = useCheckUpdates();
   const run = useRunUpdate();
   const { stage } = useDockerRollback();
+  const admin = useIsAdmin();
   const [confirm, setConfirm] = useState<{ tag: string } | Entry | null>(null);
   useEffect(() => {
     if (data && location.hash === "#updates") document.getElementById("updates")?.scrollIntoView();
@@ -256,6 +412,8 @@ export function AboutSection() {
         }}
         onCancel={() => setConfirm(null)}
       />
+
+      {admin && <Uninstall />}
     </div>
   );
 }

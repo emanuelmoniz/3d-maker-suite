@@ -106,6 +106,22 @@ describe.skipIf(process.platform === "win32")("install.sh --uninstall", () => {
     expect(existsSync(a.sync)).toBe(true); // the connector's folder, not the app's
   });
 
+  it("removes the app's Start at login entry also when XDG_CONFIG_HOME is elsewhere (6.3.0 Step 8f)", () => {
+    const a = install("3d-maker-suite", "3D Maker Suite");
+    const done = spawnSync("sh", [a.script, "--uninstall", "--yes"], {
+      encoding: "utf8",
+      env: {
+        ...process.env,
+        HOME: home,
+        XDG_DATA_HOME: join(home, ".local", "share"),
+        XDG_CONFIG_HOME: join(home, "xdg"),
+        APP_DATA_DIR: "",
+      },
+    });
+    expect(done.status, done.stderr).toBe(0);
+    expect(existsSync(a.entries[1])).toBe(false); // ~/.config/autostart, where autostart.ts writes it
+  });
+
   it("refuses an unknown flag", () => {
     const c = install("3d-maker-suite-connector", "3D Maker Suite Connector");
     expect(

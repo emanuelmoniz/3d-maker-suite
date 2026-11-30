@@ -23,9 +23,13 @@ import {
   applyPendingRestore,
   createBackup,
   DIRS,
+  discardStaged,
   FILES,
   NOT_BACKED_UP,
+  previousData,
+  prunePrevious,
   stageRestore,
+  stageUndoRestore,
 } from "./backup/backup.ts";
 import { modelIdFor } from "./lib/catalog.ts";
 import { hashPassword } from "./lib/password.ts";
@@ -172,7 +176,7 @@ describe("backup", () => {
     const a = await mk("a");
     const made = (await a.app.inject({ method: "POST", url: "/api/backups" })).json();
     const status = async () => (await a.app.inject("/api/backups/restore")).json();
-    expect(await status()).toEqual({ waiting: null, restored: null });
+    expect(await status()).toEqual({ waiting: null, restored: null, previous: null });
 
     const restore = () =>
       a.app.inject({
@@ -182,7 +186,7 @@ describe("backup", () => {
       });
     await restore();
     const waiting = (await status()).waiting;
-    expect(waiting).toEqual({ backup: made.name, createdAt: expect.any(String) });
+    expect(waiting).toEqual({ backup: made.name, createdAt: expect.any(String), undo: false });
     expect((await a.app.inject({ method: "DELETE", url: "/api/backups/restore" })).statusCode).toBe(
       204,
     );
@@ -203,8 +207,124 @@ describe("backup", () => {
     const db = openDb(join(a.dataDir, "app.sqlite"));
     opened.push(db);
     const app = await buildApp(db, false, a.dataDir, { restored });
-    expect((await app.inject("/api/backups/restore")).json()).toEqual({ waiting: null, restored });
+    expect((await app.inject("/api/backups/restore")).json()).toEqual({
+      waiting: null,
+      restored,
+      previous: {
+        backup: made.name,
+        restoredAt: expect.any(String),
+        until: expect.any(String),
+        canUndo: true,
+        undo: false,
+      },
+    });
     await app.close();
+  });
+
+  it("Undo restore puts the data from before the restore back; a cancelled undo keeps it (6.3.0 Step 8f)", async () => {
+    const a = await mk("a");
+    mkdirSync(join(a.dataDir, "photos"));
+    const photo = join(a.dataDir, "photos", "x.png");
+    const user = join(a.dataDir, "slicers", "s1", "config", "user");
+    mkdirSync(user, { recursive: true });
+    writeFileSync(photo, "backup");
+    writeFileSync(join(user, "backup.json"), "{}");
+    const made = (await a.app.inject({ method: "POST", url: "/api/backups" })).json();
+    writeFileSync(photo, "before");
+    rmSync(join(user, "backup.json"));
+    writeFileSync(join(user, "before.json"), "{}");
+    await stageRestore(a.dataDir, join(a.dataDir, "backups", made.name));
+
+    // A restart: the backup's data in, the data from before kept.
+    let app = a.app;
+    let db = a.db;
+    const restart = async () => {
+      await app.close();
+      db.$client.close();
+      const restored = applyPendingRestore(a.dataDir, VERSION);
+      db = openDb(join(a.dataDir, "app.sqlite"));
+      opened.push(db);
+      app = await buildApp(db, false, a.dataDir, { restored });
+      return restored;
+    };
+    await restart();
+    expect(readFileSync(photo, "utf8")).toBe("backup");
+    const status = async () => (await app.inject("/api/backups/restore")).json();
+    expect((await status()).previous).toMatchObject({
+      backup: made.name,
+      canUndo: true,
+      undo: false,
+    });
+
+    const undo = () =>
+      app.inject({
+        method: "POST",
+        url: "/api/backups/pre-restore/restore",
+        payload: { confirm: true },
+      });
+    expect((await undo()).json()).toEqual({ restartRequired: true });
+    expect(await status()).toMatchObject({
+      waiting: { backup: made.name, undo: true },
+      previous: null,
+    });
+    // Cancel restore: nothing is lost, the undo is offered again.
+    expect((await app.inject({ method: "DELETE", url: "/api/backups/restore" })).statusCode).toBe(
+      204,
+    );
+    expect(await status()).toMatchObject({ waiting: null, previous: { canUndo: true } });
+    expect(readFileSync(join(a.dataDir, "pre-restore", "photos", "x.png"), "utf8")).toBe("before");
+
+    // A new restore over a staged undo puts it back first, then replaces it at the start as usual.
+    await undo();
+    await stageRestore(a.dataDir, join(a.dataDir, "backups", made.name));
+    expect(existsSync(join(a.dataDir, "pre-restore", "photos", "x.png"))).toBe(true);
+    discardStaged(a.dataDir);
+
+    await undo();
+    expect(await restart()).toMatchObject({ backup: made.name, undo: true });
+    expect(readFileSync(photo, "utf8")).toBe("before");
+    expect(existsSync(join(user, "before.json"))).toBe(true);
+    expect(existsSync(join(user, "backup.json"))).toBe(false);
+    // The undone restore's data is kept in turn, and can come back.
+    expect((await status()).previous).toMatchObject({ canUndo: true, undo: true });
+    expect(readFileSync(join(a.dataDir, "pre-restore", "photos", "x.png"), "utf8")).toBe("backup");
+    await app.close();
+  });
+
+  it("keeps pre-restore 7 days, and offers no undo for a newer version's data (6.3.0 Step 8f)", async () => {
+    const a = await mk("a");
+    await a.app.close();
+    a.db.$client.close();
+    const prev = join(a.dataDir, "pre-restore");
+    mkdirSync(prev);
+    const restoredAt = Date.parse("2026-11-01T10:00:00Z");
+    writeFileSync(
+      join(prev, "manifest.json"),
+      JSON.stringify({ source: "b.zip", restoredAt: new Date(restoredAt).toISOString() }),
+    );
+    expect(previousData(a.dataDir)).toMatchObject({
+      until: "2026-11-08T10:00:00.000Z",
+      canUndo: false, // no database in it
+    });
+    prunePrevious(a.dataDir, restoredAt + 6 * 86_400_000);
+    expect(existsSync(prev)).toBe(true);
+    prunePrevious(a.dataDir, restoredAt + 7 * 86_400_000);
+    expect(existsSync(prev)).toBe(false);
+
+    // A pre-restore from before this step has no manifest: the folder's date counts.
+    mkdirSync(prev);
+    expect(Date.parse(previousData(a.dataDir)?.restoredAt ?? "")).toBeGreaterThan(restoredAt);
+
+    // A failed update's undo leaves the newer version's data: putting it back would stop the start.
+    copyFileSync(join(a.dataDir, "app.sqlite"), join(prev, "app.sqlite"));
+    expect(previousData(a.dataDir)?.canUndo).toBe(true);
+    const newer = openDb(join(prev, "app.sqlite"), false);
+    newer.$client.exec(
+      "INSERT INTO __drizzle_migrations (hash, created_at) VALUES ('next', 99999999999999)",
+    );
+    newer.$client.close();
+    expect(previousData(a.dataDir)?.canUndo).toBe(false);
+    expect(() => stageUndoRestore(a.dataDir)).toThrow(/Nothing to undo/);
   });
 
   // ponytail: finds joins on a `dataDir` variable and image route `dir:`s; a path built another way

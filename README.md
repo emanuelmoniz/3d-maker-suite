@@ -23,7 +23,8 @@ A local-first manager for your 3D printing: printers, accessories, maintenance, 
 - **Live printers** (optional): status on the dashboard and each printer's page, and prints recorded by themselves when a job ends, from Klipper (Moonraker), Bambu Lab (cloud or your network), Prusa (PrusaLink) and OctoPrint printers; a printer that reads its trays (Bambu LAN) loads its spools by itself; see the [support matrix](#supported-printers)
 - **Integrations** (optional): Bambu Cloud, Bambu Studio and OrcaSlicer (on your PC, or installed on a server or NAS from the app), and Spoolman (import spools, write usage back), with a sync mode and frequency per data type, cards fold (a card with an error opens by itself), and a **Sync** button on Printers, Filament, Prints and Catalog for the sources on Auto
 - **Import**: 16 types as spreadsheets (your things, money, maintenance, printer and filament catalogs) and slicer catalogs from a zip, reviewed row by row before anything is saved; every type exports in the same format
-- **Backups**: scheduled online SQLite backups, restore (also on a fresh install, from the first-run page), CSV, JSON and spreadsheet export
+- **Backups**: scheduled online SQLite backups, restore (also on a fresh install, from the first-run page) with 7 days to undo it, CSV, JSON and spreadsheet export
+- **Uninstall from the app**: an installed app removes itself, with or without its data; Docker and source installs get the commands
 - **Logs** (optional): what the app does, by module and level, with retention limits; off by default
 - **Light and dark themes**, mobile-friendly, keyboard navigable, searchable dropdowns; set your own app name, logo, favicon, date and time format
 

@@ -3,6 +3,8 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 /** What the shell overlay says while the server is away; null = no overlay. */
 export type ServerState =
   | { kind: "stopped" }
+  /** Uninstall… (6.3.0 Step 8f): the app stopped and its removal runs. */
+  | { kind: "uninstalled" }
   | {
       kind: "restarting";
       url: string;

@@ -218,13 +218,18 @@ export const writeRollback = (dataDir: string, r: StagedRollback) =>
   writeFileSync(join(dataDir, ROLLBACK), JSON.stringify(r));
 export const dropRollback = (dataDir: string) => rmSync(join(dataDir, ROLLBACK), { force: true });
 
-/** Which backup a restore came from (`source`, written at staging since 6.3.0 Step 8d) and when it was made. */
-export type RestoreInfo = { backup: string | null; createdAt: string | null };
+/**
+ * Which backup a restore came from (`source`, written at staging since 6.3.0 Step 8d), when it was
+ * made, and whether it is an Undo restore (Step 8f: the `pre-restore` data put back).
+ */
+export type RestoreInfo = { backup: string | null; createdAt: string | null; undo: boolean };
+const MANIFEST = "manifest.json";
+const readManifest = (dir: string) => JSON.parse(readFileSync(join(dir, MANIFEST), "utf8"));
+const str = (v: unknown) => (typeof v === "string" ? v : null);
 function readStaged(dataDir: string): RestoreInfo | null {
   try {
-    const m = JSON.parse(readFileSync(join(stagedDir(dataDir), "manifest.json"), "utf8"));
-    const str = (v: unknown) => (typeof v === "string" ? v : null);
-    return { backup: str(m.source), createdAt: str(m.createdAt) };
+    const m = readManifest(stagedDir(dataDir));
+    return { backup: str(m.source), createdAt: str(m.createdAt), undo: m.undo === true };
   } catch {
     return null;
   }
@@ -233,9 +238,74 @@ function readStaged(dataDir: string): RestoreInfo | null {
 export const waitingRestore = (dataDir: string) =>
   readRollback(dataDir) ? null : readStaged(dataDir);
 
+/** Drops a staged restore; a staged Undo restore goes back to `pre-restore`, so nothing is lost. */
 export function discardStaged(dataDir: string) {
-  rmSync(stagedDir(dataDir), { recursive: true, force: true });
+  const staged = stagedDir(dataDir);
+  if (readStaged(dataDir)?.undo && !existsSync(join(dataDir, PREVIOUS))) {
+    const m = readManifest(staged);
+    delete m.undo;
+    writeFileSync(join(staged, MANIFEST), JSON.stringify(m));
+    renameSync(staged, join(dataDir, PREVIOUS));
+  } else rmSync(staged, { recursive: true, force: true });
   dropRollback(dataDir);
+}
+
+/** How long `pre-restore` (the data from right before a restore) is kept (6.3.0 Step 8f). */
+export const KEEP_PREVIOUS_MS = 7 * 86_400_000;
+
+export type PreviousData = {
+  /** The backup that replaced this data. */
+  backup: string | null;
+  restoredAt: string;
+  /** When it is deleted. */
+  until: string;
+  /** False when it is a newer version's data (a failed update's undo, a Docker rollback). */
+  canUndo: boolean;
+  /** The last restore was an Undo restore: this is the restored backup's data. */
+  undo: boolean;
+};
+
+/** The data kept from before the last restore, or null. */
+export function previousData(dataDir: string): PreviousData | null {
+  const prev = join(dataDir, PREVIOUS);
+  const st = statSync(prev, { throwIfNoEntry: false });
+  if (!st?.isDirectory()) return null;
+  let m: { source?: unknown; restoredAt?: unknown; undo?: unknown } = {};
+  try {
+    m = readManifest(prev);
+  } catch {} // a pre-restore from before 6.3.0 Step 8f has no manifest: the folder's date stands in
+  const at = Date.parse(str(m.restoredAt) ?? "") || st.mtimeMs;
+  const db = join(prev, "app.sqlite");
+  return {
+    backup: str(m.source),
+    restoredAt: new Date(at).toISOString(),
+    until: new Date(at + KEEP_PREVIOUS_MS).toISOString(),
+    canUndo: existsSync(db) && !newerDatabase(db),
+    undo: m.undo === true,
+  };
+}
+
+/** Deletes `pre-restore` once it is older than KEEP_PREVIOUS_MS. */
+export function prunePrevious(dataDir: string, now = Date.now()) {
+  const p = previousData(dataDir);
+  if (p && Date.parse(p.until) <= now)
+    rmSync(join(dataDir, PREVIOUS), { recursive: true, force: true });
+}
+
+/**
+ * Undo restore: `pre-restore` becomes the staged restore (a rename, no copy), applied at the next
+ * start like any restore, which keeps the data it replaces in a new `pre-restore`.
+ */
+export function stageUndoRestore(dataDir: string) {
+  const p = previousData(dataDir);
+  if (!p?.canUndo) throw new BackupError("Nothing to undo", "no_previous");
+  discardStaged(dataDir);
+  const staged = stagedDir(dataDir);
+  renameSync(join(dataDir, PREVIOUS), staged);
+  writeFileSync(
+    join(staged, MANIFEST),
+    JSON.stringify({ format: FORMAT, app: APP, source: p.backup, undo: true }),
+  );
 }
 
 /**
@@ -276,7 +346,8 @@ export async function stageRestore(dataDir: string, file: string) {
 }
 
 /**
- * Called before the database opens. Swaps in a staged restore, keeping the old data in `pre-restore`.
+ * Called before the database opens. Swaps in a staged restore, keeping the old data in `pre-restore`
+ * for KEEP_PREVIOUS_MS, with the staged manifest and the time (Undo restore, Step 8f).
  * A Docker rollback staged for another version stays staged (that version applies it).
  * Returns what it applied, or null.
  */
@@ -305,8 +376,13 @@ export function applyPendingRestore(dataDir: string, version?: string): RestoreI
       mkdirSync(dirname(user), { recursive: true });
       renameSync(userPresets(staged, id), user);
     }
-  for (const n of readdirSync(staged).filter((n) => n !== "manifest.json" && n !== SLICERS))
+  for (const n of readdirSync(staged).filter((n) => n !== MANIFEST && n !== SLICERS))
     renameSync(join(staged, n), join(dataDir, n));
+  // What replaced the kept data and when: its 7 days count from here (Step 8f).
+  writeFileSync(
+    join(prev, MANIFEST),
+    JSON.stringify({ ...readManifest(staged), restoredAt: new Date().toISOString() }),
+  );
   rmSync(staged, { recursive: true, force: true });
   return info;
 }
