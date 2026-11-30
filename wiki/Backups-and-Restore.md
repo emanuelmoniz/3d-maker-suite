@@ -73,19 +73,22 @@ If you restore an older backup, you also go back in data, not in version. The ap
 
 ## Restore on a new or empty install
 
-1. Install the same version as the backup, or a newer one. A backup made by a newer version is refused, see [Limits and tips](#limits-and-tips).
-2. Create the first admin, see [First run](First-Run.md).
-3. In **Settings → Backup & export**, click **Upload a backup** and choose the backup `.zip` (2 GB at most).
-4. Click **Restore** on it, then **Restore and restart**.
-5. Sign in with an account from the backup. The temporary admin is gone.
+No account is needed first: the first-run page restores the backup instead.
 
-Instead of uploading, you can copy the `.zip` into the `backups` folder of the data folder. It then shows in the list. This helps when the file is bigger than 2 GB.
+1. Install the same version as the backup, or a newer one. A backup made by a newer version is refused, see [Limits and tips](#limits-and-tips).
+2. Open the app. The **Create the admin account** page opens; from another device, enter the **Setup token**, see [First run](First-Run.md#find-the-setup-token).
+3. Under **Restore from a backup**, click **Upload a backup** and choose the backup `.zip`. Or copy the `.zip` into the `backups` folder of the data folder (in Docker, of the data volume) and reload the page: it is listed without an upload.
+4. Click **Restore** on it, then **Restore and restart**.
+5. The sign-in page opens. Sign in with an account from the backup.
+
+See [Restore a backup instead](First-Run.md#restore-a-backup-instead).
 
 ## Limits and tips
 
 - Copy backups to another drive or machine. A backup on the same disk doesn't help when the disk fails.
 - A backup doesn't hold your project files. Back those up on their own.
-- Only the Admin role restores. Keep a second admin account.
+- Only the Admin role restores, or anyone at the first-run page while no account exists (with the setup token from another device). Keep a second admin account.
+- **Uploads have no size limit** but the free disk space of the data folder. The upload goes straight to disk, not into memory, and one larger than the free space is refused before it starts. A restore needs room again to unpack the backup. A reverse proxy may set its own limit, see [Public access](Public-Access.md#nginx).
 - Restoring changes the settings, accounts and integrations to the ones in the backup.
 - The `pre-restore` folder uses disk space. Delete it by hand when you are sure of the restore.
 - **A backup made by a newer version can't be restored.** The app checks the database inside the backup when you upload or restore it: if it has changes this version doesn't know, it says **Made by X. This app is Y. Update the app first.** This works for any backup, also ones made before 6.3.0 (those say **Made by a newer version of the app** instead of the version). Versions before 6.3.0 don't check, so don't restore a newer backup into one.
@@ -95,6 +98,7 @@ Instead of uploading, you can copy the `.zip` into the `backups` folder of the d
 
 - **"That didn't work. Check that the file is a backup made by this app."** The file isn't a backup of 3D Maker Suite. Check that you picked the `.zip` the app made.
 - **"Made by X. This app is Y. Update the app first."** The backup comes from a newer version. Update the app to X or later, see [Updates](Updates.md), then restore it.
+- **"There isn't enough free disk space on the server for this backup."** Free space on the disk that holds the data folder, then upload again.
 - **The restore didn't happen.** It applies at the next start. If **A restore is waiting** shows in **Settings**, click **Restart now**. In Docker, if the app doesn't come back, run `docker compose up -d`.
 - **I can't see Restore.** Only the Admin role has it.
 - **Saved logins ask to be set up again.** The backup was made without its key. Add the integration again.

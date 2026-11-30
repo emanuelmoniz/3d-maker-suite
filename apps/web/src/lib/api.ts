@@ -44,11 +44,13 @@ export async function api<T = void>(
   method: "GET" | "POST" | "PATCH" | "PUT" | "DELETE",
   url: string,
   body?: unknown,
+  headers: Record<string, string> = {},
 ): Promise<T> {
   const raw = body instanceof Blob;
   const res = await fetch(url, {
     method,
-    headers: body === undefined || raw ? undefined : { "content-type": "application/json" },
+    headers:
+      body === undefined || raw ? headers : { "content-type": "application/json", ...headers },
     body: body === undefined ? undefined : raw ? body : JSON.stringify(body),
   });
   if (!res.ok) {
@@ -66,3 +68,42 @@ export async function api<T = void>(
   }
   return (res.status === 204 ? undefined : await res.json()) as T;
 }
+
+/**
+ * Sends `file` as the raw body with upload progress (0..1). XHR, because fetch can't report it.
+ * Resolves to the JSON answer (undefined when there is none); throws `ApiError` like `api`.
+ */
+export const uploadWithProgress = <T = void>(
+  method: "POST" | "PUT",
+  url: string,
+  file: Blob,
+  contentType: string,
+  onProgress: (fraction: number) => void,
+  headers: Record<string, string> = {},
+) =>
+  new Promise<T>((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open(method, url);
+    xhr.setRequestHeader("content-type", contentType);
+    for (const [k, v] of Object.entries(headers)) xhr.setRequestHeader(k, v);
+    xhr.upload.onprogress = (e) => e.lengthComputable && onProgress(e.loaded / e.total);
+    xhr.onerror = () => reject(new ApiError("upload failed"));
+    xhr.onload = () => {
+      let json: { error?: { code?: string; message?: string; details?: unknown } } | undefined;
+      try {
+        json = JSON.parse(xhr.responseText);
+      } catch {}
+      if (xhr.status < 300) return resolve(json as T);
+      const e = json?.error;
+      reject(
+        new ApiError(
+          `${method} ${url} failed: ${xhr.status}`,
+          e?.code,
+          e?.message,
+          e?.details,
+          xhr.status,
+        ),
+      );
+    };
+    xhr.send(file);
+  });

@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import { Button } from "../../components/Button.tsx";
 import { ConfirmDialog } from "../../components/ConfirmDialog.tsx";
 import { FormField, inputClass } from "../../components/FormField.tsx";
-import { ApiError, api } from "../../lib/api.ts";
+import { ApiError, api, uploadWithProgress } from "../../lib/api.ts";
 import { useCan, useIsAdmin } from "../../lib/auth.ts";
 import { textLink } from "../../lib/cx.ts";
 import { formatDateTime, formatMegabytes } from "../../lib/format.ts";
@@ -85,6 +85,25 @@ export function RestoreBanner() {
   );
 }
 
+/** Why a backup was refused: from a newer version (6.3.0 Step 8c), no room for it, or not a backup. */
+export function BackupError({ error }: { error: Error }) {
+  const { t } = useTranslation();
+  const code = error instanceof ApiError ? error.code : undefined;
+  const newer =
+    error instanceof ApiError && code === "newer_backup"
+      ? (error.details as { version?: string; app: string })
+      : null;
+  return (
+    <p role="alert" className="text-bad">
+      {newer
+        ? t(newer.version ? "settings:backup.newer" : "settings:backup.newerUnknown", newer)
+        : code === "insufficient_storage"
+          ? t("settings:backup.noSpace")
+          : t("settings:backup.error")}
+    </p>
+  );
+}
+
 export function BackupSection() {
   const { t } = useTranslation();
   const qc = useQueryClient();
@@ -107,9 +126,19 @@ export function BackupSection() {
     mutationFn: (name: string) => api("DELETE", `/api/backups/${name}`),
     onSuccess: refresh,
   });
+  // Streamed to disk on the server, so its size has no limit but the free space (6.3.0 Step 8e).
+  const [progress, setProgress] = useState(0);
   const upload = useMutation({
-    mutationFn: (file: File) =>
-      api("POST", "/api/backups/upload", new Blob([file], { type: "application/zip" })),
+    mutationFn: (file: File) => {
+      setProgress(0);
+      return uploadWithProgress(
+        "POST",
+        "/api/backups/upload",
+        file,
+        "application/zip",
+        setProgress,
+      );
+    },
     onSuccess: refresh,
   });
   // Restore and restart in one go; if the restart fails, the banner keeps the waiting restore in view.
@@ -123,11 +152,6 @@ export function BackupSection() {
   });
 
   const error = [create, remove, upload, restore, restart].find((m) => m.isError)?.error;
-  // A backup from a newer version (6.3.0 Step 8c): which one, when its manifest says.
-  const newer =
-    error instanceof ApiError && error.code === "newer_backup"
-      ? (error.details as { version?: string; app: string })
-      : null;
 
   return (
     <div className="grid gap-4">
@@ -172,6 +196,7 @@ export function BackupSection() {
           {t("settings:backup.upload")}
           <input
             type="file"
+            disabled={upload.isPending}
             accept=".zip,application/zip"
             className="sr-only"
             onChange={(e) => {
@@ -183,13 +208,15 @@ export function BackupSection() {
         </label>
       </div>
 
-      {error && (
-        <p role="alert" className="text-bad">
-          {newer
-            ? t(newer.version ? "settings:backup.newer" : "settings:backup.newerUnknown", newer)
-            : t("settings:backup.error")}
-        </p>
+      {upload.isPending && (
+        <progress
+          className="h-2 w-full accent-accent"
+          aria-label={t("settings:backup.uploading")}
+          value={progress}
+          max={1}
+        />
       )}
+      {error && <BackupError error={error} />}
       {restored && (
         <p role="status" className="font-medium text-ok">
           {restoreText(t, TEXTS.restored, restored)}

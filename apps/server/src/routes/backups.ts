@@ -1,14 +1,11 @@
-import {
-  createReadStream,
-  existsSync,
-  mkdirSync,
-  renameSync,
-  rmSync,
-  writeFileSync,
-} from "node:fs";
+import { createReadStream, createWriteStream, existsSync, rmSync } from "node:fs";
+import { mkdir, rename, rm, statfs } from "node:fs/promises";
 import { join } from "node:path";
+import { Readable } from "node:stream";
+import { pipeline } from "node:stream/promises";
 import { apiErrorSchema } from "@3d-maker-suite/core";
 import type { Db } from "@3d-maker-suite/db";
+import type { FastifyRequest } from "fastify";
 import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { z } from "zod";
 import {
@@ -26,7 +23,7 @@ import {
 } from "../backup/backup.ts";
 import { HttpError } from "../errors.ts";
 
-const backupSchema = z.object({
+export const backupSchema = z.object({
   name: z.string(),
   size: z.number(),
   createdAt: z.string(),
@@ -34,10 +31,60 @@ const backupSchema = z.object({
   /** The zip holds the hub's file versions. */
   versions: z.boolean(),
 });
-const params = z.object({ name: z.string().regex(BACKUP_NAME) });
+export const backupParams = z.object({ name: z.string().regex(BACKUP_NAME) });
+const params = backupParams;
 const notFound = { 404: apiErrorSchema };
-const MAX_UPLOAD = 2 * 1024 ** 3;
 const restoreInfo = z.object({ backup: z.string().nullable(), createdAt: z.string().nullable() });
+
+/** A backup of `backups/` by name, 404 when it isn't there. */
+export function backupFile(dataDir: string, name: string) {
+  const f = join(backupsDir(dataDir), name);
+  if (!existsSync(f)) throw new HttpError(404, "not_found", "Backup not found");
+  return f;
+}
+
+/** Stages a restore of `file`; a bad or newer backup is a 400 with the reason (Step 8c). */
+export async function stage(dataDir: string, file: string) {
+  try {
+    await stageRestore(dataDir, file);
+  } catch (e) {
+    if (e instanceof BackupError) throw new HttpError(400, e.code, e.message, e.details);
+    throw e;
+  }
+}
+
+export const withVersions = async (dataDir: string, b: BackupInfo) => ({
+  ...b,
+  versions: await hasVersions(join(backupsDir(dataDir), b.name)),
+});
+
+/**
+ * A backup made elsewhere (a raw zip body, see the `application/zip` parsers): streamed to disk, no size limit but the free space,
+ * checked up front from Content-Length. Validated, then kept next to the others.
+ */
+export async function receiveBackup(dataDir: string, req: FastifyRequest) {
+  if (!(req.body instanceof Readable))
+    throw new HttpError(415, "unsupported_media_type", "Send a backup .zip");
+  const dir = backupsDir(dataDir);
+  await mkdir(dir, { recursive: true });
+  const size = Number(req.headers["content-length"] ?? 0);
+  const { bavail, bsize } = await statfs(dir);
+  // ponytail: only the zip is checked; a restore unpacks it into restore-pending and needs room
+  // again, where ENOSPC fails the restore and leaves the live data as it was.
+  if (size > Number(bavail) * Number(bsize))
+    throw new HttpError(507, "insufficient_storage", "Not enough free disk space for this backup");
+  const name = `uploaded-${Date.now()}.zip`;
+  const tmp = join(dir, `${name}.tmp`);
+  try {
+    await pipeline(req.body, createWriteStream(tmp, { flags: "wx" }));
+    await stage(dataDir, tmp); // only validates here; the staged copy is dropped right away
+    discardStaged(dataDir);
+    await rename(tmp, join(dir, name));
+  } finally {
+    await rm(tmp, { force: true });
+  }
+  return withVersions(dataDir, listBackups(dataDir).find((b) => b.name === name) as BackupInfo);
+}
 
 export const backupsRoutes =
   (
@@ -47,64 +94,27 @@ export const backupsRoutes =
     restored: RestoreInfo | null = null,
   ): FastifyPluginAsyncZod =>
   async (app) => {
-    const file = (name: string) => {
-      const f = join(backupsDir(dataDir), name);
-      if (!existsSync(f)) throw new HttpError(404, "not_found", "Backup not found");
-      return f;
-    };
-    const stage = async (f: string) => {
-      try {
-        await stageRestore(dataDir, f);
-      } catch (e) {
-        if (e instanceof BackupError) throw new HttpError(400, e.code, e.message, e.details);
-        throw e;
-      }
-    };
-
-    const withVersions = async (b: BackupInfo) => ({
-      ...b,
-      versions: await hasVersions(join(backupsDir(dataDir), b.name)),
-    });
+    const file = (name: string) => backupFile(dataDir, name);
+    const versions = (b: BackupInfo) => withVersions(dataDir, b);
 
     app.get("/", { schema: { response: { 200: z.array(backupSchema) } } }, async () =>
-      Promise.all(listBackups(dataDir).map(withVersions)),
+      Promise.all(listBackups(dataDir).map(versions)),
     );
 
     app.post("/", { schema: { response: { 201: backupSchema } } }, async (_req, reply) =>
-      reply.status(201).send(await withVersions(await createBackup(db, dataDir))),
+      reply.status(201).send(await versions(await createBackup(db, dataDir))),
     );
 
+    app.addContentTypeParser("application/zip", (_req, payload, done) => done(null, payload));
     // Registered before /:name so "upload" isn't read as a name.
-    app.addContentTypeParser(
-      "application/zip",
-      { parseAs: "buffer", bodyLimit: MAX_UPLOAD },
-      (_req, body, done) => done(null, body),
-    );
-    // Backup made elsewhere (fresh install): raw zip body, validated, then kept next to the others.
     app.post(
       "/upload",
-      { schema: { response: { 201: backupSchema, 400: apiErrorSchema } } },
-      async (req, reply) => {
-        if (!Buffer.isBuffer(req.body) || !req.body.length)
-          throw new HttpError(415, "unsupported_media_type", "Send a backup .zip");
-        mkdirSync(backupsDir(dataDir), { recursive: true });
-        const name = `uploaded-${Date.now()}.zip`;
-        const tmp = join(backupsDir(dataDir), `${name}.tmp`);
-        writeFileSync(tmp, req.body);
-        try {
-          await stage(tmp); // only validates here; the staged copy is dropped right away
-        } catch (e) {
-          rmSync(tmp, { force: true });
-          throw e;
-        }
-        discardStaged(dataDir);
-        renameSync(tmp, join(backupsDir(dataDir), name));
-        return reply
-          .status(201)
-          .send(
-            await withVersions(listBackups(dataDir).find((b) => b.name === name) as BackupInfo),
-          );
+      {
+        schema: {
+          response: { 201: backupSchema, 400: apiErrorSchema, 507: apiErrorSchema },
+        },
       },
+      async (req, reply) => reply.status(201).send(await receiveBackup(dataDir, req)),
     );
 
     // A restore waiting for the next start, and the one this start applied (6.3.0 Step 8d).
@@ -156,7 +166,7 @@ export const backupsRoutes =
         },
       },
       async (req) => {
-        await stage(file(req.params.name));
+        await stage(dataDir, file(req.params.name));
         return { restartRequired: true as const };
       },
     );

@@ -1,4 +1,5 @@
 import {
+  copyFileSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -10,14 +11,24 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { Readable } from "node:stream";
 import { buffer } from "node:stream/consumers";
 import { fileURLToPath } from "node:url";
-import { newerDatabase, openDb } from "@3d-maker-suite/db";
+import { BUILT_IN_ROLE_IDS } from "@3d-maker-suite/core";
+import { newerDatabase, openDb, schema } from "@3d-maker-suite/db";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import yazl from "yazl";
 import { buildApp } from "./app.ts";
-import { applyPendingRestore, DIRS, FILES, NOT_BACKED_UP, stageRestore } from "./backup/backup.ts";
+import {
+  applyPendingRestore,
+  createBackup,
+  DIRS,
+  FILES,
+  NOT_BACKED_UP,
+  stageRestore,
+} from "./backup/backup.ts";
 import { modelIdFor } from "./lib/catalog.ts";
+import { hashPassword } from "./lib/password.ts";
 import { savedPublicUrl, savePublicUrl } from "./lib/publicUrl.ts";
 import { VERSION } from "./lib/version.ts";
 
@@ -31,12 +42,12 @@ afterEach(() => {
   rmSync(dir, { recursive: true, force: true });
 });
 
-const mk = async (name: string) => {
+const mk = async (name: string, opts: Parameters<typeof buildApp>[3] = {}) => {
   const dataDir = join(dir, name);
   mkdirSync(dataDir);
   const db = openDb(join(dataDir, "app.sqlite"));
   opened.push(db);
-  return { dataDir, db, app: await buildApp(db, false, dataDir) };
+  return { dataDir, db, app: await buildApp(db, false, dataDir, opts) };
 };
 
 describe("backup", () => {
@@ -283,5 +294,127 @@ describe("backup", () => {
     expect((await upload(b.app, await zipOf({ format: 1 }, readFileSync(file)))).statusCode).toBe(
       201,
     );
+  });
+});
+
+describe("restore from the first-run screen (6.3.0 Step 8e)", () => {
+  it("lists, uploads and restores with the setup token; the backup's accounts sign in", async () => {
+    const a = await mk("a");
+    a.db
+      .insert(schema.users)
+      .values({
+        email: "old@x.io",
+        displayName: "Old",
+        roleId: BUILT_IN_ROLE_IDS.admin,
+        passwordHash: await hashPassword("password123"),
+      })
+      .run();
+    const made = await createBackup(a.db, a.dataDir);
+    const zip = readFileSync(join(a.dataDir, "backups", made.name));
+    await a.app.close();
+
+    let restarted = 0;
+    const b = await mk("b", { setupToken: "tok", restart: () => restarted++ });
+    // Dropped into the folder by hand (a Docker volume): listed without an upload.
+    mkdirSync(join(b.dataDir, "backups"));
+    copyFileSync(join(a.dataDir, "backups", made.name), join(b.dataDir, "backups", made.name));
+    const call = (method: "GET" | "POST", url: string, token?: string, payload?: object) =>
+      b.app.inject({
+        method,
+        url: `/api/auth/setup/backups${url}`,
+        remoteAddress: "192.168.1.9",
+        headers: token ? { "x-setup-token": token } : {},
+        payload,
+      });
+    expect((await call("GET", "")).json().error.code).toBe("setup_token");
+    expect((await call("GET", "", "nope")).statusCode).toBe(403);
+    const list = await call("GET", "", "tok");
+    expect(list.statusCode).toBe(200);
+    expect(list.json()).toMatchObject([{ name: made.name }]);
+    // On the server itself no token is needed.
+    expect((await b.app.inject("/api/auth/setup/backups")).statusCode).toBe(200);
+
+    const upload = (token?: string) =>
+      b.app.inject({
+        method: "POST",
+        url: "/api/auth/setup/backups/upload",
+        remoteAddress: "192.168.1.9",
+        headers: { "content-type": "application/zip", ...(token && { "x-setup-token": token }) },
+        payload: zip,
+      });
+    expect((await upload()).statusCode).toBe(403);
+    const up = await upload("tok");
+    expect(up.statusCode).toBe(201);
+    expect(up.json().name).toMatch(/^uploaded-\d+\.zip$/);
+
+    const restore = `/${made.name}/restore`;
+    expect((await call("POST", restore, undefined, { confirm: true })).statusCode).toBe(403);
+    expect((await call("POST", restore, "tok", { confirm: true })).statusCode).toBe(202);
+    await new Promise((r) => setTimeout(r, 100));
+    expect(restarted).toBe(1);
+    await b.app.close();
+    b.db.$client.close();
+
+    expect(applyPendingRestore(b.dataDir)).toMatchObject({ backup: made.name });
+    const db = openDb(join(b.dataDir, "app.sqlite"));
+    opened.push(db);
+    const app = await buildApp(db, false, b.dataDir, { setupToken: "tok" });
+    const login = await app.inject({
+      method: "POST",
+      url: "/api/auth/login",
+      payload: { email: "old@x.io", password: "password123" },
+    });
+    expect(login.statusCode).toBe(200);
+    // A user exists now: the first-run restore is closed, even with the token.
+    const closed = await app.inject({
+      url: "/api/auth/setup/backups",
+      headers: { "x-setup-token": "tok" },
+    });
+    expect(closed.json().error.code).toBe("setup_done");
+    await app.close();
+  });
+
+  it("streams an upload over the old 2 GB limit to disk, without holding it in memory", async () => {
+    const a = await mk("a");
+    const chunk = Buffer.alloc(1024 ** 2);
+    const size = 2 * 1024 ** 3 + chunk.length;
+    let read = 0;
+    const body = Readable.from(
+      (function* () {
+        for (; read < size; read += chunk.length) yield chunk;
+      })(),
+    );
+    const before = process.memoryUsage().rss;
+    let peak = before;
+    const sample = setInterval(() => {
+      peak = Math.max(peak, process.memoryUsage().rss);
+    }, 50);
+    const res = await a.app
+      .inject({
+        method: "POST",
+        url: "/api/backups/upload",
+        headers: { "content-type": "application/zip", "content-length": String(size) },
+        payload: body,
+      })
+      .finally(() => clearInterval(sample));
+    // Read to the end (not a 413), then refused as a zip: it's only zeros.
+    expect(res.statusCode).toBe(400);
+    expect(res.json().error.code).toBe("invalid_backup");
+    expect(read).toBe(size);
+    expect(peak - before).toBeLessThan(300 * 1024 ** 2);
+    expect(readdirSync(join(a.dataDir, "backups"))).toEqual([]);
+  }, 120_000);
+
+  it("refuses an upload larger than the free disk space before reading it", async () => {
+    const a = await mk("a");
+    const res = await a.app.inject({
+      method: "POST",
+      url: "/api/backups/upload",
+      headers: { "content-type": "application/zip", "content-length": String(1024 ** 5) },
+      payload: Readable.from([Buffer.from("PK")]),
+    });
+    expect(res.statusCode).toBe(507);
+    expect(res.json().error.code).toBe("insufficient_storage");
+    expect(readdirSync(join(a.dataDir, "backups"))).toEqual([]);
   });
 });

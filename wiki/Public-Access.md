@@ -71,7 +71,7 @@ server {
     server_name 3d.example.com;
     # ssl_certificate and ssl_certificate_key: your certificate
 
-    client_max_body_size 2g;
+    client_max_body_size 0;
 
     location / {
         proxy_pass http://127.0.0.1:4300;
@@ -82,7 +82,7 @@ server {
 }
 ```
 
-`client_max_body_size` matters. nginx refuses requests over 1 MB by default, so uploads of project files and backups (up to 2 GB) fail with `413`. The app marks its live streams as unbuffered, so no extra setting is needed for them.
+`client_max_body_size` matters. nginx refuses requests over 1 MB by default, so uploads of project files and backups fail with `413`. `0` turns nginx's limit off. The app streams uploads to disk and sets no limit of its own on a backup (only the free disk space), so the proxy's limit is the only one: set a size such as `20g` instead of `0` to cap it. Project files keep their own **Upload size limit (MB)** in [Projects settings](Projects-Settings.md). The app marks its live streams as unbuffered, so no extra setting is needed for them.
 
 ### Traefik
 
@@ -121,7 +121,7 @@ To reach the app from outside without a public address at all, put the server on
 
 - **`403 forbidden_host`.** The name isn't in `APP_ALLOWED_HOSTS`, or the proxy doesn't pass the original `Host`. nginx needs `proxy_set_header Host $host;`.
 - **Everybody is locked out after a few wrong passwords.** `APP_TRUST_PROXY` is missing or doesn't match the proxy's address, so every visitor looks the same.
-- **Uploads fail with `413`.** Raise `client_max_body_size` in nginx.
+- **Uploads fail with `413`.** Raise `client_max_body_size` in nginx, or set it to `0`. A project file can also be over the app's **Upload size limit (MB)**.
 - **The Public address test says the name wasn't found, or no answer.** Check your DNS and firewall. A home router often can't reach its own external address from inside, so the test can give a false alarm. Use **Open address** from another network.
 - **The Public address test says `Add it to APP_ALLOWED_HOSTS`.** Do as it says, and restart the app.
 - **The certificate isn't valid.** Fix it on the proxy.

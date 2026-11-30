@@ -21,10 +21,14 @@ const DAY = 24 * 60 * 60 * 1000;
 
 const bad = (code: string, message: string) => new HttpError(400, code, message);
 
-/** Writes the json and png entries of `zip` under `dest`; nothing can land outside it. */
-function extract(zip: Buffer, dest: string) {
+/** Writes the json and png entries of `zip` (bytes, or a file's path) under `dest`; nothing can land outside it. */
+function extract(zip: Buffer | string, dest: string) {
   return new Promise<number>((done, fail) => {
-    yauzl.fromBuffer(zip, { lazyEntries: true }, (err, z) => {
+    const open = (cb: (err: Error | null, z?: yauzl.ZipFile) => void) =>
+      typeof zip === "string"
+        ? yauzl.open(zip, { lazyEntries: true }, cb)
+        : yauzl.fromBuffer(zip, { lazyEntries: true }, cb);
+    open((err, z) => {
       if (err || !z) return fail(bad("invalid_zip", "Couldn't read the zip"));
       const root = resolve(dest);
       let files = 0;
@@ -68,7 +72,12 @@ function configRoot(dir: string): string | null {
 }
 
 /** Unpacks a zip into `<base>/<id>/files` and returns the config folder inside it. */
-export async function unpackSlicerZip(base: string, id: string, source: string, zip: Buffer) {
+export async function unpackSlicerZip(
+  base: string,
+  id: string,
+  source: string,
+  zip: Buffer | string,
+) {
   mkdirSync(base, { recursive: true });
   // Uploads nobody imported don't pile up.
   for (const f of readdirSync(base))

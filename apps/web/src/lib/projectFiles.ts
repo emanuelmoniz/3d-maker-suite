@@ -1,6 +1,6 @@
 import type { ProjectDetail, ProjectFilesList, ProjectUploadResult } from "@3d-maker-suite/core";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ApiError, api } from "./api.ts";
+import { api, uploadWithProgress } from "./api.ts";
 
 const base = (id: string) => `/api/projects/${id}/files`;
 const q = (o: Record<string, string>) => new URLSearchParams(o).toString();
@@ -72,7 +72,7 @@ export async function listedSha256(project: ProjectDetail, path: string) {
 }
 
 /**
- * PUT one file as a raw body. XHR, because fetch can't report upload progress. `sha256`: the hash
+ * PUT one file as a raw body, with progress. `sha256`: the hash
  * of the file it replaces, as listed; the server keeps the upload as a conflict copy when that
  * file changed since.
  */
@@ -84,26 +84,10 @@ export const uploadProjectFile = (
   sha256: string | undefined,
   onProgress: (fraction: number) => void,
 ) =>
-  new Promise<ProjectUploadResult>((resolve, reject) => {
-    const xhr = new XMLHttpRequest();
-    const query = { path, replace: String(replace), ...(sha256 && { base: sha256 }) };
-    xhr.open("PUT", `${base(id)}/content?${q(query)}`);
-    xhr.setRequestHeader("content-type", "application/octet-stream");
-    xhr.upload.onprogress = (e) => e.lengthComputable && onProgress(e.loaded / e.total);
-    xhr.onerror = () => reject(new ApiError("upload failed"));
-    xhr.onload = () => {
-      if (xhr.status < 300) {
-        try {
-          return resolve(JSON.parse(xhr.responseText));
-        } catch {
-          return resolve({ path });
-        }
-      }
-      let e: { code?: string; message?: string } | undefined;
-      try {
-        e = JSON.parse(xhr.responseText)?.error;
-      } catch {}
-      reject(new ApiError(`PUT failed: ${xhr.status}`, e?.code, e?.message));
-    };
-    xhr.send(file);
-  });
+  uploadWithProgress<ProjectUploadResult | undefined>(
+    "PUT",
+    `${base(id)}/content?${q({ path, replace: String(replace), ...(sha256 && { base: sha256 }) })}`,
+    file,
+    "application/octet-stream",
+    onProgress,
+  ).then((r) => r ?? { path });

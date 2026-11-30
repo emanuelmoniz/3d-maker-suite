@@ -5298,7 +5298,7 @@ Do Step 8c of the 6.3.0 plan in PLAN.md.
 Do Step 8d of the 6.3.0 plan in PLAN.md.
 ```
 
-### [ ] Step 8e - Restore on a new install, uploads to disk  **[plan mode]**
+### [x] Step 8e - Restore on a new install, uploads to disk  **[plan mode]**
 **Model:** Sonnet · **Effort:** High
 **Why:** upload and restore sit behind sign-in, so a fresh install must create a throwaway first admin before restoring. And `POST /api/backups/upload` reads the whole zip into memory (`parseAs: "buffer"`, `MAX_UPLOAD` 2 GB in `apps/server/src/routes/backups.ts`): the cause of the 2 GB limit, and a crash risk on a NAS with 1–2 GB of RAM.
 **Scope (agreed with the user):**
@@ -5310,6 +5310,7 @@ Do Step 8d of the 6.3.0 plan in PLAN.md.
 - Wiki: `First-Run`, `Backups-and-Restore`, `Move-or-Uninstall`, `Public-Access`, `Docker`.
 
 **Done when:** a fresh install restores a backup without creating any account first, from an upload or from `backups/`; uploads have no 2 GB limit and don't buffer in memory; tests, lint, `pnpm typecheck` and `pnpm i18n:check` pass.
+**Notes (done):** `import.ts` stays buffered, agreed with the user: it takes 10 MB sheets that ExcelJS and the CSV reader parse whole in memory anyway. The connector's catalog push (`PUT /api/hub/device/catalog/:library`, 100 MB) still collects its body in memory; not in this step's scope.
 **Prompt:**
 ```
 Do Step 8e of the 6.3.0 plan in PLAN.md.

@@ -93,7 +93,7 @@ import { SettingsShell } from "./pages/settings/SettingsShell.tsx";
 import { UserEditPage } from "./pages/settings/UserEditPage.tsx";
 import { StatsPage } from "./pages/stats/StatsPage.tsx";
 import { UsersPage } from "./pages/UsersPage.tsx";
-import { AppShell } from "./shell/AppShell.tsx";
+import { AppShell, ServerOverlay } from "./shell/AppShell.tsx";
 import { ALL_ITEMS, SETTINGS_ITEM } from "./shell/nav.ts";
 
 function NotFound() {
@@ -107,12 +107,22 @@ function NotFound() {
   );
 }
 
-/** Login and setup run without the shell: it loads data a visitor without a session can't have. */
+/**
+ * Login and setup run without the shell: it loads data a visitor without a session can't have.
+ * The overlay stays: setup can restore a backup and restart (6.3.0 Step 8e).
+ */
 function Root() {
   const bare = useRouterState({
     select: (s) => ["/login", "/setup"].includes(s.location.pathname),
   });
-  return bare ? <Outlet /> : <AppShell />;
+  return bare ? (
+    <>
+      <Outlet />
+      <ServerOverlay />
+    </>
+  ) : (
+    <AppShell />
+  );
 }
 
 const root = createRootRoute({ component: Root, notFoundComponent: NotFound });
@@ -840,8 +850,8 @@ const routes: AnyRoute[] = [
       getParentRoute: () => root,
       path,
       ...access({ need }),
-      // alerts: the alert kinds' names in My alerts.
-      loader: () => Promise.all(["users", "alerts"].map(loadNamespace)),
+      // alerts: the alert kinds' names in My alerts; settings: setup's restore (the backup texts).
+      loader: () => Promise.all(["users", "alerts", "settings"].map(loadNamespace)),
       component,
     }),
   ),

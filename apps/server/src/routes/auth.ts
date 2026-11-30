@@ -17,6 +17,7 @@ import type { FastifyReply, FastifyRequest } from "fastify";
 import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { z } from "zod";
 import { deliveryView, testDelivery, writeDelivery } from "../alerts/channels.ts";
+import { listBackups } from "../backup/backup.ts";
 import { HttpError } from "../errors.ts";
 import { hostname, isLoopback } from "../lib/access.ts";
 import { hasUsers, isHttps, isLoopbackIp, loginLimiter, sameSecret } from "../lib/auth.ts";
@@ -33,6 +34,7 @@ import {
   sessionCookie,
   sessionUser,
 } from "../lib/session.ts";
+import { backupFile, backupParams, backupSchema, receiveBackup, stage } from "./backups.ts";
 
 const { roles, users } = schema;
 const errors = { 401: apiErrorSchema, 403: apiErrorSchema, 409: apiErrorSchema };
@@ -51,6 +53,11 @@ export const authRoutes =
     setupToken?: string,
     /** The app's address for the link in a test notification. */
     link: () => string | undefined = () => undefined,
+    /** For a restore from the first-run screen: the backups' folder, and the restart that applies it. */
+    dataDir = "",
+    restart?: () => void,
+    /** In Docker the page shows `docker compose up -d` if the app isn't back in time. */
+    docker = false,
   ): FastifyPluginAsyncZod =>
   async (app) => {
     const limiter = loginLimiter();
@@ -67,20 +74,32 @@ export const authRoutes =
       return req.user;
     };
 
+    const done = () => new HttpError(409, "setup_done", "An admin already exists");
+    /**
+     * Only while no user exists, and only from this PC, with `APP_PASSWORD` set, or with the setup
+     * token. "On this PC" needs a loopback socket AND a loopback Host: behind a reverse proxy the
+     * socket is always loopback, but an allowed public Host means another device.
+     */
+    const firstRun = (req: FastifyRequest, token: string | undefined) => {
+      if (hasUsers(db)) throw done();
+      const name = hostname(req.headers.host);
+      const local = isLoopbackIp(req.ip) && !!name && isLoopback(name);
+      const allowed =
+        local || passwordSet || (!!setupToken && !!token && sameSecret(token, setupToken));
+      if (!allowed) throw new HttpError(403, "setup_token", "Setup token required");
+    };
+    /** The setup routes that take no JSON body carry the token in a header, never in the URL. */
+    const headerToken = (req: FastifyRequest) => {
+      const t = req.headers["x-setup-token"];
+      return typeof t === "string" && t ? t : undefined;
+    };
+
     app.post(
       "/setup",
       { schema: { body: setupSchema, response: { 201: meSchema, ...errors } } },
       async (req, reply) => {
-        const done = () => new HttpError(409, "setup_done", "An admin already exists");
-        if (hasUsers(db)) throw done();
         const { token, password, ...rest } = req.body;
-        // "On this PC" needs a loopback socket AND a loopback Host: behind a reverse proxy the
-        // socket is always loopback, but an allowed public Host means another device.
-        const name = hostname(req.headers.host);
-        const local = isLoopbackIp(req.ip) && !!name && isLoopback(name);
-        const allowed =
-          local || passwordSet || (!!setupToken && !!token && sameSecret(token, setupToken));
-        if (!allowed) throw new HttpError(403, "setup_token", "Setup token required");
+        firstRun(req, token);
         const passwordHash = await hashPassword(password);
         const user = db.transaction((tx) => {
           if (tx.select({ id: users.id }).from(users).limit(1).get()) throw done();
@@ -101,6 +120,58 @@ export const authRoutes =
         startSession(req, reply, user.id);
         if (passwordSet) req.log.warn("First admin created: APP_PASSWORD is now ignored");
         return reply.status(201).send(meOf(user));
+      },
+    );
+
+    // Restore from a backup instead of creating the first admin (6.3.0 Step 8e): the backups in
+    // `backups/` (a Docker user drops one into the volume), an upload, and restore + restart.
+    // After the restart the backup's accounts sign in.
+    app.get(
+      "/setup/backups",
+      { schema: { response: { 200: z.array(backupSchema.omit({ versions: true })), ...errors } } },
+      async (req) => {
+        firstRun(req, headerToken(req));
+        return listBackups(dataDir);
+      },
+    );
+    app.addContentTypeParser("application/zip", (_req, payload, done) => done(null, payload));
+    app.post(
+      "/setup/backups/upload",
+      {
+        schema: {
+          response: {
+            201: backupSchema,
+            400: apiErrorSchema,
+            507: apiErrorSchema,
+            ...errors,
+          },
+        },
+      },
+      async (req, reply) => {
+        firstRun(req, headerToken(req));
+        return reply.status(201).send(await receiveBackup(dataDir, req));
+      },
+    );
+    app.post(
+      "/setup/backups/:name/restore",
+      {
+        schema: {
+          params: backupParams,
+          body: z.object({ confirm: z.literal(true) }),
+          response: {
+            202: z.object({ ok: z.literal(true), docker: z.boolean() }),
+            400: apiErrorSchema,
+            404: apiErrorSchema,
+            ...errors,
+          },
+        },
+      },
+      async (req, reply) => {
+        firstRun(req, headerToken(req));
+        await stage(dataDir, backupFile(dataDir, req.params.name));
+        // Replies first, then main.ts restarts; the restore applies before the database opens.
+        if (restart) reply.raw.once("finish", () => setTimeout(restart, 50));
+        return reply.status(202).send({ ok: true as const, docker });
       },
     );
 

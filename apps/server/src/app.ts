@@ -266,9 +266,19 @@ export async function buildApp(
   // Links in notifications, read each time so a changed public address needs no restart.
   const link = () =>
     opts.serverConfig ? linkBase(opts.serverConfig, detectedIps(), savedPublicUrl(db)) : undefined;
-  await app.register(authRoutes(db, key, !!opts.access?.password, opts.setupToken, link), {
-    prefix: "/api/auth",
-  });
+  await app.register(
+    authRoutes(
+      db,
+      key,
+      !!opts.access?.password,
+      opts.setupToken,
+      link,
+      dataDir,
+      opts.restart,
+      !!opts.serverConfig?.docker,
+    ),
+    { prefix: "/api/auth" },
+  );
   await app.register(usersRoutes(db, key), { prefix: "/api/users" });
   await app.register(rolesRoutes(db), { prefix: "/api/roles" });
   const hub = createHubChannel(db);

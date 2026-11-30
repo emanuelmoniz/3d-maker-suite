@@ -28,6 +28,7 @@ ADR-0001 bound the app to 127.0.0.1 with no login. Since then it runs on a LAN (
   - the request comes from loopback,
   - it carries the current `APP_PASSWORD`,
   - it carries the one-time setup token the server prints to the console at boot while no users exist (Docker: `docker logs`). A new token each boot; never written to the `logs` table.
+- **Restore instead of setup** (amended in 6.3.0 Step 8e): `/api/auth/setup/backups` (list `backups/`), `/upload` and `/:name/restore` (stage, then restart) let a fresh install restore a backup without a throwaway admin. Same rule as setup (no users, and loopback, `APP_PASSWORD` or the setup token, sent as the `x-setup-token` header so it never lands in a URL or log); they answer `409 setup_done` once a user exists. The restored database brings its own accounts.
 - **Users exist**: every request needs a session, except the public routes below. `APP_PASSWORD` is ignored, with a warning at boot telling the admin to remove it. The host guard stays on for loopback binds (DNS rebinding).
 - Lost admin password: a `pnpm` script (and the same command in the Docker image) resets a named user's password from the server's shell. Shell access to the data dir already means full access, so this opens nothing new.
 
@@ -46,7 +47,7 @@ R = GET/HEAD, W = POST/PUT/PATCH/DELETE, - = 403.
 |---|---|---|---|---|
 | static files, SPA shell | public | public | public | the login page has to load |
 | `/api/health` | public | public | public | Docker healthcheck |
-| `/api/auth/setup`, `/api/auth/login` | public | public | public | setup only while no users exist; login rate-limited |
+| `/api/auth/setup`, `/api/auth/setup/*`, `/api/auth/login` | public | public | public | setup and its restore only while no users exist; login rate-limited |
 | `/api/auth/logout`, `/api/auth/me` | R W | R W | R W | any session; `me` also changes your own name and password |
 | `/api/printers`, `/api/accessories`, `/api/maintenance` | R | R, W accessory installs/removals (`/accessories/:id/installs`) and `POST /maintenance/tasks` (log done) | R W | adding and editing printers, accessories and maintenance types is setup, so admin-only |
 | `/api/brands`, `/api/printer-models`, `/api/machine-profiles`, `/api/filament-brands`, `/api/filament-materials`, `/api/print-profiles` | R | R | R W | catalogs belong to the module settings |

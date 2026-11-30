@@ -227,7 +227,7 @@ const PHASES = {
  * waiting code reloads it). A modal <dialog> like the others, but Escape doesn't close it.
  * Staying mounted underneath keeps About's own messages for when the overlay closes.
  */
-function ServerOverlay() {
+export function ServerOverlay() {
   const { t } = useTranslation();
   const s = useServerState();
   const set = useSetServerState();

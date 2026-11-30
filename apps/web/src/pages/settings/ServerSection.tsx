@@ -49,6 +49,44 @@ function nextAddress({ effective, saved, defaults }: ServerConfigResponse) {
 }
 
 /**
+ * After a restart was asked for: the full-screen overlay until a new process answers at `url`,
+ * then a reload (or the new address, or `done`). `before`: the old process's start time.
+ */
+export async function waitForRestart(
+  setState: ReturnType<typeof useSetServerState>,
+  opts: { url: string; before?: string; restore?: boolean; docker?: boolean; done?: () => void },
+) {
+  const { url, before, restore = false, docker } = opts;
+  const state = { kind: "restarting", url, restore, docker } as const;
+  setState({ ...state, timedOut: false });
+  const here = url === `${location.origin}/`;
+  // Back = a new process answers. Here its start time says so; the old process (still
+  // closing) or a dev-proxy error doesn't count. Another address can't be read (no-cors),
+  // so it has to be seen down first.
+  const probe = here
+    ? () => health().then((h) => (h ? h.startedAt : null))
+    : () =>
+        fetch(`${url}api/health`, { mode: "no-cors", cache: "no-store" }).then(
+          () => "",
+          () => null,
+        );
+  let down = false;
+  // About a minute, then the overlay says where to look (in Docker: `docker compose up -d`).
+  for (const end = Date.now() + 60_000; Date.now() < end; ) {
+    await new Promise((r) => setTimeout(r, 500));
+    const started = await probe();
+    if (started === null) down = true;
+    else if (down || (started && started !== before)) {
+      if (opts.done) opts.done();
+      else if (here) location.reload();
+      else location.assign(url);
+      return;
+    }
+  }
+  setState({ ...state, timedOut: true });
+}
+
+/**
  * Restarts the server behind the full-screen overlay, then reloads (or goes to the new address).
  * `restore`: the overlay says a restore is being applied (6.3.0 Step 8d).
  */
@@ -72,34 +110,8 @@ export function useRestartServer() {
   });
   const run = (restore = false) =>
     restart.mutate(undefined, {
-      onSuccess: async ({ url, before, docker }) => {
-        const state = { kind: "restarting", url, restore, docker } as const;
-        setState({ ...state, timedOut: false });
-        const here = url === `${location.origin}/`;
-        // Back = a new process answers. Here its start time says so; the old process (still
-        // closing) or a dev-proxy error doesn't count. Another address can't be read (no-cors),
-        // so it has to be seen down first.
-        const probe = here
-          ? () => health().then((h) => (h ? h.startedAt : null))
-          : () =>
-              fetch(`${url}api/health`, { mode: "no-cors", cache: "no-store" }).then(
-                () => "",
-                () => null,
-              );
-        let down = false;
-        // About a minute, then the overlay says where to look (in Docker: `docker compose up -d`).
-        for (const end = Date.now() + 60_000; Date.now() < end; ) {
-          await new Promise((r) => setTimeout(r, 500));
-          const started = await probe();
-          if (started === null) down = true;
-          else if (down || (started && started !== before)) {
-            if (here) location.reload();
-            else location.assign(url);
-            return;
-          }
-        }
-        setState({ ...state, timedOut: true });
-      },
+      onSuccess: ({ url, before, docker }) =>
+        waitForRestart(setState, { url, before, restore, docker }),
     });
   return { restart, run };
 }

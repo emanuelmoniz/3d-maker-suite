@@ -1,6 +1,6 @@
 # First run
 
-What to do the first time you open 3D Maker Suite: create the admin account, then set up the basics.
+What to do the first time you open 3D Maker Suite: create the admin account, or restore a backup from another install, then set up the basics.
 
 ## Who can use it
 
@@ -26,6 +26,19 @@ Whoever starts the app first. Until the first account exists, anyone who can ope
 | **Password** | Yes | At least 8 characters | a long phrase |
 | **Repeat the password** | Yes | Must match | |
 | **Setup token** | Only from another device | Proves you control the server | `Zk3p...` |
+
+## Restore a backup instead
+
+Moving from another install? The same page has **Restore from a backup** below the form. Use it instead of creating an account: the backup brings its own accounts.
+
+1. Open the app as for [Create the admin account](#create-the-admin-account). From another device, enter the **Setup token** at the top first.
+2. Under **Restore from a backup**, pick the backup:
+   - It is listed if its `.zip` is in the `backups` folder of the data folder. In Docker, copy it into that folder of the data volume, then reload the page.
+   - Or click **Upload a backup** and choose the `.zip`. A bar shows the upload. There is no size limit other than the server's free disk space.
+3. Click **Restore** on it, then **Restore and restart**.
+4. The page is covered while the app restarts with the backup's data. The sign-in page opens next: sign in with an account from the backup.
+
+A backup made by a newer version is refused, and so is an upload larger than the free disk space. See [Backups and restore](Backups-and-Restore.md#restore-on-a-new-or-empty-install).
 
 ## Find the setup token
 
@@ -64,11 +77,13 @@ A short order that works for most people:
 - **The page asks for a setup token on the server itself.** You opened it with the machine's network address or a name. Use <http://localhost:4300>, or enter the token.
 - **`403 forbidden_host` from another device.** Add the address you type in the browser to `APP_ALLOWED_HOSTS`, see [Use from another device](Use-From-Another-Device.md#problems-and-fixes).
 - **I can't find the token.** It only prints while no account exists. Restart the app and read the console again.
-- **An admin account already exists.** Someone created it before you. Go to the sign-in page.
+- **An admin account already exists.** Someone created it before you, or a backup was restored. Go to the sign-in page.
+- **"There isn't enough free disk space on the server for this backup."** Free space on the disk of the data folder, or copy the backup into `backups` by hand.
 
 ## Related pages
 
 - [Use from another device](Use-From-Another-Device.md)
+- [Backups and restore](Backups-and-Restore.md)
 - [Configuration](Configuration.md)
 - [Docker](Docker.md)
 - [Public access](Public-Access.md)

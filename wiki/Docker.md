@@ -77,6 +77,8 @@ Then open `http://192.168.1.20:4300` from the other device and enter the setup t
 
 Without this, other devices get `403 forbidden_host` until the first admin exists. Once an account exists, any address works.
 
+Moving from another install? Instead of creating the first admin, restore its backup from the same page: copy the backup `.zip` into the `backups` folder of the data volume (create the folder if it isn't there yet), reload the page and click **Restore** on it under **Restore from a backup**. Or upload it there. See [Restore a backup instead](First-Run.md#restore-a-backup-instead).
+
 ## Image tags
 
 Images are published at `ghcr.io/emanuelmoniz/3d-maker-suite`, for x64 and ARM64 under the same tag: `docker pull` picks the one for your machine. The connector has its own image, see [the connector in Docker](Connector-Setup.md#docker-a-nas-or-a-server).

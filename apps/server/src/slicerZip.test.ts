@@ -1,6 +1,7 @@
 import { existsSync, mkdtempSync, readdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { Readable } from "node:stream";
 import {
   orcaSlicerAdapter,
   orcaSlicerServerAdapter,
@@ -175,6 +176,18 @@ describe("slicer zip import", () => {
     expect((await review.open(`/api/slicer-zip/${crypto.randomUUID()}/brands`)).statusCode).toBe(
       404,
     );
+  });
+
+  it("refuses a zip over 100 MB before reading it, and leaves no temp file (6.3.0 Step 8e)", async () => {
+    const res = await app.inject({
+      method: "POST",
+      url: "/api/slicer-zip/orca-slicer",
+      headers: { "content-type": "application/zip", "content-length": String(101 * 1024 ** 2) },
+      payload: Readable.from([Buffer.from("PK")]),
+    });
+    expect(res.statusCode).toBe(413);
+    expect(res.json().error.code).toBe("file_too_large");
+    expect(existsSync(join(dataDir, "slicer-zips"))).toBe(false);
   });
 
   it("keeps a zip's user presets in the server slicer's config folder, replacing older ones", async () => {

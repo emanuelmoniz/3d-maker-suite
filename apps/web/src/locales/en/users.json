@@ -26,6 +26,15 @@
     "token": "Setup token",
     "tokenHint": "Printed in the server's console when it started. In Docker, find it with docker logs.",
     "toLogin": "Go to sign in",
+    "restore": {
+      "title": "Restore from a backup",
+      "hint": "Moving from another install? Restore its backup instead of creating an account. Its accounts come back, and you sign in with one of them.",
+      "needsToken": "Enter the setup token above to see the backups.",
+      "empty": "No backups here yet. Upload one, or copy a backup .zip into the backups folder of the data folder.",
+      "upload": "Upload a backup",
+      "uploading": "Uploading the backup",
+      "restore": "Restore"
+    },
     "errors": {
       "setup_token": "This device isn't on the server itself. Enter the setup token from the server's console.",
       "setup_done": "An admin account already exists.",

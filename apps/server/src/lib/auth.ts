@@ -486,12 +486,14 @@ const PROJECT_PATH = /^\/api\/projects\/([0-9a-f-]{36})(\/|$)/i;
 /** Read-only branding the sign-in page needs: the name, the show-name switch, the logo. */
 const PUBLIC_READS = ["/api/branding/public", "/api/branding/logo"];
 
-/** No session needed: the SPA and its assets (the login page has to load), health, setup, login, device pairing, and the public branding reads. */
+/** No session needed: the SPA and its assets (the login page has to load), health, setup (and its restore), login, device pairing, and the public branding reads. */
 export const isPublic = (url: string, method = "GET") => {
   const path = url.split("?")[0] ?? "";
   return (
     !path.startsWith("/api/") ||
     ["/api/health", "/api/auth/setup", "/api/auth/login", "/api/hub/pair"].includes(path) ||
+    // The first-run restore (6.3.0 Step 8e): its routes refuse once a user exists.
+    path.startsWith("/api/auth/setup/") ||
     ((method === "GET" || method === "HEAD") && PUBLIC_READS.includes(path))
   );
 };
