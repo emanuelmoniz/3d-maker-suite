@@ -14,7 +14,7 @@ const portSchema = {
 
 type Env = Record<string, string | undefined>;
 export type Source = "cli" | "env" | "file" | "default";
-/** `publicUrl`: only read to move it into the database (6.3.0 Step 8b, `movePublicUrl`). */
+/** `publicUrl`: a copy of the database row for older versions (6.3.0 Step 8j, `lib/publicUrl.ts`). */
 export type SavedNet = { host?: string; port?: number; publicUrl?: string };
 
 export function dataDir(env: Env = process.env, platform = process.platform): string {

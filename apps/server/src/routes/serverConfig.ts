@@ -99,16 +99,15 @@ export const serverConfigRoutes =
     app.get("/", { schema: { response: { 200: serverConfigResponseSchema } } }, async () => view());
 
     // Host and port go to `config.json` (this machine's) and apply on restart; the public address to
-    // the database (a backup carries it) and applies at once. The password rule still holds then:
+    // the database (a backup carries it), with a copy in `config.json` for older versions, and applies at once. The password rule still holds then:
     // a non-loopback host without APP_PASSWORD only answers requests addressed to localhost/that host.
     app.patch(
       "/",
       { schema: { body: serverConfigPatchSchema, response: { 200: serverConfigResponseSchema } } },
       async (req) => {
         const { publicUrl, ...net } = req.body;
-        if (publicUrl !== undefined) savePublicUrl(db, publicUrl);
-        const { host, port } = readSavedConfig(config.dataDir);
-        const next = { host, port };
+        if (publicUrl !== undefined) savePublicUrl(db, config.dataDir, publicUrl);
+        const next = readSavedConfig(config.dataDir); // keeps the Public address's copy
         for (const [key, value] of Object.entries(net)) {
           if (value === null) delete next[key as "host" | "port"];
           else Object.assign(next, { [key]: value });

@@ -120,7 +120,7 @@ describe("backup", () => {
 
   it("carries the public address, catalog images and zip user presets; host, port and slicers stay (6.3.0 Step 8b)", async () => {
     const a = await mk("a");
-    savePublicUrl(a.db, "https://maker.example.com");
+    savePublicUrl(a.db, a.dataDir, "https://maker.example.com");
     for (const d of ["models", "brands", "filament-brands"]) {
       mkdirSync(join(a.dataDir, d));
       writeFileSync(join(a.dataDir, d, "x.png"), d);

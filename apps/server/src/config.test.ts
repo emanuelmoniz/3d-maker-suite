@@ -12,7 +12,7 @@ import {
   readSavedConfig,
   writeSavedConfig,
 } from "./config.ts";
-import { movePublicUrl, savedPublicUrl, savePublicUrl } from "./lib/publicUrl.ts";
+import { savedPublicUrl, savePublicUrl, syncPublicUrl } from "./lib/publicUrl.ts";
 import { uninstallKind } from "./routes/serverConfig.ts";
 
 describe("config", () => {
@@ -290,23 +290,33 @@ describe("config", () => {
     });
   });
 
-  describe("the Public address lives in the database (6.3.0 Step 8b)", () => {
-    it("moves out of config.json once; host and port stay there", () => {
+  describe("the Public address lives in the database, with a copy in config.json (6.3.0 Steps 8b, 8j)", () => {
+    it("at start, a missing row takes the file's copy; a row wins and the file follows it", () => {
       const dir = mkdtempSync(join(tmpdir(), "cfg-"));
       const db = openDb(":memory:");
       writeSavedConfig(dir, { host: "0.0.0.0", port: 4400, publicUrl: "https://old.example.com" });
-      movePublicUrl(db, dir);
+      syncPublicUrl(db, dir);
       expect(savedPublicUrl(db)).toBe("https://old.example.com");
-      expect(readSavedConfig(dir)).toEqual({ host: "0.0.0.0", port: 4400 });
-      // A row already there wins over a stale file.
-      savePublicUrl(db, "https://new.example.com");
-      writeSavedConfig(dir, { publicUrl: "https://stale.example.com" });
-      movePublicUrl(db, dir);
+      expect(readSavedConfig(dir)).toEqual({
+        host: "0.0.0.0",
+        port: 4400,
+        publicUrl: "https://old.example.com",
+      });
+      // A restored backup's row is not overwritten by this machine's file.
+      savePublicUrl(db, dir, "https://new.example.com");
+      writeSavedConfig(dir, { port: 4400, publicUrl: "https://stale.example.com" });
+      syncPublicUrl(db, dir);
       expect(savedPublicUrl(db)).toBe("https://new.example.com");
-      expect(readSavedConfig(dir).publicUrl).toBeUndefined();
+      expect(readSavedConfig(dir)).toEqual({ port: 4400, publicUrl: "https://new.example.com" });
+      // Neither: nothing is written.
+      const empty = openDb(":memory:");
+      const none = mkdtempSync(join(tmpdir(), "cfg-"));
+      syncPublicUrl(empty, none);
+      expect(savedPublicUrl(empty)).toBeUndefined();
+      expect(readSavedConfig(none)).toEqual({});
     });
 
-    it("saves to the database, the port to the file; APP_PUBLIC_URL still wins", async () => {
+    it("saves to both, clears both, keeps the port; APP_PUBLIC_URL still wins", async () => {
       const dir = mkdtempSync(join(tmpdir(), "cfg-"));
       const db = openDb(":memory:");
       const app = await buildApp(db, false, dir, {
@@ -317,12 +327,14 @@ describe("config", () => {
       await patch({ port: 4400 });
       await patch({ publicUrl: "https://maker.example.com" });
       expect(savedPublicUrl(db)).toBe("https://maker.example.com");
-      expect(readSavedConfig(dir)).toEqual({ port: 4400 });
+      expect(readSavedConfig(dir)).toEqual({ port: 4400, publicUrl: "https://maker.example.com" });
+      await patch({ port: 4500 }); // a port save keeps the copy
+      expect(readSavedConfig(dir)).toEqual({ port: 4500, publicUrl: "https://maker.example.com" });
       expect((await patch({ publicUrl: null })).json().saved.publicUrl).toBeUndefined();
       expect(savedPublicUrl(db)).toBeUndefined();
-      expect(readSavedConfig(dir)).toEqual({ port: 4400 });
+      expect(readSavedConfig(dir)).toEqual({ port: 4500 });
 
-      savePublicUrl(db, "https://maker.example.com");
+      savePublicUrl(db, dir, "https://maker.example.com");
       const env = await buildApp(db, false, dir, {
         serverConfig: loadConfig({ APP_DATA_DIR: dir, APP_PUBLIC_URL: "http://nas.lan" }, []),
       });

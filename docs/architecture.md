@@ -365,7 +365,7 @@ ode`, `launcher.mjs --unpair` if the account's own data is the connector's, dele
 
 - **Contents** (`backup/backup.ts`): `FILES` (`app.sqlite`, `secret.key`), `DIRS` (`photos`, `thumbnails`, `quote-files`, `versions`, `models`, `brands`, `filament-brands`) and each `slicers/<id>/config/user` that `lstat` shows as a real folder (zip presets with the hub off; a junction to `presets/<lib>` with it on), and each real `slicers/<id>/config/system` (a worker's copy of a zip's system presets, 6.3.0 Step 8i; a server slicer's is a junction into its install, and a source device's copy, marked `.from-device`, is sent again on sync). `applyPendingRestore` swaps those preset folders one by one (the live one goes to `pre-restore/slicers/<id>/config/<user|system>`) and never moves `slicers/` itself. At start, `repointWorkers` (`managedSlicer.ts`) points a worker row whose `slicerConfigDir` names another data folder (a restore or a move) at its own `slicers/<id>/config`.
 - **`NOT_BACKED_UP`** marks every other data-folder entry `rebuilt` or `machine`; `backup.test.ts` scans `apps/server/src` and `packages/host/src` for `join(<dataDir>, "x" | CONST)` and image routes' `dir: "x"`, and fails for a name in neither list.
-- **Public address:** a `settings` row `publicUrl` (`lib/publicUrl.ts`). `main.ts` runs `movePublicUrl(db, dataDir)` after `migrateDb`: a `publicUrl` still in `config.json` becomes the row (unless one exists) and leaves the file. `PATCH /api/server-config` writes `publicUrl` to the row, `host`/`port` to `config.json`. `APP_PUBLIC_URL` still wins.
+- **Public address:** a `settings` row `publicUrl` (`lib/publicUrl.ts`). `PATCH /api/server-config` writes `publicUrl` to the row and a copy to `config.json`'s `publicUrl` (clearing removes both; 6.3.0 Step 8j), `host`/`port` to `config.json`. The copy is for a rollback to a version before 6.3.0, which only reads the file. `main.ts` runs `syncPublicUrl(db, dataDir)` after `migrateDb`: a missing row takes the file's copy (a backup from before 6.3.0, or the first start after the update), and a row wins over the file, which then follows it (a restored backup's address is not overwritten by this machine's). `APP_PUBLIC_URL` still wins.
 - **Slicers installed again:** `buildApp({ reinstallSlicers: true })` (from `main.ts`) runs `installer.reinstallMissing()` on ready: each non-worker managed row with `slicerVersion` whose `programExists` is false gets that version's release, one install at a time through the shared job; `run()` rewrites the restored absolute `slicerPath`/`slicerConfigDir` and keeps `config/`. No release, a failed fetch or install raises the one-shot `slicer_reinstall_failed` (entity `<id>:<version>`), resolved by any later install or by removing the slicer. Skipped where `slicingSupported` is false.
 
 ### Restore and restart in one go (6.3.0 Step 8d)
@@ -473,7 +473,7 @@ backups/          VACUUM INTO snapshots
 updates.json      update history (outside the database a rollback restores)
 last-run.json     the version that last opened this data (6.3.0 Step 8)
 rollback.json     Docker: the version a staged restore waits for (6.3.0 Step 8)
-config.json       saved host and port: this machine's, never in a backup (6.3.0 Step 8b)
+config.json       saved host and port, and a copy of the Public address: this machine's, never in a backup (6.3.0 Steps 8b, 8j)
 photos/ quote-files/ versions/ models/ brands/ filament-brands/   files the database points at
 slicers/          installed slicers; only real config/user and worker zip config/system folders go in a backup
 ```

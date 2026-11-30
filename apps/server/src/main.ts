@@ -14,7 +14,7 @@ import { adapters } from "./integrations/registry.ts";
 import { isLoopback } from "./lib/access.ts";
 import { accountsOn, hasUsers } from "./lib/auth.ts";
 import { registerGuide } from "./lib/guide.ts";
-import { movePublicUrl } from "./lib/publicUrl.ts";
+import { syncPublicUrl } from "./lib/publicUrl.ts";
 import {
   backupBeforeMigrations,
   NEWER_DATA,
@@ -42,7 +42,7 @@ const autostart = process.env.APP_LAUNCH_CMD
 const db = openDb(dbFile, false);
 await backupBeforeMigrations(db, config.dataDir); // a new version backs up before it migrates
 migrateDb(db);
-movePublicUrl(db, config.dataDir); // once: the Public address leaves config.json (6.3.0 Step 8b)
+syncPublicUrl(db, config.dataDir); // the row and config.json's copy agree (6.3.0 Step 8j)
 const adapterList = adapters({ mock: config.mockIntegration });
 repointWorkers(db, config.dataDir, adapterList); // after a restore or a move (6.3.0 Step 8i)
 // ADR-0012: a new one each boot while no users exist; console only, never the logs table.

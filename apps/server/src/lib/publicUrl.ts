@@ -12,8 +12,8 @@ const { settings } = schema;
 export const savedPublicUrl = (db: Db) =>
   parsePublicUrl(db.select().from(settings).where(eq(settings.key, KEY)).get()?.value);
 
-export function savePublicUrl(db: Db, url: string | null) {
-  if (url === null) db.delete(settings).where(eq(settings.key, KEY)).run();
+function writeRow(db: Db, url: string | undefined) {
+  if (url === undefined) db.delete(settings).where(eq(settings.key, KEY)).run();
   else
     db.insert(settings)
       .values({ key: KEY, value: url })
@@ -21,10 +21,26 @@ export function savePublicUrl(db: Db, url: string | null) {
       .run();
 }
 
-/** Once, after the migrations: the address saved in `config.json` before Step 8b moves in. */
-export function movePublicUrl(db: Db, dataDir: string) {
+function writeFileCopy(dataDir: string, url: string | undefined) {
   const { publicUrl, ...rest } = readSavedConfig(dataDir);
-  if (!publicUrl) return;
-  if (!savedPublicUrl(db)) savePublicUrl(db, publicUrl);
-  writeSavedConfig(dataDir, rest);
+  if (publicUrl !== url) writeSavedConfig(dataDir, url ? { ...rest, publicUrl: url } : rest);
+}
+
+/** The row, and a copy in `config.json` for a rollback to a version before 6.3.0 (Step 8j). */
+export function savePublicUrl(db: Db, dataDir: string, url: string | null) {
+  writeRow(db, url ?? undefined);
+  writeFileCopy(dataDir, url ?? undefined);
+}
+
+/**
+ * At start, after the migrations: a missing row takes the file's copy (a backup from before 6.3.0, or
+ * the first start after an update); a row wins over the file, which then follows it (Step 8j).
+ */
+export function syncPublicUrl(db: Db, dataDir: string) {
+  const row = savedPublicUrl(db);
+  if (row) writeFileCopy(dataDir, row);
+  else {
+    const file = readSavedConfig(dataDir).publicUrl;
+    if (file) writeRow(db, file);
+  }
 }

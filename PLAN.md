@@ -5360,7 +5360,7 @@ Do Step 8f of the 6.3.0 plan in PLAN.md. Tell me what to check by hand on macOS 
 Do Step 8i of the 6.3.0 plan in PLAN.md.
 ```
 
-### [ ] Step 8j - The Public address survives a rollback and an older backup
+### [x] Step 8j - The Public address survives a rollback and an older backup
 **Model:** Sonnet · **Effort:** Medium
 **Why:** found in Step 8b. The Public address moved from `config.json` into the database, and `movePublicUrl` deletes it from `config.json`. Two cases lose it:
 - A Docker rollback, or a downgrade, to a version before 6.3.0. The older app only reads `config.json`.
