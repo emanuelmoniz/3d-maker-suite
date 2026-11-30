@@ -2,6 +2,42 @@
 
 All notable changes are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [6.3.0-alpha.1] - 2026-11-30
+
+Pre-release, first of 6.3.0. Lists everything since 6.2.0. Back up before updating (from this version on, the app also backs up by itself before any migration). Five migrations (0144 to 0148). Updating keeps all data. Connectors update to the hub's version. This pre-release does not publish the wiki or the documentation site.
+
+### Added
+- **The connector on ARM, in Docker and on a NAS**: a Linux ARM64 archive (app and connector), multi-arch images for x64 and ARM64, and a connector image (`ghcr.io/emanuelmoniz/3d-maker-suite-connector`) for a NAS or server that keeps project files for a hub and reaches the printers on its network. `PUID` and `PGID` choose who owns the files, for the app image too. An ARM machine doesn't slice ([wiki/Connector-Setup.md](wiki/Connector-Setup.md), [wiki/Docker.md](wiki/Docker.md))
+- **Headless connectors**: pair with no screen from `CONNECTOR_HUB_URL`, `CONNECTOR_PAIRING_CODE` and `CONNECTOR_NAME` (or flags); `install.sh --headless` installs a systemd service on Linux, and the Windows installer a task that runs with nobody signed in, also as a named account for network shares. **Hub management → Pair a device** makes a 24-hour code with the commands for each kind ([wiki/Connector-Setup.md](wiki/Connector-Setup.md))
+- **Files on a NAS**: shared folders say **Share** (rescanned only) and **Read-only**, and a share that drops and comes back is watched again
+- **Connectors follow the hub to a new address**: a new Public address is told to every connector, which switches once the hub answers there; after a move, **Change hub address** on the connector's page or a new `CONNECTOR_HUB_URL` ([wiki/Hub-Setup.md](wiki/Hub-Setup.md#when-the-address-changes))
+- **Replace a machine with a new computer**: a code that takes over the old machine's entry, with its name, folders, printers and slicer; **Change path** for a folder that moved ([wiki/Connector-Setup.md](wiki/Connector-Setup.md#move-to-a-new-computer))
+- **Remove a connector**: **Unpair** tells the hub, **Remove this computer…** on the connector's page, `install.sh --uninstall`, and the Windows uninstaller unpairs it
+- **A backup before every migration**, on every install (Docker, source, installers), and a rollback in Docker with the app's steps ([wiki/Updates.md](wiki/Updates.md))
+- **Restore on a new install** from the first-run screen, with no account first; uploads go to disk with no size limit but the free space; **Restore and restart** in one go, and **Undo restore** for 7 days ([wiki/Backups-and-Restore.md](wiki/Backups-and-Restore.md))
+- **Uninstall…** in **Settings → About & updates**, with **Also delete my data** ([wiki/Move-or-Uninstall.md](wiki/Move-or-Uninstall.md))
+- **First admin from another device**: before the first account exists, any device opens **Create the admin account** with the setup token from the log, with no `APP_ALLOWED_HOSTS`. An address the app refuses shows **This address isn't allowed** with what to do, instead of raw JSON ([wiki/First-Run.md](wiki/First-Run.md))
+- **Grams of a Bambu LAN print** come from the job file read from the printer, and from the Bambu Cloud twin when the file can't be read ([wiki/Bambu-LAN.md](wiki/Bambu-LAN.md))
+- A Bambu LAN source asks for the printer's IP when its announcement isn't heard (a container or another subnet)
+
+### Changed
+- A backup also holds the Public address, the model images and a worker's zip system presets, and slicers the app installed are installed again after a restore
+- The Public address choice **Domain or external IP** is now **Domain or other address**, and says it saves when you leave the box
+- **Settings → Integrations** shows only to people with the integrations right; editors get no empty tab
+
+### Fixed
+- A database from a newer version is refused, at restore and at start, with the version to install
+- **Restore and restart**, **Restart server**, updates and **Stop server** no longer hang while a page with live printer status is open
+- The machine's first network address skips virtual adapters (WSL, Hyper-V, Docker, VPN), so an automatic Public address and **Internal IP** point at the real network
+- The Windows uninstaller leaves no empty program folder
+
+### Not tested on real hardware
+- The A1 through a container connector (host and bridge networking), and in LAN Only mode with a print started over LAN
+- Printers of other brands (Prusa, OctoPrint, Klipper) and a real Spoolman
+- A real ARM64 board (Raspberry Pi), a NAS with Docker and real SMB or NFS shares, Windows Server with a reboot and a share on another machine, a managed slicer in the image as the `PUID` user, macOS and Linux **Uninstall…**
+- Grams of a Bambu LAN print end to end on the A1, and a Docker update and rollback by hand
+- Tested by hand on Windows 11 and an x64 Ubuntu server: update backup, newer data refused, restore on a fresh and an installed app, **Uninstall…** with and without data, the hub moved, a machine replaced and removed, a connector following a hub update, and the first admin from another device
+
 ## [6.2.0] - 2026-11-20
 
 Stable release. Everything in 6.2.0-alpha.1 is included; the only change after alpha.1 is a test fix, so nothing a user sees changed. Three migrations (0141 to 0143). Back up before updating. Updating keeps all data. Connectors update to the hub's version. This release publishes the wiki and the documentation site.
