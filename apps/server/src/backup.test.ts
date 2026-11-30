@@ -16,6 +16,7 @@ import { buffer } from "node:stream/consumers";
 import { fileURLToPath } from "node:url";
 import { BUILT_IN_ROLE_IDS } from "@3d-maker-suite/core";
 import { newerDatabase, openDb, schema } from "@3d-maker-suite/db";
+import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import yazl from "yazl";
 import { buildApp } from "./app.ts";
@@ -31,6 +32,9 @@ import {
   stageRestore,
   stageUndoRestore,
 } from "./backup/backup.ts";
+import { slicerConfigDir } from "./integrations/capabilities.ts";
+import { repointWorkers } from "./integrations/managedSlicer.ts";
+import { adapters } from "./integrations/registry.ts";
 import { modelIdFor } from "./lib/catalog.ts";
 import { hashPassword } from "./lib/password.ts";
 import { savedPublicUrl, savePublicUrl } from "./lib/publicUrl.ts";
@@ -170,6 +174,57 @@ describe("backup", () => {
       host: "127.0.0.1",
       port: 4300,
     });
+  });
+
+  it("carries a worker's zip system presets and points it at this data folder; junctions and device copies stay out (6.3.0 Step 8i)", async () => {
+    const a = await mk("a");
+    const own = (dataDir: string, id: string) => join(dataDir, "slicers", id, "config");
+    for (const id of ["w1", "w3"])
+      a.db
+        .insert(schema.integrations)
+        .values({ id, adapterId: "bambu-studio-worker", slicerConfigDir: own(a.dataDir, id) })
+        .run();
+    // A zip's system presets: a real folder. A server slicer's: a junction into its install.
+    mkdirSync(join(own(a.dataDir, "w1"), "system", "machine"), { recursive: true });
+    writeFileSync(join(own(a.dataDir, "w1"), "system", "machine", "x.json"), "{}");
+    mkdirSync(join(a.dataDir, "slicers", "s2", "2.0.0", "profiles"), { recursive: true });
+    mkdirSync(own(a.dataDir, "s2"), { recursive: true });
+    symlinkSync(
+      join(a.dataDir, "slicers", "s2", "2.0.0", "profiles"),
+      join(own(a.dataDir, "s2"), "system"),
+      "junction",
+    );
+    // A source device's copy: sent again on sync.
+    mkdirSync(join(own(a.dataDir, "w3"), "system"), { recursive: true });
+    writeFileSync(join(own(a.dataDir, "w3"), "system", ".from-device"), "dev");
+    const made = (await a.app.inject({ method: "POST", url: "/api/backups" })).json();
+    const file = join(a.dataDir, "backups", made.name);
+    await a.app.close();
+
+    const b = await mk("b");
+    await stageRestore(b.dataDir, file);
+    await b.app.close();
+    b.db.$client.close();
+    expect(applyPendingRestore(b.dataDir)).toBeTruthy();
+    expect(existsSync(join(own(b.dataDir, "w1"), "system", "machine", "x.json"))).toBe(true);
+    expect(existsSync(join(own(b.dataDir, "s2"), "system"))).toBe(false);
+    expect(existsSync(join(own(b.dataDir, "w3"), "system"))).toBe(false);
+
+    const restored = openDb(join(b.dataDir, "app.sqlite"));
+    opened.push(restored);
+    const list = adapters({ mock: false });
+    repointWorkers(restored, b.dataDir, list);
+    const worker = list.find((x) => x.id === "bambu-studio-worker");
+    for (const id of ["w1", "w3"]) {
+      const row = restored
+        .select()
+        .from(schema.integrations)
+        .where(eq(schema.integrations.id, id))
+        .get();
+      expect(row?.slicerConfigDir).toBe(own(b.dataDir, id));
+      // w1 slices with the zip's presets; w3 waits for its device's copy.
+      expect(!!(row && worker && slicerConfigDir(row, worker))).toBe(id === "w1");
+    }
   });
 
   it("a waiting restore is listed until cancelled or applied, then the start reports it (6.3.0 Step 8d)", async () => {

@@ -30,12 +30,10 @@ import {
   sourceVersion,
 } from "./catalogSource.ts";
 import { workerSystem } from "./managedSlicer.ts";
-import { openUpload, unpackSlicerZip } from "./slicerZip.ts";
+import { FROM_DEVICE, openUpload, unpackSlicerZip } from "./slicerZip.ts";
 
 const { devices, integrations } = schema;
 type Row = typeof integrations.$inferSelect;
-/** In a copy's `system/`: it came from a device. No reader looks at it, and no zip can carry it. */
-const MARK = ".from-device";
 
 /**
  * A machine's managed install keeps its system presets in the install, not in a config folder:
@@ -166,7 +164,7 @@ export function createDeviceCatalog(
     for (const row of db.select().from(integrations).all()) {
       const lib = adapters.find((a) => a.id === row.adapterId && a.kind === "worker")?.library;
       const dir = join(dataDir, "slicers", row.id, "config");
-      if (lib && existsSync(join(dir, "system", MARK)) && target(lib.id)?.dir !== dir)
+      if (lib && existsSync(join(dir, "system", FROM_DEVICE)) && target(lib.id)?.dir !== dir)
         rmSync(join(dir, "system"), { recursive: true, force: true });
     }
   }
@@ -338,7 +336,7 @@ export function createDeviceCatalog(
         mkdirSync(t.dir, { recursive: true });
         rmSync(join(t.dir, "system"), { recursive: true, force: true });
         renameSync(system, join(t.dir, "system"));
-        writeFileSync(join(t.dir, "system", MARK), deviceId);
+        writeFileSync(join(t.dir, "system", FROM_DEVICE), deviceId);
         // Its presets to slice with, as a zip's are (`keepPresets`): the worker is available now.
         if (!t.row.slicerConfigDir)
           db.update(schema.integrations)

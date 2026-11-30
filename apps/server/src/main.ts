@@ -9,6 +9,7 @@ import fastifyStatic from "@fastify/static";
 import { buildApp } from "./app.ts";
 import { applyPendingRestore } from "./backup/backup.ts";
 import { loadConfig } from "./config.ts";
+import { repointWorkers } from "./integrations/managedSlicer.ts";
 import { adapters } from "./integrations/registry.ts";
 import { isLoopback } from "./lib/access.ts";
 import { accountsOn, hasUsers } from "./lib/auth.ts";
@@ -42,11 +43,13 @@ const db = openDb(dbFile, false);
 await backupBeforeMigrations(db, config.dataDir); // a new version backs up before it migrates
 migrateDb(db);
 movePublicUrl(db, config.dataDir); // once: the Public address leaves config.json (6.3.0 Step 8b)
+const adapterList = adapters({ mock: config.mockIntegration });
+repointWorkers(db, config.dataDir, adapterList); // after a restore or a move (6.3.0 Step 8i)
 // ADR-0012: a new one each boot while no users exist; console only, never the logs table.
 const setupToken = hasUsers(db) ? undefined : randomBytes(18).toString("base64url");
 
 const app = await buildApp(db, true, config.dataDir, {
-  adapters: adapters({ mock: config.mockIntegration }),
+  adapters: adapterList,
   syncSchedule: "* * * * *",
   alertsSchedule: "0 8 * * *",
   backupSchedule: "0 3 * * *",

@@ -15,6 +15,7 @@ Making, downloading and deleting backups needs the backup right in **Settings**.
 | Printer model images, and brand and filament brand logos | The saved **Host** and **Port** (`config.json`) |
 | The hub's file versions, if there are any | |
 | User presets imported from a slicer config zip while the hub is off | |
+| System presets of a slicer config zip imported for a slicer on a connector computer, so the hub slices for it as before | |
 | `secret.key`, which protects saved logins | |
 
 Saved logins, such as Bambu Cloud, keep working after a restore because the backup holds their key. For the same reason, **keep backup files private**.

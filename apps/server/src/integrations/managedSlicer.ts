@@ -142,6 +142,23 @@ export function keepPresets(
   }
 }
 
+/**
+ * At start (6.3.0 Step 8i): a worker's presets folder is always its own in this data folder
+ * (`keepPresets`, `deviceCatalog.receive`), so a row naming another one came with a restore or a move.
+ * A zip's copy is in the backup; a source device's copy is sent again on sync.
+ */
+export function repointWorkers(db: Db, dataDir: string, adapters: IntegrationAdapter[]) {
+  if (!dataDir) return;
+  for (const { row, adapter } of managedOf(db, adapters)) {
+    const own = join(dataDir, "slicers", row.id, "config");
+    if (adapter.kind === "worker" && row.slicerConfigDir && row.slicerConfigDir !== own)
+      db.update(integrations)
+        .set({ slicerConfigDir: own, updatedAt: new Date().toISOString() })
+        .where(eq(integrations.id, row.id))
+        .run();
+  }
+}
+
 export function createSlicerInstaller(
   db: Db,
   dataDir: string,

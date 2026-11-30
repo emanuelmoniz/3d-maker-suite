@@ -18,6 +18,11 @@ const MAX_ENTRIES = 60000; // OrcaSlicer's own system folder is ~12000 files
 const MAX_BYTES = 500 * 1024 ** 2;
 const KEEP = /\.(json|opc|png)$/i; // all the readers use; logs, caches and plugins stay out
 const DAY = 24 * 60 * 60 * 1000;
+/**
+ * In a worker's `config/system`: the copy came from a catalog source device (`deviceCatalog.ts`).
+ * No reader looks at it, no zip can carry it (KEEP), and no backup holds it: it is rebuilt on sync.
+ */
+export const FROM_DEVICE = ".from-device";
 
 const bad = (code: string, message: string) => new HttpError(400, code, message);
 

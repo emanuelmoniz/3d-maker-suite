@@ -17,6 +17,7 @@ import { type Db, newerDatabase } from "@3d-maker-suite/db";
 import { extract } from "@3d-maker-suite/host";
 import yauzl from "yauzl";
 import yazl from "yazl";
+import { FROM_DEVICE } from "../integrations/slicerZip.ts";
 import { readPreferences } from "../lib/preferences.ts";
 import { VERSION } from "../lib/version.ts";
 
@@ -27,6 +28,7 @@ import { VERSION } from "../lib/version.ts";
  *   secret.key      encrypts the integration tokens inside app.sqlite
  *   photos/ thumbnails/ quote-files/ versions/ models/ brands/ filament-brands/   files the database points at
  *   slicers/<id>/config/user/   a slicer's user presets from a zip, hub off (not in the database)
+ *   slicers/<id>/config/system/ a worker's system presets from a zip (6.3.0 Step 8i)
  * Bump FORMAT when the layout changes and add the step to UPGRADES (runs on a staged restore).
  */
 export const FORMAT = 1;
@@ -54,7 +56,8 @@ export const NOT_BACKED_UP: Record<string, "rebuilt" | "machine"> = {
   "slicer-zips": "rebuilt", // temporary, a day
   imports: "rebuilt", // temporary, a day
   cache: "rebuilt", // size-capped copies of connector files
-  slicers: "machine", // installed again at start; only real `config/user` folders are backed up
+  // Installed again at start; only real `config/user` folders and a worker's zip `config/system` are backed up.
+  slicers: "machine",
   "config.json": "machine",
   "updates.json": "machine",
   "update-seen.json": "machine",
@@ -68,9 +71,19 @@ export const NOT_BACKED_UP: Record<string, "rebuilt" | "machine"> = {
   "update-undo": "machine",
 };
 const SLICERS = "slicers";
-/** A slicer's user presets: a real folder with the hub off, a junction to the library with it on. */
-const userPresets = (dataDir: string, id: string) => join(dataDir, SLICERS, id, "config", "user");
-const USER_PRESETS = /^slicers\/[\w-]+\/config\/user\//;
+/**
+ * A slicer's presets. `user`: a real folder with the hub off, a junction to the library with it on.
+ * `system`: a junction into a server slicer's install, or a worker's copy of a zip's (Step 8i).
+ */
+const PARTS = ["user", "system"] as const;
+const presetsDir = (dataDir: string, id: string, part: string) =>
+  join(dataDir, SLICERS, id, "config", part);
+const PRESETS = /^slicers\/[\w-]+\/config\/(user|system)\//;
+/** A real folder (not a junction), and not a source device's copy (rebuilt on sync). */
+const backedUp = (dir: string) => {
+  const st = lstatSync(dir, { throwIfNoEntry: false });
+  return !!st?.isDirectory() && !st.isSymbolicLink() && !existsSync(join(dir, FROM_DEVICE));
+};
 /** format N → function that turns the staged files of format N into format N+1. */
 const UPGRADES: Record<number, (stagedDir: string) => void> = {};
 
@@ -122,12 +135,10 @@ export async function createBackup(
       zip.addFile(join(dataDir, "secret.key"), "secret.key");
     for (const d of DIRS) addDir(zip, join(dataDir, d), d);
     if (existsSync(join(dataDir, SLICERS)))
-      for (const id of readdirSync(join(dataDir, SLICERS))) {
-        const user = userPresets(dataDir, id);
-        const st = lstatSync(user, { throwIfNoEntry: false });
-        if (st?.isDirectory() && !st.isSymbolicLink())
-          addDir(zip, user, `${SLICERS}/${id}/config/user`);
-      }
+      for (const id of readdirSync(join(dataDir, SLICERS)))
+        for (const part of PARTS)
+          if (backedUp(presetsDir(dataDir, id, part)))
+            addDir(zip, presetsDir(dataDir, id, part), `${SLICERS}/${id}/config/${part}`);
     zip.end();
     await pipeline(zip.outputStream, createWriteStream(tmp));
     renameSync(tmp, join(dir, name));
@@ -187,7 +198,7 @@ export async function runAutoBackup(db: Db, dataDir: string) {
 const allowed = (entry: string) =>
   entry === "manifest.json" ||
   FILES.includes(entry) ||
-  ((DIRS.some((d) => entry.startsWith(`${d}/`)) || USER_PRESETS.test(entry)) &&
+  ((DIRS.some((d) => entry.startsWith(`${d}/`)) || PRESETS.test(entry)) &&
     !entry.split("/").includes(".."));
 
 export class BackupError extends Error {
@@ -364,18 +375,21 @@ export function applyPendingRestore(dataDir: string, version?: string): RestoreI
     (n) => n.startsWith("app.sqlite") || FILES.includes(n) || DIRS.includes(n),
   );
   for (const n of live) renameSync(join(dataDir, n), join(prev, n));
-  // Slicers stay (this machine's installs): only the user presets the backup holds are swapped.
+  // Slicers stay (this machine's installs): only the preset folders the backup holds are swapped.
   const slicers = join(staged, SLICERS);
   if (existsSync(slicers))
-    for (const id of readdirSync(slicers)) {
-      const user = userPresets(dataDir, id);
-      if (lstatSync(user, { throwIfNoEntry: false })) {
-        mkdirSync(dirname(userPresets(prev, id)), { recursive: true });
-        renameSync(user, userPresets(prev, id));
+    for (const id of readdirSync(slicers))
+      for (const part of PARTS) {
+        const from = presetsDir(staged, id, part);
+        if (!existsSync(from)) continue;
+        const live = presetsDir(dataDir, id, part);
+        if (lstatSync(live, { throwIfNoEntry: false })) {
+          mkdirSync(dirname(presetsDir(prev, id, part)), { recursive: true });
+          renameSync(live, presetsDir(prev, id, part));
+        }
+        mkdirSync(dirname(live), { recursive: true });
+        renameSync(from, live);
       }
-      mkdirSync(dirname(user), { recursive: true });
-      renameSync(userPresets(staged, id), user);
-    }
   for (const n of readdirSync(staged).filter((n) => n !== MANIFEST && n !== SLICERS))
     renameSync(join(staged, n), join(dataDir, n));
   // What replaced the kept data and when: its 7 days count from here (Step 8f).

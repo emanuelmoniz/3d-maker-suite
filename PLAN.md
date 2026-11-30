@@ -5344,7 +5344,7 @@ Do Step 8e of the 6.3.0 plan in PLAN.md.
 Do Step 8f of the 6.3.0 plan in PLAN.md. Tell me what to check by hand on macOS and Linux.
 ```
 
-### [ ] Step 8i - A worker's zip system presets move with the hub  **[plan mode]**
+### [x] Step 8i - A worker's zip system presets move with the hub  **[plan mode]**
 **Model:** Sonnet · **Effort:** High
 **Why:** found in Step 8b. A zip's presets go to every slicer of its library (`keepPresets`, `apps/server/src/integrations/managedSlicer.ts`). For a worker slicer (a connector computer's slicer), the hub keeps the zip's `system` folder at `<dataDir>/slicers/<id>/config/system` and points `slicerConfigDir` at it, because the hub slices with those presets. Step 8b backs up only the real `config/user` folders, and `slicers/` is "this machine only" in `NOT_BACKED_UP`. So after a move or a restore on a new machine, a worker loses the system presets it was sliced with, and `slicerConfigDir` points at the old data folder.
 **Scope:**
