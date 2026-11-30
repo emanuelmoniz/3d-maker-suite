@@ -184,8 +184,12 @@ export function AlertDetailPage() {
                   {t("alerts:view.signInAgain")}
                 </Link>
               ) : (a.kind === "sync_error" || a.kind === "sync_success") && mayOpen(a) ? (
-                <Link to={syncTaskLink(a).to} hash={syncTaskLink(a).hash} className={buttonLink}>
-                  {syncTaskLink(a).sources
+                <Link
+                  to={syncTaskLink(a, integrationsManage).to}
+                  hash={syncTaskLink(a, integrationsManage).hash}
+                  className={buttonLink}
+                >
+                  {syncTaskLink(a, integrationsManage).sources
                     ? t("alerts:view.openSources")
                     : t("alerts:view.openIntegration")}
                 </Link>

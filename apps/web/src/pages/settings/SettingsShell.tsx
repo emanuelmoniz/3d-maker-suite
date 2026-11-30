@@ -6,7 +6,6 @@ import { NestedPageHeader, PageHeader } from "../../components/PageHeader.tsx";
 import { Tabs } from "../../components/Tabs.tsx";
 import { api } from "../../lib/api.ts";
 import { meQuery, useCan } from "../../lib/auth.ts";
-import { useHasTasks, useTasksLoading } from "../../lib/integrations.ts";
 import { usePreferences } from "../../lib/preferences.ts";
 import { useUsersShown } from "../../lib/users.ts";
 import { RestoreBanner } from "./BackupSection.tsx";
@@ -43,9 +42,10 @@ function useSettingsTabs() {
   const signedIn = !!useQuery(meQuery).data?.user;
   const values = usePreferences().data?.values;
   const hub = useCan("hub.manage") && !!values?.hubEnabled;
-  const integrations = useHasTasks();
+  // Integrations is for integrations.manage (ADR-0012, 6.3.0 Step 8g): an editor syncs and
+  // reviews from the Sources tabs and Catalog → Sources.
+  const integrations = useCan("integrations.manage");
   const users = useUsersShown();
-  const data = useCan("integrations.manage");
   const logs = useCan("settings.logs");
   return [
     { to: "/settings/hub", label: t("settings:tabs.hub"), shown: hub, open: hub },
@@ -62,7 +62,12 @@ function useSettingsTabs() {
       shown: users && signedIn,
       open: users,
     },
-    { to: "/settings/data", label: t("settings:tabs.data"), shown: data, open: data },
+    {
+      to: "/settings/data",
+      label: t("settings:tabs.data"),
+      shown: integrations,
+      open: integrations,
+    },
     {
       to: "/settings/logs",
       label: t("settings:tabs.logs"),
@@ -78,7 +83,6 @@ export function SettingsShell() {
   const me = useQuery(meQuery);
   const prefs = usePreferences();
   const tabs = useSettingsTabs();
-  const tasksLoading = useTasksLoading();
   // Only the pathname: a re-render on every location change would make the `Navigate` below
   // navigate again on each one, and never stop.
   const path = useLocation({ select: (l) => l.pathname });
@@ -86,10 +90,9 @@ export function SettingsShell() {
   const current = tabs.find((tab) => path === tab.to || path.startsWith(`${tab.to}/`));
   // The tab's right is its route's (6.2.0 Step 3f): without it the guard shows "You can't open
   // this" and the shell never renders. What's left is the app's state: the hub or accounts
-  // switched off, or an editor without an account to sync or review; that lands on General.
+  // switched off, or Integrations without integrations.manage; that lands on General.
   const denied = !!current && !current.open;
-  // An editor's Integrations tab depends on the list: wait for it before sending them away.
-  if (denied && !tasksLoading) return <Navigate to="/settings" replace />;
+  if (denied) return <Navigate to="/settings" replace />;
   const general = !current;
   return (
     <>

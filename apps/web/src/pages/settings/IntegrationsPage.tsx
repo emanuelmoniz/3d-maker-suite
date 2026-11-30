@@ -5,14 +5,7 @@ import { useTranslation } from "react-i18next";
 import { EmptyState } from "../../components/EmptyState.tsx";
 import { PageHeader } from "../../components/PageHeader.tsx";
 import { useCan } from "../../lib/auth.ts";
-import {
-  deviceOf,
-  libraryOf,
-  onIntegrationsPage,
-  useAdapters,
-  useIntegrations,
-  useMayTask,
-} from "../../lib/integrations.ts";
+import { deviceOf, libraryOf, useAdapters, useIntegrations } from "../../lib/integrations.ts";
 import { AccountsCard } from "./AccountCard.tsx";
 import { LibraryCard } from "./IntegrationCard.tsx";
 
@@ -22,16 +15,8 @@ const addClass =
 export function IntegrationsPage() {
   const { t } = useTranslation();
   const admin = useCan("integrations.manage");
-  const may = useMayTask();
-  // An editor gets the integrations with a task of theirs on this page, and only those tasks
-  // (ADR-0012, `onIntegrationsPage`): a card only for what they see.
-  const list = useIntegrations();
-  const data = admin
-    ? list.data
-    : list.data?.filter((i) =>
-        i.policies.some((p) => onIntegrationsPage(i, p.type) && may(i.id, p.type, "any")),
-      );
-  const { isError } = list;
+  // Only integrations.manage opens this page (6.3.0 Step 8g).
+  const { data, isError } = useIntegrations();
   const adapters = useAdapters().data;
   const canAdd = admin && !!adapters?.length;
   const add = canAdd && (
@@ -101,13 +86,7 @@ export function IntegrationsPage() {
           <EmptyState
             icon={Plug}
             title={t("integrations:emptyTitle")}
-            description={
-              !admin
-                ? t("integrations:noTasks")
-                : canAdd
-                  ? t("integrations:emptyBody")
-                  : t("integrations:noAdapters")
-            }
+            description={canAdd ? t("integrations:emptyBody") : t("integrations:noAdapters")}
             action={add}
           />
         ))}

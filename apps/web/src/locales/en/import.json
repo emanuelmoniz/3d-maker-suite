@@ -475,6 +475,7 @@
     "loading": "Reading…",
     "error": "Couldn't read this from the integration. Check that it is connected and set up in Integrations.",
     "openIntegrations": "Open integrations",
+    "openSources": "Open sources",
     "emptyTitle": "Nothing found",
     "emptyBody": "The source has nothing of this type."
   },

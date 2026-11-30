@@ -5383,7 +5383,7 @@ Do Step 8j of the 6.3.0 plan in PLAN.md.
 
 ## Phase 67c - Rights
 
-### [ ] Step 8g - Editors: no empty Integrations tab
+### [x] Step 8g - Editors: no empty Integrations tab
 **Model:** Sonnet · **Effort:** Medium
 **Why:** found on a VPS. An editor without `integrations.manage` but with `integrations.sync` (and the editor flag on the server's slicer task) sees **Settings → Integrations**. It opens to one slicer card whose body is empty, because every control in it is behind `integrations.manage` (`IntegrationCard.tsx`). `useHasTasks` only asks whether the user may sync or review a task that `onIntegrationsPage` puts on that page; it never asks whether the page offers them anything. The editor's real way to sync and review slicer presets is **Catalog → Sources**.
 **Scope:**

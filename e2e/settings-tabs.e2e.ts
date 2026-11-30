@@ -4,6 +4,7 @@ import { expect, test } from "./fixtures.ts";
 const PASSWORD = "correct horse";
 // The seeded Viewer role (migration 0086).
 const VIEWER = "00000000-0000-4000-8000-000000000003";
+const EDITOR = "00000000-0000-4000-8000-000000000002";
 
 const tabs = (page: Page) => page.getByRole("navigation", { name: "Settings sections" });
 
@@ -115,6 +116,46 @@ test("settings tabs: a viewer sees only theirs, and a hidden tab's address can't
     await expect(page, path).toHaveURL(/\/settings\/[a-z/]+$/);
     await expect(page.getByRole("link", { name: "Go to the dashboard" })).toBeVisible();
   }
+});
+
+test("settings tabs: Integrations is for integrations.manage, whatever an editor may sync", async ({
+  page,
+}) => {
+  // 6.3.0 Step 8g: an editor's slicer tasks are on Catalog → Sources, the card had nothing for them.
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await asAdmin(page);
+  const { id } = await (
+    await page.request.post("/api/integrations", { data: { adapterId: "orca-slicer" } })
+  ).json();
+  await page.request.patch(`/api/integrations/${id}`, {
+    data: { policies: [{ type: "brands", editorSync: true, editorReview: true }] },
+  });
+  await page.goto("/settings");
+  await expect(tabs(page).getByRole("link", { name: "Integrations" })).toBeVisible();
+
+  await page.request.post("/api/users", {
+    data: {
+      displayName: "Eva Editor",
+      email: "eva@example.com",
+      password: PASSWORD,
+      roleId: EDITOR,
+    },
+  });
+  await page.context().clearCookies();
+  await page.request.post("/api/auth/login", {
+    data: { email: "eva@example.com", password: PASSWORD },
+  });
+  await page.goto("/settings");
+  await expect(tabs(page).getByRole("link", { name: "General" })).toBeVisible();
+  await page.waitForLoadState("networkidle");
+  await expect(tabs(page).getByRole("link", { name: "Integrations" })).toHaveCount(0);
+  // The address lands on General, as for any hidden tab.
+  await page.goto("/settings/integrations");
+  await expect(page).toHaveURL(/\/settings$/);
+  await expect(tabs(page).getByRole("link", { name: "General" })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
 });
 
 test("settings tabs: work by keyboard and scroll inside their row at 375 px", async ({ page }) => {

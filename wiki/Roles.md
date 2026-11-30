@@ -96,7 +96,7 @@ Admin, Editor and Viewer see everyone's projects. Admin and Editor edit them. On
 | **Review imports** | Review and import what a sync brings, only for the tasks set to allow it |
 | **Set up integrations** | Add, sign in and configure integrations and slicers. It also opens the **Data** tab of Settings, see [Import and export](Import-and-Export.md#who-can-use-it) |
 
-A task allows **Can sync now** and **Can review and import** on its own **Edit** form, per kind of data. Both are off by default. A person with **Run syncs** or **Review imports** but not **Set up integrations** sees only the allowed tasks, and none of the accounts, slicer or setup settings. See [Sources and sync](Sources-and-Sync.md).
+A task allows **Can sync now** and **Can review and import** on its own **Edit** form, per kind of data. Both are off by default. A person with **Run syncs** or **Review imports** but not **Set up integrations** sees only the allowed tasks, on the **Sources** tabs and **Catalog → Sources**, and none of the accounts, slicer or setup settings. They have no **Integrations** tab in Settings. See [Sources and sync](Sources-and-Sync.md).
 
 ### Their own machines
 

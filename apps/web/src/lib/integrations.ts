@@ -8,7 +8,6 @@ import {
   type Integration,
   type IntegrationInput,
   type IntegrationPatch,
-  isCatalogType,
   isSlicerKind,
   type LoginRequest,
   type LoginResult,
@@ -155,18 +154,13 @@ function useTaskRights() {
   const manage = !!p?.["integrations.manage"];
   const sync = !!p?.["integrations.sync"];
   const review = !!p?.["integrations.review"];
-  const needsList = !manage && (sync || review);
-  const query = useIntegrations(needsList);
-  const list = query.data ?? [];
+  const list = useIntegrations(!manage && (sync || review)).data ?? [];
   const allowed = (t: { editorSync: boolean; editorReview: boolean }) => ({
     sync: sync && t.editorSync,
     review: review && t.editorReview,
   });
-  return { manage, list, allowed, loading: needsList && query.isPending };
+  return { manage, list, allowed };
 }
-
-/** Until the list is in, `useHasTasks` can't tell an editor with a task from one without. */
-export const useTasksLoading = () => useTaskRights().loading;
 
 /**
  * What the caller may do with one task: everything with integrations.manage; else sync (review)
@@ -181,32 +175,6 @@ export function useMayTask() {
     const a = allowed(p);
     return what === "any" ? a.sync || a.review : a[what];
   };
-}
-
-/**
- * A task an editor finds on the Integrations page: not an account's printers, prints and spools
- * (their Sources tabs, ADR-0021) nor its user presets (Catalog → Sources, under their slicer,
- * ADR-0023). Else its card would have nothing of theirs (6.1.0 Step 9).
- */
-export const onIntegrationsPage = (i: Pick<Integration, "kind">, type: string) =>
-  !onSources(i, type) && (isSlicerKind(i.kind) || !isCatalogType(type));
-
-/**
- * The Integrations page has something for the caller: integrations.manage, or a task they may run
- * there (`onIntegrationsPage`).
- */
-export function useHasTasks() {
-  const { manage, list, allowed } = useTaskRights();
-  return (
-    manage ||
-    list.some((i) =>
-      i.policies.some((p) => {
-        if (!onIntegrationsPage(i, p.type)) return false;
-        const a = allowed(p);
-        return a.sync || a.review;
-      }),
-    )
-  );
 }
 
 /** A source and a type a page's Sync would run. */

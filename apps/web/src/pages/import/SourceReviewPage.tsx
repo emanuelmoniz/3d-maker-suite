@@ -5,6 +5,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { EmptyState } from "../../components/EmptyState.tsx";
 import { PageHeader } from "../../components/PageHeader.tsx";
+import { useCan } from "../../lib/auth.ts";
 import { textLink } from "../../lib/cx.ts";
 import { useSourcePreview } from "../../lib/import.ts";
 import { GoneRows } from "./GoneRows.tsx";
@@ -42,6 +43,8 @@ export function SourceReviewPage() {
   const zip = source === "zip";
   const [done, setDone] = useState<ImportResult | null>(null);
   const preview = useSourcePreview(source, id, type, range);
+  const manage = useCan("integrations.manage");
+  const back = manage ? "/settings/integrations" : "/catalog/settings/sources";
 
   return (
     <>
@@ -50,17 +53,22 @@ export function SourceReviewPage() {
           (zip && (ZIP_TYPES as Partial<Record<ReviewedType, string>>)[type]) || TITLE[type],
         )}
         description={t("import:source.description")}
-        // A zip goes back to the zip, where its other types wait.
-        backTo={
-          zip ? { to: "/import/slicer-zip/$id", params: { id } } : { to: "/settings/integrations" }
-        }
+        // A zip goes back to the zip, where its other types wait; a slicer's sync to where it is
+        // set up: Integrations for integrations.manage, else Catalog → Sources (6.3.0 Step 8g).
+        backTo={zip ? { to: "/import/slicer-zip/$id", params: { id } } : { to: back }}
       />
       <div className="grid gap-4">
         {preview.isError && (
           <p role="alert" className="text-bad">
             {t(zip ? "import:zip.expired" : "import:source.error")}{" "}
-            <Link to={zip ? "/import/slicer-zip" : "/settings/integrations"} className={textLink}>
-              {t(zip ? "import:zip.again" : "import:source.openIntegrations")}
+            <Link to={zip ? "/import/slicer-zip" : back} className={textLink}>
+              {t(
+                zip
+                  ? "import:zip.again"
+                  : manage
+                    ? "import:source.openIntegrations"
+                    : "import:source.openSources",
+              )}
             </Link>
           </p>
         )}

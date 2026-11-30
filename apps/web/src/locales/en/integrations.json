@@ -6,7 +6,6 @@
   "emptyTitle": "No integrations yet",
   "emptyBody": "Connect a vendor account to import your printers and print history automatically.",
   "noAdapters": "No integrations are available in this version yet.",
-  "noTasks": "An admin can let you sync or review an integration's data here.",
   "kinds": {
     "cloud": "Cloud",
     "host": "Network",

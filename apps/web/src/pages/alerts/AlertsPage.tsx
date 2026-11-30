@@ -7,6 +7,7 @@ import {
   alertHistoryFilters,
   type Capability,
   type IntegrationErrorCode,
+  isCatalogType,
   type ReviewedType,
   type SyncLogEntry,
 } from "@3d-maker-suite/core";
@@ -83,10 +84,13 @@ const SOURCES_TAB: Record<string, string> = {
 };
 /**
  * Where a sync alert's task is set up: an account's printers, prints and spools on their line of a
- * Sources tab (ADR-0021), anything else on the integration's card.
+ * Sources tab (ADR-0021), anything else on the integration's card. Without integrations.manage a
+ * catalog or preset task is on Catalog → Sources (6.3.0 Step 8g).
  */
-export const syncTaskLink = (a: Alert) => {
-  const tab = SOURCES_TAB[String(a.context.type)];
+export const syncTaskLink = (a: Alert, manage: boolean) => {
+  const type = String(a.context.type);
+  const tab =
+    SOURCES_TAB[type] ?? (!manage && isCatalogType(type) ? "/catalog/settings/sources" : undefined);
   return tab
     ? ({
         to: tab as "/",
@@ -96,7 +100,7 @@ export const syncTaskLink = (a: Alert) => {
     : ({ to: "/settings/integrations", hash: integrationHash(a), sources: false } as const);
 };
 
-/** Whether the caller may open this sync alert's task on the Integrations page (ADR-0012). */
+/** Whether the caller may open this sync alert's task (`syncTaskLink`, ADR-0012). */
 export function useMayOpenTask() {
   const may = useMayTask();
   return (a: Alert) => may(String(a.context.integrationId), String(a.context.type), "any");
@@ -327,7 +331,11 @@ export function Title({ a, inList }: { a: Alert; inList?: boolean }) {
         );
       if (!mayOpen(a)) return <span className="font-medium">{text}</span>;
       return (
-        <Link to={syncTaskLink(a).to} hash={syncTaskLink(a).hash} className={textLink}>
+        <Link
+          to={syncTaskLink(a, integrationsManage).to}
+          hash={syncTaskLink(a, integrationsManage).hash}
+          className={textLink}
+        >
           {text}
         </Link>
       );
