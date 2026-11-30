@@ -5455,7 +5455,7 @@ Do Step 8h of the 6.3.0 plan in PLAN.md.
 
 ## Phase 68 - Release
 
-### [ ] Step 9 - Real test, docs, push & v6.3.0-alpha.1
+### [x] Step 9 - Real test, docs, push & v6.3.0-alpha.1
 **Model:** Sonnet · **Effort:** Medium
 **Scope:**
 - Real test, with the user's hardware: an ARM64 machine with the archive, a NAS or server with the container, a hub, a printer on the container's network, a project folder on the NAS shown in the hub, and one update of the hub with the connector following.- Updates and backups (Phase 67b): a Docker update leaves a backup, and a Docker rollback with the app's steps works; a newer backup is refused; a fresh install restores from the first-run screen and restarts by itself, with the public address and slicers back; **Uninstall…** on the user's PC.
@@ -5474,7 +5474,8 @@ Do Step 8h of the 6.3.0 plan in PLAN.md.
   - **Uninstall…** without and with **Also delete my data**: program, Start menu, Start at login, uninstall entry and processes gone; data kept, then gone; the production connector on this PC untouched. **An empty `Programs\3D Maker Suite\node` stayed** (as from an older uninstall on 11-03): **fixed** in `setup.iss` (empty folders removed at the end).
   - **The hub updated, the connector followed:** a throwaway branch at `6.3.0-alpha.1`, its connector bundle served on bekkas-server with `APP_DOWNLOAD_URL`: 1.4 s after the hub came back on the new version the connector downloaded it (checksum first), restarted itself and reported 6.3.0-alpha.1 to the hub. Back to 6.2.0 afterwards.
   - Open question (not changed): `install.sh` of an older archive over a newer self-updated install keeps running the newer one (the launcher runs the newest folder in `versions/`). Only reachable with a hub older than its connector.
-- **Still to do after Step 1b:** CHANGELOG, version `6.3.0-alpha.1`, push, tag, check the workflow and that the pre-release didn't publish the wiki.
+- **Released (2026-11-30):** Step 1b done in this session; CHANGELOG, version `6.3.0-alpha.1`, full suite here (`pnpm test` 1842 passed; `pnpm test:e2e` 306 passed, 8 skipped; default limits). The first tag's release run failed in `check` on a test bug that never ran on Windows (`packaging/uninstall.test.mjs`, a second install in one test), so nothing was published. CI then showed three more never-run or racy tests: the Windows headless uninstall step (its hub ended with the step before), `review-bulk-edit` (a quarter-hour scheduler tick imported the prints) and `tags-setting` (a refetch from the page before). All fixed. The image test's Docker first-admin step was corrected to what CI measured (ADR-0012). Agreed with the user, the tag was moved to the green `dev` HEAD (`814911b1`): release workflow green on every build and both image architectures, 22 assets, the wiki job skipped.
+- **Open:** `apps/connector/src/sync.test.ts` "hub root sync … keeps two devices and the hub in sync" timed out once in CI `check` and passed on the re-run (not investigated). The R-tests stay open as listed in the CHANGELOG.
 
 **Done when:** every scenario worked; the tag is pushed and the workflow is green; the pre-release did not publish the wiki.
 **Prompt:**
