@@ -359,6 +359,17 @@ jobs:
           Get-Item "packaging/out/*-app-windows-x64.zip"
       - name: The uninstaller removes the task and the right it granted
         run: |
+          # The hub of the step before ended with it (see that step): the uninstaller unpairs through it.
+          $env:PORT = '4310'; $env:APP_DATA_DIR = "$env:RUNNER_TEMP\hub"
+          Start-Process node -ArgumentList '--import', 'tsx', 'src/main.ts' -WorkingDirectory apps/server -WindowStyle Hidden -RedirectStandardOutput "$env:RUNNER_TEMP\hub3.log" -RedirectStandardError "$env:RUNNER_TEMP\hub3.err.log"
+          $t = [Diagnostics.Stopwatch]::StartNew()
+          while (-not $(try { [bool](Invoke-RestMethod "$env:HUB/api/health" -TimeoutSec 2) } catch { $false })) {
+            if ($t.Elapsed.TotalSeconds -gt 180) { throw "the hub didn't answer within 180 s" }
+            Start-Sleep 1
+          }
+          # The connector reconnects by itself; the uninstaller then unpairs it through its page.
+          node scripts/headless-test.mjs update --hub $env:HUB --version $env:NEW
+          if ($LASTEXITCODE) { throw "the connector didn't come back online" }
           Start-Process "$env:DIR\unins000.exe" -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES' -Wait
           for ($n = 0; $n -lt 60 -and (Test-Path "$env:DIR\versions"); $n++) { Start-Sleep 1 }
           if (Get-ScheduledTask -TaskPath '\' -TaskName $env:TASK -ErrorAction SilentlyContinue) { throw "the uninstaller left the task" }
@@ -372,7 +383,7 @@ jobs:
       - name: Logs
         if: failure()
         run: |
-          foreach ($f in 'hub.log', 'hub2.log', 'hub2.err.log', 'downloads.log', 'setup0.log', 'setup.log', 'setup2.log', 'setup3.log') {
+          foreach ($f in 'hub.log', 'hub2.log', 'hub2.err.log', 'hub3.log', 'hub3.err.log', 'downloads.log', 'setup0.log', 'setup.log', 'setup2.log', 'setup3.log') {
             "== $f"; Get-Content "$env:RUNNER_TEMP\$f" -Tail 60 -ErrorAction SilentlyContinue
           }
           Get-ChildItem "$env:DIR\logs" -ErrorAction SilentlyContinue | ForEach-Object { "== $($_.Name)"; Get-Content $_ -Tail 60 }
