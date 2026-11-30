@@ -5337,6 +5337,43 @@ Do Step 8e of the 6.3.0 plan in PLAN.md.
 Do Step 8f of the 6.3.0 plan in PLAN.md. Tell me what to check by hand on macOS and Linux.
 ```
 
+### [ ] Step 8i - A worker's zip system presets move with the hub  **[plan mode]**
+**Model:** Sonnet · **Effort:** High
+**Why:** found in Step 8b. A zip's presets go to every slicer of its library (`keepPresets`, `apps/server/src/integrations/managedSlicer.ts`). For a worker slicer (a connector computer's slicer), the hub keeps the zip's `system` folder at `<dataDir>/slicers/<id>/config/system` and points `slicerConfigDir` at it, because the hub slices with those presets. Step 8b backs up only the real `config/user` folders, and `slicers/` is "this machine only" in `NOT_BACKED_UP`. So after a move or a restore on a new machine, a worker loses the system presets it was sliced with, and `slicerConfigDir` points at the old data folder.
+**Scope:**
+- **Check first** whether anything fills that `system` folder again without the zip: the connector's catalog source (`deviceCatalog.ts`, `.from-device` copies, rebuilt on sync) or a worker's own report. If it does, the step only has to make that happen after a restore and point `slicerConfigDir` at this data folder.
+- **If nothing does:** a backup also holds each real `slicers/<id>/config/system` folder of a **worker** row. Leave out junctions (a server slicer's `system` points into its install) and `.from-device` copies (rebuilt on sync). `applyPendingRestore` swaps it one folder at a time, as Step 8b does for `config/user`. At start, a worker row whose `slicerConfigDir` is missing but whose folder is in this data folder points there again.
+- Keep the guard (`backup.test.ts`) passing: update the `slicers` comment in `NOT_BACKED_UP`.
+- Tests: a worker with a zip's `system` folder → backup → restore on a fresh data folder → the folder is back and `slicerConfigDir` points at this data folder. A server slicer's junction and a `.from-device` copy are not in the zip.
+- Docs: `wiki/Backups-and-Restore.md` (what a backup holds), `docs/architecture.md` (What a backup holds), ADR-0009 (amend, say which step).
+
+**Done when:** a hub moved with a backup slices for a worker with the same zip system presets, without uploading the zip again; tests, lint, `pnpm typecheck` and `pnpm i18n:check` pass; `pnpm wiki:check` passes.
+**Prompt:**
+```
+Do Step 8i of the 6.3.0 plan in PLAN.md.
+```
+
+### [ ] Step 8j - The Public address survives a rollback and an older backup
+**Model:** Sonnet · **Effort:** Medium
+**Why:** found in Step 8b. The Public address moved from `config.json` into the database, and `movePublicUrl` deletes it from `config.json`. Two cases lose it:
+- A Docker rollback, or a downgrade, to a version before 6.3.0. The older app only reads `config.json`.
+- Restoring a backup made before 6.3.0, whose database has no Public address.
+**Scope:**
+- **`config.json` keeps a copy.** Each save of the Public address writes the database row and the `publicUrl` key in `config.json`. Clearing it removes both. Older versions keep reading the file.
+- **At start, a missing row takes the file's value.** This replaces the "move once and delete" in `movePublicUrl` (`apps/server/src/lib/publicUrl.ts`), with no marker. The row still wins when both exist, so a restored backup's address isn't overwritten by this machine's. Rename the function if "move" no longer fits.
+- `config.json` is still "this machine only" for backups. Only the copy is new.
+- Tests (`apps/server/src/config.test.ts`):
+  - A save writes both, and clearing removes both.
+  - A start with no row and a file value fills the row. A row that differs from the file stays.
+  - `APP_PUBLIC_URL` still wins.
+- Docs: `wiki/Configuration.md` (what `config.json` holds), `docs/architecture.md` and ADR-0009's Step 8b section (amend, say which step).
+
+**Done when:** after a rollback to 6.2.x, or a restore of a 6.2.x backup, the Public address is still set; tests, lint, `pnpm typecheck` and `pnpm i18n:check` pass; `pnpm wiki:check` passes.
+**Prompt:**
+```
+Do Step 8j of the 6.3.0 plan in PLAN.md.
+```
+
 ## Phase 67c - Rights
 
 ### [ ] Step 8g - Editors: no empty Integrations tab
