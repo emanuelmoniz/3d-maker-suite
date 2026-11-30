@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import Database from "better-sqlite3";
 import { drizzle } from "drizzle-orm/better-sqlite3";
@@ -41,4 +42,25 @@ export function pendingMigrations(db: Db): boolean {
   };
   const newest = Math.max(...readMigrationFiles({ migrationsFolder }).map((m) => m.folderMillis));
   return Number(last.at ?? 0) < newest;
+}
+
+/**
+ * Whether the SQLite `file` holds a migration this app doesn't ship: a newer version used it, and
+ * this one would run on a database that doesn't match its code (6.3.0 Step 8c). Opened read-only;
+ * a missing file or one never migrated says false.
+ */
+export function newerDatabase(file: string): boolean {
+  if (!existsSync(file)) return false;
+  const c = new Database(file, { readonly: true });
+  try {
+    if (!c.prepare("SELECT 1 FROM sqlite_master WHERE name = '__drizzle_migrations'").get())
+      return false;
+    const known = new Set(readMigrationFiles({ migrationsFolder }).map((m) => m.folderMillis));
+    const rows = c.prepare("SELECT created_at AS at FROM __drizzle_migrations").all() as {
+      at: number;
+    }[];
+    return rows.some((r) => !known.has(Number(r.at)));
+  } finally {
+    c.close();
+  }
 }

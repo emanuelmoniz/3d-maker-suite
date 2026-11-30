@@ -3,7 +3,7 @@ import { randomBytes } from "node:crypto";
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { migrateDb, openDb } from "@3d-maker-suite/db";
+import { migrateDb, newerDatabase, openDb } from "@3d-maker-suite/db";
 import { createAutostart, findSlicers } from "@3d-maker-suite/host";
 import fastifyStatic from "@fastify/static";
 import { buildApp } from "./app.ts";
@@ -14,7 +14,12 @@ import { isLoopback } from "./lib/access.ts";
 import { accountsOn, hasUsers } from "./lib/auth.ts";
 import { registerGuide } from "./lib/guide.ts";
 import { movePublicUrl } from "./lib/publicUrl.ts";
-import { backupBeforeMigrations, VERSION } from "./updates/updates.ts";
+import {
+  backupBeforeMigrations,
+  NEWER_DATA,
+  newerDataMessage,
+  VERSION,
+} from "./updates/updates.ts";
 
 /** Exit code that asks the launcher for a restart (RESTART in scripts/update.mjs). */
 const RESTART = 75;
@@ -22,12 +27,18 @@ const RESTART = 75;
 const config = loadConfig();
 mkdirSync(config.dataDir, { recursive: true });
 applyPendingRestore(config.dataDir, VERSION); // before the database opens
+const dbFile = join(config.dataDir, "app.sqlite");
+// A newer version's database (6.3.0 Step 8c): the launchers show this line and don't start it again.
+if (newerDatabase(dbFile)) {
+  console.error(newerDataMessage(config.dataDir));
+  process.exit(NEWER_DATA);
+}
 // Set by the installed launcher and by `pnpm start`; without it the toggle is hidden.
 const autostart = process.env.APP_LAUNCH_CMD
   ? createAutostart(process.env.APP_LAUNCH_CMD)
   : undefined;
 
-const db = openDb(join(config.dataDir, "app.sqlite"), false);
+const db = openDb(dbFile, false);
 await backupBeforeMigrations(db, config.dataDir); // a new version backs up before it migrates
 migrateDb(db);
 movePublicUrl(db, config.dataDir); // once: the Public address leaves config.json (6.3.0 Step 8b)

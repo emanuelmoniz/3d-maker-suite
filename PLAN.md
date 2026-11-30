@@ -5264,7 +5264,7 @@ Do Step 8 of the 6.3.0 plan in PLAN.md.
 Do Step 8b of the 6.3.0 plan in PLAN.md.
 ```
 
-### [ ] Step 8c - Refuse a database from a newer version
+### [x] Step 8c - Refuse a database from a newer version
 **Model:** Sonnet · **Effort:** High
 **Why:** `stageRestore` only compares the backup's `FORMAT` (still 1), so a backup made by a newer version loads into an older app. The older app skips the migrations it doesn't know and runs on a database that doesn't match its code. In Docker the same happens with no restore at all: an older image tag started on the newer data.
 **Scope (agreed with the user):**

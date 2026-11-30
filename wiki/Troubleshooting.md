@@ -32,6 +32,7 @@ The log is stored with your data, so a backup includes it. Passwords, tokens and
 - **The app stops at start with `Invalid port`, `Invalid APP_ALLOWED_HOSTS entry` or a similar message.** Fix the value the message names. See [Configuration](Configuration.md#problems-and-fixes).
 - **The page is blank after an update.** Reload with `Ctrl+F5` (`Cmd+Shift+R` on macOS).
 - **The Docker container keeps restarting.** Run `docker compose logs app` and read the last lines. See [Docker](Docker.md#problems-and-fixes).
+- **"This database was used by a newer version (X)" or "3D Maker Suite can't start".** An older version was started on data a newer one already changed. Start version X or later; in Docker, set the image tag the message names. See [Updates](Updates.md#an-older-version-wont-open-newer-data).
 - **macOS says the app "can't be opened".** See [Warnings](Install-on-macOS.md#warnings-you-will-see).
 
 ## Reaching the app from another device
@@ -56,6 +57,7 @@ The log is stored with your data, so a backup includes it. Passwords, tokens and
 - **The update failed and the app went back.** Read the step named in the message, then the **Logs**. See [Updates](Updates.md#problems-and-fixes).
 - **"The app's folder has local changes."** A source copy with edited files can't switch version. Undo the changes, or update by hand.
 - **A restore didn't happen.** It applies on the next start. Restart the app. See [Backups and restore](Backups-and-Restore.md#problems-and-fixes).
+- **"Made by X. This app is Y. Update the app first."** The backup comes from a newer version. Update the app, then restore it.
 - **Saved logins ask to be set up again after a restore.** The backup was made without its key. Add the integration again.
 - **Project files are missing after a restore.** Backups don't hold project files. Mount the folders again and use **Change project folder…**.
 

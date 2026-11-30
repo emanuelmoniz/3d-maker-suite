@@ -247,6 +247,17 @@ describe("writeLoader", () => {
     writeLoader(join(import.meta.dirname, "loader.html"), out, "http://x/", "Connector");
     expect(readFileSync(out, "utf8")).toContain("<title>Starting Connector…</title>");
   });
+
+  it("shows why the app stopped instead of waiting for it (6.3.0 Step 8c)", () => {
+    const out = join(install(), "starting.html");
+    const tpl = join(import.meta.dirname, "loader.html");
+    writeLoader(tpl, out, "http://x/");
+    expect(readFileSync(out, "utf8")).toContain('const STOPPED = "";');
+    writeLoader(tpl, out, "http://x/", undefined, 'Install "1.1.0" </script>');
+    expect(readFileSync(out, "utf8")).toContain(
+      'const STOPPED = "Install \\"1.1.0\\" \\u003c/script>";',
+    );
+  });
 });
 
 describe("rotate", () => {

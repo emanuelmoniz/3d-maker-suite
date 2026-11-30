@@ -48,7 +48,7 @@ export const backupsRoutes =
       try {
         await stageRestore(dataDir, f);
       } catch (e) {
-        if (e instanceof BackupError) throw new HttpError(400, "invalid_backup", e.message);
+        if (e instanceof BackupError) throw new HttpError(400, e.code, e.message, e.details);
         throw e;
       }
     };

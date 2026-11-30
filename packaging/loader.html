@@ -65,11 +65,13 @@
   <body>
     <main role="status" aria-live="polite">
       <div class="spin" aria-hidden="true"></div>
-      <h1>Starting 3D Maker Suite…</h1>
+      <h1 id="title">Starting 3D Maker Suite…</h1>
       <p id="msg">This page opens the app as soon as it's ready.</p>
     </main>
     <script>
       const APP_URL = "http://127.0.0.1:4300/";
+      // Set by the launcher when the app stopped on purpose (a database from a newer version).
+      const STOPPED = "";
       const end = Date.now() + 60_000;
       // no-cors: this page is a file, so the answer is opaque, but it arriving means the server is up.
       const poll = () =>
@@ -83,7 +85,11 @@
             msg.append(a, " in a moment, or see logs/server.log in the install folder.");
           },
         );
-      poll();
+      if (STOPPED) {
+        document.querySelector(".spin").remove();
+        document.getElementById("title").textContent = "3D Maker Suite can't start";
+        document.getElementById("msg").textContent = STOPPED;
+      } else poll();
     </script>
   </body>
 </html>

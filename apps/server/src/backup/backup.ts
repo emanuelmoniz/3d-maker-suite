@@ -13,15 +13,16 @@ import {
 import { mkdir, readFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { pipeline } from "node:stream/promises";
-import type { Db } from "@3d-maker-suite/db";
+import { type Db, newerDatabase } from "@3d-maker-suite/db";
 import { extract } from "@3d-maker-suite/host";
 import yauzl from "yauzl";
 import yazl from "yazl";
 import { readPreferences } from "../lib/preferences.ts";
+import { VERSION } from "../lib/version.ts";
 
 /**
  * Backup zip layout, version 1:
- *   manifest.json   { format, app, createdAt }
+ *   manifest.json   { format, app, createdAt, version } (version: the app that made it, from 6.3.0)
  *   app.sqlite      consistent snapshot (SQLite online backup)
  *   secret.key      encrypts the integration tokens inside app.sqlite
  *   photos/ thumbnails/ quote-files/ versions/ models/ brands/ filament-brands/   files the database points at
@@ -113,7 +114,7 @@ export async function createBackup(
     await db.$client.backup(snapshot);
     const zip = new yazl.ZipFile();
     zip.addBuffer(
-      Buffer.from(JSON.stringify({ format: FORMAT, app: APP, createdAt })),
+      Buffer.from(JSON.stringify({ format: FORMAT, app: APP, createdAt, version: VERSION })),
       "manifest.json",
     );
     zip.addFile(snapshot, "app.sqlite");
@@ -189,7 +190,15 @@ const allowed = (entry: string) =>
   ((DIRS.some((d) => entry.startsWith(`${d}/`)) || USER_PRESETS.test(entry)) &&
     !entry.split("/").includes(".."));
 
-export class BackupError extends Error {}
+export class BackupError extends Error {
+  readonly code: string;
+  readonly details?: unknown;
+  constructor(message: string, code = "invalid_backup", details?: unknown) {
+    super(message);
+    this.code = code;
+    this.details = details;
+  }
+}
 
 /** Where a restore waits for the next start. */
 export const stagedDir = (dataDir: string) => join(dataDir, STAGED);
@@ -225,7 +234,7 @@ export async function stageRestore(dataDir: string, file: string) {
     await extract(file, staged, allowed).catch(() => {
       throw new BackupError("Not a valid backup file");
     });
-    let m: { format?: unknown; app?: unknown };
+    let m: { format?: unknown; app?: unknown; version?: unknown };
     try {
       m = JSON.parse(await readFile(join(staged, "manifest.json"), "utf8"));
     } catch {
@@ -233,8 +242,15 @@ export async function stageRestore(dataDir: string, file: string) {
     }
     if (m.app !== APP || typeof m.format !== "number" || !existsSync(join(staged, "app.sqlite")))
       throw new BackupError("Not a 3D Maker Suite backup");
-    if (m.format > FORMAT)
-      throw new BackupError("This backup was made by a newer version of the app");
+    // A migration this app doesn't know: made by a newer version, whatever its version says (Step 8c).
+    if (m.format > FORMAT || newerDatabase(join(staged, "app.sqlite"))) {
+      const by = typeof m.version === "string" ? m.version : undefined;
+      throw new BackupError(
+        `Made by ${by ?? "a newer version"}. This app is ${VERSION}. Update the app first.`,
+        "newer_backup",
+        { version: by, app: VERSION },
+      );
+    }
     for (let f = m.format; f < FORMAT; f++) UPGRADES[f]?.(staged);
   } catch (e) {
     rmSync(staged, { recursive: true, force: true });

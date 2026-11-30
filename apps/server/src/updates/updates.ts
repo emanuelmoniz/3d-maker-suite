@@ -1,7 +1,6 @@
 import { execFile } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import {
   compareVersions,
@@ -32,10 +31,11 @@ import {
 } from "../backup/backup.ts";
 import { HttpError } from "../errors.ts";
 import { readPreferences } from "../lib/preferences.ts";
+import { ROOT, VERSION } from "../lib/version.ts";
 
-/** The repo (or image) root: its package.json is the app's version; .update/ talks to the launcher. */
-export const ROOT = fileURLToPath(new URL("../../../../", import.meta.url));
-export const VERSION: string = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8")).version;
+// In lib/ so backup.ts reads the version without importing this module, which imports it.
+export { ROOT, VERSION };
+
 // APP_RELEASES_URL: a stand-in for GitHub, to test bundle updates against local builds.
 const RELEASES =
   process.env.APP_RELEASES_URL ??
@@ -92,6 +92,40 @@ function addHistory(dataDir: string, entry: UpdateHistoryEntry) {
 }
 const writeLastRun = (dataDir: string, r: z.infer<typeof lastRun>) =>
   writeFileSync(join(dataDir, LAST_RUN), JSON.stringify(r));
+function readLastRun(dataDir: string) {
+  try {
+    return lastRun.parse(JSON.parse(readFileSync(join(dataDir, LAST_RUN), "utf8")));
+  } catch {
+    return undefined;
+  }
+}
+
+/** Exit code for a database from a newer version: the launchers don't start it again (Step 8c). */
+export const NEWER_DATA = 78;
+const IMAGE = "ghcr.io/emanuelmoniz/3d-maker-suite";
+
+/**
+ * Said at start instead of opening a database from a newer version (Plan 6.3.0 Step 8c): the version
+ * that last ran on this data folder to go back to; in Docker its image tag, or the staged rollback's.
+ */
+export function newerDataMessage(
+  dataDir: string,
+  version = VERSION,
+  install = installType(),
+  suffix = process.env.APP_IMAGE_TAG_SUFFIX ?? "",
+) {
+  const ran = readLastRun(dataDir)?.version;
+  const last = ran !== version ? ran : undefined;
+  const head = `This database was used by a newer version${last ? ` (${last})` : ""}: it has changes ${version} doesn't know, so the app won't open it.`;
+  if (install !== "docker")
+    return `${head} Install ${last ?? "the newer version"} or a later one, then start the app.`;
+  const r = existsSync(stagedDir(dataDir)) ? readRollback(dataDir) : null;
+  if (r)
+    return `${head} A rollback to ${r.version} is waiting: set the image to ${IMAGE}:${r.version}${suffix} and run docker compose up -d. That version restores the backup made before the update.`;
+  if (!last)
+    return `${head} Set the image to ${IMAGE}:latest${suffix}, then run docker compose pull and docker compose up -d.`;
+  return `${head} Set the image back to ${IMAGE}:${last}${suffix} and run docker compose up -d.`;
+}
 
 /**
  * At start, before migrations run (Plan 6.3.0 Step 8): a new version on a database with pending
@@ -99,10 +133,7 @@ const writeLastRun = (dataDir: string, r: z.infer<typeof lastRun>) =>
  * update's own backup counts. A Docker rollback applied since the last start joins the history too.
  */
 export async function backupBeforeMigrations(db: Db, dataDir: string, version = VERSION) {
-  let rec: z.infer<typeof lastRun> | undefined;
-  try {
-    rec = lastRun.parse(JSON.parse(readFileSync(join(dataDir, LAST_RUN), "utf8")));
-  } catch {}
+  const rec = readLastRun(dataDir);
   let last = rec?.version;
   const r = readRollback(dataDir);
   if (r && !existsSync(stagedDir(dataDir))) {

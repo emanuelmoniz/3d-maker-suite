@@ -85,12 +85,22 @@ The button is missing when the backup was deleted, when an installed app no long
 
 Only version X restores it. While it waits, every page shows **A rollback to X waits for the image :X**, with **Cancel rollback**. A newer version started meanwhile keeps running on the current data and shows the same banner.
 
+### An older version won't open newer data
+
+Going back to an older version without restoring its backup leaves the data of the newer one, for example an older Docker image tag started on the same data folder, or an older installer run over a newer install. From 6.3.0 on, the app checks this at start: if the database has changes the version doesn't know, it doesn't open it and stops with a message that names the version to go back to.
+
+- Installed app: the browser shows **3D Maker Suite can't start** with the message. Install that version or a later one.
+- Docker: `docker compose logs app` shows the message with the image tag to set, or the tag of a rollback that waits. The container restarts and stops again until you change the tag.
+- Source install: the terminal shows the message.
+
+Versions before 6.3.0 don't check: they start on newer data and may fail or show wrong data. Go back only with **Roll back to X**, or restore a backup made by that version.
+
 ## Limits and tips
 
 - An update needs a free minute. Don't close the terminal of a source install while it runs.
 - A release can need a newer Node.js than your installed app has. The app then says so and asks you to download the installer from the release page. Your data stays.
 - Only the last 5 updates can be rolled back. Older ones lose their backup. Each one is a full copy of the data, and the nightly backups cover older dates.
-- Backups made by a newer version can't be restored into an older one.
+- Backups made by a newer version can't be restored into an older one, see [Backups and restore](Backups-and-Restore.md#limits-and-tips).
 
 ## Problems and fixes
 
@@ -100,6 +110,7 @@ Only version X restores it. While it waits, every page shows **A rollback to X w
 - **"The download was damaged."** The checksum didn't match. Nothing was installed. Try again later.
 - **"Could not reach GitHub."** The check failed. Try **Check now** again later.
 - **The update failed and the app went back.** Read the step in the message, then the **Logs**.
+- **"This database was used by a newer version (X)".** The app stopped at start instead of opening newer data. Install or start version X or later, see [An older version won't open newer data](#an-older-version-wont-open-newer-data).
 
 ## Related pages
 

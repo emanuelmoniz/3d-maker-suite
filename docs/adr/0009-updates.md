@@ -1,6 +1,6 @@
 # ADR-0009: Updates through a small launcher, git tags and pre-update backups
 
-- Status: Accepted, amended by ADR-0011 (installers and bundle updates), ADR-0024 (the connector in Docker, see below), Plan 6.3.0 Step 8 (a backup before every migration, rollback in Docker, see below) and Step 8b (what a backup holds, see below)
+- Status: Accepted, amended by ADR-0011 (installers and bundle updates), ADR-0024 (the connector in Docker, see below), Plan 6.3.0 Step 8 (a backup before every migration, rollback in Docker, see below) Step 8b (what a backup holds, see below) and Step 8c (refuse a database from a newer version, see below)
 - Date: 2026-10-22
 
 ## Context
@@ -76,8 +76,16 @@ A restore pointed at images it never had, lost the Public address, and a move lo
 - **A guard:** every entry the server writes in the data folder is in `DIRS`/`FILES` or in `NOT_BACKED_UP` (`backup/backup.ts`) with "rebuilt" or "machine"; `backup.test.ts` scans the sources and fails for one in neither.
 - Rejected: backing up `slicers/` whole (size, and a build for another system); reinstalling only right after a restore (a restart mid-download would leave it undone).
 
+### Refuse a database from a newer version (amended 2026-11-30, Plan 6.3.0 Step 8c)
+`stageRestore` only compared the backup's `FORMAT` (still 1), so a newer version's backup loaded into an older app, which skipped the migrations it didn't know and ran on a database that didn't match its code. An older Docker tag started on newer data did the same with no restore at all.
+- **Compare migrations, not version strings.** A database whose `__drizzle_migrations` holds a `created_at` this app doesn't ship is from a newer version. Exact for pre-releases, dev builds and source copies, and it works for backups made before this step.
+- **At restore:** `stageRestore` checks the backup's database and refuses it (`newer_backup`) before anything is staged. The manifest now carries `version`, used only in the message.
+- **At start:** before the database opens, the app checks it the same way and exits with 78 (`NEWER_DATA`) and a message naming the version to go back to (`last-run.json`); in Docker the image tag, or a staged rollback's. The launcher shows it on its loader page and, headless, doesn't start it again; `pnpm start` exits with it. A Docker restart policy still restarts the container, which stops again.
+- Only versions from 6.3.0 on check; older ones start on newer data.
+- Rejected: comparing app versions (wrong for dev builds and source copies, and older backups have none); keeping the app up with an error page (a desktop install could then only be stopped from the task manager).
+
 ### Errors and logs
-- Error codes (`dirty`, `busy`, `fetch_failed`, `git_failed`, `not_git`, `not_newer`, `bad_tag`, `invalid_backup`) and failed steps (`checkout`, `node`, `install`, `build`) are i18n keys (ADR-0004).
+- Error codes (`dirty`, `busy`, `fetch_failed`, `git_failed`, `not_git`, `not_newer`, `bad_tag`, `invalid_backup`, `newer_backup`) and failed steps (`checkout`, `node`, `install`, `build`) are i18n keys (ADR-0004).
 - Raw `git` and `pnpm` output goes to the terminal only, never to the API.
 
 ## Rejected options

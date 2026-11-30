@@ -31,6 +31,8 @@ import { parseArgs } from "node:util";
 
 /** Exit code the server uses to ask for a restart (RESTART in scripts/update.mjs). */
 const RESTART = 75;
+/** The app stopped on a database from a newer version (NEWER_DATA in apps/server): don't start it again. */
+const NEWER_DATA = 78;
 const VERSION = /^v?(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.]+))?$/;
 /** A runnable folder in versions/: not one being unpacked or hidden by a rollback ("alpha.2.old" is valid semver). */
 const finished = (name) => VERSION.test(name) && !/\.(partial|old)$/.test(name);
@@ -288,12 +290,17 @@ export function launchArgs(argv) {
 }
 
 /** Writes `template` to `out` with the app's URL and the product's name filled in; returns `out`. */
-export function writeLoader(template, out, url, name = APP.name) {
+export function writeLoader(template, out, url, name = APP.name, stopped = "") {
   const html = readFileSync(template, "utf8");
   writeFileSync(
     out,
     html
       .replace(/const APP_URL = ".*?";/, `const APP_URL = ${JSON.stringify(url)};`)
+      // "<" escaped: the text sits inside a <script>.
+      .replace(
+        'const STOPPED = "";',
+        () => `const STOPPED = ${JSON.stringify(stopped).replaceAll("<", "\\u003c")};`,
+      )
       .replaceAll(APP.name, name),
   );
   return out;
@@ -396,6 +403,7 @@ async function main() {
       say(`starting ${run.version}`);
       rotate(serverLog);
       const log = openSync(serverLog, "a");
+      const logFrom = statSync(serverLog).size;
       const exited = new Promise((done) => {
         server = spawn(process.execPath, ["src/main.ts", ...args], {
           cwd: join(run.app, "apps", p.app),
@@ -436,7 +444,22 @@ async function main() {
       closeSync(log);
       say(`exited with ${code}`);
       // Headless, a crash is started again: on Windows the scheduled task can't do it (Step 3b).
-      if (headless && code !== 0 && code !== RESTART && !stopped) {
+      if (code === NEWER_DATA && !background) {
+        // The app's last line says which version to install: shown where the loader was.
+        try {
+          const why = readFileSync(serverLog)
+            .subarray(logFrom)
+            .toString()
+            .trim()
+            .split("\n")
+            .at(-1);
+          const page = join(install, "starting.html");
+          openBrowser(writeLoader(join(here, "loader.html"), page, url, p.name, why));
+        } catch (e) {
+          say(`no page for it: ${e.message}`);
+        }
+      }
+      if (headless && code !== 0 && code !== RESTART && code !== NEWER_DATA && !stopped) {
         failures = nextFailures(failures, Date.now() - startedAt);
         const wait = crashDelay(failures);
         say(`headless: starting it again in ${wait / 1000} s`);

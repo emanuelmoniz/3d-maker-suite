@@ -10,13 +10,16 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { buffer } from "node:stream/consumers";
 import { fileURLToPath } from "node:url";
-import { openDb } from "@3d-maker-suite/db";
+import { newerDatabase, openDb } from "@3d-maker-suite/db";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import yazl from "yazl";
 import { buildApp } from "./app.ts";
 import { applyPendingRestore, DIRS, FILES, NOT_BACKED_UP, stageRestore } from "./backup/backup.ts";
 import { modelIdFor } from "./lib/catalog.ts";
 import { savedPublicUrl, savePublicUrl } from "./lib/publicUrl.ts";
+import { VERSION } from "./lib/version.ts";
 
 let dir: string;
 const opened: ReturnType<typeof openDb>[] = [];
@@ -180,25 +183,66 @@ describe("backup", () => {
     expect(unmarked([...found, "new-folder"])).toEqual(["new-folder"]);
   });
 
-  it("rejects a backup from a newer format", async () => {
-    const a = await mk("a");
-    const yazl = (await import("yazl")).default;
+  const zipOf = async (manifest: object, sqlite: Buffer) => {
     const z = new yazl.ZipFile();
     z.addBuffer(
-      Buffer.from(JSON.stringify({ format: 99, app: "3d-maker-suite" })),
+      Buffer.from(JSON.stringify({ app: "3d-maker-suite", ...manifest })),
       "manifest.json",
     );
-    z.addBuffer(Buffer.from("x"), "app.sqlite");
+    z.addBuffer(sqlite, "app.sqlite");
     z.end();
-    const chunks: Buffer[] = [];
-    for await (const c of z.outputStream) chunks.push(c as Buffer);
-    const res = await a.app.inject({
+    return buffer(z.outputStream);
+  };
+  const upload = (app: Awaited<ReturnType<typeof mk>>["app"], payload: Buffer) =>
+    app.inject({
       method: "POST",
       url: "/api/backups/upload",
       headers: { "content-type": "application/zip" },
-      payload: Buffer.concat(chunks),
+      payload,
     });
+
+  it("rejects a backup from a newer format", async () => {
+    const a = await mk("a");
+    const res = await upload(a.app, await zipOf({ format: 99 }, Buffer.from("x")));
     expect(res.statusCode).toBe(400);
-    expect(res.json().error.message).toMatch(/newer version/);
+    expect(res.json().error).toMatchObject({ code: "newer_backup", details: { app: VERSION } });
+  });
+
+  it("refuses a database with a migration this app doesn't know, accepts an older one (6.3.0 Step 8c)", async () => {
+    const a = await mk("a");
+    const file = join(a.dataDir, "app.sqlite");
+    const known = a.db.$client.prepare("SELECT max(created_at) AS at FROM __drizzle_migrations");
+    const newest = (known.get() as { at: number }).at;
+    a.db.$client.exec(
+      `INSERT INTO __drizzle_migrations (hash, created_at) VALUES ('next', ${newest + 1})`,
+    );
+    expect(newerDatabase(file)).toBe(true);
+
+    // The manifest names its version: the message does too.
+    const made = (await a.app.inject({ method: "POST", url: "/api/backups" })).json();
+    const zip = readFileSync(join(a.dataDir, "backups", made.name));
+    const b = await mk("b");
+    const res = await upload(b.app, zip);
+    expect(res.statusCode).toBe(400);
+    expect(res.json().error).toMatchObject({
+      code: "newer_backup",
+      message: `Made by ${VERSION}. This app is ${VERSION}. Update the app first.`,
+      details: { version: VERSION, app: VERSION },
+    });
+    // A backup made before 6.3.0 has no version in its manifest.
+    a.db.$client.pragma("wal_checkpoint(TRUNCATE)");
+    const plain = await upload(b.app, await zipOf({ format: 1 }, readFileSync(file)));
+    expect(plain.json().error).toMatchObject({ code: "newer_backup", details: { app: VERSION } });
+    expect(plain.json().error.details.version).toBeUndefined();
+    expect(existsSync(join(b.dataDir, "restore-pending"))).toBe(false);
+    expect(readdirSync(join(b.dataDir, "backups"))).toEqual([]);
+
+    // An older database (a migration still to run) is accepted.
+    a.db.$client.exec(`DELETE FROM __drizzle_migrations WHERE created_at >= ${newest}`);
+    expect(newerDatabase(file)).toBe(false);
+    a.db.$client.pragma("wal_checkpoint(TRUNCATE)");
+    expect((await upload(b.app, await zipOf({ format: 1 }, readFileSync(file)))).statusCode).toBe(
+      201,
+    );
   });
 });

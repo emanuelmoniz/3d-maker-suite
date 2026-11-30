@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { Button } from "../../components/Button.tsx";
 import { ConfirmDialog } from "../../components/ConfirmDialog.tsx";
 import { FormField, inputClass } from "../../components/FormField.tsx";
-import { api } from "../../lib/api.ts";
+import { ApiError, api } from "../../lib/api.ts";
 import { useCan, useIsAdmin } from "../../lib/auth.ts";
 import { textLink } from "../../lib/cx.ts";
 import { formatDateTime, formatMegabytes } from "../../lib/format.ts";
@@ -43,7 +43,12 @@ export function BackupSection() {
     onSettled: () => setRestoring(null),
   });
 
-  const error = [create, remove, upload, restore].some((m) => m.isError);
+  const error = [create, remove, upload, restore].find((m) => m.isError)?.error;
+  // A backup from a newer version (6.3.0 Step 8c): which one, when its manifest says.
+  const newer =
+    error instanceof ApiError && error.code === "newer_backup"
+      ? (error.details as { version?: string; app: string })
+      : null;
 
   return (
     <div className="grid gap-4">
@@ -101,7 +106,9 @@ export function BackupSection() {
 
       {error && (
         <p role="alert" className="text-bad">
-          {t("settings:backup.error")}
+          {newer
+            ? t(newer.version ? "settings:backup.newer" : "settings:backup.newerUnknown", newer)
+            : t("settings:backup.error")}
         </p>
       )}
       {restore.isSuccess && (

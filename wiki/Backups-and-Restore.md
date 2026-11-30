@@ -70,7 +70,7 @@ If you restore an older backup, you also go back in data, not in version. The ap
 
 ## Restore on a new or empty install
 
-1. Install the same version as the backup, or a newer one. A backup made by a newer version is refused.
+1. Install the same version as the backup, or a newer one. A backup made by a newer version is refused, see [Limits and tips](#limits-and-tips).
 2. Create the first admin, see [First run](First-Run.md).
 3. In **Settings → Backup & export**, click **Upload a backup** and choose the backup `.zip` (2 GB at most).
 4. Click **Restore** on it, confirm, and restart the app.
@@ -85,11 +85,13 @@ Instead of uploading, you can copy the `.zip` into the `backups` folder of the d
 - Only the Admin role restores. Keep a second admin account.
 - Restoring changes the settings, accounts and integrations to the ones in the backup.
 - The `pre-restore` folder uses disk space. Delete it by hand when you are sure of the restore.
+- **A backup made by a newer version can't be restored.** The app checks the database inside the backup when you upload or restore it: if it has changes this version doesn't know, it says **Made by X. This app is Y. Update the app first.** This works for any backup, also ones made before 6.3.0 (those say **Made by a newer version of the app** instead of the version). Versions before 6.3.0 don't check, so don't restore a newer backup into one.
 - **Settings → Data → Export** makes CSV and JSON files for spreadsheets. They are not a backup.
 
 ## Problems and fixes
 
-- **"That didn't work. Check that the file is a backup made by this app."** The file isn't a backup of 3D Maker Suite, or it was made by a newer version. Update the app and try again.
+- **"That didn't work. Check that the file is a backup made by this app."** The file isn't a backup of 3D Maker Suite. Check that you picked the `.zip` the app made.
+- **"Made by X. This app is Y. Update the app first."** The backup comes from a newer version. Update the app to X or later, see [Updates](Updates.md), then restore it.
 - **The restore didn't happen.** It only applies on the next start. Restart the app.
 - **I can't see Restore.** Only the Admin role has it.
 - **Saved logins ask to be set up again.** The backup was made without its key. Add the integration again.

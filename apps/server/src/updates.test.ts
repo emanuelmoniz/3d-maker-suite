@@ -1,4 +1,4 @@
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import {
   existsSync,
@@ -16,9 +16,15 @@ import { openDb, schema } from "@3d-maker-suite/db";
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import yazl from "yazl";
+import { testTimeout } from "../../../test-timeout.ts";
 import { buildApp } from "./app.ts";
 import { applyPendingRestore, createBackup } from "./backup/backup.ts";
-import { backupBeforeMigrations, createUpdater } from "./updates/updates.ts";
+import {
+  backupBeforeMigrations,
+  createUpdater,
+  NEWER_DATA,
+  newerDataMessage,
+} from "./updates/updates.ts";
 
 let dir: string;
 let db: ReturnType<typeof openDb>;
@@ -484,4 +490,53 @@ describe("a backup before migrations, rollback in Docker (Plan 6.3.0 Step 8)", (
     expect(backups(d)).toEqual([name]); // the restored database needs no migration: no backup
     fileDb.$client.close();
   });
+});
+
+describe("a database from a newer version (Plan 6.3.0 Step 8c)", () => {
+  it("names the version to go back to: installed, Docker, a staged rollback, unknown", () => {
+    const d = join(dir, "data");
+    mkdirSync(d, { recursive: true });
+    const said = (install: "bundle" | "docker") => newerDataMessage(d, "1.0.0", install, "-slicer");
+    expect(said("bundle")).toMatch(/newer version: .*Install the newer version or a later one/);
+    expect(said("docker")).toContain("3d-maker-suite:latest-slicer, then run docker compose pull");
+    writeFileSync(join(d, "last-run.json"), JSON.stringify({ version: "1.1.0" }));
+    expect(said("bundle")).toBe(
+      "This database was used by a newer version (1.1.0): it has changes 1.0.0 doesn't know, so the app won't open it. Install 1.1.0 or a later one, then start the app.",
+    );
+    expect(said("docker")).toContain(
+      "Set the image back to ghcr.io/emanuelmoniz/3d-maker-suite:1.1.0-slicer",
+    );
+    // A rollback staged for another version: that's the one to start.
+    writeFileSync(
+      join(d, "rollback.json"),
+      JSON.stringify({ version: "0.9.0", from: "1.1.0", backup: "b" }),
+    );
+    mkdirSync(join(d, "restore-pending"));
+    expect(said("docker")).toContain(
+      "A rollback to 0.9.0 is waiting: set the image to ghcr.io/emanuelmoniz/3d-maker-suite:0.9.0-slicer",
+    );
+  });
+
+  it(
+    "the app stops at start with the message and its own exit code, and doesn't touch the database",
+    () => {
+      const d = join(dir, "data");
+      mkdirSync(d, { recursive: true });
+      const fileDb = openDb(join(d, "app.sqlite"));
+      fileDb.$client.exec(
+        "INSERT INTO __drizzle_migrations (hash, created_at) VALUES ('next', 99999999999999)",
+      );
+      fileDb.$client.close();
+      const run = spawnSync(process.execPath, ["--import", "tsx", "src/main.ts"], {
+        cwd: join(import.meta.dirname, ".."),
+        env: { ...process.env, APP_DATA_DIR: d, APP_INSTALL: "" },
+        encoding: "utf8",
+      });
+      expect(run.stderr).toContain("This database was used by a newer version");
+      expect(run.status).toBe(NEWER_DATA);
+      expect(existsSync(join(d, "last-run.json"))).toBe(false); // stopped before the backup step
+      expect(existsSync(join(d, "backups"))).toBe(false);
+    },
+    testTimeout(30_000),
+  );
 });
