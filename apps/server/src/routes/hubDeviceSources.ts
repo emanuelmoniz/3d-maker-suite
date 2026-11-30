@@ -91,6 +91,13 @@ export const hubDeviceSourcesRoutes =
             done.push(key);
             continue;
           }
+          // A connector's adapter logs this on the connector only; the hub says it too (Step 8h).
+          const unread = p.data.job.fileUnread;
+          if (unread)
+            log.info(
+              { integrationId, externalId: p.data.print.externalId, ...unread },
+              "job file not read on the connector: no grams from it",
+            );
           if (status.recordTracked(integrationId, p.data)) done.push(key);
         }
         return { done };

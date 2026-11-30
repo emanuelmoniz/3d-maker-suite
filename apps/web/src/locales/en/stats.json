@@ -4,6 +4,8 @@
   "emptyTitle": "No prints in this view",
   "emptyBody": "Change the filters or log a print to see numbers here.",
   "unpriced": "{{weight}} has no price",
+  "unknownGrams_one": "{{count}} slot with unknown grams not counted",
+  "unknownGrams_other": "{{count}} slots with unknown grams not counted",
   "estimated": "{{duration}} estimated",
   "noProject": "No project",
   "noFilament": "Unknown filament",

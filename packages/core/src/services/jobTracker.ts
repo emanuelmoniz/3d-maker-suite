@@ -30,6 +30,8 @@ export interface TrackedJob {
   totalLayers?: number;
   /** The job file's slicer totals, when the source read them (it may take a few snapshots). */
   totals?: { slot?: number; grams: number }[];
+  /** Why the source couldn't read the totals, as it said at the end. */
+  fileUnread?: NonNullable<PrinterSnapshot["job"]>["fileUnread"];
   /** The slots it used, as first described; `gramsUsed` is the latest. */
   slots: Slot[];
 }
@@ -49,7 +51,7 @@ export interface TrackedPrint {
   /** False: the job was gone with no end state, so the outcome is a guess from its progress. */
   endSeen: boolean;
   /** How far it got and its file, for the grams the printer didn't report. */
-  job: Pick<TrackedJob, "file" | "progress" | "layer" | "totalLayers" | "totals">;
+  job: Pick<TrackedJob, "file" | "progress" | "layer" | "totalLayers" | "totals" | "fileUnread">;
 }
 
 /**
@@ -115,6 +117,7 @@ function merge(job: TrackedJob, snap: PrinterSnapshot): TrackedJob {
     layer: highest(job.layer, j.layer),
     totalLayers: job.totalLayers ?? j.totalLayers,
     totals: job.totals ?? j.totals,
+    fileUnread: j.fileUnread ?? job.fileUnread,
   };
   return { ...next, slots: withSlots(next, snap) };
 }
@@ -169,6 +172,7 @@ function toPrint(
       layer: job.layer,
       totalLayers: job.totalLayers,
       ...(job.totals && { totals: job.totals }),
+      ...(!job.totals && job.fileUnread && { fileUnread: job.fileUnread }),
     },
   };
 }

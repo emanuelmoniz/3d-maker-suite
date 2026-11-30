@@ -38,7 +38,7 @@ Each row is one filament slot of one print. With nothing waiting, the page says 
 | **Print** | The print's number and name. It opens the print |
 | **Started** | When the print began |
 | **Filament** | The colour and material the printer reported, such as `PLA #C12E1F`, with a colour dot. **Unknown filament** if it reported none |
-| **Used** | The grams. A `~` and an input mean the grams are an estimate: a total scaled by how far the print got. Type the real grams there if you know them |
+| **Used** | The grams. A `~` and an input mean the grams are an estimate: a total scaled by how far the print got. Type the real grams there if you know them. An empty input that says **Unknown** means no source gave the grams: not the printer, its job file, the project plate or the print's other source. Type them before you assign the slot |
 | **Spool** | A list of spools to pick from |
 | The last column | **Accept** or **Assign**, **Add new spool** and **Don't track** |
 
@@ -69,7 +69,7 @@ Tick rows, or the box in the header, and a bar shows the count with three button
 | **Assign a spool…** | Opens **Assign a spool to N slots**. Pick one **Spool** for all of them and press **Assign**. Slots the spool doesn't fit are left as they are and listed afterwards |
 | **Don't track** | Asks **Don't track N slots?** and says **The grams stay on the prints, but no spool is deducted. This can't be undone.** Confirm with **Don't track** |
 
-After **Assign** or **Accept suggestions**, if some rows were blocked, the page says **Assigned X of Y** and lists each blocked row with the reason. Those rows stay ticked, so you can try another spool.
+After **Assign** or **Accept suggestions**, if some rows were blocked, the page says **Assigned X of Y** and lists each blocked row with the reason. Those rows stay ticked, so you can try another spool. A row with **Unknown** grams is always blocked here (**Type the grams used first**): type its grams and assign it on its own row.
 
 ## Review level
 
@@ -77,7 +77,7 @@ The review level decides which slots wait here:
 
 | Level | What waits here |
 |---|---|
-| **Never** | Nothing. A slot with no sure spool is not tracked |
+| **Never** | Only slots with unknown grams. A slot with no sure spool is not tracked |
 | **When unsure** | A slot with no sure spool, a guess among several spools, or estimated grams. This is the default |
 | **Always** | Every slot, even a sure one |
 
@@ -108,6 +108,13 @@ It is set for all prints in [Prints settings](Prints-Settings.md#review-of-autom
 1. Type the real grams into the input beside the `~`.
 2. Press **Accept** or **Assign**. The spool is charged the grams you typed.
 
+### Fill in unknown grams
+
+A Bambu LAN print whose job file couldn't be read gets its grams from the [Bambu Cloud](Bambu-Cloud.md#print-history-and-spools) print at the next sync, if you have that source. Then the row is matched again by itself. Otherwise:
+
+1. Type the grams into the **Unknown** input. The slicer's estimate or a weighing of the spool before and after will do.
+2. Pick the spool and press **Accept** or **Assign**. Until you do, costs and stats leave the slot out and say how many slots have no grams.
+
 ## Related settings
 
 - The review level is in [Prints settings](Prints-Settings.md#review-of-automatic-prints), on a source's **Edit** in the **Sources** tab, and on a printer's form.
@@ -118,7 +125,7 @@ It is set for all prints in [Prints settings](Prints-Settings.md#review-of-autom
 - Nothing is charged until you decide. Weights in [Filament](Filament.md) stay as they were until then.
 - **Don't track** can't be undone. A print that is not tracked says **Not tracked** on its page.
 - A spool learns its tag the first time a slot with that tag is charged to it. Picking the right spool here fixes a wrong one.
-- To stop waiting for every print, set the review level to **Never** or switch **Track usage** off on a source.
+- To stop waiting for every print, set the review level to **Never** or switch **Track usage** off on a source. A slot with unknown grams still waits, so no spool is charged 0 g by mistake.
 
 ## Problems and fixes
 

@@ -319,6 +319,21 @@ describe("the tracker's states", () => {
     }
   });
 
+  it("says why the source read no totals, as the end said; not once it read them (Step 8h)", () => {
+    const unread = { reason: "not_found" as const, paths: ["/cache/a.3mf"] };
+    const end = (extra: object): Snap => ({
+      at: day("10:05:00.000"),
+      state: "finished",
+      job: { ...job, progress: 100, ...extra },
+    });
+    const [p] = run([printing("10:00:00.000", 50), end({ fileUnread: unread })]).prints;
+    expect(p?.job.fileUnread).toEqual(unread);
+    const totals = [{ slot: 0, grams: 3 }];
+    const [read] = run([printing("10:00:00.000", 50), end({ totals, fileUnread: unread })]).prints;
+    expect(read?.job).toMatchObject({ totals });
+    expect(read?.job.fileUnread).toBeUndefined();
+  });
+
   it("a restart during a print: the stored state carries the job on", () => {
     const before = run([
       { at: day("10:00:00.000"), state: "idle" },

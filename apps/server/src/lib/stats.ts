@@ -19,6 +19,7 @@ const metrics = sql.raw(`
   COALESCE(SUM(wh), 0) AS energyWh,
   COALESCE(SUM(grams), 0) AS grams,
   COALESCE(SUM(unpriced), 0) AS unpricedGrams,
+  COALESCE(SUM(unknown), 0) AS unknownSlots,
   COALESCE(SUM(material), 0) AS material,
   COALESCE(SUM(energy), 0) AS energy,
   COALESCE(SUM(wear), 0) AS wear,
@@ -94,7 +95,8 @@ export function readStats(db: Db, q: StatsQuery, user?: Rights): Stats {
         COALESCE(NULLIF(sp.color_name, ''), sp.color_hex, us.color_hex) AS color,
         CASE WHEN sp.price_paid IS NOT NULL AND sp.initial_grams > 0
           THEN sp.price_paid * 1000.0 / sp.initial_grams ELSE fm.price_per_kg END AS price,
-        COALESCE(us.grams / NULLIF(SUM(us.grams) OVER (PARTITION BY us.print_id), 0),
+        -- Unknown grams (null, Step 8h) weigh nothing beside known ones.
+        COALESCE(COALESCE(us.grams, 0) / NULLIF(SUM(us.grams) OVER (PARTITION BY us.print_id), 0),
           1.0 / COUNT(*) OVER (PARTITION BY us.print_id)) AS w,
         ${hit ?? sql`1`} AS hit
       FROM print_filament_usages us
@@ -104,6 +106,7 @@ export function readStats(db: Db, q: StatsQuery, user?: Rights): Stats {
     fil AS (
       SELECT print_id, SUM(grams) AS grams,
         SUM(CASE WHEN price IS NULL THEN grams ELSE 0 END) AS unpriced,
+        SUM(grams IS NULL) AS unknown,
         SUM(grams / 1000.0 * price) AS material,
         SUM(w) AS share
       FROM use WHERE hit GROUP BY print_id),
@@ -111,6 +114,7 @@ export function readStats(db: Db, q: StatsQuery, user?: Rights): Stats {
       SELECT prints.*, ${hit ? sql`COALESCE(fil.share, 0)` : sql`1`} AS share,
         COALESCE(prints.energy_wh, printers.power_w * prints.duration_sec / 3600.0, 0) AS wh0,
         COALESCE(fil.grams, 0) AS fil_grams, COALESCE(fil.unpriced, 0) AS fil_unpriced,
+        COALESCE(fil.unknown, 0) AS fil_unknown,
         COALESCE(fil.material, 0) AS fil_material,
         rate.wear + COALESCE(ar.wear, 0) AS wear_rate, rate.maint + COALESCE(ar.maint, 0) AS maint_rate
       FROM sel
@@ -127,6 +131,7 @@ export function readStats(db: Db, q: StatsQuery, user?: Rights): Stats {
         wh0 * share AS wh,
         fil_grams AS grams,
         fil_unpriced AS unpriced,
+        fil_unknown AS unknown,
         CAST(ROUND(fil_material) AS INTEGER) AS material,
         CAST(ROUND(wh0 * share / 1000.0 * ${toMinor(prefs.energyCostPerKwh)}) AS INTEGER) AS energy,
         CAST(ROUND(COALESCE(duration_sec, 0) * share / 3600.0 * wear_rate) AS INTEGER) AS wear,
@@ -176,8 +181,9 @@ export function readStats(db: Db, q: StatsQuery, user?: Rights): Stats {
                 CAST(ROUND(SUM(pc.sec * use.w / pc.share)) AS INTEGER) AS seconds,
                 CAST(ROUND(SUM(pc.est_sec * use.w / pc.share)) AS INTEGER) AS estimatedSeconds,
                 SUM(pc.wh * use.w / pc.share) AS energyWh,
-                SUM(use.grams) AS grams,
-                SUM(CASE WHEN use.price IS NULL THEN use.grams ELSE 0 END) AS unpricedGrams,
+                COALESCE(SUM(use.grams), 0) AS grams,
+                COALESCE(SUM(CASE WHEN use.price IS NULL THEN use.grams ELSE 0 END), 0) AS unpricedGrams,
+                SUM(use.grams IS NULL) AS unknownSlots,
                 CAST(ROUND(COALESCE(SUM(use.grams / 1000.0 * use.price), 0)) AS INTEGER) AS material,
                 CAST(ROUND(SUM(pc.energy * use.w / pc.share)) AS INTEGER) AS energy,
                 CAST(ROUND(SUM(pc.wear * use.w / pc.share)) AS INTEGER) AS wear,
@@ -201,6 +207,7 @@ const ZERO = {
   energyWh: 0,
   grams: 0,
   unpricedGrams: 0,
+  unknownSlots: 0,
   material: 0,
   energy: 0,
   wear: 0,

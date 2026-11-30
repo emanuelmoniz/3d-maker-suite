@@ -64,6 +64,7 @@ describe("costs", () => {
       maintenance: 0,
       total: 462,
       unpricedGrams: 0,
+      unknownSlots: 0,
     });
     const list = (await app.inject("/api/prints")).json();
     expect(list.items[0].cost.total).toBe(462);

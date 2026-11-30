@@ -71,6 +71,8 @@ Each slot of a print is matched to a spool by material and colour. A match count
 
 A print is linked to a project by its title when one matches.
 
+**With Bambu LAN too.** A print the [Bambu LAN](Bambu-LAN.md) source already recorded isn't imported again. When that print has slots without grams, because the printer's file couldn't be read, the sync fills them with the cloud's weight for the same AMS slot, shown as **from the cloud**. It never replaces grams that came from the printer, the job file or the project plate, nor grams you typed. A filled slot is matched to a spool again, also one that was **Not tracked**. To fill older prints, run a sync with a date range that covers them.
+
 ### User presets
 
 Each kind has its own line under **Catalog**: **Printer user presets**, **Process user presets** and **Filament user presets**. They become the same presets as Bambu Studio's own, so a preset the app already has from Studio is counted once. An edit in Studio updates the row on the next run and keeps the values you typed, such as a price. A preset you delete in Studio raises a **Sync needs review** alert. **Delete** removes the row when nothing uses it, **Archive** keeps one you edited, and a used one stays with the reason shown. Presets that came from a slicer zip are never touched. See [Catalog settings](Catalog-Settings.md#sources).

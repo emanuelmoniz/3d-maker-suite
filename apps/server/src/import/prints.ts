@@ -226,10 +226,12 @@ function useFilament(
   for (let n = 1; n <= PRINT_MAX_SLOTS; n++) {
     const key = printSlotKeys(n);
     const said = reported[n - 1];
-    const grams = num(v[key.grams]) ?? 0;
-    // A slot an integration reported with no grams (not from the printer, file or plate) waits at
-    // 0 g for a person; it is never booked.
-    const noGrams = grams <= 0;
+    const typed = num(v[key.grams]) ?? 0;
+    // A slot an integration reported with no grams (not from the printer, file, plate or the
+    // print's other source) waits for a person as "grams unknown"; it is never booked (Step 8h).
+    const unknown = !!said && said.gramsSource == null && typed <= 0;
+    const grams = unknown ? null : typed;
+    const noGrams = typed <= 0;
     if (noGrams && !said) continue;
     const spoolId = noGrams
       ? null
@@ -247,7 +249,7 @@ function useFilament(
       sourceSpool: said.sourceSpool ?? null,
       chargedAtSource: said.chargedAtSource ?? false,
     };
-    if (spoolId) booked.push({ spoolId, grams, ...as });
+    if (spoolId) booked.push({ spoolId, grams: typed, ...as });
     else if (v[key.spool] || v[key.filament] || said)
       waiting.push({
         printId,

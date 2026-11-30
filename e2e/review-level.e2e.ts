@@ -151,4 +151,59 @@ for (const { name, width, height } of WIDTHS) {
     await expect(page.getByText("Nothing to review")).toBeVisible();
     expect(rest.length).toBe(2);
   });
+
+  test(`unknown grams wait to be typed, and show on the print, at ${name} width`, async ({
+    page,
+    app,
+  }) => {
+    await page.setViewportSize({ width, height });
+    const { id } = await app.api<{ id: string }>("POST", "/api/integrations", {
+      adapterId: "mock",
+      secrets: { token: "t" },
+    });
+    await app.api("PATCH", `/api/integrations/${id}`, {
+      policies: [{ type: "prints", mode: "auto", frequency: "1h", reviewPolicy: "always" }],
+    });
+    await app.api("POST", `/api/integrations/${id}/sync`, { type: "printers" });
+    const spool = await app.api<{ id: string }>("POST", "/api/filament/spools", {
+      ...filamentOf(await seedFilament(app.api)),
+      colorHex: "#ff8800",
+      initialGrams: 1000,
+    });
+    await app.api("POST", `/api/integrations/${id}/sync`, { type: "prints" });
+    const [unknown] = (
+      await app.api<{ items: { usageId: string; printId: string }[] }>(
+        "GET",
+        "/api/prints/filament-review?sort=startedAt",
+      )
+    ).items;
+    // No source gave its grams (Step 8h; no API makes one).
+    const db = new DatabaseSync(join(app.dataDir, "app.sqlite"), { timeout: 5000 });
+    try {
+      db.prepare(
+        "update print_filament_usages set grams = null, grams_source = null where id = ?",
+      ).run(unknown?.usageId ?? "");
+    } finally {
+      db.close();
+    }
+
+    await page.goto(`/prints/${unknown?.printId}`);
+    await expect(page.getByText("grams unknown")).toBeVisible();
+    await expect(page.getByText(/1 filament slot has no grams/)).toBeVisible();
+
+    await page.goto("/prints/review");
+    const grams = page.getByRole("spinbutton", { name: /^Grams for / });
+    await expect(grams).toHaveCount(1);
+    await expect(grams).toHaveAttribute("placeholder", "Unknown");
+    const accept = grams.locator("xpath=ancestor::tr").getByRole("button", { name: "Accept" });
+    // Never charged as 0 g: the grams first.
+    await expect(accept).toBeDisabled();
+    await grams.fill("7");
+    await accept.click();
+    await expect(page.getByRole("spinbutton", { name: /^Grams for / })).toHaveCount(0);
+    expect(
+      (await app.api<{ remainingGrams: number }>("GET", `/api/filament/spools/${spool.id}`))
+        .remainingGrams,
+    ).toBe(993);
+  });
 }

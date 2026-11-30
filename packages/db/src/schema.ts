@@ -978,7 +978,8 @@ export const printFilamentUsages = sqliteTable(
       .notNull()
       .references(() => prints.id, { onDelete: "cascade" }),
     spoolId: text().references(() => spools.id, { onDelete: "restrict" }),
-    grams: real().notNull(),
+    /** Null: no source said (a slot that waits in Filament to review as "grams unknown", Step 8h). */
+    grams: real(),
     slot: integer(),
     // As reported by an import; a spool is matched on these (or picked by hand in the review queue).
     // Without a spool, `material` is what prices the grams.

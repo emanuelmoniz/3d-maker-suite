@@ -81,7 +81,11 @@ function Usage({ u }: { u: PrintDetail["usages"][number] }) {
         {u.gramsEstimated && (
           <span className="mr-1 text-muted">{t("prints:detail.estimated")}</span>
         )}
-        {formatWeight(u.grams)}
+        {u.grams == null ? (
+          <span className="text-muted">{t("prints:detail.gramsUnknown")}</span>
+        ) : (
+          formatWeight(u.grams)
+        )}
         {u.gramsSource && (
           <span className="ml-2 text-muted">{t(`prints:detail.gramsFrom.${u.gramsSource}`)}</span>
         )}

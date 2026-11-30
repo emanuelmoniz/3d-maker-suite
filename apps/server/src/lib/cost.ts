@@ -182,7 +182,7 @@ export function costContext(db: Db): CostContext {
 type PrintWithUsages = Pick<
   typeof prints.$inferSelect,
   "id" | "printerId" | "startedAt" | "durationSec" | "energyWh"
-> & { usages: { grams: number; spoolId: string | null; material: string | null }[] };
+> & { usages: { grams: number | null; spoolId: string | null; material: string | null }[] };
 
 /**
  * Cost of each print, with today's prices and rates (and the accessories on its printer when it

@@ -321,9 +321,11 @@ export function StatsPage() {
                 label={t("stats:metrics.filament")}
                 value={formatWeight(tot.grams)}
                 hint={
-                  tot.unpricedGrams > 0
-                    ? t("stats:unpriced", { weight: formatWeight(tot.unpricedGrams) })
-                    : money(tot.material)
+                  tot.unknownSlots > 0
+                    ? t("stats:unknownGrams", { count: tot.unknownSlots })
+                    : tot.unpricedGrams > 0
+                      ? t("stats:unpriced", { weight: formatWeight(tot.unpricedGrams) })
+                      : money(tot.material)
                 }
               />
               <StatCard

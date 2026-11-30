@@ -99,6 +99,8 @@
     "open": "Review",
     "estimatedMark": "~",
     "estimatedTip": "Estimated: a total scaled by how far the print got. Correct it if you know the real grams.",
+    "gramsUnknown": "Unknown",
+    "gramsUnknownTip": "No source gave the grams: not the printer, its job file, the project plate or the print's other source. Type them to assign a spool.",
     "grams": "Grams for {{title}}",
     "accept": "Accept",
     "acceptSuggestions": "Accept suggestions"
@@ -114,10 +116,12 @@
     "waiting": "Waiting for review",
     "untracked": "Not tracked",
     "estimated": "estimated",
+    "gramsUnknown": "grams unknown",
     "gramsFrom": {
       "printer": "from the printer",
       "file": "from the job file",
-      "plate": "from the project plate"
+      "plate": "from the project plate",
+      "cloud": "from the cloud"
     }
   }
 }

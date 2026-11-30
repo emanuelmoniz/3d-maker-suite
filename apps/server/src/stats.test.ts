@@ -35,7 +35,9 @@ describe("stats", () => {
       maintenance: sum((p) => p.cost.maintenance),
       total: sum((p) => p.cost.total),
     });
-    expect(stats.totals.grams).toBeCloseTo(sum((p) => p.usages.reduce((n, u) => n + u.grams, 0)));
+    expect(stats.totals.grams).toBeCloseTo(
+      sum((p) => p.usages.reduce((n, u) => n + (u.grams ?? 0), 0)),
+    );
     expect(stats.series.reduce((n, r) => n + r.prints, 0)).toBe(list.length);
     expect(stats.breakdowns.printer.reduce((n, r) => n + r.total, 0)).toBe(stats.totals.total);
   });
@@ -178,7 +180,7 @@ describe("stats", () => {
       .reduce((n, p) => n + (p.durationSec ?? 0), 0);
     const stats = await get(app, `?spoolId=${spool?.id}`);
     expect(stats.totals.prints).toBe(used.length);
-    expect(stats.totals.grams).toBeCloseTo(used.reduce((n, u) => n + u.grams, 0));
+    expect(stats.totals.grams).toBeCloseTo(used.reduce((n, u) => n + (u.grams ?? 0), 0));
     expect(stats.totals.seconds).toBeGreaterThan(0);
     expect(stats.totals.seconds).toBeLessThan(whole);
     expect(stats.breakdowns.filament).toHaveLength(1);
@@ -197,7 +199,7 @@ describe("stats", () => {
       .filter((u) => ofMaterial.has(u.spoolId ?? ""));
     const stats = await get(app, `?materialId=${material}`);
     expect(stats.totals.prints).toBe(new Set(used.map((u) => u.printId)).size);
-    expect(stats.totals.grams).toBeCloseTo(used.reduce((n, u) => n + u.grams, 0));
+    expect(stats.totals.grams).toBeCloseTo(used.reduce((n, u) => n + (u.grams ?? 0), 0));
     expect(stats.totals.grams).toBeLessThan((await get(app)).totals.grams);
     expect(stats.breakdowns.filament.every((f) => f.key?.split("|")[1] === material)).toBe(true);
   });

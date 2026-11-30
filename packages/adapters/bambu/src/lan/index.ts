@@ -33,8 +33,20 @@ const MQTT_PORT = 8883;
 const READY_MS = 10_000;
 /** The first status read waits this long for the printer's full report. */
 const FIRST_READ_MS = 8_000;
-/** A job file that can't be read is tried again on later reports, this many times. */
-const FILE_TRIES = 3;
+/**
+ * A job file that can't be read yet is tried again on a later report, this long after each failed
+ * try (the last one repeats), for as long as the job runs. A cloud-sent file is still downloading
+ * when the job starts, and the printer sends it at about 180 KB/s while it prints (Step 8h).
+ */
+const BACKOFF_MS = [10_000, 30_000, 60_000, 300_000];
+
+/** The printer has the whole job file: it says so, or it prints. */
+const fileReady = (r: Report) =>
+  r.gcode_state === "RUNNING" ||
+  r.gcode_state === "PAUSE" ||
+  (isRunning(r) && String(r.gcode_file_prepare_percent) === "100");
+
+const isZip = (b: Buffer) => b[0] === 0x50 && b[1] === 0x4b;
 
 export const bambuLanConfigSchema = z
   .object({
@@ -119,8 +131,15 @@ function link(
   let job: Job = {};
   /** An end the next read must return, even if the printer moved on before it. */
   let pendingEnd: PrinterSnapshot | undefined;
+  /**
+   * An end that waits for one last read of the job file: the first end a read returns becomes the
+   * print. Until then a read returns the job as it was just before it ended.
+   */
+  let held: { before: PrinterSnapshot; end: Report; at: string } | undefined;
+  let endTried = false;
   let reading = false;
-  let tries = 0;
+  let fails = 0;
+  let nextTry = 0;
   /** Counts jobs: a file read late still belongs to the job it was read for, ended or not. */
   let jobNo = 0;
   const waiting = new Set<() => void>();
@@ -133,6 +152,7 @@ function link(
     if (authFailed) return "refused";
     if (!serial) return "";
     if (pendingEnd) return JSON.stringify({ ...pendingEnd, at: "" });
+    if (held) return JSON.stringify({ ...held.before, at: "" });
     if (!connected || typeof report.gcode_state !== "string") return "offline";
     return JSON.stringify(toSnapshot(serial, report, "", job, model));
   };
@@ -149,9 +169,8 @@ function link(
     const start = startOf(print);
     if (start) {
       // A new print sent to the printer: its slots, plate and start come with it.
-      job = { start };
-      tries = 0;
-      jobNo++;
+      release();
+      newJob({ start });
       return;
     }
     const before = report;
@@ -159,59 +178,101 @@ function link(
     const wasRunning = isRunning(before);
     if (isRunning(report) && !wasRunning && job.end) {
       // Started without a start command we saw (on the printer, or before we were watching).
-      job = {};
-      tries = 0;
-      jobNo++;
+      release();
+      newJob({});
     }
+    const file = report.gcode_file;
+    if (isRunning(report) && typeof file === "string" && file && file !== job.file)
+      job = { ...job, file };
     if (isEnd(report) && before.gcode_state !== report.gcode_state && !job.end) {
+      const at = new Date().toISOString();
+      if (serial) held = { before: toSnapshot(serial, before, at, job, model), end: report, at };
       job = { ...job, end: endOf(report) };
-      pendingEnd = serial
-        ? toSnapshot(serial, report, new Date().toISOString(), job, model)
-        : undefined;
+      endTried = false;
     }
     readFile();
   }
 
-  /** The job's 3MF from the printer, once per print: the grams per filament (ADR-0015, "Grams"). */
+  function newJob(next: Job) {
+    job = next;
+    fails = 0;
+    nextTry = 0;
+    jobNo++;
+  }
+
+  /** Lets a held end go, with whatever the file gave; says once why there are no grams. */
+  function release() {
+    if (!held || !serial) return;
+    const why = !job.totals?.length && job.unread;
+    // In the text: a connector's log keeps only that. Never the access code, only why and where.
+    if (why)
+      log.info(
+        { reason: why.reason, paths: why.paths },
+        `bambu job file not read (${[why.reason, ...(why.paths ?? [])].join(", ")}): no grams from it`,
+      );
+    pendingEnd = toSnapshot(serial, held.end, held.at, job, model);
+    held = undefined;
+    signal();
+  }
+
+  /**
+   * The job's 3MF from the printer: the grams per filament (ADR-0015, "Grams"). Tried once the
+   * printer has the whole file, then again with a backoff until it reads, and one last time when
+   * the job ends, by the name kept for it.
+   */
   function readFile() {
-    const file = typeof report.gcode_file === "string" ? report.gcode_file : "";
-    if (!file || !host || reading || job.totals || tries >= FILE_TRIES || !isRunning(report))
-      return;
+    if (reading) return;
+    if (held) {
+      if (endTried || job.totals?.length || job.unread?.reason === "unplaced") return release();
+      endTried = true;
+    } else if (job.totals?.length || !fileReady(report) || Date.now() < nextTry) return;
+    const file = job.file;
+    const at = host;
+    if (!file || !at) return release();
     reading = true;
-    tries++;
     const forJob = jobNo;
     const mapping = job.start?.mapping;
-    const at = host;
-    // ponytail: /cache is where a print sent to the printer lands (A1, Step 1); the others are
+    const active = Number((report.ams as { tray_now?: unknown } | undefined)?.tray_now);
+    // /cache is where a print sent to the printer lands (A1, Steps 1 and 8h); the others are
     // guesses for a print started from the SD card.
-    const paths = new Set(
-      file.startsWith("/")
-        ? [file, file.replace(/^\/(mnt\/)?sdcard/, "")]
-        : [`/cache/${file}`, `/${file}`],
-    );
+    const paths = [
+      ...new Set(
+        file.startsWith("/")
+          ? [file, file.replace(/^\/(mnt\/)?sdcard/, "")]
+          : [`/cache/${file}`, `/${file}`],
+      ),
+    ];
     void (async () => {
+      let unread: Job["unread"] = { reason: "not_found", paths };
       try {
         for (const path of paths) {
           const bytes = await deps.download(at, code, path, abort.signal);
-          if (!bytes) continue;
-          const totals = totalsOnSlots(
-            await readJobTotals(bytes),
-            mapping,
-            Number((report.ams as { tray_now?: unknown } | undefined)?.tray_now),
-          );
-          if (jobNo === forJob) job = { ...job, totals };
-          signal();
-          return;
+          // Not there, or not all there yet: a 3MF still downloading doesn't open as a zip.
+          if (!bytes || (/\.3mf$/i.test(path) && !isZip(bytes))) continue;
+          const read = await readJobTotals(bytes).catch(() => undefined);
+          if (!read) continue;
+          const totals = totalsOnSlots(read, mapping, active);
+          if (totals.length) {
+            unread = undefined;
+            if (jobNo === forJob) job = { ...job, totals, unread: undefined };
+          } else unread = { reason: "unplaced" };
+          break;
         }
-        log.debug({ tries }, "bambu job file not on the printer");
       } catch (e) {
-        log.debug(
-          { code: e instanceof IntegrationError ? e.code : "unknown" },
-          "bambu job file not read",
-        );
-      } finally {
-        reading = false;
+        unread = {
+          reason:
+            e instanceof IntegrationError && e.code === "auth_required" ? "refused" : "unreachable",
+        };
       }
+      reading = false;
+      if (jobNo !== forJob) return;
+      if (unread) {
+        job = { ...job, unread };
+        nextTry = Date.now() + (BACKOFF_MS[Math.min(fails, BACKOFF_MS.length - 1)] ?? 0);
+        fails++;
+      }
+      if (held) readFile();
+      else signal();
     })();
   }
 
@@ -329,10 +390,12 @@ function link(
       if (!serial) return;
       const at = new Date().toISOString();
       if (pendingEnd) {
-        const end = { ...pendingEnd, at };
+        // When it ended, not when it was read: a held end waits for the job file (Step 8h).
+        const end = pendingEnd;
         pendingEnd = undefined;
         return end;
       }
+      if (held) return { ...held.before, at };
       if (!connected || typeof report.gcode_state !== "string")
         return { printerExternalId: serial, at, state: "offline", slots: [] };
       return toSnapshot(serial, report, at, job, model);

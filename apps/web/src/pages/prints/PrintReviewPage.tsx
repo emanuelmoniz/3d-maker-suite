@@ -268,7 +268,7 @@ export function PrintReviewPage() {
         <span className="flex items-center justify-end gap-2">
           <Button
             variant="primary"
-            disabled={!spoolOf(i) || assign.isPending}
+            disabled={!spoolOf(i) || (i.grams == null && !gramsOf(i)) || assign.isPending}
             onClick={() =>
               assign.mutate({
                 usageId: i.usageId,
@@ -399,7 +399,28 @@ export function PrintReviewPage() {
                 numeric: true,
                 // Without write the grams stay text: they only matter to an assign.
                 cell: (i) =>
-                  i.gramsEstimated && !mayAssign ? (
+                  // No source gave them: a person types them to assign the slot (Step 8h).
+                  i.grams == null ? (
+                    mayAssign ? (
+                      <input
+                        type="number"
+                        min={0.1}
+                        step={0.1}
+                        className={`${inputClass} w-24 text-right`}
+                        title={t("prints:review.gramsUnknownTip")}
+                        placeholder={t("prints:review.gramsUnknown")}
+                        aria-label={t("prints:review.grams", {
+                          title: printName(t, { number: i.printNumber, title: i.printTitle }),
+                        })}
+                        value={typed[i.usageId] ?? ""}
+                        onChange={(e) => setTyped((p) => ({ ...p, [i.usageId]: e.target.value }))}
+                      />
+                    ) : (
+                      <span title={t("prints:review.gramsUnknownTip")}>
+                        {t("prints:review.gramsUnknown")}
+                      </span>
+                    )
+                  ) : i.gramsEstimated && !mayAssign ? (
                     <span title={t("prints:review.estimatedTip")}>
                       {t("prints:review.estimatedMark")} {formatWeight(i.grams)}
                     </span>

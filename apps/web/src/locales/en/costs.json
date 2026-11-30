@@ -1,6 +1,8 @@
 {
   "loadError": "Couldn't load cost data. Is the server running?",
   "unpriced": "{{weight}} of filament has no price, so the material cost is too low. Set a price on the spool or filament preset.",
+  "unknownGrams_one": "{{count}} filament slot has no grams, so the material cost is too low. Type them in Filament to review.",
+  "unknownGrams_other": "{{count}} filament slots have no grams, so the material cost is too low. Type them in Filament to review.",
   "lines": {
     "material": "Material",
     "energy": "Energy",

@@ -95,7 +95,8 @@ export const filamentReviewItemSchema = z.object({
   startedAt: isoDate,
   archivedAt: isoDate.nullable(),
   slot: z.number().int().nonnegative().nullable(),
-  grams: z.number().nonnegative(),
+  /** Null: unknown; the assign needs them. */
+  grams: z.number().nonnegative().nullable(),
   material: z.string().nullable(),
   colorHex: z.string().nullable(),
   /** Not measured: a person may correct them in the assign. */
@@ -103,7 +104,7 @@ export const filamentReviewItemSchema = z.object({
   /** The spool the match suggests, while it is one that can be assigned. */
   suggestedSpoolId: id.nullable(),
 });
-/** `grams`: the slot's grams as a person corrected them; left out = as recorded. */
+/** `grams`: the slot's grams as a person corrected them; left out = as recorded (needed when unknown). */
 export const reviewAssignSchema = z.object({
   spoolId: id,
   grams: z.number().positive().optional(),

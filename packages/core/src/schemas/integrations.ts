@@ -88,6 +88,12 @@ export const externalPrintSchema = z.object({
  * What one printer is doing now (ADR-0015). Always whole: a source that sends only what changed
  * merges it itself. Kept in memory only.
  */
+/** Why a source couldn't read a job file's totals (Step 8h); `paths`: where it looked. */
+export const fileUnreadSchema = z.object({
+  reason: z.enum(["not_found", "refused", "unreachable", "unplaced"]),
+  paths: z.array(z.string()).optional(),
+});
+
 export const printerSnapshotSchema = z.object({
   /** As `listPrinters` names it. */
   printerExternalId: z.string().min(1),
@@ -128,6 +134,11 @@ export const printerSnapshotSchema = z.object({
           grams: z.number().nonnegative(),
         }),
       ),
+      /**
+       * At the end: why the source couldn't read the job file's totals (Step 8h), for the hub's log.
+       * `paths`: where it looked, for `not_found`.
+       */
+      fileUnread: fileUnreadSchema,
     })
     .partial()
     .optional(),
@@ -572,6 +583,7 @@ export const trackedPrintSchema = z.object({
         }),
       )
       .optional(),
+    fileUnread: fileUnreadSchema.optional(),
   }),
 });
 

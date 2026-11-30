@@ -20,6 +20,8 @@ let db: ReturnType<typeof openDb>;
 let app: Awaited<ReturnType<typeof buildApp>>;
 let state: MockState;
 let cookie: string;
+/** What the app logged. */
+let logLines: string[];
 
 const send = (method: "GET" | "POST" | "PATCH" | "DELETE", url: string, payload?: object) =>
   app.inject({ method, url, payload, headers: { cookie } });
@@ -34,9 +36,15 @@ const device = (token: string, method: "GET" | "POST", url: string, payload?: ob
 beforeEach(async () => {
   db = openDb(":memory:");
   state = { ...fixture(), status: [] };
-  app = await buildApp(db, false, "", {
-    adapters: [mockHostAdapter(state), mockAdapter(state), spoolmanAdapter()],
-  });
+  logLines = [];
+  app = await buildApp(
+    db,
+    { level: "info", stream: { write: (l: string) => logLines.push(l) } },
+    "",
+    {
+      adapters: [mockHostAdapter(state), mockAdapter(state), spoolmanAdapter()],
+    },
+  );
   const passwordHash = await hashPassword("password123");
   for (const role of ["admin", "editor"] as const)
     db.insert(schema.users)
@@ -195,6 +203,36 @@ describe("printers through a connector, on the hub", () => {
     expect((await device(a.token, "POST", "/sources/prints", { items: [invalid] })).json()).toEqual(
       { done: ["k2"] },
     );
+  });
+
+  it("says in the hub's log why a connector read no grams from the job file (Step 8h)", async () => {
+    const a = await pair("A");
+    const id = (await printer(a.deviceId)).json().id as string;
+    const print = {
+      print: {
+        externalId: "j1",
+        printerExternalId: "mock-1",
+        title: "Cube",
+        startedAt: new Date().toISOString(),
+        outcome: "success",
+        filaments: [],
+      },
+      partial: false,
+      endSeen: true,
+      job: { fileUnread: { reason: "not_found", paths: ["/cache/cube.3mf"] } },
+    };
+    const res = await device(a.token, "POST", "/sources/prints", {
+      items: [{ key: "k1", integrationId: id, print }],
+    });
+    expect(res.json()).toEqual({ done: ["k1"] });
+    const said = logLines.filter((l) => l.includes("job file not read on the connector"));
+    expect(said).toHaveLength(1);
+    expect(JSON.parse(said[0] ?? "{}")).toMatchObject({
+      integrationId: id,
+      externalId: "j1",
+      reason: "not_found",
+      paths: ["/cache/cube.3mf"],
+    });
   });
 
   it("drops a print a connector sends while Record prints is off, and takes the next once on", async () => {

@@ -45,7 +45,7 @@ Eight cards sum up the view.
 | **Prints** | How many prints |
 | **Success rate** | Successful prints as a share of all prints, or **–** with none |
 | **Print time** | Total time. A second line, **{time} estimated**, says how much of it was estimated rather than measured |
-| **Filament** | Grams used. The second line is the material cost. If some grams have no spool price, it says **{weight} has no price** instead |
+| **Filament** | Grams used. The second line is the material cost. If some grams have no spool price, it says **{weight} has no price** instead. If some slots have no grams at all, it says **{count} slots with unknown grams not counted** first |
 | **Energy** | kWh used, with its cost below |
 | **Wear and maintenance** | The cost of wear and maintenance for the time printed |
 | **Total cost** | Material, energy, wear and maintenance added up |
@@ -129,6 +129,7 @@ The CSV always uses grams, hours and a dot for decimals, whatever your units and
 | **Couldn't load stats. Is the server running?** | Check the app is running, then reload |
 | **No prints in this view** | Widen **Period** or set filters back to **All** |
 | **{weight} has no price** | A spool has no price. Add it on the spool |
+| **{count} slots with unknown grams not counted** | No source gave the grams of those slots. Type them in [Filament review](Filament-Review.md#fill-in-unknown-grams) |
 | There is no **Stats** in the menu | Your role has **Stats** set to **None** |
 | The **Tag** filter is missing | You have no tags, or tags are off in **Settings** |
 

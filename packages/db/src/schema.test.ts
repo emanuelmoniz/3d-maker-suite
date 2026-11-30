@@ -2771,3 +2771,43 @@ describe("migration 0147", () => {
       .run();
   });
 });
+
+describe("migration 0148", () => {
+  it("makes usage grams nullable: an integration slot that waited at 0 g is unknown", () => {
+    const now = migrateAcross(147, (sqlite) => {
+      const run = (q: string) => sqlite.prepare(q).run();
+      run("insert into printers (id, name, created_at, updated_at) values ('p', 'P', 'x', 'x')");
+      run(
+        "insert into filament_materials (id, name, created_at, updated_at) values ('m', 'PLA', 'x', 'x')",
+      );
+      run(
+        "insert into spools (id, number, material_id, remaining_grams, created_at, updated_at) values ('s', 1, 'm', 900, 'x', 'x')",
+      );
+      for (const [id, origin] of [
+        ["auto", "integration"],
+        ["hand", "manual"],
+      ])
+        run(
+          `insert into prints (id, number, printer_id, title, started_at, outcome, origin, created_at, updated_at) values ('${id}', ${id === "auto" ? 1 : 2}, 'p', 'T', 'x', 'success', '${origin}', 'x', 'x')`,
+        );
+      const usage = (id: string, print: string, spool: string | null, grams: number, src = "") =>
+        run(
+          `insert into print_filament_usages (id, print_id, spool_id, grams, grams_source, dismissed) values ('${id}', '${print}', ${spool ? `'${spool}'` : "null"}, ${grams}, ${src ? `'${src}'` : "null"}, ${id === "gone" ? 1 : 0})`,
+        );
+      usage("waits", "auto", null, 0);
+      usage("gone", "auto", null, 0);
+      usage("booked", "auto", "s", 12, "printer");
+      usage("zero", "auto", null, 0, "printer");
+      usage("typed", "hand", null, 0);
+    });
+    const grams = Object.fromEntries(
+      now
+        .select()
+        .from(s.printFilamentUsages)
+        .all()
+        .map((u) => [u.id, u.grams]),
+    );
+    expect(grams).toEqual({ waits: null, gone: null, booked: 12, zero: 0, typed: 0 });
+    expect(now.$client.pragma("foreign_key_check")).toEqual([]);
+  });
+});

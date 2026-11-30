@@ -575,7 +575,8 @@ export const printFilamentUsageSchema = z.object({
   id,
   printId: id,
   spoolId: id.nullable(),
-  grams,
+  /** Null: no source said ("grams unknown"); such a slot waits in the review, never charged. */
+  grams: grams.nullable(),
   slot: z.number().int().nonnegative().nullable(),
   /** What an import reported for this slot; used to match a spool, and prices it without one. */
   material: z.string().nullable(),

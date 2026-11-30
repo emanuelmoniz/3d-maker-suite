@@ -29,9 +29,10 @@ describe("slotOutcome: the PLAN 6.0.0 Step 6 table, one case per cell", () => {
     expect(slotOutcome(policy, slot)).toEqual(expected);
   });
 
-  it("never charges a slot with no grams from any source, whatever its spool", () => {
+  it("never charges a slot with no grams from any source, and it waits under every level (Step 8h)", () => {
     const slot: ReviewSlot = { spoolId: "a", sure: true, grams: "none" };
-    expect(slotOutcome("never", slot)).toEqual(notTracked);
+    expect(slotOutcome("never", slot)).toEqual(waits("a"));
+    expect(slotOutcome("never", { ...noSpool, grams: "none" })).toEqual(waits());
     expect(slotOutcome("unmatched", slot)).toEqual(waits("a"));
     expect(slotOutcome("always", slot)).toEqual(waits("a"));
   });

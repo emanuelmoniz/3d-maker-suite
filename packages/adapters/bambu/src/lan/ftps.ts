@@ -7,8 +7,12 @@ import { IntegrationError } from "@3d-maker-suite/core";
 // so no dependency (ADR-0015 names `mqtt` as the only one).
 
 const PORT = 990;
-const TIMEOUT_MS = 60_000;
-/** A job file is a few MB at most (532 KB in Step 1). */
+/**
+ * Gives up after this long with nothing from the printer. Not a limit on the whole download: an A1
+ * sends about 180 KB/s while it prints, so an 11 MB job file takes over a minute (Step 8h).
+ */
+const IDLE_MS = 30_000;
+/** A job file is a few MB, rarely tens of MB (532 KB in Step 1, 11 MB in Step 8h). */
 const MAX_BYTES = 64 * 1024 * 1024;
 
 type Reply = { code: number; text: string };
@@ -57,7 +61,6 @@ export async function download(
   path: string,
   signal: AbortSignal,
 ): Promise<Buffer | undefined> {
-  const abort = AbortSignal.any([signal, AbortSignal.timeout(TIMEOUT_MS)]);
   // The printer's certificate is signed by Bambu's own CA, not one Node knows.
   const control = connect({ host, port: PORT, rejectUnauthorized: false });
   let data: TLSSocket | undefined;
@@ -65,7 +68,13 @@ export async function download(
     control.destroy();
     data?.destroy();
   };
-  abort.addEventListener("abort", stop, { once: true });
+  let idle = setTimeout(stop, IDLE_MS);
+  const busy = () => {
+    clearTimeout(idle);
+    idle = setTimeout(stop, IDLE_MS);
+  };
+  control.on("data", busy);
+  signal.addEventListener("abort", stop, { once: true });
   try {
     const next = replies(control);
     const send = async (line: string, ok: (code: number) => boolean) => {
@@ -96,13 +105,23 @@ export async function download(
     const chunks: Buffer[] = [];
     let size = 0;
     const body = new Promise<Buffer>((resolve, reject) => {
+      let ended = false;
       socket.on("data", (c: Buffer) => {
+        busy();
         size += c.length;
         if (size > MAX_BYTES) socket.destroy(new Error("too big"));
         else chunks.push(c);
       });
-      socket.on("end", () => resolve(Buffer.concat(chunks)));
+      socket.on("end", () => {
+        ended = true;
+        resolve(Buffer.concat(chunks));
+      });
       socket.on("error", reject);
+      // Destroyed without an error (the idle timer, an abort): a read that never settled held
+      // up every later read of the job file (Step 8h).
+      socket.on("close", () => {
+        if (!ended) reject(new Error("closed"));
+      });
     });
     body.catch(() => {});
     // The server starts TLS on the data channel once it has the command.
@@ -119,7 +138,8 @@ export async function download(
     if (e instanceof IntegrationError) throw e;
     throw new IntegrationError("unreachable");
   } finally {
-    abort.removeEventListener("abort", stop);
+    clearTimeout(idle);
+    signal.removeEventListener("abort", stop);
     stop();
   }
 }

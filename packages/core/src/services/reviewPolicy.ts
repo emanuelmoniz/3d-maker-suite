@@ -24,11 +24,17 @@ export type SlotOutcome =
   /** Written as not tracked (`dismissed`): nothing waits. */
   | { action: "dismiss" };
 
-/** What happens to a slot under a review level (ADR-0015; the table in PLAN 6.0.0 Step 6). */
+/**
+ * What happens to a slot under a review level (ADR-0015; the table in PLAN 6.0.0 Step 6). A slot
+ * with no grams waits under every level (Step 8h).
+ */
 export function slotOutcome(policy: ReviewPolicy, slot: ReviewSlot): SlotOutcome {
   const { spoolId, grams } = slot;
   const sure = !!spoolId && slot.sure && grams !== "none";
   const charge = policy === "never" ? sure : policy === "unmatched" && sure && grams === "real";
   if (spoolId && charge) return { action: "charge", spoolId };
-  return policy === "never" ? { action: "dismiss" } : { action: "wait", suggestedSpoolId: spoolId };
+  // Unknown grams wait under every level: never charged as 0 g, nor dropped unseen (Step 8h).
+  return policy === "never" && grams !== "none"
+    ? { action: "dismiss" }
+    : { action: "wait", suggestedSpoolId: spoolId };
 }

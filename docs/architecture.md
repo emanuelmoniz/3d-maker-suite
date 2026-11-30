@@ -63,7 +63,7 @@ flowchart LR
 | **FilamentPreset** | A slicer's filament preset (settings only, no colour) | brand, material, name, diameterMm, densityGcm3, sourcePreset? |
 | **Spool** | A physical roll of filament | brandId?, materialId, name?, colorHex, colorName?, initialGrams, remainingGrams, pricePaid?, purchasedAt?, openedAt?, location?, archivedAt? |
 | **Print** | One print job | printerId, projectId?, noProject (no project on purpose), machinePresetId?, title, plate?, startedAt, durationSec, outcome, failureReason?, notes?, energyWh?, energySource? (`'estimated' \| 'measured'`), costSnapshot? |
-| **PrintFilamentUsage** | Filament used by one print, one row per slot (AMS) | printId, spoolId?, grams, slot?, material?, colorHex? |
+| **PrintFilamentUsage** | Filament used by one print, one row per slot (AMS) | printId, spoolId?, grams? (null = unknown), slot?, material?, colorHex?, gramsSource?, gramsEstimated |
 | **PrintOutcome** | Value type on Print, no table of its own | `'success' \| 'failed' \| 'cancelled'`, plus an optional failureReason |
 | **Project** | A printable model, usually a 3MF file | name, filePath?, sourceUrl?, thumbnailPath?, meta (plates, estimated time and grams per plate) |
 | **Tag** | Free-form label | name, color. Many-to-many with Project, Print, Spool, Printer and Accessory (since 6.2.0 Step 3d it also replaces the removed collections) |
@@ -222,6 +222,8 @@ type PrinterSnapshot = {
     id?: string; peerId?: string; file?: string; title?: string; plate?: number;
     startedAt?: string; elapsedSec?: number; progress?: number; etaSec?: number;
     layer?: number; totalLayers?: number; slots?: number[]; failureReason?: string;
+    totals?: { slot?: number; grams: number }[];   // the job file's, when the source reads it (Bambu LAN)
+    fileUnread?: { reason: 'not_found' | 'refused' | 'unreachable' | 'unplaced'; paths?: string[] };
   };
   temperatures?: { nozzle?: number; nozzleTarget?: number; bed?: number; bedTarget?: number; chamber?: number };
   slots: {
@@ -292,7 +294,7 @@ A source with the `printerStatus` capability says what each printer is doing now
 
 **Runner** (`apps/server/src/integrations/printerStatus.ts`): one poll loop per working source with `printerStatus` on, every 3 s while a printer is preparing, printing or paused, else every 15 s. A source the printer pushes to (`PrinterStatusSource.onChange`: Bambu LAN, from its MQTT reports) is read as soon as its snapshot changes, at most once a second per source (a burst of reports is one read, and a read already running gets one more after it); the timer stays as the fallback, and a source that stops, is paused or moves to a machine is unsubscribed. The connector's source bridge does the same on its machine. It looks for sources switched on, off or set up anew every 10 s. A printer missing from a read, or a source that fails, is `offline`. The tracker's state per printer is stored in `settings` (`printerTrackers`) when a job starts or ends, so a restart during a print still records it.
 
-**A print the tracker sees end is written at once** (`Syncer.recordPrint`), through the same review as a sync, never held back: its project is the one its title names (`linkPrints`) or none, and a slot without a sure spool waits in Filament to review. Only printers you have count: a source's printer that isn't imported yet has no status and no prints.
+**A print the tracker sees end is written at once** (`Syncer.recordPrint`), through the same review as a sync, never held back: its project is the one its title names (`linkPrints`) or none, and a slot without a sure spool waits in Filament to review. Grams a slot has no reading for come from the job file's totals, then the matched project plate (`fillGrams`); a source that reads the file itself sends them as `job.totals`, or why it couldn't as `job.fileUnread`, which the hub logs for a connector's print. A slot still without grams is stored with `grams` null and waits under every review level; the same print synced later from the printer's other source fills it by slot (`printRows`, ADR-0015 "Grams"). Only printers you have count: a source's printer that isn't imported yet has no status and no prints.
 
 **Record prints** (`sync_policies.record_prints`, default on) belongs to a network printer's prints line (`printsLineOf`: `prints`, else `printerStatus`); `PATCH /api/integrations/:id` answers 400 `invalid_policy` for it on any other line. Off, `recordPrint` writes nothing, for the hub's own tracker and for a connector's `POST /api/hub/device/sources/prints` alike (the item is answered `done`, so the connector stops sending it); live status and the tracker go on. On a `prints` line it also takes `prints` out of the active capabilities, so no history run starts, and switching it back on moves the line's `cursor` to now.
 

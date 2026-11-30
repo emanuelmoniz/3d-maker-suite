@@ -218,6 +218,33 @@ export function spoolHistory(db: Db) {
  * follows its review level (`slotOutcome`). Only a spool to charge is named; a slot that waits or
  * isn't tracked says so in `reported`, and nothing is `unsure`.
  */
+/**
+ * The twin's grams on the stored print's slots that have none, matched by slot (Step 8h, ADR-0015
+ * "Grams" rule 4). Never over grams a slot has: the printer's, the file's, the plate's or a
+ * person's. A slot it fills waits again, also one the review level had dropped, so the next
+ * re-match charges it or suggests a spool.
+ */
+function fillFromTwin(db: Db, printId: string, twin: ExternalPrint) {
+  for (const f of twin.filaments) {
+    if (f.grams == null || f.slot == null) continue;
+    db.update(printFilamentUsages)
+      .set({
+        grams: f.grams,
+        gramsSource: f.gramsSource ?? "cloud",
+        gramsEstimated: f.gramsEstimated ?? false,
+        dismissed: false,
+      })
+      .where(
+        and(
+          eq(printFilamentUsages.printId, printId),
+          eq(printFilamentUsages.slot, f.slot),
+          isNull(printFilamentUsages.grams),
+        ),
+      )
+      .run();
+  }
+}
+
 export function printRows(
   db: Db,
   integrationId: string,
@@ -283,9 +310,11 @@ export function printRows(
   const sameAsKnown = (p: ExternalPrint) =>
     isStartKey(p) && !known.has(p.externalId) && !!sameJob(p, idKeyed);
   // The same print from the printer's other source (ADR-0015): it is there already, so it is
-  // neither new nor an update. By the id either names, else by a start within a minute.
+  // neither new nor an update. By the id either names, else by a start within a minute. Its grams
+  // fill the stored print's slots that have none (Step 8h).
   const others = db
     .select({
+      id: prints.id,
       printerId: prints.printerId,
       externalId: prints.externalId,
       startedAt: prints.startedAt,
@@ -300,18 +329,24 @@ export function printRows(
       ),
     )
     .all();
-  const twin = (p: ExternalPrint) => {
+  const twinOf = (p: ExternalPrint) => {
     const printerId = printerOf.get(p.printerExternalId)?.id;
-    return (
-      !!printerId &&
-      !known.has(p.externalId) &&
-      !!samePrint(
-        p,
-        others.filter((o) => o.printerId === printerId),
-      )
-    );
+    return printerId && !known.has(p.externalId)
+      ? samePrint(
+          p,
+          others.filter((o) => o.printerId === printerId),
+        )
+      : undefined;
   };
-  const offered = items.filter((p) => !twin(p) && !sameAsKnown(p));
+  const twins = new Set<ExternalPrint>();
+  for (const p of items) {
+    const stored = twinOf(p);
+    if (!stored) continue;
+    twins.add(p);
+    // ponytail: a write while reading, as the real id above; idempotent.
+    fillFromTwin(db, stored.id, p);
+  }
+  const offered = items.filter((p) => !twins.has(p) && !sameAsKnown(p));
   // Copies: `remainingGrams` becomes what each spool still holds once the rows before take theirs,
   // so a booking can't overdraw it.
   const active = activeSpools(db).map((s) => ({ ...s }));
@@ -331,7 +366,7 @@ export function printRows(
     const printerId = printerOf.get(p.printerExternalId)?.id;
     const slots = p.filaments
       .slice(0, PRINT_MAX_SLOTS)
-      .map((f) => ({ ...f, grams: f.grams ?? 0, startedAt: p.startedAt, rfid: f.rfid }));
+      .map((f) => ({ ...f, grams: f.grams ?? null, startedAt: p.startedAt, rfid: f.rfid }));
     const matches = matchPrint(
       slots,
       active,
@@ -361,7 +396,7 @@ export function printRows(
         // Not tracked: it takes nothing from the spool, now or in the prints that follow.
         if (!spool || held?.dismissed) return { label: null, sure: false, held };
         // A suggestion counts like a pick here: later prints see what it would leave.
-        if (spool.remainingGrams != null) spool.remainingGrams -= f.grams;
+        if (spool.remainingGrams != null) spool.remainingGrams -= f.grams ?? 0;
         if (printerId)
           history.add({
             printerId,
@@ -387,7 +422,9 @@ export function printRows(
         if (pick?.label && !pick.sure) unsure.push(key.spool);
         // Shown in the review only; the slot keeps what was reported in `reported`.
         slots[key.filament] = [f.material, f.colorHex].filter(Boolean).join(" ") || null;
-        // No grams (the job file and the plate had none either): counts as 0.
+        // No grams (the job file and the plate had none either): the cell says 0, as a file row
+        // must have grams, and `reported` says no source gave any, so the usage is stored
+        // unknown (Step 8h).
         slots[key.grams] = f.grams ?? 0;
       }
       return {

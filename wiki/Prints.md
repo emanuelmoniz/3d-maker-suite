@@ -127,13 +127,14 @@ Press a print's name to open its page. The title is the print's name and the lin
 One line for each filament slot: the spool as a link, and the grams. The grams can carry a note:
 
 - **estimated** in front: the grams are a guess, for example a total scaled by how far a failed print got.
-- **from the printer**, **from the job file** or **from the project plate**: where the grams came from.
+- **from the printer**, **from the job file**, **from the project plate** or **from the cloud**: where the grams came from. **from the cloud** is the same print in the printer's other source, such as [Bambu Cloud](Bambu-Cloud.md#print-history-and-spools) for a print [Bambu LAN](Bambu-LAN.md#grams) recorded without grams.
+- **grams unknown** instead of a weight: no source gave the grams. The slot waits in [Filament review](Filament-Review.md#fill-in-unknown-grams) until you type them.
 
 A slot with no spool says **Waiting for review** or, if you chose not to track it, **Not tracked**. See [Filament review](Filament-Review.md).
 
 ### Cost card
 
-The breakdown of what the print cost: **Material**, **Energy**, **Printer wear** and **Maintenance** (the last two when they count in costs), then **Total cost**. When some filament has no price, a line says how much, because the material cost is then too low. The same breakdown opens from the **Cost** column of the list. The figures come from [Quotes settings](Quotes-Settings.md).
+The breakdown of what the print cost: **Material**, **Energy**, **Printer wear** and **Maintenance** (the last two when they count in costs), then **Total cost**. When some filament has no price, a line says how much, because the material cost is then too low. A slot with unknown grams counts for nothing, and a line says how many there are. The same breakdown opens from the **Cost** column of the list. The figures come from [Quotes settings](Quotes-Settings.md).
 
 ## Common tasks
 

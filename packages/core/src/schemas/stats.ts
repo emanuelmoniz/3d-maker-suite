@@ -27,6 +27,8 @@ export const statsMetricsSchema = z.object({
   energyWh: z.number(),
   grams: z.number(),
   unpricedGrams: z.number(),
+  /** Filament slots with unknown grams (Step 8h): left out of grams and material. */
+  unknownSlots: z.number(),
   material: minor,
   energy: minor,
   wear: minor,

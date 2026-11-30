@@ -54,6 +54,7 @@ describe("computeCost", () => {
       maintenance: 10,
       total: 390,
       unpricedGrams: 0,
+      unknownSlots: 0,
     });
   });
 
@@ -63,6 +64,22 @@ describe("computeCost", () => {
       rates,
     );
     expect(c).toMatchObject({ material: 0, total: 0, unpricedGrams: 80 });
+  });
+
+  it("leaves a slot with unknown grams out, and counts it (Step 8h)", () => {
+    const c = computeCost(
+      {
+        durationSec: null,
+        energyWh: null,
+        filaments: [
+          { grams: null, pricePerKg: 2000 },
+          { grams: 50, pricePerKg: 2000 },
+        ],
+      },
+      rates,
+    );
+    expect(c).toMatchObject({ material: 100, unpricedGrams: 0, unknownSlots: 1 });
+    expect(sumCosts([c, c]).unknownSlots).toBe(2);
   });
 
   it("sums breakdowns", () => {

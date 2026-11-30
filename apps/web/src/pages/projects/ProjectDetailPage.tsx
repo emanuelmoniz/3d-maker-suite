@@ -99,7 +99,7 @@ function Plates({
     return last?.durationSec != null
       ? t("projects:detail.lastPrint", {
           time: formatDuration(last.durationSec),
-          weight: formatWeight(last.usages.reduce((g, u) => g + u.grams, 0)),
+          weight: formatWeight(last.usages.reduce((g, u) => g + (u.grams ?? 0), 0)),
         })
       : null;
   };

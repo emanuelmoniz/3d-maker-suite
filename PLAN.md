@@ -5401,7 +5401,7 @@ Do Step 8g of the 6.3.0 plan in PLAN.md.
 
 ## Phase 67d - Print tracking
 
-### [ ] Step 8h - Grams of a Bambu LAN print  **[plan mode]**
+### [x] Step 8h - Grams of a Bambu LAN print  **[plan mode]**
 **Model:** Opus · **Effort:** High
 **Why:** found on the VPS on 2026-11-26 (print #623): the Bambu LAN source, through `BEKKAS-SERVER`, recorded an A1 print sent from Bambu Studio through the cloud, and charged it 0 g and €0. The start command was seen (slots `[2]`, plate 1), but the job's 3MF was never read. Four gaps lined up:
 - `readFile` (`packages/adapters/bambu/src/lan/index.ts`) tries as soon as `gcode_file` appears. That's in the first `PREPARE` report, 2 s after the start, while a cloud-sent file may still be downloading. Each report (about every 2 s) uses one of the 3 `FILE_TRIES`, and nothing tries again for the rest of the print. The failure is logged at debug only, so it left no trace. The printer's FTPS port 990 was reachable from the connector.
@@ -5434,6 +5434,12 @@ Do Step 8g of the 6.3.0 plan in PLAN.md.
 - Real test with the A1: a short print sent from Studio through the cloud gets its grams from the file (`gramsSource` `file`). Then one where the file can't be read, for example a wrong path set for the test, gets them from the Cloud twin after the next sync.
 
 **Done when:** a Bambu LAN print gets its grams from the job file even when the file arrives late. If it can't, the grams come from the Bambu Cloud twin, and failing that the slot waits in review instead of being charged 0 g. #623 is fixed by a ranged Cloud sync. Tests, lint, `pnpm typecheck` and `pnpm i18n:check` pass; `pnpm wiki:check` passes.
+**Done (2026-11-30):**
+- **The A1 check.** It was run read-only during a cloud-sent print and written in `fixtures/lan/SOURCE.md`. The job is `/cache/<gcode_file>`.
+- **A fifth gap.** FTPS sends about 180 KB/s while the A1 prints. The 11 MB file of 26 November took 52 to 67 s, past the client's 60 s limit for the whole download, and the destroyed sockets left the read pending for good, so no later file was read on that connection. `ftps.ts` now gives up after 30 s with nothing received, and settles on `close`.
+- **Unknown grams are null.** Migration 0148 makes them so, and a slot without grams waits under every level, `never` included. The review needs grams typed for it (`grams_required`), and bulk actions report it as blocked. Costs and stats count it as `unknownSlots`.
+- **The import cell stays 0.** The file-row check needs grams, so `printRows` still writes `0` in the cell for a slot with no grams. `useFilament` stores the usage as null when `reported.gramsSource` says no source gave grams.
+- **Not done:** the real test with the A1, because the dev env's LAN source runs on a connector, not on this PC. It is **R10** under "Open real-world tests".
 **Prompt:**
 ```
 Do Step 8h of the 6.3.0 plan in PLAN.md.
@@ -5598,6 +5604,7 @@ How to use this section:
 | [ ] | **R7** Images: a managed slicer as the `PUID` user, and the bridge variant | An x64 Linux machine with Docker | Open (6.3.0 Step 4) |
 | [ ] | **R8** Older "not tested on real hardware" items | Two PCs, a VPS | Confirm, then strike or run (5.x) |
 | [ ] | **R9** Uninstall… and Undo restore on macOS and Linux | A Mac, a Linux desktop | Open (6.3.0 Step 8f) |
+| [ ] | **R10** Grams of a Bambu LAN print: the job file, then the Cloud twin | The A1, a Bambu LAN source (here or on a connector) and a Bambu Cloud source | Open (6.3.0 Step 8h) |
 
 The Phase 67b and Hub scenarios of 6.3.0 Step 9 (backups before migrations, restore on a new install, **Uninstall…**, the first admin from another device, the hub moved to a new address, a connector replaced or removed) stay in Step 9: they depend on steps not built yet, and Step 9 lists them. Two additions to Step 9 from this section: the first-admin check in Docker (R5, step 9) and the `PUID` check on a real NAS (R5).
 
@@ -5782,3 +5789,15 @@ docker run --rm --network host -v "$PWD/listen.mjs:/listen.mjs:ro" node:22-trixi
 - [ ] **Undo restore.** Make a backup, change something (add a printer), restore the backup: the printer is gone, and **Backup & export** says the data from before is kept until a date 7 days on. **Undo restore** → **Undo and restart**: the printer is back, and the card offers **Restore it again**.
 
 **Write down:** a line in the CHANGELOG's next entry ("Tested by hand: Uninstall… and Undo restore on macOS / Linux"), or the failure as a fix or plan step.
+
+## R10 - Grams of a Bambu LAN print: the job file, then the Cloud twin
+**Why open:** Step 8h was built and tested on the A1's recorded reports and a read-only look at the printer. A print recorded end to end by the new code wasn't run.
+
+**Have ready:** the A1, a Bambu LAN source on the hub or on a connector, and a Bambu Cloud source for the same printer. Use a short print, 10 minutes or less, sent from Bambu Studio through the cloud.
+
+- [ ] **From the file.** Print it. When it ends, the print's page shows the grams **from the job file**, and the slot is charged or waits by the review level. Pass: `gramsSource` `file`, and no **bambu job file not read** line in the log (the connector's `logs/server.log`, or the hub's Logs).
+- [ ] **A large file.** Do the same with a job file of 10 MB or more, for example a big multi-plate project. Pass: the same as above. The read takes about a minute while the printer prints.
+- [ ] **From the Cloud twin.** Make the read fail for one print: on the connector or hub, block the printer's port 990 for its IP (a firewall rule) before the print starts, and remove the rule when it ends. Pass: one line **bambu job file not read (unreachable)** in the connector's log, and **job file not read on the connector** in the hub's Logs when the source runs on a connector. The print shows **grams unknown** and waits in Filament to review, also under the **Never** level. Then **Sync now** on the Bambu Cloud source: the slot shows the grams **from the cloud** and is matched again.
+- [ ] **#623.** On the VPS hub, run a Bambu Cloud sync with a date range over 2026-11-26. Pass: print #623 shows the grams **from the cloud** and is charged or waits.
+
+**Write down:** a line in the CHANGELOG's next entry ("Tested by hand: grams of a Bambu LAN print"), and the read times in `packages/adapters/bambu/fixtures/lan/SOURCE.md` if they differ. A failure becomes a fix or a plan step.

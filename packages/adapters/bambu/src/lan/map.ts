@@ -168,6 +168,10 @@ export interface Job {
   start?: Start;
   /** The file's totals on the printer's slots, once the file was read. */
   totals?: { slot: number; grams: number }[];
+  /** The job's file, kept: the message that ends the job clears `gcode_file`. */
+  file?: string;
+  /** Why the last read of the file gave no totals. */
+  unread?: NonNullable<NonNullable<PrinterSnapshot["job"]>["fileUnread"]>;
   /** How it ended, set the moment it did: `print_error` is back to 0 four seconds later. */
   end?: { state: "finished" | "cancelled" | "error"; failureReason?: string };
 }
@@ -225,6 +229,7 @@ export function toSnapshot(
         ...(start?.mapping && { slots: start.mapping.filter(used) }),
         ...(failureReason && { failureReason }),
         ...(job.totals?.length && { totals: job.totals }),
+        ...(!job.totals?.length && job.end && job.unread && { fileUnread: job.unread }),
       }
     : undefined;
   return {

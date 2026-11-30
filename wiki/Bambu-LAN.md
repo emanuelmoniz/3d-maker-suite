@@ -73,7 +73,12 @@ The printer pushes each change over its local connection, and the app shows it w
 
 ### Grams
 
-The app reads the print's 3MF from the printer once per print, a few hundred KB and a few seconds, and takes the slicer's grams per filament, on the AMS slot each filament was printed from. A cancelled or failed print gets those grams times the share of the layers it reached, marked **estimated**. When the file can't be read, the grams come from the project's plate, or the slot waits in [Filament review](Filament-Review.md).
+The app reads the print's 3MF from the printer and takes the slicer's grams per filament, on the AMS slot each filament was printed from. A cancelled or failed print gets those grams times the share of the layers it reached, marked **estimated**.
+
+- **When it reads the file.** Once the printer has all of it: a print sent through the cloud is still downloading to the printer when it starts. If the file isn't there yet, the app tries again 10 s, 30 s and 1 minute later, then every 5 minutes while the print runs, and once more when it ends.
+- **How long it takes.** While the printer prints it sends the file slowly, about 180 KB a second, so a 10 MB file takes about a minute. Only the first read that works counts.
+- **When it can't read it.** The grams come from the project's plate, then from the same print in [Bambu Cloud](Bambu-Cloud.md#print-history-and-spools) if you have that source too, at its next sync. Failing both, the slot waits in [Filament review](Filament-Review.md) as **Unknown** grams, never as 0 g.
+- **Why it couldn't.** The log says so once per print: **bambu job file not read** and the reason. That is `not_found` with the paths it looked in, `refused` (the access code), `unreachable`, or `unplaced` (the file has grams the app couldn't put on a slot). On a connector the line is in the connector's own log, and the hub's [Logs](Logs.md) say it too.
 
 ### Loaded spools
 
@@ -113,7 +118,7 @@ The printer says what is in each tray, also when idle, so the app loads the spoo
 | **The vendor service can't be reached.** | Check the IP on the printer's screen and that the server's computer reaches it. In Docker, use the IP and a network the printer can be reached from |
 | **The printer's announcement wasn't heard, so it can't be found by its serial number.** | You gave the serial alone, and the server or connector doesn't get the printer's announcement: a container on a bridged network, another subnet, or a firewall. Enter the printer's IP |
 | **Offline** on the dashboard | The printer is off or out of reach. A printer that goes away during a print raises a **Printer offline** alert |
-| No grams on a print | The print's file wasn't on the printer, for example a print started from the SD card, or it couldn't be read in time. The grams come from the project's plate, or the slot waits in [Filament review](Filament-Review.md) |
+| No grams on a print, or **grams unknown** | The print's file couldn't be read: see the **bambu job file not read** line in the [Logs](Logs.md) for why. A print started from the SD card may have no file the app can find. The grams come from the project's plate or the Bambu Cloud print at its next sync. To fill an older print, run a Bambu Cloud sync over its dates. Otherwise type them in [Filament review](Filament-Review.md) |
 | **Enter the printer's IP or its serial number.** | Fill in one of them |
 
 ## Related pages

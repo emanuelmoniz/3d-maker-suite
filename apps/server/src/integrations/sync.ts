@@ -1151,11 +1151,13 @@ export function createSyncer(
           const outcome = slotOutcome(levelOf(integrationId, printerId), {
             spoolId: (m?.id && byId.get(m.id)?.id) || null,
             sure: !!m?.sure,
-            grams: u.grams <= 0 ? "none" : u.gramsEstimated ? "estimated" : "real",
+            grams: u.grams == null ? "none" : u.gramsEstimated ? "estimated" : "real",
           });
           const spool = outcome.action === "charge" ? byId.get(outcome.spoolId) : undefined;
-          if (spool && bookOrLink(tx, spool, u.grams, title, startedAt)) {
-            if (spool.remainingGrams != null) spool.remainingGrams -= u.grams;
+          // A charge always has grams: `slotOutcome` never charges a slot without.
+          const grams = u.grams ?? 0;
+          if (spool && bookOrLink(tx, spool, grams, title, startedAt)) {
+            if (spool.remainingGrams != null) spool.remainingGrams -= grams;
             tx.update(printFilamentUsages)
               .set({ spoolId: spool.id, suggestedSpoolId: null })
               .where(eq(printFilamentUsages.id, u.id))

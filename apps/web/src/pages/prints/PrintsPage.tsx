@@ -60,7 +60,8 @@ export function PrintsTable({
   const tagColumn = useTagColumn<PrintDetail>("print");
   const printers = usePrinters({ archived: "all" }).data?.items ?? [];
   const projects = useProjects().data?.items ?? [];
-  const grams = (p: { usages: { grams: number }[] }) => p.usages.reduce((n, u) => n + u.grams, 0);
+  const grams = (p: { usages: { grams: number | null }[] }) =>
+    p.usages.reduce((n, u) => n + (u.grams ?? 0), 0);
   const projectColumn: Column<PrintDetail> = {
     id: "project",
     header: t("prints:list.columns.project"),

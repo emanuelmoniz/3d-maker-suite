@@ -78,9 +78,9 @@ export const printsRoutes =
     const withEstimate = (
       print: { durationSec?: number | null },
       printerId: string,
-      usages: { grams: number }[],
+      usages: { grams: number | null }[],
     ) => {
-      const grams = usages.reduce((t, u) => t + u.grams, 0);
+      const grams = usages.reduce((t, u) => t + (u.grams ?? 0), 0);
       return print.durationSec || grams <= 0
         ? {}
         : {
@@ -160,6 +160,8 @@ export const printsRoutes =
         if (!spool || spool.archivedAt)
           throw new HttpError(400, "invalid_spool", "Spool not found");
         const take = grams ?? row.usage.grams;
+        // Unknown grams are never charged as 0 g: a person types them (Step 8h).
+        if (take == null) throw new HttpError(400, "grams_required", "Type the grams used first");
         if (!bookOrLink(tx, spool, take, row.title, row.startedAt))
           throw shortOf(tx, spool.id, row.title, take);
         tx.update(printFilamentUsages)

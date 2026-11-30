@@ -4,8 +4,11 @@ export const SLICER_PRESET_KINDS = ["machine", "process", "filament"] as const;
 export const ORIGINS = ["manual", "integration"] as const;
 export const PRINT_OUTCOMES = ["success", "failed", "cancelled"] as const;
 export const ENERGY_SOURCES = ["estimated", "measured"] as const;
-/** Where a usage's grams came from (ADR-0015): the printer, the job file's totals, the project plate. */
-export const GRAMS_SOURCES = ["printer", "file", "plate"] as const;
+/**
+ * Where a usage's grams came from (ADR-0015): the printer, the job file's totals, the project plate,
+ * or the same print in the printer's other source (Bambu Cloud's twin, Step 8h).
+ */
+export const GRAMS_SOURCES = ["printer", "file", "plate", "cloud"] as const;
 /**
  * When a slot of a print recorded automatically waits for a person (ADR-0015): never, when its
  * spool or grams aren't sure, or always. In the UI: Never · When unsure · Always.

@@ -115,6 +115,12 @@ export function CostBreakdown({ cost }: { cost: Cost }) {
           {t("costs:unpriced", { weight: formatWeight(cost.unpricedGrams) })}
         </p>
       )}
+      {!!cost.unknownSlots && (
+        <p className="flex items-start gap-1.5 text-warn">
+          <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
+          {t("costs:unknownGrams", { count: cost.unknownSlots })}
+        </p>
+      )}
     </div>
   );
 }

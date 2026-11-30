@@ -22,7 +22,8 @@ export type SpoolCandidate = {
 export type SlotToMatch = {
   material?: string;
   colorHex?: string;
-  grams: number;
+  /** Null: unknown (Step 8h); any spool can hold them. */
+  grams: number | null;
   startedAt: string;
   /** The tag the printer read on the slot's spool. */
   rfid?: string | null;
@@ -87,7 +88,7 @@ export function matchSpool(
     (s) =>
       (!s.purchasedAt || s.purchasedAt.slice(0, 10) <= day) &&
       usableOn(s, startedAt) &&
-      (s.remainingGrams == null || s.remainingGrams >= slot.grams) &&
+      (s.remainingGrams == null || s.remainingGrams >= (slot.grams ?? 0)) &&
       same(s.material, material) &&
       same(s.colorHex, colorHex),
   );
@@ -163,10 +164,11 @@ export function matchPrint(
   const key = (s: SlotToMatch) => `${s.material?.toLowerCase()}|${s.colorHex?.toLowerCase()}`;
   return slots.map((s, i) => {
     const t = taggedOf(s);
-    if (t) return { id: t.id, sure: t.remainingGrams == null || t.remainingGrams >= s.grams };
+    if (t)
+      return { id: t.id, sure: t.remainingGrams == null || t.remainingGrams >= (s.grams ?? 0) };
     const l = loadedOf(s);
     if (l)
-      return l.remainingGrams == null || l.remainingGrams >= s.grams
+      return l.remainingGrams == null || l.remainingGrams >= (s.grams ?? 0)
         ? { id: l.id, sure: !s.material || same(l.material, s.material) }
         : { id: null, sure: false };
     const m = matchSpool(

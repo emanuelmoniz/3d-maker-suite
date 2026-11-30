@@ -645,10 +645,44 @@ describe("grams the printer didn't report (ADR-0015)", () => {
     expect(u).toMatchObject({ grams: 4, gramsSource: "plate", gramsEstimated: true });
   });
 
-  it("nothing to go on: the slot waits in Filament to review at 0 g, never booked", async () => {
+  it("nothing to go on: the slot waits in Filament to review, grams unknown, never booked", async () => {
     const s = await spool("#ff8800");
     expect(record("success", {})).toMatchObject([
-      { spoolId: null, grams: 0, slot: 0, gramsSource: null, suggestedSpoolId: s.id },
+      { spoolId: null, grams: null, slot: 0, gramsSource: null, suggestedSpoolId: s.id },
+    ]);
+  });
+
+  it("grams unknown wait under every review level, never 0 g (Step 8h)", async () => {
+    await spool("#ff8800");
+    db.update(schema.printers).set({ reviewPolicy: "never" }).run();
+    expect(record("success", {})).toMatchObject([{ spoolId: null, grams: null, dismissed: false }]);
+    const review = (await app.inject("/api/prints/filament-review")).json();
+    expect(review.items).toMatchObject([{ grams: null }]);
+    const [print] = db.select().from(schema.prints).where(eq(schema.prints.externalId, "j9")).all();
+    const detail = (await app.inject(`/api/prints/${print?.id}`)).json();
+    // Left out of the cost and counted, as unpriced grams are.
+    expect(detail.cost).toMatchObject({ material: 0, unknownSlots: 1 });
+  });
+
+  it("an unknown slot takes a spool only with the grams a person types", async () => {
+    const s = await spool("#ff8800");
+    const [u] = record("success", {});
+    const assign = (grams?: number) =>
+      app.inject({
+        method: "POST",
+        url: `/api/prints/filament-review/${u?.id}/assign`,
+        payload: { spoolId: s.id, ...(grams && { grams }) },
+      });
+    expect((await assign()).json().error).toMatchObject({ code: "grams_required" });
+    const bulk = await app.inject({
+      method: "POST",
+      url: "/api/prints/filament-review/accept",
+      payload: { usageIds: [u?.id] },
+    });
+    expect(bulk.json()).toMatchObject({ done: [], blocked: [{ code: "grams_required" }] });
+    expect((await assign(6)).statusCode).toBe(204);
+    expect(usagesOf(u?.printId ?? "")).toMatchObject([
+      { spoolId: s.id, grams: 6, gramsSource: null },
     ]);
   });
 
@@ -745,7 +779,14 @@ describe("one printer, two sources (ADR-0015: Bambu Cloud and Bambu LAN)", () =>
   };
   const syncer = () => createSyncer(db, [mockAdapter(state)], loadKey(dataDir), app.log, dataDir);
   /** A print the second source's job tracker saw end. */
-  const lan = (id: string, externalId: string, startedAt: string, peerId?: string) =>
+  const lan = (
+    id: string,
+    externalId: string,
+    startedAt: string,
+    peerId?: string,
+    /** Null: it couldn't read the job file, nor find a plate. */
+    grams: number | null = 4,
+  ) =>
     syncer().recordPrint(id, {
       print: {
         externalId,
@@ -754,7 +795,9 @@ describe("one printer, two sources (ADR-0015: Bambu Cloud and Bambu LAN)", () =>
         title: "benchy",
         startedAt,
         outcome: "success",
-        filaments: [{ slot: 0, material: "PLA", colorHex: "#ff8800", grams: 4 }],
+        filaments: [
+          { slot: 0, material: "PLA", colorHex: "#ff8800", ...(grams != null && { grams }) },
+        ],
       },
       partial: false,
       endSeen: true,
@@ -815,6 +858,68 @@ describe("one printer, two sources (ADR-0015: Bambu Cloud and Bambu LAN)", () =>
     await syncPrints(integrationId);
     expect(lan(lanId, "local-1", near)).toBe(false);
     expect(lan(lanId, "local-2", far)).toBe(true);
+  });
+
+  it("the other source's grams fill a slot that has none, by slot, and it is charged (Step 8h)", async () => {
+    const lanId = await second();
+    const s = await spool("#ff8800");
+    const job1 = state.prints[0];
+    if (!job1) throw new Error("fixture");
+    lan(lanId, "100000001", job1.startedAt, job1.externalId, null);
+    const [print] = printsOf();
+    // Dropped by the review level before Step 8h: "Not tracked".
+    db.update(schema.printFilamentUsages).set({ dismissed: true }).run();
+    expect(usagesOf(print?.id ?? "")).toMatchObject([{ grams: null, spoolId: null }]);
+    await syncPrints(integrationId);
+    expect(printsOf()).toHaveLength(3);
+    expect(usagesOf(print?.id ?? "")).toMatchObject([
+      { grams: 10, gramsSource: "cloud", dismissed: false, spoolId: s.id },
+    ]);
+  });
+
+  it("never over grams a slot has: the printer's, the file's, the plate's or a person's", async () => {
+    const lanId = await second();
+    const [j1, j2, j3] = state.prints;
+    for (const [n, j] of [j1, j2, j3].entries())
+      lan(lanId, `10000000${n + 1}`, j?.startedAt ?? "", j?.externalId, n ? null : 4);
+    const usage = (externalId: string) =>
+      usagesOf(printsOf().find((p) => p.externalId === externalId)?.id ?? "")[0];
+    const set = (externalId: string, v: object) =>
+      db
+        .update(schema.printFilamentUsages)
+        .set(v)
+        .where(eq(schema.printFilamentUsages.id, usage(externalId)?.id ?? ""))
+        .run();
+    set("100000002", { grams: 5, gramsSource: "plate" });
+    set("100000003", { grams: 7, gramsSource: null });
+    await syncPrints(integrationId);
+    expect(["100000001", "100000002", "100000003"].map(usage)).toMatchObject([
+      { grams: 4, gramsSource: "printer" },
+      { grams: 5, gramsSource: "plate" },
+      { grams: 7, gramsSource: null },
+    ]);
+  });
+
+  it("a ranged sync fills a print stored before it could (#623)", async () => {
+    const lanId = await second();
+    const job1 = state.prints[0];
+    if (!job1) throw new Error("fixture");
+    lan(lanId, "100000001", job1.startedAt, job1.externalId, null);
+    await syncPrints(integrationId);
+    // As before Step 8h: the twin left it with nothing.
+    db.update(schema.printFilamentUsages)
+      .set({ grams: null, gramsSource: null, spoolId: null, dismissed: true })
+      .run();
+    const day = job1.startedAt.slice(0, 10);
+    await app.inject({
+      method: "POST",
+      url: `/api/integrations/${integrationId}/sync`,
+      payload: { type: "prints", from: `${day}T00:00:00.000Z`, to: `${day}T23:59:00.000Z` },
+    });
+    const print = printsOf().find((p) => p.externalId === "100000001");
+    expect(usagesOf(print?.id ?? "")).toMatchObject([
+      { grams: 10, gramsSource: "cloud", dismissed: false },
+    ]);
   });
 
   it("both sources watching the same print record it once", async () => {

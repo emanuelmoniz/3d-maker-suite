@@ -20,6 +20,8 @@ export const costBreakdownSchema = z.object({
   total: minor,
   /** Filament grams that have no price, so `material` is understated. */
   unpricedGrams: z.number().nonnegative(),
+  /** Filament slots whose grams no source gave (Step 8h): left out, so `material` is understated. */
+  unknownSlots: z.number().int().nonnegative().optional(),
 });
 
 /** Hourly/kWh rates in minor units. Fractions are fine, lines are rounded after multiplying. */

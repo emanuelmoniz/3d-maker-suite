@@ -131,7 +131,9 @@ export const syncUsages = (
     .all();
   const net = new Map<string, number>(); // spoolId -> grams to give back (+) or take (-)
   if (ledger)
-    for (const u of old) if (u.spoolId) net.set(u.spoolId, (net.get(u.spoolId) ?? 0) + u.grams);
+    // A booked slot always has grams; only a waiting one may not (Step 8h).
+    for (const u of old)
+      if (u.spoolId) net.set(u.spoolId, (net.get(u.spoolId) ?? 0) + (u.grams ?? 0));
   for (const u of next) net.set(u.spoolId, (net.get(u.spoolId) ?? 0) - (ledger ? u.grams : 0));
 
   const print = tx.select().from(prints).where(eq(prints.id, printId)).get();

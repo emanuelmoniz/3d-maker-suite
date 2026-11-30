@@ -25,3 +25,12 @@ What they show:
 - The message that ends a job has an empty `gcode_file` and `print_type: "idle"`; the ids are in the messages before it.
 - No grams anywhere, and the AMS `remain` stayed at 100 for all four slots through both prints.
 - `mc_percent` is time, preparation included: it reached 29% before the first layer. At the cancel it said 40% on layer 6 of 45, when 16% of the filament had been extruded (summed from the job file's G-code).
+
+## The job file (Step 8h)
+
+Checked on 2026-11-30 on the same A1, read-only, during a print sent from Bambu Studio through the cloud: one `pushall`, an FTPS `LIST` of `/` and `/cache`, and `RETR` of three files from `/cache`.
+
+- **Where it lands.** A cloud-sent job is `/cache/<gcode_file>`, the sliced `.3mf` named in the report's `gcode_file` (`AMS2Pro-Vertical-Stand-Bracket_Left Bracket.3mf`, 6.3 MB). Beside it is `<plate>_<name>.bbl`, a small JSON that names it as `/sdcard/cache/<gcode_file>` with its size, MD5, subtask id and `ams mapping`. `/cache` keeps older jobs as well: `.3mf` files and `<name>_plate_<n>.gcode` files (prints sent as G-code or started from the SD card). Not checked: a job sent from Studio over LAN.
+- **When it is complete.** In `print-2-failed.json` the first `PREPARE` report says `gcode_file_prepare_percent: "0"`, and it is `"100"` once the printer runs (16 s later). In `print-1-finish.json` `RUNNING` came 15 s after `PREPARE`. A file read in the first `PREPARE` reports may still be downloading.
+- **How fast it reads.** While the A1 prints, FTPS sends about 180 KB/s: the 6.3 MB file took 36 s, an 11 MB one (26 November, the day of #623) took 52 s and 67 s, and the first reply took 1 to 6 s. The old client gave up after 60 s for the whole download, and the destroyed sockets left its read pending for good, so no later job file was read on that connection. It now gives up only after 30 s with nothing received.
+- Both `.3mf` files open as zips and give their totals (244.37 g and 87.58 g, one filament each). A name that isn't there answers `550`.

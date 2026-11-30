@@ -70,7 +70,8 @@ The first that answers wins:
 1. what the printer reports;
 2. the slicer totals in the job file's header (G-code or 3MF);
 3. the slice result of the matched project plate;
-4. the review queue.
+4. the same print in the printer's other source (amended in 6.3.0 Step 8h, below);
+5. the review queue: the slot waits as "grams unknown".
 
 | System | Grams of a finished print | Grams really used when cancelled or failed |
 |---|---|---|
@@ -81,6 +82,14 @@ The first that answers wins:
 | OctoPrint | the job file's header (its own analysis has length and volume only) | not reported |
 
 A cancelled or failed print whose printer doesn't report the grams really used gets the file's or the plate's total × the progress it reached, marked **estimated**. Progress is the share of the material, not of the time: on Bambu the layer reached over the layer count (or the job file's G-code summed up to that layer), never the printer's percent, which counts preparation and said 40% when 16% was extruded. A usage keeps where its grams came from.
+
+**When the file is read, the twin, and no grams (amendment, 6.3.0 Step 8h).** Print #623, a cloud-sent A1 print recorded by Bambu LAN through a connector, got 0 g:
+- **Bambu LAN reads the job file once the printer has all of it,** and keeps trying until it reads. That is when `gcode_file_prepare_percent` is 100 or the job runs. After a failed try it tries again 10 s, 30 s and 1 min later, then every 5 min while the job runs. A `.3mf` that isn't a whole zip yet counts as not there.
+- **The file name is kept for the job.** The end message clears `gcode_file`, so the end waits for one last try under the kept name. Reads return the job as it was until that try settles. The print keeps the end message's time.
+- **FTPS gives up after 30 s with nothing received,** not after 60 s for the whole file. The A1 sends about 180 KB/s while it prints, so an 11 MB file takes about a minute. The old limit also left the read pending for good, which stopped every later read on that connection.
+- **A job without grams says why, once.** The reasons are `not_found` (with the paths tried), `refused`, `unreachable` and `unplaced` (no total could go on a slot). The source logs it as `info` and puts it on the end snapshot as `job.fileUnread`. A connector sends it with the print, and the hub logs it too. Never the access code.
+- **Rule 4, the twin.** When a print from one source is the same print as one another source of the printer stored (ADR "One printer"), the stored print isn't written again. The twin's per-slot grams fill the stored print's slots that have none, matched by slot. It never overwrites grams that came from the printer, the file or the plate, nor a person's. The grams it brings keep their own source, and the printer's own grams become `gramsSource` `cloud` (Bambu Cloud's sliced weight). A filled slot waits again, also one the review level had dropped, and the next re-match charges it or suggests a spool. A ranged Bambu Cloud sync fills prints stored before.
+- **Rule 5, no grams is not 0 g.** `print_filament_usages.grams` is nullable (migration 0148, which turned the 0 g waiting rows of integration prints into null). Such a slot waits in Filament to review under every review level, also `never`, and a person types the grams to assign it. Costs and stats leave it out and count it (`unknownSlots`), as they count unpriced grams.
 
 ### Which spool
 The first that answers wins:

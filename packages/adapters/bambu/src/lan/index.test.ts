@@ -2,6 +2,7 @@ import { EventEmitter } from "node:events";
 import { readFileSync } from "node:fs";
 import {
   fillGrams,
+  IntegrationError,
   type IntegrationInstance,
   printerSnapshotSchema,
   type TrackedPrint,
@@ -57,6 +58,8 @@ function setup(
     /** What the printer does once it is connected; default: connect, version, full report. */
     onConnect?: (l: FakeLink) => void;
     file?: Buffer;
+    /** What the printer's FTPS gives for a path; default: the job file in /cache. */
+    download?: (path: string) => Promise<Buffer | undefined>;
   } = {},
 ) {
   const links: FakeLink[] = [];
@@ -68,6 +71,8 @@ function setup(
     for (const l of listeners) l(a);
   };
   const downloads: string[] = [];
+  /** When each download was asked for. */
+  const triedAt: number[] = [];
   const log = { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() };
   const deps: LanDeps = {
     connect: (url) => {
@@ -88,6 +93,8 @@ function setup(
     download: async (_host, code, path) => {
       expect(code).toBe(CODE);
       downloads.push(path);
+      triedAt.push(Date.now());
+      if (opts.download) return opts.download(path);
       return path.startsWith("/cache/") ? (opts.file ?? JOB_3MF) : undefined;
     },
     watch: (l) => {
@@ -110,13 +117,17 @@ function setup(
     log,
     signal: abort.signal,
   });
-  return { src, links, downloads, log, abort, announce };
+  return { src, links, downloads, triedAt, log, abort, announce };
 }
 
 /** Plays a recorded print, reading the status after every message (or only where `readAt` says). */
-async function play(name: string, readAt: (i: number) => boolean = () => true) {
+async function play(
+  name: string,
+  readAt: (i: number) => boolean = () => true,
+  opts: Parameters<typeof setup>[0] = {},
+) {
   vi.useFakeTimers({ toFake: ["Date"] });
-  const s = setup();
+  const s = setup(opts);
   const prints: TrackedPrint[] = [];
   let state: TrackerState = { phase: "idle" };
   const read = async () => {
@@ -212,6 +223,98 @@ describe("Bambu LAN, the A1 fixtures through the job tracker", () => {
     );
     expect(prints.map((p) => p.print.outcome)).toEqual(["cancelled"]);
   });
+});
+
+describe("Bambu LAN, reading the job file (Step 8h)", () => {
+  const at = (iso: string) => Date.parse(iso);
+  const cacheTries = (s: { downloads: string[]; triedAt: number[] }) =>
+    s.triedAt.filter((_, i) => s.downloads[i]?.startsWith("/cache/"));
+  /** The job file appears at `from` (a cloud-sent file still downloading before). */
+  const appearsAt = (from: string, early?: Buffer) => async (path: string) =>
+    path.startsWith("/cache/") ? (Date.now() >= at(from) ? JOB_3MF : early) : undefined;
+
+  it("reads a file that was missing on the first tries later in the job, with a backoff", async () => {
+    const s = await play("print-1-finish.json", undefined, {
+      download: appearsAt("2026-11-14T11:30:00.000Z"),
+    });
+    expect(s.prints[0]?.job.totals).toEqual([{ slot: 0, grams: 18.73 }]);
+    expect(s.prints[0]?.job.fileUnread).toBeUndefined();
+    const tries = cacheTries(s);
+    // 10 s, 30 s, 1 min, then every 5 min: never two tries closer than the backoff.
+    const gaps = tries.slice(1).map((t, i) => t - (tries[i] ?? 0));
+    for (const [i, gap] of gaps.entries())
+      expect(gap).toBeGreaterThanOrEqual([10_000, 30_000, 60_000, 300_000][Math.min(i, 3)] ?? 0);
+    expect(tries.at(-1)).toBeGreaterThanOrEqual(at("2026-11-14T11:30:00.000Z"));
+    expect(s.log.info).not.toHaveBeenCalled();
+  });
+
+  it("tries nothing before the printer has the whole file", async () => {
+    // print-2: PREPARE at 11:49:30 says 0 % of the file, RUNNING comes at 11:49:39.
+    const s = await play("print-2-failed.json");
+    expect(cacheTries(s)[0]).toBeGreaterThanOrEqual(at("2026-11-14T11:49:39.264Z"));
+    expect(s.prints[0]?.job.totals).toEqual([{ slot: 0, grams: 18.73 }]);
+  });
+
+  it("tries once more after the end, by the name it kept, and the print has its grams", async () => {
+    // There only once the job ended: the end message clears `gcode_file`.
+    const s = await play("print-1-finish.json", undefined, {
+      download: appearsAt("2026-11-14T11:45:03.932Z"),
+    });
+    expect(s.downloads.at(-1)).toBe("/cache/test-print.3mf");
+    expect(s.prints).toHaveLength(1);
+    expect(s.prints[0]?.job.totals).toEqual([{ slot: 0, grams: 18.73 }]);
+    // Ended when the printer said so, not when the file was read.
+    expect(s.prints[0]?.print.durationSec).toBe(1200);
+  });
+
+  it("counts a 3MF that isn't a whole zip yet as not there", async () => {
+    const s = await play("print-1-finish.json", undefined, {
+      download: appearsAt("2026-11-14T11:30:00.000Z", Buffer.from("partial download")),
+    });
+    expect(s.prints[0]?.job.totals).toEqual([{ slot: 0, grams: 18.73 }]);
+    expect(cacheTries(s).length).toBeGreaterThan(1);
+  });
+
+  it.each([
+    [
+      "not_found",
+      async (): Promise<Buffer | undefined> => undefined,
+      { reason: "not_found", paths: ["/cache/test-print.3mf", "/test-print.3mf"] },
+    ],
+    [
+      "refused",
+      async (): Promise<Buffer | undefined> => {
+        throw new IntegrationError("auth_required");
+      },
+      { reason: "refused" },
+    ],
+    [
+      "unreachable",
+      async (): Promise<Buffer | undefined> => {
+        throw new IntegrationError("unreachable");
+      },
+      { reason: "unreachable" },
+    ],
+    [
+      "unplaced",
+      async (): Promise<Buffer | undefined> =>
+        readFileSync(new URL("../../../../3mf/fixtures/unsliced.3mf", import.meta.url)),
+      { reason: "unplaced" },
+    ],
+  ] as const)(
+    "says once per job why the grams weren't read: %s",
+    async (reason, download, unread) => {
+      const s = await play("print-1-finish.json", undefined, { download });
+      expect(s.prints).toHaveLength(1);
+      expect(s.prints[0]?.job.totals).toBeUndefined();
+      expect(s.prints[0]?.job.fileUnread).toEqual(unread);
+      expect(s.log.info).toHaveBeenCalledTimes(1);
+      const [fields, text] = s.log.info.mock.calls[0] ?? [];
+      expect(fields).toMatchObject({ reason });
+      expect(text).toContain(reason);
+      expect(JSON.stringify(s.log.info.mock.calls)).not.toContain(CODE);
+    },
+  );
 });
 
 describe("Bambu LAN connection", () => {

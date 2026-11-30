@@ -5,7 +5,8 @@ import type { CostBreakdown, CostRates, QuoteBreakdown, QuoteSettings } from "..
 export const toMinor = (major: number) => Math.round(Number(`${major}e2`));
 
 export interface CostFilament {
-  grams: number;
+  /** Null: unknown (Step 8h); left out of the cost and counted in `unknownSlots`. */
+  grams: number | null;
   /** Minor units per kg; null when unknown. */
   pricePerKg: number | null;
 }
@@ -43,8 +44,10 @@ export function computeCost(input: CostInput, rates: CostRates): CostBreakdown {
   const hours = (input.durationSec ?? 0) / 3600;
   let material = 0;
   let unpricedGrams = 0;
+  let unknownSlots = 0;
   for (const f of input.filaments) {
-    if (f.pricePerKg == null) unpricedGrams += f.grams;
+    if (f.grams == null) unknownSlots++;
+    else if (f.pricePerKg == null) unpricedGrams += f.grams;
     else material += (f.grams / 1000) * f.pricePerKg;
   }
   const line = {
@@ -57,6 +60,7 @@ export function computeCost(input: CostInput, rates: CostRates): CostBreakdown {
     ...line,
     total: line.material + line.energy + line.wear + line.maintenance,
     unpricedGrams,
+    unknownSlots,
   };
 }
 
@@ -70,8 +74,17 @@ export const sumCosts = (list: CostBreakdown[]): CostBreakdown =>
       maintenance: a.maintenance + c.maintenance,
       total: a.total + c.total,
       unpricedGrams: a.unpricedGrams + c.unpricedGrams,
+      unknownSlots: (a.unknownSlots ?? 0) + (c.unknownSlots ?? 0),
     }),
-    { material: 0, energy: 0, wear: 0, maintenance: 0, total: 0, unpricedGrams: 0 },
+    {
+      material: 0,
+      energy: 0,
+      wear: 0,
+      maintenance: 0,
+      total: 0,
+      unpricedGrams: 0,
+      unknownSlots: 0,
+    },
   );
 
 /**
