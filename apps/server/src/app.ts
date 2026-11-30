@@ -39,6 +39,7 @@ declare module "fastify" {
   }
 }
 
+import type { RestoreInfo } from "./backup/backup.ts";
 import { createWorkerSlicers } from "./integrations/workerSlicer.ts";
 import { authGuard } from "./lib/auth.ts";
 import { createHubChannel } from "./lib/hubChannel.ts";
@@ -157,6 +158,8 @@ export async function buildApp(
     setupToken?: string;
     /** Network settings editable from Settings (needs a data dir). */
     serverConfig?: Config;
+    /** What `applyPendingRestore` applied at this start (6.3.0 Step 8d). */
+    restored?: RestoreInfo | null;
     /** Makes POST /api/server-config/restart available, and lets an update restart (off in tests). */
     restart?: () => void;
     /** Makes POST /api/server-config/stop available (there may be no console to close). */
@@ -581,7 +584,7 @@ export async function buildApp(
   await app.register(tagsRoutes(db), { prefix: "/api/tags" });
   await app.register(bulkRoutes, { prefix: "/api/bulk" });
 
-  await app.register(backupsRoutes(db, dataDir), { prefix: "/api/backups" });
+  await app.register(backupsRoutes(db, dataDir, opts.restored), { prefix: "/api/backups" });
   await app.register(importRoutes(db, dataDir, syncer, scanner), { prefix: "/api/import" });
   if (opts.backupSchedule && dataDir) {
     const log = logFor("backups");

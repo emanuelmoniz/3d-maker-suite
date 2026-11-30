@@ -48,10 +48,12 @@ function nextAddress({ effective, saved, defaults }: ServerConfigResponse) {
   };
 }
 
-/** Restart and Stop, rendered in the page header. */
-export function ServerActions() {
-  const { t } = useTranslation();
-  const { data } = useServerConfig();
+/**
+ * Restarts the server behind the full-screen overlay, then reloads (or goes to the new address).
+ * `restore`: the overlay says a restore is being applied (6.3.0 Step 8d).
+ */
+export function useRestartServer() {
+  const setState = useSetServerState();
   // Read the config again at click time: a port field just left may not have reached `data` yet.
   const restart = useMutation({
     mutationFn: async () => {
@@ -65,17 +67,14 @@ export function ServerActions() {
           : `${location.protocol}//${bound ? location.hostname : host}:${port}/`;
       const before = (await health())?.startedAt;
       await api("POST", "/api/server-config/restart");
-      return { url, before };
+      return { url, before, docker: fresh.docker };
     },
   });
-  const stop = useMutation({ mutationFn: () => api("POST", "/api/server-config/stop") });
-  const [confirmStop, setConfirmStop] = useState(false);
-  const setState = useSetServerState();
-  if (!data) return null;
-  const restartInPlace = () => {
+  const run = (restore = false) =>
     restart.mutate(undefined, {
-      onSuccess: async ({ url, before }) => {
-        setState({ kind: "restarting", url, timedOut: false });
+      onSuccess: async ({ url, before, docker }) => {
+        const state = { kind: "restarting", url, restore, docker } as const;
+        setState({ ...state, timedOut: false });
         const here = url === `${location.origin}/`;
         // Back = a new process answers. Here its start time says so; the old process (still
         // closing) or a dev-proxy error doesn't count. Another address can't be read (no-cors),
@@ -88,7 +87,8 @@ export function ServerActions() {
                 () => null,
               );
         let down = false;
-        for (let i = 0; i < 60; i++) {
+        // About a minute, then the overlay says where to look (in Docker: `docker compose up -d`).
+        for (const end = Date.now() + 60_000; Date.now() < end; ) {
           await new Promise((r) => setTimeout(r, 500));
           const started = await probe();
           if (started === null) down = true;
@@ -98,14 +98,25 @@ export function ServerActions() {
             return;
           }
         }
-        setState({ kind: "restarting", url, timedOut: true });
+        setState({ ...state, timedOut: true });
       },
     });
-  };
+  return { restart, run };
+}
+
+/** Restart and Stop, rendered in the page header. */
+export function ServerActions() {
+  const { t } = useTranslation();
+  const { data } = useServerConfig();
+  const { restart, run } = useRestartServer();
+  const stop = useMutation({ mutationFn: () => api("POST", "/api/server-config/stop") });
+  const [confirmStop, setConfirmStop] = useState(false);
+  const setState = useSetServerState();
+  if (!data) return null;
 
   return (
     <>
-      <Button disabled={restart.isSuccess} busy={restart.isPending} onClick={restartInPlace}>
+      <Button disabled={restart.isSuccess} busy={restart.isPending} onClick={() => run()}>
         {t("settings:server.restartButton")}
       </Button>
       <Button

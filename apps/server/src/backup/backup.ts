@@ -11,7 +11,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { mkdir, readFile } from "node:fs/promises";
-import { dirname, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { pipeline } from "node:stream/promises";
 import { type Db, newerDatabase } from "@3d-maker-suite/db";
 import { extract } from "@3d-maker-suite/host";
@@ -218,6 +218,21 @@ export const writeRollback = (dataDir: string, r: StagedRollback) =>
   writeFileSync(join(dataDir, ROLLBACK), JSON.stringify(r));
 export const dropRollback = (dataDir: string) => rmSync(join(dataDir, ROLLBACK), { force: true });
 
+/** Which backup a restore came from (`source`, written at staging since 6.3.0 Step 8d) and when it was made. */
+export type RestoreInfo = { backup: string | null; createdAt: string | null };
+function readStaged(dataDir: string): RestoreInfo | null {
+  try {
+    const m = JSON.parse(readFileSync(join(stagedDir(dataDir), "manifest.json"), "utf8"));
+    const str = (v: unknown) => (typeof v === "string" ? v : null);
+    return { backup: str(m.source), createdAt: str(m.createdAt) };
+  } catch {
+    return null;
+  }
+}
+/** A restore that waits for the next start of this version; a Docker rollback (Step 8) has its own banner. */
+export const waitingRestore = (dataDir: string) =>
+  readRollback(dataDir) ? null : readStaged(dataDir);
+
 export function discardStaged(dataDir: string) {
   rmSync(stagedDir(dataDir), { recursive: true, force: true });
   dropRollback(dataDir);
@@ -252,6 +267,8 @@ export async function stageRestore(dataDir: string, file: string) {
       );
     }
     for (let f = m.format; f < FORMAT; f++) UPGRADES[f]?.(staged);
+    // Named for the message after the restart; the manifest isn't moved into the data folder.
+    writeFileSync(join(staged, "manifest.json"), JSON.stringify({ ...m, source: basename(file) }));
   } catch (e) {
     rmSync(staged, { recursive: true, force: true });
     throw e;
@@ -261,12 +278,14 @@ export async function stageRestore(dataDir: string, file: string) {
 /**
  * Called before the database opens. Swaps in a staged restore, keeping the old data in `pre-restore`.
  * A Docker rollback staged for another version stays staged (that version applies it).
+ * Returns what it applied, or null.
  */
-export function applyPendingRestore(dataDir: string, version?: string): boolean {
+export function applyPendingRestore(dataDir: string, version?: string): RestoreInfo | null {
   const staged = join(dataDir, STAGED);
-  if (!existsSync(join(staged, "manifest.json"))) return false;
+  const info = readStaged(dataDir);
+  if (!info) return null;
   const r = readRollback(dataDir);
-  if (r && version && r.version !== version) return false;
+  if (r && version && r.version !== version) return null;
   const prev = join(dataDir, PREVIOUS);
   rmSync(prev, { recursive: true, force: true });
   mkdirSync(prev, { recursive: true });
@@ -289,5 +308,5 @@ export function applyPendingRestore(dataDir: string, version?: string): boolean 
   for (const n of readdirSync(staged).filter((n) => n !== "manifest.json" && n !== SLICERS))
     renameSync(join(staged, n), join(dataDir, n));
   rmSync(staged, { recursive: true, force: true });
-  return true;
+  return info;
 }

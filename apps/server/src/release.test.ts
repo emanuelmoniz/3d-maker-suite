@@ -520,7 +520,7 @@ describe("moving a NAS install to a VPS", () => {
     expect(restored.statusCode, restored.body).toBe(200);
     await app.close();
     db.$client.close();
-    expect(applyPendingRestore(data)).toBe(true);
+    expect(applyPendingRestore(data)).toBeTruthy();
     db = openDb(join(data, "app.sqlite"));
     app = await buildApp(db, false, data, { adapters: adapters(vendor) });
 

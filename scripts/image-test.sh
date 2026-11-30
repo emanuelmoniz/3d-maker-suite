@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Checks the app image and the connector image on this machine's architecture (ADR-0024): PUID and PGID,
-# the program started with node, a connector pairing from its variables and keeping the pairing, and an
-# install of a slicer refused on Linux ARM. Linux with Docker and Node; run by .github/workflows/images.yml
+# the program started with node, a connector pairing from its variables and keeping the pairing, an
+# install of a slicer refused on Linux ARM, and a restore that restarts the container (6.3.0 Step 8d). Linux with Docker and Node; run by .github/workflows/images.yml
 # on both architectures, and by release.yml's test build on the images it pushed.
 #   scripts/image-test.sh <app image> <connector image>
 set -euo pipefail
@@ -14,14 +14,14 @@ work=$(mktemp -d)
 uid=1234
 
 cleanup() {
-  docker rm -f -v hub owner conn >/dev/null 2>&1 || true
-  docker volume rm -f hub-data owner-data conn-data >/dev/null 2>&1 || true
+  docker rm -f -v hub owner conn restore >/dev/null 2>&1 || true
+  docker volume rm -f hub-data owner-data conn-data restore-data >/dev/null 2>&1 || true
   sudo rm -rf "$work"
 }
 # A failed run shows what the containers said before they go.
 on_exit() {
   if [ $? -ne 0 ]; then
-    for c in hub owner conn; do
+    for c in hub owner conn restore; do
       echo "--- $c" >&2
       docker logs "$c" 2>&1 | tail -40 >&2 || true
     done
@@ -105,4 +105,13 @@ done
 docker restart owner >/dev/null
 healthy owner
 [ "$(not_owned owner /data)" = 0 ] || fail "/data has entries not owned by $uid after a restart"
+docker rm -f -v owner >/dev/null
+
+# 5. Restore and restart in one go: the app exits non-zero, so even `on-failure` brings it back, and the
+#    new start applies the backup before the database opens.
+step "app image: a restore restarts the container and applies the backup"
+docker run -d --name restore --network host --restart on-failure --health-interval 5s -e PORT=4310   -e HOST=127.0.0.1 -v restore-data:/data "$app" >/dev/null
+healthy restore
+node "$here/image-test.mjs" restore --hub "$hub"
+[ "$(docker inspect -f '{{.RestartCount}}' restore)" = 1 ] || fail "the container restarted $(docker inspect -f '{{.RestartCount}}' restore) times, expected once"
 echo "Images work on $arch."

@@ -12,6 +12,9 @@
 //   node scripts/image-test.mjs slicer [--hub ...] --arch arm64|x64
 //     a slicer can't be installed on this server on Linux ARM: it says so (supported: false, no releases, the
 //     install refused), and elsewhere it says it can
+//   node scripts/image-test.mjs restore [--hub ...]
+//     restore and restart in one go (6.3.0 Step 8d): a backup, a change after it, a restore and a restart
+//     through the API; the container comes back by its restart policy with the backup's data, and says so
 // Also --email, --password.
 import { parseArgs } from "node:util";
 
@@ -139,7 +142,40 @@ if (command === "code") {
     step(`${server[0].id}: refused on ${a.arch} (slicing_unsupported)`);
   } else step(`slicers can be installed on ${a.arch}`);
   console.log("ok");
+} else if (command === "restore") {
+  await signIn();
+  const tag = async (name) => {
+    const made = await hub("POST", "/api/tags", { name, color: "#336699" });
+    if (made.status !== 201) fail(`making the tag ${name} answered ${made.status}`);
+  };
+  await tag("before");
+  const backup = await hub("POST", "/api/backups");
+  if (backup.status !== 201) fail(`the backup answered ${backup.status}`);
+  await tag("after");
+  const name = backup.json.name;
+  const staged = await hub("POST", `/api/backups/${name}/restore`, { confirm: true });
+  if (staged.status !== 200) fail(`the restore answered ${staged.status}`);
+  if ((await hub("GET", "/api/backups/restore")).json.waiting?.backup !== name)
+    fail("the staged restore isn't listed as waiting");
+  const before = (await hub("GET", "/api/health")).json.startedAt;
+  const restart = await hub("POST", "/api/server-config/restart");
+  if (restart.status !== 202) fail(`the restart answered ${restart.status}`);
+  await until("the app back after the restart", async () => {
+    const h = (await hub("GET", "/api/health")).json;
+    return h && h.startedAt !== before;
+  });
+  await signIn();
+  const status = (await hub("GET", "/api/backups/restore")).json;
+  if (status.waiting || status.restored?.backup !== name)
+    fail(`after the restart: ${JSON.stringify(status)}`);
+  const tags = (await hub("GET", "/api/tags")).json.map((t) => t.name);
+  if (!tags.includes("before") || tags.includes("after"))
+    fail(`the backup's data isn't back: tags ${tags.join(", ")}`);
+  step(`restored from ${name} after one restart`);
+  console.log("ok");
 } else {
-  console.error("usage: image-test.mjs code | online | owner --root DIR | slicer --arch ARCH");
+  console.error(
+    "usage: image-test.mjs code | online | owner --root DIR | slicer --arch ARCH | restore",
+  );
   process.exit(2);
 }

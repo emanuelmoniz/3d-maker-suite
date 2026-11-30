@@ -470,9 +470,15 @@
     "error": "That didn't work. Check that the file is a backup made by this app.",
     "newer": "Made by {{version}}. This app is {{app}}. Update the app first.",
     "newerUnknown": "Made by a newer version of the app. This app is {{app}}. Update the app first.",
-    "restaged": "Backup ready. Restart the app to finish restoring; your current data is kept in the pre-restore folder. Host and port stay as they are on this machine, and slicers installed from the app are installed again after the restart.",
     "confirmTitle": "Restore this backup?",
-    "confirmBody": "All current data is replaced by the backup when you restart the app."
+    "confirmBody": "The app restarts at once and all current data is replaced by the backup; the current data is kept in the pre-restore folder. Host and port stay as they are on this machine, and slicers installed from the app are installed again after the restart.",
+    "restoreAndRestart": "Restore and restart",
+    "restored": "Restored from backup {{backup}} (made on {{date}}).",
+    "restoredUnnamed": "Restored from a backup made on {{date}}.",
+    "waiting": "A restore is waiting: backup {{backup}} (made on {{date}}) replaces all data at the next start.",
+    "waitingUnnamed": "A restore is waiting: a backup made on {{date}} replaces all data at the next start.",
+    "restartNow": "Restart now",
+    "cancelRestore": "Cancel restore"
   },
   "server": {
     "host": "Host",

@@ -1,7 +1,8 @@
 name: Container images
 # The app and connector images, each built on its own architecture's native runner (ADR-0024) and run
 # with scripts/image-test.sh: PUID and PGID, the program started with node, a connector pairing from its
-# variables and keeping the pairing, and a slicer install refused on Linux ARM. The release build
+# variables and keeping the pairing, a slicer install refused on Linux ARM, and a restore that restarts the
+# container. The release build
 # (release.yml) pushes the same Dockerfile's images and runs the same script on what it pushed.
 on:
   push:
@@ -14,6 +15,8 @@ on:
       - "packaging/build.mjs"
       - "apps/connector/**"
       - "apps/server/src/integrations/managedSlicer.ts"
+      - "apps/server/src/main.ts"
+      - "apps/server/src/backup/**"
       - "packages/core/src/services/managedSlicer.ts"
       - "packages/host/**"
       - "scripts/image-test.*"

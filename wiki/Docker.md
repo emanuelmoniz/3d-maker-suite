@@ -37,7 +37,7 @@ volumes:
 | Line | What it does |
 |---|---|
 | `image` | The image to run. See [Image tags](#image-tags). To build the image yourself, copy the repository and replace this line with `build: .` |
-| `restart: unless-stopped` | Starts the app again after a crash or a server reboot. **Restart server** in the app relies on it |
+| `restart: unless-stopped` | Starts the app again after a crash or a server reboot. **Restart server** and **Restore and restart** in the app rely on it: the app exits with an error code, so `always` and `on-failure` work too. Without a restart policy, run `docker compose up -d` after them |
 | `ports: "4300:4300"` | The left number is the port on your server, the right one is inside the container. Change only the left one |
 | `HOST: 0.0.0.0` | Makes the app answer on the container's network. The image already sets it |
 | `PUID`, `PGID` | Optional. The user and group the app runs as, so the files it makes belong to you and not to `root`. See [Folder permissions](#folder-permissions) |
@@ -224,6 +224,7 @@ docker compose exec app pnpm user:reset-password you@example.com
 - **The app can't write to a mounted folder, or `/data` is refused.** The user from `PUID` and `PGID` may not write there. Give that user the folder, or leave the two out to run as `root`, see [Folder permissions](#folder-permissions).
 - **The port is already in use.** Change the left number in `ports:`, for example `"4400:4300"`, and run `docker compose up -d`.
 - **The container keeps restarting.** Run `docker compose logs app` and read the last lines.
+- **The app isn't back after Restart server or a restore.** The container has no restart policy. Run `docker compose up -d`, and add `restart: unless-stopped` to the compose file.
 - **The slicer says it can't start.** Check that the image is a `-slicer` one.
 - **A project folder looks empty.** Add the path inside the container, such as `/projects/files`, not the path on the server.
 - **A restored backup shows missing project files.** Backups don't hold your project files. Mount the folders again and use **Change project folder…**.

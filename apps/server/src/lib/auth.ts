@@ -202,7 +202,7 @@ const RULES: [RegExp, string, Need][] = [
   [p("presets"), "W", at("catalog", "write")],
   [p("server|server-config|updates|docs"), "*", on("settings.server")],
   // A restored database carries anyone's rights.
-  [/^\/api\/backups\/[^/]+\/restore$/, "*", ADMIN_ROLE],
+  [/^\/api\/backups\/([^/]+\/)?restore$/, "*", ADMIN_ROLE],
   [p("backups"), "*", on("settings.backup")],
   [p("logs"), "*", on("settings.logs")],
   // A root's picked editors.

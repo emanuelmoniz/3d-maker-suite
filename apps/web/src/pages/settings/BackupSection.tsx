@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { History } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "../../components/Button.tsx";
@@ -9,9 +10,80 @@ import { useCan, useIsAdmin } from "../../lib/auth.ts";
 import { textLink } from "../../lib/cx.ts";
 import { formatDateTime, formatMegabytes } from "../../lib/format.ts";
 import { usePreferences, useSavePreferences } from "../../lib/preferences.ts";
+import { useRestartServer } from "./ServerSection.tsx";
 
 type Backup = { name: string; size: number; createdAt: string; auto: boolean; versions: boolean };
 const KEY = ["backups"];
+type RestoreInfo = { backup: string | null; createdAt: string | null };
+const RESTORE_KEY = ["backups", "restore"];
+
+/** A restore waiting for the next start, and the one this start applied (6.3.0 Step 8d). Admins only. */
+const useRestoreStatus = () =>
+  useQuery({
+    queryKey: RESTORE_KEY,
+    queryFn: () =>
+      api<{ waiting: RestoreInfo | null; restored: RestoreInfo | null }>(
+        "GET",
+        "/api/backups/restore",
+      ),
+    enabled: useIsAdmin(),
+  });
+
+// i18n keys are written out in full so `pnpm i18n:check` can see them.
+const TEXTS = {
+  waiting: ["settings:backup.waiting", "settings:backup.waitingUnnamed"],
+  restored: ["settings:backup.restored", "settings:backup.restoredUnnamed"],
+} as const;
+
+/** "Restored from backup X (made on …)"; without the name for a restore staged before 6.3.0. */
+function restoreText(
+  t: ReturnType<typeof useTranslation>["t"],
+  [named, unnamed]: (typeof TEXTS)[keyof typeof TEXTS],
+  r: RestoreInfo,
+) {
+  const date = r.createdAt ? formatDateTime(r.createdAt) : "";
+  return r.backup ? t(named, { backup: r.backup, date }) : t(unnamed, { date });
+}
+
+/**
+ * Settings: a staged restore replaces all data at the next start, whatever starts it, so it never
+ * waits unseen. A Docker rollback for an older image has its own banner (AppShell).
+ */
+export function RestoreBanner() {
+  const { t } = useTranslation();
+  const qc = useQueryClient();
+  const waiting = useRestoreStatus().data?.waiting;
+  const { restart, run } = useRestartServer();
+  const cancel = useMutation({
+    mutationFn: () => api("DELETE", "/api/backups/restore"),
+    onSuccess: () => qc.invalidateQueries({ queryKey: RESTORE_KEY }),
+  });
+  if (!waiting) return null;
+  return (
+    <div
+      role="status"
+      className="mb-5 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border border-warn/40 bg-surface-2 px-4 py-2.5"
+    >
+      <History className="size-4 shrink-0 text-warn" aria-hidden />
+      <span className="min-w-0 flex-1 font-medium">{restoreText(t, TEXTS.waiting, waiting)}</span>
+      <Button
+        variant="primary"
+        disabled={restart.isSuccess || cancel.isPending}
+        busy={restart.isPending}
+        onClick={() => run(true)}
+      >
+        {t("settings:backup.restartNow")}
+      </Button>
+      <Button
+        disabled={restart.isPending || restart.isSuccess}
+        busy={cancel.isPending}
+        onClick={() => cancel.mutate()}
+      >
+        {t("settings:backup.cancelRestore")}
+      </Button>
+    </div>
+  );
+}
 
 export function BackupSection() {
   const { t } = useTranslation();
@@ -26,6 +98,8 @@ export function BackupSection() {
     enabled: useCan("settings.backup"),
   });
   const [restoring, setRestoring] = useState<string | null>(null);
+  const restored = useRestoreStatus().data?.restored;
+  const { restart, run } = useRestartServer();
   const refresh = () => qc.invalidateQueries({ queryKey: KEY });
 
   const create = useMutation({ mutationFn: () => api("POST", "/api/backups"), onSuccess: refresh });
@@ -38,12 +112,17 @@ export function BackupSection() {
       api("POST", "/api/backups/upload", new Blob([file], { type: "application/zip" })),
     onSuccess: refresh,
   });
+  // Restore and restart in one go; if the restart fails, the banner keeps the waiting restore in view.
   const restore = useMutation({
     mutationFn: (name: string) => api("POST", `/api/backups/${name}/restore`, { confirm: true }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: RESTORE_KEY });
+      run(true);
+    },
     onSettled: () => setRestoring(null),
   });
 
-  const error = [create, remove, upload, restore].find((m) => m.isError)?.error;
+  const error = [create, remove, upload, restore, restart].find((m) => m.isError)?.error;
   // A backup from a newer version (6.3.0 Step 8c): which one, when its manifest says.
   const newer =
     error instanceof ApiError && error.code === "newer_backup"
@@ -111,9 +190,9 @@ export function BackupSection() {
             : t("settings:backup.error")}
         </p>
       )}
-      {restore.isSuccess && (
+      {restored && (
         <p role="status" className="font-medium text-ok">
-          {t("settings:backup.restaged")}
+          {restoreText(t, TEXTS.restored, restored)}
         </p>
       )}
 
@@ -151,7 +230,7 @@ export function BackupSection() {
         busy={restore.isPending}
         title={t("settings:backup.confirmTitle")}
         description={t("settings:backup.confirmBody")}
-        confirmLabel={t("settings:backup.restore")}
+        confirmLabel={t("settings:backup.restoreAndRestart")}
         onConfirm={() => restoring && restore.mutate(restoring)}
         onCancel={() => setRestoring(null)}
       />

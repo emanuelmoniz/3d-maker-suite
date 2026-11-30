@@ -453,7 +453,7 @@ describe("a backup before migrations, rollback in Docker (Plan 6.3.0 Step 8)", (
       tag: "1.0.0-slicer",
     });
     // A newer version that starts leaves it staged.
-    expect(applyPendingRestore(d, "1.2.0")).toBe(false);
+    expect(applyPendingRestore(d, "1.2.0")).toBeNull();
     expect(existsSync(join(d, "restore-pending", "app.sqlite"))).toBe(true);
 
     expect((await app.inject({ method: "DELETE", url: "/api/updates/rollback" })).statusCode).toBe(
@@ -477,7 +477,7 @@ describe("a backup before migrations, rollback in Docker (Plan 6.3.0 Step 8)", (
     await rollBack();
     await app.close();
     fileDb.$client.close();
-    expect(applyPendingRestore(d, "1.0.0")).toBe(true);
+    expect(applyPendingRestore(d, "1.0.0")).toBeTruthy();
     fileDb = openDb(join(d, "app.sqlite"), false);
     await backupBeforeMigrations(fileDb, d, "1.0.0");
     expect(history(d)[0]).toMatchObject({

@@ -9,6 +9,7 @@ import { meQuery, useCan } from "../../lib/auth.ts";
 import { useHasTasks, useTasksLoading } from "../../lib/integrations.ts";
 import { usePreferences } from "../../lib/preferences.ts";
 import { useUsersShown } from "../../lib/users.ts";
+import { RestoreBanner } from "./BackupSection.tsx";
 import { ServerActions } from "./ServerSection.tsx";
 
 /** Hours:minutes:seconds the server has been up, ticking each second from its reported start. */
@@ -97,6 +98,7 @@ export function SettingsShell() {
         description={general ? <ServerUptime /> : undefined}
         actions={general ? <ServerActions /> : undefined}
       />
+      <RestoreBanner />
       <Tabs
         label={t("settings:tabs.label")}
         items={[

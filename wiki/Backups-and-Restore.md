@@ -59,12 +59,15 @@ Each backup in the list shows its date, its size, **Automatic** when it is one, 
 A restore replaces **all current data** with the backup. Your current data is kept for you in a `pre-restore` folder inside the data folder, until the next restore replaces it.
 
 1. Go to **Settings → Backup & export**.
-2. Click **Restore** on the backup you want, and confirm.
-3. The app says **Backup ready. Restart the app to finish restoring**, and that host and port stay as they are on this machine. Nothing has changed yet.
-4. Restart the app:
-   - Installed app or source install: **Restart server** at the top right of **Settings**.
-   - Docker or NAS: `docker compose restart app`, or restart the container from the NAS.
-5. The app swaps in the backup before it opens the database. Sign in with the accounts from the backup. Slicers installed from the app are installed again in the background, see [What a backup holds](#what-a-backup-holds).
+2. Click **Restore** on the backup you want. The dialog says the app restarts at once, and that host and port stay as they are on this machine. Click **Restore and restart**.
+3. The page is covered while the app restarts. It says the restored data has its own accounts, so the sign-in page may come next. The app swaps in the backup before it opens the database, then the page reloads by itself.
+4. Sign in with an account from the backup if asked. **Backup & export** says **Restored from backup X (made on date)**. Slicers installed from the app are installed again in the background, see [What a backup holds](#what-a-backup-holds).
+
+In Docker the app restarts its container: it exits with an error code, so `restart: unless-stopped`, `always` and `on-failure` all start it again. If the app isn't back after a minute, the page shows `docker compose up -d`: run it in the folder with `docker-compose.yml`.
+
+### A restore that waits
+
+A restore that is prepared but not applied yet (the restart failed, or it was prepared before 6.3.0) replaces all data at the next start, whatever starts the app. While one waits, **Settings** shows **A restore is waiting** at the top, with **Restart now** to apply it and **Cancel restore** to drop it. A Docker rollback to an older image has its own banner instead, see [Updates](Updates.md).
 
 If you restore an older backup, you also go back in data, not in version. The app keeps its current version, and any database changes the newer version needs are applied when it starts.
 
@@ -73,7 +76,7 @@ If you restore an older backup, you also go back in data, not in version. The ap
 1. Install the same version as the backup, or a newer one. A backup made by a newer version is refused, see [Limits and tips](#limits-and-tips).
 2. Create the first admin, see [First run](First-Run.md).
 3. In **Settings → Backup & export**, click **Upload a backup** and choose the backup `.zip` (2 GB at most).
-4. Click **Restore** on it, confirm, and restart the app.
+4. Click **Restore** on it, then **Restore and restart**.
 5. Sign in with an account from the backup. The temporary admin is gone.
 
 Instead of uploading, you can copy the `.zip` into the `backups` folder of the data folder. It then shows in the list. This helps when the file is bigger than 2 GB.
@@ -92,7 +95,7 @@ Instead of uploading, you can copy the `.zip` into the `backups` folder of the d
 
 - **"That didn't work. Check that the file is a backup made by this app."** The file isn't a backup of 3D Maker Suite. Check that you picked the `.zip` the app made.
 - **"Made by X. This app is Y. Update the app first."** The backup comes from a newer version. Update the app to X or later, see [Updates](Updates.md), then restore it.
-- **The restore didn't happen.** It only applies on the next start. Restart the app.
+- **The restore didn't happen.** It applies at the next start. If **A restore is waiting** shows in **Settings**, click **Restart now**. In Docker, if the app doesn't come back, run `docker compose up -d`.
 - **I can't see Restore.** Only the Admin role has it.
 - **Saved logins ask to be set up again.** The backup was made without its key. Add the integration again.
 - **Alert: Slicer not installed again.** After a restore or a move, a slicer installed from the app couldn't be downloaded or installed again, for example without internet or when that version is gone. Install it from its card in **Settings → Integrations**. The alert closes once a version is installed.

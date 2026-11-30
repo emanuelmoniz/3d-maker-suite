@@ -244,6 +244,8 @@
     "stopped": "The server has stopped. You can close this tab.",
     "restarting": "The server is restarting. This page reloads by itself when it is back.",
     "timeout": "The server did not answer in time. Try opening it here:",
+    "timeoutDocker": "The app is not back after a minute. Start its container again: in the folder with docker-compose.yml, run the command below, then open the app here:",
+    "restoring": "Restoring the backup and restarting. This page reloads by itself when the app is back. The restored data has its own accounts, so you may have to sign in with one of them.",
     "preparing": "Making a backup and downloading the update…",
     "installing": "Installing. The app restarts and is back in about a minute; this page reloads by itself.",
     "slow": "This is taking long. Check the terminal where the app runs, or logs/ in the app’s install folder."

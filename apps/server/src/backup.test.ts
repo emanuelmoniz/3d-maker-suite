@@ -89,7 +89,7 @@ describe("backup", () => {
     await b.app.close();
     b.db.$client.close();
 
-    expect(applyPendingRestore(b.dataDir)).toBe(true);
+    expect(applyPendingRestore(b.dataDir)).toBeTruthy();
     const restored = openDb(join(b.dataDir, "app.sqlite"));
     opened.push(restored);
     const app = await buildApp(restored, false, b.dataDir);
@@ -136,7 +136,7 @@ describe("backup", () => {
     await stageRestore(b.dataDir, file);
     await b.app.close();
     b.db.$client.close();
-    expect(applyPendingRestore(b.dataDir)).toBe(true);
+    expect(applyPendingRestore(b.dataDir)).toBeTruthy();
 
     const restored = openDb(join(b.dataDir, "app.sqlite"));
     opened.push(restored);
@@ -155,6 +155,45 @@ describe("backup", () => {
       host: "127.0.0.1",
       port: 4300,
     });
+  });
+
+  it("a waiting restore is listed until cancelled or applied, then the start reports it (6.3.0 Step 8d)", async () => {
+    const a = await mk("a");
+    const made = (await a.app.inject({ method: "POST", url: "/api/backups" })).json();
+    const status = async () => (await a.app.inject("/api/backups/restore")).json();
+    expect(await status()).toEqual({ waiting: null, restored: null });
+
+    const restore = () =>
+      a.app.inject({
+        method: "POST",
+        url: `/api/backups/${made.name}/restore`,
+        payload: { confirm: true },
+      });
+    await restore();
+    const waiting = (await status()).waiting;
+    expect(waiting).toEqual({ backup: made.name, createdAt: expect.any(String) });
+    expect((await a.app.inject({ method: "DELETE", url: "/api/backups/restore" })).statusCode).toBe(
+      204,
+    );
+    expect((await status()).waiting).toBeNull();
+    expect(existsSync(join(a.dataDir, "restore-pending"))).toBe(false);
+
+    // A Docker rollback waits for another version: its own banner, not this one.
+    await restore();
+    writeFileSync(join(a.dataDir, "rollback.json"), JSON.stringify({ version: "0.1.0" }));
+    expect((await status()).waiting).toBeNull();
+    rmSync(join(a.dataDir, "rollback.json"));
+    await a.app.close();
+    a.db.$client.close();
+
+    // The restart: applied before the database opens, and reported by the new process.
+    const restored = applyPendingRestore(a.dataDir, VERSION);
+    expect(restored).toEqual(waiting);
+    const db = openDb(join(a.dataDir, "app.sqlite"));
+    opened.push(db);
+    const app = await buildApp(db, false, a.dataDir, { restored });
+    expect((await app.inject("/api/backups/restore")).json()).toEqual({ waiting: null, restored });
+    await app.close();
   });
 
   // ponytail: finds joins on a `dataDir` variable and image route `dir:`s; a path built another way

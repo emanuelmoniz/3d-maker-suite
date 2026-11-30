@@ -282,9 +282,20 @@ function ServerOverlay() {
           >
             {s.kind === "stopped" && t("common:serverOverlay.stopped")}
             {s.kind === "restarting" &&
-              t(s.timedOut ? "common:serverOverlay.timeout" : "common:serverOverlay.restarting")}
+              t(
+                s.timedOut
+                  ? s.docker
+                    ? "common:serverOverlay.timeoutDocker"
+                    : "common:serverOverlay.timeout"
+                  : s.restore
+                    ? "common:serverOverlay.restoring"
+                    : "common:serverOverlay.restarting",
+              )}
             {s.kind === "updating" && t(PHASES[s.phase])}
           </p>
+          {failed && s.docker && (
+            <code className="rounded-md bg-surface-2 px-2 py-1">docker compose up -d</code>
+          )}
           {failed && (
             <a href={s.url} className={cx(textLink, "wrap-anywhere")}>
               {s.url}

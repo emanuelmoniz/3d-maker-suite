@@ -127,7 +127,7 @@ The test runs from the server, and a home router often can't reach its own exter
 
 Two buttons at the top right of the page, for people with **Server and updates**.
 
-- **Restart server** restarts the app and reloads the page when it is back. It reads the saved host and port, and comes back at the new address if they changed. If it doesn't answer within about 30 seconds, the page tells you.
+- **Restart server** restarts the app and reloads the page when it is back. It reads the saved host and port, and comes back at the new address if they changed. If it doesn't answer within about a minute, the page tells you; in Docker it shows `docker compose up -d`.
 - **Stop server** asks **Stop the server?** and warns that every open tab loses its connection. Start the app again from the desktop or Start-menu shortcut.
 
 ## This server
@@ -152,7 +152,7 @@ For people with **Backups**. It makes, downloads, uploads and restores backups, 
 | **Back up automatically every night** | A backup at 03:00 | On |
 | **Automatic backups to keep** | How many automatic backups stay, 1 to 100 | 7 |
 
-Buttons: **Back up now**, **Upload a backup**. Each backup in the list shows its date, size, **Automatic** and **Includes file versions** where they apply, with **Download**, **Restore** (Admin only) and **Delete**. **Restore** asks **Restore this backup?** and then **Backup ready. Restart the app to finish restoring**. Your data from before is kept in a pre-restore folder. Host and port stay as they are on this machine, and slicers installed from the app are installed again after the restart.
+Buttons: **Back up now**, **Upload a backup**. Each backup in the list shows its date, size, **Automatic** and **Includes file versions** where they apply, with **Download**, **Restore** (Admin only) and **Delete**. **Restore** asks **Restore this backup?**, and **Restore and restart** restarts the app at once. Your data from before is kept in a pre-restore folder. Host and port stay as they are on this machine, and slicers installed from the app are installed again after the restart. After it, the card says **Restored from backup X (made on date)**. While a restore waits for a start, every Settings tab shows **A restore is waiting** with **Restart now** and **Cancel restore**.
 
 The full guide, including restoring on a new install, is [Backups and restore](Backups-and-Restore.md). Exporting your data to files is on the **Data** tab, not on this card.
 

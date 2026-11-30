@@ -5281,7 +5281,7 @@ Do Step 8b of the 6.3.0 plan in PLAN.md.
 Do Step 8c of the 6.3.0 plan in PLAN.md.
 ```
 
-### [ ] Step 8d - Restore and restart in one go
+### [x] Step 8d - Restore and restart in one go
 **Model:** Sonnet · **Effort:** Medium
 **Why:** after a restore is staged, the app only says "Backup ready. Restart the app to finish restoring" (`settings:backups.restaged`). The user has to find **Restart server**; until then the restore waits silently and replaces the data at whatever restart comes next (an update, a reboot), losing everything changed meanwhile. In Docker, **Restart server** spawns a child and exits 0, so it relies on the container's restart policy.
 **Scope (agreed with the user):**

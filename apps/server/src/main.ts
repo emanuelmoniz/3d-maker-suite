@@ -26,7 +26,7 @@ const RESTART = 75;
 
 const config = loadConfig();
 mkdirSync(config.dataDir, { recursive: true });
-applyPendingRestore(config.dataDir, VERSION); // before the database opens
+const restored = applyPendingRestore(config.dataDir, VERSION); // before the database opens
 const dbFile = join(config.dataDir, "app.sqlite");
 // A newer version's database (6.3.0 Step 8c): the launchers show this line and don't start it again.
 if (newerDatabase(dbFile)) {
@@ -62,17 +62,20 @@ const app = await buildApp(db, true, config.dataDir, {
   setupToken,
   serverConfig: config,
   autostart,
+  restored,
   // Under `pnpm start` the launcher (scripts/start.mjs) starts it again, applying a pending update.
   // ponytail: without it, respawns itself detached; a supervisor (pm2, systemd) would make this unnecessary.
   stop: () => app.close().then(() => process.exit(0)),
+  // Docker (6.3.0 Step 8d): a non-zero code, so `unless-stopped`, `always` and `on-failure` all bring
+  // it back; a child would die with the container's first process.
   restart: () =>
     app.close().then(() => {
-      if (!process.env.APP_LAUNCHER)
-        spawn(process.execPath, [...process.execArgv, ...process.argv.slice(1)], {
-          detached: true,
-          stdio: "ignore",
-        }).unref();
-      process.exit(process.env.APP_LAUNCHER ? RESTART : 0);
+      if (process.env.APP_LAUNCHER || config.docker) process.exit(RESTART);
+      spawn(process.execPath, [...process.execArgv, ...process.argv.slice(1)], {
+        detached: true,
+        stdio: "ignore",
+      }).unref();
+      process.exit(0);
     }),
 });
 const webDist = fileURLToPath(new URL("../../web/dist", import.meta.url));

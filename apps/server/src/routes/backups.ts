@@ -20,7 +20,9 @@ import {
   discardStaged,
   hasVersions,
   listBackups,
+  type RestoreInfo,
   stageRestore,
+  waitingRestore,
 } from "../backup/backup.ts";
 import { HttpError } from "../errors.ts";
 
@@ -35,9 +37,15 @@ const backupSchema = z.object({
 const params = z.object({ name: z.string().regex(BACKUP_NAME) });
 const notFound = { 404: apiErrorSchema };
 const MAX_UPLOAD = 2 * 1024 ** 3;
+const restoreInfo = z.object({ backup: z.string().nullable(), createdAt: z.string().nullable() });
 
 export const backupsRoutes =
-  (db: Db, dataDir: string): FastifyPluginAsyncZod =>
+  (
+    db: Db,
+    dataDir: string,
+    /** What this start restored (`applyPendingRestore` in main.ts), for the message after the restart. */
+    restored: RestoreInfo | null = null,
+  ): FastifyPluginAsyncZod =>
   async (app) => {
     const file = (name: string) => {
       const f = join(backupsDir(dataDir), name);
@@ -99,6 +107,23 @@ export const backupsRoutes =
       },
     );
 
+    // A restore waiting for the next start, and the one this start applied (6.3.0 Step 8d).
+    app.get(
+      "/restore",
+      {
+        schema: {
+          response: {
+            200: z.object({ waiting: restoreInfo.nullable(), restored: restoreInfo.nullable() }),
+          },
+        },
+      },
+      async () => ({ waiting: waitingRestore(dataDir), restored }),
+    );
+    app.delete("/restore", { schema: { response: { 204: z.null() } } }, async (_req, reply) => {
+      if (waitingRestore(dataDir)) discardStaged(dataDir); // a Docker rollback is cancelled on its own banner
+      return reply.status(204).send(null);
+    });
+
     app.get("/:name", { schema: { params } }, async (req, reply) =>
       reply
         .header("content-disposition", `attachment; filename="${req.params.name}"`)
@@ -115,7 +140,8 @@ export const backupsRoutes =
       },
     );
 
-    // Restore replaces everything, so the body must say the caller confirmed. It applies on next start.
+    // Restore replaces everything, so the body must say the caller confirmed. It applies on next start;
+    // the app restarts right after (the web app calls /api/server-config/restart).
     app.post(
       "/:name/restore",
       {
