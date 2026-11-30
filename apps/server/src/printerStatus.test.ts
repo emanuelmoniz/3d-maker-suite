@@ -566,6 +566,18 @@ it("sends every printer's status over SSE, again when one changes", async () => 
   await reader.cancel();
 });
 
+it("a page left open on the stream doesn't hold up close, so a restart goes on (6.3.0 Step 9)", async () => {
+  await reads([snap(0)]);
+  await app.listen({ port: 0, host: "127.0.0.1" });
+  const { port } = app.server.address() as AddressInfo;
+  const res = await fetch(`http://127.0.0.1:${port}/api/printers/status/events`);
+  const reader = (res.body as ReadableStream<Uint8Array>).getReader();
+  await reader.read();
+  // Fastify waits for in-flight requests before onClose: the stream must end before that.
+  await app.close();
+  while (!(await reader.read()).done);
+});
+
 describe("grams the printer didn't report (ADR-0015)", () => {
   const job = (name: string) =>
     new Uint8Array(

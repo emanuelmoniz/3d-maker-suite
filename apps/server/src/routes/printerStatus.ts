@@ -15,7 +15,9 @@ export const printerStatusRoutes =
   (status: PrinterStatusRunner): FastifyPluginAsyncZod =>
   async (app) => {
     const open = new Set<ServerResponse>();
-    app.addHook("onClose", async () => {
+    // preClose, not onClose: Fastify runs onClose only after in-flight requests end, and these
+    // streams never do, so a page left open held up every restart and update (6.3.0 Step 9).
+    app.addHook("preClose", async () => {
       for (const res of open) res.end();
     });
 
