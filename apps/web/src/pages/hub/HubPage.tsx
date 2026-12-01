@@ -273,6 +273,7 @@ export function HeadlessDialog({
         <p className="select-all text-center font-mono text-2xl font-semibold tracking-widest">
           {code}
         </p>
+        <CopyButton value={code} label={t("hub:code.copy")} />
         <FormField label={t("hub:headless.hubAddress")} hint={t("hub:headless.hubAddressHint")}>
           {(p) => (
             <input

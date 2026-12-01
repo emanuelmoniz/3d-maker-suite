@@ -5516,7 +5516,7 @@ How this plan works:
 
 ## Phase 69 - Fixes
 
-### [ ] Step 1 - Copy works in dialogs, and the headless code has a Copy button
+### [x] Step 1 - Copy works in dialogs, and the headless code has a Copy button
 **Model:** Sonnet · **Effort:** Medium
 **Why:** in Hub management the pairing code's **Copy** button copies nothing. On a hub opened at `http://<lan-ip>`, `navigator.clipboard` is missing, so `copyText` (`apps/web/src/lib/clipboard.ts`) falls back to a hidden textarea appended to `document.body`. Every caller sits in a modal `<dialog>` (`ConfirmDialog`, `AddDialog`, opened with `showModal()`), which makes the rest of the page inert. The textarea can't be selected, `execCommand("copy")` copies nothing, and **Copied** may still show. The headless pairing window (`HeadlessDialog` in `apps/web/src/pages/hub/HubPage.tsx`) shows the code as large text with no Copy button.
 **Scope:**

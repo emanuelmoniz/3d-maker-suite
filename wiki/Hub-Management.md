@@ -49,7 +49,7 @@ Press **Pair a device**, then choose **Where does the connector run?**:
 
   ![The dialog for pairing a NAS or server, with the compose file](../docs/images/wiki-hub-pair-nas.png)
 
-  **Hub address** starts as the address you opened this page at. Change it to the address the NAS or server reaches the hub at, because `localhost` means something else on another machine. Each block has a **Copy** button. The only secret in them is the one-time code. It isn't shown again after you close the dialog, so copy what you need first. The steps behind each block are in [Connector setup](Connector-Setup.md).
+  **Hub address** starts as the address you opened this page at. Change it to the address the NAS or server reaches the hub at, because `localhost` means something else on another machine. The code has a **Copy code** button, and each block has a **Copy** button. The only secret in them is the one-time code. It isn't shown again after you close the dialog, so copy what you need first. The steps behind each block are in [Connector setup](Connector-Setup.md).
 
 Only users who aren't disabled are listed.
 
