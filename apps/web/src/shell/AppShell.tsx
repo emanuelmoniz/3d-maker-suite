@@ -401,7 +401,7 @@ function Footer() {
   const version = useVersion();
 
   return (
-    <footer className="mt-10 border-t border-border pt-4 text-sm text-muted">
+    <footer className="mt-10 border-t border-border pt-4 text-center text-sm text-muted">
       <Trans
         t={t}
         i18nKey="common:footer.line"

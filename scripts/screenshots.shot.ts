@@ -168,6 +168,16 @@ test("README screenshots", async ({ page, app }) => {
     price: 1500,
   });
   await app.api("POST", "/api/alerts/evaluate");
+  // The last 30 days, not "This month": the prints above span 18 days, so on the 1st of a month
+  // the dashboard would show none.
+  const { values } = await app.api<{
+    values: { dashboardLayout: { settings: Record<string, unknown> }[] };
+  }>("GET", "/api/preferences");
+  await app.api("PATCH", "/api/preferences", {
+    dashboardLayout: values.dashboardLayout.map((w) =>
+      "metric" in w.settings ? { ...w, settings: { ...w.settings, period: "30" } } : w,
+    ),
+  });
   const alerts = await app.api<{ id: string }[]>("GET", "/api/alerts");
   const presetId = preset.id;
 

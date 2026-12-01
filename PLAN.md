@@ -5546,7 +5546,7 @@ Do Step 1 of the 6.4.0 plan in PLAN.md.
 Do Step 2 of the 6.4.0 plan in PLAN.md.
 ```
 
-### [ ] Step 3 - Footer centered, screenshots with the wide logo
+### [x] Step 3 - Footer centered, screenshots with the wide logo
 **Model:** Sonnet · **Effort:** Medium
 **Why:** the footer ("2026 | v6.3.0 - Stable | by AZSeashell | GitHub") sits on the left. The screenshots should all show the sidebar with the wide logo centered and no app name. The wiki shots do (`brandShowName: false` in `scripts/screenshots.shot.ts`), but the README shots don't: `docs/images/dashboard.png` still shows the small icon with "3D Maker Suite".
 **Scope:**
