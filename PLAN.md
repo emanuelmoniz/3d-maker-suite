@@ -5531,7 +5531,7 @@ How this plan works:
 Do Step 1 of the 6.4.0 plan in PLAN.md.
 ```
 
-### [ ] Step 2 - Printer names on Integrations and the machine page
+### [x] Step 2 - Printer names on Integrations and the machine page
 **Model:** Sonnet · **Effort:** Medium
 **Why:** a network printer's integration has no account (`account: null`), so its card in **Settings → Integrations** falls back to `integrations:account.untitled` ("Bambu Lab printer (LAN) account", `AccountCard.tsx` `AccountBlock`). On a machine's page in Hub management, the Printers card shows "Bambu Lab printer (LAN) at 192.168.1.81" (`MachinePage.tsx` `Reach`, `hub:machine.sourceAt`). It looks the printer up by `p.integrationId === i.id`, not by the integration's `printerId`, and `usePrinters` may be missing for the user.
 **Scope:**

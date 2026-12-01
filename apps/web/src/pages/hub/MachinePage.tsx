@@ -1002,8 +1002,9 @@ function Reach({ device: d, kind }: { device: Device; kind: "printers" | "spoolL
   const adapterName = useAdapterName();
   const [confirm, setConfirm] = useState(false);
   const printers = kind === "printers";
-  // A printer is named by its own name; one not imported yet, or a spool library, by its adapter.
-  const known = usePrinters({ archived: "all" }).data?.items ?? [];
+  // A printer is named by its own name; one not linked yet, or a spool library, by its adapter.
+  const readsPrinters = useCan("printers", "read");
+  const known = usePrinters({ archived: "all", enabled: printers && readsPrinters }).data?.items;
   const on = printers ? d.reachPrinters : d.reachSpoolLibraries;
   const set = (value: boolean) =>
     slicers.mutate(
@@ -1022,10 +1023,14 @@ function Reach({ device: d, kind }: { device: Device; kind: "printers" | "spoolL
     const host = (i.config as { host?: unknown } | undefined)?.host;
     // A name you gave it (Spoolman), else its adapter's.
     const name = (!printers && i.account?.name) || adapterName(i.adapterId);
-    const printer = printers ? known.find((p) => p.integrationId === i.id)?.name : undefined;
+    // By the source's link: a printer imported from the Cloud keeps the Cloud as its `integrationId`.
+    const printer = i.printerId ? known?.find((p) => p.id === i.printerId)?.name : undefined;
     const text =
-      printer ??
-      (typeof host === "string" && host ? t("hub:machine.sourceAt", { name, host }) : name);
+      typeof host === "string" && host
+        ? printer
+          ? t("hub:machine.printerAt", { name: printer, adapter: name, host })
+          : t("hub:machine.sourceAt", { name, host })
+        : (printer ?? name);
     return i.enabled ? text : t("hub:machine.sourcePaused", { label: text });
   };
   const name = t(

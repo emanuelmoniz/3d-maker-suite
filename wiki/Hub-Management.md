@@ -120,7 +120,7 @@ The links **Projects consumers** and **Projects sources** open the same tabs in 
 
 Two cards, **Reach printers** and **Reach spool libraries**, for devices on that computer's network that the hub can't reach itself. Its connector reads them for the hub. It never controls a printer, and it writes to a spool library only the filament your prints used and the spools they used that the library doesn't have yet.
 
-Each card lists what goes through the computer, or says **No printer goes through this machine.** Turning a switch off asks **Stop reaching printers through {name}?** (or spool libraries). **Pause and turn off** pauses them and keeps them on this computer until you turn it on and enable them in **Integrations** again. **Set up in Integrations** or **Open in Integrations** goes to [Integrations](Integrations.md).
+Each card lists what goes through the computer: a printer by its name, type and address (for example **A1 · Bambu Lab printer (LAN) at 192.168.1.81**), a spool library by its name and address. Otherwise it says **No printer goes through this machine.** Turning a switch off asks **Stop reaching printers through {name}?** (or spool libraries). **Pause and turn off** pauses them and keeps them on this computer until you turn it on and enable them in **Integrations** again. **Set up in Integrations** or **Open in Integrations** goes to [Integrations](Integrations.md).
 
 ## Hub settings
 

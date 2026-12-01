@@ -48,3 +48,57 @@ for (const width of [375, 1440])
       width,
     );
   });
+
+// 6.4.0 Step 2: a network printer has no account, so its card and a machine's Printers card name it
+// by its printer, keeping the address on the machine page. Not linked: the adapter's name.
+test("a network printer is named by its printer on Integrations and the machine page", async ({
+  page,
+  app,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const mine = await seedPrinter(app.api, "Voron 2.4");
+  await page.goto("/");
+  await page.request.post("/api/auth/setup", {
+    data: { displayName: "Ana Admin", email: "ana@example.com", password: "correct horse" },
+  });
+  await page.request.patch("/api/preferences", { data: { hubEnabled: true } });
+  const me = await (await page.request.get("/api/auth/me")).json();
+  const { code } = await (
+    await page.request.post("/api/hub/pairing-codes", { data: { userId: me.user.id } })
+  ).json();
+  const { deviceId } = await app.api<{ deviceId: string }>("POST", "/api/hub/pair", {
+    code,
+    name: "WS-1",
+    os: "win32",
+  });
+  await page.request.patch(`/api/hub/devices/${deviceId}`, { data: { reachPrinters: true } });
+  const created = await page.request.post("/api/integrations", {
+    data: {
+      adapterId: "mock-host",
+      config: { host: "voron.lan" },
+      secrets: { token: "ana" },
+      printer: mine.id,
+    },
+  });
+  expect(created.status()).toBe(201);
+  const { id } = await created.json();
+  expect(
+    (await page.request.patch(`/api/integrations/${id}`, { data: { deviceId } })).status(),
+  ).toBe(200);
+
+  const card = page.locator(`#integration-${id}`);
+  const line = page.getByRole("region", { name: "Printers", exact: true }).getByRole("listitem");
+  await page.goto(`/integrations#integration-${id}`);
+  await expect(card.getByRole("heading", { level: 3 })).toHaveText("Voron 2.4");
+  await page.goto(`/hub/devices/${deviceId}`);
+  await expect(line).toHaveText("Voron 2.4 · Demo printer on the network (mock) at voron.lan");
+
+  // Its printer gone, the source is linked to none.
+  expect((await page.request.delete(`/api/printers/${mine.id}`)).ok()).toBe(true);
+  await page.goto(`/integrations#integration-${id}`);
+  await expect(card.getByRole("heading", { level: 3 })).toHaveText(
+    "Demo printer on the network (mock) account",
+  );
+  await page.goto(`/hub/devices/${deviceId}`);
+  await expect(line).toHaveText("Demo printer on the network (mock) at voron.lan");
+});

@@ -332,6 +332,7 @@
     "reachSpoolLibrariesHint": "Spool libraries on this machine's network that the server can't reach itself. Its connector reads their spools, and writes to one only the filament your prints used and the spools they used that it doesn't have yet.",
     "noPrinters": "No printer goes through this machine.",
     "noSpoolLibraries": "No spool library goes through this machine.",
+    "printerAt": "{{name}} · {{adapter}} at {{host}}",
     "sourceAt": "{{name}} at {{host}}",
     "sourcePaused": "{{label}} (paused)",
     "setUpInIntegrations": "Set up in Integrations",
