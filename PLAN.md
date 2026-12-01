@@ -5483,7 +5483,7 @@ Do Step 8h of the 6.3.0 plan in PLAN.md.
 Do Step 9 of the 6.3.0 plan in PLAN.md. Guide me through each scenario, then fix what we find.
 ```
 
-### [ ] Step 10 - Docs, push & v6.3.0 release
+### [x] Step 10 - Docs, push & v6.3.0 release
 **Model:** Haiku · **Effort:** Low
 **Scope:**
 - Only document what changed since the last 6.3.0 pre-release. `pnpm screenshots` if a page changed, README, CHANGELOG, version `6.3.0`.

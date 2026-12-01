@@ -2,9 +2,9 @@
 
 All notable changes are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## [6.3.0-alpha.1] - 2026-11-30
+## [6.3.0] - 2026-12-01
 
-Pre-release, first of 6.3.0. Lists everything since 6.2.0. Back up before updating (from this version on, the app also backs up by itself before any migration). Five migrations (0144 to 0148). Updating keeps all data. Connectors update to the hub's version. This pre-release does not publish the wiki or the documentation site.
+Lists everything since 6.2.0. Back up before updating (from this version on, the app also backs up by itself before any migration). Five migrations (0144 to 0148). Updating keeps all data. Connectors update to the hub's version.
 
 ### Added
 - **The connector on ARM, in Docker and on a NAS**: a Linux ARM64 archive (app and connector), multi-arch images for x64 and ARM64, and a connector image (`ghcr.io/emanuelmoniz/3d-maker-suite-connector`) for a NAS or server that keeps project files for a hub and reaches the printers on its network. `PUID` and `PGID` choose who owns the files, for the app image too. An ARM machine doesn't slice ([wiki/Connector-Setup.md](wiki/Connector-Setup.md), [wiki/Docker.md](wiki/Docker.md))
