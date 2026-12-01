@@ -57,7 +57,7 @@ An account (Bambu Cloud), a printer on your network (Bambu LAN, Moonraker, Prusa
 
 | Part | What it means |
 |---|---|
-| The photo or initials, and the title | An account's name as the source reported it. A printer on your network shows the printer's name. Until there is a name (or for someone who can't see printers), the title is the integration's name followed by **account** |
+| The photo or initials, and the title | An account's name as the source reported it. A printer on your network shows the printer's number and name, as in the printers list (for example **02-A1**). Until there is a name (or for someone who can't see printers), the title is the integration's name followed by **account** |
 | The line under the title | The email and region of a Bambu Cloud account. **Reached through {machine}** when a computer on the printer's network reads it for the hub |
 | **Signed in** or **Signed out** | For an account that signs in. **Signed out** is a link to the **Edit** page, where you sign in again |
 | The state | **Synced** with a time, **Syncing…**, **Not synced yet**, the error, or **Switched off: nothing is synced from this account.** |

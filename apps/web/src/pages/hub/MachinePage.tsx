@@ -45,7 +45,7 @@ import {
   useIntegrations,
 } from "../../lib/integrations.ts";
 import { DOCKER_DOWN, DOCKER_DOWN_VOLUME, DOCKER_UPDATE } from "../../lib/pairCommands.ts";
-import { usePrinters } from "../../lib/printers.ts";
+import { printerName, usePrinters } from "../../lib/printers.ts";
 import { CONNECTOR_PORT, useConnectorId } from "../../lib/projects.ts";
 import { useUsers } from "../../lib/users.ts";
 import { tileClass } from "../settings/IntegrationFormPage.tsx";
@@ -1024,7 +1024,8 @@ function Reach({ device: d, kind }: { device: Device; kind: "printers" | "spoolL
     // A name you gave it (Spoolman), else its adapter's.
     const name = (!printers && i.account?.name) || adapterName(i.adapterId);
     // By the source's link: a printer imported from the Cloud keeps the Cloud as its `integrationId`.
-    const printer = i.printerId ? known?.find((p) => p.id === i.printerId)?.name : undefined;
+    const linked = i.printerId ? known?.find((p) => p.id === i.printerId) : undefined;
+    const printer = linked && printerName(t, linked);
     const text =
       typeof host === "string" && host
         ? printer

@@ -21,7 +21,7 @@ import {
   usePatchIntegration,
   useTestIntegration,
 } from "../../lib/integrations.ts";
-import { usePrinters } from "../../lib/printers.ts";
+import { printerName, usePrinters } from "../../lib/printers.ts";
 import { ADD_KEYS, badgeOf, COUNT_KEYS, FoldCard } from "./FoldCard.tsx";
 import { ERRORS } from "./integrationLabels.ts";
 import { ActionSwitches } from "./PolicyRow.tsx";
@@ -131,10 +131,11 @@ function AccountBlock({ integration: i }: { integration: Integration }) {
   const heading = useId();
   // A network printer has no account: named by its printer, once linked and readable.
   const readsPrinters = useCan("printers", "read");
-  const printer = usePrinters({
+  const linked = usePrinters({
     archived: "all",
     enabled: Boolean(i.printerId) && readsPrinters,
-  }).data?.items.find((p) => p.id === i.printerId)?.name;
+  }).data?.items.find((p) => p.id === i.printerId);
+  const printer = linked && printerName(t, linked);
 
   const account = i.account;
   const title =

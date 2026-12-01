@@ -89,9 +89,9 @@ test("a network printer is named by its printer on Integrations and the machine 
   const card = page.locator(`#integration-${id}`);
   const line = page.getByRole("region", { name: "Printers", exact: true }).getByRole("listitem");
   await page.goto(`/integrations#integration-${id}`);
-  await expect(card.getByRole("heading", { level: 3 })).toHaveText("Voron 2.4");
+  await expect(card.getByRole("heading", { level: 3 })).toHaveText("01-Voron 2.4");
   await page.goto(`/hub/devices/${deviceId}`);
-  await expect(line).toHaveText("Voron 2.4 · Demo printer on the network (mock) at voron.lan");
+  await expect(line).toHaveText("01-Voron 2.4 · Demo printer on the network (mock) at voron.lan");
 
   // Its printer gone, the source is linked to none.
   expect((await page.request.delete(`/api/printers/${mine.id}`)).ok()).toBe(true);
