@@ -1,4 +1,4 @@
-# 3D Maker Suite - Development Plans 4.1.0, 4.1.1, 4.2.0, 5.0.0, 5.1.0, 5.2.0, 5.3.0, 5.4.0, 5.5.0, 5.6.0, 6.0.0, 6.1.0, Wiki, Wiki Install, 6.2.0 and 6.3.0
+# 3D Maker Suite - Development Plans 4.1.0, 4.1.1, 4.2.0, 5.0.0, 5.1.0, 5.2.0, 5.3.0, 5.4.0, 5.5.0, 5.6.0, 6.0.0, 6.1.0, Wiki, Wiki Install, 6.2.0, 6.3.0 and 6.4.0
 Repo: `3d-maker-suite`
 
 How to use:
@@ -5498,6 +5498,240 @@ Then fast-forward main to dev, push, push the v6.3.0 tag and confirm the release
 
 ---
 
+# Plan 6.4.0 - Review fixes, spools in printers, and what the AMS tells
+
+Fixes found while using 6.3.0: a wrong row in Review and import that can't be skipped, a LAN print that can't be corrected from Bambu Cloud, copy buttons that copy nothing, and names missing on the Integrations and machine pages. Adds: a right to load spools into printers, an optional filament preset per spool, and more from a Bambu printer: re-read the AMS, humidity and temperature, serials and new accessories. Needs Plan 6.3.0 released.
+
+How this plan works:
+- **Decided with the user (2026-12-01):**
+  - Skip on a new review row is remembered.
+  - Loading spools is its own on/off right.
+  - A spool's preset is optional; empty means today's automatic match.
+  - A new AMS module is suggested, never created without a click.
+  - Humidity shows in the live status only.
+  - A LAN print's Cloud twin is offered as an update with Skip preselected.
+- **Brand-agnostic core** (`CLAUDE.md`): AMS units, modules and "read now" are generic printer-status fields and operations, filled by the Bambu LAN adapter. Other adapters leave them empty. Through a connector they're part of the closed list of operations (ADR-0014, amend where a step adds one).
+- **Docs and wiki follow each step in the same commit**, as named in each step.
+- Hardware here: one Bambu A1 on LAN (`printer-test-environment` memory). What the A1 and its AMS Lite really report is checked with the user, read-only, before a step relies on it.
+
+## Phase 69 - Fixes
+
+### [ ] Step 1 - Copy works in dialogs, and the headless code has a Copy button
+**Model:** Sonnet · **Effort:** Medium
+**Why:** in Hub management the pairing code's **Copy** button copies nothing. On a hub opened at `http://<lan-ip>`, `navigator.clipboard` is missing, so `copyText` (`apps/web/src/lib/clipboard.ts`) falls back to a hidden textarea appended to `document.body`. Every caller sits in a modal `<dialog>` (`ConfirmDialog`, `AddDialog`, opened with `showModal()`), which makes the rest of the page inert. The textarea can't be selected, `execCommand("copy")` copies nothing, and **Copied** may still show. The headless pairing window (`HeadlessDialog` in `apps/web/src/pages/hub/HubPage.tsx`) shows the code as large text with no Copy button.
+**Scope:**
+- Fix it once in `copyText`: put the textarea inside the open dialog (`document.activeElement?.closest("dialog") ?? document.body`), focus and select it, and report failure when `execCommand` returns false, so **Copy failed** shows instead of **Copied**. Every `CopyButton` gets the fix (pairing code, change user, replace with a new computer, `CommandBlock`).
+- `HeadlessDialog`: a `CopyButton` next to the code, also when it's reused for a headless replace (`MachinePage.tsx`).
+- Tests: a unit test for the fallback inside an open modal dialog, and the hub e2e spec copying the desktop and the headless code on a non-secure origin (read the clipboard, or the fallback's copied text).
+- Docs: wiki `Hub-Management` and `Connector-Setup` if they describe copying the code.
+
+**Done when:** Copy puts the code on the clipboard from both pairing windows over plain `http://<lan-ip>`; tests, lint, `pnpm typecheck` and `pnpm i18n:check` pass; `pnpm wiki:check` passes.
+**Prompt:**
+```
+Do Step 1 of the 6.4.0 plan in PLAN.md.
+```
+
+### [ ] Step 2 - Printer names on Integrations and the machine page
+**Model:** Sonnet · **Effort:** Medium
+**Why:** a network printer's integration has no account (`account: null`), so its card in **Settings → Integrations** falls back to `integrations:account.untitled` ("Bambu Lab printer (LAN) account", `AccountCard.tsx` `AccountBlock`). On a machine's page in Hub management, the Printers card shows "Bambu Lab printer (LAN) at 192.168.1.81" (`MachinePage.tsx` `Reach`, `hub:machine.sourceAt`). It looks the printer up by `p.integrationId === i.id`, not by the integration's `printerId`, and `usePrinters` may be missing for the user.
+**Scope:**
+- The card title of a network printer's integration is the printer's name (`printers.find(p => p.id === i.printerId)?.name`, the pattern of `AccountSources.tsx`). It falls back to today's text only when no printer is linked yet.
+- The machine page's Printers card: the printer's name with the address kept, e.g. "A1 · Bambu Lab printer (LAN) at 192.168.1.81" (one i18n key with `name`, `adapter`, `host`; no string concatenation). Look up by `printerId` first. Check why the current lookup misses: a printer row without `integrationId`, or printers not loaded for this user.
+- Tests: the card title and the machine page line with a linked printer, and without one. Update the Integrations and Hub e2e specs.
+- Docs: wiki `Integrations`, `Hub-Management` (texts and screenshots if they show the old title).
+
+**Done when:** both places show the printer's name, and the IP stays on the machine page; tests, lint, `pnpm typecheck` and `pnpm i18n:check` pass; `pnpm wiki:check` passes.
+**Prompt:**
+```
+Do Step 2 of the 6.4.0 plan in PLAN.md.
+```
+
+### [ ] Step 3 - Footer centered, screenshots with the wide logo
+**Model:** Sonnet · **Effort:** Medium
+**Why:** the footer ("2026 | v6.3.0 - Stable | by AZSeashell | GitHub") sits on the left. The screenshots should all show the sidebar with the wide logo centered and no app name. The wiki shots do (`brandShowName: false` in `scripts/screenshots.shot.ts`), but the README shots don't: `docs/images/dashboard.png` still shows the small icon with "3D Maker Suite".
+**Scope:**
+- Center the footer's content horizontally, on mobile and desktop (canonical Tailwind classes).
+- Find why the README test's shots ignore the `beforeEach` preference (order, a second app instance, a later preferences write, a reset by a seed), and fix it at that cause. Every image in `docs/images` then shows the centered wide logo with no app name, the sign-in card included.
+- `pnpm screenshots`, then check README, wiki and site images by eye; commit `docs/images`.
+
+**Done when:** the footer is centered; every regenerated screenshot shows the centered logo with no app name; lint, `pnpm typecheck`, the footer's e2e spec and `pnpm wiki:check` pass.
+**Prompt:**
+```
+Do Step 3 of the 6.4.0 plan in PLAN.md.
+```
+
+## Phase 70 - Review and import
+
+### [ ] Step 4 - Skip a new row for good  **[plan mode]**
+**Model:** Opus · **Effort:** High
+**Why:** a spool from Bambu Cloud shows as **new** in Review and import. It's wrong, and it can't be deleted in Bambu Cloud because it isn't shown there. Skip on a new row isn't saved (`ReviewTable.tsx` leaves skipped rows out of the request), so the row comes back on every sync and keeps the source "waiting". A new row without "Let me review" is `auto: "apply"`, so the next automatic sync creates it anyway. The only dismiss works for changed rows (`importSnapshots`, keyed by `targetId`).
+**Scope (decided with the user: Skip is remembered):**
+- Confirming a review with a **new** row (no candidates) set to **Skip** adds its source key to `deleted_sources` (`packages/db/src/schema.ts`, written today by deletes and unlinks). The review then already skips it, leaves it out of the waiting count (`review.ts` `deleted` → `optional`), and an automatic sync never creates it. For every data type, not just spools.
+- The row stays listed, greyed, as **You skipped this** (not "You deleted this"). Plan mode checks whether this needs a `reason` column in `deleted_sources` (a migration) or can be told apart another way. Choosing **Create** clears the mark as today (`clearDeleted`).
+- The source's waiting count is recomputed after the confirm, so the alert and badge clear at once.
+- Check the other row kinds a user can't get rid of (ambiguous, invalid) and say in the summary whether any of them still nags.
+- Tests:
+  - A skipped new spool and a skipped new print stay out of later reviews' waiting counts and are never auto-created.
+  - Create brings one back.
+  - The label shows.
+  - The e2e spec for Review and import.
+- Docs: wiki `Sources-and-Sync` (what Skip does on a new row), `Bambu-Cloud`, `Archive-and-Delete` if it describes the deleted list; `docs/architecture.md` if it describes the review; ADR-0018 amendment if `deleted_sources` changes.
+
+**Done when:** a new row confirmed as Skip never comes back as waiting and is never imported by an automatic sync, and Create brings it back; tests, lint, `pnpm typecheck` and `pnpm i18n:check` pass; `pnpm wiki:check` passes.
+**Prompt:**
+```
+Do Step 4 of the 6.4.0 plan in PLAN.md.
+```
+
+### [ ] Step 5 - A LAN-tracked print in a Bambu Cloud review  **[plan mode]**
+**Model:** Opus · **Effort:** High
+**Why:** a print tracked live through Bambu LAN also exists in Bambu Cloud. A Cloud **Review and import** for a period never shows it: `printRows` (`apps/server/src/integrations/sourceRows.ts`) finds it as a twin (`samePrint`), fills empty grams (`fillFromTwin`, 6.3.0 Step 8h) and drops it. So a wrong LAN print (grams, spool, duration, result) can't be corrected from the Cloud's data.
+**Scope (decided with the user: shown, Skip by default):**
+- Twins stay in the review as rows on the stored print (`raw.id = stored.id`, a direct hit), with their slots kept, so per-slot grams, filament and spool, `durationSec`, outcome and failure reason, and title show as differences.
+- Leave out `startedAt`: up to 60 s apart by design, it would always differ.
+- **Skip preselected, never automatic:** no `auto`, so a twin never counts as waiting and no automatic sync applies it. **Update** writes through `printImport.update`, with the Cloud's grams marked `gramsSource` `cloud`.
+- `fillFromTwin` stays for automatic runs: empty grams are still filled without a review.
+- Once updated, the row is identical on the next review (no endless "changed"). Check that the Cloud external id doesn't need storing on the LAN print for that; if it does, plan mode decides how.
+- Plate isn't a print column, so it isn't compared (out of scope; note it).
+- Tests: a twin shows with its differences and Skip; Update corrects grams, spool and duration; an automatic sync still only fills empty grams; an updated twin shows identical next time. The e2e spec for a ranged Cloud review.
+- Docs: wiki `Bambu-Cloud` (correcting a LAN print from the Cloud), `Bambu-LAN`, `Sources-and-Sync`, `Prints`; ADR-0015 amendment ("Grams": the twin in a review, saying this step).
+
+**Done when:** a Cloud review over a LAN print's date shows that print with its differences and Skip, Update corrects it, and nothing changes without the user; tests, lint, `pnpm typecheck` and `pnpm i18n:check` pass; `pnpm wiki:check` passes.
+**Prompt:**
+```
+Do Step 5 of the 6.4.0 plan in PLAN.md.
+```
+
+### [ ] Step 6 - Docs, push & v6.4.0-alpha.1
+**Model:** Sonnet · **Effort:** Medium
+**Scope:**
+- Check with the user on the A1: the copy buttons over `http://<lan-ip>`, the names on Integrations and the machine page, skipping the wrong Bambu Cloud spool, and a Cloud review over a LAN print.
+- CHANGELOG, version `6.4.0-alpha.1` in root, `apps/*` and `packages/*`, README Status line, `pnpm version:check`, `pnpm wiki:check`. Full suite (`pnpm test`, `pnpm test:e2e`) by the timeout rules.
+- Commit on `dev`, push, tag `v6.4.0-alpha.1` on `dev`.
+
+**Done when:** the checks passed; the tag is pushed and the workflow is green; the pre-release did not publish the wiki.
+**Prompt:**
+```
+Do Step 6 of the 6.4.0 plan in PLAN.md. Guide me through each check, then release.
+```
+
+## Phase 71 - Spools in printers
+
+### [ ] Step 7 - The right to load spools  **[plan mode]**
+**Model:** Opus · **Effort:** High
+**Why:** loading a spool into a printer slot (`PUT /api/printers/:id/slots`) falls under the path rule for printers at **Manage** (`apps/server/src/lib/auth.ts`). An Editor who changes spools all day can't load one.
+**Scope (decided with the user: a new on/off right):**
+- A switch **Load spools into printers** (`printers.loadSpools`) next to the other on/off rights in `packages/core/src/schemas/roles.ts`. On for Admin and Editor, off for Viewer. It can be set per role and per user like the others. Existing custom roles: plan mode decides the default (proposed: on where the role has Printers at Write or more) and how it's written (migration or defaults).
+- The slots route checks this right instead of Printers: Manage. `LoadedSpools.tsx` (Accept suggestion, Clear, the picker) and the spool page follow it. Read-only users still see what is loaded.
+- Tests: role defaults; an editor loads and clears, a viewer is refused (403) and sees no controls; a per-user override. The e2e spec for loaded spools as an editor.
+- Docs: ADR-0016 amendment (saying this step), wiki `Roles`, `Users`, `Printers`, `Filament`.
+
+**Done when:** an Editor loads and clears spools without Printers: Manage, a Viewer can't, and the right can be switched per role and user; tests, lint, `pnpm typecheck` and `pnpm i18n:check` pass; `pnpm wiki:check` passes.
+**Prompt:**
+```
+Do Step 7 of the 6.4.0 plan in PLAN.md.
+```
+
+### [ ] Step 8 - A spool's filament preset
+**Model:** Sonnet · **Effort:** High
+**Why:** a spool stores no preset. The slice setup works one out each time (`spoolPresets`, `packages/core/src/schemas/projectSlicing.ts`: brand + material + name, then brand + material, then Generic), and it isn't always the one the user prints that spool with.
+**Scope (decided with the user: optional, nothing else changes):**
+- `spools.presetId`, nullable, set to null when the preset is deleted (Drizzle migration; back up the DB first). Zod schema, API and data export/import carry it.
+- The spool form: a **Filament preset** picker of filament presets. Empty shows the automatic match as a hint ("Automatic: …").
+- `spoolPresets` returns the spool's own preset as `best` when set. The slice setup's "For this spool" and `slotAdvice` use it with no other change. Loading a spool into a printer sets no slot preset (as today).
+- Spoolman and Bambu Cloud spool sync leave the field alone.
+- Tests: the picker, `spoolPresets` with and without the field, a deleted preset clears it, export/import round trip. The spool e2e spec.
+- Docs: wiki `Filament` (the field), `Presets` or `Projects` where the slice setup's spool suggestion is described; ADR-0020 amendment if it describes how a spool's preset is chosen.
+
+**Done when:** a spool can keep a preset, the slice setup offers it first, and empty behaves as today; tests, lint, `pnpm typecheck` and `pnpm i18n:check` pass; `pnpm wiki:check` passes.
+**Prompt:**
+```
+Do Step 8 of the 6.4.0 plan in PLAN.md.
+```
+
+### [ ] Step 9 - Read the AMS now
+**Model:** Sonnet · **Effort:** High
+**Why:** AMS trays are matched to spools from the live status (`createAutoLoad`), only when the printer pushes a change. The Filament page's **Sync** only syncs spool libraries (Bambu Cloud's filament list, Spoolman), and nothing asks the printer again after the user edits spools in the app.
+**Scope (decided with the user: a button to re-read):**
+- A generic printer-status operation "read now" (core interface; Bambu LAN sends `pushall`; through a connector, one more operation in the closed list, ADR-0014 amend). Adapters without it don't show the button.
+- **Read from printer** on the printer's loaded spools card. The Filament page's **Sync** also re-reads every live printer's slots after syncing the libraries, so one button brings everything. Allowed with the Step 7 right. The matching then runs as today (`createAutoLoad`).
+- Feedback: the small loader while it runs, the result in the card ("Read just now"), and a clear message when the printer is offline.
+- Tests: the operation on the LAN adapter (fixture), through the connector bridge, the button and the right. The loaded-spools e2e spec with the mock printer.
+- Docs: wiki `Printers`, `Filament`, `Bambu-LAN`, `Connector-Setup` if it lists operations.
+
+**Done when:** pressing the button (or Sync on Filament) makes the printer report its trays and the slots update; tests, lint, `pnpm typecheck` and `pnpm i18n:check` pass; `pnpm wiki:check` passes.
+**Prompt:**
+```
+Do Step 9 of the 6.4.0 plan in PLAN.md.
+```
+
+## Phase 72 - What the printer tells
+
+### [ ] Step 10 - AMS humidity and temperature
+**Model:** Sonnet · **Effort:** High
+**Why:** each AMS unit in a Bambu LAN report carries `humidity` (a level), `humidity_raw` and `temp`, but nothing reads them (only the fixtures have them).
+**Scope (decided with the user: live status only):**
+- **Check on the A1 first** (read-only, with the user): what its AMS Lite reports. The AMS Lite may have no humidity sensor. Write it in `packages/adapters/bambu/fixtures/lan/SOURCE.md`. A unit that doesn't measure shows nothing, not a made-up value.
+- The live status snapshot gains generic `units[]` (`id`, `humidityPct` or `humidityLevel`, `temperature`) in `packages/core/src/schemas/integrations.ts`; the Bambu LAN map fills it (percent from `humidity_raw` when present, else the level with its meaning stated).
+- Shown per unit on the dashboard's Live status card and on the printer page. No history, no alert.
+- Tests: the map from the fixtures (with, without, AMS HT), the card. The dashboard e2e spec with the mock printer.
+- Docs: wiki `Dashboard`, `Printers`, `Bambu-LAN`; ADR-0015 if it lists the status fields.
+
+**Done when:** an AMS that measures humidity shows it, with its temperature, on the dashboard and the printer page; tests, lint, `pnpm typecheck` and `pnpm i18n:check` pass; `pnpm wiki:check` passes.
+**Prompt:**
+```
+Do Step 10 of the 6.4.0 plan in PLAN.md.
+```
+
+### [ ] Step 11 - Serials and new accessories from the printer  **[plan mode]**
+**Model:** Opus · **Effort:** High
+**Why:** a printer's serial is already stored from Bambu Cloud (`dev_id`) and LAN. The LAN adapter already asks `get_version`, whose `module[]` lists each part with `sn`, `sw_ver`, `hw_ver` and `product_name` (an AMS Lite, for example), but it keeps only the printer model. Accessories (`accessories.serial`, `accessory_installs.installedAt`) are only ever added by hand.
+**Scope (decided with the user: suggest, the user confirms):**
+- **Check first:** printers created before their source was linked get their serial filled when empty, and the printer page shows it. Fix if not.
+- The status gains generic `modules[]` (kind, name, serial, firmware) from `get_version`. Plan mode decides which modules count as accessories (AMS units yes; the printer's own board and toolhead probably not) and how often to ask (at connect and after a reconnect).
+- **A module the app doesn't know** (no accessory with that serial) raises one alert per serial: **New accessory found: AMS Lite (serial …) on A1**, with **Add**. Add opens the new-accessory form filled in (name, type, serial, the printer, install date today, editable). Dismiss means never ask for that serial again.
+- A known serial installed on another printer, or not installed, suggests moving or installing it the same way. A known module's firmware is shown on the accessory page.
+- Nothing is created or installed without the user.
+- Who sees and acts: the accessory rights as today (`printers: manage` to create, `printers: write` to install).
+- Tests: modules from the version fixture, the alert once per serial, Add prefilled and installed with the date, dismiss is remembered, a moved module. The accessories e2e spec with the mock printer.
+- Docs: wiki `Accessories`, `Alerts`, `Printers`, `Bambu-LAN`; ADR-0015 amendment (modules in the status).
+
+**Done when:** a Bambu LAN printer's AMS shows up as a suggested accessory with its serial, and Add creates and installs it with the chosen date; nothing is created without the user; tests, lint, `pnpm typecheck` and `pnpm i18n:check` pass; `pnpm wiki:check` passes.
+**Prompt:**
+```
+Do Step 11 of the 6.4.0 plan in PLAN.md. Show me what the A1 reports in get_version before you build on it.
+```
+
+## Phase 73 - Release
+
+### [ ] Step 12 - Real test, docs, push & v6.4.0-alpha.2
+**Model:** Sonnet · **Effort:** Medium
+**Scope:**
+- Real test with the A1 and its AMS Lite: an Editor loads a spool, **Read from printer** and Filament's **Sync**, humidity shown or rightly absent, the AMS suggested as an accessory and added with its serial, a spool's preset offered first in the slice setup. Open R-tests the hardware allows (R2, R10).
+- Fix anything found. Docs and wiki as named in each step, README feature list, CHANGELOG, version `6.4.0-alpha.2`, `pnpm version:check`, `pnpm wiki:check`, full suite by the timeout rules.
+- Commit on `dev`, push, tag `v6.4.0-alpha.2` on `dev`.
+
+**Done when:** every scenario worked; the tag is pushed and the workflow is green; the pre-release did not publish the wiki.
+**Prompt:**
+```
+Do Step 12 of the 6.4.0 plan in PLAN.md. Guide me through each scenario, then fix what we find.
+```
+
+### [ ] Step 13 - Docs, push & v6.4.0 release
+**Model:** Haiku · **Effort:** Low
+**Scope:**
+- Only document what changed since the last 6.4.0 pre-release. `pnpm screenshots` if a page changed, README, CHANGELOG, version `6.4.0`.
+- Commit on `dev`, fast-forward `main` to `dev`, push both, tag `v6.4.0` on `main`. Check the run, the release, the images and the wiki.
+
+**Done when:** `main`, `dev` and the tag are pushed; the workflow is green; the release is the latest; the wiki was published by the release.
+**Prompt:**
+```
+Do Step 13 of the 6.4.0 plan in PLAN.md. Only document what changed since the last 6.4.0 pre-release.
+Then fast-forward main to dev, push, push the v6.4.0 tag and confirm the release.
+```
+
+---
+
 ## Backlog mapping
 | Backlog item | Plan · Step |
 |---|---|
@@ -5601,6 +5835,18 @@ Then fast-forward main to dev, push, push the v6.3.0 tag and confirm the release
 | wiki: full guide for install, deploy and every page | Wiki · 1-27 |
 | help link on every page, opening the wiki | 6.2 · 1-3 |
 | LAN print tracked with 0 g filament | 6.3 · 8h |
+| pairing code: Copy doesn't copy; Copy in the headless window | 6.4 · 1 |
+| integrations: LAN printer card titled with the printer's name | 6.4 · 2 |
+| hub machine page: printer name next to the LAN address | 6.4 · 2 |
+| footer content centered | 6.4 · 3 |
+| screenshots: centered logo, no app name | 6.4 · 3 |
+| review: Skip a wrong new Bambu Cloud spool for good | 6.4 · 4 |
+| review: a LAN-tracked print in a Bambu Cloud ranged review | 6.4 · 5 |
+| right to load spools into printers | 6.4 · 7 |
+| spools: default filament preset | 6.4 · 8 |
+| spools: sync the AMS of a Bambu printer | 6.4 · 9 |
+| AMS humidity | 6.4 · 10 |
+| serials of printers and AMS; new accessory with install date | 6.4 · 11 |
 
 ---
 
