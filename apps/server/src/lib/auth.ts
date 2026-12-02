@@ -129,6 +129,12 @@ const RULES: [RegExp, string, Need][] = [
   [p(PRINTERS), "R", at("printers", "read")],
   // Logging work on accessories is write; their setup, and the printers', is manage.
   [/^\/api\/accessories\/[^/]+\/installs(\/|$)/, "W", at("printers", "write")],
+  // Loading and clearing a slot's spool is its own switch (6.4.0 Step 9), on a printer they see.
+  [
+    /^\/api\/printers\/[^/]+\/slots$/,
+    "PUT",
+    (r) => r.permissions["printers.loadSpools"] && hasLevel(r.permissions, "printers", "read"),
+  ],
   [p(PRINTERS), "W", at("printers", "manage")],
   [p("maintenance"), "R", at("maintenance", "read")],
   [/^\/api\/maintenance\/tasks$/, "POST", at("maintenance", "write")],

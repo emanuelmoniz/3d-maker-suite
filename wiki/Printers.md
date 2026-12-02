@@ -12,7 +12,8 @@ The **Printers** page has three tabs: **Printers**, **Accessories** and **Mainte
 |---|---|
 | See the list and a printer's page | **Printers** with **Read** |
 | Install or remove an accessory on a printer | **Printers** with **Write** |
-| Add, edit, archive, restore or delete a printer. Correct usage, set photos, loaded spools and notes | **Printers** with **Manage** |
+| Load, accept or clear a spool in a slot | **Printers** with **Read** and the **Load spools into printers** right |
+| Add, edit, archive, restore or delete a printer. Correct usage, set photos and notes | **Printers** with **Manage** |
 | Press **Sync** | The **Run syncs** right, and a source with **Printers** on **Auto** |
 | See where a printer is read from, with an **Edit in Integrations** link | **Integrations** |
 
@@ -143,7 +144,7 @@ For each filament slot, the spool loaded in it. A new print on a slot uses up th
 - When several spools fit, the slot says **Probably …**, and **Accept** loads it as your choice.
 - A spool you picked stays until the printer reads another spool's tag in that slot.
 
-Slots are named as the printer numbers them: **Slot 1** and up, **Single-slot unit 1** and up for a unit with one slot, and **External spool** for the spool outside any unit. Setting a loaded spool needs **Manage**. This card is not shown on an archived printer.
+Slots are named as the printer numbers them: **Slot 1** and up, **Single-slot unit 1** and up for a unit with one slot, and **External spool** for the spool outside any unit. Setting a loaded spool needs the **Load spools into printers** right, see [Roles](Roles.md#modules). Without it, the card shows the loaded spools read-only. This card is not shown on an archived printer.
 
 ### Accessories
 

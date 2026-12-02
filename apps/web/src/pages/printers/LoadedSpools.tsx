@@ -21,7 +21,7 @@ const same = (a?: string, b?: string) => !!a && !!b && a.toLowerCase() === b.toL
  */
 export function LoadedSpools({ printerId, live }: { printerId: string; live?: PrinterStatus }) {
   const { t } = useTranslation();
-  const can = useCan("printers", "manage");
+  const can = useCan("printers.loadSpools");
   const load = useLoadSpool(printerId);
   const spools = (useSpools().data?.items ?? []).filter(
     (s) => !s.archivedAt && s.status !== "empty",

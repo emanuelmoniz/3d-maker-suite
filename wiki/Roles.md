@@ -21,7 +21,7 @@ Know what the people in the role should do. It is easiest to start from the buil
 | Role | What it can do |
 |---|---|
 | **Viewer** | Reads every module: printers, maintenance, filament, projects, prints, quotes, orders, clients, stats and alerts |
-| **Editor** | Writes every module: spools, prints, projects, quotes, orders, clients and tags, plus maintenance done and accessory installs. Runs syncs and reviews imports where allowed |
+| **Editor** | Writes every module: spools, prints, projects, quotes, orders, clients and tags, plus maintenance done, accessory installs and the spools loaded in printers. Runs syncs and reviews imports where allowed |
 | **Admin** | Everything. It can't be changed, disabled or deleted |
 
 **Editor** and **Viewer** are ordinary roles. Rename them, change their rights, disable them, or delete them once nobody has them. The row shows **Built-in** next to the name of the three starting roles.
@@ -75,6 +75,7 @@ Every page checks its right, also when it's opened by its address or from a book
 | **Stats** | Not used | Not used. **Read** opens [Stats](Stats.md) |
 | **Catalog** | Deleting and restoring [Preset library](Catalog-Settings.md#preset-library) presets, and setting what computers send and receive | Adding, editing, archiving and deleting brands, models, materials and presets, and their import settings |
 
+- **Load spools into printers** is an on/off switch under **Printers and accessories**. It lets a person pick, accept or clear the spool in a printer's slot, see [Printers](Printers.md#loaded-spools), without **Manage**. It needs **Printers and accessories** at **Read**. Admin and Editor have it, Viewer doesn't. Roles made before version 6.4.0 got it where they had **Printers and accessories** at **Write** or **Manage**.
 - **Printers and accessories** need **Printers** at **Read**. The **Maintenance** tab needs **Maintenance** at **Read**, so a role can have one without the other.
 - With **Catalog** at **Read**, a person sees the brands, models, materials and slicer presets, their sources and the preset library. The printer, spool and print forms read brands, models, materials and presets with **Printers** or **Filament** at **Read** too, and presets are readable with **Projects** at **Read**.
 

@@ -44,6 +44,12 @@ const GROUPS: { title: string; rows: Row[] }[] = [
     title: "users:rights.groups.modules",
     rows: [
       mod("printers", "users:rights.printers", "users:rights.printersHint"),
+      on(
+        "permissions",
+        "printers.loadSpools",
+        "users:rights.loadSpools",
+        "users:rights.loadSpoolsHint",
+      ),
       mod("maintenance", "users:rights.maintenance", "users:rights.maintenanceHint"),
       mod("filament", "users:rights.filament", "users:rights.filamentHint"),
       mod("projects", "users:rights.projects", "users:rights.projectsHint"),

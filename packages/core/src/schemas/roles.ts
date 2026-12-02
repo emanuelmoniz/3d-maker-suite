@@ -20,6 +20,8 @@ export const permissionsSchema = z.object({
   costs: level,
   stats: z.enum(["none", "read"]),
   catalog: level,
+  // 6.4.0 Step 9: load and clear the spools in a printer's slots without Printers at Manage.
+  "printers.loadSpools": z.boolean(),
   "integrations.sync": z.boolean(),
   "integrations.review": z.boolean(),
   "integrations.manage": z.boolean(),
@@ -71,6 +73,7 @@ const modules = (l: PermissionLevel, stats: "none" | "read") => ({
   catalog: l,
 });
 const switches = (on: boolean) => ({
+  "printers.loadSpools": on,
   "integrations.sync": on,
   "integrations.review": on,
   "integrations.manage": on,
@@ -110,6 +113,7 @@ export const BUILT_IN_RIGHTS: Record<RoleBuiltIn, RoleRights> = {
     permissions: {
       ...modules("write", "read"),
       ...switches(false),
+      "printers.loadSpools": true,
       "integrations.sync": true,
       "integrations.review": true,
     },

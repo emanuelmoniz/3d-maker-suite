@@ -19,6 +19,7 @@ import { openDb, schema } from "@3d-maker-suite/db";
 import { beforeAll, describe, expect, it, onTestFinished } from "vitest";
 import { buildApp } from "./app.ts";
 import { can, loginLimiter, readDevice } from "./lib/auth.ts";
+import { modelIdFor } from "./lib/catalog.ts";
 import { hashPassword } from "./lib/password.ts";
 import { tokenHash } from "./lib/session.ts";
 
@@ -933,6 +934,46 @@ describe("roles and overrides (ADR-0016)", () => {
     expect(
       (await admin.get("/api/roles")).json().find((r: { id: string }) => r.id === helper.id),
     ).toMatchObject({ usersCount: 1 });
+  });
+
+  it("loading spools is its own switch: Editor on, Viewer off, per role and per user (6.4.0 Step 9)", async () => {
+    const { db, admin, role, user } = await start();
+    const printer = db
+      .insert(schema.printers)
+      .values({ number: 1, name: "p", modelId: modelIdFor(db, "b", "m") })
+      .returning()
+      .get();
+    const material = (await admin.send("POST", "/api/filament-materials", { name: "PLA" })).json();
+    const spool = (
+      await admin.send("POST", "/api/filament/spools", {
+        materialId: material.id,
+        colorHex: "#ff8800",
+        initialGrams: 1000,
+      })
+    ).json();
+    const url = `/api/printers/${printer.id}/slots`;
+    const load = async (u: { s: ReturnType<typeof as> }, spoolId: string | null) =>
+      (await u.s.send("PUT", url, { slot: 0, spoolId })).statusCode;
+
+    const editor = await user("e@x.io", BUILT_IN_ROLE_IDS.editor);
+    expect(await load(editor, spool.id)).toBe(204);
+    expect(await load(editor, null)).toBe(204);
+    // Without Printers at Manage, the printer itself stays read-only.
+    expect((await editor.s.send("PATCH", `/api/printers/${printer.id}`, {})).statusCode).toBe(403);
+    const viewer = await user("v@x.io", BUILT_IN_ROLE_IDS.viewer);
+    expect(await load(viewer, spool.id)).toBe(403);
+    // A user override turns it on for a Viewer, or off for an Editor.
+    await admin.send("PATCH", `/api/users/${viewer.id}`, {
+      permissions: { "printers.loadSpools": true },
+    });
+    expect(await load(viewer, spool.id)).toBe(204);
+    await admin.send("PATCH", `/api/users/${editor.id}`, {
+      permissions: { "printers.loadSpools": false },
+    });
+    expect(await load(editor, null)).toBe(403);
+    // The switch alone is not enough: the printer must be readable.
+    const blind = await role("Blind", { permissions: { "printers.loadSpools": true } });
+    expect(await load(await user("b@x.io", blind.id), null)).toBe(403);
   });
 
   it("a user manager grants nothing above their own rights and never touches admins", async () => {

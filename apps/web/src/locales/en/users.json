@@ -172,6 +172,8 @@
     "overridesRole": "The role has {{value}}",
     "printers": "Printers and accessories",
     "printersHint": "Write logs accessory installs. Manage adds and edits printers and accessories.",
+    "loadSpools": "Load spools into printers",
+    "loadSpoolsHint": "Pick, accept or clear the spool in a printer's slot. Needs Printers and accessories at Read.",
     "maintenance": "Maintenance",
     "maintenanceHint": "Write logs work done. Manage edits the tasks and types.",
     "filament": "Filament",

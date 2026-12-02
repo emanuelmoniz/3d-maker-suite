@@ -5660,7 +5660,7 @@ Do Step 8 of the 6.4.0 plan in PLAN.md. Guide me through each check, then releas
 
 ## Phase 71 - Spools in printers
 
-### [ ] Step 9 - The right to load spools  **[plan mode]**
+### [x] Step 9 - The right to load spools  **[plan mode]**
 **Model:** Opus · **Effort:** High
 **Why:** loading a spool into a printer slot (`PUT /api/printers/:id/slots`) falls under the path rule for printers at **Manage** (`apps/server/src/lib/auth.ts`). An Editor who changes spools all day can't load one.
 **Scope (decided with the user: a new on/off right):**

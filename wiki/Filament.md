@@ -13,6 +13,7 @@ A spool is one roll of filament you own. It knows its material, colour, price an
 | See the list and a spool's page | **Filament** with **Read** |
 | Add or edit a spool, adjust its weight, forget its tag, unlink it, archive, restore or delete it | **Filament** with **Write** |
 | Change the Filament settings | **Filament** with **Manage** |
+| Load a spool in a printer's slot | The **Load spools into printers** right, see [Printers](Printers.md#loaded-spools) |
 
 Works the same with or without a hub.
 

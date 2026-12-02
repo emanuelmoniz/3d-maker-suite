@@ -2134,62 +2134,66 @@ describe("migration 0116", () => {
 
 describe("migration 0117", () => {
   it("merges `presets` into `catalog` and `machine.presets` into `machine.catalog`, at the higher value", () => {
-    const now = migrateAcross(116, (sqlite) => {
-      const run = (q: string, ...args: unknown[]) => sqlite.prepare(q).run(...args);
-      const role = (id: string, permissions: object) =>
+    const now = migrateAcross(
+      116,
+      (sqlite) => {
+        const run = (q: string, ...args: unknown[]) => sqlite.prepare(q).run(...args);
+        const role = (id: string, permissions: object) =>
+          run(
+            "insert into roles (id, name, permissions, project_rights, created_at, updated_at) values (?, ?, ?, '{}', 'x', 'x')",
+            id,
+            id,
+            JSON.stringify(permissions),
+          );
+        role("up", {
+          catalog: "read",
+          presets: "manage",
+          "machine.catalog": false,
+          "machine.presets": true,
+        });
+        role("down", {
+          catalog: "write",
+          presets: "none",
+          "machine.catalog": true,
+          "machine.presets": false,
+        });
+        role("bare", { printers: "read" });
+        const user = (id: string, roleId: string, permissions: object) =>
+          run(
+            "insert into users (id, email, display_name, password_hash, role_id, permissions, created_at, updated_at) values (?, ?, ?, 'x', ?, ?, 'x', 'x')",
+            id,
+            `${id}@x.io`,
+            id,
+            roleId,
+            JSON.stringify(permissions),
+          );
+        // `down` merges to catalog write: a presets manage override raises it, a catalog write one is the role's.
+        user("raised", "down", { presets: "manage", printers: "read" });
+        user("asRole", "down", { catalog: "write", presets: "read" });
+        // `up` merges to manage: a user with read on both keeps read.
+        user("lowered", "up", { catalog: "read", presets: "read" });
+        user("switch", "bare", { "machine.presets": true });
+        user("switchAsRole", "up", { "machine.catalog": false });
+        user("none", "bare", {});
         run(
-          "insert into roles (id, name, permissions, project_rights, created_at, updated_at) values (?, ?, ?, '{}', 'x', 'x')",
-          id,
-          id,
-          JSON.stringify(permissions),
-        );
-      role("up", {
-        catalog: "read",
-        presets: "manage",
-        "machine.catalog": false,
-        "machine.presets": true,
-      });
-      role("down", {
-        catalog: "write",
-        presets: "none",
-        "machine.catalog": true,
-        "machine.presets": false,
-      });
-      role("bare", { printers: "read" });
-      const user = (id: string, roleId: string, permissions: object) =>
-        run(
-          "insert into users (id, email, display_name, password_hash, role_id, permissions, created_at, updated_at) values (?, ?, ?, 'x', ?, ?, 'x', 'x')",
-          id,
-          `${id}@x.io`,
-          id,
-          roleId,
-          JSON.stringify(permissions),
-        );
-      // `down` merges to catalog write: a presets manage override raises it, a catalog write one is the role's.
-      user("raised", "down", { presets: "manage", printers: "read" });
-      user("asRole", "down", { catalog: "write", presets: "read" });
-      // `up` merges to manage: a user with read on both keeps read.
-      user("lowered", "up", { catalog: "read", presets: "read" });
-      user("switch", "bare", { "machine.presets": true });
-      user("switchAsRole", "up", { "machine.catalog": false });
-      user("none", "bare", {});
-      run(
-        "insert into devices (id, name, user_id, token_hash, preset_libraries, created_at, updated_at) values ('d', 'D', 'none', 't', ?, 'x', 'x'), ('e', 'E', 'none', 't2', '{}', 'x', 'x')",
-        JSON.stringify({
-          "bambu-studio": {
-            slicer: true,
-            system: { receive: true },
-            user: {
-              receive: true,
-              share: false,
-              receiveKinds: ["machine"],
-              shareKinds: ["filament"],
+          "insert into devices (id, name, user_id, token_hash, preset_libraries, created_at, updated_at) values ('d', 'D', 'none', 't', ?, 'x', 'x'), ('e', 'E', 'none', 't2', '{}', 'x', 'x')",
+          JSON.stringify({
+            "bambu-studio": {
+              slicer: true,
+              system: { receive: true },
+              user: {
+                receive: true,
+                share: false,
+                receiveKinds: ["machine"],
+                shareKinds: ["filament"],
+              },
+              sentAt: "2026-11-01T00:00:00.000Z",
             },
-            sentAt: "2026-11-01T00:00:00.000Z",
-          },
-        }),
-      );
-    });
+          }),
+        );
+      },
+      117,
+    );
     const pick = ({ permissions: p }: { permissions: Record<string, unknown> }) =>
       Object.fromEntries(
         Object.entries(p).filter(([k]) =>
@@ -2812,5 +2816,42 @@ describe("migration 0148", () => {
     );
     expect(grams).toEqual({ waits: null, gone: null, booked: 12, zero: 0, typed: 0 });
     expect(now.$client.pragma("foreign_key_check")).toEqual([]);
+  });
+});
+
+describe("migration 0151", () => {
+  it("gives roles and Printers overrides Load spools where Printers is Write or more", () => {
+    const now = migrateAcross(150, (sqlite) => {
+      sqlite.exec(`
+        insert into roles (id, name, permissions, project_rights, created_at, updated_at) values
+          ('w', 'Writes', '{"printers":"write"}', '{}', 'x', 'x'),
+          ('r', 'Reads', '{"printers":"read"}', '{}', 'x', 'x');
+        insert into users (id, email, display_name, password_hash, role_id, permissions, created_at, updated_at) values
+          ('up', 'up@x.io', 'up', 'x', '${BUILT_IN_ROLE_IDS.viewer}', '{"printers":"manage"}', 'x', 'x'),
+          ('down', 'down@x.io', 'down', 'x', '${BUILT_IN_ROLE_IDS.editor}', '{"printers":"read"}', 'x', 'x'),
+          ('same', 'same@x.io', 'same', 'x', '${BUILT_IN_ROLE_IDS.editor}', '{}', 'x', 'x'),
+          ('adm', 'adm@x.io', 'adm', 'x', '${BUILT_IN_ROLE_IDS.admin}', '{"printers":"read"}', 'x', 'x');
+      `);
+    });
+    const load = (rows: { id: string; builtIn?: string | null; permissions: object }[]) =>
+      Object.fromEntries(
+        rows.map((r) => [
+          r.builtIn ?? r.id,
+          (r.permissions as Record<string, unknown>)["printers.loadSpools"],
+        ]),
+      );
+    expect(load(now.select().from(s.roles).all())).toEqual({
+      admin: true,
+      editor: true,
+      viewer: false,
+      w: true,
+      r: false,
+    });
+    expect(load(now.select().from(s.users).all())).toEqual({
+      up: true,
+      down: false,
+      same: undefined,
+      adm: undefined,
+    });
   });
 });

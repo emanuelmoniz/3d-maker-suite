@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { testTimeout } from "../test-timeout.ts";
 import { expect, test } from "./fixtures.ts";
-import { editLine, lineMenu } from "./helpers.ts";
+import { editLine, lineMenu, pick, seedPrinter, seedSpool } from "./helpers.ts";
 
 const PASSWORD = "correct horse";
 // The seeded roles (migration 0086).
@@ -357,4 +357,40 @@ test("maintenance is a tab of Printers, shown by its own permission", async ({ p
       .getByRole("navigation", { name: "Printers, accessories and maintenance" })
       .getByRole("link", { name: "Maintenance" }),
   ).toHaveCount(0);
+});
+
+// 6.4.0 Step 9: loading spools is its own right. An Editor loads and clears without Printers at
+// Manage; a Viewer sees what is loaded and has no controls.
+test("loaded spools: an editor loads and clears, a viewer only sees", async ({ page, app }) => {
+  const printer = await seedPrinter(app.api);
+  const spool = await seedSpool(app.api);
+  await page.goto("/");
+  await post(page, "/api/auth/setup", {
+    displayName: "Ana Admin",
+    email: "ana@example.com",
+    password: PASSWORD,
+  });
+  for (const [displayName, email, roleId] of [
+    ["Eva Editor", "eva@example.com", EDITOR],
+    ["Vic Viewer", "vic@example.com", VIEWER],
+  ])
+    await post(page, "/api/users", { displayName, email, password: PASSWORD, roleId });
+  const slot = async () =>
+    (await (await page.request.get(`/api/filament/spools/${spool.id}`)).json()).loadedSlot;
+
+  await signInAs(page, "eva@example.com");
+  await page.goto(`/printers/${printer.id}`);
+  await pick(page.getByRole("combobox", { name: "Spool in Slot 1" }), 1);
+  await expect.poll(slot).toBe(0);
+  await page.getByRole("button", { name: "Clear Slot 1" }).click();
+  await expect.poll(slot).toBeNull();
+  await pick(page.getByRole("combobox", { name: "Spool in Slot 1" }), 1);
+  await expect.poll(slot).toBe(0);
+
+  await signInAs(page, "vic@example.com");
+  await page.goto(`/printers/${printer.id}`);
+  const card = page.getByRole("region", { name: "Loaded spools" });
+  await expect(card.locator(`a[href$="/filament/spools/${spool.id}"]`)).toBeVisible();
+  await expect(card.getByRole("combobox")).toHaveCount(0);
+  await expect(card.getByRole("button")).toHaveCount(0);
 });

@@ -1,6 +1,6 @@
 # ADR-0016: Roles, permissions and alerts per user
 
-- Status: Accepted (Plan 5.1.0 Step 6; partly supersedes ADR-0012). Amended by ADR-0020: a `catalog` module permission takes the catalog writes from `printers` and `filament`, and replaces `presets.manage` (ADR-0017). Amended by ADR-0021: five `machine.*` switches and a `presets` module permission.
+- Status: Accepted (Plan 5.1.0 Step 6; partly supersedes ADR-0012). Amended by ADR-0020: a `catalog` module permission takes the catalog writes from `printers` and `filament`, and replaces `presets.manage` (ADR-0017). Amended by ADR-0021: five `machine.*` switches and a `presets` module permission. Amended in 6.4.0 Step 9: a `printers.loadSpools` switch for loading spools into printers.
 - Date: 2026-11-02
 
 ## Context
@@ -51,6 +51,8 @@ The table is today's role × prefix table (ADR-0012) and the rules `can()` adds 
 *Amended by ADR-0021:*
 - *A module permission **`presets`** (none · read · write · manage) takes from `catalog` what concerns slicer presets (the preset tables, the Preset library, Send and Install). The migration copies each role's and user's `catalog` level.*
 - *Five on/off switches let a machine's own user edit sections of its page on the hub: `machine.connection`, `machine.slicers`, `machine.catalog` (with `catalog` write), `machine.presets` (with `presets` write), `machine.projects` (with `projects` write; shared folders too). They apply only to machines paired to that user. Admin has them all; the built-in Editor and Viewer get none. `hub.manage` still edits every machine, and pairing, Revoke and changing a machine's user stay with it.*
+
+*Amended in 6.4.0 Step 9:* an on/off switch **`printers.loadSpools`** opens `PUT /printers/:id/slots` (load, accept a suggestion, clear) with `printers` read, instead of `printers` manage. Admin and Editor have it, Viewer doesn't. Migration 0151 turns it on for every role with `printers` at write or more, and gives a user who overrides `printers` the same rule as an override, so the switch starts out following each person's `printers` level.
 
 Not a permission:
 - **Any session:** `/auth` (logout, `me`: own name and password), GET `/preferences` and the own display keys (`USER_PREFERENCE_KEYS`), GET `/branding`, GET `/integrations` without the setup (the list "Open in slicer" needs), GET `/alerts` (list, history, detail; filtered as in "Who gets which alert"), `PATCH /alerts/:id` (the caller's own read, snooze, dismiss).
