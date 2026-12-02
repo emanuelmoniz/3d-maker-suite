@@ -16,7 +16,7 @@ import {
 import { useRoots } from "../../lib/roots.ts";
 
 /** The print setup draft, owned by the edit form so its one Save button covers it too. */
-export function useSlicingDraft(id: string) {
+export function useSlicingDraft(id: string, models: Project["meta"]["models"] = []) {
   const saved = useProjectSlicing(id).data;
   const save = useSaveProjectSlicing(id);
   const [draft, setDraft] = useState<PlateSetupInput[] | null>(null);
@@ -32,21 +32,28 @@ export function useSlicingDraft(id: string) {
     kept: p.kept,
     slicerIntegrationId: p.slicerIntegrationId,
   }));
-  const dirty = draft !== null && JSON.stringify(draft) !== JSON.stringify(stored);
+  const value = draft ?? stored;
+  // Plates of files the project no longer lists leave with the next save, which is then due even
+  // if nothing else changed (the page shows none of them). No files listed: the setup is hidden.
+  const here = (p: PlateSetupInput) =>
+    !models.length ||
+    models.some((m) => m.file === p.file && m.plates.some((x) => x.index === p.plate));
+  const gone = value.filter((p) => !here(p)).length;
+  const dirty = gone > 0 || (draft !== null && JSON.stringify(draft) !== JSON.stringify(stored));
   /** Saves a changed draft; resolves once it is stored (or at once when nothing changed). */
   const flush = async () => {
-    if (!dirty || !draft) return;
-    await save.mutateAsync({ plates: draft });
+    if (!dirty) return;
+    await save.mutateAsync({ plates: value.filter(here) });
     setDraft(null);
   };
-  return { saved, save, stored, draft, setDraft, dirty, flush, value: draft ?? stored };
+  return { saved, save, stored, draft, setDraft, dirty, flush, gone, value };
 }
 export type SlicingDraft = ReturnType<typeof useSlicingDraft>;
 
 /** Which plates a print of the project takes, with the process preset and filaments per plate. */
 export function SlicingSetup({ project, setup }: { project: Project; setup: SlicingDraft }) {
   const { t } = useTranslation();
-  const { saved, save, setDraft, dirty, value } = setup;
+  const { saved, save, setDraft, dirty, value, gone } = setup;
   const slice = useSliceProject(project.id);
   const busy = slice.isPending || save.isPending;
   const patch = usePatchProject(project.id);
@@ -66,13 +73,6 @@ export function SlicingSetup({ project, setup }: { project: Project; setup: Slic
   // What "Folder default" means here: on unless the project sits in a root ticked off.
   const rootOn = useRoots().find((r) => r.id === project.rootId)?.autoSlice ?? true;
   if (!project.meta.models.length || !saved) return null;
-  // Stored plates of files the project no longer lists: the server drops them on save.
-  const gone = value.filter(
-    (v) =>
-      !project.meta.models.some(
-        (m) => m.file === v.file && m.plates.some((x) => x.index === v.plate),
-      ),
-  ).length;
   const byKey = new Map(saved.plates.map((p) => [plateKey(p), p]));
   const left = saved.plates.filter((p) => p.job && p.job !== "waiting").length;
   const waiting = saved.plates.filter((p) => p.job === "waiting").length;

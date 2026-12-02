@@ -62,7 +62,7 @@ function ProjectForm({ project }: { project?: ProjectDetail }) {
   const create = useCreateProject();
   const patch = usePatchProject(project?.id ?? "");
   const save = project ? patch : create;
-  const setup = useSlicingDraft(project?.id ?? "");
+  const setup = useSlicingDraft(project?.id ?? "", project?.meta.models);
   const tags = useTagEditor("project", project?.id);
   const [setupFailed, setSetupFailed] = useState(false);
   // Deep link from the project page: the form mounts after its data loads, too late for the browser's jump.
