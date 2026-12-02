@@ -328,7 +328,7 @@ A ticked plate has a column of lines, top to bottom, as in the slicer. Changing 
 | **Printer** | Which of your printers the plate is sliced for. Printers made for the file are listed first, under **Made for this file**, then **Your other printers** |
 | **Printer preset** | The slicer's preset for the printer. **As saved in the file** when the file's printer matches |
 | **Process preset** | The print settings. **As saved in the file**, **Default** (the printer's default), or a preset. The file's own changes, such as supports, still go on top |
-| **Slot 1 · PLA** | One line per filament slot. A filament **Preset**, and the **Spool** to take it from, or **No spool**. A spool of another material shows a hint, with **Use** to switch to the best match, and **Keep** to leave it |
+| **Slot 1 · PLA** | One line per filament slot. A filament **Preset**, and the **Spool** to take it from, or **No spool**. The presets that fit the spool are listed first, under **For this spool**: the spool's own [Filament preset](Filament.md#fields) when it has one of this slicer, else those of its brand, material and name. A spool whose own preset isn't on the slot shows a hint to switch to it. A spool of another material shows a hint, with **Use** to switch to the best match, and **Keep** to leave it |
 
 A filament that isn't a preset of the slicer slices as the file's own filament. Its price still counts.
 

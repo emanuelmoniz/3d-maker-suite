@@ -54,6 +54,7 @@ export const spoolInputSchema = spoolSchema
     status: true,
     lowGrams: true,
     lowAlert: true,
+    presetId: true,
   })
   .partial({
     brandId: true,
@@ -71,6 +72,7 @@ export const spoolInputSchema = spoolSchema
     status: true,
     lowGrams: true,
     lowAlert: true,
+    presetId: true,
   });
 export const spoolPatchSchema = spoolInputSchema
   .omit({ remainingGrams: true })

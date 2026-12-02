@@ -59,6 +59,7 @@ Press a column header to sort. The list is sorted by **Remaining** at first. **F
 | **Brand** | The filament brand. **Add brand** next to it adds one | No | `Bambu Lab` |
 | **Material** | The material. **Add material** next to it adds one | Yes | `PLA` |
 | **Name** | The filament line. Leave it empty for the material alone | No | `PLA Basic` |
+| **Filament preset** | The slicer preset you print this spool with. The list shows the presets of the spool's material, grouped by slicer. **Automatic** (empty) lets the [slice setup](Projects.md#print-setup) find one from the brand, material and name, as it always did, and the hint under the field names what it finds. A preset you pick is offered first for this spool in the slice setup. Changing the material empties it, and deleting the preset sets it back to **Automatic** | No | `Bambu PLA Matte` |
 | **Color** | The colour, picked on a colour chooser. It starts grey | Yes | Red |
 | **Color name** | What you call the colour | No | `Jade White` |
 | **Initial weight (g)** | The filament on a full spool. It starts at `1000`. Leave it empty if you don't know it yet: nothing is taken from the spool until you set it. Once you set it, it can't be emptied again | No | `1000` |
@@ -96,6 +97,7 @@ The card is called **Spool details**, with an **Archived** label when it is arch
 | Row | What it shows |
 |---|---|
 | **Number**, **Brand**, **Material**, **Name**, **Color name**, **Color** | The values from the form. The colour is its hex code |
+| **Filament preset** | The preset picked in the form, linked to its page, or **Automatic** |
 | **Remaining** | The weight left of the initial weight, for example `640 g of 1000 g` |
 | **Empty spool weight**, **Price paid**, **Location**, **Purchased**, **Opened** | The values from the form |
 | **Loaded in** | The printer and slot the spool is in, for example `Workshop A1 · Slot 1`. It opens that printer. **Not set** when it is not loaded |

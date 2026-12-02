@@ -66,6 +66,33 @@ describe("filament", () => {
     expect(kept.statusCode).toBe(200);
   });
 
+  it("a spool keeps a filament preset until it is deleted", async () => {
+    const preset = await firstPreset();
+    const res = await send("POST", "/api/filament/spools", { ...galaxy(), presetId: preset.id });
+    expect(res.json()).toMatchObject({ presetId: preset.id });
+    const id = res.json().id;
+    const bad = await send("PATCH", `/api/filament/spools/${id}`, {
+      presetId: crypto.randomUUID(),
+    });
+    expect([bad.statusCode, bad.json().error.code]).toEqual([400, "invalid_reference"]);
+    // Archived, it stays on the spool that has it.
+    await send("PATCH", `/api/filament/presets/${preset.id}`, { archived: true });
+    expect(
+      (await send("PATCH", `/api/filament/spools/${id}`, { colorName: "Night" })).json(),
+    ).toMatchObject({ presetId: preset.id });
+    // Deleted: the spool goes back to the automatic match.
+    expect(
+      (await app.inject({ method: "DELETE", url: `/api/filament/presets/${preset.id}` }))
+        .statusCode,
+    ).toBe(204);
+    expect((await app.inject(`/api/filament/spools/${id}`)).json()).toMatchObject({
+      presetId: null,
+    });
+    expect((await send("PATCH", `/api/filament/spools/${id}`, { presetId: null })).statusCode).toBe(
+      200,
+    );
+  });
+
   it("changing the initial weight moves the remaining weight with it", async () => {
     const s = (
       await send("POST", "/api/filament/spools", {
@@ -427,7 +454,16 @@ describe("filament library", () => {
       event: "created",
       label: expect.stringMatching(/Acme PLA A/),
     });
+    // A preset you keep on a spool is yours: a run neither sees a change nor clears it.
+    const kept = insertPreset(db, "filamentPresets", {
+      materialId: filamentMaterialIdFor(db, "PLA"),
+      name: "Mine",
+    });
+    db.update(schema.spools).set({ presetId: kept.id }).run();
     expect((await run(mockId, "spools")).json()).toMatchObject({ created: 0, skipped: 3 });
+    expect(db.select({ p: schema.spools.presetId }).from(schema.spools).all()).toEqual(
+      Array(3).fill({ p: kept.id }),
+    );
     expect(db.select().from(schema.importRuns).all()).toMatchObject([
       { source: "integration", type: "spools", created: 3, backup: null },
     ]);

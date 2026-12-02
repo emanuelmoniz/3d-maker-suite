@@ -12,8 +12,10 @@ import { openDb, schema } from "@3d-maker-suite/db";
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { buildApp } from "./app.ts";
+import { filamentMaterialIdFor } from "./lib/catalog.ts";
 import { readXlsx } from "./lib/sheet.ts";
 import { setRoots } from "./testRoots.ts";
+import { insertPreset } from "./testSeed.ts";
 
 let dataDir: string;
 let db: ReturnType<typeof openDb>;
@@ -195,6 +197,40 @@ it("imports clients by mobile, email or VAT, and the export comes back identical
   expect((await get("/api/clients?sort=name")).items[0]).toMatchObject({ name: "Ana Silva" });
   const bad = await load("clients", "name,mobile,email\nCarla,933,nope\n");
   expect(bad.rows[0]).toMatchObject({ status: "invalid", errors: [{ column: "email" }] });
+});
+
+it("a spool's filament preset: by name, by source key when two slicers share it, never made", async () => {
+  const preset = (sourcePreset: string, name: string) =>
+    insertPreset(db, "filamentPresets", {
+      materialId: filamentMaterialIdFor(db, "PLA"),
+      name,
+      sourcePreset,
+    }).id;
+  const galaxy = preset("bambu-studio:user/Galaxy", "Galaxy");
+  preset("bambu-studio:system/Bambu PLA Basic", "Bambu PLA Basic");
+  const orca = preset("orca-slicer:system/Bambu PLA Basic", "Bambu PLA Basic");
+  const p = await load(
+    "spools",
+    [
+      "material,colorHex,preset",
+      "PLA,#ff0000,galaxy",
+      "PLA,#00ff00,orca-slicer:system/Bambu PLA Basic",
+      "PLA,#0000ff,Nope",
+      "PLA,#000000,Bambu PLA Basic",
+    ].join("\n"),
+  );
+  const unresolved = [{ column: "preset", code: "unresolved" }];
+  expect(p.rows.map((r) => r.errors)).toEqual([[], [], unresolved, unresolved]);
+  expect(
+    (await get("/api/filament/spools?sort=filament")).items.map(
+      (s: { presetId: string }) => s.presetId,
+    ),
+  ).toEqual([galaxy, orca]);
+  // The shared name goes out as its source key, so it comes back as the same preset.
+  const file = await exported("spools");
+  expect(file).toContain("orca-slicer:system/Bambu PLA Basic");
+  const again = await load("spools", file);
+  expect(again.rows.map((r) => r.status)).toEqual(["identical", "identical"]);
 });
 
 it("imports quotes and orders, refusing references that don't exist, and round-trips", async () => {

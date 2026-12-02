@@ -101,6 +101,7 @@ Each slot has a **preset**, always set, and a **spool**, optional.
 - A later spool change leaves the preset alone. A preset changed by hand to another material than the spool's shows the same warning.
 - **Keep is stored** with the plate (`project_slice_plates.kept`, the spool kept per slot): that spool's suggestion or warning stays hidden until the spool or the preset changes. A "From the file" preset that isn't in the catalog gets no suggestion: it may be a tuned one.
 - Amended 2026-11-06 (Step 13): a preset of the spool's brand but another name ("PLA Pure" for a "PLA Matte" spool) gets a suggestion when the spool's name has a preset; first written as "already a brand + material match: nothing".
+- Amended 2026-12-02 (Plan 6.4.0 Step 10): a spool may keep a **Filament preset** (`spools.preset_id`, optional, set to null when the preset is deleted). When the plate's slicer has it and it is of the spool's material, it is the spool's only and best level ("own"): it heads the picker alone, and any other preset of that material gets the quiet suggestion for it. Empty, another slicer's, archived or of another material: the lookup above, as before. Loading a spool into a printer sets no slot preset; spool syncs (Bambu Cloud, Spoolman) never touch it; the spool spreadsheet carries it by name, or by source key when two slicers share the name.
 - **Price per slot:** the spool's, else its material's default; no spool: the default of the slot preset's material (the 3MF's `filament_type` for "From the file").
 - Only a changed preset marks a slice outdated, not a changed spool.
 
@@ -142,7 +143,7 @@ The preset library and its sync between machines (ADR-0017, ADR-0019 deletes, ow
 - **Editable profiles.** The slicer never sees an edit made here, so the row and the file drift apart, and that drift is what Keep my edits and archive-on-edit only managed.
 - **Profiles made by hand.** No slicer can use one: slicing already falls back to the 3MF's own settings for them.
 - **A filament product table** (Spoolman's Filament) between brand and spool. Spool fields cover it without a table; a later SpoolmanDB import is the reason to add one.
-- **A spool keeping a preferred preset.** The preset is a choice per plate; the lookup by brand, material and name finds it.
+- **A spool keeping a preferred preset.** The preset is a choice per plate; the lookup by brand, material and name finds it. Reversed in Plan 6.4.0 Step 10: the lookup isn't always the preset a spool is printed with, so a spool may keep one, optionally; the plate's choice still decides.
 - **Switching a slot's preset automatically when a better one exists.** It overwrites a deliberate choice.
 - **Blocking a slice on a material mismatch.** The slices are estimates; it would leave people stuck when the catalog has no preset for that material.
 - **One "Send to hub" switch for presets and the system catalog.** Several senders of one library's system presets flip its fingerprint.

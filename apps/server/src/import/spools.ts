@@ -10,15 +10,17 @@ import { eq, isNotNull, isNull } from "drizzle-orm";
 import {
   filamentBrandIdFor,
   filamentMaterialIdFor,
+  presetLabel,
   spoolColumns,
   spoolName,
 } from "../lib/catalog.ts";
 import { assertNumberFree, freeNumber, numberCell } from "../lib/numbers.ts";
 import { heldBy, linkSpool, spoolsByKey } from "../lib/spoolSources.ts";
 import { createSpool, setRemaining } from "../lib/spools.ts";
+import { find, type RefRow, refOf } from "./prints.ts";
 import type { WriteRow } from "./review.ts";
 
-const { filamentBrands, filamentMaterials, spools } = schema;
+const { filamentBrands, filamentMaterials, filamentPresets, spools } = schema;
 
 export const num = (c: ImportCell | undefined) => (typeof c === "number" ? c : null);
 export const str = (c: ImportCell | undefined) => (typeof c === "string" ? c : null);
@@ -65,9 +67,42 @@ export const spoolLabels = (db: Db) =>
       .map((s) => [s.id, s.name] as const),
   );
 
+/**
+ * Filament presets a spool's Filament preset cell can name: by name, or by source key
+ * (`bambu-studio:system/Bambu PLA Basic`), which tells apart two slicers' presets of one name.
+ * `cell`: what an export writes, the name unless another preset answers to it too.
+ */
+function presetRefs(db: Db) {
+  const rows: (RefRow & { archivedAt: string | null })[] = db
+    .select({
+      id: filamentPresets.id,
+      label: presetLabel,
+      source: filamentPresets.sourcePreset,
+      archivedAt: filamentPresets.archivedAt,
+    })
+    .from(filamentPresets)
+    .orderBy(presetLabel)
+    .all()
+    .map((p) => ({
+      id: p.id,
+      number: null,
+      archivedAt: p.archivedAt,
+      keys: p.source ? [p.label, p.source] : [p.label],
+    }));
+  const ref = refOf(rows);
+  const byId = new Map(rows.map((r) => [r.id, r]));
+  const cell = (id: string | null) => {
+    const r = id ? byId.get(id) : undefined;
+    if (!r) return null;
+    return find(ref, r.keys[0]) === r.id ? r.keys[0] : (r.keys[1] ?? r.keys[0]);
+  };
+  return { ref, rows, cell };
+}
+
 /** Active spools, or the vendor's spools you archived, in the shape of the import columns. */
-const spoolTargets = (db: Db, archived = false): ImportTarget[] =>
-  db
+const spoolTargets = (db: Db, archived = false): ImportTarget[] => {
+  const presets = presetRefs(db);
+  return db
     .select({ spool: spoolColumns, label: spoolName })
     .from(spools)
     .where(archived ? isNotNull(spools.archivedAt) : isNull(spools.archivedAt))
@@ -93,8 +128,10 @@ const spoolTargets = (db: Db, archived = false): ImportTarget[] =>
         openedAt: day(s.openedAt),
         location: s.location,
         status: s.status,
+        preset: presets.cell(s.presetId),
       },
     }));
+};
 
 /** Spools from a file or an integration: the brand and material are found by name or created. */
 export const spoolImport = {
@@ -104,10 +141,23 @@ export const spoolImport = {
   match: matchSpoolRows,
 
   /** The names the template's dropdowns offer. */
-  refs: (db: Db) => ({
-    filamentBrands: names(db, filamentBrands, true),
-    filamentMaterials: names(db, filamentMaterials, true),
-  }),
+  refs: (db: Db) => {
+    const presets = presetRefs(db);
+    return {
+      filamentBrands: names(db, filamentBrands, true),
+      filamentMaterials: names(db, filamentMaterials, true),
+      filamentPresets: presets.rows
+        .filter((r) => !r.archivedAt)
+        .map((r) => presets.cell(r.id) ?? ""),
+    };
+  },
+
+  /** A preset is never created by an import: the one a cell names must exist, and only once. */
+  check(db: Db, v: ImportValues) {
+    return v.preset != null && !find(presetRefs(db).ref, v.preset)
+      ? [{ column: "preset", code: "unresolved" as const }]
+      : [];
+  },
 
   /** Brands and materials the rows name that aren't there yet. */
   missing(db: Db, rows: ImportValues[]) {
@@ -153,12 +203,14 @@ export const spoolImport = {
       openedAt: noon(v.openedAt),
       location: str(v.location),
       status: (str(v.status) as SpoolStatus | null) ?? undefined,
+      presetId: v.preset == null ? null : find(presetRefs(db).ref, v.preset),
     });
   },
 
   /** Writes `patch` (only the values that change) to the spool. */
   update(db: Db, target: ImportTarget, patch: ImportValues, row: WriteRow) {
-    const { brand, material, name, remainingGrams, purchasedAt, openedAt, ...fields } = patch;
+    const { brand, material, name, remainingGrams, purchasedAt, openedAt, preset, ...fields } =
+      patch;
     // The other keys are named like the table's columns.
     const set: Record<string, unknown> = { ...fields };
     if ("number" in set) set.number = numberCell(fields.number) ?? undefined;
@@ -169,6 +221,8 @@ export const spoolImport = {
     // A vendor names a filament its own way: its spool never changes yours.
     if (!row.source && [brand, material, name].some((n) => n !== undefined))
       Object.assign(set, filament(db, { ...target.values, ...patch }));
+    // Nor its preset: a library has none (6.4.0 Step 10).
+    if (!row.source && preset != null) set.presetId = find(presetRefs(db).ref, preset);
     if (Object.keys(set).length) db.update(spools).set(set).where(eq(spools.id, target.id)).run();
     // A spool entered by hand, or another library brought in, is linked to this library's spool,
     // so the next run knows it.

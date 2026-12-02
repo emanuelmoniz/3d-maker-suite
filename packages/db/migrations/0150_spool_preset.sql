@@ -1,0 +1,1 @@
+ALTER TABLE `spools` ADD `preset_id` text REFERENCES filament_presets(id) ON DELETE set null;

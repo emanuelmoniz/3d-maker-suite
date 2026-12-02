@@ -228,7 +228,13 @@ export const foreignFilaments = (library: string, filaments: Preset[]) =>
   filaments.filter((f) => f.sourcePreset && !f.sourcePreset.startsWith(`${library}:`));
 
 type SlotPreset = Preset & { id: string; brand: string; material: string };
-type SlotSpool = { brand: string; material: string; name: string | null };
+type SlotSpool = {
+  brand: string;
+  material: string;
+  name: string | null;
+  /** The preset kept on the spool (6.4.0 Step 10); none = found by the levels below. */
+  presetId?: string | null;
+};
 
 const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
 /** A preset's name without its brand, or the brand's first word, as migration 0104 named spools. */
@@ -242,15 +248,19 @@ function bareName(name: string, brand: string) {
 const userPreset = (p: Preset) => /^[^:]+:user\//.test(p.sourcePreset ?? "");
 
 /**
- * The presets for a spool (ADR-0020): its brand, material and name, else its brand and material,
- * else Generic of its material; the first level with any wins, user presets first. `best` only
- * when one leads (the only user preset, else the only one): several head the picker, nothing is
- * guessed. A spool without a name is its material alone ("Bambu PLA").
+ * The presets for a spool (ADR-0020): the one kept on it when `presets` has it with the spool's
+ * material, else its brand, material and name, else its brand and material, else Generic of its
+ * material; the first level with any wins, user presets first. `best` only when one leads (the
+ * only user preset, else the only one): several head the picker, nothing is guessed. A spool
+ * without a name is its material alone ("Bambu PLA").
  */
 export function spoolPresets<P extends SlotPreset>(
   spool: SlotSpool,
   presets: P[],
-): { level: "name" | "brand" | "generic"; presets: P[]; best?: P } | undefined {
+): { level: "own" | "name" | "brand" | "generic"; presets: P[]; best?: P } | undefined {
+  // Another slicer's, archived or deleted: not in `presets`, so the levels below decide.
+  const own = spool.presetId && presets.find((p) => p.id === spool.presetId);
+  if (own && same(own.material, spool.material)) return { level: "own", presets: [own], best: own };
   const ofMaterial = presets.filter((p) => same(p.material, spool.material));
   const ofBrand = spool.brand ? ofMaterial.filter((p) => same(p.brand, spool.brand)) : [];
   const name = spool.name ?? spool.material;
@@ -278,7 +288,7 @@ export type SlotAdvice<P> =
 /**
  * What a slot with a spool says about its preset (ADR-0020's table); it never changes one.
  * `current`: the slot's preset, or for "From the file" the 3MF's preset name and type. Nothing
- * when the preset already is on the spool's best level (its name, else its brand), or no brand
+ * when the preset already is on the spool's best level (its own, else its name, else its brand), or no brand
  * match exists; a quiet suggestion for a better one ("PLA Matte" over "PLA Pure"); a warning with
  * the best match when the materials differ.
  */

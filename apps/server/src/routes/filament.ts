@@ -88,6 +88,8 @@ export const filamentRoutes =
         throw new HttpError(400, "invalid_reference", "Filament brand not found");
       if (b.materialId && !canReference(db, filamentMaterials, b.materialId, cur?.materialId))
         throw new HttpError(400, "invalid_reference", "Filament material not found");
+      if (b.presetId && !canReference(db, filamentPresets, b.presetId, cur?.presetId))
+        throw new HttpError(400, "invalid_reference", "Filament preset not found");
     };
 
     // --- Presets: slicer files (ADR-0020), listed, archived and deleted, never made here.

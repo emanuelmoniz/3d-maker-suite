@@ -693,6 +693,9 @@ export const spools = sqliteTable(
     // The tag a printer read on it (Bambu AMS `tray_uuid`), learned the first time a slot with
     // that tag is charged to it; a print naming the tag is then this spool for sure (ADR-0015).
     rfid: text(),
+    // The filament preset you print it with (6.4.0 Step 10); null = the slice setup's automatic
+    // match. A deleted preset empties it.
+    presetId: text().references(() => filamentPresets.id, { onDelete: "set null" }),
     archivedAt: text(),
     ...timestamps,
   },

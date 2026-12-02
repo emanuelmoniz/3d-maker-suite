@@ -55,7 +55,8 @@
       "purchasedAt": "Purchased",
       "openedAt": "Opened",
       "location": "Location",
-      "status": "Status"
+      "status": "Status",
+      "preset": "Filament preset"
     }
   },
   "template": {

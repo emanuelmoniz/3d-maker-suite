@@ -10,7 +10,13 @@ import { PageHeader } from "../../components/PageHeader.tsx";
 import { TagList } from "../../components/TagList.tsx";
 import { Write } from "../../components/Write.tsx";
 import { textLink } from "../../lib/cx.ts";
-import { spoolName, useForgetSpoolTag, useSpool, useUnlinkSpool } from "../../lib/filament.ts";
+import {
+  spoolName,
+  useFilamentPreset,
+  useForgetSpoolTag,
+  useSpool,
+  useUnlinkSpool,
+} from "../../lib/filament.ts";
 import { formatCurrency, formatDate, formatWeight } from "../../lib/format.ts";
 import { useAdapterName } from "../../lib/integrations.ts";
 import { useHasArchived, useListPage, useUrlListQuery } from "../../lib/list.ts";
@@ -31,6 +37,18 @@ export function Info({ label, children }: { label: string; children: ReactNode }
       <dd>{children}</dd>
     </div>
   );
+}
+
+/** The preset the spool keeps, linked to its page; Automatic without one. */
+function SpoolPreset({ id }: { id: string | null }) {
+  const { t } = useTranslation();
+  const preset = useFilamentPreset(id).data;
+  if (!id) return t("filament:spools.presetAuto");
+  return preset ? (
+    <Link to="/catalog/filament-presets/$id" params={{ id }} className={textLink}>
+      {preset.name}
+    </Link>
+  ) : null;
 }
 
 export const linkButton =
@@ -217,6 +235,9 @@ export function SpoolDetailPage() {
           <Info label={t("filament:spools.brand")}>{spool.brand || none}</Info>
           <Info label={t("filament:spools.material")}>{spool.material}</Info>
           <Info label={t("filament:spools.filamentName")}>{spool.name ?? none}</Info>
+          <Info label={t("filament:spools.preset")}>
+            <SpoolPreset id={spool.presetId} />
+          </Info>
           <Info label={t("filament:spools.colorName")}>{spool.colorName ?? none}</Info>
           <Info label={t("filament:spools.color")}>{spool.colorHex}</Info>
           <Info label={t("filament:spools.remaining")}>

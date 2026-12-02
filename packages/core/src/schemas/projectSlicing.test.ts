@@ -185,6 +185,36 @@ describe("a spool's presets", () => {
     expect(r?.best).toBe(mine);
   });
 
+  describe("a preset kept on the spool", () => {
+    const keeps = (presetId: string | null, material = "PLA") => ({
+      ...spool("Bambu Lab", material, "PLA Basic"),
+      presetId,
+    });
+
+    it("is the only one and the best", () => {
+      const r = spoolPresets(keeps("Bambu PLA Matte"), presets);
+      expect(ids(r)).toEqual(["own", ["Bambu PLA Matte"]]);
+      expect(r?.best).toBe(matte);
+    });
+
+    it("empty, not listed or of another material: found as before", () => {
+      for (const s of [keeps(null), keeps("gone"), keeps("Bambu PETG Basic")])
+        expect(ids(spoolPresets(s, presets))).toEqual(["name", ["Bambu PLA Basic"]]);
+    });
+
+    it("is suggested over another preset of its material, and fits when on", () => {
+      const on = (id: string) => ({ id, name: null, material: null });
+      expect(slotAdvice(keeps("Generic PLA"), on("Bambu PLA Basic"), presets)).toEqual({
+        kind: "suggest",
+        preset: generic,
+      });
+      expect(slotAdvice(keeps("Generic PLA"), on("Generic PLA"), presets)).toBeUndefined();
+      expect(slotAdvice(keeps("Bambu PETG Basic", "PETG"), on("Bambu PLA Basic"), presets)).toEqual(
+        { kind: "mismatch", preset: petg, presets: [petg] },
+      );
+    });
+  });
+
   describe("what a slot says about its preset", () => {
     const bambuBasic = spool("Bambu Lab", "PLA", "PLA Basic");
     const on = (id: string) => ({ id, name: null, material: null });

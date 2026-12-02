@@ -263,6 +263,8 @@ export const ITEMS = {
     table: filamentPresets,
     // Plates name presets without a foreign key: `presetUses` lists them.
     uses: [],
+    // A spool that kept it goes back to the automatic match (FK `set null`).
+    clears: [spools.presetId],
     source: sourcePreset,
   },
   spools: {

@@ -5675,7 +5675,7 @@ Do Step 8 of the 6.4.0 plan in PLAN.md. Guide me through each check, then releas
 Do Step 9 of the 6.4.0 plan in PLAN.md.
 ```
 
-### [ ] Step 10 - A spool's filament preset
+### [x] Step 10 - A spool's filament preset
 **Model:** Sonnet · **Effort:** High
 **Why:** a spool stores no preset. The slice setup works one out each time (`spoolPresets`, `packages/core/src/schemas/projectSlicing.ts`: brand + material + name, then brand + material, then Generic), and it isn't always the one the user prints that spool with.
 **Scope (decided with the user: optional, nothing else changes):**

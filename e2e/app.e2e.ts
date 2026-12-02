@@ -80,6 +80,30 @@ test("add a spool", async ({ page, app }) => {
   await expect(page.getByText("750").first()).toBeVisible();
 });
 
+test("a spool keeps the filament preset you pick; empty names the automatic match", async ({
+  page,
+  app,
+}) => {
+  const preset = await seedPreset(app);
+  await page.goto("/filament/spools/new");
+  await pick(page.getByLabel("Brand", { exact: true }), "Acme");
+  await pick(page.getByLabel("Material", { exact: true }), "PLA");
+  await expect(page.getByText("Automatic: Basic")).toBeVisible();
+  await pick(page.getByLabel("Filament preset"), "Basic");
+  await expect(page.getByText("The slice setup offers this preset first")).toBeVisible();
+  await page.getByRole("button", { name: "Save spool" }).click();
+  await expect(page).toHaveURL(/\/filament(\?|$)/);
+  const [spool] = (
+    await app.api<{ items: { id: string; presetId: string | null }[] }>(
+      "GET",
+      "/api/filament/spools",
+    )
+  ).items;
+  expect(spool?.presetId).toBe(preset.id);
+  await page.goto(`/filament/spools/${spool?.id}`);
+  await expect(page.getByRole("link", { name: "Basic", exact: true })).toBeVisible();
+});
+
 test("a manual print deducts filament from the spool", async ({ page, app }) => {
   await seedPrinter(app.api);
   const spool = await seedSpool(app.api, 1000);

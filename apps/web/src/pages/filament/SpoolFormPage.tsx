@@ -1,5 +1,6 @@
-import { SPOOL_STATUSES, type Spool } from "@3d-maker-suite/core";
+import { SPOOL_STATUSES, type Spool, spoolPresets } from "@3d-maker-suite/core";
 import { useNavigate, useParams } from "@tanstack/react-router";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "../../components/Button.tsx";
 import { Combobox } from "../../components/Combobox.tsx";
@@ -8,9 +9,15 @@ import { FormField, inputClass } from "../../components/FormField.tsx";
 import { ItemMissing } from "../../components/ItemMissing.tsx";
 import { PageHeader } from "../../components/PageHeader.tsx";
 import { TagPicker } from "../../components/TagPicker.tsx";
-import { isConflict } from "../../lib/catalog.ts";
-import { useCreateSpool, usePatchSpool, useSpool } from "../../lib/filament.ts";
-import { dateInputToIso, isoToDateInput } from "../../lib/format.ts";
+import { isConflict, useCatalogWithArchived } from "../../lib/catalog.ts";
+import {
+  useCreateSpool,
+  useFilamentPreset,
+  useFilamentPresets,
+  usePatchSpool,
+  useSpool,
+} from "../../lib/filament.ts";
+import { dateInputToIso, formatList, isoToDateInput } from "../../lib/format.ts";
 import { usePreferences } from "../../lib/preferences.ts";
 import { useTagEditor } from "../../lib/tags.ts";
 import { CatalogSelect } from "./CatalogSelect.tsx";
@@ -47,6 +54,7 @@ export function SpoolForm({
   const save = spool ? patch : create;
   const tags = useTagEditor("spool", spool?.id);
   const prefs = usePreferences().data?.values;
+  const preset = usePresetPick(spool, materialId);
   const onSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const form = e.currentTarget;
@@ -69,6 +77,7 @@ export function SpoolForm({
       purchasedAt: date("purchasedAt"),
       openedAt: date("openedAt"),
       location: text(f, "location") || null,
+      presetId: text(f, "presetId") || null,
     };
     const done = async (saved: Spool) => {
       await tags.persist(saved.id);
@@ -118,6 +127,7 @@ export function SpoolForm({
         label={t("filament:spools.brand")}
         addLabel={t("filament:catalog.brands.add")}
         defaultValue={spool?.brandId}
+        onPick={(r) => preset.setBrandId(r?.id ?? "")}
       />
       <CatalogSelect
         kind="filament-materials"
@@ -126,13 +136,25 @@ export function SpoolForm({
         addLabel={t("filament:catalog.materials.add")}
         required
         defaultValue={spool?.materialId ?? materialId}
+        onPick={(r) => preset.setMaterialId(r?.id ?? "")}
       />
       {field(
         "filamentName",
         "filament:spools.filamentName",
-        { defaultValue: spool?.name ?? "" },
+        { defaultValue: spool?.name ?? "", onChange: (e) => preset.setName(e.target.value) },
         t("filament:spools.filamentNameHint"),
       )}
+      <FormField label={t("filament:spools.preset")} hint={preset.hint}>
+        {(p) => (
+          <Combobox
+            {...p}
+            name="presetId"
+            value={preset.value}
+            onChange={preset.setPresetId}
+            options={preset.options}
+          />
+        )}
+      </FormField>
       <FormField label={t("filament:spools.color")}>
         {(p) => (
           <input
@@ -219,6 +241,66 @@ export function SpoolForm({
       </div>
     </form>
   );
+}
+
+/**
+ * The Filament preset pick (6.4.0 Step 10): presets of the spool's material, by slicer. Empty is
+ * the slice setup's automatic match, named in the hint; one of another material drops out, so
+ * changing the material empties it.
+ */
+function usePresetPick(spool: Spool | undefined, materialId: string | undefined) {
+  const { t } = useTranslation();
+  const all = useFilamentPresets().data?.items ?? [];
+  // The one the spool keeps stays listed once archived.
+  const kept = useFilamentPreset(spool?.presetId).data;
+  const active = all.filter((p) => !p.archivedAt);
+  const presets = kept && !active.some((p) => p.id === kept.id) ? [...active, kept] : active;
+  const brands = useCatalogWithArchived("filament-brands").data ?? [];
+  const materials = useCatalogWithArchived("filament-materials").data ?? [];
+  const [brandId, setBrandId] = useState(spool?.brandId ?? "");
+  const [material, setMaterialId] = useState(spool?.materialId ?? materialId ?? "");
+  const [name, setName] = useState(spool?.name ?? "");
+  const [presetId, setPresetId] = useState(spool?.presetId ?? "");
+
+  const library = (source: string | null) => source?.split(":")[0] ?? "";
+  const ofMaterial = presets
+    .filter((p) => p.materialId === material)
+    .sort((a, b) => library(a.sourcePreset).localeCompare(library(b.sourcePreset)));
+  const options = [
+    { value: "", label: t("filament:spools.presetAuto") },
+    ...ofMaterial.map((p) => {
+      const lib = library(p.sourcePreset);
+      return {
+        value: p.id,
+        label: p.name,
+        group: lib ? t(`filament:library.sources.${lib}`, { defaultValue: lib }) : undefined,
+      };
+    }),
+  ];
+  const value = options.some((o) => o.value === presetId) ? presetId : "";
+
+  const materialName = materials.find((m) => m.id === material)?.name;
+  const auto =
+    materialName &&
+    spoolPresets(
+      {
+        brand: brands.find((b) => b.id === brandId)?.name ?? "",
+        material: materialName,
+        name: name.trim() || null,
+      },
+      active,
+    );
+  const names = auto ? [...new Set(auto.presets.map((p) => p.name))] : [];
+  const hint = value
+    ? t("filament:spools.presetHint")
+    : !materialName
+      ? undefined
+      : !names.length
+        ? t("filament:spools.presetAutoNone")
+        : names.length > 3
+          ? t("filament:spools.presetAutoMany", { count: names.length })
+          : t("filament:spools.presetAutoHint", { names: formatList(names) });
+  return { options, value, hint, setBrandId, setMaterialId, setName, setPresetId };
 }
 
 export function SpoolCreatePage() {

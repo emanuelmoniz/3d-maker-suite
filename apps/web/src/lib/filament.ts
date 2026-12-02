@@ -30,6 +30,14 @@ export const useFilamentPresets = () =>
     queryFn: () => allOf<FilamentPreset>("/api/filament/presets?"),
   });
 
+/** One preset, archived too; none without an id. */
+export const useFilamentPreset = (id: string | null | undefined) =>
+  useQuery({
+    queryKey: ["filament", "preset", id],
+    queryFn: () => api<FilamentPreset>("GET", `/api/filament/presets/${id}`),
+    enabled: !!id,
+  });
+
 export const useSpools = (tagId = "") =>
   useQuery({
     queryKey: ["filament", "spools", tagId],

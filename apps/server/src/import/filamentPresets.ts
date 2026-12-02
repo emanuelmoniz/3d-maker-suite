@@ -156,8 +156,8 @@ export const filamentPresetImport = {
   },
 
   /**
-   * Writes `patch` (only the values that change) in place: no spool or print points at a preset
-   * (ADR-0020), so it needs no older version kept.
+   * Writes `patch` (only the values that change) in place: no print points at a preset (ADR-0020),
+   * so it needs no older version kept; a spool that kept it follows the newest.
    */
   update(db: Db, target: ImportTarget, patch: ImportValues, row: WriteRow) {
     const cur = db.select().from(filamentPresets).where(eq(filamentPresets.id, target.id)).get();

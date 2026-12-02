@@ -50,7 +50,7 @@ The review opens at once. If the file can't be read, the tab says **Couldn't rea
 
 | Kind | What to know |
 |---|---|
-| **Spools** | A spool is its **Brand** (optional), **Material**, **Name** (optional) and colour. It needs no filament preset. Without **Price paid**, it costs its material's default price per kg. **Number** is unique, and empty takes the next free one |
+| **Spools** | A spool is its **Brand** (optional), **Material**, **Name** (optional) and colour. It needs no filament preset. **Filament preset** (optional) names one you have, by its name, or by its source key such as `orca-slicer:system/Bambu PLA Basic` when two slicers have a preset of that name; the export writes it that way. A preset you don't have makes the row invalid: an import never adds presets. Bambu Cloud and Spoolman leave it alone. Without **Price paid**, it costs its material's default price per kg. **Number** is unique, and empty takes the next free one |
 | **Prints** | One set of **Spool**, **Filament** and **Filament used (g)** per colour: the first set, then **Spool 2** and so on, up to 16. **Track usage** empty or `yes` takes the filament from your spools. `no` saves the print without changing the spools' weights. Every imported print needs a **Project**, or **No project** for a calibration print |
 | **Printers** and **Accessories** | **Count in costs**, **Lifetime (hours)** and **Include maintenance** left empty take the defaults of the cost settings |
 | **Accessory installs** | One row per period an accessory is on a printer. **Accessory** and **Printer** must exist, by number or name. **Installed** is required. Leave **Removed** empty while it is still on the printer. A removal before the install, or a period that overlaps another install, is invalid |

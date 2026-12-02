@@ -150,6 +150,8 @@ export const IMPORT_COLUMNS = {
       options: SPOOL_STATUSES,
       label: "import:spools.columns.status",
     },
+    // A preset's name, or its source key when two slicers have one of that name.
+    { key: "preset", type: "ref", ref: "filamentPresets", label: "import:spools.columns.preset" },
   ],
   printers: [
     // A printer's number is its identity in a file: a row with one updates that printer.
