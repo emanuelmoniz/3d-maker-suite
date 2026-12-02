@@ -934,6 +934,128 @@ describe("one printer, two sources (ADR-0015: Bambu Cloud and Bambu LAN)", () =>
     ]);
   });
 
+  describe("a twin in a review (6.4.0 Step 7)", () => {
+    const open = async () =>
+      (
+        await app.inject({
+          method: "POST",
+          url: `/api/import/integration/${integrationId}/prints?from=2000-01-01T00:00:00.000Z`,
+        })
+      ).json() as {
+        uploadId: string;
+        rows: {
+          row: number;
+          raw: Record<string, unknown>;
+          status: string;
+          action: string;
+          auto?: string;
+          targetId: string | null;
+        }[];
+      };
+    const update = (r: Awaited<ReturnType<typeof open>>, row: number, targetId: string) =>
+      app.inject({
+        method: "POST",
+        url: "/api/import/prints/apply",
+        payload: {
+          uploadId: r.uploadId,
+          policy: "overwrite",
+          decisions: [{ row, action: "update", targetId }],
+        },
+      });
+
+    it("is a row on the stored print: Skip preselected, never waiting, and Update corrects it", async () => {
+      const lanId = await second();
+      const s = await spool("#ff8800");
+      const job1 = state.prints[0];
+      if (!job1) throw new Error("fixture");
+      lan(lanId, "100000001", job1.startedAt, job1.externalId, 4);
+      const stored = printsOf().find((p) => p.externalId === "100000001");
+      const before = usagesOf(stored?.id ?? "");
+      expect(before).toMatchObject([{ grams: 4, spoolId: s.id }]);
+
+      const first = await open();
+      const twin = first.rows.find((r) => r.targetId === stored?.id);
+      expect(twin).toMatchObject({ status: "changed", action: "skip" });
+      expect(twin?.auto).toBeUndefined();
+      // The start never differs: the two sources name it up to a minute apart.
+      expect(twin?.raw.startedAt).toBe(stored?.startedAt);
+      expect(printsOf()).toHaveLength(1);
+
+      expect((await update(first, twin?.row ?? 0, stored?.id ?? "")).statusCode).toBe(200);
+      expect(printsOf()).toHaveLength(1);
+      expect(printsOf().find((p) => p.id === stored?.id)).toMatchObject({
+        title: "Mock print 1",
+        durationSec: 3600,
+        externalId: "100000001",
+      });
+      expect(usagesOf(stored?.id ?? "")).toMatchObject([
+        { grams: 10, gramsSource: "cloud", spoolId: s.id, slot: 0 },
+      ]);
+      // Corrected: the same row is identical now.
+      const again = await open();
+      expect(again.rows.find((r) => r.targetId === stored?.id)).toMatchObject({
+        status: "identical",
+      });
+    });
+
+    it("a slot the other source doesn't have is kept by an update", async () => {
+      const lanId = await second();
+      const job1 = state.prints[0];
+      if (!job1) throw new Error("fixture");
+      syncer().recordPrint(lanId, {
+        print: {
+          externalId: "100000001",
+          peerId: job1.externalId,
+          printerExternalId: "mock-1",
+          title: "benchy",
+          startedAt: job1.startedAt,
+          outcome: "success",
+          filaments: [
+            { slot: 0, material: "PLA", colorHex: "#ff8800", grams: 4 },
+            { slot: 1, material: "PETG", colorHex: "#0000ff", grams: 6 },
+          ],
+        },
+        partial: false,
+        endSeen: true,
+        job: {},
+      });
+      const stored = printsOf().find((p) => p.externalId === "100000001");
+      const r = await open();
+      const twin = r.rows.find((x) => x.targetId === stored?.id);
+      expect(twin?.raw.grams2).toBeUndefined();
+      await update(r, twin?.row ?? 0, stored?.id ?? "");
+      const bySlot = (n: number) => usagesOf(stored?.id ?? "").find((u) => u.slot === n);
+      expect(bySlot(0)).toMatchObject({ grams: 10, gramsSource: "cloud" });
+      expect(bySlot(1)).toMatchObject({ grams: 6, material: "PETG" });
+    });
+
+    it("a title-only update leaves the slots alone", async () => {
+      const lanId = await second();
+      const job1 = state.prints[0];
+      if (!job1) throw new Error("fixture");
+      lan(lanId, "100000001", job1.startedAt, job1.externalId, 10);
+      const stored = printsOf().find((p) => p.externalId === "100000001");
+      const before = usagesOf(stored?.id ?? "");
+      const r = await open();
+      const twin = r.rows.find((x) => x.targetId === stored?.id);
+      expect(twin?.status).toBe("changed");
+      await update(r, twin?.row ?? 0, stored?.id ?? "");
+      expect(printsOf().find((p) => p.id === stored?.id)?.title).toBe("Mock print 1");
+      expect(usagesOf(stored?.id ?? "")).toEqual(before);
+    });
+
+    it("an automatic sync still shows no twin and only fills empty grams", async () => {
+      const lanId = await second();
+      const job1 = state.prints[0];
+      if (!job1) throw new Error("fixture");
+      lan(lanId, "100000001", job1.startedAt, job1.externalId, 4);
+      await syncPrints(integrationId);
+      const stored = printsOf().find((p) => p.externalId === "100000001");
+      expect(printsOf()).toHaveLength(3);
+      expect(usagesOf(stored?.id ?? "")).toMatchObject([{ grams: 4, gramsSource: "printer" }]);
+    });
+  });
+
   it("both sources watching the same print record it once", async () => {
     await second();
     app.printerStatus.refresh();

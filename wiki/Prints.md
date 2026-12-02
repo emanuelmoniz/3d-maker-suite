@@ -127,7 +127,7 @@ Press a print's name to open its page. The title is the print's name and the lin
 One line for each filament slot: the spool as a link, and the grams. The grams can carry a note:
 
 - **estimated** in front: the grams are a guess, for example a total scaled by how far a failed print got.
-- **from the printer**, **from the job file**, **from the project plate** or **from the cloud**: where the grams came from. **from the cloud** is the same print in the printer's other source, such as [Bambu Cloud](Bambu-Cloud.md#print-history-and-spools) for a print [Bambu LAN](Bambu-LAN.md#grams) recorded without grams.
+- **from the printer**, **from the job file**, **from the project plate** or **from the cloud**: where the grams came from. **from the cloud** is the same print in the printer's other source, such as [Bambu Cloud](Bambu-Cloud.md#print-history-and-spools) for a print [Bambu LAN](Bambu-LAN.md#grams) recorded without grams. A wrong print can be corrected from that source in its [review](Bambu-Cloud.md#print-history-and-spools).
 - **grams unknown** instead of a weight: no source gave the grams. The slot waits in [Filament review](Filament-Review.md#fill-in-unknown-grams) until you type them.
 
 A slot with no spool says **Waiting for review** or, if you chose not to track it, **Not tracked**. See [Filament review](Filament-Review.md).

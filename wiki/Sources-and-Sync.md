@@ -85,6 +85,7 @@ Some rows need a decision from you, for example a spool that could match two of 
 - The line shows how many rows are waiting, for example **3 to review**.
 - Open **Review and import** in the line's **⋯** menu. Choose **Create**, **Update** or **Skip** for each row, then import.
 - Waiting rows can raise a **Sync needs review** alert.
+- A print that another source of the same printer already recorded (Bambu Cloud's copy of a print Bambu LAN recorded) is listed on the print you have, set to **Skip**. **Update** corrects it from this source. It never counts as waiting.
 - A **new** row you set to **Skip** is remembered. It shows **You skipped this** in the next review, stops counting as waiting, and no sync creates it. To bring it back, choose **Create** on it in a review. When every new row is on **Skip**, use **Dismiss** to confirm.
 - Reviewing is not a sync. The next **Sync now** or automatic run carries on from the last sync, so a print you left out of a review can still come in later. Only a row you set to **Skip** is remembered.
 

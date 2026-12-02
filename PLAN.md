@@ -5622,7 +5622,7 @@ Do Step 5 of the 6.4.0 plan in PLAN.md. Guide me through each check, then releas
 Do Step 6 of the 6.4.0 plan in PLAN.md.
 ```
 
-### [ ] Step 7 - A LAN-tracked print in a Bambu Cloud review  **[plan mode]**
+### [x] Step 7 - A LAN-tracked print in a Bambu Cloud review  **[plan mode]**
 **Model:** Opus · **Effort:** High
 **Why:** a print tracked live through Bambu LAN also exists in Bambu Cloud. A Cloud **Review and import** for a period never shows it: `printRows` (`apps/server/src/integrations/sourceRows.ts`) finds it as a twin (`samePrint`), fills empty grams (`fillFromTwin`, 6.3.0 Step 8h) and drops it. So a wrong LAN print (grams, spool, duration, result) can't be corrected from the Cloud's data.
 **Scope (decided with the user: shown, Skip by default):**

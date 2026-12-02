@@ -338,15 +338,47 @@ export function printRows(
         )
       : undefined;
   };
-  const twins = new Set<ExternalPrint>();
+  // Automatic runs drop a twin and fill its grams. A review keeps it as a row on the stored print
+  // (6.4.0 Step 7), so a person can correct that print from this source's data.
+  const twins = new Map<ExternalPrint, { id: string; startedAt: string }>();
+  const dropped = new Set<ExternalPrint>();
+  const claimed = new Set<string>();
   for (const p of items) {
     const stored = twinOf(p);
     if (!stored) continue;
-    twins.add(p);
-    // ponytail: a write while reading, as the real id above; idempotent.
-    fillFromTwin(db, stored.id, p);
+    if (levels || claimed.has(stored.id)) {
+      dropped.add(p);
+      // ponytail: a write while reading, as the real id above; idempotent.
+      if (levels) fillFromTwin(db, stored.id, p);
+    } else {
+      claimed.add(stored.id);
+      twins.set(p, stored);
+    }
   }
-  const offered = items.filter((p) => !twins.has(p) && !sameAsKnown(p));
+  const offered = items.filter((p) => !dropped.has(p) && !sameAsKnown(p));
+  // What each twin's stored print booked, in the order `printImport.targets` lists the slots.
+  const usages = new Map<string, (typeof printFilamentUsages.$inferSelect)[]>();
+  if (twins.size)
+    for (const u of db
+      .select()
+      .from(printFilamentUsages)
+      .where(inArray(printFilamentUsages.printId, [...claimed]))
+      .all())
+      usages.set(u.printId, [...(usages.get(u.printId) ?? []), u]);
+  type Filament = ExternalPrint["filaments"][number];
+  /**
+   * A print's slots, by position. A twin's follow its stored print's slots by AMS slot (a hole where
+   * this source has none, so an update keeps that slot); a slot this source gives no grams is left out.
+   */
+  const slotsOf = (p: ExternalPrint): (Filament | undefined)[] => {
+    const twin = twins.get(p);
+    if (!twin) return p.filaments.slice(0, PRINT_MAX_SLOTS);
+    const said = p.filaments.filter((f) => f.grams != null);
+    const list: (Filament | undefined)[] = (usages.get(twin.id) ?? []).map((u) =>
+      said.find((f) => f.slot != null && f.slot === u.slot),
+    );
+    return [...list, ...said.filter((f) => !list.includes(f))].slice(0, PRINT_MAX_SLOTS);
+  };
   // Copies: `remainingGrams` becomes what each spool still holds once the rows before take theirs,
   // so a booking can't overdraw it.
   const active = activeSpools(db).map((s) => ({ ...s }));
@@ -364,38 +396,52 @@ export function printRows(
   const picked = new Map<string, Picked[]>();
   for (const p of [...fresh].sort((a, b) => a.startedAt.localeCompare(b.startedAt))) {
     const printerId = printerOf.get(p.printerExternalId)?.id;
-    const slots = p.filaments
-      .slice(0, PRINT_MAX_SLOTS)
-      .map((f) => ({ ...f, grams: f.grams ?? null, startedAt: p.startedAt, rfid: f.rfid }));
+    const list = slotsOf(p);
+    const at = list.flatMap((f, i) => (f ? [i] : []));
+    const slots = at.map((i) => {
+      const f = list[i] as Filament;
+      return { ...f, grams: f.grams ?? null, startedAt: p.startedAt, rfid: f.rfid };
+    });
+    // A twin's stored print booked its spools already: give the grams back while matching, so its
+    // own charge doesn't make the right spool look too empty, and take nothing for it after.
+    const twin = twins.get(p);
+    const give = (sign: 1 | -1) => {
+      for (const u of twin ? (usages.get(twin.id) ?? []) : []) {
+        const s = byId.get(u.spoolId ?? "");
+        if (s?.remainingGrams != null) s.remainingGrams += sign * (u.grams ?? 0);
+      }
+    };
+    give(1);
     const matches = matchPrint(
       slots,
       active,
       (slot) => history.before(printerId, slot, p.startedAt),
       loaded(printerId, p.startedAt, p.durationSec),
     );
-    picked.set(
-      p.externalId,
-      matches.map((m, i): Picked => {
-        const spool = byId.get(m.id ?? "");
-        const f = slots[i];
-        if (!f) return { label: null, sure: false };
-        const outcome =
-          levels &&
-          slotOutcome(levels(printerId), {
-            spoolId: spool?.id ?? null,
-            sure: m.sure,
-            grams: p.filaments[i]?.grams == null ? "none" : f.gramsEstimated ? "estimated" : "real",
-          });
-        const held =
-          outcome && outcome.action !== "charge"
-            ? {
-                suggestedSpoolId: outcome.action === "wait" ? outcome.suggestedSpoolId : null,
-                dismissed: outcome.action === "dismiss",
-              }
-            : undefined;
-        // Not tracked: it takes nothing from the spool, now or in the prints that follow.
-        if (!spool || held?.dismissed) return { label: null, sure: false, held };
-        // A suggestion counts like a pick here: later prints see what it would leave.
+    give(-1);
+    const compact = matches.map((m, i): Picked => {
+      const spool = byId.get(m.id ?? "");
+      const f = slots[i];
+      if (!f) return { label: null, sure: false };
+      const outcome =
+        levels &&
+        slotOutcome(levels(printerId), {
+          spoolId: spool?.id ?? null,
+          sure: m.sure,
+          grams: f.grams == null ? "none" : f.gramsEstimated ? "estimated" : "real",
+        });
+      const held =
+        outcome && outcome.action !== "charge"
+          ? {
+              suggestedSpoolId: outcome.action === "wait" ? outcome.suggestedSpoolId : null,
+              dismissed: outcome.action === "dismiss",
+            }
+          : undefined;
+      // Not tracked: it takes nothing from the spool, now or in the prints that follow.
+      if (!spool || held?.dismissed) return { label: null, sure: false, held };
+      // A suggestion counts like a pick here: later prints see what it would leave.
+      // A twin is booked already: it counts for nothing here.
+      if (!twin) {
         if (spool.remainingGrams != null) spool.remainingGrams -= f.grams ?? 0;
         if (printerId)
           history.add({
@@ -404,18 +450,26 @@ export function printRows(
             startedAt: p.startedAt,
             spoolId: spool.id,
           });
-        return held ? { label: null, sure: false, held } : { label: spool.label, sure: m.sure };
-      }),
+      }
+      return held ? { label: null, sure: false, held } : { label: spool.label, sure: m.sure };
+    });
+    // Back to the slots' positions: the holes of a twin have no pick.
+    picked.set(
+      p.externalId,
+      list.map((_, i): Picked => compact[at.indexOf(i)] ?? { label: null, sure: false }),
     );
   }
   return numbered(
-    offered.map(({ filaments, ...p }) => {
+    offered.map((print) => {
+      const { filaments: _filaments, ...p } = print;
+      const twin = twins.get(print);
       const slots: Record<string, unknown> = {};
       // Slots picked from several spools: shown for a person to check, and held by an auto run.
       const unsure: string[] = [];
       // A print you have keeps its filament: its slots are left out, so an update never rebooks them.
-      const own = known.has(p.externalId) ? [] : filaments;
-      for (const [i, f] of own.slice(0, PRINT_MAX_SLOTS).entries()) {
+      const own = known.has(p.externalId) ? [] : slotsOf(print);
+      for (const [i, f] of own.entries()) {
+        if (!f) continue;
         const key = printSlotKeys(i + 1);
         const pick = picked.get(p.externalId)?.[i];
         slots[key.spool] = pick?.label ?? null;
@@ -433,25 +487,47 @@ export function printRows(
           // An unknown printer leaves the cell to fail as "unresolved": sync printers first.
           printer: printerOf.get(p.printerExternalId)?.label ?? p.printerExternalId,
           title: p.title,
-          startedAt: p.startedAt,
+          // A twin is the stored print: its id is the row's identity and its start never differs.
+          ...(twin ? { id: twin.id, startedAt: twin.startedAt } : { startedAt: p.startedAt }),
           durationSec: p.durationSec ?? null,
           outcome: p.outcome,
           failureReason: p.outcome === "success" ? null : (p.failureReason ?? null),
           ...slots,
-          plate: p.plate ?? null,
-          sourceUrl: p.sourceUrl ?? null,
-          ...(p.peerId && { peerId: p.peerId }),
-          reported: own.slice(0, PRINT_MAX_SLOTS).map((f, i) => ({
-            slot: f.slot ?? null,
-            material: f.material,
-            colorHex: f.colorHex,
-            ...(f.rfid && { rfid: f.rfid }),
-            ...(f.spoolId && { sourceSpool: f.spoolId }),
-            ...(f.chargedAtSource && { chargedAtSource: true }),
-            gramsSource: f.grams == null ? null : (f.gramsSource ?? "printer"),
-            gramsEstimated: f.gramsEstimated ?? false,
-            ...picked.get(p.externalId)?.[i]?.held,
-          })),
+          // Only `create` reads these, and a twin isn't created (the plate isn't compared).
+          ...(!twin && {
+            plate: p.plate ?? null,
+            sourceUrl: p.sourceUrl ?? null,
+            ...(p.peerId && { peerId: p.peerId }),
+          }),
+          reported: own.map((f, i) => {
+            // A slot this source doesn't have keeps what the stored print reported for it.
+            if (!f) {
+              const u = twin && usages.get(twin.id)?.[i];
+              return u
+                ? {
+                    slot: u.slot,
+                    material: u.material ?? undefined,
+                    colorHex: u.colorHex ?? undefined,
+                    ...(u.rfid && { rfid: u.rfid }),
+                    ...(u.sourceSpool && { sourceSpool: u.sourceSpool }),
+                    ...(u.chargedAtSource && { chargedAtSource: true }),
+                    gramsSource: u.gramsSource,
+                    gramsEstimated: u.gramsEstimated,
+                  }
+                : {};
+            }
+            return {
+              slot: f.slot ?? null,
+              material: f.material,
+              colorHex: f.colorHex,
+              ...(f.rfid && { rfid: f.rfid }),
+              ...(f.spoolId && { sourceSpool: f.spoolId }),
+              ...(f.chargedAtSource && { chargedAtSource: true }),
+              gramsSource: f.grams == null ? null : (f.gramsSource ?? (twin ? "cloud" : "printer")),
+              gramsEstimated: f.gramsEstimated ?? false,
+              ...picked.get(p.externalId)?.[i]?.held,
+            };
+          }),
           ...(unsure.length && { unsure }),
           // Nobody chose "no project" for it (`printImport.create`).
           ...(levels && { automatic: true }),
