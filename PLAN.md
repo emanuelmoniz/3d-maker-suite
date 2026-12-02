@@ -5928,8 +5928,8 @@ Do Step 19 of the 6.4.0 plan in PLAN.md.
 Do Step 20 of the 6.4.0 plan in PLAN.md.
 ```
 
-### [ ] Step 21 - Send a quote
-**Model:** Sonnet · **Effort:** High
+### [ ] Step 21 - Send a quote  **[plan mode]**
+**Model:** Opus · **Effort:** High
 **Why:** the PDF still has to be downloaded and emailed by hand.
 **Scope (decided with the user: Change template and Edit template):**
 - Once a document exists and is up to date, a **Send quote** button opens a window:
