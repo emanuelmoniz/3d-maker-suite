@@ -2,6 +2,17 @@
 
 All notable changes are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [6.4.0-alpha.2] - 2026-12-02
+
+Pre-release, second of 6.4.0. Lists everything since 6.4.0-alpha.1. One migration (0149). Back up before updating. Updating keeps all data. Connectors update to the hub's version. This pre-release does not publish the wiki or the documentation site.
+
+### Changed
+- **A new row you skip in a review is remembered**: confirming a **Review and import** with a new row (a spool, a print, any type) on **Skip** keeps it out of later reviews' waiting count and never creates it in an automatic sync. It stays listed, greyed, as **You skipped this**; choosing **Create** brings it back ([wiki/Sources-and-Sync.md](wiki/Sources-and-Sync.md), [wiki/Archive-and-Delete.md](wiki/Archive-and-Delete.md))
+- **A LAN-tracked print shows in a Bambu Cloud review**: its differences (grams per slot, filament, spool, duration, result, title) show with **Skip** preselected, so a wrong LAN print can be corrected from the Cloud's data. It never counts as waiting and no automatic sync applies it; an automatic sync still fills empty grams ([wiki/Bambu-Cloud.md](wiki/Bambu-Cloud.md), [wiki/Bambu-LAN.md](wiki/Bambu-LAN.md))
+
+### Fixed
+- A twin's **Update** keeps a slot you chose not to track
+
 ## [6.4.0-alpha.1] - 2026-12-02
 
 Pre-release, first of 6.4.0. Lists everything since 6.3.0. No migration. Back up before updating. Updating keeps all data. Connectors update to the hub's version. This pre-release does not publish the wiki or the documentation site.

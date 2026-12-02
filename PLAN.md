@@ -5641,7 +5641,7 @@ Do Step 6 of the 6.4.0 plan in PLAN.md.
 Do Step 7 of the 6.4.0 plan in PLAN.md.
 ```
 
-### [ ] Step 8 - Docs, push & v6.4.0-alpha.2
+### [x] Step 8 - Docs, push & v6.4.0-alpha.2
 **Model:** Sonnet · **Effort:** Medium
 **Scope:**
 - Check with the user on the A1: skipping the wrong Bambu Cloud spool, and a Cloud review over a LAN print.
