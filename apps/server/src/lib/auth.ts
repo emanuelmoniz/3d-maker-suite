@@ -99,6 +99,9 @@ const CATALOG = "brands|printer-models|filament-brands|filament-materials";
 const PRESETS = "machine-presets|process-presets|filament/presets";
 const ROOTS_OR_SLICERS = either(at("projects", "write"), on("integrations.manage"));
 
+const LOAD_SPOOLS: Need = (r) =>
+  r.permissions["printers.loadSpools"] && hasLevel(r.permissions, "printers", "read");
+
 // ADR-0016 permission table: [path, methods (R = GET/HEAD, W = the rest, * = all, or one method),
 // need]. First match wins; a path no rule matches is Admin role only, so a new route fails closed.
 const RULES: [RegExp, string, Need][] = [
@@ -130,11 +133,9 @@ const RULES: [RegExp, string, Need][] = [
   // Logging work on accessories is write; their setup, and the printers', is manage.
   [/^\/api\/accessories\/[^/]+\/installs(\/|$)/, "W", at("printers", "write")],
   // Loading and clearing a slot's spool is its own switch (6.4.0 Step 9), on a printer they see.
-  [
-    /^\/api\/printers\/[^/]+\/slots$/,
-    "PUT",
-    (r) => r.permissions["printers.loadSpools"] && hasLevel(r.permissions, "printers", "read"),
-  ],
+  [/^\/api\/printers\/[^/]+\/slots$/, "PUT", LOAD_SPOOLS],
+  // So is asking a printer to report its slots again (Step 11).
+  [/^\/api\/printers\/status\/[^/]+\/read$/, "POST", LOAD_SPOOLS],
   [p(PRINTERS), "W", at("printers", "manage")],
   [p("maintenance"), "R", at("maintenance", "read")],
   [/^\/api\/maintenance\/tasks$/, "POST", at("maintenance", "write")],

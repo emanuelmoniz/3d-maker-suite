@@ -490,3 +490,49 @@ describe("Bambu LAN onChange (Step 19c)", () => {
     expect(changed).toHaveBeenCalled();
   });
 });
+
+describe("Bambu LAN read now (6.4.0 Step 11)", () => {
+  const asked = (link: FakeLink) =>
+    link.published.filter((p) => (p.body as { pushing?: unknown }).pushing).length;
+
+  it("asks for a full report and resolves once it came; a change alone doesn't count", async () => {
+    const { src, links } = setup();
+    await src.status?.readStatus(); // connects, full report
+    const link = links[0];
+    if (!link) throw new Error("not connected");
+    let done = false;
+    const reading = src.status?.readNow?.().then(() => {
+      done = true;
+    });
+    await new Promise((r) => setTimeout(r, 0));
+    expect(asked(link)).toBe(2);
+    link.send({ print: { command: "push_status", msg: 1, wifi_signal: "-40dBm" } });
+    await new Promise((r) => setTimeout(r, 0));
+    expect(done).toBe(false);
+    const full = json("pushall-idle.json");
+    full.print.vt_tray = { ...full.print.vt_tray, tray_type: "PETG", tray_color: "112233FF" };
+    link.send(full);
+    await reading;
+    expect((await src.status?.readStatus())?.[0]?.slots).toContainEqual(
+      expect.objectContaining({ slot: 254, material: "PETG", colorHex: "#112233" }),
+    );
+  });
+
+  it("is unreachable when the printer doesn't answer, or the connection is down", async () => {
+    const { src, links } = setup();
+    await src.status?.readStatus();
+    vi.useFakeTimers();
+    const silent = expect(src.status?.readNow?.()).rejects.toMatchObject({ code: "unreachable" });
+    await vi.advanceTimersByTimeAsync(11_000);
+    await silent;
+    links[0]?.emit("close");
+    await expect(src.status?.readNow?.()).rejects.toMatchObject({ code: "unreachable" });
+  });
+
+  it("says a refused access code is the source's failure", async () => {
+    const { src } = setup({
+      onConnect: (l) => l.emit("error", Object.assign(new Error("no"), { code: 5 })),
+    });
+    await expect(src.status?.readNow?.()).rejects.toMatchObject({ code: "auth_required" });
+  });
+});

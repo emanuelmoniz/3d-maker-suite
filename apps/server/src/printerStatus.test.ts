@@ -93,7 +93,7 @@ describe("live status", () => {
     await reads([snap(0), snap(0, { printerExternalId: "not-imported" })]);
     const printer = db.select().from(schema.printers).get();
     expect(await statuses()).toEqual([
-      { printerId: printer?.id, integrationId, snapshot: snap(0) },
+      { printerId: printer?.id, integrationId, snapshot: snap(0), canRead: true },
     ]);
   });
 
@@ -469,6 +469,48 @@ describe("spools loaded by the printer (Step 19b)", () => {
       .run();
     await reads([snap(10, { slots: [tray(0, { spoolId: "spoolman:9" })] })]);
     expect(placeOf(a.id)).toEqual([0, "printer"]);
+  });
+});
+
+describe("read now (6.4.0 Step 11)", () => {
+  const printerId = () => db.select().from(schema.printers).get()?.id ?? "";
+  const read = () =>
+    app.inject({ method: "POST", url: `/api/printers/status/${printerId()}/read` });
+
+  it("makes the printer report again: the slots update and the matching runs", async () => {
+    const orange = await spool("#ff8800");
+    const idle = { state: "idle" as const, job: undefined, physicalSlots: true };
+    await reads([snap(0, { ...idle, slots: [] })]);
+    expect((await statuses())[0]?.canRead).toBe(true);
+    // Only the printer's answer to the request has the tray.
+    state.onRead = () => {
+      state.status = [
+        snap(1, { ...idle, slots: [{ slot: 0, material: "PLA", colorHex: "#ff8800" }] }),
+      ];
+    };
+    expect((await read()).statusCode).toBe(204);
+    expect((await statuses())[0]).toMatchObject({
+      snapshot: { slots: [{ slot: 0 }] },
+      loaded: [{ slot: 0, spoolId: orange.id, by: "printer" }],
+    });
+  });
+
+  it("says the printer is offline, or that it couldn't be read", async () => {
+    await reads([snap(0)]);
+    state.fail = "unreachable";
+    expect((await read()).json()).toMatchObject({ error: { code: "printer_offline" } });
+    state.fail = "auth_required";
+    expect((await read()).json()).toMatchObject({ error: { code: "read_failed" } });
+  });
+
+  it("is not offered for a source that can't", async () => {
+    await app.close();
+    const { readsNow: _, ...plain } = mockAdapter(state);
+    app = await buildApp(db, false, dataDir, { adapters: [plain] });
+    app.printerStatus.refresh();
+    await reads([snap(0)]);
+    expect((await statuses())[0]).not.toHaveProperty("canRead");
+    expect((await read()).json()).toMatchObject({ error: { code: "read_unsupported" } });
   });
 });
 

@@ -216,6 +216,7 @@ const printerRoute = (
         loadNamespace("tags"),
         // The catalog forms' locked names.
         loadNamespace("catalog"),
+        loadNamespace("integrations"), // the page's Sync
       ]),
     component,
   });
@@ -617,8 +618,8 @@ const routes: AnyRoute[] = [
     getParentRoute: () => root,
     path: "/filament",
     ...access(read("filament")),
-    loader: () =>
-      Promise.all([loadNamespace("filament"), loadNamespace("printers"), loadNamespace("tags")]),
+    // integrations: the page's Sync.
+    loader: () => Promise.all(["filament", "printers", "tags", "integrations"].map(loadNamespace)),
     component: FilamentPage,
   }),
   ...[
@@ -640,6 +641,7 @@ const routes: AnyRoute[] = [
           loadNamespace("costs"),
           loadNamespace("orders"), // the print's order
           loadNamespace("printers"), // quick-add modals (machine preset, spool preset)
+          loadNamespace("integrations"), // the page's Sync
         ]),
       component: component as () => ReactNode,
     }),

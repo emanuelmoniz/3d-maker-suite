@@ -82,7 +82,7 @@ The app reads the print's 3MF from the printer and takes the slicer's grams per 
 
 ### Loaded spools
 
-The printer says what is in each tray, also when idle, so the app loads the spools itself. It picks the tagged spool, or the only spool of that material and colour. Where several fit, it suggests one for you to accept. A tray that goes empty unloads the spool the printer loaded there. The spool on the back is the slot **External spool**, and an AMS HT is a **Single-slot unit**. See [Loaded spools](Printers.md#loaded-spools).
+The printer says what is in each tray, also when idle, so the app loads the spools itself. It picks the tagged spool, or the only spool of that material and colour. Where several fit, it suggests one for you to accept. A tray that goes empty unloads the spool the printer loaded there. **Read from printer** on that card, or **Sync** on **Filament**, asks the printer for a full report at once, directly or through a connector. The spool on the back is the slot **External spool**, and an AMS HT is a **Single-slot unit**. See [Loaded spools](Printers.md#loaded-spools).
 
 ## Common tasks
 

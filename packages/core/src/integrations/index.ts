@@ -31,6 +31,8 @@ export interface IntegrationAdapter {
    * its folder is found.
    */
   capabilities: readonly Capability[];
+  /** Its status source has `readNow`: its printers offer **Read from printer**. */
+  readsNow?: boolean;
   /** Non-secret settings, stored as plain JSON. */
   configSchema: z.ZodObject;
   /**
@@ -197,6 +199,12 @@ export interface PrinterStatusSource {
    * the timer only.
    */
   onChange?(listener: () => void): () => void;
+  /**
+   * Optional (an adapter with `readsNow`): asks the printer to report everything again, and
+   * resolves once it has, so the next `readStatus` returns it. A printer that doesn't answer throws
+   * `unreachable`. Only asks for a report: it controls nothing.
+   */
+  readNow?(): Promise<void>;
 }
 
 /** Your spools as the vendor's account keeps them (e.g. Bambu's filament manager). */

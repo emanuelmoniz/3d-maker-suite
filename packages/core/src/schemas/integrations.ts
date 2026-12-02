@@ -195,6 +195,8 @@ export const printerStatusSchema = z.object({
   failing: z.enum(["refused", "other"]).optional(),
   /** Its source started and hasn't read yet: nothing is known of the printer. */
   pending: z.boolean().optional(),
+  /** It can be asked to report again now (`POST /api/printers/status/:printerId/read`). */
+  canRead: z.boolean().optional(),
   /**
    * The spools in its slots, as stored, and who loaded each: a page refetches its spools when the
    * printer loaded or unloaded one. Unset when none is loaded.

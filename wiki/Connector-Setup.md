@@ -13,7 +13,7 @@ Once paired, a computer can do any of these. An admin or the computer's own user
 - **Send projects to server.** The computer shares folders, and the hub lists their projects.
 - **Get projects from server.** Hub projects you pick are kept in the computer's sync folder, `3D Maker Suite` in your home folder. Save in your slicer as usual and the hub gets the change.
 - **Slicer presets.** The computer sends the presets saved in its slicer to the hub, and receives the hub's.
-- **Reach printers and spool libraries.** It reads printers and a Spoolman on its network for a hub that can't reach them.
+- **Reach printers and spool libraries.** It reads printers and a Spoolman on its network for a hub that can't reach them, also when you ask the hub to [read a printer now](Printers.md#loaded-spools).
 - **Slice for the hub.** It runs a slicer when the hub asks it to.
 
 It also reports its name, system, version, disk use and slicers, so the hub can show them on the computer's page. By default a new computer receives nothing from the server until you pick what it gets.

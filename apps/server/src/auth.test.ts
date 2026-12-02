@@ -954,14 +954,19 @@ describe("roles and overrides (ADR-0016)", () => {
     const url = `/api/printers/${printer.id}/slots`;
     const load = async (u: { s: ReturnType<typeof as> }, spoolId: string | null) =>
       (await u.s.send("PUT", url, { slot: 0, spoolId })).statusCode;
+    // Read from printer (Step 11) needs the same right; this printer has nothing to read.
+    const read = async (u: { s: ReturnType<typeof as> }) =>
+      (await u.s.send("POST", `/api/printers/status/${printer.id}/read`)).statusCode;
 
     const editor = await user("e@x.io", BUILT_IN_ROLE_IDS.editor);
     expect(await load(editor, spool.id)).toBe(204);
     expect(await load(editor, null)).toBe(204);
+    expect(await read(editor)).toBe(409);
     // Without Printers at Manage, the printer itself stays read-only.
     expect((await editor.s.send("PATCH", `/api/printers/${printer.id}`, {})).statusCode).toBe(403);
     const viewer = await user("v@x.io", BUILT_IN_ROLE_IDS.viewer);
     expect(await load(viewer, spool.id)).toBe(403);
+    expect(await read(viewer)).toBe(403);
     // A user override turns it on for a Viewer, or off for an Editor.
     await admin.send("PATCH", `/api/users/${viewer.id}`, {
       permissions: { "printers.loadSpools": true },

@@ -5692,7 +5692,7 @@ Do Step 9 of the 6.4.0 plan in PLAN.md.
 Do Step 10 of the 6.4.0 plan in PLAN.md.
 ```
 
-### [ ] Step 11 - Read the AMS now
+### [x] Step 11 - Read the AMS now
 **Model:** Sonnet · **Effort:** High
 **Why:** AMS trays are matched to spools from the live status (`createAutoLoad`), only when the printer pushes a change. The Filament page's **Sync** only syncs spool libraries (Bambu Cloud's filament list, Spoolman), and nothing asks the printer again after the user edits spools in the app.
 **Scope (decided with the user: a button to re-read):**

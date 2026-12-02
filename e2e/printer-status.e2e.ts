@@ -73,6 +73,34 @@ test("a spool loaded in a slot is charged for the next print there", async ({ pa
   await expect.poll(async () => (await spoolOf()).loadedSlot).toBeNull();
 });
 
+// Plan 6.4.0 Step 11: the loaded spools card and Filament's Sync ask the printer to report again.
+test("Read from printer asks the printer, from its card and from Filament's Sync", async ({
+  page,
+  app,
+}) => {
+  test.setTimeout(testTimeout(90_000, 0));
+  const { id } = await app.api<{ id: string }>("POST", "/api/integrations", {
+    adapterId: "mock",
+    config: { liveCycleSec: 20 },
+    secrets: { token: "t" },
+  });
+  await app.api("POST", `/api/integrations/${id}/sync`, { type: "printers" });
+  const [printer] = (await app.api<{ items: { id: string }[] }>("GET", "/api/printers")).items;
+
+  await page.goto(`/printers/${printer?.id}`);
+  const card = page.getByRole("region", { name: "Loaded spools" });
+  // The server looks for new sources every 10 s.
+  const read = card.getByRole("button", { name: "Read from printer" });
+  await expect(read).toBeVisible({ timeout: testTimeout(25_000, 0) });
+  await read.focus();
+  await page.keyboard.press("Enter");
+  await expect(card.getByText("Read just now")).toBeVisible();
+
+  await page.goto("/filament");
+  await page.getByRole("button", { name: "Sync Spools" }).click();
+  await expect(page.getByText("1 printer read.")).toBeVisible();
+});
+
 test("without a live source the dashboard says where to connect one", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByText("No printer reports what it is doing yet.")).toBeVisible();

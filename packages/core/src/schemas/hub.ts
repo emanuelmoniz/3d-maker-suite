@@ -565,14 +565,15 @@ export const hubEventSchema = z.discriminatedUnion("type", [
   /**
    * Read a source assigned to it, never a command to a printer: `test` answers a
    * `testResultSchema`, `printers` an `ExternalPrinter[]`, `history` one page of
-   * `listPrints` (`{ items, nextCursor? }`), `spools` a spool library's `LibrarySpool[]`. A source
+   * `listPrints` (`{ items, nextCursor? }`), `spools` a spool library's `LibrarySpool[]`, `refresh`
+   * has the printer report everything again, posts its status and then answers null. A source
    * it doesn't have answers ENOENT, one that can't do it ENOTSUP.
    */
   z.object({
     type: z.literal("sources.read"),
     requestId: id,
     integrationId: id,
-    op: z.enum(["test", "printers", "history", "spools"]),
+    op: z.enum(["test", "printers", "history", "spools", "refresh"]),
     since: isoDate.optional(),
     until: isoDate.optional(),
     cursor: z.string().max(4096).optional(),

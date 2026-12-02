@@ -56,6 +56,8 @@ type Running = {
   /** Printers it reported: one missing from a later read is offline. */
   known: Set<string>;
   failing: false | "refused" | "other";
+  /** The last status on its way to the hub. */
+  posted?: Promise<unknown>;
   /** Writes to it, one after another: a late one and its retry never read the same weight. */
   writing: Promise<unknown>;
 };
@@ -232,7 +234,7 @@ export function createSourceBridge({
     // On disk before anything is sent: a crash now still delivers it.
     if (changed) save();
     const active = [...run.known].filter((ext) => trackers.get(`${id}:${ext}`)?.phase === "active");
-    void request("/sources/status", {
+    run.posted = request("/sources/status", {
       method: "POST",
       body: {
         integrationId: id,
@@ -244,6 +246,8 @@ export function createSourceBridge({
     }).catch(() => {}); // the hub is away: the next read sends the latest
     if (outbox.length) void flush();
     if (stopped || running.get(id) !== run) return;
+    // A read asked for (`refresh`) may have run beside this one: one timer.
+    clearTimeout(run.timer);
     const busy = read.some((s) => PRINTER_BUSY_STATES.has(s.state));
     run.timer = setTimeout(() => void run.gate.now(), busy ? pollMs.busy : pollMs.idle);
     run.timer.unref();
@@ -313,7 +317,19 @@ export function createSourceBridge({
     return running.get(integrationId);
   }
 
-  /** The hub asks for a source's test, printers, history or spools; never a command to a printer. */
+  /** The printer reports everything again, and the hub has its status before the answer. */
+  async function refresh(id: string, run: Running) {
+    if (!run.instance.status?.readNow) return undefined;
+    await run.instance.status.readNow();
+    await poll(id);
+    await run.posted;
+    return null;
+  }
+
+  /**
+   * The hub asks for a source's test, printers, history or spools, or has its printer report again;
+   * never a command that controls a printer.
+   */
   async function read(event: Read, reply: Reply) {
     const run = await runningFor(event.integrationId);
     if (!run) return void (await reply({ ok: false, code: "ENOENT" }));
@@ -324,15 +340,17 @@ export function createSourceBridge({
           ? await instance.test()
           : event.op === "printers"
             ? ((await instance.printers?.listPrinters()) ?? [])
-            : event.op === "spools"
-              ? await instance.spools?.listSpools()
-              : instance.printHistory
-                ? await instance.printHistory.listPrints({
-                    since: event.since,
-                    until: event.until,
-                    cursor: event.cursor,
-                  })
-                : undefined;
+            : event.op === "refresh"
+              ? await refresh(event.integrationId, run)
+              : event.op === "spools"
+                ? await instance.spools?.listSpools()
+                : instance.printHistory
+                  ? await instance.printHistory.listPrints({
+                      since: event.since,
+                      until: event.until,
+                      cursor: event.cursor,
+                    })
+                  : undefined;
       if (result === undefined) return void (await reply({ ok: false, code: "ENOTSUP" }));
       await reply({ ok: true, result });
     } catch (e) {

@@ -86,7 +86,7 @@ export function FilamentPage() {
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="text-base font-semibold">{t("filament:spools.title")}</h2>
             <span className="flex flex-wrap gap-2">
-              <SyncButton types={["spools"]} />
+              <SyncButton types={["spools"]} readPrinters />
               <AddLink to="/filament/spools/new">{t("filament:spools.add")}</AddLink>
             </span>
           </div>

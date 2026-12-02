@@ -147,6 +147,11 @@ function link(
     for (const w of waiting) w();
   };
   const abort = new AbortController();
+  /** Full reports seen: a `pushall` is answered by one. */
+  let fulls = 0;
+  const request = (body: object) =>
+    client?.publish(`device/${serial}/request`, JSON.stringify(body));
+  const pushall = () => request({ pushing: { sequence_id: "0", command: "pushall" } });
   /** What a read would return, without its time and without using up a pending end. */
   const look = () => {
     if (authFailed) return "refused";
@@ -285,7 +290,11 @@ function link(
     }
     if (!msg || typeof msg !== "object") return;
     const { print, info } = msg as { print?: unknown; info?: unknown };
-    if (print && typeof print === "object") onPrint(print as Report);
+    if (print && typeof print === "object") {
+      const p = print as Report;
+      if (p.command === "push_status" && p.msg === 0) fulls++;
+      onPrint(p);
+    }
     const v = versionSchema.safeParse(info);
     if (v.success) {
       const name = v.data.module.find((m) => m.name === "ota")?.product_name;
@@ -313,9 +322,8 @@ function link(
         return;
       }
       c.subscribe(`device/${serial}/report`);
-      const request = (body: object) => c.publish(`device/${serial}/request`, JSON.stringify(body));
       request({ info: { sequence_id: "0", command: "get_version" } });
-      request({ pushing: { sequence_id: "0", command: "pushall" } });
+      pushall();
       signal();
     });
     c.on("message", (_topic, payload) => {
@@ -385,6 +393,15 @@ function link(
       return ok();
     },
     ready: () => connected && typeof report.gcode_state === "string",
+    /** Asks for the full report again and waits for it. */
+    async readNow() {
+      if (authFailed) throw new IntegrationError("auth_required");
+      if (!connected) throw new IntegrationError("unreachable");
+      const before = fulls;
+      pushall();
+      if (!(await this.until(() => fulls > before, READY_MS)))
+        throw new IntegrationError("unreachable");
+    },
     snapshot(): PrinterSnapshot | undefined {
       if (authFailed) throw new IntegrationError("auth_required");
       if (!serial) return;
@@ -415,6 +432,7 @@ export function bambuLanAdapter(deps: Partial<LanDeps> = {}): IntegrationAdapter
     id: "bambu-lan",
     kind: "host",
     capabilities: ["printers", "printerStatus"],
+    readsNow: true,
     configSchema: bambuLanConfigSchema,
     configAnyOf: ["host", "serial"],
     secretsSchema: bambuLanSecretsSchema,
@@ -453,6 +471,22 @@ export function bambuLanAdapter(deps: Partial<LanDeps> = {}): IntegrationAdapter
         };
       };
 
+      /** The live feed, opened on first use and its first report waited for. */
+      async function watching() {
+        if (live) return live;
+        const key = await code();
+        if (!key) throw new IntegrationError("auth_required");
+        // Opened meanwhile by another call: one feed only.
+        if (live) return live;
+        const l = link(ctx, use, key, () => {
+          for (const listener of listeners) listener();
+        });
+        live = l;
+        if (ctx.signal.aborted) l.close();
+        await l.until(l.ready, FIRST_READ_MS);
+        return l;
+      }
+
       return {
         test: async () => {
           try {
@@ -466,18 +500,10 @@ export function bambuLanAdapter(deps: Partial<LanDeps> = {}): IntegrationAdapter
         printers: { listPrinters: () => once((l) => [printer(l)]) },
         status: {
           readStatus: async () => {
-            if (!live) {
-              const key = await code();
-              if (!key) throw new IntegrationError("auth_required");
-              live = link(ctx, use, key, () => {
-                for (const l of listeners) l();
-              });
-              if (ctx.signal.aborted) live.close();
-              await live.until(live.ready, FIRST_READ_MS);
-            }
-            const snap = live.snapshot();
+            const snap = (await watching()).snapshot();
             return snap ? [snap] : [];
           },
+          readNow: async () => (await watching()).readNow(),
           onChange: (listener: () => void) => {
             listeners.add(listener);
             return () => void listeners.delete(listener);

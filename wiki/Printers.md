@@ -12,7 +12,7 @@ The **Printers** page has three tabs: **Printers**, **Accessories** and **Mainte
 |---|---|
 | See the list and a printer's page | **Printers** with **Read** |
 | Install or remove an accessory on a printer | **Printers** with **Write** |
-| Load, accept or clear a spool in a slot | **Printers** with **Read** and the **Load spools into printers** right |
+| Load, accept or clear a spool in a slot, or **Read from printer** | **Printers** with **Read** and the **Load spools into printers** right |
 | Add, edit, archive, restore or delete a printer. Correct usage, set photos and notes | **Printers** with **Manage** |
 | Press **Sync** | The **Run syncs** right, and a source with **Printers** on **Auto** |
 | See where a printer is read from, with an **Edit in Integrations** link | **Integrations** |
@@ -143,8 +143,9 @@ For each filament slot, the spool loaded in it. A new print on a slot uses up th
 - A printer that reads its slots loads the matching spool itself. The slot then says **Loaded by the printer**.
 - When several spools fit, the slot says **Probably …**, and **Accept** loads it as your choice.
 - A spool you picked stays until the printer reads another spool's tag in that slot.
+- **Read from printer** asks the printer to report its slots again, for example after you edit your spools. It shows for a printer read by [Bambu LAN](Bambu-LAN.md), on your network or through a connector. The card then says **Read just now** and the slots are matched again. A printer that is off says **The printer is offline, so it couldn't be read.** A slot you cleared stays empty until the printer reads something else in it.
 
-Slots are named as the printer numbers them: **Slot 1** and up, **Single-slot unit 1** and up for a unit with one slot, and **External spool** for the spool outside any unit. Setting a loaded spool needs the **Load spools into printers** right, see [Roles](Roles.md#modules). Without it, the card shows the loaded spools read-only. This card is not shown on an archived printer.
+Slots are named as the printer numbers them: **Slot 1** and up, **Single-slot unit 1** and up for a unit with one slot, and **External spool** for the spool outside any unit. Setting a loaded spool and reading the printer need the **Load spools into printers** right, see [Roles](Roles.md#modules). Without it, the card shows the loaded spools read-only. This card is not shown on an archived printer.
 
 ### Accessories
 

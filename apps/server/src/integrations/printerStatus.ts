@@ -58,6 +58,8 @@ type Source = {
   /** Printers it reported: one missing from a later read is offline. */
   known: Set<string>;
   failing: false | "refused" | "other";
+  /** Its adapter can have the printer report again (`readNow`). */
+  readsNow: boolean;
 };
 
 /** A source its connector reads (ADR-0015, LAN reach). */
@@ -69,6 +71,7 @@ type Bridged = {
   active: Set<string>;
   /** The source failed whole on its connector. */
   failing: false | "refused" | "other";
+  readsNow: boolean;
 };
 
 /** Why a printer is silent during a print: it stopped answering, or its connector is away. */
@@ -83,10 +86,18 @@ export function createPrinterStatus(
   auto = false,
   /** Called when an alert may have opened or cleared. */
   alertsChanged: () => void = () => {},
-  /** Connectors (the hub's channel): is one online, and tell it its printers changed. */
-  hub: { online: (deviceId: string) => boolean; tell: (deviceId: string) => void } = {
+  /**
+   * Connectors (the hub's channel): is one online, tell it its printers changed, and have it read
+   * one of them now.
+   */
+  hub: {
+    online: (deviceId: string) => boolean;
+    tell: (deviceId: string) => void;
+    readNow: (integrationId: string) => Promise<void>;
+  } = {
     online: () => false,
     tell: () => {},
+    readNow: async () => {},
   },
 ) {
   const sources = new Map<string, Source>();
@@ -166,6 +177,8 @@ export function createPrinterStatus(
         online: hub.online(b.deviceId),
       };
     };
+    const canRead = (integrationId: string) =>
+      (bridged.get(integrationId) ?? sources.get(integrationId))?.readsNow;
     const out = [...latest].flatMap(([key, { integrationId, snapshot }]) => {
       const printerId = ours.get(key);
       if (!printerId || archived.has(printerId)) return [];
@@ -177,6 +190,7 @@ export function createPrinterStatus(
           snapshot,
           ...(via && { via }),
           ...(failed(integrationId) && { failing: failed(integrationId) }),
+          ...(canRead(integrationId) && { canRead: true }),
         },
       ];
     });
@@ -194,6 +208,7 @@ export function createPrinterStatus(
           snapshot: { printerExternalId: ext, at, state: "offline", slots: [] },
           ...(via && { via }),
           ...(failed(id) ? { failing: failed(id) } : { pending: true }),
+          ...(canRead(id) && { canRead: true }),
         });
       }
     }
@@ -345,10 +360,29 @@ export function createPrinterStatus(
     notify();
     checkAlerts();
     if (!auto) return;
+    // A read asked for (`readNow`) may have run beside this one: one timer.
+    clearTimeout(src.timer);
     const busy = [...src.known].some((ext) =>
       PRINTER_BUSY_STATES.has(latest.get(`${id}:${ext}`)?.snapshot.state ?? "idle"),
     );
     src.timer = setTimeout(() => void src.gate.now(), busy ? POLL_MS.busy : POLL_MS.idle).unref();
+  }
+
+  /**
+   * Has a printer report everything again now, here or through its connector, and takes what it
+   * says; the matching of its slots runs as on any status. False when none of its sources can; a
+   * source that can't be read throws its `IntegrationError`.
+   */
+  async function readNow(printerId: string) {
+    const mine = all().filter((s) => s.printerId === printerId && s.canRead);
+    await Promise.all(
+      mine.map(async ({ integrationId: id }) => {
+        if (bridged.has(id)) return hub.readNow(id);
+        await sources.get(id)?.status.readNow?.();
+        await poll(id);
+      }),
+    );
+    return mine.length > 0;
   }
 
   /**
@@ -433,7 +467,7 @@ export function createPrinterStatus(
   }
 
   /** A source its connector reads: its printers, offline until the connector says otherwise. */
-  function startBridged(id: string, deviceId: string, version: string) {
+  function startBridged(id: string, deviceId: string, version: string, readsNow: boolean) {
     const ours = [...sourcePrinters(db).keys()]
       .filter((k) => k.startsWith(`${id}:`))
       .map((k) => k.slice(id.length + 1));
@@ -443,6 +477,7 @@ export function createPrinterStatus(
       known: new Set(ours),
       active: new Set(),
       failing: false,
+      readsNow,
     };
     bridged.set(id, b);
     if (hub.online(deviceId)) return;
@@ -477,7 +512,7 @@ export function createPrinterStatus(
       if (sources.has(id) || bridged.has(id)) continue;
       const deviceId = via(id);
       if (deviceId) {
-        startBridged(id, deviceId, versionOf(r));
+        startBridged(id, deviceId, versionOf(r), !!r.adapter.readsNow);
         continue;
       }
       const abort = new AbortController();
@@ -491,6 +526,7 @@ export function createPrinterStatus(
           version: versionOf(r),
           known: new Set(),
           failing: false,
+          readsNow: !!r.adapter.readsNow,
         };
         sources.set(id, src);
         // A source the printer pushes to is read when it says it changed, the timer as fallback.
@@ -520,6 +556,7 @@ export function createPrinterStatus(
     all,
     offline,
     refresh,
+    readNow,
     relay,
     recordTracked,
     deviceOffline,

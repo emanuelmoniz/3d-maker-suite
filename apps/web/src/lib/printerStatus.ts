@@ -1,5 +1,5 @@
 import type { PrinterStatus } from "@3d-maker-suite/core";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { TFunction } from "i18next";
 import { useEffect } from "react";
 import { api } from "./api.ts";
@@ -47,4 +47,24 @@ export function usePrinterStatus() {
     // The stream keeps it fresh; a refetch would only race it.
     staleTime: Number.POSITIVE_INFINITY,
   });
+}
+
+/** Has a printer report everything again now (6.4.0 Step 11); its status comes as any other. */
+export function useReadPrinter() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (printerId: string) => api("POST", `/api/printers/status/${printerId}/read`),
+    // What it reported may have loaded a spool: the spools say where they are.
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["filament"] }),
+  });
+}
+
+/** The printers that can be asked to report again, each once; none while not `enabled`. */
+export function useReadablePrinters(enabled: boolean): string[] {
+  const { data } = useQuery({
+    queryKey: [...KEY, "readable"],
+    queryFn: () => api<PrinterStatus[]>("GET", "/api/printers/status"),
+    enabled,
+  });
+  return enabled ? [...new Set(data?.filter((s) => s.canRead).map((s) => s.printerId))] : [];
 }

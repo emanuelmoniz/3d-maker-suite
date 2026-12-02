@@ -321,6 +321,10 @@
     "clear": "Clear",
     "clearSlot": "Clear {{slot}}",
     "addSlot": "Another slot",
+    "read": "Read from printer",
+    "readDone": "Read just now",
+    "readOffline": "The printer is offline, so it couldn't be read.",
+    "readFailed": "The printer couldn't be read. Check its connection in Integrations.",
     "error": "That didn't work. Try again."
   }
 }

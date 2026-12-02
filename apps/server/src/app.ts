@@ -476,7 +476,7 @@ export async function buildApp(
     !!opts.printerStatus,
     // `evaluate` is defined further down; it is only called once a source has been read.
     () => void evaluate(),
-    { online: hub.online, tell: sourceBridge.tell },
+    { online: hub.online, tell: sourceBridge.tell, readNow: sourceBridge.readNow },
   );
   app.decorate("printerStatus", printerStatus);
   // A connector away: its printers are out of sight. Back: what is due runs, the history it

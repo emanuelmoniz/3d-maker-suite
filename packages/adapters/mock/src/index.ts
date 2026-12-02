@@ -25,6 +25,8 @@ export type MockState = {
    * `pushChange(state)` calls what listens, as a printer that reports a change does.
    */
   push?: Set<() => void>;
+  /** The fake printer was asked to report everything again (`readNow`). */
+  onRead?: () => void;
   /** Every call throws this code. */
   fail?: IntegrationErrorCode;
   /** The fake slicer fails with this text. */
@@ -166,6 +168,7 @@ export function mockAdapter(state: MockState = fixture()): IntegrationAdapter {
     id: "mock",
     kind: "cloud",
     capabilities: ["printers", "prints", "spools", "slice", "printerStatus"],
+    readsNow: true,
     configSchema: z.object({
       label: z.string().optional(),
       // The live print's loop; short in e2e, so a print ends while the test waits.
@@ -228,6 +231,10 @@ export function mockAdapter(state: MockState = fixture()): IntegrationAdapter {
             await check();
             return state.status ?? [live()];
           },
+          readNow: async () => {
+            await check();
+            state.onRead?.();
+          },
           ...(state.push && {
             onChange: (listener: () => void) => {
               state.push?.add(listener);
@@ -277,6 +284,7 @@ export function mockHostAdapter(state: MockState = fixture()): IntegrationAdapte
     id: "mock-host",
     kind: "host",
     capabilities: ["printers", "prints", "printerStatus"],
+    readsNow: true,
     configSchema: z.object({
       host: z.string().min(1),
       liveCycleSec: z.number().int().min(20).max(3600).optional(),

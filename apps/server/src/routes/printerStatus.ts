@@ -1,7 +1,13 @@
 import type { ServerResponse } from "node:http";
-import { type PrinterStatus, printerStatusSchema } from "@3d-maker-suite/core";
+import {
+  apiErrorSchema,
+  IntegrationError,
+  type PrinterStatus,
+  printerStatusSchema,
+} from "@3d-maker-suite/core";
 import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { z } from "zod";
+import { HttpError } from "../errors.ts";
 import type { PrinterStatusRunner } from "../integrations/printerStatus.ts";
 
 /** A comment line now and then, so a proxy doesn't close a stream that has nothing to say. */
@@ -9,7 +15,8 @@ const KEEP_ALIVE_MS = 25_000;
 
 /**
  * What each printer is doing now (ADR-0015), read with `printers` read (ADR-0012): the list, and
- * the same list again over SSE whenever a printer's status changes.
+ * the same list again over SSE whenever a printer's status changes. `POST /:printerId/read` has
+ * one report again now, with the Load spools right (ADR-0016).
  */
 export const printerStatusRoutes =
   (status: PrinterStatusRunner): FastifyPluginAsyncZod =>
@@ -23,6 +30,29 @@ export const printerStatusRoutes =
 
     app.get("/", { schema: { response: { 200: z.array(printerStatusSchema) } } }, async () =>
       status.all(),
+    );
+
+    app.post(
+      "/:printerId/read",
+      {
+        schema: {
+          params: z.object({ printerId: z.uuid() }),
+          response: { 204: z.null(), 409: apiErrorSchema },
+        },
+      },
+      async (req, reply) => {
+        let can: boolean;
+        try {
+          can = await status.readNow(req.params.printerId);
+        } catch (e) {
+          if (!(e instanceof IntegrationError)) throw e;
+          throw e.code === "unreachable"
+            ? new HttpError(409, "printer_offline", "The printer can't be reached")
+            : new HttpError(409, "read_failed", "The printer couldn't be read");
+        }
+        if (!can) throw new HttpError(409, "read_unsupported", "This printer can't be read now");
+        return reply.status(204).send(null);
+      },
     );
 
     app.get("/events", async (req, reply) => {

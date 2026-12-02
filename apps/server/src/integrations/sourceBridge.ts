@@ -124,6 +124,13 @@ export function createSourceBridge(
   }
 
   return {
+    /** Has the connector's printer report again (`refresh`); its status is posted before it answers. */
+    async readNow(integrationId: string) {
+      const row = db.select().from(integrations).where(eq(integrations.id, integrationId)).get();
+      if (!row?.deviceId) throw new IntegrationError("unreachable");
+      await ask({ ...row, deviceId: row.deviceId }, { read: "refresh" }, z.null(), LONG_MS);
+    },
+
     /**
      * The hub's side of a source reached through a connector: what the syncer and the spool
      * write-back ask of it goes to the connector. No status: the connector posts it.

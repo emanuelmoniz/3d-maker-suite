@@ -13,7 +13,7 @@ A spool is one roll of filament you own. It knows its material, colour, price an
 | See the list and a spool's page | **Filament** with **Read** |
 | Add or edit a spool, adjust its weight, forget its tag, unlink it, archive, restore or delete it | **Filament** with **Write** |
 | Change the Filament settings | **Filament** with **Manage** |
-| Load a spool in a printer's slot | The **Load spools into printers** right, see [Printers](Printers.md#loaded-spools) |
+| Load a spool in a printer's slot, or have **Sync** read the printers' slots | The **Load spools into printers** right, see [Printers](Printers.md#loaded-spools) |
 
 Works the same with or without a hub.
 
@@ -27,7 +27,7 @@ Works the same with or without a hub.
 
 Open **Filament**. With no spools, the page says **No spools yet** and **Add the spools you own: a material is all a spool needs.**
 
-The **Add spool** button opens [the add form](#add-or-edit-a-spool). A sync button next to it fetches spools from your sources. The gear opens [Filament settings](Filament-Settings.md).
+The **Add spool** button opens [the add form](#add-or-edit-a-spool). A **Sync** button next to it fetches spools from your sources, and then asks every printer that can be read ([Bambu LAN](Bambu-LAN.md)) to report its slots again, as [Read from printer](Printers.md#loaded-spools) does. It says how many printers it read, and how many it couldn't because they are offline or refused. The button is there with a spool source on **Auto** that your role may sync, or with such a printer and the right to load spools. The gear opens [Filament settings](Filament-Settings.md).
 
 The list starts on the spools in play: the **Status** filter is set to **New** and **In use**. Clear the filter to see **Empty** spools too.
 

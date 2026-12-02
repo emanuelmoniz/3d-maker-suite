@@ -213,6 +213,24 @@ describe("printers through a connector", {
     await until(() => h.app.printerStatus.all()[0]?.snapshot.state === "printing", 5_000);
   });
 
+  it("reads a printer now, through the connector, before it answers (6.4.0 Step 11)", async () => {
+    const state: MockState = { ...fixture(), status: [snap("idle")] };
+    const { h } = await setup(state, { busy: 600_000, idle: 600_000 });
+    await until(() => h.app.printerStatus.all()[0]?.snapshot.state === "idle");
+    expect(h.app.printerStatus.all()[0]?.canRead).toBe(true);
+    state.onRead = () => {
+      state.status = [snap("printing")];
+    };
+    const printerId = h.app.printerStatus.all()[0]?.printerId;
+    const res = await h.send("POST", `/api/printers/status/${printerId}/read`);
+    expect(res.statusCode).toBe(204);
+    expect(h.app.printerStatus.all()[0]?.snapshot.state).toBe("printing");
+    state.fail = "unreachable";
+    expect((await h.send("POST", `/api/printers/status/${printerId}/read`)).json()).toMatchObject({
+      error: { code: "printer_offline" },
+    });
+  });
+
   it("loads the spool the printer reads in a slot, through the connector (Step 19b)", async () => {
     const state: MockState = { ...fixture(), status: [{ ...snap("idle"), physicalSlots: true }] };
     const { h } = await setup(state);

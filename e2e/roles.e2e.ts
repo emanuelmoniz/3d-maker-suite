@@ -364,6 +364,15 @@ test("maintenance is a tab of Printers, shown by its own permission", async ({ p
 test("loaded spools: an editor loads and clears, a viewer only sees", async ({ page, app }) => {
   const printer = await seedPrinter(app.api);
   const spool = await seedSpool(app.api);
+  // A printer that can be read (Step 11): the mock's.
+  const { id } = await app.api<{ id: string }>("POST", "/api/integrations", {
+    adapterId: "mock",
+    secrets: { token: "t" },
+  });
+  await app.api("POST", `/api/integrations/${id}/sync`, { type: "printers" });
+  const live = (await app.api<{ items: { id: string }[] }>("GET", "/api/printers")).items.find(
+    (p) => p.id !== printer.id,
+  );
   await page.goto("/");
   await post(page, "/api/auth/setup", {
     displayName: "Ana Admin",
@@ -386,6 +395,11 @@ test("loaded spools: an editor loads and clears, a viewer only sees", async ({ p
   await expect.poll(slot).toBeNull();
   await pick(page.getByRole("combobox", { name: "Spool in Slot 1" }), 1);
   await expect.poll(slot).toBe(0);
+  const read = page.getByRole("button", { name: "Read from printer" });
+  await page.goto(`/printers/${live?.id}`);
+  // The server looks for new sources every 10 s.
+  await read.click({ timeout: testTimeout(25_000, 0) });
+  await expect(page.getByText("Read just now")).toBeVisible();
 
   await signInAs(page, "vic@example.com");
   await page.goto(`/printers/${printer.id}`);
@@ -393,4 +407,7 @@ test("loaded spools: an editor loads and clears, a viewer only sees", async ({ p
   await expect(card.locator(`a[href$="/filament/spools/${spool.id}"]`)).toBeVisible();
   await expect(card.getByRole("combobox")).toHaveCount(0);
   await expect(card.getByRole("button")).toHaveCount(0);
+  await page.goto(`/printers/${live?.id}`);
+  await expect(card).toBeVisible();
+  await expect(read).toHaveCount(0);
 });
