@@ -5933,23 +5933,36 @@ Do Step 20 of the 6.4.0 plan in PLAN.md.
 **Why:** the PDF still has to be downloaded and emailed by hand.
 **Scope (decided with the user: Change template and Edit template):**
 - Once a document exists and is up to date, a **Send quote** button opens a window:
-  - **To**: the client's email when one is picked, editable.
+  - **To**: one or more addresses (each shown as a removable chip, added with Enter, comma or paste), prefilled with the client's email when one is picked.
+  - **Cc** and **Bcc**: several addresses each, behind a **Cc/Bcc** link so the window stays short.
+  - Every address is checked before sending; a wrong one is marked and blocks **Send**. At most 20 recipients in all.
   - **Subject** and **Message**: filled from the default `quote` template (Step 17), editable.
   - **Change template**: pick another `quote` template; it refills subject and message.
   - **Edit template**: opens it in **Settings → Emails**.
   - A preview, and the PDF named as attached.
-- Sent through the email channel, with the PDF attached. When SMTP isn't set up, the window says so and links to **Settings → Emails**. Needs quotes write.
-- Out of scope (note it): a "sent on" mark on the quote, and sending to several addresses.
+- One email to all recipients, through the email channel, with the PDF attached. When SMTP isn't set up, the window says so and links to **Settings → Emails**. Needs quotes write.
+- **Sent on:** each send is recorded in a `quote_sends` table (Drizzle migration; back up the DB first):
+  - recorded: quote, when, who, To/Cc/Bcc, subject, template name
+  - recorded only when SMTP accepted the email; a failed send shows its error and records nothing
+  - deleted with the quote; carried by export and import
+  - The quote page shows **Sent on {date} to {addresses}**, and a **History** list when it was sent more than once.
+  - A quote changed after its last send shows **Changed since sent**: the document is stale, so it's generated again before the next send.
+  - The quotes list gets a **Sent** column (the last send's date, empty when never sent), sortable, with a sent / not sent filter.
 - Tests:
   - prefilled from the client
+  - several To, Cc and Bcc addresses reach the transport
+  - a wrong address blocks sending
   - Change template refills
   - sent with the attachment (a mocked transport)
+  - a send is recorded, and a failed one isn't
+  - Changed since sent
+  - the Sent column and its filter
   - no SMTP
   - rights
   - the quotes e2e spec
-- Docs: wiki `Quotes`, `Emails`.
+- Docs: wiki `Quotes` (sending, Sent on, the column), `Emails`; ADR-0025 amendment (the send log).
 
-**Done when:** a quote's PDF is emailed to the client from the app with an editable, templated message; tests, lint, `pnpm typecheck` and `pnpm i18n:check` pass; `pnpm wiki:check` passes.
+**Done when:** a quote's PDF is emailed to one or more recipients (with Cc and Bcc) from the app with an editable, templated message, and the quote shows when and to whom it was sent; tests, lint, `pnpm typecheck` and `pnpm i18n:check` pass; `pnpm wiki:check` passes.
 **Prompt:**
 ```
 Do Step 21 of the 6.4.0 plan in PLAN.md.
@@ -5965,7 +5978,7 @@ Do Step 21 of the 6.4.0 plan in PLAN.md.
   - taxes and company branding
   - an edited alert template arriving by email
   - lifetimes in Printers → Settings
-  - a quote with two projects, an upload and taxes, made into a PDF and sent to the user's own address
+  - a quote with two projects, an upload and taxes, made into a PDF and sent to two of the user's own addresses (one as Cc); the quote shows **Sent on** and the list's Sent column
 - Fix anything found. Docs and wiki as named in each step, README feature list, CHANGELOG, version `6.4.0-alpha.3`, `pnpm version:check`, `pnpm wiki:check`, the full suite by the timeout rules.
 - Commit on `dev`, push, tag `v6.4.0-alpha.3` on `dev`.
 
@@ -6113,7 +6126,7 @@ Then fast-forward main to dev, push, push the v6.4.0 tag and confirm the release
 | quote: several projects | 6.4 · 18 |
 | quote: taxes on production and labour | 6.4 · 19 |
 | quote: PDF document | 6.4 · 20 |
-| quote: send by email, change or edit template | 6.4 · 21 |
+| quote: send by email, change or edit template, several recipients, sent on | 6.4 · 21 |
 | quote: save stays on the quote | already works (Step 18 keeps it) |
 
 ---
