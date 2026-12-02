@@ -1,6 +1,6 @@
 import { type Integration, isAction } from "@3d-maker-suite/core";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { Plus } from "lucide-react";
+import { Plus, Printer, Server } from "lucide-react";
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "../../components/Button.tsx";
@@ -13,6 +13,7 @@ import { cx } from "../../lib/cx.ts";
 import { formatDateTime, formatRelative } from "../../lib/format.ts";
 import {
   isNetworkRow,
+  isNetworkSource,
   sourceNoun,
   sourceTaken,
   useAdapterName,
@@ -100,7 +101,14 @@ export const initialsOf = (text: string) =>
 /** The account's photo through the server, else its initials. */
 export function Avatar({ integration: i, text }: { integration: Integration; text: string }) {
   const [failed, setFailed] = useState(false);
-  return i.account?.avatar && !failed ? (
+  const adapter = useAdapters().data?.find((a) => a.id === i.adapterId);
+  const Glyph =
+    adapter && isNetworkSource(adapter)
+      ? adapter.capabilities.includes("printerStatus")
+        ? Printer
+        : Server
+      : null;
+  return !Glyph && i.account?.avatar && !failed ? (
     <img
       src={`/api/integrations/${i.id}/avatar?v=${encodeURIComponent(i.updatedAt)}`}
       alt=""
@@ -110,9 +118,13 @@ export function Avatar({ integration: i, text }: { integration: Integration; tex
   ) : (
     <span
       aria-hidden
-      className="grid size-10 place-items-center rounded-full bg-accent/15 font-semibold text-accent"
+      className={cx(
+        "grid size-10 place-items-center bg-accent/15 font-semibold text-accent",
+        // A network source (a printer, Spoolman) is a machine: a square with its icon. Cloud keeps the round avatar.
+        Glyph ? "rounded-lg" : "rounded-full",
+      )}
     >
-      {initialsOf(text)}
+      {Glyph ? <Glyph className="size-5" /> : initialsOf(text)}
     </span>
   );
 }
@@ -160,7 +172,8 @@ function AccountBlock({ integration: i }: { integration: Integration }) {
       <time dateTime={i.lastSyncAt} title={formatDateTime(i.lastSyncAt)}>
         {t("integrations:card.lastSync", { date: formatRelative(i.lastSyncAt) })}
       </time>
-    ) : (
+    ) : isNetworkRow(i) ? null : (
+      // A printer on the network is a live link, not a sync: no "Not synced yet".
       t("integrations:card.never")
     );
 
@@ -256,25 +269,27 @@ function AccountBlock({ integration: i }: { integration: Integration }) {
             {t("integrations:account.through", { machine: i.viaDeviceName })}
           </p>
         )}
-        <p
-          role={state === "error" ? "alert" : undefined}
-          className={cx("flex items-start gap-2", state === "error" ? "text-bad" : "text-muted")}
-        >
-          <span
-            aria-hidden
-            className={cx(
-              "mt-1.5 size-2 shrink-0 rounded-full",
-              state === "error"
-                ? "bg-bad"
-                : state === "ok"
-                  ? "bg-ok"
-                  : state === "syncing"
-                    ? "bg-accent"
-                    : "bg-border",
-            )}
-          />
-          <span>{status}</span>
-        </p>
+        {status && (
+          <p
+            role={state === "error" ? "alert" : undefined}
+            className={cx("flex items-start gap-2", state === "error" ? "text-bad" : "text-muted")}
+          >
+            <span
+              aria-hidden
+              className={cx(
+                "mt-1.5 size-2 shrink-0 rounded-full",
+                state === "error"
+                  ? "bg-bad"
+                  : state === "ok"
+                    ? "bg-ok"
+                    : state === "syncing"
+                      ? "bg-accent"
+                      : "bg-border",
+              )}
+            />
+            <span>{status}</span>
+          </p>
+        )}
         {test.data && (
           <p role="status" className={test.data.ok ? "text-ok" : "text-bad"}>
             {test.data.ok ? t("integrations:card.testOk") : t(ERRORS[test.data.code])}
