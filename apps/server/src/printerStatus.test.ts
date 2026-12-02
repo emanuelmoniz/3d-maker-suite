@@ -1020,13 +1020,18 @@ describe("one printer, two sources (ADR-0015: Bambu Cloud and Bambu LAN)", () =>
         job: {},
       });
       const stored = printsOf().find((p) => p.externalId === "100000001");
+      // You chose not to track it: an update of another slot doesn't make it wait again.
+      db.update(schema.printFilamentUsages)
+        .set({ dismissed: true })
+        .where(eq(schema.printFilamentUsages.slot, 1))
+        .run();
       const r = await open();
       const twin = r.rows.find((x) => x.targetId === stored?.id);
       expect(twin?.raw.grams2).toBeUndefined();
       await update(r, twin?.row ?? 0, stored?.id ?? "");
       const bySlot = (n: number) => usagesOf(stored?.id ?? "").find((u) => u.slot === n);
       expect(bySlot(0)).toMatchObject({ grams: 10, gramsSource: "cloud" });
-      expect(bySlot(1)).toMatchObject({ grams: 6, material: "PETG" });
+      expect(bySlot(1)).toMatchObject({ grams: 6, material: "PETG", dismissed: true });
     });
 
     it("a title-only update leaves the slots alone", async () => {

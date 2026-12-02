@@ -460,14 +460,13 @@ export function printRows(
     );
   }
   return numbered(
-    offered.map((print) => {
-      const { filaments: _filaments, ...p } = print;
-      const twin = twins.get(print);
+    offered.map((p) => {
+      const twin = twins.get(p);
       const slots: Record<string, unknown> = {};
       // Slots picked from several spools: shown for a person to check, and held by an auto run.
       const unsure: string[] = [];
       // A print you have keeps its filament: its slots are left out, so an update never rebooks them.
-      const own = known.has(p.externalId) ? [] : slotsOf(print);
+      const own = known.has(p.externalId) ? [] : slotsOf(p);
       for (const [i, f] of own.entries()) {
         if (!f) continue;
         const key = printSlotKeys(i + 1);
@@ -501,18 +500,21 @@ export function printRows(
           }),
           reported: own.map((f, i) => {
             // A slot this source doesn't have keeps what the stored print reported for it.
+            // Also a slot you chose not to track, or one waiting with a suggestion, stays that way.
             if (!f) {
               const u = twin && usages.get(twin.id)?.[i];
               return u
                 ? {
                     slot: u.slot,
-                    material: u.material ?? undefined,
-                    colorHex: u.colorHex ?? undefined,
-                    ...(u.rfid && { rfid: u.rfid }),
-                    ...(u.sourceSpool && { sourceSpool: u.sourceSpool }),
-                    ...(u.chargedAtSource && { chargedAtSource: true }),
+                    material: u.material,
+                    colorHex: u.colorHex,
+                    rfid: u.rfid,
+                    sourceSpool: u.sourceSpool,
+                    chargedAtSource: u.chargedAtSource,
                     gramsSource: u.gramsSource,
                     gramsEstimated: u.gramsEstimated,
+                    suggestedSpoolId: u.suggestedSpoolId,
+                    dismissed: u.dismissed,
                   }
                 : {};
             }
