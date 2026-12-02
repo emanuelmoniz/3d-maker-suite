@@ -278,7 +278,10 @@ const savedSlices = (project: Project) =>
 /** One print of the whole project, from its sliced plates (else the 3MF's), on the default printer. */
 function SlicedEstimate({ project }: { project: ProjectDetail }) {
   const { t } = useTranslation();
-  const own = useProjectSlicing(project.id).data?.plates ?? [];
+  // A plate of a file the project no longer lists is not part of one print.
+  const own = (useProjectSlicing(project.id).data?.plates ?? []).filter(
+    (p) => p.state !== "missing",
+  );
   const plates = own.some((p) => p.result) ? own : savedSlices(project);
   const ctx = useCostContext().data;
   const defaultId = usePreferences().data?.values.defaultPrinterId;
