@@ -1,6 +1,6 @@
 import type { CostContext, FilamentPreset, PlateSetup, Spool } from "@3d-maker-suite/core";
 import { expect, test } from "vitest";
-import { changePlates, estimateSlicedPlates, keepResults } from "./cost.ts";
+import { changePlates, currentPlates, estimateSlicedPlates, keepResults } from "./cost.ts";
 
 const ctx: CostContext = {
   rates: { energyPerKwh: 0 },
@@ -118,4 +118,14 @@ test("a plate ticked again gets back its own setup and slice, not the defaults",
   // Still ticked and then changed: the change stays, and the slice goes.
   const [changed] = changePlates([{ ...fresh, filaments: ["other"] }], [saved], [saved]);
   expect(changed).toMatchObject({ filaments: ["other"], result: null });
+});
+
+test("a plate of a file that is gone is not part of one print", () => {
+  const ok = plate({ state: "ok" }, [[1, 100, "PLA"]]);
+  const gone = plate({ state: "missing" }, [[1, 100, "PLA"]]);
+  const catalog = { spools: [], presets: [], fallbackPrinterId: "cheap" };
+  expect(estimateSlicedPlates([ok, gone], ctx, catalog).printTimeSeconds).toBe(2 * 3600);
+  const kept = currentPlates([ok, gone]);
+  expect(kept).toEqual([ok]);
+  expect(estimateSlicedPlates(kept, ctx, catalog).printTimeSeconds).toBe(3600);
 });

@@ -197,6 +197,11 @@ export type SlicedEstimate = {
  * A slot costs its spool's price, else its material's (`materialPrice`); its material is the
  * spool's, else the slot preset's, else the one the slicer reports.
  */
+/** The plates one print takes: not those of a file the project no longer lists (state "missing"). */
+export function currentPlates<T extends { state: PlateSetup["state"] }>(plates: T[]): T[] {
+  return plates.filter((p) => p.state !== "missing");
+}
+
 export function estimateSlicedPlates(
   plates: Pick<PlateSetup, "printerId" | "result" | "spools" | "filaments">[],
   ctx: CostContext,

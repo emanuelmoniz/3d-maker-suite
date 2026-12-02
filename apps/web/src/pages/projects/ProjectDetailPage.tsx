@@ -24,7 +24,7 @@ import { PageHeader } from "../../components/PageHeader.tsx";
 import { RootStateBadge } from "../../components/RootStateBadge.tsx";
 import { TagList } from "../../components/TagList.tsx";
 import { Write } from "../../components/Write.tsx";
-import { estimateSlicedPlates, useCostContext } from "../../lib/cost.ts";
+import { currentPlates, estimateSlicedPlates, useCostContext } from "../../lib/cost.ts";
 import { cx } from "../../lib/cx.ts";
 import { useFilamentPresets, useSpools } from "../../lib/filament.ts";
 import { formatDuration, formatWeight } from "../../lib/format.ts";
@@ -278,10 +278,7 @@ const savedSlices = (project: Project) =>
 /** One print of the whole project, from its sliced plates (else the 3MF's), on the default printer. */
 function SlicedEstimate({ project }: { project: ProjectDetail }) {
   const { t } = useTranslation();
-  // A plate of a file the project no longer lists is not part of one print.
-  const own = (useProjectSlicing(project.id).data?.plates ?? []).filter(
-    (p) => p.state !== "missing",
-  );
+  const own = currentPlates(useProjectSlicing(project.id).data?.plates ?? []);
   const plates = own.some((p) => p.result) ? own : savedSlices(project);
   const ctx = useCostContext().data;
   const defaultId = usePreferences().data?.values.defaultPrinterId;
