@@ -66,6 +66,13 @@ export function SlicingSetup({ project, setup }: { project: Project; setup: Slic
   // What "Folder default" means here: on unless the project sits in a root ticked off.
   const rootOn = useRoots().find((r) => r.id === project.rootId)?.autoSlice ?? true;
   if (!project.meta.models.length || !saved) return null;
+  // Stored plates of files the project no longer lists: the server drops them on save.
+  const gone = value.filter(
+    (v) =>
+      !project.meta.models.some(
+        (m) => m.file === v.file && m.plates.some((x) => x.index === v.plate),
+      ),
+  ).length;
   const byKey = new Map(saved.plates.map((p) => [plateKey(p), p]));
   const left = saved.plates.filter((p) => p.job && p.job !== "waiting").length;
   const waiting = saved.plates.filter((p) => p.job === "waiting").length;
@@ -158,6 +165,9 @@ export function SlicingSetup({ project, setup }: { project: Project; setup: Slic
           return p && <PlateSlice plate={p} />;
         }}
       />
+      {gone > 0 && (
+        <p className="mt-3 text-muted">{t("projects:slicing.gonePlates", { count: gone })}</p>
+      )}
       <div className="mt-3 flex flex-wrap items-center gap-3">
         <Button
           disabled={!saved.canSlice || !!left || (!dirty && !toSlice) || busy}

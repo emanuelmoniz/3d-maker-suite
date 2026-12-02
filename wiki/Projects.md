@@ -318,6 +318,8 @@ Each `.3mf` file is a block with a checkbox and **2 of 4 plates**. Tick the file
 - **Waiting for the slice worker: its device is offline. It slices when the device is back.**
 - The reason a slice failed, for example **Plate 2 has no objects in this file. Add some in the slicer and save, or remove the plate.**
 
+When you rename or delete a `.3mf`, its saved plates stay until you save (an offline device must not lose its setup). The card says, for example, **2 plates of files no longer in the folder are removed when you save.** **Save** and **Slice** then drop them and keep the rest.
+
 A ticked plate has a column of lines, top to bottom, as in the slicer. Changing one resets the lines below it:
 
 | Line | What it means |

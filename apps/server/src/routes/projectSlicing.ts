@@ -180,11 +180,6 @@ export const projectSlicingRoutes =
       },
       async (req) => {
         const { place, meta, slicerIntegrationId } = project(req.params.id);
-        const { plates } = req.body;
-        // Only plates of 3MFs the scanner listed; nothing the client invents is read.
-        for (const p of plates)
-          if (!meta.models.find((m) => m.file === p.file)?.plates.some((x) => x.index === p.plate))
-            throw new HttpError(400, "invalid_reference", `Unknown plate ${p.plate} of ${p.file}`);
         // What the project's plates already use stays allowed, even if archived since: a plate
         // saved unchanged keeps its pick (ADR-0018). Anything new has to be active.
         const own = db
@@ -192,6 +187,17 @@ export const projectSlicingRoutes =
           .from(projectSlicePlates)
           .where(eq(projectSlicePlates.projectId, req.params.id))
           .all();
+        // Only plates of 3MFs the scanner listed; nothing the client invents is read. A plate the
+        // project stored whose file or plate is gone since (renamed, deleted) is dropped from the
+        // save instead of failing it; the setup itself is never dropped by a scan.
+        const listed = (p: { file: string; plate: number }) =>
+          meta.models.find((m) => m.file === p.file)?.plates.some((x) => x.index === p.plate);
+        const plates = req.body.plates.filter(
+          (p) => listed(p) || !own.some((o) => o.file === p.file && o.plate === p.plate),
+        );
+        for (const p of plates)
+          if (!listed(p))
+            throw new HttpError(400, "invalid_reference", `Unknown plate ${p.plate} of ${p.file}`);
         const free = (
           table:
             | typeof processPresets

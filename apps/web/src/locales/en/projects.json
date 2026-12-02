@@ -241,6 +241,8 @@
       "missing": "Not in the file any more"
     },
     "saveFailed": "Could not save the setup.",
+    "gonePlates_one": "{{count}} plate of a file no longer in the folder is removed when you save.",
+    "gonePlates_other": "{{count}} plates of files no longer in the folder are removed when you save.",
     "slice": "Slice",
     "sliceHint": "Slices the plates that were never sliced or changed since, with each plate's slicer.",
     "noSlicer": "Set up a slicer in Settings → Integrations to slice.",

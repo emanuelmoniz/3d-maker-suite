@@ -5570,7 +5570,7 @@ Do Step 2 of the 6.4.0 plan in PLAN.md.
 Do Step 3 of the 6.4.0 plan in PLAN.md.
 ```
 
-### [ ] Step 4 - A print setup whose file is gone can still be saved
+### [x] Step 4 - A print setup whose file is gone can still be saved
 **Model:** Sonnet · **Effort:** Medium
 **Why:** found on the VPS with project 154 (2026-12-02). Its print setup had a plate of `03_model/154_Catan-carina_board_tiles.3mf`; the file was later replaced by `board-land-tiles.3mf` and `board-ocean-tiles.3mf`. The rescan dropped it from `meta.models`, but its `project_slice_plates` row stayed (on purpose: an offline device or an unmounted share must not lose the setup; `read` reports it as `missing`). The page only draws files in `meta.models` (`SlicingSetup.tsx` `files`), so the plate is invisible ("no file selected"), yet it stays in the draft (`useSlicingDraft` `stored`, kept by `SliceSetup.tsx` when another file is picked). `PUT /api/projects/:id/slicing` rejects it (`projectSlicing.ts`: 400 `invalid_reference` "Unknown plate 1 of …"), so **Save** and **Slice** both show only "Could not save the setup." and nothing on the page can remove the plate. Same in 6.3.0 and on `dev`; the user cleared it by hand with `PUT {"plates":[]}`.
 **Scope:**

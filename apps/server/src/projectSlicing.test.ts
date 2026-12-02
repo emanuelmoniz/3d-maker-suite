@@ -1,4 +1,4 @@
-import { appendFile, cp, mkdir, mkdtemp, readFile, rm, utimes } from "node:fs/promises";
+import { appendFile, cp, mkdir, mkdtemp, readFile, rename, rm, utimes } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fixture, type MockState, mockAdapter } from "@3d-maker-suite/adapter-mock";
@@ -67,6 +67,30 @@ describe("project slicing setup", () => {
     expect(refused.statusCode).toBe(400);
     expect(refused.json().error.code).toBe("invalid_reference");
     expect((await put([{ ...plate, processPresetId: mine }])).statusCode).toBe(200);
+  });
+
+  it("drops a stored plate whose file is gone instead of failing the save", async () => {
+    const { id: preset } = insertPreset(db, "processPresets", { name: "0.20mm" });
+    const plate = { plate: 1, filaments: [null], processPresetId: preset };
+    expect((await put([{ ...plate, file: "benchy.3mf" }])).statusCode).toBe(200);
+    await rename(file, join(dir, "models", "Benchy", "renamed.3mf"));
+    await app.inject({ method: "POST", url: "/api/projects/scan" });
+    for (let i = 0; i < 50; i++) {
+      const { meta } = (await app.inject(`/api/projects/${id}`)).json();
+      if (meta.models.some((m: { file: string }) => m.file === "renamed.3mf")) break;
+      await new Promise((r) => setTimeout(r, 100));
+    }
+
+    // Still readable as missing; saving it with a valid plate keeps only the valid one.
+    expect(await states()).toEqual(["missing"]);
+    const saved = await put([
+      { ...plate, file: "benchy.3mf" },
+      { ...plate, file: "renamed.3mf" },
+    ]);
+    expect(saved.statusCode).toBe(200);
+    expect(saved.json().plates.map((p: { file: string }) => p.file)).toEqual(["renamed.3mf"]);
+    // A plate the project never stored and doesn't have stays refused.
+    expect((await put([{ ...plate, file: "benchy.3mf" }])).statusCode).toBe(400);
   });
 
   it("saves and reloads, and tells a changed or missing file", async () => {
