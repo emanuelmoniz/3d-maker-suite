@@ -397,6 +397,10 @@ The sign-in page has no session, so two branding reads are public (`isPublic`, `
 
 **Help links (6.2.0 Step 1).** `PageHeader` reads the leaf route's `fullPath` (`useRouterState`) and looks it up with `wikiTarget` (`packages/core/src/wikiRoutes.ts`, which trims an index route's trailing slash) in the route map. When there is an entry, `HelpLink` shows a `CircleHelp` icon after the title and badge, outside the heading. It links to `docsUrl(page, section)` (`packages/core/src/links.ts`): a relative `/guide/<Page>#<section>`, so it opens the installed version's copy on whatever address the app was reached on, in a new tab. Headers nested in Settings (`NestedPageHeader`) show no icon, because the Settings header already resolves to the open tab's route. `apps/web/src/routeMap.test.ts` loads the real router and checks that every page has a map entry and every entry is a page.
 
+### Skip on a new row
+
+`POST /api/import/:entity/apply` takes `skipped`: the new rows of an integration's review the person set to Skip. They are written to `deleted_sources` with `reason: skipped` in the same transaction as the decisions (`review.plan` validates, `review.write` inserts), so the `pending` count that follows already leaves them out. The next review lists them as `deleted` + `skipped` with action skip, and no run creates them. Create clears the mark. The preview says `rememberSkips` for an integration's review (ADR-0018).
+
 ### A spool in several libraries (`spool_sources`)
 
 A spool has one link per spool library (Bambu Cloud, Spoolman): `spool_sources` holds the spool, the library (the adapter id, the key's part before its first `:`), the key (`<library>:<id>`) and when it was linked. Helpers in `apps/server/src/lib/spoolSources.ts`.

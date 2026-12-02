@@ -1,0 +1,1 @@
+ALTER TABLE `deleted_sources` ADD `reason` text DEFAULT 'deleted' NOT NULL;

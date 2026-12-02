@@ -5601,7 +5601,7 @@ Do Step 5 of the 6.4.0 plan in PLAN.md. Guide me through each check, then releas
 
 ## Phase 70 - Review and import
 
-### [ ] Step 6 - Skip a new row for good  **[plan mode]**
+### [x] Step 6 - Skip a new row for good  **[plan mode]**
 **Model:** Opus · **Effort:** High
 **Why:** a spool from Bambu Cloud shows as **new** in Review and import. It's wrong, and it can't be deleted in Bambu Cloud because it isn't shown there. Skip on a new row isn't saved (`ReviewTable.tsx` leaves skipped rows out of the request), so the row comes back on every sync and keeps the source "waiting". A new row without "Let me review" is `auto: "apply"`, so the next automatic sync creates it anyway. The only dismiss works for changed rows (`importSnapshots`, keyed by `targetId`).
 **Scope (decided with the user: Skip is remembered):**

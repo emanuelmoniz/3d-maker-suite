@@ -391,7 +391,7 @@ export const importRoutes =
         },
       },
       async (req) => {
-        const { uploadId, policy } = req.body;
+        const { uploadId, policy, skipped } = req.body;
         let { decisions } = req.body;
         const stored = review.load(uploadId);
         if (!stored || stored.entity !== req.params.entity)
@@ -409,7 +409,9 @@ export const importRoutes =
           throw new HttpError(403, "forbidden", "Not allowed for your role");
         if (!decisions.length && stored.from?.kind !== "integration")
           throw new HttpError(400, "nothing_to_import", "No rows to import");
-        review.plan(stored, decisions, policy);
+        if (skipped?.length && stored.from?.kind !== "integration")
+          throw new HttpError(400, "invalid_row", "Only rows of an integration can be skipped");
+        review.plan(stored, decisions, policy, skipped);
         // Projects: the folders to make are made now, and removed again if the write fails.
         const made: Place[] = [];
         if (stored.entity === "projects") {
@@ -432,7 +434,7 @@ export const importRoutes =
                   "manual",
                   // A review read for a range applies as that range: it never moves the cursor on.
                   { type: stored.type ?? (stored.entity as ReviewedType), ...stored.range },
-                  { stored, decisions, policy, backup },
+                  { stored, decisions, policy, backup, skipped },
                 )
               : review.write(stored, decisions, policy, backup);
         } catch (e) {

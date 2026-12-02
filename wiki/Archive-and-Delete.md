@@ -60,6 +60,8 @@ A project is only deleted when its folder can be left alone. A folder that still
 
 An item that came from an import and that you deleted shows **You deleted this** in the next review. It isn't written back until you import it by hand.
 
+A new row you set to **Skip** in a review of a source is remembered the same way and shows **You skipped this**. Choose **Create** on it to import it after all.
+
 ## Bulk actions
 
 1. Open a list. If you have **Manage** on the module, each row has a checkbox.

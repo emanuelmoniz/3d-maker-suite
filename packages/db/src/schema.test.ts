@@ -1938,7 +1938,10 @@ describe("migration 0110", () => {
       entity: "machinePresets",
       values: { name: "A", defaultProcessPresetName: "Fine" },
     });
-    expect(now.select().from(s.deletedSources).get()?.entity).toBe("filamentPresets");
+    expect(now.select().from(s.deletedSources).get()).toMatchObject({
+      entity: "filamentPresets",
+      reason: "deleted",
+    });
     expect(now.select().from(s.alerts).get()).toMatchObject({
       task: "sync:i:userFilamentPresets",
       entityId: "i:userFilamentPresets",

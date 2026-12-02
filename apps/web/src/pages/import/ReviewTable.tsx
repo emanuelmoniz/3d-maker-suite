@@ -62,7 +62,7 @@ import { NewSpoolDialog } from "../filament/NewSpoolDialog.tsx";
 import { BulkEditDialog } from "./BulkEditDialog.tsx";
 import { cellText, EditCell } from "./EditCell.tsx";
 import { FolderCell, PrintsCell, useProjectPrints } from "./ProjectCells.tsx";
-import { skippedCount } from "./skipCount.ts";
+import { skippedCount, skippedNew } from "./skipCount.ts";
 
 // i18n keys are written out in full so `pnpm i18n:check` can see them.
 const STATUSES: Record<ImportStatus, string> = {
@@ -299,6 +299,17 @@ export function ReviewTable({
   const invalid = rows.filter((r) => r.status === "invalid").length;
   const importing = count("create") + count("update");
   const waitingChanges = rows.filter((r) => r.auto === "wait" && r.status === "changed").length;
+  // Rows from an integration: a new row you skip is remembered on confirm.
+  const skipForGood = preview.rememberSkips
+    ? skippedNew(
+        rows.map((r) => ({
+          ...r,
+          suggested: suggested(r).action,
+          chosen: decisionOf(r).action,
+        })),
+      )
+    : [];
+  const dismissable = waitingChanges + skipForGood.length;
   const blocked = rows.some(problem);
 
   const format = (c: ImportColumn, v: ImportCell | undefined): ReactNode => {
@@ -383,7 +394,11 @@ export function ReviewTable({
           <span className={cx("font-medium", r.status === "invalid" && "text-bad")}>
             {t(STATUSES[r.status])}
           </span>
-          {r.deleted && <span className="block text-muted">{t("import:review.deletedRow")}</span>}
+          {r.deleted && (
+            <span className="block text-muted">
+              {t(r.skipped ? "import:review.skippedRow" : "import:review.deletedRow")}
+            </span>
+          )}
           {r.link && <span className="block text-muted">{t("import:review.linkRow")}</span>}
         </>
       ),
@@ -848,29 +863,40 @@ export function ReviewTable({
         >
           {t("import:review.confirm", { count: importing })}
         </Button>
-        {/* Changes a sync left for you, all skipped: confirming nothing marks them as seen. */}
-        {!importing && waitingChanges > 0 && (
+        {/* Changes a sync left for you, all skipped: confirming nothing marks them as seen. New rows
+            you skipped are remembered the same way. */}
+        {!importing && dismissable > 0 && (
           <Button
             aria-describedby={dismissHint}
             disabled={apply.isPending}
             onClick={() =>
               apply.mutate(
-                { uploadId: preview.uploadId, policy, decisions: [] },
+                {
+                  uploadId: preview.uploadId,
+                  policy,
+                  decisions: [],
+                  ...(skipForGood.length && { skipped: skipForGood }),
+                },
                 { onSuccess: onDone },
               )
             }
           >
-            {t("import:review.dismiss", { count: waitingChanges })}
+            {t(skipForGood.length ? "import:review.dismissRows" : "import:review.dismiss", {
+              count: dismissable,
+            })}
           </Button>
         )}
         <Button variant="ghost" onClick={onCancel}>
           {t("common:actions.cancel")}
         </Button>
       </div>
-      {!importing && waitingChanges > 0 && (
+      {!importing && dismissable > 0 && (
         <p id={dismissHint} className="text-muted">
           {t("import:review.dismissHint")}
         </p>
+      )}
+      {skipForGood.length > 0 && (
+        <p className="text-muted">{t("import:review.skipHint", { count: skipForGood.length })}</p>
       )}
       <ConfirmDialog
         open={confirming}
@@ -884,6 +910,7 @@ export function ReviewTable({
             {
               uploadId: preview.uploadId,
               policy,
+              ...(skipForGood.length && { skipped: skipForGood }),
               decisions: rows.flatMap((r) => {
                 const d = decisionOf(r);
                 return d.action === "skip"

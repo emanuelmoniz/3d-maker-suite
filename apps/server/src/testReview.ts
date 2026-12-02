@@ -12,12 +12,17 @@ export const reviewer = (app: () => App) => ({
     ),
   /**
    * Confirms the suggested action and picks of `rows` (default: every row not suggested to skip);
-   * `over.refs` changes the picks it names, as a person changing one picker.
+   * `over.skipped` also remembers new rows set to Skip; `over.refs` changes the picks it names, as a person changing one picker.
    */
   confirm: (
     p: ImportPreview,
     rows: ImportPreviewRow[] = p.rows.filter((r) => r.action !== "skip"),
-    over: { action?: "create" | "update"; refs?: Record<string, string> } = {},
+    over: {
+      action?: "create" | "update";
+      refs?: Record<string, string>;
+      /** Rows the person chose to skip: remembered (6.4.0 Step 6). */
+      skipped?: number[];
+    } = {},
   ) =>
     app().inject({
       method: "POST",
@@ -25,6 +30,7 @@ export const reviewer = (app: () => App) => ({
       payload: {
         uploadId: p.uploadId,
         policy: "overwrite",
+        skipped: over.skipped,
         decisions: rows.map((r) => ({
           row: r.row,
           action: over.action ?? (r.action === "update" ? "update" : "create"),

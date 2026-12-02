@@ -147,6 +147,8 @@ What the next sync does with a row you archived or deleted. All of this applies 
 deleted_sources (entity, source, deleted_at)  primary key (entity, source)
 ```
 
+Amended by Step 6 of Plan 6.4.0: a `reason` column (`deleted` by default, or `skipped`) tells the two apart, so the review can show "You skipped this" instead of "You deleted this". A mark has the same effect either way.
+
 `source` is what the row is matched by:
 
 | Entity | `source` |
@@ -157,6 +159,7 @@ deleted_sources (entity, source, deleted_at)  primary key (entity, source)
 | Printer brands, printer models, filament brands, filament materials | the lowercase name (these match by name) |
 
 - A mark only counts when no existing row matches: one you have, or one you archived, is the row.
+- **Skip is remembered (6.4.0 Step 6).** Confirming a review of an integration with `skipped: [row, …]` marks each new row the person set to Skip (`reason: skipped`; `review.plan` accepts only a new row with no candidates and no mark). The review then offers it as a skip with `skipped: true`, and no run creates it or counts it as pending. A row the review suggested to skip (out of scope, waiting for a pick) is not marked. Create clears the mark.
 - The row is offered as a skip marked "you deleted this", `optional` like an archived one, so an auto run never writes it and it doesn't count as pending. Importing it by hand clears the mark.
 - A brand or model that a child row needs (`modelIdFor`, `filamentBrandIdFor`) is still created, and that clears its mark. The child is what you asked to keep.
 - Marks of a removed integration stay and do nothing, because a new integration gets a new id.
@@ -217,4 +220,4 @@ Each row is the `PATCH` or `DELETE` its own button sends, replayed in process as
 - Six blocks rest on the helper alone, with the FK saying otherwise. The guard test keeps the map complete, but a raw `db.delete` that skips the helper would take the FK's action.
 - `spool_weight_entries` is append-only except when its whole spool is deleted.
 - `archivedAt` keeps two meanings on profiles (archived by you, old preset version), and "Show archived" shows both.
-- One new table, `deleted_sources`, whose marks are never pruned. They are few, one row per deleted imported item.
+- One new table, `deleted_sources`, whose marks are never pruned. They are few, one row per deleted imported item or new row you skipped.

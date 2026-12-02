@@ -63,7 +63,7 @@ The page then says **Signed in. The printers are synced now.** Other settings on
 | **Spools** | The filament manager's spools, each with brand, material, name (`PLA Basic`), colour and colour name. No filament preset is made for them | **Filament → Settings → Sources**. Manual |
 | User presets | The machine, process and filament presets you saved in Bambu Studio, read from your account and never written back | **Catalog → Catalog settings → Sources**. Manual |
 
-The lines are explained once, on [Sources and sync](Sources-and-Sync.md). To sync one now, use **Sync now** in the **⋯** menu of the account's line. **Review and import** opens the review screen with what the account offers. Each sync reports its result as an alert: new and updated rows, rows waiting for review, or an error.
+The lines are explained once, on [Sources and sync](Sources-and-Sync.md). To sync one now, use **Sync now** in the **⋯** menu of the account's line. **Review and import** opens the review screen with what the account offers. Each sync reports its result as an alert: new and updated rows, rows waiting for review, or an error. A row Bambu Cloud lists that you don't want, such as a spool you can't delete there, is set to **Skip** in **Review and import**. It is remembered, so it stops waiting and is never imported by a sync.
 
 ### Print history and spools
 

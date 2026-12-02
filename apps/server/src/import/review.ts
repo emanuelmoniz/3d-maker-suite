@@ -346,14 +346,14 @@ export function createReview(db: Db, dataDir: string) {
     const byId = new Map([...targets, ...(gone?.targets ?? [])].map((t) => [t.id, t]));
     const bySource = (sourced && handler.bySource?.(db)) || new Map<string, string>();
     const picks = sourced || handler.filePicks ? handler.picks?.(db) : undefined;
-    const marks = new Set(
+    const marks = new Map(
       sourced
         ? db
-            .select({ source: deletedSources.source })
+            .select({ source: deletedSources.source, reason: deletedSources.reason })
             .from(deletedSources)
             .where(eq(deletedSources.entity, stored.entity))
             .all()
-            .map((m) => m.source)
+            .map((m) => [m.source, m.reason] as const)
         : [],
     );
     const parsed = stored.rows.map((r) => {
@@ -415,6 +415,7 @@ export function createReview(db: Db, dataDir: string) {
     return {
       entity: stored.entity,
       dir: stored.dir,
+      ...(stored.from?.kind === "integration" && { rememberSkips: true }),
       rows: parsed.map(({ hit, archived, raw, source, ...p }) => {
         const m = hit
           ? { candidates: [hit], targetId: hit }
@@ -448,6 +449,7 @@ export function createReview(db: Db, dataDir: string) {
             ? undefined
             : deletedKeyOf(handler, p.values, source);
         const deleted = !!key && !m.candidates.length && marks.has(key);
+        const skippedByYou = deleted && marks.get(key) === "skipped";
         const yours = (!!hit && !!handler.handsOff) || archived || deleted;
         // A row that has only required picks is skipped until picked (a vendor's spool); one with
         // optional ones too stays a create, so a missing required pick shows (a print's project).
@@ -489,6 +491,7 @@ export function createReview(db: Db, dataDir: string) {
           ...picked,
           ...(edited && { edited }),
           ...(deleted && { deleted }),
+          ...(skippedByYou && { skipped: true }),
           ...(link && { link }),
           auto: link
             ? ("wait" as const)
@@ -585,7 +588,12 @@ export function createReview(db: Db, dataDir: string) {
   }
 
   /** The writes the decisions ask for. Anything wrong rejects them all. */
-  function plan(original: Stored, decisions: ImportApplyDecision[], policy: MergePolicy) {
+  function plan(
+    original: Stored,
+    decisions: ImportApplyDecision[],
+    policy: MergePolicy,
+    forGood: number[] = [],
+  ) {
     const handler = handlers[original.entity];
     // Edited rows are read, checked and canonised again. The target stays the decision's.
     const stored = edited(original, decisions);
@@ -654,7 +662,24 @@ export function createReview(db: Db, dataDir: string) {
         },
       };
     });
-    return { current, ops };
+    // New rows you chose to skip are remembered: only a new row of a source, not already a mark.
+    const marks = [...new Set(forGood)].map((n) => {
+      const row = rows.get(n);
+      const from = source.get(n);
+      const key = row && from && deletedKeyOf(handler, row.values, from.source);
+      if (
+        !stored.from ||
+        !row ||
+        !key ||
+        used.has(n) ||
+        row.status !== "new" ||
+        row.candidates.length ||
+        row.deleted
+      )
+        throw new HttpError(400, "invalid_row", `Row ${n} can't be skipped for good`);
+      return key;
+    });
+    return { current, ops, marks };
   }
 
   /**
@@ -666,10 +691,11 @@ export function createReview(db: Db, dataDir: string) {
     decisions: ImportApplyDecision[],
     policy: MergePolicy,
     backup: string | null,
+    forGood: number[] = [],
   ) {
     const columns = IMPORT_COLUMNS[stored.entity];
     const handler = handlers[stored.entity];
-    const { current, ops } = plan(stored, decisions, policy);
+    const { current, ops, marks } = plan(stored, decisions, policy, forGood);
     const editedOf = new Map(current.rows.map((r) => [r.row, r.edited]));
     // Prints oldest first, whatever order the file or the vendor lists them in: numbers and spool
     // bookings follow time. Same start keeps the row order.
@@ -690,6 +716,11 @@ export function createReview(db: Db, dataDir: string) {
       id?: string;
     }[] = [];
     db.transaction(() => {
+      for (const source of marks)
+        db.insert(deletedSources)
+          .values({ entity: stored.entity, source, reason: "skipped" })
+          .onConflictDoNothing()
+          .run();
       for (const op of ops) {
         const row = op.row.n;
         if (!op.target) {

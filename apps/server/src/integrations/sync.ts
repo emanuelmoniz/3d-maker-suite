@@ -117,6 +117,8 @@ type Range = { from?: string; to?: string };
 export type Pick = {
   stored: Stored;
   decisions: ImportApplyDecision[];
+  /** New rows the person chose to skip: remembered (`deleted_sources`). */
+  skipped?: number[];
   policy: MergePolicy;
   /** The backup taken before the confirm. */
   backup: string;
@@ -413,6 +415,7 @@ export function createSyncer(
                 pick?.decisions ?? autoDecisions(review.preview(stored).rows),
                 pick?.policy ?? runPolicy(type, policyOf(db, id, type).merge),
                 pick?.backup ?? null,
+                pick?.skipped,
               );
         ({ created, updated, pending } = done);
         for (const w of done.written) note({ event: w.event, ...labelOf(w.values) });

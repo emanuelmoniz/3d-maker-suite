@@ -209,6 +209,10 @@ export const deletedSources = sqliteTable(
     entity: text().notNull(),
     source: text().notNull(),
     deletedAt: text().notNull().$defaultFn(now),
+    // `skipped`: a new row you set to Skip in a review (6.4.0 Step 6); same effect, other label.
+    reason: text({ enum: ["deleted", "skipped"] })
+      .notNull()
+      .default("deleted"),
   },
   (t) => [primaryKey({ columns: [t.entity, t.source] })],
 );

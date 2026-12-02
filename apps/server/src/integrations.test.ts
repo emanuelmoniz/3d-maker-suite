@@ -648,7 +648,7 @@ describe("sync by type and date range", () => {
     expect(p.rows.filter((r) => r.status === "new")).toEqual([]);
   });
 
-  it("a confirmed review isn't a sync: a print skipped there comes with the next sync", async () => {
+  it("a confirmed review isn't a sync: a print left out there (not marked Skip) comes with the next sync", async () => {
     const { id } = await create();
     await spool();
     await sync(id);
@@ -667,6 +667,27 @@ describe("sync by type and date range", () => {
     expect(Date.parse(String(watermark()))).toBeLessThanOrEqual(Date.parse(String(synced)));
     expect(await syncType(id, "prints")).toMatchObject({ created: 1 });
     expect(printCount()).toBe(5);
+  });
+
+  it("a new print you skip is remembered: the next sync and review leave it out", async () => {
+    const { id } = await create();
+    await spool();
+    await sync(id);
+    state.prints.push({
+      ...firstPrint(),
+      externalId: "job-8",
+      title: "Mock print 8",
+      startedAt: new Date().toISOString(),
+    });
+    const p = await printsReview(id);
+    expect(p.rows).toHaveLength(1);
+    const before = printCount();
+    expect((await review.confirm(p, [], { skipped: p.rows.map((r) => r.row) })).statusCode).toBe(
+      200,
+    );
+    expect(await syncType(id, "prints")).toMatchObject({ created: 0, pending: 0 });
+    expect(printCount()).toBe(before);
+    expect((await printsReview(id)).rows[0]).toMatchObject({ skipped: true, action: "skip" });
   });
 
   it("reviews a range and applies it as that range, so the incremental start stays", async () => {
@@ -1864,6 +1885,39 @@ describe("spool rows from a vendor", () => {
     const again = await open();
     expect(again.rows[0]).toMatchObject({ deleted: true, action: "skip" });
 
+    await review.confirm(again, again.rows, { action: "create" });
+    expect(db.select().from(spools).all()).toHaveLength(1);
+    expect(db.select().from(deletedSources).all()).toEqual([]);
+  });
+
+  it("a new spool you skip is remembered: never waiting, never created, Create brings it back", async () => {
+    state.spools = [vendor("mock:1")];
+    const { id } = await create();
+    const { spools, deletedSources } = schema;
+    const open = async () =>
+      (await review.open(`/api/import/integration/${id}/spools`)).json() as ImportPreview;
+    const first = await open();
+    expect(first.rows[0]).toMatchObject({ status: "new", auto: "apply" });
+    // A row you have, or one that isn't new, can't be skipped for good.
+    expect((await review.confirm(first, [], { skipped: [99] })).json()).toMatchObject({
+      error: { code: "invalid_row" },
+    });
+    const done = await review.confirm(first, [], { skipped: [first.rows[0]?.row ?? 0] });
+    expect(done.statusCode).toBe(200);
+    expect(db.select().from(spools).all()).toEqual([]);
+    expect(db.select().from(deletedSources).get()).toMatchObject({ reason: "skipped" });
+
+    const again = await open();
+    expect(again.rows[0]).toMatchObject({ deleted: true, skipped: true, action: "skip" });
+    expect(again.rows[0]?.auto).toBeUndefined();
+    // An automatic run neither creates it nor counts it as waiting.
+    expect(await syncType(id, "spools")).toMatchObject({ created: 0, pending: 0 });
+    expect(db.select().from(spools).all()).toEqual([]);
+
+    // A row already marked can't be marked again, and Create clears the mark.
+    expect(
+      (await review.confirm(again, [], { skipped: [again.rows[0]?.row ?? 0] })).json(),
+    ).toMatchObject({ error: { code: "invalid_row" } });
     await review.confirm(again, again.rows, { action: "create" });
     expect(db.select().from(spools).all()).toHaveLength(1);
     expect(db.select().from(deletedSources).all()).toEqual([]);

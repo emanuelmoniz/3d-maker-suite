@@ -684,6 +684,8 @@ export const importPreviewRowSchema = z.object({
   edited: z.array(z.string()).optional(),
   /** Rows from an integration: you deleted this row, so it stays a skip unless you import it. */
   deleted: z.boolean().optional(),
+  /** With `deleted`: you skipped this new row in a review; it stays a skip unless you import it. */
+  skipped: z.boolean().optional(),
   /**
    * Spools from a library: the suggested spool you have isn't linked to this library yet (entered
    * by hand, or another library's). Updating it links it, also when nothing else differs.
@@ -744,6 +746,8 @@ export const importPreviewSchema = z.object({
   columns: z.array(z.string()).optional(),
   /** By `ref`: the names you have, offered when a cell is edited. */
   refNames: z.record(z.string(), z.array(z.string())),
+  /** Rows from an integration: a new row you skip is remembered (`skipped` on apply). */
+  rememberSkips: z.boolean().optional(),
   /** Rows from an integration: the merge policy its sync type asks for (the bulk default). */
   policy: z.enum(MERGE_POLICIES).optional(),
   /**
@@ -791,6 +795,11 @@ export const importPreviewQuerySchema = z.object({
 export const importApplySchema = z.object({
   uploadId: z.uuid(),
   policy: z.enum(MERGE_POLICIES),
+  /**
+   * Rows from an integration: new rows you chose to skip. They are remembered (`deleted_sources`),
+   * so they never come back as waiting or from an automatic run, until you import them by hand.
+   */
+  skipped: z.array(z.number().int().positive()).max(10000).optional(),
   /**
    * Skipped rows are left out. The rows themselves are re-read from the stored upload. Empty only
    * for rows from an integration: the changes are dismissed (seen) without writing anything.
