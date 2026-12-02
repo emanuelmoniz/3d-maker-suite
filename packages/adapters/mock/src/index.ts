@@ -96,6 +96,7 @@ export function liveStatus(now = Date.now(), cycleSec = LIVE_CYCLE_SEC): Printer
         ...(t >= heat && { gramsUsed: Math.round(LIVE_GRAMS * done * 100) / 100 }),
       },
     ],
+    units: [{ id: 0, humidityPct: 32, temperature: 24 }],
   });
   if (t < heat) return snap("idle");
   const job = {

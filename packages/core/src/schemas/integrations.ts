@@ -172,6 +172,24 @@ export const printerSnapshotSchema = z.object({
     )
     .default([]),
   /**
+   * What the printer's spool units measure now (an AMS), only the units that measure something.
+   * Live status only: no history.
+   */
+  units: z
+    .array(
+      z.object({
+        /** 0-127: unit `id`, as its slots are numbered; 128 and up: the single-slot unit's slot. */
+        id: z.number().int().nonnegative(),
+        /** Relative humidity inside, 0-100. */
+        humidityPct: z.number().min(0).max(100).optional(),
+        /** For a unit that gives no percent: 1 (wet) to 5 (dry). */
+        humidityLevel: z.number().int().min(1).max(5).optional(),
+        /** °C. */
+        temperature: z.number().optional(),
+      }),
+    )
+    .optional(),
+  /**
    * `slots` is what is physically loaded and the list is complete, also when idle (Bambu LAN): a
    * slot missing is an empty tray. Unset when the slots come from the job file (Moonraker).
    */

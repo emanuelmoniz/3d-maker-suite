@@ -5710,7 +5710,7 @@ Do Step 11 of the 6.4.0 plan in PLAN.md.
 
 ## Phase 72 - What the printer tells
 
-### [ ] Step 12 - AMS humidity and temperature
+### [x] Step 12 - AMS humidity and temperature
 **Model:** Sonnet · **Effort:** High
 **Why:** each AMS unit in a Bambu LAN report carries `humidity` (a level), `humidity_raw` and `temp`, but nothing reads them (only the fixtures have them).
 **Scope (decided with the user: live status only):**
@@ -6450,6 +6450,7 @@ docker run --rm --network host -v "$PWD/listen.mjs:/listen.mjs:ro" node:22-trixi
 - [ ] Two Bambu Cloud accounts with their own photo and Sources (5.5.0-alpha.2).
 - [ ] The VPS with two workstations: sharing a folder from one and adding it as a project folder, picking `root1` and `root2/project2` for the other with a user at **Read** and one at **Edit**; the connector's real icon or launcher on a paired and an unpaired machine, and with the hub stopped; upgrading a copy with machines in `all` mode (5.5.0-alpha.3).
 - [ ] The machine page and **Unlink folders** on the real VPS (5.5.0).
+- [ ] Humidity and temperature of a first AMS (a level, no percent) and of an AMS HT (6.4.0 Step 12: no such hardware here).
 
 **Write down:** one line per item in the CHANGELOG's next entry ("Tested by hand: …") or move it to "Not tested" for good with the reason.
 

@@ -226,6 +226,7 @@ type PrinterSnapshot = {
     fileUnread?: { reason: 'not_found' | 'refused' | 'unreachable' | 'unplaced'; paths?: string[] };
   };
   temperatures?: { nozzle?: number; nozzleTarget?: number; bed?: number; bedTarget?: number; chamber?: number };
+  units?: { id: number; humidityPct?: number; humidityLevel?: number; temperature?: number }[];  // spool units that measure; level 1 wet to 5 dry
   slots: {
     slot: number; material?: string; colorHex?: string; rfid?: string; spoolId?: string;
     active?: boolean; gramsUsed?: number;

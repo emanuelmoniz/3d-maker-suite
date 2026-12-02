@@ -4,6 +4,7 @@ import { useId } from "react";
 import { useTranslation } from "react-i18next";
 import { cx, textLink } from "../../lib/cx.ts";
 import { formatDuration, formatNumber, formatTime } from "../../lib/format.ts";
+import { slotName } from "../../lib/printerStatus.ts";
 
 // Literal keys so `pnpm i18n:check` sees them.
 const STATES: Record<PrinterState, string> = {
@@ -88,6 +89,40 @@ function LayerStack({ status }: { status: PrinterStatus["snapshot"] }) {
   );
 }
 
+/** What each spool unit measures inside: humidity (a percent, else a level) and temperature. */
+function Units({ units }: { units: NonNullable<PrinterStatus["snapshot"]["units"]> }) {
+  const { t } = useTranslation();
+  return (
+    <ul className="grid gap-1" aria-label={t("printers:status.units")}>
+      {units.map((u) => (
+        <li key={u.id} className="flex flex-wrap gap-x-5 gap-y-1">
+          <span className="font-medium">
+            {u.id < 128 ? t("printers:status.unit", { n: u.id + 1 }) : slotName(t, u.id)}
+          </span>
+          <dl className="contents">
+            {(u.humidityPct != null || u.humidityLevel != null) && (
+              <div className="flex gap-1.5">
+                <dt className="text-muted">{t("printers:status.humidity")}</dt>
+                <dd>
+                  {u.humidityPct != null
+                    ? formatNumber(u.humidityPct / 100, { style: "percent" })
+                    : t("printers:status.humidityLevel", { level: u.humidityLevel })}
+                </dd>
+              </div>
+            )}
+            {u.temperature != null && (
+              <div className="flex gap-1.5">
+                <dt className="text-muted">{t("printers:status.unitTemperature")}</dt>
+                <dd>{celsius(u.temperature)}</dd>
+              </div>
+            )}
+          </dl>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 /** What one printer is doing now: state, how far, when it's done, temperatures and filament. */
 export function PrinterStatusCard({
   status: { printerId, snapshot: s, via },
@@ -113,6 +148,7 @@ export function PrinterStatusCard({
     { label: t("printers:status.bed"), now: s.temperatures?.bed, to: s.temperatures?.bedTarget },
     { label: t("printers:status.chamber"), now: s.temperatures?.chamber, to: undefined },
   ].filter((x) => x.now != null && !offline);
+  const units = offline ? [] : (s.units ?? []);
 
   return (
     <article
@@ -169,7 +205,7 @@ export function PrinterStatusCard({
         </div>
       </div>
 
-      {(temps.length > 0 || s.slots.length > 0) && (
+      {(temps.length > 0 || units.length > 0 || s.slots.length > 0) && (
         <div className="grid gap-2">
           {temps.length > 0 && (
             <dl className="flex flex-wrap gap-x-5 gap-y-1">
@@ -188,6 +224,7 @@ export function PrinterStatusCard({
               ))}
             </dl>
           )}
+          {units.length > 0 && <Units units={units} />}
           {s.slots.length > 0 && (
             <ul className="flex flex-wrap gap-1.5" aria-label={t("printers:status.slots")}>
               {s.slots.map((slot) => (

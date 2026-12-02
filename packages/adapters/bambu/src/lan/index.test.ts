@@ -407,6 +407,28 @@ describe("toSnapshot's slots", () => {
   });
 });
 
+describe("toSnapshot's units (6.4.0 Step 12)", () => {
+  const of = (print: Record<string, unknown>) =>
+    printerSnapshotSchema.parse(toSnapshot(SERIAL, print, "2026-12-02T10:00:00.000Z", {})).units;
+  /** As the A1's AMS 2 Pro reported on 2026-12-02 (fixtures/lan/SOURCE.md). */
+  const pro = { id: "0", humidity: "2", humidity_raw: "39", temp: "21.8", info: "2003", tray: [] };
+
+  it("an AMS that measures gives its percent and temperature; an AMS HT by its id", () => {
+    expect(of({ ams: { ams: [pro, { ...pro, id: "128", humidity_raw: "18" }] } })).toEqual([
+      { id: 0, humidityPct: 39, temperature: 21.8 },
+      { id: 128, humidityPct: 18, temperature: 21.8 },
+    ]);
+  });
+  it("without a percent, the level (1 wet to 5 dry)", () => {
+    expect(of({ ams: { ams: [{ id: "1", humidity: "4", temp: "25.3" }] } })).toEqual([
+      { id: 1, humidityLevel: 4, temperature: 25.3 },
+    ]);
+  });
+  it('an AMS Lite measures nothing: its "5", "0" and "0.0" are not values', () => {
+    expect(of(json("pushall-idle.json").print)).toBeUndefined();
+  });
+});
+
 describe("totalsOnSlots", () => {
   it("places each of the file's filaments on the slot the start command gave it", () => {
     expect(

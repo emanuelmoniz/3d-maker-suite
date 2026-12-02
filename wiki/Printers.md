@@ -116,6 +116,7 @@ Shown when a source reports what the printer is doing. It is the same card as on
 - A stack of layers that fills from the bottom as the print goes on. It follows the layers when the printer counts them, and the percent if not.
 - The job's title, the time left and when it will be done. For a failed print, the reason.
 - **Nozzle**, **Bed** and **Chamber** temperatures, with the target after the slash.
+- A line per spool unit that measures its inside (**Unit 1**, **Unit 2**, or **Single-slot unit 1** for an AMS HT): **Humidity** and **Temperature**. Humidity is a percentage, or, from a unit that gives none, a level such as **4 of 5 (5 is driest)**. A unit with no sensor has no line. These are the values of the moment: the app keeps no history of them and raises no alert.
 - A chip per **Filament** slot, with its colour and material. A slot that feeds the print has a coloured border.
 - **Through** and a machine name when the printer is reached through a [connector](Connector-Setup.md).
 

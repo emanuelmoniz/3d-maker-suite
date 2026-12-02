@@ -122,7 +122,15 @@ const traySchema = z.object({
 });
 const amsSchema = z.object({
   ams: z
-    .array(z.object({ id: z.coerce.number().int(), tray: z.array(traySchema).default([]) }))
+    .array(
+      z.object({
+        id: z.coerce.number().int(),
+        tray: z.array(traySchema).default([]),
+        humidity: z.unknown().optional(),
+        humidity_raw: z.unknown().optional(),
+        temp: z.unknown().optional(),
+      }),
+    )
     .default([]),
   tray_now: z.coerce.number().optional(),
 });
@@ -161,6 +169,33 @@ export function slotsOf(r: Report): PrinterSnapshot["slots"] {
   const back = traySchema.omit({ id: true }).safeParse(r.vt_tray ?? {});
   if (back.success) trays.push(slot(EXTERNAL, { ...back.data, id: EXTERNAL }, now));
   return trays.filter((t) => !!t);
+}
+
+/**
+ * What each AMS measures: the percent (`humidity_raw`, AMS 2 Pro and HT), else the printer's level
+ * (`humidity`, 1 wet to 5 dry), and the temperature. An AMS Lite has no sensor and still sends
+ * `humidity: "5"`, `humidity_raw: "0"`, `temp: "0.0"`: a 0 is "not measured" (fixtures/lan/SOURCE.md).
+ */
+export function unitsOf(r: Report): NonNullable<PrinterSnapshot["units"]> {
+  const ams = amsSchema.safeParse(r.ams ?? {});
+  if (!ams.success) return [];
+  return ams.data.ams.flatMap((a) => {
+    const temperature = num(a.temp) || undefined;
+    const raw = num(a.humidity_raw);
+    const humidityPct = raw && raw > 0 && raw <= 100 ? raw : undefined;
+    const level = temperature != null && humidityPct == null ? num(a.humidity) : undefined;
+    const humidityLevel =
+      level && Number.isInteger(level) && level >= 1 && level <= 5 ? level : undefined;
+    if (temperature == null && humidityPct == null) return [];
+    return [
+      {
+        id: a.id,
+        ...(humidityPct != null && { humidityPct }),
+        ...(humidityLevel && { humidityLevel }),
+        ...(temperature != null && { temperature }),
+      },
+    ];
+  });
 }
 
 /** What the adapter knows of the job the report shows, beyond the report itself. */
@@ -211,6 +246,7 @@ export function toSnapshot(
     chamber: model && NO_CHAMBER.test(model) ? undefined : num(r.chamber_temper),
   };
   const temperatures = Object.fromEntries(Object.entries(t).filter(([, v]) => v != null));
+  const units = unitsOf(r);
   const busy = isRunning(r) || isEnd(r);
   const remaining = nonNegative(r.mc_remaining_time);
   const progress = num(r.mc_percent);
@@ -239,6 +275,7 @@ export function toSnapshot(
     ...(jobPart && Object.keys(jobPart).length && { job: jobPart }),
     ...(Object.keys(temperatures).length && { temperatures }),
     slots: slotsOf(r),
+    ...(units.length && { units }),
     // The trays as they are, also when idle; until the report has them, nothing is known.
     ...(("ams" in r || "vt_tray" in r) && { physicalSlots: true }),
   };

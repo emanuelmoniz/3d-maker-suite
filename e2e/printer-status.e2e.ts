@@ -23,6 +23,10 @@ test("the mock printer shows live and its print lands when it ends", async ({ pa
   await expect(card.getByText(/left, done at/)).toBeVisible();
   await expect(card.getByText("Nozzle")).toBeVisible();
   await expect(card.getByRole("list", { name: "Filament" })).toContainText("PLA");
+  // 6.4.0 Step 12: what the spool unit measures, here and on the printer's page.
+  const units = card.getByRole("list", { name: "Spool units" });
+  await expect(units).toContainText("Unit 1");
+  await expect(units).toContainText("32%");
 
   // A print ends every 20 s: it is recorded once, under its own title.
   await expect
@@ -40,6 +44,7 @@ test("the mock printer shows live and its print lands when it ends", async ({ pa
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/printers\/[0-9a-f-]+$/);
   await expect(page.getByRole("article", { name: "01-Mock printer" })).toBeVisible();
+  await expect(units).toContainText("24°C");
 });
 
 // Plan 6.0.0 Step 5: a red PLA spool loaded in slot 1 is charged for the mock's orange PLA print.

@@ -65,11 +65,21 @@ The printer pushes each change over its local connection, and the app shows it w
 
 | What | How |
 |---|---|
-| **Live status** | State, progress, time left, layer, nozzle and bed temperatures (and the chamber where the printer has a sensor), and every AMS slot and the spool on the back with its material, colour and RFID tag |
+| **Live status** | State, progress, time left, layer, nozzle and bed temperatures (and the chamber where the printer has a sensor), every AMS slot and the spool on the back with its material, colour and RFID tag, and each AMS's [humidity and temperature](#ams-humidity-and-temperature) |
 | **Prints** | The title, plate, start and outcome. A print stopped on the screen or in the app is **cancelled**. Any other stop is **failed**, with the printer's error code, such as `0300-8001`, which Bambu's wiki explains |
 | **Grams** | The printer reports none. See [Grams](#grams) |
 | **Spools** | A Bambu spool's RFID tag is learned by the app's spool the first time that slot is charged to it. After that, a print from that spool charges it for sure |
 | **Loaded spools** | See [Loaded spools](#loaded-spools) |
+
+### AMS humidity and temperature
+
+| Unit | What the app shows |
+|---|---|
+| **AMS 2 Pro**, **AMS HT** | Humidity as a percentage, and the temperature |
+| **AMS** | The printer's humidity level, **1 of 5** (wet) to **5 of 5** (dry), and the temperature |
+| **AMS Lite** | Nothing: it has no sensor |
+
+They are in the [live status](Printers.md#live-status), on the dashboard and the printer's page. What the **AMS 2 Pro** and the **AMS Lite** send is checked on a real A1. The **AMS** and the **AMS HT** are not checked on real hardware.
 
 ### Grams
 

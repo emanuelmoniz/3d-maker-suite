@@ -26,6 +26,17 @@ What they show:
 - No grams anywhere, and the AMS `remain` stayed at 100 for all four slots through both prints.
 - `mc_percent` is time, preparation included: it reached 29% before the first layer. At the cancel it said 40% on layer 6 of 45, when 16% of the filament had been extruded (summed from the job file's G-code).
 
+## AMS humidity and temperature (6.4.0 Step 12)
+
+The AMS Lite of the captures above (`pushall-idle.json`, `info: "1002"`) has no sensor and still sends `humidity: "5"`, `humidity_raw: "0"`, `temp: "0.0"`.
+
+Checked on 2026-12-02 on the same A1, read-only (`get_version`, `pushall`, then 100 s of listening), now with an **AMS 2 Pro** (`n3f/0`, `product_name: "AMS 2 Pro (1)"`, `hw_ver: "N3F05"`, firmware 04.01.21.95; printer firmware 01.09.00.00):
+
+- Its unit: `id: "0"`, `humidity: "2"`, `humidity_raw: "39"`, `temp: "21.8"`, `dry_time: 0`, `info: "2003"` (the low 4 bits are the unit's type: 2 AMS Lite, 3 AMS 2 Pro).
+- `humidity_raw` is the relative humidity in percent. `humidity` is a level, 1 (wet) to 5 (dry): not from Bambu's documentation but from the ha-bambulab integration, which turns it round to match Bambu Studio's display.
+- The partial reports send the whole `ams.ams` list, every unit with all its fields and trays; only the temperature moved (21.7 / 21.8).
+- Not checked: the first AMS and the AMS HT.
+
 ## The job file (Step 8h)
 
 Checked on 2026-11-30 on the same A1, read-only, during a print sent from Bambu Studio through the cloud: one `pushall`, an FTPS `LIST` of `/` and `/cache`, and `RETR` of three files from `/cache`.
