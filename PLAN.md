@@ -5500,7 +5500,7 @@ Then fast-forward main to dev, push, push the v6.3.0 tag and confirm the release
 
 # Plan 6.4.0 - Review fixes, spools in printers, what the AMS tells, accounting and quote documents
 
-Fixes found while using 6.3.0: a wrong row in Review and import that can't be skipped, a LAN print that can't be corrected from Bambu Cloud, copy buttons that copy nothing, and names missing on the Integrations and machine pages. Adds: a right to load spools into printers, an optional filament preset per spool, and more from a Bambu printer: re-read the AMS, humidity and temperature, serials and new accessories. Also adds: print alerts (finished, failed, cancelled) switched per printer source; an Accounting switch with taxes; company branding; an Emails tab with templates; and quotes with several projects, taxes, a PDF document and sending by email. Needs Plan 6.3.0 released.
+Fixes found while using 6.3.0: a wrong row in Review and import that can't be skipped, a LAN print that can't be corrected from Bambu Cloud, copy buttons that copy nothing, names missing on the Integrations and machine pages, and a print setup that can't be saved once one of its 3MF files was renamed or deleted. Adds: a right to load spools into printers, an optional filament preset per spool, and more from a Bambu printer: re-read the AMS, humidity and temperature, serials and new accessories. Also adds: print alerts (finished, failed, cancelled) switched per printer source; an Accounting switch with taxes; company branding; an Emails tab with templates; and quotes with several projects, taxes, a PDF document and sending by email. Needs Plan 6.3.0 released.
 
 How this plan works:
 - **Decided with the user (2026-12-01):**
@@ -5570,9 +5570,38 @@ Do Step 2 of the 6.4.0 plan in PLAN.md.
 Do Step 3 of the 6.4.0 plan in PLAN.md.
 ```
 
+### [ ] Step 4 - A print setup whose file is gone can still be saved
+**Model:** Sonnet · **Effort:** Medium
+**Why:** found on the VPS with project 154 (2026-12-02). Its print setup had a plate of `03_model/154_Catan-carina_board_tiles.3mf`; the file was later replaced by `board-land-tiles.3mf` and `board-ocean-tiles.3mf`. The rescan dropped it from `meta.models`, but its `project_slice_plates` row stayed (on purpose: an offline device or an unmounted share must not lose the setup; `read` reports it as `missing`). The page only draws files in `meta.models` (`SlicingSetup.tsx` `files`), so the plate is invisible ("no file selected"), yet it stays in the draft (`useSlicingDraft` `stored`, kept by `SliceSetup.tsx` when another file is picked). `PUT /api/projects/:id/slicing` rejects it (`projectSlicing.ts`: 400 `invalid_reference` "Unknown plate 1 of …"), so **Save** and **Slice** both show only "Could not save the setup." and nothing on the page can remove the plate. Same in 6.3.0 and on `dev`; the user cleared it by hand with `PUT {"plates":[]}`.
+**Scope:**
+- Fix it once in the PUT route: a plate whose file or plate number the project no longer has is dropped from the save when the project already stored it (same file and plate in `own`), instead of failing the whole save. A plate the project never stored and doesn't have stays 400 (nothing the client invents is read). Nothing is dropped by a scan: the setup survives a file that is only offline.
+- The page tells it before the save: under **Print setup**, one line when stored plates belong to files the project no longer lists, e.g. "2 plates of files no longer in the folder are removed when you save." (ICU plural, one i18n key). Save and Slice work without any other click.
+- Check whether those plates' last slice still counts anywhere (project costs, `routes/costs.ts`, the print estimate, auto slicing) and say in the summary; leave them out if they do.
+- Tests: the route saves with a stored plate of a gone file plus a valid one (200, the gone one dropped, the valid one stored); an unknown plate that was never stored is still 400; the page shows the line and saves. The print setup e2e spec if it covers saving.
+- Docs: wiki `Projects` (**Print setup**: what happens to the plates of a renamed or deleted file); `docs/architecture.md` if it describes the slicing PUT.
+
+**Done when:** a project whose saved setup has a plate of a file that is gone saves and slices again from the page, and a made-up plate is still refused; tests, lint, `pnpm typecheck` and `pnpm i18n:check` pass; `pnpm wiki:check` passes.
+**Prompt:**
+```
+Do Step 4 of the 6.4.0 plan in PLAN.md.
+```
+
+### [ ] Step 5 - Docs, push & v6.4.0-alpha.1
+**Model:** Sonnet · **Effort:** Medium
+**Scope:**
+- Check with the user: the copy buttons over `http://<lan-ip>` (desktop and headless pairing code), the printer names on Integrations and the machine page, the centered footer and logo, and on the VPS a project whose setup had a renamed 3MF: the page says its plate goes, Save and Slice work.
+- CHANGELOG (Steps 1-4), version `6.4.0-alpha.1` in root, `apps/*` and `packages/*`, README Status line, `pnpm version:check`, `pnpm wiki:check`. Full suite (`pnpm test`, `pnpm test:e2e`) by the timeout rules.
+- Commit on `dev`, push, tag `v6.4.0-alpha.1` on `dev`.
+
+**Done when:** the checks passed; the tag is pushed and the workflow is green; the pre-release did not publish the wiki.
+**Prompt:**
+```
+Do Step 5 of the 6.4.0 plan in PLAN.md. Guide me through each check, then release.
+```
+
 ## Phase 70 - Review and import
 
-### [ ] Step 4 - Skip a new row for good  **[plan mode]**
+### [ ] Step 6 - Skip a new row for good  **[plan mode]**
 **Model:** Opus · **Effort:** High
 **Why:** a spool from Bambu Cloud shows as **new** in Review and import. It's wrong, and it can't be deleted in Bambu Cloud because it isn't shown there. Skip on a new row isn't saved (`ReviewTable.tsx` leaves skipped rows out of the request), so the row comes back on every sync and keeps the source "waiting". A new row without "Let me review" is `auto: "apply"`, so the next automatic sync creates it anyway. The only dismiss works for changed rows (`importSnapshots`, keyed by `targetId`).
 **Scope (decided with the user: Skip is remembered):**
@@ -5590,10 +5619,10 @@ Do Step 3 of the 6.4.0 plan in PLAN.md.
 **Done when:** a new row confirmed as Skip never comes back as waiting and is never imported by an automatic sync, and Create brings it back; tests, lint, `pnpm typecheck` and `pnpm i18n:check` pass; `pnpm wiki:check` passes.
 **Prompt:**
 ```
-Do Step 4 of the 6.4.0 plan in PLAN.md.
+Do Step 6 of the 6.4.0 plan in PLAN.md.
 ```
 
-### [ ] Step 5 - A LAN-tracked print in a Bambu Cloud review  **[plan mode]**
+### [ ] Step 7 - A LAN-tracked print in a Bambu Cloud review  **[plan mode]**
 **Model:** Opus · **Effort:** High
 **Why:** a print tracked live through Bambu LAN also exists in Bambu Cloud. A Cloud **Review and import** for a period never shows it: `printRows` (`apps/server/src/integrations/sourceRows.ts`) finds it as a twin (`samePrint`), fills empty grams (`fillFromTwin`, 6.3.0 Step 8h) and drops it. So a wrong LAN print (grams, spool, duration, result) can't be corrected from the Cloud's data.
 **Scope (decided with the user: shown, Skip by default):**
@@ -5609,25 +5638,25 @@ Do Step 4 of the 6.4.0 plan in PLAN.md.
 **Done when:** a Cloud review over a LAN print's date shows that print with its differences and Skip, Update corrects it, and nothing changes without the user; tests, lint, `pnpm typecheck` and `pnpm i18n:check` pass; `pnpm wiki:check` passes.
 **Prompt:**
 ```
-Do Step 5 of the 6.4.0 plan in PLAN.md.
+Do Step 7 of the 6.4.0 plan in PLAN.md.
 ```
 
-### [ ] Step 6 - Docs, push & v6.4.0-alpha.1
+### [ ] Step 8 - Docs, push & v6.4.0-alpha.2
 **Model:** Sonnet · **Effort:** Medium
 **Scope:**
-- Check with the user on the A1: the copy buttons over `http://<lan-ip>`, the names on Integrations and the machine page, skipping the wrong Bambu Cloud spool, and a Cloud review over a LAN print.
-- CHANGELOG, version `6.4.0-alpha.1` in root, `apps/*` and `packages/*`, README Status line, `pnpm version:check`, `pnpm wiki:check`. Full suite (`pnpm test`, `pnpm test:e2e`) by the timeout rules.
-- Commit on `dev`, push, tag `v6.4.0-alpha.1` on `dev`.
+- Check with the user on the A1: skipping the wrong Bambu Cloud spool, and a Cloud review over a LAN print.
+- CHANGELOG, version `6.4.0-alpha.2` in root, `apps/*` and `packages/*`, README Status line, `pnpm version:check`, `pnpm wiki:check`. Full suite (`pnpm test`, `pnpm test:e2e`) by the timeout rules.
+- Commit on `dev`, push, tag `v6.4.0-alpha.2` on `dev`.
 
 **Done when:** the checks passed; the tag is pushed and the workflow is green; the pre-release did not publish the wiki.
 **Prompt:**
 ```
-Do Step 6 of the 6.4.0 plan in PLAN.md. Guide me through each check, then release.
+Do Step 8 of the 6.4.0 plan in PLAN.md. Guide me through each check, then release.
 ```
 
 ## Phase 71 - Spools in printers
 
-### [ ] Step 7 - The right to load spools  **[plan mode]**
+### [ ] Step 9 - The right to load spools  **[plan mode]**
 **Model:** Opus · **Effort:** High
 **Why:** loading a spool into a printer slot (`PUT /api/printers/:id/slots`) falls under the path rule for printers at **Manage** (`apps/server/src/lib/auth.ts`). An Editor who changes spools all day can't load one.
 **Scope (decided with the user: a new on/off right):**
@@ -5639,10 +5668,10 @@ Do Step 6 of the 6.4.0 plan in PLAN.md. Guide me through each check, then releas
 **Done when:** an Editor loads and clears spools without Printers: Manage, a Viewer can't, and the right can be switched per role and user; tests, lint, `pnpm typecheck` and `pnpm i18n:check` pass; `pnpm wiki:check` passes.
 **Prompt:**
 ```
-Do Step 7 of the 6.4.0 plan in PLAN.md.
+Do Step 9 of the 6.4.0 plan in PLAN.md.
 ```
 
-### [ ] Step 8 - A spool's filament preset
+### [ ] Step 10 - A spool's filament preset
 **Model:** Sonnet · **Effort:** High
 **Why:** a spool stores no preset. The slice setup works one out each time (`spoolPresets`, `packages/core/src/schemas/projectSlicing.ts`: brand + material + name, then brand + material, then Generic), and it isn't always the one the user prints that spool with.
 **Scope (decided with the user: optional, nothing else changes):**
@@ -5656,15 +5685,15 @@ Do Step 7 of the 6.4.0 plan in PLAN.md.
 **Done when:** a spool can keep a preset, the slice setup offers it first, and empty behaves as today; tests, lint, `pnpm typecheck` and `pnpm i18n:check` pass; `pnpm wiki:check` passes.
 **Prompt:**
 ```
-Do Step 8 of the 6.4.0 plan in PLAN.md.
+Do Step 10 of the 6.4.0 plan in PLAN.md.
 ```
 
-### [ ] Step 9 - Read the AMS now
+### [ ] Step 11 - Read the AMS now
 **Model:** Sonnet · **Effort:** High
 **Why:** AMS trays are matched to spools from the live status (`createAutoLoad`), only when the printer pushes a change. The Filament page's **Sync** only syncs spool libraries (Bambu Cloud's filament list, Spoolman), and nothing asks the printer again after the user edits spools in the app.
 **Scope (decided with the user: a button to re-read):**
 - A generic printer-status operation "read now" (core interface; Bambu LAN sends `pushall`; through a connector, one more operation in the closed list, ADR-0014 amend). Adapters without it don't show the button.
-- **Read from printer** on the printer's loaded spools card. The Filament page's **Sync** also re-reads every live printer's slots after syncing the libraries, so one button brings everything. Allowed with the Step 7 right. The matching then runs as today (`createAutoLoad`).
+- **Read from printer** on the printer's loaded spools card. The Filament page's **Sync** also re-reads every live printer's slots after syncing the libraries, so one button brings everything. Allowed with the Step 9 right. The matching then runs as today (`createAutoLoad`).
 - Feedback: the small loader while it runs, the result in the card ("Read just now"), and a clear message when the printer is offline.
 - Tests: the operation on the LAN adapter (fixture), through the connector bridge, the button and the right. The loaded-spools e2e spec with the mock printer.
 - Docs: wiki `Printers`, `Filament`, `Bambu-LAN`, `Connector-Setup` if it lists operations.
@@ -5672,12 +5701,12 @@ Do Step 8 of the 6.4.0 plan in PLAN.md.
 **Done when:** pressing the button (or Sync on Filament) makes the printer report its trays and the slots update; tests, lint, `pnpm typecheck` and `pnpm i18n:check` pass; `pnpm wiki:check` passes.
 **Prompt:**
 ```
-Do Step 9 of the 6.4.0 plan in PLAN.md.
+Do Step 11 of the 6.4.0 plan in PLAN.md.
 ```
 
 ## Phase 72 - What the printer tells
 
-### [ ] Step 10 - AMS humidity and temperature
+### [ ] Step 12 - AMS humidity and temperature
 **Model:** Sonnet · **Effort:** High
 **Why:** each AMS unit in a Bambu LAN report carries `humidity` (a level), `humidity_raw` and `temp`, but nothing reads them (only the fixtures have them).
 **Scope (decided with the user: live status only):**
@@ -5690,10 +5719,10 @@ Do Step 9 of the 6.4.0 plan in PLAN.md.
 **Done when:** an AMS that measures humidity shows it, with its temperature, on the dashboard and the printer page; tests, lint, `pnpm typecheck` and `pnpm i18n:check` pass; `pnpm wiki:check` passes.
 **Prompt:**
 ```
-Do Step 10 of the 6.4.0 plan in PLAN.md.
+Do Step 12 of the 6.4.0 plan in PLAN.md.
 ```
 
-### [ ] Step 11 - Serials and new accessories from the printer  **[plan mode]**
+### [ ] Step 13 - Serials and new accessories from the printer  **[plan mode]**
 **Model:** Opus · **Effort:** High
 **Why:** a printer's serial is already stored from Bambu Cloud (`dev_id`) and LAN. The LAN adapter already asks `get_version`, whose `module[]` lists each part with `sn`, `sw_ver`, `hw_ver` and `product_name` (an AMS Lite, for example), but it keeps only the printer model. Accessories (`accessories.serial`, `accessory_installs.installedAt`) are only ever added by hand.
 **Scope (decided with the user: suggest, the user confirms):**
@@ -5709,10 +5738,10 @@ Do Step 10 of the 6.4.0 plan in PLAN.md.
 **Done when:** a Bambu LAN printer's AMS shows up as a suggested accessory with its serial, and Add creates and installs it with the chosen date; nothing is created without the user; tests, lint, `pnpm typecheck` and `pnpm i18n:check` pass; `pnpm wiki:check` passes.
 **Prompt:**
 ```
-Do Step 11 of the 6.4.0 plan in PLAN.md. Show me what the A1 reports in get_version before you build on it.
+Do Step 13 of the 6.4.0 plan in PLAN.md. Show me what the A1 reports in get_version before you build on it.
 ```
 
-### [ ] Step 12 - Alerts for a printer's prints
+### [ ] Step 14 - Alerts for a printer's prints
 **Model:** Sonnet · **Effort:** High
 **Why:** a print tracked live raises **Print finished** (success) or **Print failed** (error) in `raisePrint` (`apps/server/src/integrations/printerStatus.ts`), and nothing for a cancelled print. It ignores the source's Alerts setting (`sync_policies.alert_severities`, checked by `raisesSeverity` only for syncs). A network printer's Edit dialog has no Alerts section: `PolicyFields` (`PolicyRow.tsx`) takes the live `printerStatus` branch, which shows only the review level and Track usage.
 **Scope (decided with the user: per printer source; Finished, Failed, Cancelled):**
@@ -5725,12 +5754,12 @@ Do Step 11 of the 6.4.0 plan in PLAN.md. Show me what the A1 reports in get_vers
 **Done when:** a printer source's Edit dialog switches Finished, Failed and Cancelled alerts, and a cancelled print raises a warning; tests, lint, `pnpm typecheck` and `pnpm i18n:check` pass; `pnpm wiki:check` passes.
 **Prompt:**
 ```
-Do Step 12 of the 6.4.0 plan in PLAN.md.
+Do Step 14 of the 6.4.0 plan in PLAN.md.
 ```
 
 ## Phase 73 - Release checkpoint
 
-### [ ] Step 13 - Real test, docs, push & v6.4.0-alpha.2
+### [ ] Step 15 - Real test, docs, push & v6.4.0-alpha.3
 **Model:** Sonnet · **Effort:** Medium
 **Scope:**
 - Real test with the A1 and its AMS Lite:
@@ -5741,18 +5770,18 @@ Do Step 12 of the 6.4.0 plan in PLAN.md.
   - a spool's preset offered first in the slice setup
   - a cancelled print raises a warning, and with **Finished** switched off a finished print raises no alert
   - the open R-tests the hardware allows (R2, R10)
-- Fix anything found. Docs and wiki as named in each step, README feature list, CHANGELOG, version `6.4.0-alpha.2`, `pnpm version:check`, `pnpm wiki:check`, full suite by the timeout rules.
-- Commit on `dev`, push, tag `v6.4.0-alpha.2` on `dev`.
+- Fix anything found. Docs and wiki as named in each step, README feature list, CHANGELOG, version `6.4.0-alpha.3`, `pnpm version:check`, `pnpm wiki:check`, full suite by the timeout rules.
+- Commit on `dev`, push, tag `v6.4.0-alpha.3` on `dev`.
 
 **Done when:** every scenario worked; the tag is pushed and the workflow is green; the pre-release did not publish the wiki.
 **Prompt:**
 ```
-Do Step 13 of the 6.4.0 plan in PLAN.md. Guide me through each scenario, then fix what we find.
+Do Step 15 of the 6.4.0 plan in PLAN.md. Guide me through each scenario, then fix what we find.
 ```
 
 ## Phase 74 - Accounting settings
 
-### [ ] Step 14 - Accounting switch and taxes
+### [ ] Step 16 - Accounting switch and taxes
 **Model:** Sonnet · **Effort:** High
 **Why:** quotes, orders and clients are always in the sidebar, even for someone who only prints for themselves. Quotes have no taxes.
 **Scope:**
@@ -5773,10 +5802,10 @@ Do Step 13 of the 6.4.0 plan in PLAN.md. Guide me through each scenario, then fi
 **Done when:** the switch shows and hides the Accounting module, and taxes can be added in Settings → Accounting; tests, lint, `pnpm typecheck` and `pnpm i18n:check` pass; `pnpm wiki:check` passes.
 **Prompt:**
 ```
-Do Step 14 of the 6.4.0 plan in PLAN.md.
+Do Step 16 of the 6.4.0 plan in PLAN.md.
 ```
 
-### [ ] Step 15 - Lifetimes with printers and accessories
+### [ ] Step 17 - Lifetimes with printers and accessories
 **Model:** Sonnet · **Effort:** Medium
 **Why:** **Printer lifetime** and **Accessory lifetime** are defaults for those devices, but they sit in Quotes settings (`CostsConfigPage`, `ConfigPages.tsx`). Accessories have no settings page.
 **Scope:**
@@ -5788,36 +5817,36 @@ Do Step 14 of the 6.4.0 plan in PLAN.md.
 **Done when:** both lifetimes are edited in Printers → Settings and still drive the wear cost; tests, lint, `pnpm typecheck` and `pnpm i18n:check` pass; `pnpm wiki:check` passes.
 **Prompt:**
 ```
-Do Step 15 of the 6.4.0 plan in PLAN.md.
+Do Step 17 of the 6.4.0 plan in PLAN.md.
 ```
 
-### [ ] Step 16 - Company branding
+### [ ] Step 18 - Company branding
 **Model:** Sonnet · **Effort:** High
 **Why:** quote documents and emails need the company's name, logo, address, contact and NIF. Branding has only the app's name, logo and favicon (`BrandingFields.tsx`).
 **Scope:**
 - The Branding section gets two parts:
   - **App branding**: today's fields, unchanged.
   - **Company branding**: name, address (several lines), email, phone, website, NIF. Preferences `companyName`, `companyAddress`, `companyEmail`, `companyPhone`, `companyWebsite`, `companyVat`, under `settings.branding`.
-- A company logo, uploaded like the app logo (branding kind `company-logo` in `routes/branding.ts`, a file in `<dataDir>/photos`, so backups include it). PNG or JPEG, so the PDF can use it (Step 20).
+- A company logo, uploaded like the app logo (branding kind `company-logo` in `routes/branding.ts`, a file in `<dataDir>/photos`, so backups include it). PNG or JPEG, so the PDF can use it (Step 22).
 - Tests: save, upload and remove; rights (`settings.branding`). The branding e2e spec.
 - Docs: wiki `Settings-General` (both parts); screenshot.
 
 **Done when:** company details and logo can be saved and are kept in backups; tests, lint, `pnpm typecheck` and `pnpm i18n:check` pass; `pnpm wiki:check` passes.
 **Prompt:**
 ```
-Do Step 16 of the 6.4.0 plan in PLAN.md.
+Do Step 18 of the 6.4.0 plan in PLAN.md.
 ```
 
 ## Phase 75 - Emails
 
-### [ ] Step 17 - Emails tab: SMTP and templates  **[plan mode]**
+### [ ] Step 19 - Emails tab: SMTP and templates  **[plan mode]**
 **Model:** Opus · **Effort:** High
 **Why:** every email the app sends (alerts, the test email) is hard-coded English on the server (`textOf`, `evaluate.ts`; `channels.ts`), and can't be changed. The SMTP settings sit in **Alerts → Settings**, but quotes will send email too.
 **Scope (decided with the user: one alert template; templates have a type, several per type):**
 - A new **Settings → Emails** tab. The SMTP card (`ChannelsSection.tsx` email channel) moves there; **Alerts → Settings** keeps ntfy and links to it. Per-user delivery stays in **My account**.
 - **Templates:** a name, a **type** (`alert`, `test`, `quote`; `order` later), a subject and a message, and one default per type. Add, duplicate, edit and remove; the built-in default of each type can't be removed and can be reset.
 - **Variables** with `{{name}}`, listed per type with click-to-insert:
-  - every type: `{{appName}}` and `{{company.name}}`, `.address`, `.email`, `.phone`, `.website`, `.vat` (Step 16)
+  - every type: `{{appName}}` and `{{company.name}}`, `.address`, `.email`, `.phone`, `.website`, `.vat` (Step 18)
   - `alert`: `{{alert.title}}`, `{{alert.message}}`, `{{alert.severity}}`, `{{alert.module}}`, `{{alert.link}}`
   - `quote`: `{{quote.number}}`, `{{quote.name}}`, `{{quote.total}}`, `{{quote.validUntil}}`, `{{client.name}}`, `{{project.names}}`, `{{user.name}}`
 - A pure `fillTemplate(text, vars)` in `packages/core`, used by the server and the preview. It escapes values when the output is HTML, and reports unknown variables (shown as a warning in the editor).
@@ -5840,19 +5869,19 @@ Do Step 16 of the 6.4.0 plan in PLAN.md.
 **Done when:** SMTP is set up in Settings → Emails, the alert and test emails come from editable templates with variables and a preview; tests, lint, `pnpm typecheck` and `pnpm i18n:check` pass; `pnpm wiki:check` passes.
 **Prompt:**
 ```
-Do Step 17 of the 6.4.0 plan in PLAN.md.
+Do Step 19 of the 6.4.0 plan in PLAN.md.
 ```
 
 ## Phase 76 - Quotes
 
-### [ ] Step 18 - Several projects in one quote  **[plan mode]**
+### [ ] Step 20 - Several projects in one quote  **[plan mode]**
 **Model:** Opus · **Effort:** High
 **Why:** a quote has one project (`quotes.projectId`) plus any number of uploaded 3MFs. Several files outside projects can be quoted together, but several projects can't.
 **Scope:**
 - A `quote_projects` table (like `order_projects`) replaces `quotes.projectId`, and existing quotes keep their project (Drizzle migration; back up the DB first). Zod schemas, API, export and import carry it.
 - Each plate in `form` carries its `projectId`; `quoteSliceInputSchema` takes a project per plate, and slicing finds each plate's file in its project's folder.
 - On the quote page, an **Add project** button next to the project picker. Each project's plates are grouped under its name and removable. Uploads stay as today.
-- The cost breakdown keeps the production cost per project, and one for the uploaded files (the document's lines, Step 20).
+- The cost breakdown keeps the production cost per project, and one for the uploaded files (the document's lines, Step 22).
 - The quotes list's Project column and filter show every project; **Create order** takes every project.
 - Saving already opens the saved quote (`/quotes/$id`); keep it.
 - Tests:
@@ -5866,14 +5895,14 @@ Do Step 17 of the 6.4.0 plan in PLAN.md.
 **Done when:** one quote can hold several projects and uploads, saved, reopened and turned into an order; tests, lint, `pnpm typecheck` and `pnpm i18n:check` pass; `pnpm wiki:check` passes.
 **Prompt:**
 ```
-Do Step 18 of the 6.4.0 plan in PLAN.md.
+Do Step 20 of the 6.4.0 plan in PLAN.md.
 ```
 
-### [ ] Step 19 - Taxes on a quote
+### [ ] Step 21 - Taxes on a quote
 **Model:** Sonnet · **Effort:** High
 **Why:** a quote's price has no tax (`computeQuote`, `packages/core/src/services/cost.ts`).
 **Scope:**
-- With taxes on (Step 14), the quote form shows a **Taxes** section:
+- With taxes on (Step 16), the quote form shows a **Taxes** section:
   - **Tax on production**: a switch, and a tax picked from the list.
   - **Tax on labour**: a switch, and a tax picked from the list.
 - The quote keeps each tax's name and percent as it was, so editing or removing a tax later doesn't change it. `quoteBreakdownSchema` gains the taxes and their amounts: net, tax per rate, and the total with tax. `computeQuote` works them out (production carries margin and markup; labour is hours × rate; see the decision above).
@@ -5889,16 +5918,16 @@ Do Step 18 of the 6.4.0 plan in PLAN.md.
 **Done when:** a quote can charge a tax on production and on labour, and shows net, tax and total; tests, lint, `pnpm typecheck` and `pnpm i18n:check` pass; `pnpm wiki:check` passes.
 **Prompt:**
 ```
-Do Step 19 of the 6.4.0 plan in PLAN.md.
+Do Step 21 of the 6.4.0 plan in PLAN.md.
 ```
 
-### [ ] Step 20 - The quote document (PDF)  **[plan mode]**
+### [ ] Step 22 - The quote document (PDF)  **[plan mode]**
 **Model:** Opus · **Effort:** High
 **Why:** a quote can't be handed to a client: there's no document.
 **Scope (decided with the user: lines as above):**
-- Made on the server with `pdfkit` (new dependency, with the reason in the commit: no PDF library yet, and Step 21 attaches the file to an email).
+- Made on the server with `pdfkit` (new dependency, with the reason in the commit: no PDF library yet, and Step 23 attaches the file to an email).
 - **The document:**
-  - **Header**: the company logo and details (Step 16).
+  - **Header**: the company logo and details (Step 18).
   - **Quote details**: the quote number ("001-Vase"), the date, and **Valid until**.
   - **To**: the client's name, address, NIF and email, or the generic client.
   - **Lines** (Qty, unit price, tax, amount): one production line per project, named after it, plus one for uploaded files. Each carries its production cost, the failure margin and the markup. Then **Labour**: hours × rate. The lines add up to the quote's total exactly; rounding goes to the last line.
@@ -5925,10 +5954,10 @@ Do Step 19 of the 6.4.0 plan in PLAN.md.
 **Done when:** a saved quote makes a PDF with the agreed contents, downloads it, and asks to generate again after a change; tests, lint, `pnpm typecheck` and `pnpm i18n:check` pass; `pnpm wiki:check` passes.
 **Prompt:**
 ```
-Do Step 20 of the 6.4.0 plan in PLAN.md.
+Do Step 22 of the 6.4.0 plan in PLAN.md.
 ```
 
-### [ ] Step 21 - Send a quote  **[plan mode]**
+### [ ] Step 23 - Send a quote  **[plan mode]**
 **Model:** Opus · **Effort:** High
 **Why:** the PDF still has to be downloaded and emailed by hand.
 **Scope (decided with the user: Change template and Edit template):**
@@ -5936,7 +5965,7 @@ Do Step 20 of the 6.4.0 plan in PLAN.md.
   - **To**: one or more addresses (each shown as a removable chip, added with Enter, comma or paste), prefilled with the client's email when one is picked.
   - **Cc** and **Bcc**: several addresses each, behind a **Cc/Bcc** link so the window stays short.
   - Every address is checked before sending; a wrong one is marked and blocks **Send**. At most 20 recipients in all.
-  - **Subject** and **Message**: filled from the default `quote` template (Step 17), editable.
+  - **Subject** and **Message**: filled from the default `quote` template (Step 19), editable.
   - **Change template**: pick another `quote` template; it refills subject and message.
   - **Edit template**: opens it in **Settings → Emails**.
   - A preview, and the PDF named as attached.
@@ -5965,12 +5994,12 @@ Do Step 20 of the 6.4.0 plan in PLAN.md.
 **Done when:** a quote's PDF is emailed to one or more recipients (with Cc and Bcc) from the app with an editable, templated message, and the quote shows when and to whom it was sent; tests, lint, `pnpm typecheck` and `pnpm i18n:check` pass; `pnpm wiki:check` passes.
 **Prompt:**
 ```
-Do Step 21 of the 6.4.0 plan in PLAN.md.
+Do Step 23 of the 6.4.0 plan in PLAN.md.
 ```
 
 ## Phase 77 - Release
 
-### [ ] Step 22 - Real test, docs, push & v6.4.0-alpha.3
+### [ ] Step 24 - Real test, docs, push & v6.4.0-alpha.4
 **Model:** Sonnet · **Effort:** Medium
 **Scope:**
 - Real test with the user:
@@ -5979,16 +6008,16 @@ Do Step 21 of the 6.4.0 plan in PLAN.md.
   - an edited alert template arriving by email
   - lifetimes in Printers → Settings
   - a quote with two projects, an upload and taxes, made into a PDF and sent to two of the user's own addresses (one as Cc); the quote shows **Sent on** and the list's Sent column
-- Fix anything found. Docs and wiki as named in each step, README feature list, CHANGELOG, version `6.4.0-alpha.3`, `pnpm version:check`, `pnpm wiki:check`, the full suite by the timeout rules.
-- Commit on `dev`, push, tag `v6.4.0-alpha.3` on `dev`.
+- Fix anything found. Docs and wiki as named in each step, README feature list, CHANGELOG, version `6.4.0-alpha.4`, `pnpm version:check`, `pnpm wiki:check`, the full suite by the timeout rules.
+- Commit on `dev`, push, tag `v6.4.0-alpha.4` on `dev`.
 
 **Done when:** every scenario worked; the tag is pushed and the workflow is green; the pre-release did not publish the wiki.
 **Prompt:**
 ```
-Do Step 22 of the 6.4.0 plan in PLAN.md. Guide me through each scenario, then fix what we find.
+Do Step 24 of the 6.4.0 plan in PLAN.md. Guide me through each scenario, then fix what we find.
 ```
 
-### [ ] Step 23 - Docs, push & v6.4.0 release
+### [ ] Step 25 - Docs, push & v6.4.0 release
 **Model:** Haiku · **Effort:** Low
 **Scope:**
 - Only document what changed since the last 6.4.0 pre-release. `pnpm screenshots` if a page changed, README, CHANGELOG, version `6.4.0`.
@@ -5997,7 +6026,7 @@ Do Step 22 of the 6.4.0 plan in PLAN.md. Guide me through each scenario, then fi
 **Done when:** `main`, `dev` and the tag are pushed; the workflow is green; the release is the latest; the wiki was published by the release.
 **Prompt:**
 ```
-Do Step 23 of the 6.4.0 plan in PLAN.md. Only document what changed since the last 6.4.0 pre-release.
+Do Step 25 of the 6.4.0 plan in PLAN.md. Only document what changed since the last 6.4.0 pre-release.
 Then fast-forward main to dev, push, push the v6.4.0 tag and confirm the release.
 ```
 
@@ -6111,23 +6140,24 @@ Then fast-forward main to dev, push, push the v6.4.0 tag and confirm the release
 | hub machine page: printer name next to the LAN address | 6.4 · 2 |
 | footer content centered | 6.4 · 3 |
 | screenshots: centered logo, no app name | 6.4 · 3 |
-| review: Skip a wrong new Bambu Cloud spool for good | 6.4 · 4 |
-| review: a LAN-tracked print in a Bambu Cloud ranged review | 6.4 · 5 |
-| right to load spools into printers | 6.4 · 7 |
-| spools: default filament preset | 6.4 · 8 |
-| spools: sync the AMS of a Bambu printer | 6.4 · 9 |
-| AMS humidity | 6.4 · 10 |
-| serials of printers and AMS; new accessory with install date | 6.4 · 11 |
-| print alerts per LAN printer: finished, failed, cancelled | 6.4 · 12 |
-| accounting switch, Accounting settings tab, taxes | 6.4 · 14 |
-| printer and accessory lifetime in their own settings | 6.4 · 15 |
-| branding: app and company (name, logo, address, contact, NIF) | 6.4 · 16 |
-| emails tab: SMTP, templates with variables and preview | 6.4 · 17 |
-| quote: several projects | 6.4 · 18 |
-| quote: taxes on production and labour | 6.4 · 19 |
-| quote: PDF document | 6.4 · 20 |
-| quote: send by email, change or edit template, several recipients, sent on | 6.4 · 21 |
-| quote: save stays on the quote | already works (Step 18 keeps it) |
+| print setup: can't save once a 3MF in it was renamed or deleted (project 154 on the VPS) | 6.4 · 4 |
+| review: Skip a wrong new Bambu Cloud spool for good | 6.4 · 6 |
+| review: a LAN-tracked print in a Bambu Cloud ranged review | 6.4 · 7 |
+| right to load spools into printers | 6.4 · 9 |
+| spools: default filament preset | 6.4 · 10 |
+| spools: sync the AMS of a Bambu printer | 6.4 · 11 |
+| AMS humidity | 6.4 · 12 |
+| serials of printers and AMS; new accessory with install date | 6.4 · 13 |
+| print alerts per LAN printer: finished, failed, cancelled | 6.4 · 14 |
+| accounting switch, Accounting settings tab, taxes | 6.4 · 16 |
+| printer and accessory lifetime in their own settings | 6.4 · 17 |
+| branding: app and company (name, logo, address, contact, NIF) | 6.4 · 18 |
+| emails tab: SMTP, templates with variables and preview | 6.4 · 19 |
+| quote: several projects | 6.4 · 20 |
+| quote: taxes on production and labour | 6.4 · 21 |
+| quote: PDF document | 6.4 · 22 |
+| quote: send by email, change or edit template, several recipients, sent on | 6.4 · 23 |
+| quote: save stays on the quote | already works (Step 20 keeps it) |
 
 ---
 
