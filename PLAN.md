@@ -5500,7 +5500,7 @@ Then fast-forward main to dev, push, push the v6.3.0 tag and confirm the release
 
 # Plan 6.4.0 - Review fixes, spools in printers, what the AMS tells, accounting and quote documents
 
-Fixes found while using 6.3.0: a wrong row in Review and import that can't be skipped, a LAN print that can't be corrected from Bambu Cloud, copy buttons that copy nothing, names missing on the Integrations and machine pages, and a print setup that can't be saved once one of its 3MF files was renamed or deleted. Adds: a right to load spools into printers, an optional filament preset per spool, and more from a Bambu printer: re-read the AMS, humidity and temperature, serials and new accessories. Also adds: print alerts (finished, failed, cancelled) switched per printer source; an Accounting switch with taxes; company branding; an Emails tab with templates; and quotes with several projects, taxes, a PDF document and sending by email. Needs Plan 6.3.0 released.
+Fixes found while using 6.3.0: a wrong row in Review and import that can't be skipped, a LAN print that can't be corrected from Bambu Cloud, copy buttons that copy nothing, names missing on the Integrations and machine pages, and a print setup that can't be saved once one of its 3MF files was renamed or deleted. Adds: a right to load spools into printers, an optional filament preset per spool, and more from a Bambu printer: re-read the AMS, humidity and temperature, serials and new accessories. Also adds: print alerts (finished, failed, cancelled) switched per printer source; an Accounting switch with taxes; company branding; an Emails tab with templates; quotes with several projects, taxes, a PDF document and sending by email; and in Print setup and quotes, plates at full width with larger colors, spool selection for all plates, and production cost options per plate. Needs Plan 6.3.0 released.
 
 How this plan works:
 - **Decided with the user (2026-12-01):**
@@ -5514,7 +5514,11 @@ How this plan works:
   - Print alerts are switched per printer source, in its Edit dialog: Finished = success, Failed = error, Cancelled = warning.
   - The quote document has one production line per project, plus one for uploaded files. Each line carries its production cost, the whole failure margin and the markup. The labour line is hours × rate. The totals stay as today.
   - Alert emails share one template. Templates have a **type** (alert, test, quote; order later), and each type can have several templates, one of them the default. The Send quote window has **Change template** (pick another of that type) and **Edit template** (open it in the Emails tab).
+- **Asked by the user (2026-12-02):** in Print setup and quotes, files and plates as folding cards (plate inside file), plates at full width, only the checkbox ticks, and a file's checkbox ticks all its plates; **Spool selection** in Defaults for all plates (auto match by color, a specific spool, clear); production cost options (printer wear and accessory wear with editable hours from the printer, maintenance, energy) for all plates and per plate; larger slot colors.
 - **Proposed in planning, open to change (2026-12-02):**
+  - Colors: a 24 px file color per slot, the picked spool's color beside it (file → spool), and colors in the spool picker (Step 23b).
+  - Auto match takes the slot's material first, then the nearest color; an in-use spool before a new one (Step 23c).
+  - Production cost options are stored per plate and only change estimates, never recorded prints (Step 23d).
   - The Accounting switch is on by default, so nothing disappears on update. Off hides the Accounting sidebar group, its Settings tab and its pages. The API stays.
   - Quote prices are shown without tax, and tax is added per line. A quote keeps the tax it used (name, %), so editing a tax later doesn't change old quotes.
   - The quote document also shows the issue date and **Valid until** (validity days in Accounting, default 30), Qty, unit price, tax and amount columns, an editable footer ("This document is not an invoice."), and an editable generic client ("Final consumer") when no client is picked.
@@ -5997,6 +6001,92 @@ Do Step 22 of the 6.4.0 plan in PLAN.md.
 Do Step 23 of the 6.4.0 plan in PLAN.md.
 ```
 
+## Phase 76b - Print setup
+
+### [ ] Step 23b - Files and plates as folding cards, full width, and colors you can see
+**Model:** Sonnet · **Effort:** High
+**Why:** in **Print setup** (project) and on a quote (both use `SliceSetup.tsx`):
+- Every file and plate is open, so a project with many plates scrolls a long way.
+- Each plate's title, thumbnail, duration and grams sit in a left column (`min-w-48`), so the setup beside it is pushed right with empty space under the title.
+- A click almost anywhere on a file or plate unticks it: the `<label htmlFor>` wraps the plate's thumbnail, name and info, and the file's name and count.
+- Clicking a partly ticked file unticks all its plates instead of ticking them.
+- Each slot's color is a 12 px dot (`size-3`), too small to tell close colors apart or to compare with the picked spool.
+
+**Scope:**
+- **Folding cards:** each file is a folding card, and each plate a folding card inside it, built on `FoldHeader` like `Collapsible` (`as="h3"` for files, a smaller header for plates). `FoldHeader` gains a `start` slot outside its button for the checkbox, since a checkbox can't sit inside a button.
+  - **File header:** checkbox, name, "{picked} of {total} plates", and a warning mark when a plate is outdated or missing.
+  - **Plate header, at full width:** checkbox, a larger thumbnail, name, state, duration and grams (`plateInfo`); when ticked, also its printer and the slot colors, so a closed plate still says what it is.
+  - The setup (slicer, printer, presets, slots) goes in the plate's body at full width, not in a column beside it.
+  - Proposed, open to change: files and plates start closed, except one with an outdated or missing plate; ticking doesn't open or close a card; an **Expand all** / **Collapse all** button above the files.
+- **Only the checkbox ticks:** a click anywhere else on a header folds or unfolds the card and never changes what's picked. Each checkbox gets its own accessible name ("Use {plate}", "Use all plates of {file}") and a tap target of at least 24 px.
+- **The file checkbox:** ticking it ticks all its plates; unticking it unticks them all; when only some are ticked (indeterminate), a click ticks all of them.
+- Tests: a click on a header's name, thumbnail or info folds it and keeps the plate ticked; the file checkbox from none, some and all; the print setup and quotes e2e specs (they open cards before reaching the fields).
+- **Colors (proposed, open to change):**
+  - Each slot row starts with a 24 px rounded square of the file's color (with a ring, so white and black show on both themes), instead of the 12 px dot.
+  - When a spool is picked, its color shows beside it as **file → spool**, so a wrong pick is seen at once.
+  - The spool picker's options show the spool's color too: `ComboOption` gains an optional `color`, drawn as a swatch before the label (also used by other spool pickers where it helps).
+  - One `Swatch` for all of these: grow the one in `FilamentPage.tsx` (a `size` prop) and move it to `components/`, instead of a new one.
+  - The color stays decorative (`aria-hidden`); the slot's text and the spool's name keep saying what it is.
+- Tests (colors): a picked spool's swatch.
+- Docs: wiki `Projects` (Print setup), `Quotes`; their screenshots (`pnpm screenshots`).
+
+**Done when:** files and plates fold, only a checkbox ticks, a file's checkbox ticks all its plates, a plate's title, thumbnail, duration and grams span its header with the setup below, and each slot shows a large file color and the picked spool's color; tests, lint, `pnpm typecheck` and `pnpm i18n:check` pass; `pnpm wiki:check` passes.
+**Prompt:**
+```
+Do Step 23b of the 6.4.0 plan in PLAN.md.
+```
+
+### [ ] Step 23c - Spool selection for all plates
+**Model:** Sonnet · **Effort:** High
+**Why:** a spool has to be picked slot by slot on every plate. **Defaults for all plates** sets the slicer, printer and presets, but not the spools.
+**Scope:**
+- **Defaults for all plates** gets a **Spool selection** row:
+  - **Keep as they are** (the default: **Apply** leaves the spools alone)
+  - **Auto match by color**
+  - **Specific spool**: a second picker with the spools you can print from (in use and new; not empty or archived, like `spoolOptions`)
+  - **Clear spools**
+- **Apply to all plates** does it with the rest, on every slot of every picked plate:
+  - **Auto match by color**: each slot gets the usable spool whose color is closest to the slot's color. Proposed, open to change: spools of the slot's material first, then any; on a tie, an in-use spool before a new one. A slot with no usable spool is left empty, and a line says how many were.
+  - **Specific spool**: every slot gets that spool.
+  - **Clear spools**: every slot's spool is emptied.
+- A spool still only sets the price, never the preset; the preset advice (Use / Keep) shows as today.
+- The match is a pure function in `packages/core` (a color distance in a perceptual space, no new dependency), so a later "Read the AMS" or printer pick can reuse it.
+- Tests: the match (same color, near color, material first, nothing usable, empty and archived left out); Apply with each choice; the print setup and quotes e2e specs.
+- Docs: wiki `Projects` (Print setup), `Quotes`; ADR-0007 amendment (spools set for all plates, Step 23c).
+
+**Done when:** Apply to all plates can match spools by color, set one spool or clear them, in a project's Print setup and on a quote; tests, lint, `pnpm typecheck` and `pnpm i18n:check` pass; `pnpm wiki:check` passes.
+**Prompt:**
+```
+Do Step 23c of the 6.4.0 plan in PLAN.md.
+```
+
+### [ ] Step 23d - Production cost options per plate  **[plan mode]**
+**Model:** Opus · **Effort:** High
+**Why:** what a plate's production cost counts (printer wear, accessory wear, maintenance, energy) comes only from global settings and each printer. A quote or a project can't leave one out or use other lifetime hours, and plates on different printers can't differ.
+**Scope:**
+- A **Production cost** section in **Defaults for all plates**, and the same fields on each plate, in a project's Print setup and on a quote:
+  - **Printer wear**: on/off, and lifetime hours, prefilled from the plate's printer (its own lifetime, else **Printer lifetime**), editable.
+  - **Accessory wear**: on/off, and lifetime hours, prefilled from the accessories on the plate's printer (each its own lifetime, else **Accessory lifetime**), editable.
+  - **Maintenance cost**: on/off.
+  - **Energy**: on/off.
+- Each switch starts from today's settings (the "count in costs" and maintenance switches, Step 17), so nothing changes until it's edited. **Apply to all plates** sets them on every plate; a plate can then differ, e.g. plate 1 on printer 1 and plate 2 on printer 2, each with its own hours.
+- Changing a plate's printer refills the hours it hasn't edited.
+- Stored per plate with its setup (`plateSetupInputSchema`): a project's print setup and a quote keep them; old setups and quotes have none and cost as today. Only estimates use them (the project's production cost, quotes); recorded prints' costs don't change.
+- The cost context splits printer wear from accessory wear (today `apps/server/src/lib/cost.ts` sums them into one `wearPerHour`), so each can be switched.
+- The quote's breakdown and the document's lines (Step 22) follow them.
+- **Plan mode checks:**
+  - several accessories on one printer: one hours field each, or one for all
+  - where the hours sit on a narrow screen
+  - whether the project's production cost card shows which items are off
+- Tests: `computeCost` with each item off and with edited hours; a plate on each of two printers; old setups and quotes unchanged; Apply to all plates; the print setup and quotes e2e specs.
+- Docs: wiki `Projects`, `Quotes`, `Quotes-Settings` (the defaults now per plate too), `Printers-Settings` (lifetimes as defaults); `docs/architecture.md` (cost); ADR-0007 amendment (Step 23d).
+
+**Done when:** a quote and a project's Print setup can switch each production cost item and edit the lifetime hours for all plates and per plate, and the cost follows; tests, lint, `pnpm typecheck` and `pnpm i18n:check` pass; `pnpm wiki:check` passes.
+**Prompt:**
+```
+Do Step 23d of the 6.4.0 plan in PLAN.md.
+```
+
 ## Phase 77 - Release
 
 ### [ ] Step 24 - Real test, docs, push & v6.4.0-alpha.4
@@ -6007,6 +6097,7 @@ Do Step 23 of the 6.4.0 plan in PLAN.md.
   - taxes and company branding
   - an edited alert template arriving by email
   - lifetimes in Printers → Settings
+  - Print setup and a quote: folding files and plates, a click off the checkbox doesn't untick, a file's checkbox ticks all plates, plates at full width, the larger colors, **Spool selection** (auto match, one spool, clear), and a plate on each of two printers with production cost items switched off and edited hours
   - a quote with two projects, an upload and taxes, made into a PDF and sent to two of the user's own addresses (one as Cc); the quote shows **Sent on** and the list's Sent column
 - Fix anything found. Docs and wiki as named in each step, README feature list, CHANGELOG, version `6.4.0-alpha.4`, `pnpm version:check`, `pnpm wiki:check`, the full suite by the timeout rules.
 - Commit on `dev`, push, tag `v6.4.0-alpha.4` on `dev`.
@@ -6158,6 +6249,12 @@ Then fast-forward main to dev, push, push the v6.4.0 tag and confirm the release
 | quote: PDF document | 6.4 · 22 |
 | quote: send by email, change or edit template, several recipients, sent on | 6.4 · 23 |
 | quote: save stays on the quote | already works (Step 20 keeps it) |
+| print setup and quote: plate title, thumbnail, duration and grams at full width | 6.4 · 23b |
+| print setup: slot color dot too small | 6.4 · 23b |
+| print setup and quote: files and plates as folding cards | 6.4 · 23b |
+| print setup: a click anywhere on a file or plate unticks it; a file's checkbox ticks all plates | 6.4 · 23b |
+| print setup: spool selection for all plates (auto match by color, specific spool, clear) | 6.4 · 23c |
+| quote and print setup: production cost options (printer and accessory wear with hours, maintenance, energy), for all plates and per plate | 6.4 · 23d |
 
 ---
 
