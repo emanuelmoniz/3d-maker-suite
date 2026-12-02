@@ -1401,6 +1401,7 @@ export function createSyncer(
       bridge = b;
     },
     recordPrint,
+    printsPolicy,
     statusSource,
     usageTarget,
     reachable,

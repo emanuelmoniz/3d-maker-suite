@@ -52,6 +52,13 @@ Conditions, like `spool_low`: one per spool while it holds, resolved once the sp
 | `spool_no_price` | an active, non-empty spool with no price paid | warning | filament | `spool:<spoolId>` |
 | `spool_no_open_date` | an active spool in use with no open date (a sealed one has none to give) | warning | filament | `spool:<spoolId>` |
 
+## A printer's prints, per source (amendment, 6.4.0 Step 14, migration 0153)
+The job tracker raises one event alert per print it saw end: `print_finished` (success), `print_failed` (error) and the new `print_cancelled` (warning), all module `printers`, task `print:<printId>`. Before raising, it checks the source's `alert_severities` on the line that keeps its prints' settings (`printsLineOf`): `prints` where the source has a history, else `printerStatus`. Null is all three, as for syncs.
+
+- A source with a history has one set of boxes for its syncs and its prints, by severity. A severity switched off there before this step now covers its prints too. Separate boxes would need a second column for one kind of source.
+- A source with live status only has no syncs, so its dialog names the boxes Finished, Failed and Cancelled.
+- `print_cancelled` needs `prints` read, defaults to `app`, and the Admin role gets it as `notify`.
+
 ## Rejected options
 - **Severity derived from the kind, not stored.** It breaks for kinds that change severity and for Step 13, where a task chooses its severities. Queries such as "all errors" would need the mapping in SQL.
 - **Drop `kind` and keep only module + severity + task.** The app and the channels still need to know which sentence to say, and that is what `kind` is.

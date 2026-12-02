@@ -122,7 +122,7 @@ The first that answers wins:
 
 ### Alerts
 New kinds in the kind catalog (ADR-0016):
-- `print_finished` and `print_failed`: event kinds, one per print the tracker saw end. A cancelled print and a backfilled one raise none.
+- `print_finished`, `print_failed` and `print_cancelled`: event kinds, one per print the tracker saw end; a backfilled one raises none. A cancelled print raised none until 6.4.0 Step 14, which added its kind and a per-source switch for the three (ADR-0008).
 - `printer_offline`: a condition kind, raised when a printer stops answering during a print and resolved when it answers. A printer that is off while idle raises nothing.
 - `filament_review`: a condition kind with the count of slots waiting in Filament to review, resolved when the queue is empty. It replaces `sync_pending` for automatic print runs.
 - `printer_unreachable` (6.0.0 Step 14): a condition kind for a printer reached through a connector, raised when the connector goes offline during a print for as long as `printer_offline` waits, and resolved when the printer answers again. It names the machine: the printer may be fine, the way to it isn't.

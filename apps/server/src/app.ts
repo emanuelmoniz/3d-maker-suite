@@ -465,6 +465,7 @@ export async function buildApp(
     db,
     {
       statusSource: syncer.statusSource,
+      printsPolicy: syncer.printsPolicy,
       recordPrint: (...args) => {
         const written = syncer.recordPrint(...args);
         if (written) spoolPush.kick();

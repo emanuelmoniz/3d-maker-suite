@@ -33,6 +33,7 @@ const KIND_LABELS: Record<AlertKind, string> = {
   preset_held: "alerts:kindNames.preset_held",
   print_finished: "alerts:kindNames.print_finished",
   print_failed: "alerts:kindNames.print_failed",
+  print_cancelled: "alerts:kindNames.print_cancelled",
   printer_offline: "alerts:kindNames.printer_offline",
   printer_unreachable: "alerts:kindNames.printer_unreachable",
   filament_review: "alerts:kindNames.filament_review",

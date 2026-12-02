@@ -67,6 +67,12 @@ const SEVERITY = {
   warning: "integrations:policies.alertSeverity.warning",
   success: "integrations:policies.alertSeverity.success",
 } as const satisfies Record<AlertSeverity, string>;
+// The same severities, named for the prints a live source records.
+const PRINT_ALERT = {
+  success: "integrations:policies.printAlert.success",
+  error: "integrations:policies.printAlert.error",
+  warning: "integrations:policies.printAlert.warning",
+} as const satisfies Record<AlertSeverity, string>;
 const SCOPES: Record<SyncScope, string> = {
   all: "integrations:policies.scopes.all",
   imported: "integrations:policies.scopes.imported",
@@ -349,14 +355,49 @@ export function PolicyFields({
     </div>
   );
 
+  // Empty (null) = all three; picking all three again goes back to it.
+  const alerts = (
+    labels: Record<AlertSeverity, string>,
+    order: readonly AlertSeverity[],
+    hint?: string,
+  ) => (
+    <fieldset>
+      <legend className="mb-2 font-semibold">{t("integrations:policies.alert")}</legend>
+      <div className="flex flex-wrap gap-x-4 gap-y-1">
+        {order.map((s) => (
+          <label key={s} className="flex min-h-9 items-center gap-2">
+            <input
+              type="checkbox"
+              aria-label={t("integrations:policies.alertOf", {
+                severity: t(labels[s]),
+                type: name,
+              })}
+              checked={picked(s)}
+              disabled={disabled}
+              onChange={() => {
+                const next = ALERT_SEVERITIES.filter((x) => (x === s ? !picked(s) : picked(x)));
+                set({ alertSeverities: next.length === ALERT_SEVERITIES.length ? null : next });
+              }}
+            />
+            {t(labels[s])}
+          </label>
+        ))}
+      </div>
+      {hint && <p className="text-muted">{hint}</p>}
+    </fieldset>
+  );
+
   // Recorded as each print ends: no schedule, nothing to run, only what happens to the print.
   if (live)
     return (
-      <fieldset className="grid content-start gap-3">
-        <legend className="mb-2 font-semibold">{t("integrations:policies.whatHow")}</legend>
-        {level}
-        {usage}
-      </fieldset>
+      <div className="grid content-start gap-5">
+        <fieldset className="grid content-start gap-3">
+          <legend className="mb-2 font-semibold">{t("integrations:policies.whatHow")}</legend>
+          {level}
+          {usage}
+        </fieldset>
+        {alerts(PRINT_ALERT, ["success", "error", "warning"])}
+      </div>
     );
 
   return (
@@ -393,32 +434,14 @@ export function PolicyFields({
             <p className="text-muted">{t("integrations:policies.manualHint")}</p>
           )}
         </fieldset>
-        {/* Empty (null) = all three; picking all three again goes back to it. */}
-        <fieldset>
-          <legend className="mb-2 font-semibold">{t("integrations:policies.alert")}</legend>
-          <div className="flex flex-wrap gap-x-4 gap-y-1">
-            {ALERT_SEVERITIES.map((s) => (
-              <label key={s} className="flex min-h-9 items-center gap-2">
-                <input
-                  type="checkbox"
-                  aria-label={t("integrations:policies.alertOf", {
-                    severity: t(SEVERITY[s]),
-                    type: name,
-                  })}
-                  checked={picked(s)}
-                  disabled={disabled}
-                  onChange={() => {
-                    const next = ALERT_SEVERITIES.filter((x) => (x === s ? !picked(s) : picked(x)));
-                    set({
-                      alertSeverities: next.length === ALERT_SEVERITIES.length ? null : next,
-                    });
-                  }}
-                />
-                {t(SEVERITY[s])}
-              </label>
-            ))}
-          </div>
-        </fieldset>
+        {/* A source that also tracks its prints live raises theirs by the same boxes. */}
+        {alerts(
+          SEVERITY,
+          ALERT_SEVERITIES,
+          prints && i.policies.some((x) => x.type === "printerStatus")
+            ? t("integrations:policies.printAlertHint")
+            : undefined,
+        )}
         {/* Without accounts there are no editors. */}
         {accounts && (
           <fieldset className="grid gap-1">

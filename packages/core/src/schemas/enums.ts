@@ -37,6 +37,7 @@ export const ALERT_KINDS = [
   "preset_held",
   "print_finished",
   "print_failed",
+  "print_cancelled",
   "printer_offline",
   "printer_unreachable",
   "filament_review",

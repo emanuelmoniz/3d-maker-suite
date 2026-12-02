@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { readJobTotals } from "@3d-maker-suite/3mf";
 import { fixture, type MockState, mockAdapter, pushChange } from "@3d-maker-suite/adapter-mock";
-import type { PrinterSnapshot, PrinterStatus } from "@3d-maker-suite/core";
+import { ALERT_SEVERITIES, type PrinterSnapshot, type PrinterStatus } from "@3d-maker-suite/core";
 import { openDb, schema } from "@3d-maker-suite/db";
 import { loadKey } from "@3d-maker-suite/host";
 import { eq } from "drizzle-orm";
@@ -541,8 +541,25 @@ describe("printer alerts", () => {
     expect(alertKinds()).toEqual(["print_finished", "print_failed"]);
   });
 
-  it("a cancelled print raises none", async () => {
+  it("a cancelled print raises a warning (6.4.0 Step 14)", async () => {
     await reads([idle], [snap(10)], [snap(70, { state: "cancelled" })]);
+    expect(mine()).toMatchObject([
+      { kind: "print_cancelled", severity: "warning", entityId: tracked()[0]?.id },
+    ]);
+  });
+
+  it.each([
+    ["success", "finished"],
+    ["error", "error"],
+    ["warning", "cancelled"],
+  ] as const)("with %s switched off, a print that ends %s raises nothing", async (off, end) => {
+    const alertSeverities = ALERT_SEVERITIES.filter((s) => s !== off);
+    await app.inject({
+      method: "PATCH",
+      url: `/api/integrations/${integrationId}`,
+      payload: { policies: [{ type: "prints", alertSeverities }] },
+    });
+    await reads([idle], [snap(10)], [snap(70, { state: end })]);
     expect(tracked()).toHaveLength(1);
     expect(alertKinds()).toEqual([]);
   });

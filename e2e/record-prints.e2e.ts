@@ -43,6 +43,26 @@ for (const width of [375, 1440])
     const dialog = page.getByRole("dialog");
     await expect(dialog.getByText("Track usage")).toBeVisible();
     await expect(dialog.getByRole("switch", { name: /^Auto/ })).toHaveCount(0);
+    // Its prints' alerts (6.4.0 Step 14): all on, each switched on its own.
+    const alert = (outcome: string) =>
+      dialog.getByRole("checkbox", { name: `Alert on ${outcome}: Print history` });
+    for (const outcome of ["Finished", "Failed", "Cancelled"])
+      await expect(alert(outcome)).toBeChecked();
+    await alert("Cancelled").uncheck();
+    await dialog.getByRole("button", { name: "Save" }).click();
+    await expect(dialog).toHaveCount(0);
+    const kept = await app.api<Integration>("GET", `/api/integrations/${live.id}`);
+    expect(kept.policies.find((p) => p.type === "printerStatus")?.alertSeverities).toEqual([
+      "error",
+      "success",
+    ]);
+    await liveRow.getByRole("button", { name: /^Edit / }).click();
+    await expect(alert("Cancelled")).not.toBeChecked();
+    await expect(alert("Finished")).toBeChecked();
+    await page.keyboard.press("Escape");
+    // With a history, the boxes its syncs use cover each print too, and say so.
+    await historyRow.getByRole("button", { name: /^Edit / }).click();
+    await expect(dialog.getByText(/^Also for each print as it ends:/)).toBeVisible();
     await page.keyboard.press("Escape");
 
     // Off for one printer: the other goes on recording, and it stays off after a reload.

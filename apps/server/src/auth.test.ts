@@ -1148,6 +1148,7 @@ describe("who gets which alert (ADR-0016)", () => {
     "hub_conflict",
     "print_finished",
     "print_failed",
+    "print_cancelled",
     "printer_offline",
     "printer_unreachable",
     "accessory_found",
@@ -1243,6 +1244,19 @@ describe("who gets which alert (ADR-0016)", () => {
     // The user's own override wins over the role.
     await admin.send("PATCH", `/api/users/${u.id}`, { alertKinds: { maintenance_due: "app" } });
     expect(await ids(u.s)).toContain(due);
+  });
+
+  it("print_cancelled is each user's to subscribe (6.4.0 Step 14)", async () => {
+    const { admin, user, raise, ids } = await start();
+    const off = await user("off@x.io", BUILT_IN_ROLE_IDS.viewer, {
+      alertKinds: { print_cancelled: "off" },
+    });
+    const on = await user("on@x.io", BUILT_IN_ROLE_IDS.viewer);
+    const id = raise("print_cancelled");
+    expect(await ids(off.s)).not.toContain(id);
+    expect(await ids(on.s)).toContain(id);
+    await admin.send("PATCH", `/api/users/${off.id}`, { alertKinds: { print_cancelled: "app" } });
+    expect(await ids(off.s)).toContain(id);
   });
 
   it("sync alerts need the task's flag unless the user has integrations.manage", async () => {

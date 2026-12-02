@@ -5745,7 +5745,7 @@ Do Step 12 of the 6.4.0 plan in PLAN.md.
 Do Step 13 of the 6.4.0 plan in PLAN.md. Show me what the A1 reports in get_version before you build on it.
 ```
 
-### [ ] Step 14 - Alerts for a printer's prints
+### [x] Step 14 - Alerts for a printer's prints
 **Model:** Sonnet · **Effort:** High
 **Why:** a print tracked live raises **Print finished** (success) or **Print failed** (error) in `raisePrint` (`apps/server/src/integrations/printerStatus.ts`), and nothing for a cancelled print. It ignores the source's Alerts setting (`sync_policies.alert_severities`, checked by `raisesSeverity` only for syncs). A network printer's Edit dialog has no Alerts section: `PolicyFields` (`PolicyRow.tsx`) takes the live `printerStatus` branch, which shows only the review level and Track usage.
 **Scope (decided with the user: per printer source; Finished, Failed, Cancelled):**

@@ -53,6 +53,8 @@ A hub on a server can't reach a printer in your workshop. A computer on the prin
 
 To stop recording one printer's prints while its live status goes on, switch off **Record prints** on its line in **Prints → Settings → Sources**. The **Prints sources** button on its block opens the line. Its history isn't read while it is off, and jobs from that time aren't imported by themselves when you switch it back on. **Review and import** can bring them in. See [Prints settings](Prints-Settings.md#record-prints).
 
+To choose which of this printer's prints raise an alert, **Edit** that line and tick the boxes under **Alerts**: **Success** for a finished print, **Error** for a failed one, **Review** for a cancelled one. The same boxes cover the history's syncs. See [Alerts for a printer's prints](Sources-and-Sync.md#alerts-for-a-printers-prints).
+
 ## Grams and spools
 
 - A **finished** print gets the file's totals per tool, as the slicer wrote them.

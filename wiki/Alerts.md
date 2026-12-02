@@ -30,7 +30,7 @@ Nothing. Alerts are raised by the app itself. The menu item shows a count of the
 | **Printer offline** | A printer stops answering during a print for over 2 minutes | **Printers** read |
 | **Printer unreachable** | The connector of a printer went offline during a print | **Printers** read |
 | **Accessory found on a printer** | A printer reports a part with a serial number, such as an AMS, that isn't an accessory on that printer yet. One alert per serial number. It says **New accessory found**, or that the accessory is on another printer or not installed. See [Accessories](Accessories.md#accessories-the-printer-reports) | **Printers** read |
-| **Print finished**, **Print failed** | One alert per print. A cancelled print raises none, and neither does imported history | **Prints** read |
+| **Print finished**, **Print failed**, **Print cancelled** | One alert per print a printer source tracks as it ends: a success, an error and a warning. Imported history raises none. Each can be [switched off per printer source](Sources-and-Sync.md#alerts-for-a-printers-prints) | **Prints** read |
 | **Filament to review** | Filament slots wait for a spool. One alert with the count | **Prints** write |
 | **Sync needs review** | A sync left rows for you to check | **Review imports** |
 | **Sync finished**, **Sync failed** | A sync ended | **Run syncs** |

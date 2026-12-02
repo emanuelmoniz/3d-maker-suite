@@ -419,6 +419,12 @@
       "success": "Success"
     },
     "alertOf": "Alert on {{severity}}: {{type}}",
+    "printAlert": {
+      "success": "Finished",
+      "error": "Failed",
+      "warning": "Cancelled"
+    },
+    "printAlertHint": "Also for each print as it ends: Success is a finished print, Error a failed one, Review a cancelled one.",
     "editors": {
       "title": "Editors",
       "sync": "Can sync now",

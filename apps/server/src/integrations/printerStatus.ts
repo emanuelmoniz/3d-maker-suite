@@ -19,7 +19,7 @@ import type { FastifyBaseLogger } from "fastify";
 import { raise } from "../alerts/evaluate.ts";
 import { printerTitle } from "../lib/numbers.ts";
 import { suggestAccessories } from "./accessoryModules.ts";
-import { capableRows } from "./capabilities.ts";
+import { capableRows, raisesSeverity } from "./capabilities.ts";
 import { printersOfSource, sourceConfig, sourcePrinters } from "./printerSources.ts";
 import { bridgeable } from "./sourceBridge.ts";
 import type { Syncer } from "./sync.ts";
@@ -43,6 +43,12 @@ export const OFFLINE_ALERT_MS = 2 * 60_000;
 const REFRESH_MS = 10_000;
 /** Kept between restarts; `settings` holds JSON. */
 const TRACKERS = "printerTrackers";
+/** What a tracked print raises as it ends. */
+const PRINT_ALERTS = {
+  success: { kind: "print_finished", severity: "success" },
+  failed: { kind: "print_failed", severity: "error" },
+  cancelled: { kind: "print_cancelled", severity: "warning" },
+} as const;
 /** What a source is made from; not `updatedAt`, which every sync moves. */
 const setupOf = (row: { config: unknown; secrets: unknown; deviceId: string | null }) =>
   JSON.stringify([row.config, row.secrets, row.deviceId]);
@@ -80,7 +86,7 @@ export type Silent = { printerId: string; reason: "printer" | "connector"; devic
 
 export function createPrinterStatus(
   db: Db,
-  syncer: Pick<Syncer, "recordPrint" | "statusSource">,
+  syncer: Pick<Syncer, "recordPrint" | "printsPolicy" | "statusSource">,
   adapters: IntegrationAdapter[],
   log: FastifyBaseLogger,
   /** Polls on its own; off in tests, which call `refresh` and `pollAll`. */
@@ -311,9 +317,13 @@ export function createPrinterStatus(
     for (const p of out.prints) recordTracked(integrationId, p);
   }
 
-  /** One alert per print the tracker wrote; a cancelled one raises none, and history never gets here. */
+  /**
+   * One alert per print the tracker wrote, unless the source has its severity switched off; history
+   * never gets here.
+   */
   function raisePrint(integrationId: string, { print }: TrackedPrint) {
-    if (print.outcome === "cancelled") return;
+    const { kind, severity } = PRINT_ALERTS[print.outcome];
+    if (!raisesSeverity(syncer.printsPolicy(integrationId), severity)) return;
     const row = db
       .select({ id: schema.prints.id, title: schema.prints.title, printer: schema.printers })
       .from(schema.prints)
@@ -327,8 +337,8 @@ export function createPrinterStatus(
       .get();
     if (!row) return;
     raise(db, {
-      kind: print.outcome === "success" ? "print_finished" : "print_failed",
-      severity: print.outcome === "success" ? "success" : "error",
+      kind,
+      severity,
       module: "printers",
       task: `print:${row.id}`,
       entityType: "print",

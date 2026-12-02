@@ -59,6 +59,8 @@ A hub on a server can't reach a printer in your workshop. A computer on the prin
 
 To stop recording this printer's prints while its live status goes on, switch off **Record prints** on its line in **Prints → Settings → Sources**. The **Prints sources** button on its block opens the line. See [Prints settings](Prints-Settings.md#record-prints). A Bambu Cloud account with the same printer still brings its prints in, until you switch off that account's line too.
 
+To choose which of this printer's prints raise an alert (finished, failed, cancelled), **Edit** that line and tick the boxes under **Alerts**. See [Alerts for a printer's prints](Sources-and-Sync.md#alerts-for-a-printers-prints).
+
 ## What it reads
 
 The printer pushes each change over its local connection, and the app shows it within about a second: a swapped tray, a print that starts or ends, a connection that drops. The app also reads on a timer, every 3 seconds during a print and every 15 seconds otherwise, in case a report is missed. Through a connector it is the same, plus the time to reach the hub.

@@ -67,6 +67,7 @@ A printer on your network has its own line, **Record prints from** the printer's
 |---|---|
 | **Review of automatic prints** | This source's review level. **Use the default** follows the General tab. It shows the level in effect and where it comes from |
 | **Track usage** | On: the filament of its prints is taken from your spools. Off: the prints and their filament are saved, and the spools' weights don't change |
+| **Alerts** | Which alerts the line raises. For a printer's prints: finished, failed and cancelled. See [Alerts for a printer's prints](Sources-and-Sync.md#alerts-for-a-printers-prints) |
 
 ## Common tasks
 

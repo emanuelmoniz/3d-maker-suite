@@ -120,6 +120,19 @@ describe("Record prints (6.1.0 Step 19)", () => {
     expect(app.printerStatus.all().map((s) => s.printerId)).toContain(off.printerId);
   });
 
+  it("a live-only source's alerts are switched on its status line (6.4.0 Step 14)", async () => {
+    const quiet = await liveOnly("Quiet");
+    const loud = await liveOnly("Loud");
+    await send("PATCH", `/api/integrations/${quiet.id}`, {
+      policies: [{ type: "printerStatus", alertSeverities: ["error"] }],
+    });
+    app.printerStatus.recordTracked(quiet.id, ended("j1"));
+    expect(prints()).toHaveLength(1);
+    expect(db.select().from(schema.alerts).all()).toEqual([]);
+    app.printerStatus.recordTracked(loud.id, ended("j2"));
+    expect(db.select().from(schema.alerts).all()).toMatchObject([{ kind: "print_finished" }]);
+  });
+
   it("a source with a history stops reading it too, and skips the off period when back on", async () => {
     const id = (await klipper(await byHand("Voron"))).json().id as string;
     const off = await record(id, "prints", false);

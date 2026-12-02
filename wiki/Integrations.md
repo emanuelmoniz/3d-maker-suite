@@ -71,7 +71,7 @@ The switches depend on the integration:
 
 | Switch | On | Where |
 |---|---|---|
-| **Live status** | The app follows what the printer is doing and records each print when it ends | The printers on your network |
+| **Live status** | The app follows what the printer is doing, records each print when it ends and [raises an alert for it](Sources-and-Sync.md#alerts-for-a-printers-prints) | The printers on your network |
 | **Write usage back** | The filament each print takes from a spool linked to this source is written back to it | Spoolman |
 
 **Delete** asks **Delete {name}?** and says **Imported printers and prints stay. The credentials and the sync log are removed.** Confirm with **Delete**.

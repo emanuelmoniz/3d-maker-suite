@@ -61,6 +61,20 @@ Each line of a **Sources** tab is one data type from one source. Its **When** co
 
 Turning a line's switch off and on again brings back its usual setting.
 
+### Alerts for a printer's prints
+
+A printer source that follows its printer live ([Bambu LAN](Bambu-LAN.md), [Moonraker](Moonraker.md), [OctoPrint](OctoPrint.md), [PrusaLink](PrusaLink.md)) raises an alert as each print ends. **Edit** its line in **Prints → Settings → Sources** and tick what you want under **Alerts**. All are on to start with.
+
+| A print that ends | The alert | On a line with no schedule | On a line that also syncs a history (Moonraker) |
+|---|---|---|---|
+| Finished | **Print finished**, a success | **Finished** | **Success** |
+| Failed | **Print failed**, an error | **Failed** | **Error** |
+| Cancelled | **Print cancelled**, a warning | **Cancelled** | **Review** |
+
+On a line that also syncs a history, the same boxes cover its syncs: a sync that imported something (**Success**), a failed sync (**Error**) and rows left for review (**Review**). A box you cleared there before also covers its prints.
+
+The boxes decide what is raised, for everyone. Which of the raised alerts a person gets is set on [Roles](Roles.md) and [My account](My-Account.md#my-alerts).
+
 ### Sync now, and the Sync button
 
 - **Sync now** is in the **⋯** menu of a line. It runs that line right now, whatever its schedule.
