@@ -5498,9 +5498,9 @@ Then fast-forward main to dev, push, push the v6.3.0 tag and confirm the release
 
 ---
 
-# Plan 6.4.0 - Review fixes, spools in printers, and what the AMS tells
+# Plan 6.4.0 - Review fixes, spools in printers, what the AMS tells, accounting and quote documents
 
-Fixes found while using 6.3.0: a wrong row in Review and import that can't be skipped, a LAN print that can't be corrected from Bambu Cloud, copy buttons that copy nothing, and names missing on the Integrations and machine pages. Adds: a right to load spools into printers, an optional filament preset per spool, and more from a Bambu printer: re-read the AMS, humidity and temperature, serials and new accessories. Needs Plan 6.3.0 released.
+Fixes found while using 6.3.0: a wrong row in Review and import that can't be skipped, a LAN print that can't be corrected from Bambu Cloud, copy buttons that copy nothing, and names missing on the Integrations and machine pages. Adds: a right to load spools into printers, an optional filament preset per spool, and more from a Bambu printer: re-read the AMS, humidity and temperature, serials and new accessories. Also adds: print alerts (finished, failed, cancelled) switched per printer source; an Accounting switch with taxes; company branding; an Emails tab with templates; and quotes with several projects, taxes, a PDF document and sending by email. Needs Plan 6.3.0 released.
 
 How this plan works:
 - **Decided with the user (2026-12-01):**
@@ -5510,6 +5510,16 @@ How this plan works:
   - A new AMS module is suggested, never created without a click.
   - Humidity shows in the live status only.
   - A LAN print's Cloud twin is offered as an update with Skip preselected.
+- **Decided with the user (2026-12-02):**
+  - Print alerts are switched per printer source, in its Edit dialog: Finished = success, Failed = error, Cancelled = warning.
+  - The quote document has one production line per project, plus one for uploaded files. Each line carries its production cost, the whole failure margin and the markup. The labour line is hours × rate. The totals stay as today.
+  - Alert emails share one template. Templates have a **type** (alert, test, quote; order later), and each type can have several templates, one of them the default. The Send quote window has **Change template** (pick another of that type) and **Edit template** (open it in the Emails tab).
+- **Proposed in planning, open to change (2026-12-02):**
+  - The Accounting switch is on by default, so nothing disappears on update. Off hides the Accounting sidebar group, its Settings tab and its pages. The API stays.
+  - Quote prices are shown without tax, and tax is added per line. A quote keeps the tax it used (name, %), so editing a tax later doesn't change old quotes.
+  - The quote document also shows the issue date and **Valid until** (validity days in Accounting, default 30), Qty, unit price, tax and amount columns, an editable footer ("This document is not an invoice."), and an editable generic client ("Final consumer") when no client is picked.
+  - The PDF is made on the server with `pdfkit` (no PDF library yet, and the file must be attachable to an email) and stored with the quote.
+  - The company contact is split into email, phone and website.
 - **Brand-agnostic core** (`CLAUDE.md`): AMS units, modules and "read now" are generic printer-status fields and operations, filled by the Bambu LAN adapter. Other adapters leave them empty. Through a connector they're part of the closed list of operations (ADR-0014, amend where a step adds one).
 - **Docs and wiki follow each step in the same commit**, as named in each step.
 - Hardware here: one Bambu A1 on LAN (`printer-test-environment` memory). What the A1 and its AMS Lite really report is checked with the user, read-only, before a step relies on it.
@@ -5702,22 +5712,270 @@ Do Step 10 of the 6.4.0 plan in PLAN.md.
 Do Step 11 of the 6.4.0 plan in PLAN.md. Show me what the A1 reports in get_version before you build on it.
 ```
 
-## Phase 73 - Release
+### [ ] Step 12 - Alerts for a printer's prints
+**Model:** Sonnet · **Effort:** High
+**Why:** a print tracked live raises **Print finished** (success) or **Print failed** (error) in `raisePrint` (`apps/server/src/integrations/printerStatus.ts`), and nothing for a cancelled print. It ignores the source's Alerts setting (`sync_policies.alert_severities`, checked by `raisesSeverity` only for syncs). A network printer's Edit dialog has no Alerts section: `PolicyFields` (`PolicyRow.tsx`) takes the live `printerStatus` branch, which shows only the review level and Track usage.
+**Scope (decided with the user: per printer source; Finished, Failed, Cancelled):**
+- The live branch of `PolicyFields` gets an **Alerts** fieldset for the printer's prints: **Finished** (success), **Failed** (error), **Cancelled** (warning). It's stored in `alert_severities` like the Bambu Cloud's, and all three are on by default (null, as today).
+- `raisePrint` checks the source's severities. A cancelled print raises a new kind `print_cancelled` (warning): `ALERT_KINDS` plus a migration rebuilding `alerts_kind_ck` (as `0127_printer_alerts.sql`), `ALERT_KIND_CATALOG` (needs `prints` read, default `app`), the alert text (`evaluate.ts` `textOf`) and the UI texts.
+- Generic: every live printer source gets it (Bambu LAN, Moonraker, OctoPrint, PrusaLink), not just Bambu.
+- Tests: each severity switched off raises nothing for its outcome; a cancelled print raises a warning; the fieldset in the dialog; per-user subscriptions to `print_cancelled`. The Integrations e2e spec.
+- Docs: wiki `Alerts`, `Integrations`, `Sources-and-Sync`, `Bambu-LAN`, `Moonraker`, `OctoPrint`, `PrusaLink`; ADR-0008 amendment (saying this step).
 
-### [ ] Step 12 - Real test, docs, push & v6.4.0-alpha.2
+**Done when:** a printer source's Edit dialog switches Finished, Failed and Cancelled alerts, and a cancelled print raises a warning; tests, lint, `pnpm typecheck` and `pnpm i18n:check` pass; `pnpm wiki:check` passes.
+**Prompt:**
+```
+Do Step 12 of the 6.4.0 plan in PLAN.md.
+```
+
+## Phase 73 - Release checkpoint
+
+### [ ] Step 13 - Real test, docs, push & v6.4.0-alpha.2
 **Model:** Sonnet · **Effort:** Medium
 **Scope:**
-- Real test with the A1 and its AMS Lite: an Editor loads a spool, **Read from printer** and Filament's **Sync**, humidity shown or rightly absent, the AMS suggested as an accessory and added with its serial, a spool's preset offered first in the slice setup. Open R-tests the hardware allows (R2, R10).
+- Real test with the A1 and its AMS Lite:
+  - an Editor loads a spool
+  - **Read from printer** and Filament's **Sync**
+  - humidity shown, or rightly absent
+  - the AMS suggested as an accessory and added with its serial
+  - a spool's preset offered first in the slice setup
+  - a cancelled print raises a warning, and with **Finished** switched off a finished print raises no alert
+  - the open R-tests the hardware allows (R2, R10)
 - Fix anything found. Docs and wiki as named in each step, README feature list, CHANGELOG, version `6.4.0-alpha.2`, `pnpm version:check`, `pnpm wiki:check`, full suite by the timeout rules.
 - Commit on `dev`, push, tag `v6.4.0-alpha.2` on `dev`.
 
 **Done when:** every scenario worked; the tag is pushed and the workflow is green; the pre-release did not publish the wiki.
 **Prompt:**
 ```
-Do Step 12 of the 6.4.0 plan in PLAN.md. Guide me through each scenario, then fix what we find.
+Do Step 13 of the 6.4.0 plan in PLAN.md. Guide me through each scenario, then fix what we find.
 ```
 
-### [ ] Step 13 - Docs, push & v6.4.0 release
+## Phase 74 - Accounting settings
+
+### [ ] Step 14 - Accounting switch and taxes
+**Model:** Sonnet · **Effort:** High
+**Why:** quotes, orders and clients are always in the sidebar, even for someone who only prints for themselves. Quotes have no taxes.
+**Scope:**
+- A preference `accountingEnabled`, on by default (nothing disappears on update), that only Admin changes. It's an **Accounting** switch in **Settings → General**, below **Hub**, built like `HubSwitch` (`ServerSection.tsx`).
+- Off hides:
+  - the sidebar's Accounting group (Quotes, Orders, Clients): a generic preference filter on `NAV_GROUPS` items (`nav.ts`), applied in `AppShell.tsx` `useShown`
+  - the Accounting tab
+  - `/quotes`, `/orders` and `/clients`, which redirect home
+  
+  The API stays. Check the dashboard and Stats for accounting cards that should hide too.
+- A new **Settings → Accounting** tab, shown when the switch is on (`useSettingsTabs`, `router.tsx`, `settings:tabs.accounting`):
+  - **Taxes**: **Use taxes** switch, and a list of taxes (name, percent; add, edit, remove). Each tax has a stable id, so quotes can point to it.
+  - **Quote document**: validity in days (default 30), footer text (default "This document is not an invoice."), the generic client's name (default "Final consumer").
+- Stored as preferences (zod in `packages/core/src/schemas/preferences.ts`, the rights `KEYS` in `lib/auth.ts`).
+- Tests: the switch hides the group, the tab and the pages, and turning it on brings them back; the taxes list; rights. A new e2e spec `accounting-settings`.
+- Docs: new wiki page `Accounting-Settings` (route map entry and the Help link), `Settings-General` (the switch), `Quotes`, `Orders`, `Clients` (hidden when off); new ADR-0025 "Accounting: taxes, quote documents and email templates" (the switch, taxes, kept per quote).
+
+**Done when:** the switch shows and hides the Accounting module, and taxes can be added in Settings → Accounting; tests, lint, `pnpm typecheck` and `pnpm i18n:check` pass; `pnpm wiki:check` passes.
+**Prompt:**
+```
+Do Step 14 of the 6.4.0 plan in PLAN.md.
+```
+
+### [ ] Step 15 - Lifetimes with printers and accessories
+**Model:** Sonnet · **Effort:** Medium
+**Why:** **Printer lifetime** and **Accessory lifetime** are defaults for those devices, but they sit in Quotes settings (`CostsConfigPage`, `ConfigPages.tsx`). Accessories have no settings page.
+**Scope:**
+- Both fields move to **Printers → Settings** (`PrintersConfigPage`): a **Printers** section (with the default printer and states) and an **Accessories** section. The preference keys don't change, nor how cost uses them.
+- The "count in costs" and maintenance switches stay in Quotes settings, with a line that links to the lifetimes.
+- Tests: the Printers settings and Quotes settings e2e specs.
+- Docs: wiki `Printers-Settings`, `Quotes-Settings`, `Accessories`; their screenshots.
+
+**Done when:** both lifetimes are edited in Printers → Settings and still drive the wear cost; tests, lint, `pnpm typecheck` and `pnpm i18n:check` pass; `pnpm wiki:check` passes.
+**Prompt:**
+```
+Do Step 15 of the 6.4.0 plan in PLAN.md.
+```
+
+### [ ] Step 16 - Company branding
+**Model:** Sonnet · **Effort:** High
+**Why:** quote documents and emails need the company's name, logo, address, contact and NIF. Branding has only the app's name, logo and favicon (`BrandingFields.tsx`).
+**Scope:**
+- The Branding section gets two parts:
+  - **App branding**: today's fields, unchanged.
+  - **Company branding**: name, address (several lines), email, phone, website, NIF. Preferences `companyName`, `companyAddress`, `companyEmail`, `companyPhone`, `companyWebsite`, `companyVat`, under `settings.branding`.
+- A company logo, uploaded like the app logo (branding kind `company-logo` in `routes/branding.ts`, a file in `<dataDir>/photos`, so backups include it). PNG or JPEG, so the PDF can use it (Step 20).
+- Tests: save, upload and remove; rights (`settings.branding`). The branding e2e spec.
+- Docs: wiki `Settings-General` (both parts); screenshot.
+
+**Done when:** company details and logo can be saved and are kept in backups; tests, lint, `pnpm typecheck` and `pnpm i18n:check` pass; `pnpm wiki:check` passes.
+**Prompt:**
+```
+Do Step 16 of the 6.4.0 plan in PLAN.md.
+```
+
+## Phase 75 - Emails
+
+### [ ] Step 17 - Emails tab: SMTP and templates  **[plan mode]**
+**Model:** Opus · **Effort:** High
+**Why:** every email the app sends (alerts, the test email) is hard-coded English on the server (`textOf`, `evaluate.ts`; `channels.ts`), and can't be changed. The SMTP settings sit in **Alerts → Settings**, but quotes will send email too.
+**Scope (decided with the user: one alert template; templates have a type, several per type):**
+- A new **Settings → Emails** tab. The SMTP card (`ChannelsSection.tsx` email channel) moves there; **Alerts → Settings** keeps ntfy and links to it. Per-user delivery stays in **My account**.
+- **Templates:** a name, a **type** (`alert`, `test`, `quote`; `order` later), a subject and a message, and one default per type. Add, duplicate, edit and remove; the built-in default of each type can't be removed and can be reset.
+- **Variables** with `{{name}}`, listed per type with click-to-insert:
+  - every type: `{{appName}}` and `{{company.name}}`, `.address`, `.email`, `.phone`, `.website`, `.vat` (Step 16)
+  - `alert`: `{{alert.title}}`, `{{alert.message}}`, `{{alert.severity}}`, `{{alert.module}}`, `{{alert.link}}`
+  - `quote`: `{{quote.number}}`, `{{quote.name}}`, `{{quote.total}}`, `{{quote.validUntil}}`, `{{client.name}}`, `{{project.names}}`, `{{user.name}}`
+- A pure `fillTemplate(text, vars)` in `packages/core`, used by the server and the preview. It escapes values when the output is HTML, and reports unknown variables (shown as a warning in the editor).
+- Alert emails and the test email are built from the default template of their type. `textOf` keeps building the title and message, which become the variables.
+- A **Preview** next to the editor, filled with sample data (the real company details).
+- **Plan mode decides:**
+  - templates as settings rows or a table
+  - plain text or simple HTML (with a text part)
+  - how the built-in defaults ship per language (translation keys)
+  - who edits templates (the email channel's right today)
+- Tests:
+  - `fillTemplate`
+  - an alert email uses an edited template
+  - reset to default
+  - preview
+  - SMTP saved and tested from its new place
+  - a new e2e spec `emails`
+- Docs: new wiki page `Emails` (route map entry and the Help link), `Alerts-Settings` (SMTP moved), `Alerts`, `My-Account` if it points to SMTP; ADR-0025 amendment; `docs/architecture.md` (email sending).
+
+**Done when:** SMTP is set up in Settings → Emails, the alert and test emails come from editable templates with variables and a preview; tests, lint, `pnpm typecheck` and `pnpm i18n:check` pass; `pnpm wiki:check` passes.
+**Prompt:**
+```
+Do Step 17 of the 6.4.0 plan in PLAN.md.
+```
+
+## Phase 76 - Quotes
+
+### [ ] Step 18 - Several projects in one quote  **[plan mode]**
+**Model:** Opus · **Effort:** High
+**Why:** a quote has one project (`quotes.projectId`) plus any number of uploaded 3MFs. Several files outside projects can be quoted together, but several projects can't.
+**Scope:**
+- A `quote_projects` table (like `order_projects`) replaces `quotes.projectId`, and existing quotes keep their project (Drizzle migration; back up the DB first). Zod schemas, API, export and import carry it.
+- Each plate in `form` carries its `projectId`; `quoteSliceInputSchema` takes a project per plate, and slicing finds each plate's file in its project's folder.
+- On the quote page, an **Add project** button next to the project picker. Each project's plates are grouped under its name and removable. Uploads stay as today.
+- The cost breakdown keeps the production cost per project, and one for the uploaded files (the document's lines, Step 20).
+- The quotes list's Project column and filter show every project; **Create order** takes every project.
+- Saving already opens the saved quote (`/quotes/$id`); keep it.
+- Tests:
+  - old quotes migrated
+  - two projects plus an upload, saved and reopened
+  - the cost per project
+  - an order created from it
+  - the quotes e2e spec
+- Docs: wiki `Quotes`, `Orders`; `docs/architecture.md` if it describes quotes.
+
+**Done when:** one quote can hold several projects and uploads, saved, reopened and turned into an order; tests, lint, `pnpm typecheck` and `pnpm i18n:check` pass; `pnpm wiki:check` passes.
+**Prompt:**
+```
+Do Step 18 of the 6.4.0 plan in PLAN.md.
+```
+
+### [ ] Step 19 - Taxes on a quote
+**Model:** Sonnet · **Effort:** High
+**Why:** a quote's price has no tax (`computeQuote`, `packages/core/src/services/cost.ts`).
+**Scope:**
+- With taxes on (Step 14), the quote form shows a **Taxes** section:
+  - **Tax on production**: a switch, and a tax picked from the list.
+  - **Tax on labour**: a switch, and a tax picked from the list.
+- The quote keeps each tax's name and percent as it was, so editing or removing a tax later doesn't change it. `quoteBreakdownSchema` gains the taxes and their amounts: net, tax per rate, and the total with tax. `computeQuote` works them out (production carries margin and markup; labour is hours × rate; see the decision above).
+- Old quotes and quotes with taxes off have none and show as today.
+- The quotes list's Total column shows the total with tax, with net beside it where taxes apply.
+- Tests:
+  - `computeQuote` with none, one or two rates
+  - rounding to minor units
+  - a quote unchanged after its tax is edited
+  - the quotes e2e spec
+- Docs: wiki `Quotes`, `Accounting-Settings`.
+
+**Done when:** a quote can charge a tax on production and on labour, and shows net, tax and total; tests, lint, `pnpm typecheck` and `pnpm i18n:check` pass; `pnpm wiki:check` passes.
+**Prompt:**
+```
+Do Step 19 of the 6.4.0 plan in PLAN.md.
+```
+
+### [ ] Step 20 - The quote document (PDF)  **[plan mode]**
+**Model:** Opus · **Effort:** High
+**Why:** a quote can't be handed to a client: there's no document.
+**Scope (decided with the user: lines as above):**
+- Made on the server with `pdfkit` (new dependency, with the reason in the commit: no PDF library yet, and Step 21 attaches the file to an email).
+- **The document:**
+  - **Header**: the company logo and details (Step 16).
+  - **Quote details**: the quote number ("001-Vase"), the date, and **Valid until**.
+  - **To**: the client's name, address, NIF and email, or the generic client.
+  - **Lines** (Qty, unit price, tax, amount): one production line per project, named after it, plus one for uploaded files. Each carries its production cost, the failure margin and the markup. Then **Labour**: hours × rate. The lines add up to the quote's total exactly; rounding goes to the last line.
+  - **Totals**: net, each tax, total.
+  - **Notes**, then the footer.
+  - Project numbers aren't shown.
+- Labels come from translation keys; numbers, dates and currency follow the locale. No sentence is built by concatenation.
+- Stored per quote (`<dataDir>/quote-docs/<id>.pdf`, included in backups) with `quotes.documentAt` (migration).
+- **Buttons on the quote page:**
+  - **Generate document** only once the quote is saved; disabled while there are unsaved changes ("Save first").
+  - Then **Download document**.
+  - Saving a change afterwards turns it back into **Generate again**.
+- **Plan mode checks:**
+  - fonts that print €, accents and other Latin characters
+  - the logo formats (PNG and JPEG; WebP converted or refused)
+  - a long notes field and many lines over several pages
+- Tests:
+  - the lines add up to the total
+  - the PDF's text (number, client or generic client, lines, taxes, totals)
+  - a document goes stale after a save
+  - the quotes e2e spec downloads it
+- Docs: wiki `Quotes` (a sample image), `Accounting-Settings`; ADR-0025 amendment; README feature list.
+
+**Done when:** a saved quote makes a PDF with the agreed contents, downloads it, and asks to generate again after a change; tests, lint, `pnpm typecheck` and `pnpm i18n:check` pass; `pnpm wiki:check` passes.
+**Prompt:**
+```
+Do Step 20 of the 6.4.0 plan in PLAN.md.
+```
+
+### [ ] Step 21 - Send a quote
+**Model:** Sonnet · **Effort:** High
+**Why:** the PDF still has to be downloaded and emailed by hand.
+**Scope (decided with the user: Change template and Edit template):**
+- Once a document exists and is up to date, a **Send quote** button opens a window:
+  - **To**: the client's email when one is picked, editable.
+  - **Subject** and **Message**: filled from the default `quote` template (Step 17), editable.
+  - **Change template**: pick another `quote` template; it refills subject and message.
+  - **Edit template**: opens it in **Settings → Emails**.
+  - A preview, and the PDF named as attached.
+- Sent through the email channel, with the PDF attached. When SMTP isn't set up, the window says so and links to **Settings → Emails**. Needs quotes write.
+- Out of scope (note it): a "sent on" mark on the quote, and sending to several addresses.
+- Tests:
+  - prefilled from the client
+  - Change template refills
+  - sent with the attachment (a mocked transport)
+  - no SMTP
+  - rights
+  - the quotes e2e spec
+- Docs: wiki `Quotes`, `Emails`.
+
+**Done when:** a quote's PDF is emailed to the client from the app with an editable, templated message; tests, lint, `pnpm typecheck` and `pnpm i18n:check` pass; `pnpm wiki:check` passes.
+**Prompt:**
+```
+Do Step 21 of the 6.4.0 plan in PLAN.md.
+```
+
+## Phase 77 - Release
+
+### [ ] Step 22 - Real test, docs, push & v6.4.0-alpha.3
+**Model:** Sonnet · **Effort:** Medium
+**Scope:**
+- Real test with the user:
+  - the Accounting switch off and on
+  - taxes and company branding
+  - an edited alert template arriving by email
+  - lifetimes in Printers → Settings
+  - a quote with two projects, an upload and taxes, made into a PDF and sent to the user's own address
+- Fix anything found. Docs and wiki as named in each step, README feature list, CHANGELOG, version `6.4.0-alpha.3`, `pnpm version:check`, `pnpm wiki:check`, the full suite by the timeout rules.
+- Commit on `dev`, push, tag `v6.4.0-alpha.3` on `dev`.
+
+**Done when:** every scenario worked; the tag is pushed and the workflow is green; the pre-release did not publish the wiki.
+**Prompt:**
+```
+Do Step 22 of the 6.4.0 plan in PLAN.md. Guide me through each scenario, then fix what we find.
+```
+
+### [ ] Step 23 - Docs, push & v6.4.0 release
 **Model:** Haiku · **Effort:** Low
 **Scope:**
 - Only document what changed since the last 6.4.0 pre-release. `pnpm screenshots` if a page changed, README, CHANGELOG, version `6.4.0`.
@@ -5726,7 +5984,7 @@ Do Step 12 of the 6.4.0 plan in PLAN.md. Guide me through each scenario, then fi
 **Done when:** `main`, `dev` and the tag are pushed; the workflow is green; the release is the latest; the wiki was published by the release.
 **Prompt:**
 ```
-Do Step 13 of the 6.4.0 plan in PLAN.md. Only document what changed since the last 6.4.0 pre-release.
+Do Step 23 of the 6.4.0 plan in PLAN.md. Only document what changed since the last 6.4.0 pre-release.
 Then fast-forward main to dev, push, push the v6.4.0 tag and confirm the release.
 ```
 
@@ -5847,6 +6105,16 @@ Then fast-forward main to dev, push, push the v6.4.0 tag and confirm the release
 | spools: sync the AMS of a Bambu printer | 6.4 · 9 |
 | AMS humidity | 6.4 · 10 |
 | serials of printers and AMS; new accessory with install date | 6.4 · 11 |
+| print alerts per LAN printer: finished, failed, cancelled | 6.4 · 12 |
+| accounting switch, Accounting settings tab, taxes | 6.4 · 14 |
+| printer and accessory lifetime in their own settings | 6.4 · 15 |
+| branding: app and company (name, logo, address, contact, NIF) | 6.4 · 16 |
+| emails tab: SMTP, templates with variables and preview | 6.4 · 17 |
+| quote: several projects | 6.4 · 18 |
+| quote: taxes on production and labour | 6.4 · 19 |
+| quote: PDF document | 6.4 · 20 |
+| quote: send by email, change or edit template | 6.4 · 21 |
+| quote: save stays on the quote | already works (Step 18 keeps it) |
 
 ---
 
