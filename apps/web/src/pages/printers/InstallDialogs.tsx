@@ -51,22 +51,27 @@ function DateField({
 /**
  * Puts an accessory on a printer. One side is fixed (`printerId` on the printer page, `accessoryId`
  * on the accessory page), the other is picked from `options`. A removal date records a past period.
+ * `moveFrom`: the printer it is on now, which it leaves on the install day (6.4.0 Step 13).
  * Render it only while open, so every opening starts fresh.
  */
 export function InstallDialog({
   printerId,
   accessoryId,
   options,
+  initialPick = "",
+  moveFrom,
   onClose,
 }: {
   printerId?: string;
   accessoryId?: string;
   options: ComboOption[];
+  initialPick?: string;
+  moveFrom?: string;
   onClose: () => void;
 }) {
   const { t } = useTranslation();
   const install = useInstall();
-  const [picked, setPick] = useState("");
+  const [picked, setPick] = useState(initialPick);
   // The options can load after the dialog opens: until one is picked, the first is selected.
   const pick = options.some((o) => o.value === picked) ? picked : (options[0]?.value ?? "");
   const [from, setFrom] = useState(today);
@@ -99,6 +104,7 @@ export function InstallDialog({
             printerId: printerId ?? pick,
             installedAt: dateInputToIso(from),
             removedAt: to ? dateInputToIso(to) : null,
+            move: !!moveFrom && !to,
           },
           { onSuccess: onClose },
         )
@@ -127,6 +133,11 @@ export function InstallDialog({
             value={to}
             onChange={setTo}
           />
+          {moveFrom && !to && (
+            <p className="text-muted">
+              {t("printers:accessories.onPrinter.moveNote", { printer: moveFrom })}
+            </p>
+          )}
         </>
       )}
       {install.isError && (

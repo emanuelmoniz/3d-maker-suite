@@ -158,6 +158,8 @@ The accessories installed on this printer, with their type, the date they were p
 
 **Remove** asks for the removal date. The accessory stays in its history with that date. Both need **Write**.
 
+A printer that reports its parts, such as a [Bambu LAN](Bambu-LAN.md) printer's AMS, suggests the ones that aren't on it yet with an alert. See [Accessories the printer reports](Accessories.md#accessories-the-printer-reports).
+
 ### Maintenance history
 
 Every record logged for this printer is listed here, newest first: **Date**, **Done by**, **Cost**, **Usage then** (print hours and prints at that date) and **Notes**. **Done by** is empty for records made before 6.2.0 and for imported ones. See [Maintenance history](Maintenance.md#maintenance-history) for editing and deleting a record.

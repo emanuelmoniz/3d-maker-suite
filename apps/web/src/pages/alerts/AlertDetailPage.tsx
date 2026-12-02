@@ -245,6 +245,41 @@ export function AlertDetailPage() {
                   </Link>
                 )}
               </Write>
+              {/* A part the printer reports: add it (create is manage), or put it there (write). */}
+              <Write can="printers" level="manage">
+                {a.kind === "accessory_found" && a.context.case === "new" && (
+                  <Link
+                    to="/printers/accessories/new"
+                    search={
+                      {
+                        name: a.context.name,
+                        type: a.context.type,
+                        serial: a.context.serial,
+                        printerId: a.context.printerId,
+                      } as never
+                    }
+                    className={buttonLink}
+                  >
+                    {t("alerts:view.addAccessory")}
+                  </Link>
+                )}
+              </Write>
+              <Write can="printers">
+                {a.kind === "accessory_found" && a.context.accessoryId && (
+                  <Link
+                    to="/printers/accessories/$id"
+                    params={{ id: String(a.context.accessoryId) }}
+                    search={{ install: a.context.printerId } as never}
+                    className={buttonLink}
+                  >
+                    {t(
+                      a.context.case === "moved"
+                        ? "alerts:view.moveAccessory"
+                        : "alerts:view.installAccessory",
+                    )}
+                  </Link>
+                )}
+              </Write>
               <Write can="projects" when={mayEditProject}>
                 {a.kind.startsWith("slice_") && (
                   <Link

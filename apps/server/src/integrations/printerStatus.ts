@@ -18,6 +18,7 @@ import { and, eq, isNotNull } from "drizzle-orm";
 import type { FastifyBaseLogger } from "fastify";
 import { raise } from "../alerts/evaluate.ts";
 import { printerTitle } from "../lib/numbers.ts";
+import { suggestAccessories } from "./accessoryModules.ts";
 import { capableRows } from "./capabilities.ts";
 import { printersOfSource, sourceConfig, sourcePrinters } from "./printerSources.ts";
 import { bridgeable } from "./sourceBridge.ts";
@@ -274,9 +275,28 @@ export function createPrinterStatus(
     }
   }
 
+  /**
+   * A printer that reports other parts than on its last read (it connected, or again): the ones
+   * that aren't an accessory on it get their alert (6.4.0 Step 13).
+   */
+  function checkModules(key: string, before: PrinterSnapshot | undefined, now: PrinterSnapshot) {
+    if (!now.modules?.length) return;
+    if (JSON.stringify(now.modules) === JSON.stringify(before?.modules)) return;
+    const printerId = sourcePrinters(db).get(key);
+    if (!printerId) return;
+    try {
+      suggestAccessories(db, printerId, now.modules);
+      alertsChanged();
+    } catch (err) {
+      log.warn({ err, printerId }, "printer modules not checked");
+    }
+  }
+
   function apply(integrationId: string, snapshot: PrinterSnapshot) {
     const key = `${integrationId}:${snapshot.printerExternalId}`;
+    const was = latest.get(key)?.snapshot;
     latest.set(key, { integrationId, snapshot });
+    checkModules(key, was, snapshot);
     const before = trackers.get(key) ?? { phase: "unknown" };
     const out = track(before, snapshot);
     trackers.set(key, out.state);
@@ -412,7 +432,9 @@ export function createPrinterStatus(
     b.failing = r.failing ? (r.refused ? "refused" : "other") : false;
     for (const s of read) {
       const key = `${id}:${s.printerExternalId}`;
+      const was = latest.get(key)?.snapshot;
       latest.set(key, { integrationId: id, snapshot: s });
+      checkModules(key, was, s);
       silence(key, s.state === "offline" && b.active.has(s.printerExternalId), s.at, "printer");
       b.known.add(s.printerExternalId);
     }

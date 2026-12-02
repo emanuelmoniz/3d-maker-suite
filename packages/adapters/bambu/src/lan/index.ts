@@ -14,10 +14,12 @@ import {
   isRunning,
   type Job,
   mergeReport,
+  modulesOf,
   type Report,
   startOf,
   toSnapshot,
   totalsOnSlots,
+  versionSchema,
 } from "./map.ts";
 import { type Announce, watchPrinters } from "./ssdp.ts";
 
@@ -105,11 +107,6 @@ const MODELS: Record<string, string> = {
   O1D: "H2D",
 };
 
-const versionSchema = z.object({
-  command: z.literal("get_version"),
-  module: z.array(z.object({ name: z.string(), product_name: z.string().nullish() })).default([]),
-});
-
 /** One connection to the printer, with what it reported so far. */
 function link(
   ctx: IntegrationContext,
@@ -128,6 +125,8 @@ function link(
   let authFailed = false;
   let report: Report = {};
   let model: string | undefined;
+  /** Its accessories (an AMS), from `get_version`, asked again on every connect. */
+  let modules: PrinterSnapshot["modules"] = [];
   let job: Job = {};
   /** An end the next read must return, even if the printer moved on before it. */
   let pendingEnd: PrinterSnapshot | undefined;
@@ -159,7 +158,7 @@ function link(
     if (pendingEnd) return JSON.stringify({ ...pendingEnd, at: "" });
     if (held) return JSON.stringify({ ...held.before, at: "" });
     if (!connected || typeof report.gcode_state !== "string") return "offline";
-    return JSON.stringify(toSnapshot(serial, report, "", job, model));
+    return JSON.stringify(toSnapshot(serial, report, "", job, model, modules));
   };
   let signalled = look();
   /** Calls `onChange` when the snapshot differs from the one last signalled. */
@@ -191,7 +190,8 @@ function link(
       job = { ...job, file };
     if (isEnd(report) && before.gcode_state !== report.gcode_state && !job.end) {
       const at = new Date().toISOString();
-      if (serial) held = { before: toSnapshot(serial, before, at, job, model), end: report, at };
+      if (serial)
+        held = { before: toSnapshot(serial, before, at, job, model, modules), end: report, at };
       job = { ...job, end: endOf(report) };
       endTried = false;
     }
@@ -215,7 +215,7 @@ function link(
         { reason: why.reason, paths: why.paths },
         `bambu job file not read (${[why.reason, ...(why.paths ?? [])].join(", ")}): no grams from it`,
       );
-    pendingEnd = toSnapshot(serial, held.end, held.at, job, model);
+    pendingEnd = toSnapshot(serial, held.end, held.at, job, model, modules);
     held = undefined;
     signal();
   }
@@ -299,6 +299,7 @@ function link(
     if (v.success) {
       const name = v.data.module.find((m) => m.name === "ota")?.product_name;
       if (name) model = name.replace(/^Bambu Lab\s+/i, "");
+      modules = modulesOf(v.data.module);
     }
     changed();
     signal();
@@ -307,6 +308,7 @@ function link(
   function open(at: string) {
     client?.end(true);
     connected = false;
+    modules = [];
     const c = deps.connect(`mqtts://${at}:${MQTT_PORT}`, { username: "bblp", password: code });
     client = c;
     c.on("connect", () => {
@@ -415,7 +417,7 @@ function link(
       if (held) return { ...held.before, at };
       if (!connected || typeof report.gcode_state !== "string")
         return { printerExternalId: serial, at, state: "offline", slots: [] };
-      return toSnapshot(serial, report, at, job, model);
+      return toSnapshot(serial, report, at, job, model, modules);
     },
     close() {
       abort.abort();

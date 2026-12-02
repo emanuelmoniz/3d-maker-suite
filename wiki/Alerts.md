@@ -29,6 +29,7 @@ Nothing. Alerts are raised by the app itself. The menu item shows a count of the
 | **Warranty ending** | A printer's or an accessory's warranty ends within 30 days (one alert each; an archived one raises none) | **Printers** read |
 | **Printer offline** | A printer stops answering during a print for over 2 minutes | **Printers** read |
 | **Printer unreachable** | The connector of a printer went offline during a print | **Printers** read |
+| **Accessory found on a printer** | A printer reports a part with a serial number, such as an AMS, that isn't an accessory on that printer yet. One alert per serial number. It says **New accessory found**, or that the accessory is on another printer or not installed. See [Accessories](Accessories.md#accessories-the-printer-reports) | **Printers** read |
 | **Print finished**, **Print failed** | One alert per print. A cancelled print raises none, and neither does imported history | **Prints** read |
 | **Filament to review** | Filament slots wait for a spool. One alert with the count | **Prints** write |
 | **Sync needs review** | A sync left rows for you to check | **Review imports** |
@@ -43,7 +44,7 @@ Nothing. Alerts are raised by the app itself. The menu item shows a count of the
 
 Most are **In app** by default. **Spool without price** and **Spool without open date** are **Off** by default. **Admin** gets every kind as **Notify**.
 
-A **condition** alert (a spool, maintenance, a warranty, printer offline, sync needs review, filament to review, connector outdated, deletes held) closes by itself for everyone when the cause is fixed. An **event** alert (a failed sync, a finished print) stays until each person dismisses it.
+A **condition** alert (a spool, maintenance, a warranty, printer offline, sync needs review, filament to review, connector outdated, deletes held) closes by itself for everyone when the cause is fixed. An **event** alert (a failed sync, a finished print) stays until each person dismisses it. **Accessory found on a printer** closes by itself once an accessory with that serial number is on that printer. Until then it stays until you dismiss it, and a dismissed one is never raised again for that serial number.
 
 ## Alerts list
 
@@ -96,6 +97,7 @@ Each alert offers the button that gets you to the fix, shown when you may use it
 | Print setup changed, Auto slice failed | **Open print setup** |
 | Sync conflict | **Open project** |
 | Filament to review | **Review filament** |
+| Accessory found on a printer | **Add** (needs **Printers** manage) for a new one, **Move** or **Install** (needs **Printers** write) for one you have |
 | Update available | **Open updates** |
 | Slicer update, Slicer not installed again | **Open integration** |
 | Connector outdated, sync paused | **Open Hub management** |

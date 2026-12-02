@@ -11,7 +11,7 @@ import {
 } from "@3d-maker-suite/core";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { bambuLanAdapter, type LanDeps, type MqttLink } from "./index.ts";
-import { toSnapshot, totalsOnSlots } from "./map.ts";
+import { modulesOf, toSnapshot, totalsOnSlots, versionSchema } from "./map.ts";
 import { type Announce, parseNotify } from "./ssdp.ts";
 
 // The Step 1 fixtures (fixtures/lan/SOURCE.md) played through a fake MQTT link, as the A1 sent
@@ -426,6 +426,42 @@ describe("toSnapshot's units (6.4.0 Step 12)", () => {
   });
   it('an AMS Lite measures nothing: its "5", "0" and "0.0" are not values', () => {
     expect(of(json("pushall-idle.json").print)).toBeUndefined();
+  });
+});
+
+describe("the printer's modules (6.4.0 Step 13)", () => {
+  it("the AMS Lite of the version fixture, in the live status; its boards and itself are left out", async () => {
+    const { src } = setup();
+    const [snap] = (await src.status?.readStatus()) ?? [];
+    expect(printerSnapshotSchema.parse(snap).modules).toEqual([
+      { type: "AMS", name: "AMS Lite", serial: "00M00A000000004", firmware: "00.00.08.15" },
+    ]);
+  });
+  it("an AMS 2 Pro, as the A1 reported it on 2026-12-02, without its unit number", () => {
+    const { module } = versionSchema.parse({
+      command: "get_version",
+      module: [
+        ...json("version.json").info.module.slice(0, 4),
+        {
+          name: "n3f/0",
+          sw_ver: "04.01.21.95",
+          hw_ver: "N3F05",
+          loader_ver: "00.00.00.00",
+          sn: "00M00A000000005",
+          product_name: "AMS 2 Pro (1)",
+          visible: true,
+          flag: 0,
+        },
+      ],
+    });
+    expect(modulesOf(module)).toEqual([
+      { type: "AMS", name: "AMS 2 Pro", serial: "00M00A000000005", firmware: "04.01.21.95" },
+    ]);
+  });
+  it("an offline printer reports none", () => {
+    expect(
+      toSnapshot(SERIAL, { gcode_state: "IDLE" }, "2026-12-02T10:00:00.000Z", {}).modules,
+    ).toBeUndefined();
   });
 });
 

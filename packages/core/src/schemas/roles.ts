@@ -331,6 +331,12 @@ export const ALERT_KIND_CATALOG: Record<AlertKind, KindRule> = {
     condition: true,
     default: "app",
   },
+  // A part a printer reports that isn't an accessory there yet (6.4.0 Step 13).
+  accessory_found: {
+    needs: (p) => hasLevel(p, "printers", "read"),
+    condition: false,
+    default: "app",
+  },
 };
 
 const subscription = z.enum(ALERT_SUBSCRIPTIONS);

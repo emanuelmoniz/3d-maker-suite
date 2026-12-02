@@ -620,6 +620,98 @@ it("a page left open on the stream doesn't hold up close, so a restart goes on (
   while (!(await reader.read()).done);
 });
 
+describe("accessories the printer reports (6.4.0 Step 13)", () => {
+  const ams = { type: "AMS", name: "AMS Lite", serial: "AMS-SN-1", firmware: "00.00.08.15" };
+  const idle = (s = 0) => snap(s, { state: "idle", job: undefined, slots: [], modules: [ams] });
+  const found = () =>
+    db
+      .select()
+      .from(schema.alerts)
+      .all()
+      .filter((a) => a.kind === "accessory_found");
+  const printerId = () => db.select().from(schema.printers).get()?.id ?? "";
+  const accessory = async (install?: { printerId: string }) =>
+    (
+      await app.inject({
+        method: "POST",
+        url: "/api/accessories",
+        payload: {
+          name: "AMS",
+          type: "AMS",
+          serial: "ams-sn-1",
+          ...(install && { install: { ...install, installedAt: at(0) } }),
+        },
+      })
+    ).json();
+  const evaluate = () => evaluateAlerts(db, Buffer.alloc(32), { warn: () => {} });
+
+  it("a new one: one alert per serial, with what Add fills in; another read adds none", async () => {
+    await reads([idle()], [idle(10)]);
+    expect(found()).toMatchObject([
+      {
+        severity: "warning",
+        module: "printers",
+        entityType: "module",
+        entityId: "AMS-SN-1",
+        resolvedAt: null,
+        context: {
+          case: "new",
+          name: "AMS Lite",
+          type: "AMS",
+          serial: "AMS-SN-1",
+          firmware: "00.00.08.15",
+          printerId: printerId(),
+          printer: "01-Mock printer",
+        },
+      },
+    ]);
+    // Added and put on this printer: it resolves, and the printer's next reads raise nothing.
+    await accessory({ printerId: printerId() });
+    await evaluate();
+    expect(found()[0]?.resolvedAt).not.toBeNull();
+    await reads([], [idle(20)]);
+    expect(found()).toHaveLength(1);
+  });
+
+  it("known and on this printer: nothing", async () => {
+    await accessory({ printerId: printerId() });
+    await reads([idle()]);
+    expect(found()).toEqual([]);
+  });
+
+  it("known, not installed or on another printer: install or move it", async () => {
+    const a = await accessory();
+    await reads([idle()]);
+    expect(found()[0]?.context).toMatchObject({ case: "uninstalled", accessoryId: a.id });
+    const other = (
+      await app.inject({
+        method: "POST",
+        url: "/api/printers",
+        payload: { name: "P1S", modelId: modelIdFor(db, "Bambu Lab", "P1S") },
+      })
+    ).json();
+    await app.inject({
+      method: "POST",
+      url: `/api/accessories/${a.id}/installs`,
+      payload: { printerId: other.id, installedAt: at(0) },
+    });
+    // Reconnected: the same alert, now a move.
+    await reads([], [idle(10)]);
+    expect(found()).toHaveLength(1);
+    expect(found()[0]?.context).toMatchObject({ case: "moved", from: "02-P1S" });
+  });
+
+  it("dismissed: that serial isn't asked about again", async () => {
+    await reads([idle()]);
+    const id = found()[0]?.id;
+    await app.inject({ method: "PATCH", url: `/api/alerts/${id}`, payload: { action: "dismiss" } });
+    await evaluate();
+    await reads([], [idle(10)]);
+    expect(found()).toMatchObject([{ id, resolvedAt: null }]);
+    expect(found()[0]?.dismissedAt).not.toBeNull();
+  });
+});
+
 describe("grams the printer didn't report (ADR-0015)", () => {
   const job = (name: string) =>
     new Uint8Array(

@@ -190,6 +190,21 @@ export const printerSnapshotSchema = z.object({
     )
     .optional(),
   /**
+   * Parts the printer reports that can be accessories (an AMS), each with its own serial; not the
+   * printer's own boards. Read when it connects (6.4.0 Step 13). Unset when it reports none.
+   */
+  modules: z
+    .array(
+      z.object({
+        /** The accessory type to suggest, as `accessories.type` ("AMS"). */
+        type: z.string().min(1),
+        name: z.string().min(1),
+        serial: z.string().min(1),
+        firmware: z.string().min(1).optional(),
+      }),
+    )
+    .optional(),
+  /**
    * `slots` is what is physically loaded and the list is complete, also when idle (Bambu LAN): a
    * slot missing is an empty tray. Unset when the slots come from the job file (Moonraker).
    */

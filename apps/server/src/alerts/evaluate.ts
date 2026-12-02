@@ -26,6 +26,7 @@ import {
   or,
   sql,
 } from "drizzle-orm";
+import { accessoryInPlace } from "../integrations/accessoryModules.ts";
 import { raisesSeverity } from "../integrations/capabilities.ts";
 import type { Silent } from "../integrations/printerStatus.ts";
 import { accountsOn, alertVisible } from "../lib/auth.ts";
@@ -88,6 +89,9 @@ const ONE_SHOT = new Set<AlertKind>([
   // Raised by the printer status runner once per tracked print, keyed by the print (integrations/printerStatus.ts).
   "print_finished",
   "print_failed",
+  // Raised by the printer status runner once per serial (integrations/accessoryModules.ts); it
+  // resolves here once that accessory is on that printer.
+  "accessory_found",
 ]);
 
 /**
@@ -474,6 +478,16 @@ function textOf(a: typeof alerts.$inferSelect): { title: string; body: string } 
       };
     case "filament_review":
       return { title: "Filament to review", body: `${c.count} filament slots wait for a spool` };
+    case "accessory_found":
+      return {
+        title:
+          c.case === "new"
+            ? "New accessory found"
+            : c.case === "moved"
+              ? "Accessory moved"
+              : "Accessory not installed",
+        body: `${c.name} (serial ${c.serial}) on ${c.printer}${c.from ? `, installed on ${c.from}` : ""}`,
+      };
     case "preset_held":
       return {
         title: "Slicer preset deletes held",
@@ -535,7 +549,13 @@ export async function evaluateAlerts(
 
   db.transaction((tx) => {
     for (const a of tx.select().from(alerts).where(isNull(alerts.resolvedAt)).all()) {
-      const hit = ONE_SHOT.has(a.kind) || found.has(`${a.kind}|${a.entityType}|${a.entityId}`);
+      const hit =
+        (ONE_SHOT.has(a.kind) &&
+          !(
+            a.kind === "accessory_found" &&
+            accessoryInPlace(db, a.entityId, String(a.context.printerId))
+          )) ||
+        found.has(`${a.kind}|${a.entityType}|${a.entityId}`);
       const cur = found.get(`${a.kind}|${a.entityType}|${a.entityId}`);
       // Keep open rows fresh (grams drop, due soon turns overdue) without re-notifying.
       if (cur)

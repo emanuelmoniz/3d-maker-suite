@@ -130,6 +130,46 @@ describe("accessories", () => {
     expect((await req("PATCH", `/api/printers/${p.id}`, { archived: true })).statusCode).toBe(200);
   });
 
+  it("created on a printer in one go; an unknown printer creates nothing (6.4.0 Step 13)", async () => {
+    const p = await printer("A1");
+    const made = await req("POST", "/api/accessories", {
+      name: "AMS Lite",
+      type: "AMS",
+      serial: "SN1",
+      install: { printerId: p.id, installedAt: day(5) },
+    });
+    expect(made.statusCode).toBe(201);
+    expect(made.json()).toMatchObject({ serial: "SN1", printerId: p.id, installedAt: day(5) });
+    const bad = await req("POST", "/api/accessories", {
+      name: "X",
+      type: "AMS",
+      install: { printerId: "00000000-0000-4000-8000-000000000000", installedAt: day(5) },
+    });
+    expect(bad.statusCode).toBe(400);
+    expect((await req("GET", "/api/accessories")).json().total).toBe(1);
+  });
+
+  it("a move ends its install the day the new one starts; not before it began", async () => {
+    const a = await create();
+    const [p1, p2] = [await printer("A"), await printer("B")];
+    const base = `/api/accessories/${a.id}/installs`;
+    await req("POST", base, { printerId: p1.id, installedAt: day(10) });
+    // Without `move` it is still an overlap.
+    expect((await req("POST", base, { printerId: p2.id, installedAt: day(20) })).statusCode).toBe(
+      409,
+    );
+    const early = await req("POST", base, { printerId: p2.id, installedAt: day(5), move: true });
+    expect(early.statusCode).toBe(400);
+    expect(early.json().error.code).toBe("invalid_dates");
+    const moved = await req("POST", base, { printerId: p2.id, installedAt: day(20), move: true });
+    expect(moved.statusCode).toBe(201);
+    const installs = (await req("GET", base)).json();
+    expect(installs).toMatchObject([
+      { printerId: p2.id, installedAt: day(20), removedAt: null },
+      { printerId: p1.id, installedAt: day(10), removedAt: day(20) },
+    ]);
+  });
+
   it("photo and tags", async () => {
     const a = await create();
     const put = await app.inject({

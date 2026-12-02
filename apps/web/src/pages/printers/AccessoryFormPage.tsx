@@ -1,6 +1,6 @@
-import type { Accessory, AccessoryInput } from "@3d-maker-suite/core";
-import { useNavigate, useParams } from "@tanstack/react-router";
-import { useId } from "react";
+import type { Accessory, AccessoryCreate } from "@3d-maker-suite/core";
+import { useNavigate, useParams, useSearch } from "@tanstack/react-router";
+import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "../../components/Button.tsx";
 import { Combobox } from "../../components/Combobox.tsx";
@@ -18,6 +18,7 @@ import {
 import { isConflict } from "../../lib/catalog.ts";
 import { dateInputToIso, isoToDateInput } from "../../lib/format.ts";
 import { usePreferences } from "../../lib/preferences.ts";
+import { printerName, usePrinters } from "../../lib/printers.ts";
 import { useTagEditor } from "../../lib/tags.ts";
 import { CostFields, readCostFields } from "./CostFields.tsx";
 import { useStateLabel } from "./StateBadge.tsx";
@@ -25,9 +26,16 @@ import { useStateLabel } from "./StateBadge.tsx";
 const text = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 const orNull = (v: string) => v || null;
 const date = (v: string) => (v ? dateInputToIso(v) : null);
+const today = () => new Date().toISOString().slice(0, 10);
 
-/** Create (no `accessory`) or edit; the printer form's fields minus the printer-only ones. */
-function AccessoryForm({ accessory }: { accessory?: Accessory }) {
+/** What an alert's Add fills in: a part its printer reported (6.4.0 Step 13). */
+type Prefill = { name?: string; type?: string; serial?: string; printerId?: string };
+
+/**
+ * Create (no `accessory`) or edit; the printer form's fields minus the printer-only ones. A new one
+ * can go on a printer at once (`install`); after that, its installs are on its page.
+ */
+function AccessoryForm({ accessory, prefill = {} }: { accessory?: Accessory; prefill?: Prefill }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const stateLabel = useStateLabel();
@@ -39,11 +47,14 @@ function AccessoryForm({ accessory }: { accessory?: Accessory }) {
   const types = useAccessoryTypes().data ?? [];
   const typeList = useId();
   const tags = useTagEditor("accessory", accessory?.id);
+  const printers = usePrinters({ archived: false }).data?.items ?? [];
+  const [printerId, setPrinterId] = useState(prefill.printerId ?? "");
+  const [installedAt, setInstalledAt] = useState(today);
 
   const onSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
-    const body: AccessoryInput = {
+    const body: AccessoryCreate = {
       number: text(f, "number") ? Number(text(f, "number")) : undefined,
       name: text(f, "name"),
       type: text(f, "type"),
@@ -57,6 +68,9 @@ function AccessoryForm({ accessory }: { accessory?: Accessory }) {
       warrantyEndsAt: date(text(f, "warrantyEndsAt")),
       warrantyNotes: orNull(text(f, "warrantyNotes")),
       ...readCostFields(f),
+      ...(!accessory &&
+        printerId &&
+        installedAt && { install: { printerId, installedAt: dateInputToIso(installedAt) } }),
     };
     // mutateAsync, not mutate's onSuccess: the save refetches the row and the edit page remounts
     // this form (key=updatedAt), which drops mutate-level callbacks.
@@ -95,7 +109,7 @@ function AccessoryForm({ accessory }: { accessory?: Accessory }) {
             name="name"
             required
             className={inputClass}
-            defaultValue={accessory?.name}
+            defaultValue={accessory?.name ?? prefill.name}
           />
         )}
       </FormField>
@@ -111,7 +125,7 @@ function AccessoryForm({ accessory }: { accessory?: Accessory }) {
               required
               list={typeList}
               className={inputClass}
-              defaultValue={accessory?.type}
+              defaultValue={accessory?.type ?? prefill.type}
             />
             <datalist id={typeList}>
               {types.map((x) => (
@@ -127,10 +141,38 @@ function AccessoryForm({ accessory }: { accessory?: Accessory }) {
             {...p}
             name="serial"
             className={inputClass}
-            defaultValue={accessory?.serial ?? ""}
+            defaultValue={accessory?.serial ?? prefill.serial ?? ""}
           />
         )}
       </FormField>
+      {!accessory && (
+        <FormField label={t("printers:accessories.onPrinter.printer")}>
+          {(p) => (
+            <Combobox
+              {...p}
+              value={printerId}
+              onChange={setPrinterId}
+              options={[
+                { value: "", label: t("printers:accessories.detail.notInstalled") },
+                ...printers.map((x) => ({ value: x.id, label: printerName(t, x) })),
+              ]}
+            />
+          )}
+        </FormField>
+      )}
+      {!accessory && printerId && (
+        <FormField label={t("printers:accessories.onPrinter.installedAt")}>
+          {(p) => (
+            <DateInput
+              {...p}
+              required
+              className={inputClass}
+              value={installedAt}
+              onChange={setInstalledAt}
+            />
+          )}
+        </FormField>
+      )}
       <FormField label={t("printers:form.state")}>
         {(p) => (
           <Combobox
@@ -223,13 +265,14 @@ function AccessoryForm({ accessory }: { accessory?: Accessory }) {
 
 export function AccessoryCreatePage() {
   const { t } = useTranslation();
+  const prefill = useSearch({ strict: false }) as Prefill;
   return (
     <>
       <PageHeader
         title={t("printers:accessories.form.addTitle")}
         backTo={{ to: "/printers/accessories" }}
       />
-      <AccessoryForm />
+      <AccessoryForm prefill={prefill} />
     </>
   );
 }

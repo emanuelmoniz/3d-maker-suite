@@ -2,8 +2,8 @@ import {
   type Accessory,
   type AccessoryInstall,
   accessoryCommentSchema,
+  accessoryCreateSchema,
   accessoryFilters,
-  accessoryInputSchema,
   accessoryInstallSchema,
   accessoryPatchSchema,
   accessorySchema,
@@ -169,18 +169,29 @@ export const accessoriesRoutes =
       "/",
       {
         schema: {
-          body: accessoryInputSchema,
-          response: { 201: accessorySchema, 409: apiErrorSchema },
+          body: accessoryCreateSchema,
+          response: { 201: accessorySchema, 400: apiErrorSchema, 409: apiErrorSchema },
         },
       },
       async (req, reply) => {
-        checkState(req.body.state);
-        assertNumberFree(db, accessories, "accessory", req.body.number);
-        const { id } = db
-          .insert(accessories)
-          .values({ ...req.body, number: req.body.number ?? nextNumber(accessories) })
-          .returning()
-          .get();
+        const { install, ...fields } = req.body;
+        checkState(fields.state);
+        assertNumberFree(db, accessories, "accessory", fields.number);
+        if (install && !canReference(db, printers, install.printerId))
+          throw new HttpError(400, "invalid_printer", "Unknown printer");
+        // With `install` it goes on that printer at once (an Add from an alert, 6.4.0 Step 13).
+        const id = db.transaction((tx) => {
+          const row = tx
+            .insert(accessories)
+            .values({ ...fields, number: fields.number ?? nextNumber(accessories) })
+            .returning()
+            .get();
+          if (install)
+            tx.insert(installs)
+              .values({ accessoryId: row.id, ...install })
+              .run();
+          return row.id;
+        });
         return reply.status(201).send(get(id));
       },
     );
@@ -256,15 +267,24 @@ export const accessoriesRoutes =
       async (req, reply) => {
         if (get(req.params.id).archivedAt)
           throw new HttpError(409, "accessory_archived", "Restore the accessory first");
-        const { printerId, installedAt, removedAt = null } = req.body;
+        const { printerId, installedAt, removedAt = null, move } = req.body;
         if (!canReference(db, printers, printerId))
           throw new HttpError(400, "invalid_printer", "Unknown printer");
-        assertNoOverlap(req.params.id, installedAt, removedAt);
-        const { id } = db
-          .insert(installs)
-          .values({ accessoryId: req.params.id, printerId, installedAt, removedAt })
-          .returning()
-          .get();
+        // A move ends the install it has on the day the new one starts (6.4.0 Step 13).
+        const id = db.transaction(() => {
+          const open = get(req.params.id).installId;
+          if (move && open && removedAt === null) {
+            const row = getInstall(req.params.id, open);
+            assertNoOverlap(req.params.id, row.installedAt, installedAt, row.id);
+            db.update(installs).set({ removedAt: installedAt }).where(eq(installs.id, open)).run();
+          }
+          assertNoOverlap(req.params.id, installedAt, removedAt);
+          return db
+            .insert(installs)
+            .values({ accessoryId: req.params.id, printerId, installedAt, removedAt })
+            .returning()
+            .get().id;
+        });
         return reply.status(201).send(getFull(id));
       },
     );

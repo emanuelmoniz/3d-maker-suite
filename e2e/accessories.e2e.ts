@@ -1,3 +1,4 @@
+import { testTimeout } from "../test-timeout.ts";
 import { expect, test } from "./fixtures.ts";
 import { seedPrinter } from "./helpers.ts";
 
@@ -129,4 +130,53 @@ test("printers page: accessories have their own tab, old filter links land on it
 
   await page.goto("/printers?accessories.name=ams&name=x");
   await expect(page).toHaveURL(/\/printers\/accessories\?accessories\.name=ams$/);
+});
+
+// 6.4.0 Step 13: the mock printer reports an AMS Lite no accessory has; its alert's Add fills the
+// form, and saving puts it on that printer from today. Nothing exists before the click.
+test("an AMS the printer reports: the alert's Add creates it on that printer", async ({
+  page,
+  app,
+}) => {
+  test.setTimeout(testTimeout(60_000, 0));
+  const { id } = await app.api<{ id: string }>("POST", "/api/integrations", {
+    adapterId: "mock",
+    config: { moduleSerial: "E2E-AMS-1" },
+    secrets: { token: "t" },
+  });
+  await app.api("POST", `/api/integrations/${id}/sync`, { type: "printers" });
+
+  await page.goto("/alerts");
+  const alert = page.getByRole("link", {
+    name: "New accessory found: AMS Lite (serial E2E-AMS-1) on 01-Mock printer",
+  });
+  // The server looks for new sources every 10 s; the list refreshes on each visit.
+  await expect(async () => {
+    await page.reload();
+    await expect(alert).toBeVisible({ timeout: 1_000 });
+  }).toPass({ timeout: testTimeout(30_000, 0) });
+  expect((await app.api<{ total: number }>("GET", "/api/accessories")).total).toBe(0);
+
+  await alert.click();
+  await page.getByRole("link", { name: "Add", exact: true }).click();
+  await expect(page.getByLabel("Name", { exact: true })).toHaveValue("AMS Lite");
+  await expect(page.getByLabel("Type", { exact: true })).toHaveValue("AMS");
+  await expect(page.getByLabel("Serial number")).toHaveValue("E2E-AMS-1");
+  await expect(page.getByLabel("Printer", { exact: true })).toHaveValue("01-Mock printer");
+  // Today, in the date format the person picked.
+  const [y, m, d] = new Date().toISOString().slice(0, 10).split("-");
+  await expect(page.getByLabel("Installed on")).toHaveValue(new RegExp(`^${y}\\D${m}\\D${d}$`));
+  await page.getByRole("button", { name: "Save" }).click();
+
+  await expect(page.getByRole("heading", { name: "01-AMS Lite" })).toBeVisible();
+  await expect(page.getByRole("listitem").filter({ hasText: "01-Mock printer" })).toHaveCount(1);
+  await expect(page.getByText("00.00.08.15")).toBeVisible();
+  // On its printer now: the alert resolved.
+  await expect
+    .poll(async () =>
+      (await app.api<{ kind: string }[]>("GET", "/api/alerts")).some(
+        (a) => a.kind === "accessory_found",
+      ),
+    )
+    .toBe(false);
 });

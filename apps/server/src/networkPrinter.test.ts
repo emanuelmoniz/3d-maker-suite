@@ -189,8 +189,10 @@ describe("a printer on the network is one printer, linked at save", () => {
     const id = made.json().id as string;
     expect(made.json()).toMatchObject({ printerId: mine });
     expect(links()).toMatchObject([{ printerId: mine, integrationId: id, externalId: "mock-1" }]);
-    // It keeps its name and model.
-    expect(printers()).toMatchObject([{ id: mine, name: "Voron 2.4", origin: "manual" }]);
+    // It keeps its name and model, and gets the serial it had none of (6.4.0 Step 13).
+    expect(printers()).toMatchObject([
+      { id: mine, name: "Voron 2.4", origin: "manual", serial: "MOCK0001" },
+    ]);
     // No printers line: it has no printers sync, and none runs.
     const types = made.json().policies.map((p: { type: string }) => p.type);
     expect(types).not.toContain("printers");

@@ -222,12 +222,52 @@ export function endOf(r: Report): NonNullable<Job["end"]> {
 /** Models that have no chamber sensor send a made-up chamber temperature. */
 const NO_CHAMBER = /^(A1|P1)/i;
 
+/** The `get_version` reply: the printer's parts and their serials. */
+export const versionSchema = z.object({
+  command: z.literal("get_version"),
+  module: z
+    .array(
+      z.object({
+        name: z.string(),
+        product_name: z.string().nullish(),
+        sn: z.string().nullish(),
+        sw_ver: z.string().nullish(),
+        visible: z.boolean().nullish(),
+      }),
+    )
+    .default([]),
+});
+
+/**
+ * The parts that can be accessories: the ones the printer shows (`visible`), not itself (`ota`).
+ * On the A1 that leaves its AMS; its boards (`mc`, `th`, `esp32`) are hidden (fixtures/lan/SOURCE.md).
+ */
+export function modulesOf(
+  modules: z.infer<typeof versionSchema>["module"],
+): NonNullable<PrinterSnapshot["modules"]> {
+  return modules.flatMap((m) => {
+    // "AMS 2 Pro (1)": the unit's number isn't part of its name.
+    const name = (m.product_name ?? "").replace(/\s*\(\d+\)$/, "").trim();
+    const serial = m.sn?.trim();
+    if (!m.visible || m.name === "ota" || !name || !serial) return [];
+    return [
+      {
+        type: /^AMS\b/i.test(name) ? "AMS" : name,
+        name,
+        serial,
+        ...(m.sw_ver && { firmware: m.sw_ver }),
+      },
+    ];
+  });
+}
+
 export function toSnapshot(
   serial: string,
   r: Report,
   at: string,
   job: Job,
   model?: string,
+  modules: PrinterSnapshot["modules"] = [],
 ): PrinterSnapshot {
   const raw = String(r.gcode_state ?? "");
   const state = raw === "FAILED" ? (job.end?.state ?? endOf(r).state) : (STATES[raw] ?? "idle");
@@ -276,6 +316,7 @@ export function toSnapshot(
     ...(Object.keys(temperatures).length && { temperatures }),
     slots: slotsOf(r),
     ...(units.length && { units }),
+    ...(modules.length && { modules }),
     // The trays as they are, also when idle; until the report has them, nothing is known.
     ...(("ams" in r || "vt_tray" in r) && { physicalSlots: true }),
   };

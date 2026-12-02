@@ -1150,6 +1150,7 @@ describe("who gets which alert (ADR-0016)", () => {
     "print_failed",
     "printer_offline",
     "printer_unreachable",
+    "accessory_found",
   ];
   // Written out, like MATRIX: sync kinds also need the policy flags (off by default).
   const GETS: Record<RoleBuiltIn, AlertKind[]> = {

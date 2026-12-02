@@ -174,6 +174,8 @@ export function mockAdapter(state: MockState = fixture()): IntegrationAdapter {
       label: z.string().optional(),
       // The live print's loop; short in e2e, so a print ends while the test waits.
       liveCycleSec: z.number().int().min(20).max(3600).optional(),
+      // The live printer reports an AMS Lite with this serial (6.4.0 Step 13); unset, none.
+      moduleSerial: z.string().min(1).optional(),
     }),
     // No real program runs; the integration still needs a `slicerPath` that exists (any file).
     slicer: {
@@ -185,8 +187,15 @@ export function mockAdapter(state: MockState = fixture()): IntegrationAdapter {
     },
     secretsSchema: z.object({ token: z.string().min(1) }),
     create: ({ config, secrets }) => {
-      const { label, liveCycleSec } = config as { label?: string; liveCycleSec?: number };
+      const { label, liveCycleSec, moduleSerial } = config as {
+        label?: string;
+        liveCycleSec?: number;
+        moduleSerial?: string;
+      };
       const live = liveSource(liveCycleSec ?? LIVE_CYCLE_SEC);
+      const modules = moduleSerial
+        ? [{ type: "AMS", name: "AMS Lite", serial: moduleSerial, firmware: "00.00.08.15" }]
+        : undefined;
       const check = async () => {
         if (state.fail) throw new IntegrationError(state.fail);
         const token = await secrets.get("token");
@@ -230,7 +239,7 @@ export function mockAdapter(state: MockState = fixture()): IntegrationAdapter {
         status: {
           readStatus: async () => {
             await check();
-            return state.status ?? [live()];
+            return state.status ?? [{ ...live(), ...(modules && { modules }) }];
           },
           readNow: async () => {
             await check();

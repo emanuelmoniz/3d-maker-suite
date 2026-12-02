@@ -66,6 +66,7 @@
     "info": {
       "title": "Details",
       "serial": "Serial number",
+      "firmware": "Firmware",
       "purchased": "Purchased",
       "price": "Price",
       "warranty": "Warranty ends",
@@ -190,6 +191,7 @@
       "removedAt": "Removed on",
       "overlap": "It was on a printer during that period. Pick another date.",
       "badDates": "The removal can't be before the install.",
+      "moveNote": "It comes off {{printer}} on the install day.",
       "error": "That didn't work. Try again."
     }
   },

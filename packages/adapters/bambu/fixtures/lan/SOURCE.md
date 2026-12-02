@@ -37,6 +37,16 @@ Checked on 2026-12-02 on the same A1, read-only (`get_version`, `pushall`, then 
 - The partial reports send the whole `ams.ams` list, every unit with all its fields and trays; only the temperature moved (21.7 / 21.8).
 - Not checked: the first AMS and the AMS HT.
 
+## Modules from `get_version` (6.4.0 Step 13)
+
+Checked on 2026-12-02 on the same A1 with its AMS 2 Pro, read-only (one `get_version`). Every module has `name`, `sw_ver`, `hw_ver`, `loader_ver`, `sn`, `product_name`, `visible` and `flag`:
+
+- `ota`: the printer itself (`product_name: "Bambu Lab A1"`, `visible: true`, `sn` = the printer's serial).
+- `esp32` (`AP05`), `mc` (`MC02`), `th` (`TH01`): Wi-Fi, main board and toolhead, `visible: false`, empty `product_name`. `esp32` repeats the printer's serial; `mc` and `th` have their own.
+- `n3f/0`: the AMS 2 Pro, `product_name: "AMS 2 Pro (1)"`, `hw_ver: "N3F05"`, `sw_ver: "04.01.21.95"`, `visible: true`, its own serial. The `(1)` is the unit's number; `/0` its index.
+
+`version.json` (2026-11-14) has the AMS Lite in the same shape: `ams_f1/0`, `product_name: "AMS Lite"`, `visible: true`. The adapter keeps the visible modules other than `ota` as accessories. Not checked: the first AMS and the AMS HT.
+
 ## The job file (Step 8h)
 
 Checked on 2026-11-30 on the same A1, read-only, during a print sent from Bambu Studio through the cloud: one `pushall`, an FTPS `LIST` of `/` and `/cache`, and `RETR` of three files from `/cache`.

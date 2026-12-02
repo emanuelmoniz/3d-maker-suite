@@ -35,6 +35,10 @@ export const accessoryInputSchema = accessorySchema
     includeMaintenanceCost: true,
     countInCosts: true,
   });
+/** Create only: put the new accessory on a printer at once (an Add from an alert, Step 13). */
+export const accessoryCreateSchema = accessoryInputSchema.extend({
+  install: accessoryInstallSchema.pick({ printerId: true, installedAt: true }).optional(),
+});
 export const accessoryPatchSchema = accessoryInputSchema
   .partial()
   .extend({ archived: z.boolean().optional() })
@@ -43,7 +47,9 @@ export const accessoryPatchSchema = accessoryInputSchema
 /** Put an accessory on a printer; with `removedAt`, record a past period. */
 export const installInputSchema = accessoryInstallSchema
   .pick({ printerId: true, installedAt: true, removedAt: true })
-  .partial({ removedAt: true });
+  .partial({ removedAt: true })
+  // Moves it: its current install ends on `installedAt` (Step 13).
+  .extend({ move: z.boolean().optional() });
 /** Take it off (or correct the removal date). */
 export const installPatchSchema = z.object({ removedAt: accessoryInstallSchema.shape.installedAt });
 
@@ -70,6 +76,7 @@ export const accessoryFilters = {
 } as const satisfies Record<string, ColumnFilter>;
 
 export type AccessoryInput = z.infer<typeof accessoryInputSchema>;
+export type AccessoryCreate = z.infer<typeof accessoryCreateSchema>;
 export type AccessoryPatch = z.infer<typeof accessoryPatchSchema>;
 export type InstallInput = z.infer<typeof installInputSchema>;
 export type InstallPatch = z.infer<typeof installPatchSchema>;

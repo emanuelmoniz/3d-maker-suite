@@ -256,6 +256,15 @@ export function Title({ a, inList }: { a: Alert; inList?: boolean }) {
     printer_unreachable: () =>
       t("alerts:kinds.printer_unreachable", { name: c.name, device: c.device }),
     filament_review: () => t("alerts:kinds.filament_review", { count: Number(c.count) }),
+    accessory_found: () =>
+      t(
+        c.case === "moved"
+          ? "alerts:kinds.accessory_found_moved"
+          : c.case === "uninstalled"
+            ? "alerts:kinds.accessory_found_uninstalled"
+            : "alerts:kinds.accessory_found_new",
+        { name: c.name, serial: c.serial, printer: c.printer, from: c.from },
+      ),
   }[a.kind]();
   if (inList)
     return (
@@ -308,6 +317,21 @@ export function Title({ a, inList }: { a: Alert; inList?: boolean }) {
     case "printer_unreachable":
       return (
         <Link to="/printers/$id" params={{ id: a.entityId }} className={textLink}>
+          {text}
+        </Link>
+      );
+    // The accessory it is, else the printer that reported it.
+    case "accessory_found":
+      return c.accessoryId ? (
+        <Link
+          to="/printers/accessories/$id"
+          params={{ id: String(c.accessoryId) }}
+          className={textLink}
+        >
+          {text}
+        </Link>
+      ) : (
+        <Link to="/printers/$id" params={{ id: String(c.printerId) }} className={textLink}>
           {text}
         </Link>
       );
@@ -544,6 +568,7 @@ const KIND_NAMES: Record<AlertKind, string> = {
   preset_held: "alerts:kindNames.preset_held",
   print_finished: "alerts:kindNames.print_finished",
   print_failed: "alerts:kindNames.print_failed",
+  accessory_found: "alerts:kindNames.accessory_found",
   printer_offline: "alerts:kindNames.printer_offline",
   printer_unreachable: "alerts:kindNames.printer_unreachable",
   filament_review: "alerts:kindNames.filament_review",

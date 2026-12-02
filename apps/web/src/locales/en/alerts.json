@@ -26,6 +26,9 @@
     "editSpool": "Edit spool",
     "viewTask": "View task",
     "reviewFilament": "Review filament",
+    "addAccessory": "Add",
+    "moveAccessory": "Move",
+    "installAccessory": "Install",
     "undismiss": "Restore alert",
     "syncResult_one": "{{count}} new, {{updated}} updated",
     "syncResult_other": "{{count}} new, {{updated}} updated",
@@ -78,7 +81,8 @@
     "print_failed": "Print failed",
     "printer_offline": "Printer offline",
     "printer_unreachable": "Printer unreachable",
-    "filament_review": "Filament to review"
+    "filament_review": "Filament to review",
+    "accessory_found": "Accessory found on a printer"
   },
   "status": {
     "snoozed": "Snoozed",
@@ -133,7 +137,10 @@
     "filament_review_one": "{{count}} filament slot waits for a spool",
     "filament_review_other": "{{count}} filament slots wait for a spool",
     "preset_held_one": "{{name}} removed {{count}} slicer preset at once",
-    "preset_held_other": "{{name}} removed {{count}} slicer presets at once"
+    "preset_held_other": "{{name}} removed {{count}} slicer presets at once",
+    "accessory_found_new": "New accessory found: {{name}} (serial {{serial}}) on {{printer}}",
+    "accessory_found_moved": "{{name}} (serial {{serial}}) is on {{printer}}, not on {{from}}",
+    "accessory_found_uninstalled": "{{name}} (serial {{serial}}) is on {{printer}} but not installed there"
   },
   "severity": {
     "error": "Error",

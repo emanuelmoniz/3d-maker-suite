@@ -889,8 +889,9 @@ describe("migration 0088", () => {
       spool_no_open_date: "off",
     });
     // The 15 kinds of 0088, the two preset kinds 0090 adds and 0101's, 0127's three printer kinds,
-    // 0130's filament_review, 0134's printer_unreachable and 0147's slicer_reinstall_failed.
-    expect(Object.keys(off.admin ?? {})).toHaveLength(24);
+    // 0130's filament_review, 0134's printer_unreachable, 0147's slicer_reinstall_failed and
+    // 0152's accessory_found.
+    expect(Object.keys(off.admin ?? {})).toHaveLength(25);
     expect([off.editor, off.viewer, off.nf]).toEqual([{}, {}, {}]);
 
     const on = kinds({ price: true, openDate: true });

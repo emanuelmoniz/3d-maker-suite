@@ -70,6 +70,7 @@ The printer pushes each change over its local connection, and the app shows it w
 | **Grams** | The printer reports none. See [Grams](#grams) |
 | **Spools** | A Bambu spool's RFID tag is learned by the app's spool the first time that slot is charged to it. After that, a print from that spool charges it for sure |
 | **Loaded spools** | See [Loaded spools](#loaded-spools) |
+| **Accessories** | Each time it connects, the printer lists its parts. The app keeps the ones the printer shows as its own units, such as an AMS, with their serial number and firmware. Its boards and toolhead are left out. An AMS that isn't an accessory on that printer yet raises an alert with **Add**. See [Accessories the printer reports](Accessories.md#accessories-the-printer-reports). Checked on a real A1 with an AMS 2 Pro and an AMS Lite |
 
 ### AMS humidity and temperature
 

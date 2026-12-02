@@ -1,4 +1,4 @@
-import { Link, useNavigate, useParams } from "@tanstack/react-router";
+import { Link, useNavigate, useParams, useSearch } from "@tanstack/react-router";
 import { Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -20,6 +20,7 @@ import {
 import { textLink } from "../../lib/cx.ts";
 import { formatCurrency, formatDate, formatDuration, formatNumber } from "../../lib/format.ts";
 import { usePreferences } from "../../lib/preferences.ts";
+import { usePrinterStatus } from "../../lib/printerStatus.ts";
 import { printerName, usePrinters } from "../../lib/printers.ts";
 import { MaintenanceHistory } from "../maintenance/MaintenanceHistory.tsx";
 import { Comments } from "./Comments.tsx";
@@ -38,13 +39,19 @@ export function AccessoryDetailPage() {
   const currency = usePreferences().data?.values.currency ?? "EUR";
   const remove = useDeleteInstall(id);
   const [deleting, setDeleting] = useState<string | null>(null);
-  const [adding, setAdding] = useState(false);
+  // An alert's Move or Install opens the dialog on the printer that reported it (6.4.0 Step 13).
+  const { install } = useSearch({ strict: false }) as { install?: string };
+  const [adding, setAdding] = useState(!!install);
   const [removing, setRemoving] = useState(false);
   const [correcting, setCorrecting] = useState(false);
   const upload = useUploadAccessoryPhoto(id);
   const removePhoto = useRemoveAccessoryPhoto(id);
   const printers = usePrinters({ archived: "all" }).data?.items ?? [];
   const costInfo = useCostInfo(accessory, "accessory");
+  // Its firmware, from a printer that reports it now (an AMS on Bambu LAN).
+  const reported = usePrinterStatus()
+    .data?.flatMap((s) => (s.snapshot.modules ?? []).map((m) => ({ ...m, printerId: s.printerId })))
+    .find((m) => !!accessory?.serial && m.serial.toLowerCase() === accessory.serial.toLowerCase());
 
   if (isError) return <ItemMissing back="/printers/accessories" />;
   if (!accessory) return null;
@@ -127,6 +134,9 @@ export function AccessoryDetailPage() {
                 )}
               </Info>
               <Info label={t("printers:detail.info.serial")}>{accessory.serial ?? none}</Info>
+              {reported?.firmware && (
+                <Info label={t("printers:detail.info.firmware")}>{reported.firmware}</Info>
+              )}
               {/* Usage: the prints of the printers it was on, while it was on them, plus corrections. */}
               <Info label={t("printers:detail.stats.prints")}>
                 {formatNumber(accessory.prints)}
@@ -233,6 +243,8 @@ export function AccessoryDetailPage() {
           options={printers
             .filter((p) => !p.archivedAt)
             .map((p) => ({ value: p.id, label: printerName(t, p) }))}
+          initialPick={install}
+          moveFrom={current?.printerLabel}
           onClose={() => setAdding(false)}
         />
       )}

@@ -5726,7 +5726,7 @@ Do Step 11 of the 6.4.0 plan in PLAN.md.
 Do Step 12 of the 6.4.0 plan in PLAN.md.
 ```
 
-### [ ] Step 13 - Serials and new accessories from the printer  **[plan mode]**
+### [x] Step 13 - Serials and new accessories from the printer  **[plan mode]**
 **Model:** Opus · **Effort:** High
 **Why:** a printer's serial is already stored from Bambu Cloud (`dev_id`) and LAN. The LAN adapter already asks `get_version`, whose `module[]` lists each part with `sn`, `sw_ver`, `hw_ver` and `product_name` (an AMS Lite, for example), but it keeps only the printer model. Accessories (`accessories.serial`, `accessory_installs.installedAt`) are only ever added by hand.
 **Scope (decided with the user: suggest, the user confirms):**

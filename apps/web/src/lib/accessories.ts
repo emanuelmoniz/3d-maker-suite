@@ -1,6 +1,6 @@
 import type {
   Accessory,
-  AccessoryInput,
+  AccessoryCreate,
   AccessoryInstall,
   AccessoryPatch,
   InstallInput,
@@ -49,7 +49,7 @@ function useInvalidating<V, R = unknown>(fn: (v: V) => Promise<R>) {
 }
 
 export const useCreateAccessory = () =>
-  useInvalidating((v: AccessoryInput) => api<Accessory>("POST", "/api/accessories", v));
+  useInvalidating((v: AccessoryCreate) => api<Accessory>("POST", "/api/accessories", v));
 
 export const usePatchAccessory = (id: string) =>
   useInvalidating((v: AccessoryPatch) => api<Accessory>("PATCH", `/api/accessories/${id}`, v));
@@ -60,6 +60,7 @@ export const useInstall = () =>
       printerId: v.printerId,
       installedAt: v.installedAt,
       removedAt: v.removedAt,
+      ...(v.move && { move: true }),
     }),
   );
 

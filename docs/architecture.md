@@ -77,7 +77,7 @@ Notes:
 - **Usage keeps the material.** `PrintFilamentUsage.spoolId` can be null for imported prints where the spool is unknown. Its `material` is then what prices it (that material's default), so cost and stats still work.
 - **A spool is not a preset** (ADR-0020). A spool says what is on the shelf (brand, material, name, colour); a preset is a slicer setting. A plate keeps both per slot. A spool may name the preset it prints with (`presetId`, 6.4.0 Step 10): the slice setup offers it first, and nothing else follows from it. A spool's price per kg is its price paid, else its material's default.
 - **Cost is snapshotted.** `costSnapshot` freezes the computed cost when a print is recorded, so later price changes don't rewrite history (cost engine: Step 19).
-- **Alerts** (ADR-0008) have a kind (the message), a severity (`error`, `warning`, `success`), a module, a task (what raised it) and an optional detail (a sync run's log). At most one unresolved alert exists per (kind, entityType, entityId).
+- **Alerts** (ADR-0008) have a kind (the message), a severity (`error`, `warning`, `success`), a module, a task (what raised it) and an optional detail (a sync run's log). At most one unresolved alert exists per (kind, entityType, entityId). `accessory_found` (6.4.0 Step 13) is raised by the printer status runner when a snapshot's `modules` change (`integrations/accessoryModules.ts`), one per serial (`entityType: "module"`), its context kept current while it is open; evaluate resolves it once an accessory with that serial is installed on the printer it names. `POST /api/accessories` takes an optional `install` (create and install at once), and `POST /api/accessories/:id/installs` an optional `move` (the open install ends on the new one's day).
 - **Connector versions.** When a device's event stream first opens on another version than the hub's, `devices.outdatedSince` stores the hub version and the time, and the hub publishes one `connector.update` (not to a connector that rolled back or is newer than the hub). Reconnects and hub restarts keep that record, and a new hub version starts it over. `connector_outdated` is raised 15 minutes after that time, or at once when the connector reports a failed update.
 - **Tag storage** is one polymorphic table, `taggings(tagId, entityType, entityId)`. It has no FK to the tagged row, so a trigger removes the taggings of deleted prints, and the delete helper removes those of other deleted items.
 - **Print rules** are enforced as DB CHECKs and mirrored in zod: a `success` print has no `failureReason`, and `energyWh` and `energySource` are set together.
@@ -227,6 +227,7 @@ type PrinterSnapshot = {
   };
   temperatures?: { nozzle?: number; nozzleTarget?: number; bed?: number; bedTarget?: number; chamber?: number };
   units?: { id: number; humidityPct?: number; humidityLevel?: number; temperature?: number }[];  // spool units that measure; level 1 wet to 5 dry
+  modules?: { type: string; name: string; serial: string; firmware?: string }[];  // parts that can be accessories (an AMS), read at connect
   slots: {
     slot: number; material?: string; colorHex?: string; rfid?: string; spoolId?: string;
     active?: boolean; gramsUsed?: number;
