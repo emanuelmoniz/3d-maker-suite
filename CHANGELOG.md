@@ -2,6 +2,16 @@
 
 All notable changes are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [6.4.0-alpha.1] - 2026-12-02
+
+Pre-release, first of 6.4.0. Lists everything since 6.3.0. No migration. Back up before updating. Updating keeps all data. Connectors update to the hub's version. This pre-release does not publish the wiki or the documentation site.
+
+### Fixed
+- **Copy works in dialogs**: the pairing code, change user, replace a machine and command **Copy** buttons copied nothing over `http://<lan-ip>`; they now copy, or say **Copy failed**. The headless pairing window has a **Copy** button too ([wiki/Hub-Management.md](wiki/Hub-Management.md))
+- **A network printer is named by its printer** on **Settings → Integrations** and on a machine's page in Hub management ("A1 · Bambu Lab printer (LAN) at 192.168.1.81"), not "Bambu Lab printer (LAN) account". Its card shows a square printer icon, a spool library (Spoolman) a server icon, and no "Not synced yet", because a printer on the network is a live link ([wiki/Integrations.md](wiki/Integrations.md))
+- **The footer is centered**, and every screenshot shows the sidebar with the wide logo and no app name
+- **A print setup whose file is gone can be saved**: a plate of a renamed or deleted 3MF no longer makes **Save** and **Slice** fail. The page says how many plates go when you save, and **Save** removes them. The print estimate leaves them out ([wiki/Projects.md](wiki/Projects.md))
+
 ## [6.3.0] - 2026-12-01
 
 Lists everything since 6.2.0. Back up before updating (from this version on, the app also backs up by itself before any migration). Five migrations (0144 to 0148). Updating keeps all data. Connectors update to the hub's version.

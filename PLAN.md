@@ -5586,7 +5586,7 @@ Do Step 3 of the 6.4.0 plan in PLAN.md.
 Do Step 4 of the 6.4.0 plan in PLAN.md.
 ```
 
-### [ ] Step 5 - Docs, push & v6.4.0-alpha.1
+### [x] Step 5 - Docs, push & v6.4.0-alpha.1
 **Model:** Sonnet · **Effort:** Medium
 **Scope:**
 - Check with the user: the copy buttons over `http://<lan-ip>` (desktop and headless pairing code), the printer names on Integrations and the machine page, the centered footer and logo, and on the VPS a project whose setup had a renamed 3MF: the page says its plate goes, Save and Slice work.
