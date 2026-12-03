@@ -68,7 +68,7 @@
     "required": "Columns marked with * are required. Leave a cell empty to keep what you already have.",
     "multicolor": "A multicolor print uses one Spool, Filament and Filament used (g) per color: the first set, then Spool 2 and so on, up to 16.",
     "trackUsage": "Track usage: leave empty or enter yes to subtract the filament from your spools. Enter no to save the print and its filament without changing your spools' weights.",
-    "costs": "Count in costs, Lifetime (hours) and Include maintenance: leave empty on a new row to use the defaults from Costs settings.",
+    "costs": "Count in costs, Lifetime (hours) and Include maintenance: leave empty on a new row to use the defaults from Quotes and Printers settings.",
     "clientMatch": "A client is found by its Mobile, else its Email, else its VAT number. A new Mobile, Email or VAT number can't be one another client has.",
     "quoteCost": "A quote here is a typed-in print: Unit cost is what one print costs to make. Leave Quantity, Labor and the percentages empty on a new quote to use the defaults from Costs settings. Client and Project must already exist.",
     "orderProjects": "Client, Quote and Project must already exist. Name several projects in the Project cell separated by ; (for example 1-Box; 2-Lid). Status is one of your order statuses, empty on a new order is the first one.",

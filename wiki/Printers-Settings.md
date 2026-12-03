@@ -1,6 +1,6 @@
 # Printers settings
 
-The settings of the **Printers** page: which printer the cost estimate uses, the list of printer states, and where printers come from.
+The settings of the **Printers** page: which printer the cost estimate uses, the list of printer states, the printer and accessory lifetimes, and where printers come from.
 
 ![The Printers settings](../docs/images/wiki-printers-settings.png)
 
@@ -23,8 +23,17 @@ Someone who has only the sync or review right sees the gear open **Sources** and
 |---|---|---|---|
 | **Default printer** | The printer used for the cost estimate on a project page (its wear, maintenance and energy figures). You can pick another printer on that page at any time. **First printer** uses the first one in the list | No | `Workshop X1` |
 | **Printer states** | The states a printer or accessory can have, one per line. The first one is used for new printers. The known names `working`, `maintenance`, `inop` and `retired` show as **Working**, **Maintenance**, **Out of order** and **Retired**. Blank lines and repeats are dropped, and the list is never empty | Yes | `working` |
+| **Printer lifetime (hours)** | A printer's purchase price is spread over this many hours as wear. `0` leaves wear out. Each printer can override it | No | `3000` |
 
 A state you remove from the list stays on the printers that have it, and they can keep it. You just can't pick it for another printer.
+
+### Accessories
+
+| Field | What it means | Required | Example |
+|---|---|---|---|
+| **Accessory lifetime (hours)** | An accessory's purchase price is spread over this many hours as wear. `0` leaves it out. Each accessory can override it | No | `2000` |
+
+How wear counts in a price, and the switches that leave it out, are on [Quotes settings](Quotes-Settings.md#printers).
 
 A line under the cards links to the Catalog, where printer brands, models and presets moved.
 
@@ -53,7 +62,7 @@ Printers that are read on your network ([Bambu LAN](Bambu-LAN.md), [Moonraker](M
 
 ## Related settings
 
-- [Quotes settings](Quotes-Settings.md) has the energy price and the printer and accessory lifetime.
+- [Quotes settings](Quotes-Settings.md) has the energy price and the switches that count printers, accessories and maintenance in costs.
 - The review level of prints is in **Prints → Settings**.
 
 ## Limits and tips

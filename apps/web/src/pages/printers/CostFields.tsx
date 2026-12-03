@@ -10,7 +10,7 @@ type Values = {
   countInCosts: boolean | null;
 };
 
-/** The Costs settings a printer or accessory falls back to. */
+/** The Quotes and Printers settings a printer or accessory falls back to. */
 function useCostDefaults(kind: Kind) {
   const p = usePreferences().data?.values;
   return kind === "printer"
@@ -38,7 +38,7 @@ export function readCostFields(f: FormData): Values {
   };
 }
 
-/** Count in costs, lifetime and maintenance, each defaulting to Quotes settings. */
+/** Count in costs, lifetime and maintenance, each defaulting to the global settings. */
 export function CostFields({ values, kind }: { values?: Values; kind: Kind }) {
   const { t } = useTranslation();
   const defaults = useCostDefaults(kind);

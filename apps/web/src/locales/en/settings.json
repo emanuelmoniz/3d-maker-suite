@@ -170,6 +170,7 @@
     "appearance": "Appearance",
     "costs": "Costs",
     "printers": "Printers",
+    "accessories": "Accessories",
     "filament": "Filament",
     "orders": "Orders",
     "prints": "Prints",
@@ -234,8 +235,6 @@
     "currency": "Currency",
     "currencyHint": "Three-letter ISO code, e.g. EUR.",
     "energyCost": "Energy cost per kWh",
-    "lifetime": "Printer lifetime (hours)",
-    "lifetimeHint": "Purchase price is spread over this many hours as printer wear. 0 leaves wear out of costs. Each printer can override it.",
     "maintenance": "Include maintenance in costs",
     "maintenanceHint": "Spreads what you logged on maintenance tasks over the printer's runtime. Each printer can override it.",
     "printers": "Printers",
@@ -244,12 +243,11 @@
     "accessories": "Accessories",
     "accessoryCount": "Count accessories in costs",
     "accessoryCountHint": "Prints made while an accessory was on the printer pay its wear and maintenance too.",
-    "accessoryLifetime": "Accessory lifetime (hours)",
-    "accessoryLifetimeHint": "Purchase price is spread over this many hours as accessory wear. 0 leaves it out.",
     "accessoryMaintenanceHint": "Spreads what you logged on an accessory's maintenance tasks over its runtime.",
     "laborRate": "Labor rate per hour (pricing calculator)",
     "failureMargin": "Failure margin % (pricing calculator)",
-    "markup": "Markup % on production cost (quotes)"
+    "markup": "Markup % on production cost (quotes)",
+    "lifetimes": "Printer and accessory lifetimes are in <printers>Printers settings</printers>."
   },
   "projects": {
     "roots": "Project folders",
@@ -448,6 +446,10 @@
     "default": "Default printer",
     "defaultHint": "Used for the cost estimate on a project page (its wear, maintenance and energy figures). Pick another printer there any time. Without one, the first printer is used.",
     "defaultNone": "First printer",
+    "lifetime": "Printer lifetime (hours)",
+    "lifetimeHint": "Purchase price is spread over this many hours as printer wear. 0 leaves wear out of costs. Each printer can override it.",
+    "accessoryLifetime": "Accessory lifetime (hours)",
+    "accessoryLifetimeHint": "Purchase price is spread over this many hours as accessory wear. 0 leaves it out. Each accessory can override it.",
     "label": "Printer states",
     "hint": "One per line. The first is used for new printers. Known names (working, maintenance, inop, retired) are translated."
   },

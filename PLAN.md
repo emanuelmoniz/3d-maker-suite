@@ -5876,7 +5876,7 @@ Do Step 15d of the 6.4.0 plan in PLAN.md. Show me what the A1 says about the ear
 Do Step 16 of the 6.4.0 plan in PLAN.md.
 ```
 
-### [ ] Step 17 - Lifetimes with printers and accessories
+### [x] Step 17 - Lifetimes with printers and accessories
 **Model:** Sonnet · **Effort:** Medium
 **Why:** **Printer lifetime** and **Accessory lifetime** are defaults for those devices, but they sit in Quotes settings (`CostsConfigPage`, `ConfigPages.tsx`). Accessories have no settings page.
 **Scope:**

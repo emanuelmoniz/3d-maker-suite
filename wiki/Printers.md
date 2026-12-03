@@ -228,7 +228,8 @@ Which printers can report status depends on the source. Klipper printers report 
 ## Related settings
 
 - **Printers → Settings**: the default printer and the printer states. See [Printers settings](Printers-Settings.md).
-- [Quotes settings](Quotes-Settings.md): the lifetime and the default for **Count in costs** and **Include maintenance in costs**.
+- [Quotes settings](Quotes-Settings.md): the default for **Count in costs** and **Include maintenance in costs**.
+- [Printers settings](Printers-Settings.md#general): the default lifetime.
 - **Prints → Settings**: the review level for everyone.
 
 ## Limits and tips

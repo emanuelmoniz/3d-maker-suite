@@ -1,6 +1,6 @@
 # Quotes settings
 
-The numbers behind every price: your currency, the energy price, the pricing defaults of a quote, and what counts as printer and accessory wear and maintenance.
+The numbers behind every price: your currency, the energy price, the pricing defaults of a quote, and whether printers and accessories count in costs.
 
 ![The Quotes settings](../docs/images/wiki-quotes-settings.png)
 
@@ -40,10 +40,9 @@ The last three are only starting values. Each quote has its own, and a saved quo
 | Field | What it means | Required | Example |
 |---|---|---|---|
 | **Count printers in costs** | **Off** leaves printer wear and maintenance out of every cost. Each printer can override it. Accessories follow their own setting | No | On |
-| **Printer lifetime (hours)** | A printer's purchase price is spread over this many hours as wear. `0` leaves wear out. Each printer can override it | No | `3000` |
 | **Include maintenance in costs** | Spreads what you logged on maintenance tasks over the printer's runtime. Each printer can override it | No | On |
 
-**Wear per hour** is the purchase price divided by the lifetime. A printer bought for `360.00` with a lifetime of `3000` hours costs `0.12` per hour. A printer with no purchase price has no wear.
+**Wear per hour** is the purchase price divided by the lifetime. The lifetimes are in [Printers settings](Printers-Settings.md#general); a line under the cards links there, for people who may change them. A printer bought for `360.00` with a lifetime of `3000` hours costs `0.12` per hour. A printer with no purchase price has no wear.
 
 **Maintenance per hour** is what you have logged on its maintenance tasks, divided by the hours it has run so far. It grows more exact as you log.
 
@@ -52,10 +51,9 @@ The last three are only starting values. Each quote has its own, and a saved quo
 | Field | What it means | Required | Example |
 |---|---|---|---|
 | **Count accessories in costs** | **On**: prints made while an accessory was on the printer pay its wear and maintenance too | No | On |
-| **Accessory lifetime (hours)** | An accessory's purchase price is spread over this many hours as wear. `0` leaves it out | No | `2000` |
 | **Include maintenance in costs** | Spreads what you logged on an accessory's maintenance tasks over its runtime | No | On |
 
-An accessory's own **Count in costs**, **Lifetime (hours)** and maintenance switch win over these. See [Accessories](Accessories.md).
+An accessory's own **Count in costs** and maintenance switch win over these. See [Accessories](Accessories.md).
 
 ## How each value reaches a price
 
@@ -64,7 +62,7 @@ An accessory's own **Count in costs**, **Lifetime (hours)** and maintenance swit
 | **Currency** | Every amount in the app |
 | **Energy cost per kWh** | **Energy** in a print, a project and a quote |
 | **Labor rate**, **Failure margin**, **Markup** | The starting values of a new quote's **Pricing** |
-| **Count printers in costs**, **Printer lifetime**, maintenance | **Printer wear** and **Maintenance** in a print, a project and a quote. A quote uses the printer's rate with the accessories on it now |
+| **Count printers in costs**, maintenance, and **Printer lifetime** ([Printers settings](Printers-Settings.md#general)) | **Printer wear** and **Maintenance** in a print, a project and a quote. A quote uses the printer's rate with the accessories on it now |
 | Accessory settings | The same lines, for prints made with the accessory installed |
 
 A change applies to costs worked out from now on. A print's cost, and the cost on a project, are always worked out from today's settings. A saved quote's total in the list stays as saved until you open it and press **Save changes**.
@@ -93,7 +91,7 @@ A change applies to costs worked out from now on. A print's cost, and the cost o
 
 - A printer's own **Count in costs**, **Lifetime (hours)** and maintenance switch are on [Printers](Printers.md).
 - An accessory's are on [Accessories](Accessories.md).
-- The default printer for estimates is in [Printers settings](Printers-Settings.md).
+- The default printer for estimates and the printer and accessory lifetimes are in [Printers settings](Printers-Settings.md).
 - Order statuses have their own settings page.
 - Taxes and the quote document are in [Accounting settings](Accounting-Settings.md).
 
@@ -109,7 +107,7 @@ A change applies to costs worked out from now on. A print's cost, and the cost o
 |---|---|
 | The gear doesn't show | Your role has no **Manage** on **Quotes, orders and clients** |
 | A currency won't stay | It must be exactly three letters, such as `EUR`. Another value is put back |
-| Wear stays `0` | The printer has no purchase price, **Count printers in costs** is off, or the lifetime is `0` |
+| Wear stays `0` | The printer has no purchase price, **Count printers in costs** is off, or the lifetime in [Printers settings](Printers-Settings.md#general) is `0` |
 | The settings page can't load | Check that the app is running and reload |
 
 ## Related pages

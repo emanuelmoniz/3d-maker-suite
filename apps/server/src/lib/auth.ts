@@ -223,7 +223,13 @@ const keys = (need: Need, ...names: string[]) => names.map((k) => [k, need] as c
 // ADR-0016 preference keys. Each user's own display keys are always allowed; a key missing here
 // is Admin role only.
 const KEYS: Record<string, Need> = Object.fromEntries([
-  ...keys(at("printers", "manage"), "defaultPrinterId", "printerStates"),
+  ...keys(
+    at("printers", "manage"),
+    "defaultPrinterId",
+    "printerStates",
+    "printerLifetimeHours",
+    "accessoryLifetimeHours",
+  ),
   ...keys(at("projects", "manage"), "projectScanMaxFiles", "viewerMaxMb", "projectUploadMaxMb"),
   ...keys(at("prints", "manage"), "gramsPerHour", "failureReasons", "printReview"),
   ...keys(
@@ -233,10 +239,8 @@ const KEYS: Record<string, Need> = Object.fromEntries([
     "laborRatePerHour",
     "failureMarginPct",
     "markupPct",
-    "printerLifetimeHours",
     "printerCountInCosts",
     "includeMaintenanceCost",
-    "accessoryLifetimeHours",
     "accessoryCountInCosts",
     "accessoryIncludeMaintenanceCost",
     "orderStatuses",

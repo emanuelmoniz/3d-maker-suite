@@ -33,6 +33,7 @@ type BoolKey =
 
 export function CostsConfigPage() {
   const { t } = useTranslation();
+  const lifetimes = useCan("printers", "manage");
   const check = ({ v, commit }: ConfigCtx, key: BoolKey, label: string, hint: string) => (
     <label className="flex items-center gap-2">
       <input
@@ -51,79 +52,79 @@ export function CostsConfigPage() {
       {(ctx) => {
         const { v, commit, num } = ctx;
         return (
-          <div className={cardGrid}>
-            <Section title={t("settings:sections.costs")}>
-              <FormField
-                label={t("settings:costs.currency")}
-                hint={t("settings:costs.currencyHint")}
-              >
-                {(p) => (
-                  <input
-                    {...p}
-                    className={inputClass}
-                    key={`cur-${v.currency}`}
-                    defaultValue={v.currency}
-                    maxLength={3}
-                    onBlur={(e) => {
-                      const c = e.target.value.trim().toUpperCase();
-                      if (/^[A-Z]{3}$/.test(c) && c !== v.currency) commit({ currency: c });
-                      else e.target.value = v.currency;
-                    }}
-                  />
+          <>
+            <div className={cardGrid}>
+              <Section title={t("settings:sections.costs")}>
+                <FormField
+                  label={t("settings:costs.currency")}
+                  hint={t("settings:costs.currencyHint")}
+                >
+                  {(p) => (
+                    <input
+                      {...p}
+                      className={inputClass}
+                      key={`cur-${v.currency}`}
+                      defaultValue={v.currency}
+                      maxLength={3}
+                      onBlur={(e) => {
+                        const c = e.target.value.trim().toUpperCase();
+                        if (/^[A-Z]{3}$/.test(c) && c !== v.currency) commit({ currency: c });
+                        else e.target.value = v.currency;
+                      }}
+                    />
+                  )}
+                </FormField>
+                <FormField label={t("settings:costs.energyCost")}>
+                  {(p) => num("energyCostPerKwh", p)}
+                </FormField>
+                <FormField label={t("settings:costs.laborRate")}>
+                  {(p) => num("laborRatePerHour", p)}
+                </FormField>
+                <FormField label={t("settings:costs.failureMargin")}>
+                  {(p) => num("failureMarginPct", p)}
+                </FormField>
+                <FormField label={t("settings:costs.markup")}>
+                  {(p) => num("markupPct", p)}
+                </FormField>
+              </Section>
+              <Section title={t("settings:costs.printers")}>
+                {check(
+                  ctx,
+                  "printerCountInCosts",
+                  t("settings:costs.printerCount"),
+                  t("settings:costs.printerCountHint"),
                 )}
-              </FormField>
-              <FormField label={t("settings:costs.energyCost")}>
-                {(p) => num("energyCostPerKwh", p)}
-              </FormField>
-              <FormField label={t("settings:costs.laborRate")}>
-                {(p) => num("laborRatePerHour", p)}
-              </FormField>
-              <FormField label={t("settings:costs.failureMargin")}>
-                {(p) => num("failureMarginPct", p)}
-              </FormField>
-              <FormField label={t("settings:costs.markup")}>{(p) => num("markupPct", p)}</FormField>
-            </Section>
-            <Section title={t("settings:costs.printers")}>
-              {check(
-                ctx,
-                "printerCountInCosts",
-                t("settings:costs.printerCount"),
-                t("settings:costs.printerCountHint"),
-              )}
-              <FormField
-                label={t("settings:costs.lifetime")}
-                hint={t("settings:costs.lifetimeHint")}
-              >
-                {(p) => num("printerLifetimeHours", p)}
-              </FormField>
-              {check(
-                ctx,
-                "includeMaintenanceCost",
-                t("settings:costs.maintenance"),
-                t("settings:costs.maintenanceHint"),
-              )}
-            </Section>
-            <Section title={t("settings:costs.accessories")}>
-              {check(
-                ctx,
-                "accessoryCountInCosts",
-                t("settings:costs.accessoryCount"),
-                t("settings:costs.accessoryCountHint"),
-              )}
-              <FormField
-                label={t("settings:costs.accessoryLifetime")}
-                hint={t("settings:costs.accessoryLifetimeHint")}
-              >
-                {(p) => num("accessoryLifetimeHours", p)}
-              </FormField>
-              {check(
-                ctx,
-                "accessoryIncludeMaintenanceCost",
-                t("settings:costs.maintenance"),
-                t("settings:costs.accessoryMaintenanceHint"),
-              )}
-            </Section>
-          </div>
+                {check(
+                  ctx,
+                  "includeMaintenanceCost",
+                  t("settings:costs.maintenance"),
+                  t("settings:costs.maintenanceHint"),
+                )}
+              </Section>
+              <Section title={t("settings:costs.accessories")}>
+                {check(
+                  ctx,
+                  "accessoryCountInCosts",
+                  t("settings:costs.accessoryCount"),
+                  t("settings:costs.accessoryCountHint"),
+                )}
+                {check(
+                  ctx,
+                  "accessoryIncludeMaintenanceCost",
+                  t("settings:costs.maintenance"),
+                  t("settings:costs.accessoryMaintenanceHint"),
+                )}
+              </Section>
+            </div>
+            {lifetimes && (
+              <p className="text-muted">
+                <Trans
+                  i18nKey="settings:costs.lifetimes"
+                  components={{ printers: <Link to="/printers/settings" className={textLink} /> }}
+                />
+              </p>
+            )}
+          </>
         );
       }}
     </ConfigPage>
@@ -346,7 +347,7 @@ export function PrintersConfigPage() {
   const catalog = useCan("catalog", "read");
   return (
     <ConfigPage module="printers">
-      {({ v, commit }) => {
+      {({ v, commit, num }) => {
         return (
           <>
             <div className={cardGrid}>
@@ -375,6 +376,20 @@ export function PrintersConfigPage() {
                       onCommit={(printerStates) => commit({ printerStates })}
                     />
                   )}
+                </FormField>
+                <FormField
+                  label={t("settings:printers.lifetime")}
+                  hint={t("settings:printers.lifetimeHint")}
+                >
+                  {(p) => num("printerLifetimeHours", p)}
+                </FormField>
+              </Section>
+              <Section title={t("settings:sections.accessories")}>
+                <FormField
+                  label={t("settings:printers.accessoryLifetime")}
+                  hint={t("settings:printers.accessoryLifetimeHint")}
+                >
+                  {(p) => num("accessoryLifetimeHours", p)}
                 </FormField>
               </Section>
             </div>

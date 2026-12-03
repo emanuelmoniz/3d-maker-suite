@@ -71,6 +71,23 @@ test("Catalog holds the tables; Printers settings keeps the default printer", as
   await expect(page.getByRole("heading", { name: "Printer presets", level: 2 })).toHaveCount(0);
   await page.goto("/printers/settings");
   await expect(page.getByLabel("Default printer")).toBeVisible();
+  // The lifetimes are edited here, and Quotes settings links to them.
+  await page.goto("/quotes/settings");
+  await expect(page.getByLabel("Count accessories in costs")).toBeVisible();
+  await expect(page.getByLabel("Printer lifetime (hours)")).toHaveCount(0);
+  await page.getByRole("main").getByRole("link", { name: "Printers settings" }).click();
+  for (const [label, hours] of [
+    ["Printer lifetime (hours)", "3000"],
+    ["Accessory lifetime (hours)", "2000"],
+  ] as const) {
+    const saved = page.waitForResponse((r) => r.request().method() !== "GET" && r.ok());
+    await page.getByLabel(label).fill(hours);
+    await page.getByLabel(label).blur();
+    await saved;
+  }
+  await page.reload();
+  await expect(page.getByLabel("Printer lifetime (hours)")).toHaveValue("3000");
+  await expect(page.getByLabel("Accessory lifetime (hours)")).toHaveValue("2000");
   await expect(page.getByRole("heading", { name: "Brands", level: 2 })).toHaveCount(0);
   await expect(page.getByRole("main").getByRole("link", { name: "Catalog" })).toHaveAttribute(
     "href",

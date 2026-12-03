@@ -219,7 +219,7 @@ A 2 hour print that uses 50 g of PLA, `0.5` hours of labor, for 3 prints:
 | **Set up a slicer in Settings → Integrations to slice.** | Connect a slicer, or type the print in by hand |
 | **Could not start slicing.** | Try again. The server log has the reason |
 | The material cost is too low | Set a price on the spool, or on the material or filament preset |
-| Wear and maintenance are `0` | The printer has no purchase price or no lifetime, or **Count in costs** is off. See [Quotes settings](Quotes-Settings.md#printers) |
+| Wear and maintenance are `0` | The printer has no purchase price or no lifetime ([Printers settings](Printers-Settings.md#general)), or **Count in costs** is off. See [Quotes settings](Quotes-Settings.md#printers) |
 | A quote can't be deleted | An order uses it. Archive it, or change the order first. See [Archive and delete](Archive-and-Delete.md) |
 | No **New quote** button | Your role has no **Write** on **Quotes, orders and clients** |
 

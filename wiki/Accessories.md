@@ -69,7 +69,7 @@ Press a column header to sort. Most columns have a filter too. **State** is filt
 | **Printer** | Only when you add one. The printer it goes on, or **Not installed**. Later moves are in its [install history](#install-history) | No | `01-A1` |
 | **Installed on** | Only when you add one and pick a printer. The day it went on. It starts as today | Yes, with a printer | `2026-12-02` |
 
-The **Costs** group has three fields. Each one starts as **Default (…)**, which uses the value in [Quotes settings](Quotes-Settings.md). Pick another value to change it for this accessory only.
+The **Costs** group has three fields. Each one starts as **Default (…)**, which uses the value in [Quotes settings](Quotes-Settings.md), or in [Printers settings](Printers-Settings.md#accessories) for the lifetime. Pick another value to change it for this accessory only.
 
 | Field | What it means |
 |---|---|
@@ -189,7 +189,8 @@ The alert closes by itself once the accessory is on that printer. **Dismiss** me
 
 ## Related settings
 
-- [Quotes settings](Quotes-Settings.md) has the default lifetime, **Count in costs** and **Include maintenance in costs** for accessories.
+- [Quotes settings](Quotes-Settings.md) has the default **Count in costs** and **Include maintenance in costs** for accessories.
+- [Printers settings](Printers-Settings.md#accessories) has the default accessory lifetime.
 - The states are in [Printers settings](Printers-Settings.md#printers).
 - Maintenance tasks for accessories are on [Maintenance](Maintenance.md).
 
