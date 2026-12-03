@@ -143,6 +143,9 @@ test("README screenshots", async ({ page, app }) => {
   const client = await app.api<{ id: string }>("POST", "/api/clients", {
     name: "Ana Pereira",
     mobile: "911222333",
+    email: "ana@example.com",
+    vat: "PT123456789",
+    address: "Rua das Flores 10\n4050-262 Porto",
     discounts: {
       production: { on: true, type: "percent", value: 10 },
       labour: { on: false, type: "percent", value: 0 },

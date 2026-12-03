@@ -28,6 +28,10 @@ const LABELS: QuoteDocumentLabels = {
   date: "Date",
   validUntil: "Valid until",
   vat: "VAT: {{vat}}",
+  clientDetails: "Client details",
+  clientVat: "VAT number",
+  email: "Email",
+  phone: "Phone",
   description: "Description",
   quantity: "Qty",
   unitPrice: "Unit price",
@@ -119,7 +123,9 @@ describe("quote document", () => {
   it("prints the number, client, lines, discounts, taxes and totals", async () => {
     await send("PATCH", "/api/preferences", {
       companyName: "Impressões Łódź",
+      companyPostalCode: "1000-001",
       companyCity: "Lisboa",
+      companyCountry: "Portugal",
       companyVat: "PT501234567",
       dateFormat: "DD/MM/YYYY",
       quoteFooter: "Not an invoice.",
@@ -141,13 +147,15 @@ describe("quote document", () => {
     const [page] = await pagesOf(res.rawPayload);
     for (const text of [
       "Impressões Łódź",
-      "VAT: PT501234567",
+      // The country after the city, the VAT number under them (6.4.0 Step 22).
+      "1000-001 Lisboa, Portugal VAT: PT501234567",
       `Number ${new Date().getFullYear()}/001`,
       "02/01/2027",
       "Zoë Brontë",
       "Rua da Graça 1",
-      "VAT: 123456789",
-      "zoe@example.com",
+      // The window holds the name and address; the rest is under the quote's details.
+      "Rua da Graça 1 1170-165 Lisboa Quote",
+      "Client details VAT number 123456789 Email zoe@example.com Phone +351900000000",
       // Lines: each project at its share of the production price per print, then uploads, labor.
       "Lamp 3 €11.07 23% €33.21",
       "Vaso ő ł č 3 €5.28 23% €15.84",
@@ -180,6 +188,7 @@ describe("quote document", () => {
     const [page] = await pagesOf((await download(q.id)).rawPayload);
     // No "To": the window of the envelope shows the client (6.4.0 Step 22).
     expect(page).toMatch(/^Walk-inQuote/);
+    expect(page).not.toContain("Clientdetails");
     // Default date format YYYY/MM/DD; the line is "Production", the quote has no project.
     const until = addDays(localDay(new Date().toISOString()), 15).replaceAll("-", "/");
     expect(page).toContain(`Validuntil${until}`);

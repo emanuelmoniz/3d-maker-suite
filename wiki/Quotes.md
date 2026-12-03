@@ -240,9 +240,10 @@ What it holds:
 
 | Part | What it shows |
 |---|---|
-| Company, top left | Your company logo, then under it your company name, address, email, phone, website and NIF (as **VAT**), from [Company branding](Settings-General.md#company-branding). Empty fields are left out |
-| Client, right | The client's name, address, VAT and email, placed for the right window of a DL envelope (110 mm from the left, 50 mm from the top, 85 × 40 mm), so a folded printout can be posted as it is. What doesn't fit in the window is cut. With **No client**, the **Generic client name** of [Accounting settings](Accounting-Settings.md#quote-document) |
-| **Quote** | The title, then on one line the **Number** (`2026/001`), the **Date** it was made and **Valid until** |
+| Company, top left | Your company logo, then under it, from [Company branding](Settings-General.md#company-branding): the company name, the address lines, the postal code and city with the country after them (`1000-001 Lisbon, Portugal`), the NIF (as **VAT**), then the email, phone and website. Empty fields are left out |
+| Client, right | The client's name and address, placed for the right window of a DL envelope (110 mm from the left, 50 mm from the top, 85 × 40 mm), so a folded printout can be posted as it is. What doesn't fit in the window is cut. With **No client**, the **Generic client name** of [Accounting settings](Accounting-Settings.md#quote-document) |
+| **Quote** | The title, then on one line the **Number** (`2026/001`) on the left, the **Date** it was made in the middle and **Valid until** on the right margin |
+| **Client details** | The client's **VAT number**, **Email** and **Phone** (its mobile), on one line laid out the same way. Not shown with **No client** |
 | Lines | One per project, named after it (no project number), then **Uploaded files**, then **Labor**. A print typed in by hand has one **Production** line. The columns are **Description**, **Qty** (the prints, or the labor hours), **Unit price**, **Tax** (the line's percent, with **incl.** when the price holds it) and **Amount** |
 | Totals | With a discount: **Subtotal** (the lines) and one row per discount. With taxes: **Net**, one row per tax, then **Total**. The lines stay at full price |
 | **Notes** | The quote's notes, over as many pages as they need |

@@ -5,7 +5,6 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   addDays,
-  companyVars,
   type DateFormat,
   type DocumentFormat,
   fillTemplate,
@@ -44,10 +43,17 @@ export interface QuoteDocumentModel {
   /** Days, `YYYY-MM-DD`. */
   date: string;
   validUntil: string;
-  company: { name: string; address: string; contact: string[]; vat: string };
+  /** `address`: the street lines, then "postal code city, country". */
+  company: { name: string; address: string[]; contact: string[]; vat: string };
   logo: { data: Buffer; type: "png" | "jpg" | "svg" } | null;
   /** Null: the generic client. */
-  client: { name: string; address: string | null; vat: string | null; email: string | null } | null;
+  client: {
+    name: string;
+    address: string | null;
+    vat: string | null;
+    email: string | null;
+    phone: string;
+  } | null;
   genericClient: string;
   lines: QuoteDocumentLine[];
   totals: QuoteDocumentTotals;
@@ -84,7 +90,9 @@ export function quoteDocumentModel(
   const hours = num(q.form.laborHours);
   const rate = num(q.form.laborRate);
   const logoFile = brandingFile(dataDir, "company-logo");
-  const company = companyVars(p, "");
+  const place = [`${p.companyPostalCode} ${p.companyCity}`.trim(), p.companyCountry]
+    .filter(Boolean)
+    .join(", ");
   return {
     format: "A4",
     locale: p.language,
@@ -96,7 +104,7 @@ export function quoteDocumentModel(
     validUntil: q.validUntil ?? addDays(today, p.quoteValidityDays),
     company: {
       name: p.companyName,
-      address: company["company.address"] ?? "",
+      address: [p.companyAddressLine1, p.companyAddressLine2, place].filter(Boolean),
       contact: [p.companyEmail, p.companyPhone, p.companyWebsite].filter(Boolean),
       vat: p.companyVat,
     },
@@ -107,7 +115,13 @@ export function quoteDocumentModel(
         }
       : null,
     client: client
-      ? { name: client.name, address: client.address, vat: client.vat, email: client.email }
+      ? {
+          name: client.name,
+          address: client.address,
+          vat: client.vat,
+          email: client.email,
+          phone: client.mobile,
+        }
       : null,
     genericClient: p.quoteGenericClient,
     lines: quoteDocumentLines(q.quote, {
@@ -248,14 +262,16 @@ export function renderQuotePdf(
   font(true, 11);
   if (m.company.name) y = put(m.company.name, left, y, { width: side }) + 1;
   font(false, 8.5, MUTED);
+  // The VAT number right under the address, then the contacts.
   for (const line of [
-    ...m.company.address.split(/\r?\n/),
-    ...m.company.contact,
+    ...m.company.address,
     ...(m.company.vat ? [fill(m.labels.vat, { vat: m.company.vat })] : []),
+    ...m.company.contact,
   ].filter((l) => l.trim()))
     y = put(line, left, y, { width: side });
 
-  // The client on the right, where a DL envelope's window shows it; what doesn't fit is cut.
+  // The client's name and address on the right, where a DL envelope's window shows them; what
+  // doesn't fit is cut. Its VAT, email and phone go under the quote's details.
   const win = { ...WINDOW, width: Math.min(WINDOW.width, left + width - WINDOW.x) };
   const winBottom = win.y + win.height;
   font(true, 10.5);
@@ -266,35 +282,55 @@ export function renderQuotePdf(
   });
   font(false, 9.5);
   if (m.client)
-    for (const line of [
-      ...(m.client.address?.split(/\r?\n/) ?? []),
-      ...(m.client.vat ? [fill(m.labels.vat, { vat: m.client.vat })] : []),
-      ...(m.client.email ? [m.client.email] : []),
-    ].filter((l) => l.trim())) {
+    for (const line of (m.client.address?.split(/\r?\n/) ?? []).filter((l) => l.trim())) {
       const room = winBottom - cy;
       if (room < doc.currentLineHeight(true)) break;
       cy = put(line, win.x, cy, { width: win.width, height: room, ellipsis: true });
     }
   y = Math.max(y, winBottom) + GAP;
 
+  // Three labelled values on one line: on the left, in the middle, and on the right margin.
+  const third = width / 3;
+  const ALIGN = ["left", "center", "right"] as const;
+  const triple = (at: number, cells: (readonly [string, string])[], size = 10.5) => {
+    let under = at;
+    for (const [i, [label, value]] of cells.entries()) {
+      const o = { width: third, align: ALIGN[i] };
+      font(false, 8.5, MUTED);
+      const vy = put(label, left + i * third, at, o);
+      font(true, size);
+      // A dash for a field the client doesn't have, so no label stands alone.
+      under = Math.max(under, put(value || "—", left + i * third, vy + 1, o));
+    }
+    return under;
+  };
+
   // The title, then the number, date and validity on one line.
   font(true, 20);
   y = put(m.labels.title, left, y) + 8;
-  const third = width / 3;
-  let dy = y;
-  for (const [i, [label, value]] of (
-    [
+  y =
+    triple(y, [
       [m.labels.number, m.title],
       [m.labels.date, day(m.date)],
       [m.labels.validUntil, day(m.validUntil)],
-    ] as const
-  ).entries()) {
-    font(false, 8.5, MUTED);
-    const vy = put(label, left + i * third, y, { width: third - 10 });
-    font(true, 10.5);
-    dy = Math.max(dy, put(value, left + i * third, vy + 1, { width: third - 10 }));
+    ]) + 12;
+
+  // The client's details, on a line of their own.
+  if (m.client) {
+    font(true, 9, MUTED);
+    y = put(m.labels.clientDetails, left, y) + 3;
+    y =
+      triple(
+        y,
+        [
+          [m.labels.clientVat, m.client.vat ?? ""],
+          [m.labels.email, m.client.email ?? ""],
+          [m.labels.phone, m.client.phone],
+        ],
+        9.5,
+      ) + 4;
   }
-  y = dy + GAP;
+  y += GAP - 4;
 
   // The lines, with their header again on each new page.
   const cols = [

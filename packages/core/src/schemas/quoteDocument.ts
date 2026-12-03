@@ -16,6 +16,11 @@ export const quoteDocumentLabelsSchema = z
     validUntil: label,
     /** "VAT: {{vat}}" */
     vat: label,
+    /** The line under the quote's details: the client's VAT number, email and phone. */
+    clientDetails: label,
+    clientVat: label,
+    email: label,
+    phone: label,
     description: label,
     quantity: label,
     unitPrice: label,

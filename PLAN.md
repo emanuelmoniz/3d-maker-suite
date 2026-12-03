@@ -6107,7 +6107,7 @@ Do Step 21c of the 6.4.0 plan in PLAN.md.
 - **Changed by the user after the first commit (2026-12-03):**
   - A quote goes by **year/number** ("2026/001"): the numbers start again each year, the server gives them, and they can't be edited. The quote **name** goes, from the form and the database (migrations 0160 and 0161); an existing quote keeps its number with the year it was made in, and its name moves to the top of its notes.
   - Import and export: no number or name column; a file only adds quotes, each with the next number of the year, and never updates one.
-  - The document: the company details under the logo on the left; the client where the right window of a DL envelope shows it (110 mm from the left, 50 mm from the top, 85 × 40 mm), with no "To"; Number, Date and Valid until on one line. The file is `2026-001.pdf`.
+  - The document: the company details under the logo on the left, the country after the city and the VAT number under them; the client's name and address where the right window of a DL envelope shows them (110 mm from the left, 50 mm from the top, 85 × 40 mm), with no "To"; Number, Date (centred) and Valid until (on the right margin) on one line, then a **Client details** line with the client's VAT number, email and phone. The file is `2026-001.pdf`.
 
 **Done when:** a saved quote makes a PDF with the agreed contents, downloads it, and asks to generate again after a change; tests, lint, `pnpm typecheck` and `pnpm i18n:check` pass; `pnpm wiki:check` passes.
 **Prompt:**
