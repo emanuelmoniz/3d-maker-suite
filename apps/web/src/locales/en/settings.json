@@ -219,6 +219,24 @@
       "label": "Favicon",
       "hint": "The small icon in the browser tab.",
       "alt": "Current favicon"
+    },
+    "app": "App branding",
+    "company": {
+      "title": "Company branding",
+      "hint": "Your company's details, kept for quote documents and emails.",
+      "name": "Company name",
+      "address": "Address",
+      "email": "Email",
+      "phone": "Phone",
+      "website": "Website",
+      "vat": "NIF",
+      "removeLogo": "Remove image",
+      "logoError": "Couldn't update the image. Use a PNG, SVG or JPEG up to 5 MB.",
+      "logo": {
+        "label": "Company logo",
+        "hint": "A PNG, SVG or JPEG.",
+        "alt": "Current company logo"
+      }
     }
   },
   "appearance": {

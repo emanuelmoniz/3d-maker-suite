@@ -21,3 +21,7 @@ Quotes, orders and clients are always in the menu, also for someone who only pri
 ### Quote document settings
 - `quoteValidityDays` (30), `quoteFooter` ("This document is not an invoice.") and `quoteGenericClient` ("Final consumer"). Like the failure reasons, the defaults are English data a person edits, not translation keys.
 - Taxes and these three need Quotes, orders and clients with Manage.
+
+### Company branding (amended, Step 18)
+- Preferences `companyName`, `companyAddress`, `companyEmail`, `companyPhone`, `companyWebsite` and `companyVat`, plain text, empty by default. `settings.branding` changes them.
+- The company logo is a file, like the app logo (branding kind `company-logo`): PNG, JPEG or SVG, no WebP, because the PDF quote has to draw it. An SVG is stored as uploaded and served sandboxed.

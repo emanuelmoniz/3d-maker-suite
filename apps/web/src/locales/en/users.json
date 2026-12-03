@@ -215,7 +215,7 @@
     "logs": "Logs",
     "logsHint": "Read the logs and change what is logged.",
     "branding": "Branding",
-    "brandingHint": "App name, logo and icon for everyone.",
+    "brandingHint": "App name, logo and icon, and the company details, for everyone.",
     "alerts": "Alert settings",
     "alertsHint": "Thresholds and the email and ntfy channels.",
     "users": "Users and roles",

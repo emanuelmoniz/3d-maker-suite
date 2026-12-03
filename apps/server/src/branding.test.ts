@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { openDb } from "@3d-maker-suite/db";
@@ -24,7 +24,11 @@ const put = (kind: string, type: string, payload: string | Buffer = Buffer.from(
 
 describe("branding", () => {
   it("logo/favicon: upload, serve, replace, reject, reset", async () => {
-    expect((await app.inject("/api/branding")).json()).toEqual({ logo: null, favicon: null });
+    expect((await app.inject("/api/branding")).json()).toEqual({
+      logo: null,
+      favicon: null,
+      "company-logo": null,
+    });
     expect((await app.inject("/api/branding/logo")).statusCode).toBe(404);
 
     expect((await put("logo", "image/png")).json().logo).toEqual(expect.any(Number));
@@ -44,6 +48,37 @@ describe("branding", () => {
       204,
     );
     expect((await app.inject("/api/branding")).json().logo).toBeNull();
+  });
+
+  it("company logo: PNG, SVG (sandboxed) or JPEG, no WebP; remove", async () => {
+    expect((await put("company-logo", "image/webp")).statusCode).toBe(415);
+    expect((await put("logo", "image/svg+xml", "<svg/>")).statusCode).toBe(415);
+
+    await put("company-logo", "image/png");
+    expect((await put("company-logo", "image/svg+xml", "<svg/>")).statusCode).toBe(200);
+    const svg = await app.inject("/api/branding/company-logo");
+    expect(svg.headers["content-type"]).toBe("image/svg+xml");
+    expect(svg.headers["content-security-policy"]).toContain("sandbox");
+    expect(svg.body).toBe("<svg/>");
+    // In `photos`, which backups carry.
+    expect(readdirSync(join(dir, "photos"))).toEqual(["branding-company-logo.svg"]);
+
+    await app.inject({ method: "DELETE", url: "/api/branding/company-logo" });
+    expect((await app.inject("/api/branding")).json()["company-logo"]).toBeNull();
+  });
+
+  it("company details: saved, trimmed, the address on several lines", async () => {
+    const res = await app.inject({
+      method: "PATCH",
+      url: "/api/preferences",
+      payload: { companyName: "  Acme  ", companyAddress: "Rua 1\n4000 Porto", companyVat: "PT1" },
+    });
+    expect(res.json().values).toMatchObject({
+      companyName: "Acme",
+      companyAddress: "Rua 1\n4000 Porto",
+      companyEmail: "",
+      companyVat: "PT1",
+    });
   });
 
   it("public branding: name, show-name and logo version, nothing else", async () => {

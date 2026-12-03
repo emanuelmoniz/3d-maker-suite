@@ -4,15 +4,26 @@ import type { Db } from "@3d-maker-suite/db";
 import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { z } from "zod";
 import { HttpError } from "../errors.ts";
-import { IMAGE_MAX_BYTES, IMAGE_TYPES, imageType } from "../lib/images.ts";
+import { IMAGE_MAX_BYTES, IMAGE_TYPES } from "../lib/images.ts";
 import { readPreferences } from "../lib/preferences.ts";
+import { imageReply } from "./projects.ts";
 
-const KINDS = ["logo", "favicon"] as const;
+const KINDS = ["logo", "favicon", "company-logo"] as const;
+type Kind = (typeof KINDS)[number];
 const params = z.object({ kind: z.enum(KINDS) });
 const brandingSchema = z.object({
   logo: z.number().nullable(),
   favicon: z.number().nullable(),
+  "company-logo": z.number().nullable(),
 });
+/** The company logo goes into the PDF quote and emails: SVG, but no WebP. */
+const COMPANY_TYPES: Record<string, string> = {
+  "image/png": "png",
+  "image/jpeg": "jpg",
+  "image/svg+xml": "svg",
+};
+const typesOf = (kind: Kind): Record<string, string> =>
+  kind === "company-logo" ? COMPANY_TYPES : IMAGE_TYPES;
 
 /** What the sign-in page may read without a session: nothing else from the preferences. */
 const publicBrandingSchema = z.object({
@@ -21,13 +32,13 @@ const publicBrandingSchema = z.object({
   logo: z.number().nullable(),
 });
 
-/** Logo and favicon live in `<dataDir>/photos` (so backups carry them); the file itself is the state. */
+/** Logos and favicon live in `<dataDir>/photos` (so backups carry them); the file itself is the state. */
 export const brandingRoutes =
   (db: Db, dataDir: string): FastifyPluginAsyncZod =>
   async (app) => {
     const dir = join(dataDir, "photos");
-    const find = (kind: (typeof KINDS)[number]) =>
-      Object.values(IMAGE_TYPES)
+    const find = (kind: Kind) =>
+      Object.values(typesOf(kind))
         .map((ext) => join(dir, `branding-${kind}.${ext}`))
         .find((f) => {
           try {
@@ -36,24 +47,24 @@ export const brandingRoutes =
             return false;
           }
         });
-    const clear = (kind: (typeof KINDS)[number]) => {
-      for (const ext of Object.values(IMAGE_TYPES))
+    const clear = (kind: Kind) => {
+      for (const ext of Object.values(typesOf(kind)))
         rmSync(join(dir, `branding-${kind}.${ext}`), { force: true });
     };
 
     app.addContentTypeParser(
-      Object.keys(IMAGE_TYPES),
+      Object.keys({ ...IMAGE_TYPES, ...COMPANY_TYPES }),
       { parseAs: "buffer", bodyLimit: IMAGE_MAX_BYTES },
       (_req, body, done) => done(null, body),
     );
 
     // Modified time per image (cache-buster), null when unset.
     const versions = () => {
-      const v = (k: (typeof KINDS)[number]) => {
+      const v = (k: Kind) => {
         const f = find(k);
         return f ? Math.floor(statSync(f).mtimeMs) : null;
       };
-      return { logo: v("logo"), favicon: v("favicon") };
+      return { logo: v("logo"), favicon: v("favicon"), "company-logo": v("company-logo") };
     };
 
     app.get("/", { schema: { response: { 200: brandingSchema } } }, async () => versions());
@@ -65,9 +76,9 @@ export const brandingRoutes =
     });
 
     app.put("/:kind", { schema: { params, response: { 200: brandingSchema } } }, async (req) => {
-      const ext = IMAGE_TYPES[req.headers["content-type"] as keyof typeof IMAGE_TYPES];
+      const ext = typesOf(req.params.kind)[req.headers["content-type"] ?? ""];
       if (!ext || !Buffer.isBuffer(req.body) || !req.body.length)
-        throw new HttpError(415, "unsupported_media_type", "Send a PNG, JPEG or WebP image");
+        throw new HttpError(415, "unsupported_media_type", "Image type not accepted here");
       mkdirSync(dir, { recursive: true });
       clear(req.params.kind);
       writeFileSync(join(dir, `branding-${req.params.kind}.${ext}`), req.body);
@@ -77,7 +88,7 @@ export const brandingRoutes =
     app.get("/:kind", { schema: { params } }, async (req, reply) => {
       const f = find(req.params.kind);
       if (!f) throw new HttpError(404, "not_found", "No image set");
-      return reply.type(imageType(f) ?? "application/octet-stream").send(readFileSync(f));
+      return imageReply(reply, f).send(readFileSync(f));
     });
 
     app.delete(

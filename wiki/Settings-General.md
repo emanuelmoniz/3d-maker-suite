@@ -1,6 +1,6 @@
 # Settings
 
-The page for how the app looks and behaves for you, and for the server it runs on: language, units, theme, branding, network address, backups and updates.
+The page for how the app looks and behaves for you, and for the server it runs on: language, units, theme, app and company branding, network address, backups and updates.
 
 ![The Settings page](../docs/images/wiki-settings.png)
 
@@ -79,7 +79,9 @@ The theme and the accent are remembered in your browser, and saved to your accou
 
 ## Branding
 
-For people with the **Branding** right. The card says **Applies to everyone who uses this server.**
+For people with the **Branding** right. The card says **Applies to everyone who uses this server.** It has two parts: **App branding** and **Company branding**.
+
+### App branding
 
 | Field | What it means | Required | Example |
 |---|---|---|---|
@@ -89,6 +91,22 @@ For people with the **Branding** right. The card says **Applies to everyone who 
 | **Favicon** | The small icon in the browser tab. Same two buttons | No | A PNG |
 
 An image must be a PNG, JPEG or WebP of up to 5 MB. Otherwise the card says **Couldn't update the image. Use a PNG, JPEG or WebP up to 5 MB.** The sign-in page uses the same name and logo, so people see them before they sign in.
+
+### Company branding
+
+Your company's details, kept for quote documents and emails. Every field is optional, and anyone who is signed in can read them.
+
+| Field | What it means | Required | Example |
+|---|---|---|---|
+| **Company name** | Up to 120 characters | No | `Sam's Prints Lda` |
+| **Address** | Several lines, up to 500 characters | No | `Rua das Flores 1`<br>`4000-000 Porto` |
+| **Email** | The company's email | No | `hello@example.com` |
+| **Phone** | The company's phone number | No | `+351 220 000 000` |
+| **Website** | The company's website | No | `www.example.com` |
+| **NIF** | The tax number | No | `500000000` |
+| **Company logo** | Separate from the app's logo. **Upload image** picks a file, **Remove image** takes it away | No | An SVG |
+
+The company logo must be a PNG, SVG or JPEG of up to 5 MB. Otherwise the card says **Couldn't update the image. Use a PNG, SVG or JPEG up to 5 MB.** The details and the logo are part of [backups](Backups-and-Restore.md).
 
 ## Network
 
@@ -199,6 +217,11 @@ For people with **Server and updates**. It shows **Version {x}**, the update cha
 2. Press **Upload image** under **Logo**, and choose a PNG, JPEG or WebP of up to 5 MB.
 3. Do the same under **Favicon** for the browser tab.
 
+### Add your company's details
+
+1. In **Branding**, under **Company branding**, fill in the fields. Each saves when you click out of it.
+2. Press **Upload image** under **Company logo**, and choose a PNG, SVG or JPEG of up to 5 MB.
+
 ### Reach the app from another device
 
 1. In **Network**, set **Host** to `0.0.0.0` and press outside the box.
@@ -236,6 +259,7 @@ For people with **Server and updates**. It shows **Version {x}**, the update cha
 | The **Network** change has no effect | A flag or an environment variable overrides it. **In use** shows which |
 | **Turn the hub off first: it needs user accounts.** | Turn off **Hub**, then **User accounts** |
 | **Couldn't update the image. Use a PNG, JPEG or WebP up to 5 MB.** | Use a smaller image in one of those formats |
+| **Couldn't update the image. Use a PNG, SVG or JPEG up to 5 MB.** | The company logo takes no WebP. Use a smaller image in one of those formats |
 | **Could not reach GitHub to check for updates.** | Check the server's internet connection |
 
 ## Related pages

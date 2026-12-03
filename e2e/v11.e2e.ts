@@ -71,7 +71,7 @@ test("the back link returns to the parent page", async ({ page, app }) => {
   await expect(page).toHaveURL(/\/catalog\/printers#brands$/);
 });
 
-test("branding: app name, logo and favicon", async ({ page }) => {
+test("branding: app name, logo and favicon, and the company", async ({ page }) => {
   await page.goto("/settings");
   const name = page.getByRole("textbox", { name: "App name" });
   await name.fill("Print Farm");
@@ -87,6 +87,25 @@ test("branding: app name, logo and favicon", async ({ page }) => {
   await expect(page).toHaveTitle(/Print Farm/);
   await page.getByRole("button", { name: "Reset to default" }).first().click();
   await expect(page.getByRole("img", { name: "Current logo" })).toHaveCount(0);
+
+  const company = page.getByRole("textbox", { name: "Company name" });
+  await company.fill("Acme Prints");
+  await company.blur();
+  const address = page.getByRole("textbox", { name: "Address", exact: true });
+  await address.fill("Rua 1\n4000 Porto");
+  await address.blur();
+  await page.locator('input[type=file][accept*="svg"]').setInputFiles({
+    name: "company.svg",
+    mimeType: "image/svg+xml",
+    buffer: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"/>'),
+  });
+  const companyLogo = page.getByRole("img", { name: "Current company logo" });
+  await expect(companyLogo).toBeVisible();
+  await page.reload();
+  await expect(company).toHaveValue("Acme Prints");
+  await expect(address).toHaveValue("Rua 1\n4000 Porto");
+  await page.getByRole("button", { name: "Remove image" }).click();
+  await expect(companyLogo).toHaveCount(0);
 });
 
 test("maintenance task for models and a specific printer shows on each matching printer", async ({

@@ -119,7 +119,7 @@ Admin has all three. Editor and Viewer have none.
 | **Server and updates** | The address, restart and updates |
 | **Backups** | Make, download and delete backups. Only an admin restores one |
 | **Logs** | Read the logs and change what is logged, see [Logs](Logs.md) |
-| **Branding** | The app name, logo and icon for everyone |
+| **Branding** | The app name, logo and icon, and the company details and logo, for everyone |
 | **Alert settings** | Thresholds and the email and ntfy channels, see [Alerts settings](Alerts-Settings.md) |
 | **Users and roles** | Add and edit users and roles, never with more than they have themselves |
 

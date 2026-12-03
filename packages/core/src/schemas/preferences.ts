@@ -47,6 +47,13 @@ const shape = {
   appName: z.string().trim().max(60),
   /** Show the app name next to the logo in the sidebar. Off with no uploaded logo shows the horizontal logo. */
   brandShowName: z.boolean(),
+  /** Company details for quote documents and emails (ADR-0025). Empty = not shown. */
+  companyName: z.string().trim().max(120),
+  companyAddress: z.string().trim().max(500),
+  companyEmail: z.string().trim().max(254),
+  companyPhone: z.string().trim().max(60),
+  companyWebsite: z.string().trim().max(200),
+  companyVat: z.string().trim().max(40),
   currency: z.string().regex(/^[A-Z]{3}$/),
   energyCostPerKwh: z.number().nonnegative(),
   /** Printer wear: purchase price / these hours. 0 leaves wear out of the cost. Per-printer override. */
@@ -148,6 +155,12 @@ export const PREFERENCE_DEFAULTS: z.infer<typeof preferencesSchema> = {
   accent: "teal",
   appName: "",
   brandShowName: true,
+  companyName: "",
+  companyAddress: "",
+  companyEmail: "",
+  companyPhone: "",
+  companyWebsite: "",
+  companyVat: "",
   currency: "EUR",
   energyCostPerKwh: 0.25,
   printerLifetimeHours: 0,

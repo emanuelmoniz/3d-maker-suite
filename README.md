@@ -27,7 +27,7 @@ A local-first manager for your 3D printing: printers, accessories, maintenance, 
 - **Backups**: scheduled online SQLite backups, restore (also on a fresh install, from the first-run page) with 7 days to undo it, CSV, JSON and spreadsheet export
 - **Uninstall from the app**: an installed app removes itself, with or without its data; Docker and source installs get the commands
 - **Logs** (optional): what the app does, by module and level, with retention limits; off by default
-- **Light and dark themes**, mobile-friendly, keyboard navigable, searchable dropdowns; set your own app name, logo, favicon, date and time format
+- **Light and dark themes**, mobile-friendly, keyboard navigable, searchable dropdowns; set your own app name, logo, favicon, date and time format, and your company's details and logo
 
 | | |
 |---|---|

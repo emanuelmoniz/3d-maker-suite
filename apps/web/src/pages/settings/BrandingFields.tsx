@@ -6,18 +6,43 @@ import { type BrandingKind, useBrandingUrl, useSaveBranding } from "../../lib/br
 import { usePreferences, useSavePreferences } from "../../lib/preferences.ts";
 import { linkButton } from "../filament/SpoolDetailPage.tsx";
 
-const KEYS = {
+const APP_IMAGE = {
+  accept: "image/png,image/jpeg,image/webp",
+  remove: "settings:branding.reset",
+  error: "settings:branding.error",
+} as const;
+
+const IMAGES = {
   logo: {
+    ...APP_IMAGE,
     label: "settings:branding.logo.label",
     hint: "settings:branding.logo.hint",
     alt: "settings:branding.logo.alt",
   },
   favicon: {
+    ...APP_IMAGE,
     label: "settings:branding.favicon.label",
     hint: "settings:branding.favicon.hint",
     alt: "settings:branding.favicon.alt",
   },
+  "company-logo": {
+    accept: "image/png,image/jpeg,image/svg+xml",
+    remove: "settings:branding.company.removeLogo",
+    error: "settings:branding.company.logoError",
+    label: "settings:branding.company.logo.label",
+    hint: "settings:branding.company.logo.hint",
+    alt: "settings:branding.company.logo.alt",
+  },
 } as const;
+
+const COMPANY_FIELDS = [
+  { key: "companyName", label: "settings:branding.company.name", max: 120, type: "text" },
+  { key: "companyAddress", label: "settings:branding.company.address", max: 500, type: "lines" },
+  { key: "companyEmail", label: "settings:branding.company.email", max: 254, type: "email" },
+  { key: "companyPhone", label: "settings:branding.company.phone", max: 60, type: "tel" },
+  { key: "companyWebsite", label: "settings:branding.company.website", max: 200, type: "text" },
+  { key: "companyVat", label: "settings:branding.company.vat", max: 40, type: "text" },
+] as const;
 
 function ImageField({ kind }: { kind: BrandingKind }) {
   const { t } = useTranslation();
@@ -25,13 +50,13 @@ function ImageField({ kind }: { kind: BrandingKind }) {
   const { upload, remove } = useSaveBranding(kind);
   return (
     <div className="grid gap-1.5">
-      <span className="font-medium">{t(KEYS[kind].label)}</span>
-      <p className="text-muted">{t(KEYS[kind].hint)}</p>
+      <span className="font-medium">{t(IMAGES[kind].label)}</span>
+      <p className="text-muted">{t(IMAGES[kind].hint)}</p>
       <div className="flex flex-wrap items-center gap-2">
         {url && (
           <img
             src={url}
-            alt={t(KEYS[kind].alt)}
+            alt={t(IMAGES[kind].alt)}
             className="size-10 rounded-md border border-border object-contain"
           />
         )}
@@ -39,7 +64,7 @@ function ImageField({ kind }: { kind: BrandingKind }) {
           {t("settings:branding.upload")}
           <input
             type="file"
-            accept="image/png,image/jpeg,image/webp"
+            accept={IMAGES[kind].accept}
             className="sr-only"
             onChange={(e) => {
               const file = e.target.files?.[0];
@@ -50,13 +75,13 @@ function ImageField({ kind }: { kind: BrandingKind }) {
         </label>
         {url && (
           <Button variant="ghost" onClick={() => remove.mutate()}>
-            {t("settings:branding.reset")}
+            {t(IMAGES[kind].remove)}
           </Button>
         )}
       </div>
       {(upload.isError || remove.isError) && (
         <p role="alert" className="text-bad">
-          {t("settings:branding.error")}
+          {t(IMAGES[kind].error)}
         </p>
       )}
     </div>
@@ -64,7 +89,7 @@ function ImageField({ kind }: { kind: BrandingKind }) {
 }
 
 /** Custom app name (empty = default), logo and favicon. */
-export function BrandingFields() {
+function AppFields() {
   const { t } = useTranslation();
   const values = usePreferences().data?.values;
   const name = values?.appName ?? "";
@@ -97,6 +122,61 @@ export function BrandingFields() {
       <p className="-mt-2 text-muted">{t("settings:branding.showNameHint")}</p>
       <ImageField kind="logo" />
       <ImageField kind="favicon" />
+    </>
+  );
+}
+
+/** The company on quote documents and emails. Text commits on blur, re-keyed by the saved value. */
+function CompanyFields() {
+  const { t } = useTranslation();
+  const values = usePreferences().data?.values;
+  const save = useSavePreferences();
+  return (
+    <>
+      {COMPANY_FIELDS.map(({ key, label, max, type }) => {
+        const value = values?.[key] ?? "";
+        return (
+          <FormField key={key} label={t(label)}>
+            {(p) => {
+              const field = {
+                ...p,
+                defaultValue: value,
+                maxLength: max,
+                onBlur: (e: { target: { value: string } }) => {
+                  const next = e.target.value.trim();
+                  if (next !== value) save.mutate({ [key]: next });
+                },
+              };
+              return type === "lines" ? (
+                <textarea key={value} {...field} className={`${inputClass} h-24 py-2`} />
+              ) : (
+                <input key={value} {...field} type={type} className={inputClass} />
+              );
+            }}
+          </FormField>
+        );
+      })}
+      <ImageField kind="company-logo" />
+      {save.isError && (
+        <p role="alert" className="text-bad">
+          {t("settings:saveError")}
+        </p>
+      )}
+    </>
+  );
+}
+
+export function BrandingFields() {
+  const { t } = useTranslation();
+  return (
+    <>
+      <h3 className="font-semibold">{t("settings:branding.app")}</h3>
+      <AppFields />
+      <h3 className="border-t border-border pt-4 font-semibold">
+        {t("settings:branding.company.title")}
+      </h3>
+      <p className="-mt-2 text-muted">{t("settings:branding.company.hint")}</p>
+      <CompanyFields />
     </>
   );
 }

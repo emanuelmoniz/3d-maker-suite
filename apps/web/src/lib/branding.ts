@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { api } from "./api.ts";
 import { usePreferences } from "./preferences.ts";
 
-export type BrandingKind = "logo" | "favicon";
+export type BrandingKind = "logo" | "favicon" | "company-logo";
 type Branding = Record<BrandingKind, number | null>;
 
 const useBranding = () =>

@@ -306,7 +306,12 @@ describe("permissions", () => {
     // No image set: 404 from the route itself, not a 401 from the hook.
     expect((await app.inject("/api/branding/logo")).statusCode).toBe(404);
     // Everything else stays behind the session, the favicon and the writes included.
-    for (const url of ["/api/branding", "/api/branding/favicon", "/api/preferences"])
+    for (const url of [
+      "/api/branding",
+      "/api/branding/favicon",
+      "/api/branding/company-logo",
+      "/api/preferences",
+    ])
       expect((await app.inject(url)).statusCode).toBe(401);
     for (const method of ["PUT", "DELETE"] as const)
       expect((await app.inject({ method, url: "/api/branding/logo" })).statusCode).toBe(401);
@@ -566,6 +571,19 @@ describe("permissions", () => {
     expect((await patch(editor, { currency: "USD" })).statusCode).toBe(403);
     expect((await patch(editor, { appName: "Shop" })).statusCode).toBe(403);
     expect((await patch(admin, { appName: "Shop" })).statusCode).toBe(200);
+    // The company details and logo need `settings.branding`.
+    expect((await patch(editor, { companyName: "Acme" })).statusCode).toBe(403);
+    expect((await editor.send("DELETE", "/api/branding/company-logo")).statusCode).toBe(403);
+    const brander = (
+      await admin.send("POST", "/api/roles", {
+        name: "Brand",
+        permissions: { "settings.branding": true },
+      })
+    ).json();
+    await admin.send("PATCH", `/api/users/${userId("viewer")}`, { roleId: brander.id });
+    const branded = await session("viewer");
+    expect((await patch(branded, { companyName: "Acme" })).statusCode).toBe(200);
+    expect((await branded.send("DELETE", "/api/branding/company-logo")).statusCode).toBe(204);
     // Costs manage opens the cost keys, and only those.
     const costs = (
       await admin.send("POST", "/api/roles", { name: "Quoting", permissions: { costs: "manage" } })

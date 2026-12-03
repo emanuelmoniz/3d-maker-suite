@@ -5891,7 +5891,7 @@ Do Step 16 of the 6.4.0 plan in PLAN.md.
 Do Step 17 of the 6.4.0 plan in PLAN.md.
 ```
 
-### [ ] Step 18 - Company branding
+### [x] Step 18 - Company branding
 **Model:** Sonnet · **Effort:** High
 **Why:** quote documents and emails need the company's name, logo, address, contact and NIF. Branding has only the app's name, logo and favicon (`BrandingFields.tsx`).
 **Scope:**
@@ -6065,7 +6065,7 @@ Do Step 21c of the 6.4.0 plan in PLAN.md.
   - Saving a change afterwards turns it back into **Generate again**.
 - **Plan mode checks:**
   - fonts that print €, accents and other Latin characters
-  - the logo formats (PNG and JPEG; WebP converted or refused)
+  - the logo formats (PNG and JPEG; WebP converted or refused). The company logo may be an SVG (Step 18 refuses WebP), and `pdfkit` draws only PNG and JPEG, so decide how an SVG gets into the PDF
   - a long notes field and many lines over several pages
 - Tests:
   - the lines, less the discounts and plus the taxes, add up to the total

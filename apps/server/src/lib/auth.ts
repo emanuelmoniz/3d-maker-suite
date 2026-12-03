@@ -270,7 +270,17 @@ const KEYS: Record<string, Need> = Object.fromEntries([
     "logRetentionDays",
     "logMaxEntries",
   ),
-  ...keys(on("settings.branding"), "appName", "brandShowName"),
+  ...keys(
+    on("settings.branding"),
+    "appName",
+    "brandShowName",
+    "companyName",
+    "companyAddress",
+    "companyEmail",
+    "companyPhone",
+    "companyWebsite",
+    "companyVat",
+  ),
   ...keys(
     on("settings.alerts"),
     "lowSpoolGrams",
