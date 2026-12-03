@@ -199,6 +199,38 @@ it("imports clients by mobile, email or VAT, and the export comes back identical
   expect(bad.rows[0]).toMatchObject({ status: "invalid", errors: [{ column: "email" }] });
 });
 
+it("imports and exports a client's default discount", async () => {
+  const head =
+    "name,mobile,discountProductionType,discountProduction,discountLabourType,discountLabour";
+  await load("clients", `${head}\nAna,911,percent,10,amount,2.5\nRui,912,,,,\n`);
+  const off = { on: false, type: "percent", value: 0 };
+  const ten = { on: true, type: "percent", value: 10 };
+  const amount = { on: true, type: "amount", value: 250 };
+  const of = async () =>
+    (await get("/api/clients?sort=name")).items.map((c: { discounts: unknown }) => c.discounts);
+  expect(await of()).toEqual([{ production: ten, labour: amount }, null]);
+  const again = await load("clients", await exported("clients"));
+  expect(again.rows.map((r) => r.status)).toEqual(["identical", "identical"]);
+
+  // An empty cell keeps what is there; 0 switches that one off.
+  await load("clients", "name,mobile,discountLabourType,discountLabour\nAna,911,amount,0\n");
+  expect(await of()).toEqual([{ production: ten, labour: off }, null]);
+  await load("clients", "name,mobile,notes\nAna,911,VIP\n");
+  expect(await of()).toEqual([{ production: ten, labour: off }, null]);
+
+  const bad = await load(
+    "clients",
+    "name,mobile,discountProductionType,discountProduction,discountLabour\nZe,913,percent,150,5\n",
+  );
+  expect(bad.rows[0]).toMatchObject({
+    status: "invalid",
+    errors: [
+      { column: "discountProduction", code: "over_100" },
+      { column: "discountLabourType", code: "required" },
+    ],
+  });
+});
+
 it("a spool's filament preset: by name, by source key when two slicers share it, never made", async () => {
   const preset = (sourcePreset: string, name: string) =>
     insertPreset(db, "filamentPresets", {

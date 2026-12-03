@@ -26,6 +26,8 @@
     "email": "Email",
     "address": "Address",
     "notes": "Notes",
+    "discount": "Default discount",
+    "discountHint": "Filled in when you pick this client on a quote.",
     "save": "Save",
     "saveError": "Couldn't save the client.",
     "taken": {

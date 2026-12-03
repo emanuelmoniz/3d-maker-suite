@@ -4,7 +4,7 @@ The people and companies you print for: the list of clients, the client form, an
 
 ![The clients list](../docs/images/clients.png)
 
-A client holds contact details. You pick one on a [quote](Quotes.md) or an [order](Orders.md), and their page gathers everything you made for them.
+A client holds contact details and, if you give them one, a default discount. You pick one on a [quote](Quotes.md) or an [order](Orders.md), and their page gathers everything you made for them.
 
 Clients are part of the Accounting module. An admin can hide it with the [Accounting switch](Settings-General.md#accounting); the data is kept.
 
@@ -55,6 +55,25 @@ Click a heading to sort. **Show archived**, archive, restore and delete work as 
 | **Address** | Where to send or bill. Several lines work | No | `Rua das Flores 1, Porto` |
 | **Notes** | Anything you want to remember | No | `Prefers pickup` |
 
+### Default discount
+
+Under **Default discount**, **Filled in when you pick this client on a quote.** Give it to a client who always gets a lower price.
+
+| Part | What the discount comes off on a quote |
+|---|---|
+| **Discount on production** | The production cost, the failure margin and the markup |
+| **Discount on labor** | The labor hours times the labor rate |
+
+Each part has its own switch, and both start off. With a part on:
+
+| Field | What it means | Required | Example |
+|---|---|---|---|
+| **Discount type** | **Percentage** or **Amount** of money. Changing it keeps the number you typed | Yes | **Percentage** |
+| **Percentage (%)** | From `0` to `100`. Shown with **Percentage** | Yes | `10` |
+| **Amount** | Money in your currency, taken once from each quote. Shown with **Amount** | Yes | `5.00` |
+
+Picking the client on a quote copies these into its [discount](Quotes.md#a-clients-default-discount). Changing them later doesn't change saved quotes.
+
 - **Save** saves the client and opens their page. In the window, it picks the client and closes it. **Cancel** goes back.
 - **Mobile**, **VAT** and **Email** must each be unique. A second client with the same value gives **Another client has this mobile. It may be archived.** (or **VAT**, or **email**). An archived client counts too: restore that one, or change the value.
 - **Couldn't save the client.** means the server refused it. Try again.
@@ -65,7 +84,7 @@ Click a heading to sort. **Show archived**, archive, restore and delete work as 
 
 Open a client from the list. The title is their name, with an **Archived** badge when archived. The header has **Edit**, and **Archive** and **Delete**, with **Write**.
 
-The **Details** card shows **Mobile**, **VAT**, **Email**, **Address** and **Notes**. A missing value shows `-`.
+The **Details** card shows **Mobile**, **VAT**, **Email**, **Address**, **Discount on production**, **Discount on labor** and **Notes**. A missing value, or a discount switched off, shows `-`.
 
 Under it are two tables:
 
@@ -81,6 +100,12 @@ A table only shows when the client has any. **This doesn't exist, or you can't o
 1. Open **Clients**, then **Add client**.
 2. Fill in **Name** and **Mobile**, and anything else you know.
 3. Press **Save**.
+
+### Give a client a standing discount
+
+1. Open the client and press **Edit**.
+2. Under **Default discount**, switch on **Discount on production**, **Discount on labor** or both, and type the percentage or the amount.
+3. Press **Save**. The next quote you pick them on starts with it.
 
 ### Add a client while you make a quote or an order
 

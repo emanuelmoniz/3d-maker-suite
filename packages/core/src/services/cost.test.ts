@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { type Discount, quoteBreakdownSchema, quoteSettingsSchema } from "../schemas/cost.ts";
+import { quoteBreakdownSchema, quoteSettingsSchema } from "../schemas/cost.ts";
+import type { Discount } from "../schemas/discounts.ts";
 import {
   computeCost,
   computeQuote,

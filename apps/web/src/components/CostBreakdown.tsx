@@ -5,6 +5,7 @@ import { type SlicedEstimate, useMoney } from "../lib/cost.ts";
 import { spoolName } from "../lib/filament.ts";
 import { formatPercent, formatWeight } from "../lib/format.ts";
 import { printerName } from "../lib/printers.ts";
+import { DISCOUNT_LABELS } from "./DiscountFields.tsx";
 
 type Row = { label: string; value: number; strong?: boolean; rule?: boolean };
 
@@ -136,11 +137,6 @@ export function CostBreakdown({ cost }: { cost: Cost }) {
     </div>
   );
 }
-
-const DISCOUNT_LABELS = {
-  production: "costs:form.discountProduction",
-  labour: "costs:form.discountLabour",
-} as const;
 
 export function QuoteBreakdownView({ quote }: { quote: QuoteBreakdown }) {
   const { t } = useTranslation();

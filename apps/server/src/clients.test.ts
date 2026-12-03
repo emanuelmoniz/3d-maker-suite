@@ -38,6 +38,44 @@ describe("clients", () => {
     expect((await req("PATCH", `/api/clients/${other.id}`, { vat: "PT2" })).statusCode).toBe(200);
   });
 
+  it("a default discount: saved, kept by a patch without it, and no saved quote follows it", async () => {
+    const off = { on: false, type: "percent", value: 0 };
+    const discounts = { production: { on: true, type: "percent", value: 10 }, labour: off };
+    expect((await create({ mobile: "999" })).json().discounts).toBeNull();
+    const c = (await create({ discounts })).json();
+    expect(c.discounts).toEqual(discounts);
+    const quote = (
+      await req("POST", "/api/costs/quotes", {
+        name: "Vase",
+        form: { discounts },
+        cost: { material: 0, energy: 0, wear: 0, maintenance: 0, total: 0, unpricedGrams: 0 },
+        quote: {
+          unitCost: 0,
+          labor: 0,
+          failureMargin: 0,
+          subtotal: 0,
+          markup: 0,
+          unitPrice: 0,
+          quantity: 1,
+          total: 0,
+        },
+        clientId: c.id,
+      })
+    ).json();
+
+    const patch = (body: object) => req("PATCH", `/api/clients/${c.id}`, body);
+    expect((await patch({ notes: "VIP" })).json().discounts).toEqual(discounts);
+    const labour = { on: true, type: "amount", value: 500 };
+    expect((await patch({ discounts: { production: off, labour } })).json().discounts).toEqual({
+      production: off,
+      labour,
+    });
+    const over = { production: { on: true, type: "percent", value: 101 }, labour: off };
+    expect((await patch({ discounts: over })).statusCode).toBe(400);
+    expect((await patch({ discounts: null })).json().discounts).toBeNull();
+    expect((await req("GET", `/api/costs/quotes/${quote.id}`)).json().form).toEqual({ discounts });
+  });
+
   it("delete: quotes keep existing without a client; orders block it", async () => {
     const c = (await create()).json();
     const quote = (

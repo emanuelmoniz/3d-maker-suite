@@ -46,3 +46,8 @@ Quotes, orders and clients are always in the menu, also for someone who only pri
 - The quote keeps its choice in `form.discounts` and the result in `quote.discounts`: one line per target with a discount switched on and a value (`target`, `type`, `value`, `amount`). `quote.total` is after discount. Without one there is no `quote.discounts`, which is also every older quote; no migration.
 - Quote import and export don't carry discounts. A file that changes a saved quote's pricing works its kept ones out again.
 - `discountSchema` (core) and `DiscountFields` (web) are also what a client's default discount uses (Step 21c).
+
+### A client's default discount (amended, Step 21c)
+- `clients.discounts`: one nullable JSON column holding both targets (`discountsSchema`, in `schemas/discounts.ts` with the targets and types). A patch that leaves it out keeps it.
+- It is only a starting value, copied into the quote's `form.discounts` when the client is picked in the quote form (`discountsForClient`, core). A client with a switch on replaces both targets. Picking one without, or none, clears each target still equal to the previous client's current default; any other stays. The server applies nothing, so saved quotes and quotes from a file never follow a client.
+- Client import and export carry it as a type and a value column per target. A value needs its type; `0` switches the target off.

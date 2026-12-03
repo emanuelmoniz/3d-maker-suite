@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { discountsSchema } from "./discounts.ts";
 import type { clientSchema } from "./entities.ts";
 import type { ColumnFilter } from "./list.ts";
 
@@ -18,6 +19,8 @@ export const clientInputSchema = z.object({
   email: optional.pipe(z.email().nullable()),
   address: optional,
   notes: optional,
+  /** Left out of a patch: unchanged. `null`: none. */
+  discounts: discountsSchema.nullable().optional(),
 });
 export const clientPatchSchema = clientInputSchema
   .partial()

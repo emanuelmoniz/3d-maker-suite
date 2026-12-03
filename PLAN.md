@@ -6049,7 +6049,7 @@ Do Step 21 of the 6.4.0 plan in PLAN.md.
 Do Step 21b of the 6.4.0 plan in PLAN.md.
 ```
 
-### [ ] Step 21c - A client's default discount
+### [x] Step 21c - A client's default discount
 **Model:** Sonnet · **Effort:** High
 **Why:** a client who always gets a discount has to have it typed into every quote.
 **Scope:**

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { DISCOUNT_TYPES } from "./discounts.ts";
 import { id } from "./entities.ts";
 import { MAINTENANCE_TARGETS, PRINT_OUTCOMES, SPOOL_STATUSES, USER_PRESET_TYPES } from "./enums.ts";
 import { inUseDetailsSchema } from "./list.ts";
@@ -328,6 +329,25 @@ export const IMPORT_COLUMNS = {
     { key: "vat", type: "text", perRow: true, label: "import:clients.columns.vat" },
     { key: "email", type: "text", perRow: true, label: "import:clients.columns.email" },
     { key: "address", type: "text", label: "import:clients.columns.address" },
+    // The default discount (6.4.0 Step 21c). A value needs its type; 0 switches it off.
+    {
+      key: "discountProductionType",
+      type: "enum",
+      options: DISCOUNT_TYPES,
+      label: "import:clients.columns.discountProductionType",
+    },
+    {
+      key: "discountProduction",
+      type: "number",
+      label: "import:clients.columns.discountProduction",
+    },
+    {
+      key: "discountLabourType",
+      type: "enum",
+      options: DISCOUNT_TYPES,
+      label: "import:clients.columns.discountLabourType",
+    },
+    { key: "discountLabour", type: "number", label: "import:clients.columns.discountLabour" },
     { key: "notes", type: "text", label: "import:clients.columns.notes" },
   ],
   // A quote from a file is a typed-in print: the production cost of one print, then the pricing.
@@ -634,6 +654,8 @@ export const IMPORT_ERRORS = [
   "not_a_color",
   "not_an_option",
   "not_an_email",
+  /** A discount by percentage is over 100. */
+  "over_100",
   /** A name that must already exist (a print's printer) matches nothing, or too much. */
   "unresolved",
   /** A print's spool was opened after the print started (`usableOn`). */

@@ -1,7 +1,9 @@
-import type { Client } from "@3d-maker-suite/core";
+import { type Client, type Discounts, NO_DISCOUNTS } from "@3d-maker-suite/core";
 import { useNavigate, useParams } from "@tanstack/react-router";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "../../components/Button.tsx";
+import { DiscountFields } from "../../components/DiscountFields.tsx";
 import { FormField, inputClass } from "../../components/FormField.tsx";
 import { ItemMissing } from "../../components/ItemMissing.tsx";
 import { PageHeader } from "../../components/PageHeader.tsx";
@@ -34,13 +36,15 @@ export function ClientForm({
   const back = useBack();
   const form = useFormDirty();
   const save = useSaveClient(client?.id);
+  const [discounts, setDiscounts] = useState<Discounts>(client?.discounts ?? NO_DISCOUNTS);
   const taken =
     save.error instanceof ApiError ? TAKEN[save.error.code as keyof typeof TAKEN] : undefined;
   const error = (field: string) => (taken?.[0] === field ? t(taken[1]) : undefined);
 
   const onSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const body = Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string>;
+    const fields = Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string>;
+    const body = { ...fields, discounts };
     // mutateAsync, not mutate's onSuccess: the save refetches the row and the edit page remounts
     // this form (key=updatedAt), which drops mutate-level callbacks.
     save
@@ -97,6 +101,13 @@ export function ClientForm({
           />
         )}
       </FormField>
+      <fieldset className="grid gap-2 border-t border-border pt-4">
+        <legend className="float-left font-medium">{t("clients:form.discount")}</legend>
+        <p className="clear-left text-muted">{t("clients:form.discountHint")}</p>
+        <DiscountFields value={discounts} onChange={setDiscounts} />
+        {/* Held in state; here so the save bar sees a change. */}
+        <input type="hidden" value={JSON.stringify(discounts)} name="discounts" />
+      </fieldset>
       {save.isError && !taken && (
         <p role="alert" className="text-bad">
           {t("clients:form.saveError")}

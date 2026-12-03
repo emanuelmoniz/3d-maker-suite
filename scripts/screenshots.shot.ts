@@ -143,6 +143,10 @@ test("README screenshots", async ({ page, app }) => {
   const client = await app.api<{ id: string }>("POST", "/api/clients", {
     name: "Ana Pereira",
     mobile: "911222333",
+    discounts: {
+      production: { on: true, type: "percent", value: 10 },
+      labour: { on: false, type: "percent", value: 0 },
+    },
   });
   const vat = { id: "vat", name: "VAT", percent: 23 };
   await app.api("PATCH", "/api/preferences", { taxesEnabled: true, taxes: [vat] });
@@ -446,6 +450,10 @@ test("wiki screenshots", async ({ page, app }) => {
   const client = await api<{ id: string }>("POST", "/api/clients", {
     name: "Ana Pereira",
     mobile: "911222333",
+    discounts: {
+      production: { on: true, type: "percent", value: 10 },
+      labour: { on: false, type: "percent", value: 0 },
+    },
   });
   const order = await api<{ id: string }>("POST", "/api/orders", {
     projectIds: [project.id],

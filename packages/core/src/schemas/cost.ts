@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { discountFields, discountSchema, percentInRange, QUOTE_TARGETS } from "./discounts.ts";
 import { id, isoDate } from "./entities.ts";
 import type { ColumnFilter } from "./list.ts";
 import { taxSchema } from "./preferences.ts";
@@ -31,32 +32,6 @@ export const costRatesSchema = z.object({
   wearPerHour: z.number().nonnegative(),
   maintenancePerHour: z.number().nonnegative(),
 });
-
-/**
- * What a quote discounts and charges tax on (6.4.0 Steps 21 and 21b): `production` is the price
- * less labour (production cost, failure margin and markup), `labour` is hours × rate.
- */
-export const QUOTE_TARGETS = ["production", "labour"] as const;
-
-export const DISCOUNT_TYPES = ["percent", "amount"] as const;
-
-const discountFields = {
-  type: z.enum(DISCOUNT_TYPES),
-  /** A percent (0 to 100), or an amount in minor units. */
-  value: z.number().nonnegative(),
-};
-const percentInRange = (d: { type: string; value: number }) =>
-  d.type !== "percent" || d.value <= 100;
-
-/**
- * One target's discount (6.4.0 Step 21b). An amount comes off the whole quote, not each print, and
- * never more than its target.
- */
-export const discountSchema = z
-  .object({ on: z.boolean(), ...discountFields })
-  .refine(percentInRange, { path: ["value"], message: "A percentage is at most 100" });
-
-export const NO_DISCOUNT: Discount = { on: false, type: "percent", value: 0 };
 
 /**
  * One target's tax on a quote. `tax` is a copy of the picked one, so editing or removing it in the
@@ -237,8 +212,6 @@ export const quoteSliceSchema = z.object({
 export type CostBreakdown = z.infer<typeof costBreakdownSchema>;
 export type CostRates = z.infer<typeof costRatesSchema>;
 export type QuoteSettings = z.infer<typeof quoteSettingsSchema>;
-export type QuoteTarget = (typeof QUOTE_TARGETS)[number];
-export type Discount = z.infer<typeof discountSchema>;
 export type QuoteDiscountLine = z.infer<typeof quoteDiscountLineSchema>;
 export type QuoteTaxChoice = z.infer<typeof quoteTaxChoiceSchema>;
 export type QuoteTaxLine = z.infer<typeof quoteTaxLineSchema>;

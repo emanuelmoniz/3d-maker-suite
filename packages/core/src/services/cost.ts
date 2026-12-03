@@ -1,13 +1,12 @@
-import {
-  type CostBreakdown,
-  type CostRates,
-  type Discount,
-  QUOTE_TARGETS,
-  type QuoteBreakdown,
-  type QuoteDiscountLine,
-  type QuoteSettings,
-  type QuoteTaxLine,
+import type {
+  CostBreakdown,
+  CostRates,
+  QuoteBreakdown,
+  QuoteDiscountLine,
+  QuoteSettings,
+  QuoteTaxLine,
 } from "../schemas/cost.ts";
+import { type Discount, QUOTE_TARGETS } from "../schemas/discounts.ts";
 
 /** Money in preferences is in major units (0.25 EUR); everything computed is minor units. */
 // "e2" shifts the decimal point as text: 0.285 * 100 is 28.499999... in floats.

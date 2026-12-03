@@ -1,4 +1,5 @@
 import { expect, test } from "./fixtures.ts";
+import { pick } from "./helpers.ts";
 
 test("clients: create, edit, duplicates show an error on their field", async ({ page }) => {
   const add = async (name: string, mobile: string, extra: Record<string, string> = {}) => {
@@ -30,6 +31,25 @@ test("clients: create, edit, duplicates show an error on their field", async ({ 
   await page.getByLabel("Notes").fill("Prefers PETG");
   await page.getByRole("button", { name: "Save" }).click();
   await expect(page.getByText("Prefers PETG")).toBeVisible();
+
+  // A default discount (6.4.0 Step 21c): the switch alone is a change the save bar sees.
+  await page.getByRole("link", { name: "Edit" }).click();
+  const production = page.getByRole("group", { name: "Discount on production" });
+  await expect(page.getByRole("button", { name: "Save" })).toBeDisabled();
+  await production.getByRole("switch", { name: "Discount on production" }).click({ force: true });
+  await production.getByLabel("Percentage (%)").fill("12.5");
+  const labour = page.getByRole("group", { name: "Discount on labor" });
+  await labour.getByRole("switch", { name: "Discount on labor" }).click({ force: true });
+  await pick(labour.getByRole("combobox", { name: "Discount type" }), "Amount");
+  await labour.getByLabel("Amount", { exact: true }).fill("2.3");
+  await page.getByRole("button", { name: "Save" }).click();
+  const details = page.locator("dl");
+  await expect(details).toContainText("Discount on production12.5%");
+  await expect(details).toContainText(/Discount on labor\D*2\.30/);
+  await page.getByRole("link", { name: "Edit" }).click();
+  await expect(production.getByLabel("Percentage (%)")).toHaveValue("12.5");
+  await expect(labour.getByLabel("Amount", { exact: true })).toHaveValue("2.3");
+  await page.goBack();
 
   await page.goto("/clients");
   await expect(page.getByRole("link", { name: "Ana Silva" })).toBeVisible();

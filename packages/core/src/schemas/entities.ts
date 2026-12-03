@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { discountsSchema } from "./discounts.ts";
 import {
   ALERT_KINDS,
   ALERT_MODULES,
@@ -656,6 +657,8 @@ export const clientSchema = z.object({
   email: z.string().nullable(),
   address: z.string().nullable(),
   notes: z.string().nullable(),
+  /** The default discount a quote takes when this client is picked (6.4.0 Step 21c). */
+  discounts: discountsSchema.nullable(),
   archivedAt: isoDate.nullable(),
   ...timestamps,
 });

@@ -69,6 +69,7 @@
     "markup": "Markup on production cost (%)",
     "quantity": "Prints",
     "discount": "Discount",
+    "discountFromClient": "Default discount of {{name}}. You can change it here.",
     "discountProduction": "Discount on production",
     "discountLabour": "Discount on labor",
     "discountType": "Discount type",

@@ -1,6 +1,7 @@
 import {
   DISCOUNT_TYPES,
   type Discount,
+  type Discounts,
   QUOTE_TARGETS,
   type QuoteTarget,
   toMinor,
@@ -10,12 +11,10 @@ import { Combobox } from "./Combobox.tsx";
 import { FormField, inputClass } from "./FormField.tsx";
 import { Switch } from "./Switch.tsx";
 
-type Discounts = Record<QuoteTarget, Discount>;
-
-const LABELS = {
+export const DISCOUNT_LABELS = {
   production: "costs:form.discountProduction",
   labour: "costs:form.discountLabour",
-} as const;
+} as const satisfies Record<QuoteTarget, string>;
 
 const TYPES = {
   percent: { name: "costs:form.discountTypes.percent", value: "costs:form.discountValues.percent" },
@@ -48,9 +47,9 @@ export function DiscountFields({
           onChange({ ...value, [target]: { ...d, ...patch } });
         return (
           <fieldset key={target} className="grid content-start gap-2">
-            <legend className="sr-only">{t(LABELS[target])}</legend>
+            <legend className="sr-only">{t(DISCOUNT_LABELS[target])}</legend>
             <Switch
-              label={t(LABELS[target])}
+              label={t(DISCOUNT_LABELS[target])}
               labelClassName="font-medium"
               checked={d.on}
               onChange={(e) => set({ on: e.target.checked })}
@@ -78,7 +77,8 @@ export function DiscountFields({
                       type="number"
                       min={0}
                       max={d.type === "percent" ? 100 : undefined}
-                      step={d.type === "percent" ? 1 : 0.5}
+                      // "any": inside a form, a step would refuse 12.5 % or 0.30.
+                      step="any"
                       className={inputClass}
                       value={shown(d)}
                       onChange={(e) => set(withShown(d.type, e.target.valueAsNumber || 0))}

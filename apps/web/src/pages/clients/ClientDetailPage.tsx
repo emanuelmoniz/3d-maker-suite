@@ -1,10 +1,14 @@
+import { type Discount, QUOTE_TARGETS } from "@3d-maker-suite/core";
 import { Link, useNavigate, useParams } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { ArchiveActions, ArchivedBadge } from "../../components/ArchiveActions.tsx";
+import { DISCOUNT_LABELS } from "../../components/DiscountFields.tsx";
 import { ItemMissing } from "../../components/ItemMissing.tsx";
 import { PageHeader } from "../../components/PageHeader.tsx";
 import { Write } from "../../components/Write.tsx";
 import { useClient } from "../../lib/clients.ts";
+import { useMoney } from "../../lib/cost.ts";
+import { formatPercent } from "../../lib/format.ts";
 import { Info, linkButton } from "../filament/SpoolDetailPage.tsx";
 import { OrdersTable } from "../orders/OrdersTable.tsx";
 import { QuotesTable } from "../quotes/QuotesTable.tsx";
@@ -12,11 +16,14 @@ import { QuotesTable } from "../quotes/QuotesTable.tsx";
 export function ClientDetailPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const money = useMoney();
   const { id } = useParams({ strict: false }) as { id: string };
   const { data: client, isError } = useClient(id);
   if (isError) return <ItemMissing back="/clients" />;
   if (!client) return null;
   const none = t("clients:detail.none");
+  const discount = (d: Discount | undefined) =>
+    !d?.on ? none : d.type === "percent" ? formatPercent(d.value) : money(d.value);
   return (
     <>
       <PageHeader
@@ -46,6 +53,11 @@ export function ClientDetailPage() {
           <Info label={t("clients:form.address")}>
             <span className="whitespace-pre-line">{client.address ?? none}</span>
           </Info>
+          {QUOTE_TARGETS.map((target) => (
+            <Info key={target} label={t(DISCOUNT_LABELS[target])}>
+              {discount(client.discounts?.[target])}
+            </Info>
+          ))}
           <Info label={t("clients:form.notes")}>
             <span className="whitespace-pre-line">{client.notes ?? none}</span>
           </Info>

@@ -1,6 +1,9 @@
 import {
   type CostBreakdown,
   computeQuote,
+  type Discount,
+  type Discounts,
+  hasDiscount,
   type ImportCell,
   type ImportErrorCode,
   type ImportTarget,
@@ -8,6 +11,8 @@ import {
   lower,
   matchClientRows,
   matchNumberedRows,
+  NO_DISCOUNT,
+  QUOTE_TARGETS,
   type QuoteBreakdown,
   type QuoteSettings,
   type QuoteTarget,
@@ -107,6 +112,43 @@ function lookups(db: Db): Look {
 /** The names the template's dropdowns offer, in number order. */
 const names = (ref: Ref) => [...ref.labels.values()];
 
+/** A client's discount columns per target (6.4.0 Step 21c): the type, then the value. */
+const DISCOUNT_COLUMNS = {
+  production: ["discountProductionType", "discountProduction"],
+  labour: ["discountLabourType", "discountLabour"],
+} as const;
+
+/** A client's discounts as cells: empty where the switch is off; an amount in major units. */
+const discountCells = (d: Discounts | null): ImportValues =>
+  Object.fromEntries(
+    QUOTE_TARGETS.flatMap((t) => {
+      const [type, value] = DISCOUNT_COLUMNS[t];
+      const on = d?.[t].on ? d[t] : null;
+      return [
+        [type, on?.type ?? null],
+        [value, on && (on.type === "amount" ? on.value / 100 : on.value)],
+      ];
+    }),
+  );
+
+/** `current` with the cells' discounts over it: an empty value keeps it, 0 switches it off. */
+function discountsFrom(v: ImportValues, current: Discounts | null): Discounts | null {
+  const of = (t: QuoteTarget): Discount => {
+    const [typeKey, valueKey] = DISCOUNT_COLUMNS[t];
+    const cur = current?.[t] ?? NO_DISCOUNT;
+    const value = num(v[valueKey]);
+    if (value == null) return cur;
+    if (!value) return NO_DISCOUNT;
+    const type = (str(v[typeKey]) as Discount["type"] | null) ?? cur.type;
+    return { on: true, type, value: type === "amount" ? minor(value) : Math.min(100, value) };
+  };
+  const next = { production: of("production"), labour: of("labour") };
+  return hasDiscount(next) ? next : null;
+}
+
+const isDiscountColumn = (key: string) =>
+  Object.values(DISCOUNT_COLUMNS).some((keys) => (keys as readonly string[]).includes(key));
+
 /** Clients from a file: by mobile, else email, else VAT number. Never created by another type. */
 export const clientImport = {
   targets: (db: Db): ImportTarget[] =>
@@ -124,15 +166,22 @@ export const clientImport = {
           vat: c.vat,
           email: c.email,
           address: c.address,
+          ...discountCells(c.discounts),
           notes: c.notes,
         },
       })),
   match: matchClientRows,
   missing: () => ({}),
-  check: (_db: Db, v: ImportValues): Error[] =>
-    cell(v.email) && !z.email().safeParse(cell(v.email)).success
-      ? [{ column: "email", code: "not_an_email" }]
-      : [],
+  check: (_db: Db, v: ImportValues): Error[] => [
+    ...(cell(v.email) && !z.email().safeParse(cell(v.email)).success
+      ? [{ column: "email", code: "not_an_email" as const }]
+      : []),
+    ...Object.values(DISCOUNT_COLUMNS).flatMap(([type, value]): Error[] => {
+      const n = num(v[value]);
+      if (n && !v[type]) return [{ column: type, code: "required" }];
+      return v[type] === "percent" && (n ?? 0) > 100 ? [{ column: value, code: "over_100" }] : [];
+    }),
+  ],
   create(db: Db, v: ImportValues) {
     unique(() =>
       db
@@ -143,15 +192,24 @@ export const clientImport = {
           vat: str(v.vat),
           email: str(v.email),
           address: str(v.address),
+          discounts: discountsFrom(v, null),
           notes: str(v.notes),
         })
         .run(),
     );
   },
-  /** The keys are named like the columns. */
+  /** The keys are named like the columns, but for the discounts'. */
   update(db: Db, target: ImportTarget, patch: ImportValues) {
-    if (Object.keys(patch).length)
-      unique(() => db.update(clients).set(patch).where(eq(clients.id, target.id)).run());
+    const keys = Object.keys(patch);
+    if (!keys.length) return;
+    const set: Partial<typeof clients.$inferInsert> = Object.fromEntries(
+      Object.entries(patch).filter(([k]) => !isDiscountColumn(k)),
+    );
+    if (keys.some(isDiscountColumn)) {
+      const cur = db.select().from(clients).where(eq(clients.id, target.id)).get();
+      set.discounts = discountsFrom({ ...target.values, ...patch }, cur?.discounts ?? null);
+    }
+    unique(() => db.update(clients).set(set).where(eq(clients.id, target.id)).run());
   },
 };
 

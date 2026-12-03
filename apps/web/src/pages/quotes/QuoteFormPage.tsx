@@ -1,10 +1,13 @@
 import {
+  type Client,
   type CostContext,
   computeCost,
   computeQuote,
-  type Discount,
+  type Discounts,
+  discountsForClient,
   estimateEnergyWh,
-  NO_DISCOUNT,
+  fromClient,
+  NO_DISCOUNTS,
   type PlateSetupInput,
   type ProjectSlicing,
   QUOTE_UPLOAD_PREFIX,
@@ -100,7 +103,7 @@ type Form = {
   failureMarginPct: number;
   markupPct: number;
   /** Per target; an amount in minor units (6.4.0 Step 21b). */
-  discounts: Record<QuoteTarget, Discount>;
+  discounts: Discounts;
   /** Per target, with a copy of the picked tax (6.4.0 Step 21). */
   taxes: Record<QuoteTarget, QuoteTaxChoice>;
 };
@@ -124,7 +127,7 @@ const initial = (ctx: CostContext): Form => ({
   laborRate: ctx.quoteDefaults.laborRatePerHour / 100,
   failureMarginPct: ctx.quoteDefaults.failureMarginPct,
   markupPct: ctx.quoteDefaults.markupPct,
-  discounts: { production: NO_DISCOUNT, labour: NO_DISCOUNT },
+  discounts: NO_DISCOUNTS,
   taxes: {
     production: { on: false, tax: null, included: ctx.quoteDefaults.taxProductionIncluded },
     labour: { on: false, tax: null, included: ctx.quoteDefaults.taxLabourIncluded },
@@ -399,11 +402,13 @@ function QuoteForm({ ctx, editing }: { ctx: CostContext; editing?: Quote }) {
   const navigate = useNavigate();
   const projects = useProjects().data?.items ?? [];
   const allProjects = useProjects(true).data?.items ?? [];
+  const [clientId, setClientId] = useState(editing?.clientId ?? "");
   // ponytail: first 100 clients in the picker (it searches them); a server search if anyone has more.
   const clients = withOwn(
     useClients({ pageSize: "100" }).data?.items ?? [],
-    useClient(editing?.clientId ?? "").data,
+    useClient(clientId).data,
   );
+  const client = clients.find((c) => c.id === clientId);
   // A reader sees a saved quote and may try numbers, but saves, uploads and slices nothing.
   const mayWrite = useCan("costs");
   const save = useSaveQuote();
@@ -420,7 +425,6 @@ function QuoteForm({ ctx, editing }: { ctx: CostContext; editing?: Quote }) {
   const [f, setF] = useState<Form>(() => restore(ctx, editing));
   const [name, setName] = useState(editing?.name ?? "");
   const [notes, setNotes] = useState(editing?.notes ?? "");
-  const [clientId, setClientId] = useState(editing?.clientId ?? "");
   const [newClient, setNewClient] = useState(false);
   // The project picked to add (Add project).
   const [toAdd, setToAdd] = useState("");
@@ -428,6 +432,15 @@ function QuoteForm({ ctx, editing }: { ctx: CostContext; editing?: Quote }) {
   const open = (id: string) => navigate({ to: "/quotes/$id", params: { id }, replace: true });
   const set = (patch: Partial<Form>) => setF((cur) => ({ ...cur, ...patch }));
   const printer = ctx.printers.find((p) => p.id === f.printerId);
+  // Only a pick moves the discounts: a saved quote opens as it was (6.4.0 Step 21c).
+  const pickClient = (id: string, next: Client | undefined = clients.find((c) => c.id === id)) => {
+    if (id === clientId) return;
+    setClientId(id);
+    setF((cur) => ({
+      ...cur,
+      discounts: discountsForClient(cur.discounts, client?.discounts, next?.discounts),
+    }));
+  };
 
   // Slices made here are merged in as they come, and saved with the plates.
   const toSlice = {
@@ -759,6 +772,11 @@ function QuoteForm({ ctx, editing }: { ctx: CostContext; editing?: Quote }) {
           </div>
           <div className="grid gap-2 border-t border-border pt-4">
             <h3 className="font-medium">{t("costs:form.discount")}</h3>
+            <p role="status" className="text-muted empty:hidden">
+              {client && fromClient(f.discounts, client.discounts)
+                ? t("costs:form.discountFromClient", { name: client.name })
+                : null}
+            </p>
             <DiscountFields value={f.discounts} onChange={(discounts) => set({ discounts })} />
           </div>
         </section>
@@ -832,7 +850,7 @@ function QuoteForm({ ctx, editing }: { ctx: CostContext; editing?: Quote }) {
                   <Combobox
                     {...p}
                     value={clientId}
-                    onChange={setClientId}
+                    onChange={(id) => pickClient(id)}
                     options={[
                       { value: "", label: t("costs:saved.noClient") },
                       ...clients.map((c) => ({ value: c.id, label: c.name })),
@@ -891,7 +909,7 @@ function QuoteForm({ ctx, editing }: { ctx: CostContext; editing?: Quote }) {
           <NewClientDialog
             open={newClient}
             onClose={() => setNewClient(false)}
-            onSaved={(c) => setClientId(c.id)}
+            onSaved={(c) => pickClient(c.id, c)}
           />
         </section>
       </div>

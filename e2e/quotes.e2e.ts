@@ -238,3 +238,75 @@ test("quotes: discount on production and labour, saved with the quote", async ({
   await page.goto("/quotes");
   await expect(page.getByRole("row").filter({ hasText: "001-Cheaper" })).toContainText("€306.40");
 });
+
+test("quotes: picking a client fills in its default discount", async ({ page, app }) => {
+  const off = { on: false, type: "percent", value: 0 };
+  const percent = (value: number) => ({ on: true, type: "percent", value });
+  const client = (name: string, mobile: string, discounts?: object) =>
+    app.api<{ id: string }>("POST", "/api/clients", { name, mobile, discounts });
+  const ana = await client("Ana", "1", { production: percent(10), labour: percent(5) });
+  await client("Bea", "2", { production: off, labour: percent(20) });
+  await client("Rui", "3");
+
+  await page.goto("/quotes/new");
+  const picker = page.getByRole("combobox", { name: "Client" });
+  const production = page.getByRole("group", { name: "Discount on production" });
+  const labour = page.getByRole("group", { name: "Discount on labor" });
+  const switchOf = (group: typeof production, name: string) => group.getByRole("switch", { name });
+  const productionOn = switchOf(production, "Discount on production");
+  const labourOn = switchOf(labour, "Discount on labor");
+  const note = (name: string) => page.getByText(`Default discount of ${name}.`);
+
+  await pick(picker, "Ana");
+  await expect(production.getByLabel("Percentage (%)")).toHaveValue("10");
+  await expect(labour.getByLabel("Percentage (%)")).toHaveValue("5");
+  await expect(note("Ana")).toBeVisible();
+
+  // Another client with one replaces both.
+  await pick(picker, "Bea");
+  await expect(productionOn).not.toBeChecked();
+  await expect(labour.getByLabel("Percentage (%)")).toHaveValue("20");
+  await expect(note("Bea")).toBeVisible();
+
+  // One without clears what is still the previous client's.
+  await pick(picker, "Rui");
+  await expect(labourOn).not.toBeChecked();
+  await expect(note("Bea")).toHaveCount(0);
+
+  // A discount changed by hand stays; the other one goes.
+  await pick(picker, "Ana");
+  await production.getByLabel("Percentage (%)").fill("15");
+  await pick(picker, "No client");
+  await expect(production.getByLabel("Percentage (%)")).toHaveValue("15");
+  await expect(labourOn).not.toBeChecked();
+
+  // A client made without leaving the quote applies its discount too.
+  await page.getByRole("button", { name: "New client" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("Name", { exact: true }).fill("Zoe");
+  await dialog.getByLabel("Mobile").fill("4");
+  await dialog.getByRole("switch", { name: "Discount on labor" }).click({ force: true });
+  await dialog
+    .getByRole("group", { name: "Discount on labor" })
+    .getByLabel("Percentage (%)")
+    .fill("7");
+  await dialog.getByRole("button", { name: "Save" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(picker).toHaveValue("Zoe");
+  await expect(productionOn).not.toBeChecked();
+  await expect(labour.getByLabel("Percentage (%)")).toHaveValue("7");
+
+  // A saved quote opens as saved, also after its client's discount changed.
+  await pick(picker, "Ana");
+  await page.getByLabel("Quote name").fill("Regular");
+  await page.getByRole("button", { name: "Save quote" }).click();
+  await expect(page.getByRole("heading", { name: "001-Regular", level: 1 })).toBeVisible();
+  await app.api("PATCH", `/api/clients/${ana.id}`, {
+    discounts: { production: percent(50), labour: percent(50) },
+  });
+  await page.reload();
+  await expect(picker).toHaveValue("Ana");
+  await expect(production.getByLabel("Percentage (%)")).toHaveValue("10");
+  await expect(labour.getByLabel("Percentage (%)")).toHaveValue("5");
+  await expect(note("Ana")).toHaveCount(0);
+});

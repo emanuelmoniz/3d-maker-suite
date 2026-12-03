@@ -96,6 +96,7 @@ const ERRORS: Record<ImportErrorCode, string> = {
   not_a_color: "import:errors.not_a_color",
   not_an_option: "import:errors.not_an_option",
   not_an_email: "import:errors.not_an_email",
+  over_100: "import:errors.over_100",
   unresolved: "import:errors.unresolved",
   not_opened: "import:errors.not_opened",
   before_install: "import:errors.before_install",
@@ -124,6 +125,8 @@ const OPTIONS: Record<string, string> = {
   no: "import:options.no",
   printer: "import:options.printer",
   accessory: "import:options.accessory",
+  percent: "import:options.percent",
+  amount: "import:options.amount",
 };
 
 /** What tells two rows with the same name apart in the target picker. */

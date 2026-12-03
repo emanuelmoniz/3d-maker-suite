@@ -14,6 +14,7 @@ import {
   type DevicePresetLibrary,
   type DeviceSlicer,
   type DeviceSyncState,
+  type Discounts,
   ENERGY_SOURCES,
   GRAMS_SOURCES,
   IMPORT_SOURCES,
@@ -1168,6 +1169,8 @@ export const clients = sqliteTable(
     email: text(),
     address: text(),
     notes: text(),
+    // The default discount of a quote for this client (core `discountsSchema`).
+    discounts: text({ mode: "json" }).$type<Discounts>(),
     archivedAt: text(),
     ...timestamps,
   },

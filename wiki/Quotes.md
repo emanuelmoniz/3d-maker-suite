@@ -115,6 +115,18 @@ With a part on:
 
 A discount lowers the price, not your production cost. The quote keeps its discounts.
 
+#### A client's default discount
+
+A client can have a [default discount](Clients.md#default-discount). Picking the client in **Client** moves the quote's discount:
+
+| You pick | What happens to the discount |
+|---|---|
+| A client with a default discount | Both parts become the client's, replacing what was there. A line under **Discount** says **Default discount of Ana Pereira. You can change it here.** |
+| A client without one, or **No client** | A part still exactly the previous client's is switched off. A part you typed or changed by hand stays |
+
+- A client you add with **New client** applies its discount the same way.
+- Opening a saved quote changes nothing, and changing a client's default later doesn't change saved quotes.
+
 ### Taxes
 
 The card shows while **Use taxes** is on in [Accounting settings](Accounting-Settings.md#taxes), and on a quote saved with a tax. It has two parts, each with its own switch. Both start off.
@@ -195,7 +207,7 @@ Every line is rounded to the smallest coin on its own, so the lines add up to th
 | Field | What it means | Required | Example |
 |---|---|---|---|
 | **Quote name** | Shown with the quote's number, as `001-Dragon`. The number is given when you save | Yes | `Dragon` |
-| **Client** | **No client** or one of your clients. **New client** adds one without leaving the form | No | `Ana Pereira` |
+| **Client** | **No client** or one of your clients. **New client** adds one without leaving the form. A client's [default discount](#a-clients-default-discount) fills in | No | `Ana Pereira` |
 | **Notes** | Anything you want to remember | No | `Matte finish` |
 
 - **Save quote** saves a new quote and opens its page.
@@ -286,6 +298,8 @@ With also a `10` percent discount on production and a discount of `3.00` on labo
 2. Under **Discount** in the **Pricing** card, switch on **Discount on production**, **Discount on labor** or both.
 3. Pick the **Discount type** and type the percentage or the amount.
 4. Save. The **Price** card shows the price before the discount, each discount and the total.
+
+For a client who always gets one, set it on the client instead: see [Give a client a standing discount](Clients.md#give-a-client-a-standing-discount).
 
 ### Offer another amount of prints
 
