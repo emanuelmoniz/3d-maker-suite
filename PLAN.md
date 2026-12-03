@@ -5795,6 +5795,39 @@ Fixed on the way: the printer page's loaded spools showed `form.spoolOption` and
 Asked by the user during the test: the live status card shows each AMS on its own (slots and modules carry `unit`), named and linked as its accessory, with matched spools by name and grams left, two columns from `lg` (by the window, not the card: the sidebar narrows there), full width on the dashboard, and the same card on an accessory's page.
 Not done, for a plan step: **Test** before saving a move to another machine can still be refused by a printer at its connection limit, and says unreachable.
 
+## Phase 73b - Fixes from the A1 test
+
+### [ ] Step 15b - Job file grams when the print ended during a restart  **[plan mode]**
+**Model:** Sonnet · **Effort:** High
+**Why:** found in Step 15 (print #644). The Bambu LAN adapter takes the job's file name (`gcode_file`) only while the printer prints. When the app starts again after a print ended while it was down, or in its last seconds before any read, the first report is already `FINISH`. Nothing is read, and the print the hub's tracker resumes is recorded with grams unknown. Bambu Cloud fills them on its next sync. A LAN-only printer waits in Filament to review. Step 15 already saves the trackers when a file's grams arrive, so a restart after the read is covered.
+**Scope:**
+- **Check on the A1 first** (read-only, with the user): after a print ends, the report still names its `gcode_file`, the file is still in `/cache`, and the report says which tray it used (`tray_now`, `mapping` or another field). The 3MF read on 2026-12-03 after #644 ended gave 22.19 g in 2.8 s. Write it in `packages/adapters/bambu/fixtures/lan/SOURCE.md`.
+- Read the file at an end the adapter only saw after connecting. Plan mode decides how without downloading the last file on every restart while the printer sits finished for hours. For example, only when the hub's tracker still has that job active (it resumes after a restart), asked through the status operation, or with the job id in the report matching.
+- A multicolour job's slots without the start command's mapping: plan mode checks what the end report gives. A total that can't be placed is dropped as today and waits to review, never a guess.
+- Tests: the adapter with a recorded end and no start (fixture), a print ended during a restart gets its file's grams, a finished printer idle for hours is not read again. The server's printer status tests for the resumed tracker.
+- Docs: wiki `Bambu-LAN` (grams after a restart), ADR-0015 ("Grams", amend saying this step).
+
+**Done when:** a print that ended while the app restarted gets its job file's grams on the A1 with no Bambu Cloud sync, and a finished printer isn't read again on each restart; tests, lint, `pnpm typecheck` and `pnpm i18n:check` pass; `pnpm wiki:check` passes.
+**Prompt:**
+```
+Do Step 15b of the 6.4.0 plan in PLAN.md. Show me what the A1 reports after a print ends before you build on it.
+```
+
+### [ ] Step 15c - A printer at its connection limit  **[plan mode]**
+**Model:** Sonnet · **Effort:** High
+**Why:** found in Step 15. A Bambu printer takes only a few connections at once. The A1, read by the production connector and the dev hub, accepted the TCP connection on 8883 but never finished the TLS handshake of another one. Step 15 made a saved source's **Test** use its live connection. Still left: **Test** in the Add or Edit form before saving a move to another machine (`POST /api/integrations/test`, through the new machine's connector), and saving that move. Save checks the printer (`foundPrinter`, 422 when it doesn't answer) while the old place still holds its connection. Both say **The vendor service can't be reached**, and the move can't be saved.
+**Scope:**
+- Tell a refused connection apart: TCP connects but the TLS or MQTT sign-in never completes. Give it its own error code and text, for example **The printer answered but takes no more connections. Close Bambu Studio or another app that reads it, then try again.** Check that `IntegrationError` codes and `integrations:errors.*` are generic; Bambu LAN fills it. Other adapters keep `unreachable`.
+- **Saving a move:** plan mode decides how a source that already knows its printer (serial linked) moves without needing a second connection. For example, the old place's feed closes first and the new place connects after, or the save skips the probe when the serial is already known and the check runs after the switch. Nothing is lost when the new place can't connect: the source shows its error and can be moved back.
+- Tests: the adapter with a socket that connects and never answers TLS (the new code, not `unreachable`), the form's text, a move of a saved source while its live feed is open. The e2e spec for Bambu LAN setup.
+- Docs: wiki `Bambu-LAN` (Problems: a printer at its connection limit), `Connector-Setup` if it describes moving a printer to a machine, ADR-0024 if it lists the errors a test gives.
+
+**Done when:** a printer at its connection limit says so instead of unreachable, and a saved Bambu LAN source moves between the hub and a connector while the printer is at its limit; tests, lint, `pnpm typecheck` and `pnpm i18n:check` pass; `pnpm wiki:check` passes.
+**Prompt:**
+```
+Do Step 15c of the 6.4.0 plan in PLAN.md.
+```
+
 ## Phase 74 - Accounting settings
 
 ### [ ] Step 16 - Accounting switch and taxes
