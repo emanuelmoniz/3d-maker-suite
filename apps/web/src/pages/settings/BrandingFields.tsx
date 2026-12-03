@@ -37,7 +37,26 @@ const IMAGES = {
 
 const COMPANY_FIELDS = [
   { key: "companyName", label: "settings:branding.company.name", max: 120, type: "text" },
-  { key: "companyAddress", label: "settings:branding.company.address", max: 500, type: "lines" },
+  {
+    key: "companyAddressLine1",
+    label: "settings:branding.company.addressLine1",
+    max: 200,
+    type: "text",
+  },
+  {
+    key: "companyAddressLine2",
+    label: "settings:branding.company.addressLine2",
+    max: 200,
+    type: "text",
+  },
+  {
+    key: "companyPostalCode",
+    label: "settings:branding.company.postalCode",
+    max: 20,
+    type: "text",
+  },
+  { key: "companyCity", label: "settings:branding.company.city", max: 100, type: "text" },
+  { key: "companyCountry", label: "settings:branding.company.country", max: 100, type: "text" },
   { key: "companyEmail", label: "settings:branding.company.email", max: 254, type: "email" },
   { key: "companyPhone", label: "settings:branding.company.phone", max: 60, type: "tel" },
   { key: "companyWebsite", label: "settings:branding.company.website", max: 200, type: "text" },
@@ -89,7 +108,7 @@ function ImageField({ kind }: { kind: BrandingKind }) {
 }
 
 /** Custom app name (empty = default), logo and favicon. */
-function AppFields() {
+export function AppBrandingFields() {
   const { t } = useTranslation();
   const values = usePreferences().data?.values;
   const name = values?.appName ?? "";
@@ -127,32 +146,31 @@ function AppFields() {
 }
 
 /** The company on quote documents and emails. Text commits on blur, re-keyed by the saved value. */
-function CompanyFields() {
+export function CompanyBrandingFields() {
   const { t } = useTranslation();
   const values = usePreferences().data?.values;
   const save = useSavePreferences();
   return (
     <>
+      <p className="text-muted">{t("settings:branding.company.hint")}</p>
       {COMPANY_FIELDS.map(({ key, label, max, type }) => {
         const value = values?.[key] ?? "";
         return (
           <FormField key={key} label={t(label)}>
-            {(p) => {
-              const field = {
-                ...p,
-                defaultValue: value,
-                maxLength: max,
-                onBlur: (e: { target: { value: string } }) => {
+            {(p) => (
+              <input
+                {...p}
+                key={value}
+                type={type}
+                className={inputClass}
+                defaultValue={value}
+                maxLength={max}
+                onBlur={(e) => {
                   const next = e.target.value.trim();
                   if (next !== value) save.mutate({ [key]: next });
-                },
-              };
-              return type === "lines" ? (
-                <textarea key={value} {...field} className={`${inputClass} h-24 py-2`} />
-              ) : (
-                <input key={value} {...field} type={type} className={inputClass} />
-              );
-            }}
+                }}
+              />
+            )}
           </FormField>
         );
       })}
@@ -162,21 +180,6 @@ function CompanyFields() {
           {t("settings:saveError")}
         </p>
       )}
-    </>
-  );
-}
-
-export function BrandingFields() {
-  const { t } = useTranslation();
-  return (
-    <>
-      <h3 className="font-semibold">{t("settings:branding.app")}</h3>
-      <AppFields />
-      <h3 className="border-t border-border pt-4 font-semibold">
-        {t("settings:branding.company.title")}
-      </h3>
-      <p className="-mt-2 text-muted">{t("settings:branding.company.hint")}</p>
-      <CompanyFields />
     </>
   );
 }

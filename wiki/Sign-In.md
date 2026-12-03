@@ -18,7 +18,7 @@ You need the address of the app and an account. An admin makes accounts on the *
 2. Type your **Email** and **Password**.
 3. Click **Sign in**.
 
-The page shows the app name and logo from [Branding](Settings-General.md#branding), and it needs no session to load. Nothing else of the app loads before you are in.
+The page shows the app name and logo from [App branding](Settings-General.md#app-branding), and it needs no session to load. Nothing else of the app loads before you are in.
 
 To sign out, open the account menu (click your name at the bottom of the menu) and choose **Sign out**.
 

@@ -16,7 +16,7 @@ Everyone can open **Settings**. Which cards you see depends on your rights:
 | **Tags**, **Start at login**, **Network**, **This server**, **About & updates**, **Restart server**, **Stop server** | **Server and updates** |
 | **User accounts**, **Accounting** | The Admin role |
 | **Hub** | **Manage the hub** |
-| **Branding** | **Branding** |
+| **App branding**, **Company branding** | **Branding** |
 | **Backup & export** | **Backups**. Only the Admin role restores a backup |
 
 With user accounts on, **Language**, **Units**, **Date format**, **Time format**, **Theme** and **Accent colour** belong to you alone. Everything else on the page is shared by everyone who uses this server. Without accounts, there is one set of settings and whoever opens the app has every right.
@@ -77,11 +77,9 @@ Nothing is deleted. Turn it on again and everything is back.
 
 The theme and the accent are remembered in your browser, and saved to your account when you have one.
 
-## Branding
+## App branding
 
-For people with the **Branding** right. The card says **Applies to everyone who uses this server.** It has two parts: **App branding** and **Company branding**.
-
-### App branding
+For people with the **Branding** right. The card says **Applies to everyone who uses this server.**
 
 | Field | What it means | Required | Example |
 |---|---|---|---|
@@ -92,14 +90,18 @@ For people with the **Branding** right. The card says **Applies to everyone who 
 
 An image must be a PNG, JPEG or WebP of up to 5 MB. Otherwise the card says **Couldn't update the image. Use a PNG, JPEG or WebP up to 5 MB.** The sign-in page uses the same name and logo, so people see them before they sign in.
 
-### Company branding
+## Company branding
 
-Your company's details, kept for quote documents and emails. Every field is optional, and anyone who is signed in can read them.
+For people with the **Branding** right. Your company's details, kept for quote documents and emails. Every field is optional, and anyone who is signed in can read them.
 
 | Field | What it means | Required | Example |
 |---|---|---|---|
 | **Company name** | Up to 120 characters | No | `Sam's Prints Lda` |
-| **Address** | Several lines, up to 500 characters | No | `Rua das Flores 1`<br>`4000-000 Porto` |
+| **Address line 1** | Street and number, up to 200 characters | No | `Rua das Flores 1` |
+| **Address line 2** | The rest of the address, up to 200 characters | No | `2nd floor` |
+| **Postal code** | Up to 20 characters | No | `4000-000` |
+| **City** | Up to 100 characters | No | `Porto` |
+| **Country** | Up to 100 characters | No | `Portugal` |
 | **Email** | The company's email | No | `hello@example.com` |
 | **Phone** | The company's phone number | No | `+351 220 000 000` |
 | **Website** | The company's website | No | `www.example.com` |
@@ -213,13 +215,13 @@ For people with **Server and updates**. It shows **Version {x}**, the update cha
 
 ### Use your own name and logo
 
-1. In **Branding**, type an **App name**.
+1. In **App branding**, type an **App name**.
 2. Press **Upload image** under **Logo**, and choose a PNG, JPEG or WebP of up to 5 MB.
 3. Do the same under **Favicon** for the browser tab.
 
 ### Add your company's details
 
-1. In **Branding**, under **Company branding**, fill in the fields. Each saves when you click out of it.
+1. In **Company branding**, fill in the fields. Each saves when you click out of it.
 2. Press **Upload image** under **Company logo**, and choose a PNG, SVG or JPEG of up to 5 MB.
 
 ### Reach the app from another device

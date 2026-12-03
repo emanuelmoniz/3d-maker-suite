@@ -23,5 +23,5 @@ Quotes, orders and clients are always in the menu, also for someone who only pri
 - Taxes and these three need Quotes, orders and clients with Manage.
 
 ### Company branding (amended, Step 18)
-- Preferences `companyName`, `companyAddress`, `companyEmail`, `companyPhone`, `companyWebsite` and `companyVat`, plain text, empty by default. `settings.branding` changes them.
+- Preferences `companyName`, `companyAddressLine1`, `companyAddressLine2`, `companyPostalCode`, `companyCity`, `companyCountry`, `companyEmail`, `companyPhone`, `companyWebsite` and `companyVat`, plain text, empty by default. `settings.branding` changes them.
 - The company logo is a file, like the app logo (branding kind `company-logo`): PNG, JPEG or SVG, no WebP, because the PDF quote has to draw it. An SVG is stored as uploaded and served sandboxed.

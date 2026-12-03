@@ -86,7 +86,13 @@ test("roles: viewer and editor see only what they can do; logs show the actor", 
     await expect(page.getByRole("heading", { name: "General" })).toBeVisible();
     return page.getByRole("heading", { level: 2 }).allTextContents();
   };
-  const adminOnly = ["Branding", "Network", "Backup & export", "About & updates"];
+  const adminOnly = [
+    "App branding",
+    "Company branding",
+    "Network",
+    "Backup & export",
+    "About & updates",
+  ];
 
   // Printer, accessory and module setup is admin-only: no add links, no settings gear, settings URLs bounce.
   const expectNoSetup = async () => {
@@ -213,7 +219,7 @@ test("roles: viewer and editor see only what they can do; logs show the actor", 
   );
   await expect(page.getByText("Your role doesn't allow that")).toHaveCount(0);
 
-  // Admin: full menu, Branding as its own section, and the log names who did what.
+  // Admin: full menu, App branding as its own section, and the log names who did what.
   await signInAs(page, "ana@example.com");
   expect(await settingsSections()).toEqual(expect.arrayContaining(adminOnly));
   await expect(page.getByRole("button", { name: "Stop server" })).toBeVisible();

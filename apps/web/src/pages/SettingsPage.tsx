@@ -10,7 +10,7 @@ import { ACCENTS, type Accent, useTheme } from "../lib/theme.ts";
 import { ThemeToggle } from "../shell/ThemeToggle.tsx";
 import { AboutSection } from "./settings/AboutSection.tsx";
 import { BackupSection } from "./settings/BackupSection.tsx";
-import { BrandingFields } from "./settings/BrandingFields.tsx";
+import { AppBrandingFields, CompanyBrandingFields } from "./settings/BrandingFields.tsx";
 import {
   AccountingSwitch,
   AccountsSwitch,
@@ -147,7 +147,13 @@ export function SettingsPage() {
         {can.branding && (
           <Section title={t("settings:branding.title")}>
             <p className="text-muted">{t("settings:branding.everyone")}</p>
-            <BrandingFields />
+            <AppBrandingFields />
+          </Section>
+        )}
+
+        {can.branding && (
+          <Section title={t("settings:branding.company.title")}>
+            <CompanyBrandingFields />
           </Section>
         )}
 

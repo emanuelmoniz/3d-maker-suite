@@ -397,7 +397,7 @@ ode`, `launcher.mjs --unpair` if the account's own data is the connector's, dele
 
 ### Company branding (6.4.0 Step 18)
 
-The company's name, address, email, phone, website and NIF are the preferences `companyName`, `companyAddress`, `companyEmail`, `companyPhone`, `companyWebsite` and `companyVat`. Its logo is the branding kind `company-logo` (`PUT`, `GET` and `DELETE /api/branding/company-logo`): PNG, JPEG or SVG, kept as `<dataDir>/photos/branding-company-logo.<ext>`, so backups carry it. An SVG is served with the sandboxing CSP of `imageReply`. Writes need `settings.branding`; reads need a session.
+The company's name, address, email, phone, website and NIF are the preferences `companyName`, `companyAddressLine1`, `companyAddressLine2`, `companyPostalCode`, `companyCity`, `companyCountry`, `companyEmail`, `companyPhone`, `companyWebsite` and `companyVat`. Its logo is the branding kind `company-logo` (`PUT`, `GET` and `DELETE /api/branding/company-logo`): PNG, JPEG or SVG, kept as `<dataDir>/photos/branding-company-logo.<ext>`, so backups carry it. An SVG is served with the sandboxing CSP of `imageReply`. Writes need `settings.branding`; reads need a session.
 
 ### Public branding (6.1.0 Step 13b)
 

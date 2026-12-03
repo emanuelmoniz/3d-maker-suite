@@ -91,9 +91,9 @@ test("branding: app name, logo and favicon, and the company", async ({ page }) =
   const company = page.getByRole("textbox", { name: "Company name" });
   await company.fill("Acme Prints");
   await company.blur();
-  const address = page.getByRole("textbox", { name: "Address", exact: true });
-  await address.fill("Rua 1\n4000 Porto");
-  await address.blur();
+  const city = page.getByRole("textbox", { name: "City" });
+  await city.fill("Porto");
+  await city.blur();
   await page.locator('input[type=file][accept*="svg"]').setInputFiles({
     name: "company.svg",
     mimeType: "image/svg+xml",
@@ -103,7 +103,7 @@ test("branding: app name, logo and favicon, and the company", async ({ page }) =
   await expect(companyLogo).toBeVisible();
   await page.reload();
   await expect(company).toHaveValue("Acme Prints");
-  await expect(address).toHaveValue("Rua 1\n4000 Porto");
+  await expect(city).toHaveValue("Porto");
   await page.getByRole("button", { name: "Remove image" }).click();
   await expect(companyLogo).toHaveCount(0);
 });

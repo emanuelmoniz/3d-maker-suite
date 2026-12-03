@@ -201,7 +201,7 @@
     "accountsOff": "Turn off"
   },
   "branding": {
-    "title": "Branding",
+    "title": "App branding",
     "everyone": "Applies to everyone who uses this server.",
     "name": "App name",
     "nameHint": "Shown in the sidebar and browser tab. Leave empty for the default.",
@@ -220,12 +220,15 @@
       "hint": "The small icon in the browser tab.",
       "alt": "Current favicon"
     },
-    "app": "App branding",
     "company": {
       "title": "Company branding",
       "hint": "Your company's details, kept for quote documents and emails.",
       "name": "Company name",
-      "address": "Address",
+      "addressLine1": "Address line 1",
+      "addressLine2": "Address line 2",
+      "postalCode": "Postal code",
+      "city": "City",
+      "country": "Country",
       "email": "Email",
       "phone": "Phone",
       "website": "Website",

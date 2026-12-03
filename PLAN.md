@@ -5895,9 +5895,10 @@ Do Step 17 of the 6.4.0 plan in PLAN.md.
 **Model:** Sonnet · **Effort:** High
 **Why:** quote documents and emails need the company's name, logo, address, contact and NIF. Branding has only the app's name, logo and favicon (`BrandingFields.tsx`).
 **Scope:**
-- The Branding section gets two parts:
+- The Branding section becomes two:
   - **App branding**: today's fields, unchanged.
-  - **Company branding**: name, address (several lines), email, phone, website, NIF. Preferences `companyName`, `companyAddress`, `companyEmail`, `companyPhone`, `companyWebsite`, `companyVat`, under `settings.branding`.
+  - **Company branding**: name, address (line 1, line 2, postal code, city, country), email, phone, website, NIF. Preferences `companyName`, `companyAddressLine1`, `companyAddressLine2`, `companyPostalCode`, `companyCity`, `companyCountry`, `companyEmail`, `companyPhone`, `companyWebsite`, `companyVat`, under `settings.branding`.
+  - Changed after review (2026-12-03): the two parts are two cards, **App branding** and **Company branding**, and the address is five fields.
 - A company logo, uploaded like the app logo (branding kind `company-logo` in `routes/branding.ts`, a file in `<dataDir>/photos`, so backups include it). PNG, SVG or JPEG, so the PDF can use it (Step 22).
 - Tests: save, upload and remove; rights (`settings.branding`). The branding e2e spec.
 - Docs: wiki `Settings-General` (both parts); screenshot.

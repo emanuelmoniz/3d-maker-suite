@@ -67,17 +67,18 @@ describe("branding", () => {
     expect((await app.inject("/api/branding")).json()["company-logo"]).toBeNull();
   });
 
-  it("company details: saved, trimmed, the address on several lines", async () => {
+  it("company details: saved and trimmed, empty by default", async () => {
     const res = await app.inject({
       method: "PATCH",
       url: "/api/preferences",
-      payload: { companyName: "  Acme  ", companyAddress: "Rua 1\n4000 Porto", companyVat: "PT1" },
+      payload: { companyName: "  Acme  ", companyAddressLine1: "Rua 1", companyCity: "Porto" },
     });
     expect(res.json().values).toMatchObject({
       companyName: "Acme",
-      companyAddress: "Rua 1\n4000 Porto",
+      companyAddressLine1: "Rua 1",
+      companyAddressLine2: "",
+      companyCity: "Porto",
       companyEmail: "",
-      companyVat: "PT1",
     });
   });
 
