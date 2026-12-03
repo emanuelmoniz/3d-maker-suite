@@ -289,18 +289,27 @@ export function renderQuotePdf(
     }
   y = Math.max(y, winBottom) + GAP;
 
-  // Three labelled values on one line: on the left, in the middle, and on the right margin.
+  // Three labelled values on one line: on the left, centred on the page, and on the right margin.
+  // Each label lines up with its value's start, except on the right margin, where both end there.
   const third = width / 3;
-  const ALIGN = ["left", "center", "right"] as const;
   const triple = (at: number, cells: (readonly [string, string])[], size = 10.5) => {
     let under = at;
-    for (const [i, [label, value]] of cells.entries()) {
-      const o = { width: third, align: ALIGN[i] };
-      font(false, 8.5, MUTED);
-      const vy = put(label, left + i * third, at, o);
-      font(true, size);
+    for (const [i, [label, text]] of cells.entries()) {
       // A dash for a field the client doesn't have, so no label stands alone.
-      under = Math.max(under, put(value || "—", left + i * third, vy + 1, o));
+      const value = text || "—";
+      font(true, size);
+      const x =
+        i === 1
+          ? left + width / 2 - Math.min(doc.widthOfString(value), third) / 2
+          : left + i * third;
+      const o = {
+        width: i === 1 ? left + 2 * third - x : third,
+        align: i === 2 ? ("right" as const) : ("left" as const),
+      };
+      font(false, 8.5, MUTED);
+      const vy = put(label, x, at, o);
+      font(true, size);
+      under = Math.max(under, put(value, x, vy + 1, o));
     }
     return under;
   };
