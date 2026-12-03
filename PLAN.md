@@ -5763,7 +5763,7 @@ Do Step 14 of the 6.4.0 plan in PLAN.md.
 
 ## Phase 73 - Release checkpoint
 
-### [ ] Step 15 - Real test, docs, push & v6.4.0-alpha.3
+### [x] Step 15 - Real test, docs, push & v6.4.0-alpha.3
 **Model:** Sonnet · **Effort:** Medium
 **Scope:**
 - Real test with the A1 and its AMS Lite:
@@ -5782,6 +5782,11 @@ Do Step 14 of the 6.4.0 plan in PLAN.md.
 ```
 Do Step 15 of the 6.4.0 plan in PLAN.md. Guide me through each scenario, then fix what we find.
 ```
+
+**Done (2026-12-03), with the user, on the A1 with its AMS 2 Pro, read by the dev hub (the source moved from the connector to the hub for the test).** Passed: an Editor loads and clears a spool; **Read from printer** and Filament's **Sync** ("1 printer read"); humidity 37% and 22°C; the AMS suggested as **New accessory found: AMS 2 Pro (serial …) on 01-Becas** and **Add** filled in; a spool's preset offered first ("For this spool"); print #644 finished with **Finished** off and raised no alert. Skipped by the user: the cancelled print (tests cover it). R2 and R10 stay open (a production printer).
+Fixed on the way: the printer page's loaded spools showed `form.spoolOption` and `spools.name` (the route didn't load `prints` and `filament`); **Test connection** said unreachable on a working source (the A1 refuses another connection: a test of the same printer and code uses the live one); a job file's grams were lost by a restart that never closed the app (trackers are now saved when they arrive; #644 got its grams from the Cloud twin).
+Asked by the user during the test: the live status card shows each AMS on its own (slots and modules carry `unit`), named and linked as its accessory, with matched spools by name and grams left, two columns from `lg` (by the window, not the card: the sidebar narrows there), full width on the dashboard, and the same card on an accessory's page.
+Not done, for a plan step: **Test** before saving a move to another machine can still be refused by a printer at its connection limit, and says unreachable.
 
 ## Phase 74 - Accounting settings
 

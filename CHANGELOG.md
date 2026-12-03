@@ -2,6 +2,34 @@
 
 All notable changes are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [6.4.0-alpha.3] - 2026-12-03
+
+Pre-release, third of 6.4.0. Lists everything since 6.4.0-alpha.2. Four migrations (0150 to 0153). Back up before updating. Updating keeps all data. Connectors update to the hub's version. This pre-release does not publish the wiki or the documentation site.
+
+### Added
+- **Load spools into printers**, a right of its own: on for Admin and Editor, off for Viewer, and switchable per role and per user. An editor loads, accepts and clears the spool in a printer's slot without managing printers ([wiki/Roles.md](wiki/Roles.md), [wiki/Printers.md](wiki/Printers.md))
+- **A spool's filament preset**: an optional **Filament preset** on a spool, which the slice setup offers first for it. Empty keeps the automatic match ([wiki/Filament.md](wiki/Filament.md))
+- **Read from printer** on a printer's loaded spools, and Filament's **Sync** reads every live printer's slots too, so the spools match the AMS after you change them ([wiki/Printers.md](wiki/Printers.md))
+- **AMS humidity and temperature** in the live status, as a percentage or the AMS's level; an AMS Lite has no sensor and shows none ([wiki/Bambu-LAN.md](wiki/Bambu-LAN.md))
+- **New accessories from the printer**: an AMS that a Bambu LAN printer reports by its serial is suggested in Alerts, with **Add** to create and install it, or to move or install a known one. Its firmware shows on its page. Nothing is created without you ([wiki/Accessories.md](wiki/Accessories.md))
+- **Alerts for a printer's prints**, switched per source in its Edit dialog: **Finished** (success), **Failed** (error) and **Cancelled** (warning, new) for every live printer source ([wiki/Alerts.md](wiki/Alerts.md), [wiki/Sources-and-Sync.md](wiki/Sources-and-Sync.md))
+
+### Changed
+- **The live status card** shows each spool unit (AMS) on its own, named after its accessory with a link (for example **02-AMS Pro 2**), with its humidity, temperature and spools. A spool loaded in a slot shows by its name, linked, with the grams left. On a wide screen the printer is on the left and its units on the right; the card takes the dashboard's full width ([wiki/Printers.md](wiki/Printers.md#live-status))
+- **An accessory's page shows the live status** of the printer it is on ([wiki/Accessories.md](wiki/Accessories.md#live-status))
+
+### Fixed
+- **Test connection** on a Bambu LAN source that works said **The vendor service can't be reached**: the A1 refuses another connection, so a test of the same printer and access code now uses the one already open
+- **A print's grams from its job file survive a restart**: a server that stopped without closing (a crash, a power cut) during a print lost the grams the job file gave, and the print waited in Filament with grams unknown until the Bambu Cloud sync filled them
+- The printer page's loaded spools showed `form.spoolOption` and `spools.name` instead of spool names when the page was opened directly
+
+### Not tested on real hardware
+- A cancelled print raising its warning on the A1 (covered by tests with the mock printer)
+- Grams of a Bambu LAN print from the job file end to end, a large job file, and the Cloud twin when the file can't be read (R10)
+- The A1 in LAN Only mode with a print started over LAN (R2), the A1 through a container connector (R1)
+- The humidity of a first AMS (a level) and of an AMS HT
+- Tested by hand on the A1 with its AMS 2 Pro: an editor loads and clears a spool, **Read from printer** and Filament's **Sync**, humidity and temperature, the AMS suggested and **Add** filled in with its serial, a spool's preset offered first in the slice setup, and a finished print with **Finished** switched off raising no alert
+
 ## [6.4.0-alpha.2] - 2026-12-02
 
 Pre-release, second of 6.4.0. Lists everything since 6.4.0-alpha.1. One migration (0149). Back up before updating. Updating keeps all data. Connectors update to the hub's version. This pre-release does not publish the wiki or the documentation site.
