@@ -84,6 +84,7 @@ export const INTEGRATION_ERROR_CODES = [
   "auth_expired",
   "rate_limited",
   "unreachable",
+  "busy", // the source answered but takes no more connections (a printer at its limit)
   "login_failed", // wrong email or password
   "code_invalid", // wrong or expired verification code
   "blocked", // anti-bot protection (e.g. a Cloudflare challenge) rejected the request

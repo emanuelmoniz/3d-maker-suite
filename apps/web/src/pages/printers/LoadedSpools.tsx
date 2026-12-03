@@ -93,9 +93,11 @@ export function LoadedSpools({ printerId, live }: { printerId: string; live?: Pr
       {read.isError && (
         <p role="alert" className="mb-3 text-bad">
           {t(
-            read.error instanceof ApiError && read.error.code === "printer_offline"
-              ? "printers:loaded.readOffline"
-              : "printers:loaded.readFailed",
+            read.error instanceof ApiError && read.error.code === "printer_busy"
+              ? "integrations:errors.busy"
+              : read.error instanceof ApiError && read.error.code === "printer_offline"
+                ? "printers:loaded.readOffline"
+                : "printers:loaded.readFailed",
           )}
         </p>
       )}

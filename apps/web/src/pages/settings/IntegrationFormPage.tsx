@@ -363,8 +363,18 @@ function ReachSelect({
   );
 }
 
-/** What a Test said: the printer it found, or why it failed. */
-function TestLine({ tryOut }: { tryOut: ReturnType<typeof useTryIntegration> }) {
+/**
+ * What a Test said: the printer it found, or why it failed. `saved`: the source being edited. A
+ * printer at its connection limit can't be tested from the new machine while the old one holds it,
+ * and saving that move doesn't ask it (6.4.0 Step 15c).
+ */
+function TestLine({
+  tryOut,
+  saved,
+}: {
+  tryOut: ReturnType<typeof useTryIntegration>;
+  saved?: Integration;
+}) {
   const { t } = useTranslation();
   const r: SourceTestResult | undefined = tryOut.data;
   if (tryOut.isPending)
@@ -383,16 +393,27 @@ function TestLine({ tryOut }: { tryOut: ReturnType<typeof useTryIntegration> }) 
       </p>
     );
   if (!r) return null;
-  if (!r.ok)
+  if (!r.ok) {
+    const sent = tryOut.variables;
+    // Another machine, the same printer: the save goes through as it is.
+    const moving =
+      r.code === "busy" &&
+      !!saved?.printerId &&
+      sent?.printer === saved.printerId &&
+      (sent?.deviceId ?? null) !== (saved.deviceId ?? null);
     return (
-      <p role="status" className="text-bad">
-        {t(
-          printerNotHeard(r.code, tryOut.variables?.adapterId, tryOut.variables?.config)
-            ? "integrations:form.errors.printer_not_heard"
-            : ERRORS[r.code],
-        )}
-      </p>
+      <div role="status" className="grid gap-1">
+        <p className="text-bad">
+          {t(
+            printerNotHeard(r.code, sent?.adapterId, sent?.config)
+              ? "integrations:form.errors.printer_not_heard"
+              : ERRORS[r.code],
+          )}
+        </p>
+        {moving && <p className="text-muted">{t("integrations:form.errors.busy_move")}</p>}
+      </div>
     );
+  }
   const [one] = r.printers;
   const printer =
     one &&
@@ -787,7 +808,7 @@ export function IntegrationEditPage() {
           className="grid max-w-2xl gap-8"
         >
           {form.fields}
-          <TestLine tryOut={form.tryOut} />
+          <TestLine tryOut={form.tryOut} saved={saved} />
           {patch.isError && (
             <p role="alert" className="text-bad">
               {t(

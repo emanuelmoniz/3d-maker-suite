@@ -61,6 +61,7 @@ export const ERRORS: Record<IntegrationErrorCode, string> = {
   auth_expired: "integrations:errors.auth_expired",
   rate_limited: "integrations:errors.rate_limited",
   unreachable: "integrations:errors.unreachable",
+  busy: "integrations:errors.busy",
   login_failed: "integrations:errors.login_failed",
   code_invalid: "integrations:errors.code_invalid",
   blocked: "integrations:errors.blocked",

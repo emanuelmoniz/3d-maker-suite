@@ -52,6 +52,10 @@ One integration is one printer, so add one per Bambu printer. To link it to anot
 
 A hub on a server can't reach a printer in your workshop. A computer on the printer's network reads it through its connector. Under **Reached from**, pick that computer. It needs **Reach printers** switched on, on its page, whose **Set up in Integrations** opens this form with the computer already picked. **Test** and saving go through that computer, so it must be online. See [Integrations](Integrations.md#reach-through-a-computer) and [Connector setup](Connector-Setup.md).
 
+To move a printer you already added, press **⋯**, then **Edit**, pick another **Reached from** and press **Save changes**. Saving a move doesn't ask the printer anything, as long as **Printer** stays the same: the old place closes its connection and the new one connects. If the new place can't connect, the printer shows **Offline**, and you can move it back the same way.
+
+A Bambu printer takes only a few connections at once. While the old place holds one, **Test** from the new place may say the printer takes no more connections. Save anyway. A computer that has lost the hub keeps reading its printer until it hears of the move, so connect it to the hub again, or stop its connector.
+
 ## With Bambu Cloud, or alone
 
 - **With a Bambu Cloud account** that has the same printer, the two are **one printer** in the app, matched by serial. Bambu LAN gives the live status, Bambu Cloud the history. Each print is recorded once, whichever source sees it first. A print sent through the cloud carries the cloud's task id, and any other print is matched by its start time.
@@ -131,6 +135,7 @@ The printer says what is in each tray, also when idle, so the app loads the spoo
 |---|---|
 | **Sign-in required. Check the credentials.** | The access code is wrong, or the printer made a new one. It does that when LAN Only mode is switched and on a reset. Copy it again from the screen |
 | **The vendor service can't be reached.** | Check the IP on the printer's screen and that the server's computer reaches it. In Docker, use the IP and a network the printer can be reached from |
+| **The printer answered but takes no more connections.** | A Bambu printer takes only a few at once, and others hold them: Bambu Studio, another app, or another computer or server running 3D Maker Suite. Close one, then try again. If you are only moving the printer to another computer, **Save changes** works without it, see [Hub on another network](#hub-on-another-network) |
 | **The printer's announcement wasn't heard, so it can't be found by its serial number.** | You gave the serial alone, and the server or connector doesn't get the printer's announcement: a container on a bridged network, another subnet, or a firewall. Enter the printer's IP |
 | **Offline** on the dashboard | The printer is off or out of reach. A printer that goes away during a print raises a **Printer offline** alert |
 | No grams on a print, or **grams unknown** | The print's file couldn't be read: see the **bambu job file not read** line in the [Logs](Logs.md) for why. A print started from the SD card may have no file the app can find. The grams come from the project's plate or the Bambu Cloud print at its next sync. To fill an older print, run a Bambu Cloud sync over its dates. To correct a wrong print, open Bambu Cloud's **Review and import a period…** over its date: see [Correct a Bambu LAN print from the cloud](Bambu-Cloud.md#print-history-and-spools). Otherwise type them in [Filament review](Filament-Review.md) |

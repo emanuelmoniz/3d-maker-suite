@@ -5815,7 +5815,7 @@ Do Step 15b of the 6.4.0 plan in PLAN.md. Show me what the A1 reports after a pr
 
 **Done (2026-12-03).** After an end the A1 names no file and no tray, but keeps the job's id and name (`fixtures/lan/SOURCE.md`). `readStatus(open?)` now says which jobs the tracker still follows without grams, from the server and the connector. Bambu LAN reads the file of one it finds already ended, and takes a missed start command's slots from the printer's `<plate>_<name>.bbl`, matched by `subtask id` (ADR-0015, 6.4.0 Step 15b). Checked on the A1, read-only, with the new adapter and a tracker in memory: with #644 open it read two files and gave 22.19 g on slot 0; with no open job it downloaded nothing. A hub really restarted during a print was skipped by the user: **R11**. A print already followed by the next one when the app is back is Step 15d.
 
-### [ ] Step 15c - A printer at its connection limit  **[plan mode]**
+### [x] Step 15c - A printer at its connection limit  **[plan mode]**
 **Model:** Sonnet · **Effort:** High
 **Why:** found in Step 15. A Bambu printer takes only a few connections at once. The A1, read by the production connector and the dev hub, accepted the TCP connection on 8883 but never finished the TLS handshake of another one. Step 15 made a saved source's **Test** use its live connection. Still left: **Test** in the Add or Edit form before saving a move to another machine (`POST /api/integrations/test`, through the new machine's connector), and saving that move. Save checks the printer (`foundPrinter`, 422 when it doesn't answer) while the old place still holds its connection. Both say **The vendor service can't be reached**, and the move can't be saved.
 **Scope:**
@@ -5829,6 +5829,8 @@ Do Step 15b of the 6.4.0 plan in PLAN.md. Show me what the A1 reports after a pr
 ```
 Do Step 15c of the 6.4.0 plan in PLAN.md.
 ```
+
+**Done (2026-12-03).** New error code `busy` (migration 0154, for `sync_runs`): Bambu LAN says it when TCP connects and the sign-in never goes through, in **Test**, a listing and **Read from printer** (`printer_busy`). Saving a linked source's move never asked the printer, so saving is unchanged: a server test now covers a move while the printer takes no more connections, and the Edit page says that **Save changes** works when **Test** from the new machine is busy. A new source, an unlinked one or another **Printer** pick still asks it, and now says why. Not tried on the A1: **R12**.
 
 ### [ ] Step 15d - A print that ended while down, with the next one already running  **[plan mode]**
 **Model:** Sonnet · **Effort:** High
@@ -6397,6 +6399,7 @@ How to use this section:
 | [ ] | **R9** Uninstall… and Undo restore on macOS and Linux | A Mac, a Linux desktop | Open (6.3.0 Step 8f) |
 | [ ] | **R10** Grams of a Bambu LAN print: the job file, then the Cloud twin | The A1, a Bambu LAN source (here or on a connector) and a Bambu Cloud source | Open (6.3.0 Step 8h) |
 | [ ] | **R11** Grams of a Bambu LAN print that ended while the app restarted | The A1 and a Bambu LAN source (here or on a connector) | Open (6.4.0 Step 15b) |
+| [ ] | **R12** A Bambu printer at its connection limit | The A1, a hub and a connector on its network | Open (6.4.0 Step 15c) |
 
 The Phase 67b and Hub scenarios of 6.3.0 Step 9 (backups before migrations, restore on a new install, **Uninstall…**, the first admin from another device, the hub moved to a new address, a connector replaced or removed) stay in Step 9: they depend on steps not built yet, and Step 9 lists them. Two additions to Step 9 from this section: the first-admin check in Docker (R5, step 9) and the `PUID` check on a real NAS (R5).
 
@@ -6604,3 +6607,13 @@ docker run --rm --network host -v "$PWD/listen.mjs:/listen.mjs:ro" node:22-trixi
 - [ ] **Not read again.** Restart it once more while the printer still shows that print finished. Pass: no second print, and no new grams or log line for it.
 
 **Write down:** a line in the CHANGELOG's next entry ("Tested by hand: grams of a Bambu LAN print that ended during a restart"), or the failure as a fix or plan step.
+
+## R12 - A Bambu printer at its connection limit
+**Why open:** Step 15c was tested against a local socket that accepts TCP and never answers TLS, as the A1 did in Step 15. It wasn't tried on a printer at its limit.
+
+**Have ready:** the A1, its Bambu LAN source on the hub or a connector, a second machine that reaches it, and enough readers to fill its connections (Bambu Studio, the production connector, the dev hub).
+
+- [ ] **Says so.** On the source's **Edit** page pick the other machine under **Reached from** and press **Test**. Pass: **The printer answered but takes no more connections…** with the line that saving works, not **The vendor service can't be reached**.
+- [ ] **Moves.** Press **Save changes**. Pass: it saves, and within a minute the printer is live from the new machine. Move it back the same way.
+
+**Write down:** a line in the CHANGELOG's next entry ("Tested by hand: a Bambu printer at its connection limit"), what the printer did if it differs in `packages/adapters/bambu/fixtures/lan/SOURCE.md`, or the failure as a fix or plan step.

@@ -1,5 +1,6 @@
-import { EventEmitter } from "node:events";
+import { EventEmitter, once } from "node:events";
 import { readFileSync } from "node:fs";
+import { type AddressInfo, createServer, type Socket } from "node:net";
 import {
   fillGrams,
   IntegrationError,
@@ -13,7 +14,7 @@ import {
 } from "@3d-maker-suite/core";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { download } from "./ftps.ts";
-import { bambuLanAdapter, type LanDeps, type MqttLink } from "./index.ts";
+import { bambuLanAdapter, connectMqtt, type LanDeps, type MqttLink } from "./index.ts";
 import { modulesOf, toSnapshot, totalsOnSlots, versionSchema } from "./map.ts";
 import { type Announce, parseNotify } from "./ssdp.ts";
 
@@ -35,7 +36,9 @@ class FakeLink extends EventEmitter implements MqttLink {
   subscribed: string[] = [];
   published: { topic: string; body: unknown }[] = [];
   ended = false;
-  stream = { getPeerCertificate: () => ({ subject: { CN: SERIAL } }) };
+  stream = Object.assign(new EventEmitter(), {
+    getPeerCertificate: () => ({ subject: { CN: SERIAL } }),
+  });
   url: string;
   constructor(url: string) {
     super();
@@ -388,6 +391,63 @@ describe("Bambu LAN connection", () => {
     await expect(src.status?.readStatus()).rejects.toMatchObject({ code: "auth_required" });
     const other = setup({ onConnect: refuse });
     expect(await other.src.test()).toEqual({ ok: false, code: "auth_required" });
+  });
+
+  // The real MQTT client against a local socket (6.4.0 Step 15c): a printer at its connection
+  // limit accepts TCP and never answers TLS; one that is off or elsewhere refuses TCP.
+  it.each([
+    ["busy", true],
+    ["unreachable", false],
+  ] as const)("says %s when TCP answers: %s, and TLS never does", async (code, listening) => {
+    const held: Socket[] = [];
+    const server = createServer((s) => held.push(s.on("error", () => {})));
+    server.listen(0, "127.0.0.1");
+    await once(server, "listening");
+    const { port } = server.address() as AddressInfo;
+    if (!listening) server.close();
+    let tried: (() => void) | undefined;
+    const answered = new Promise<void>((r) => {
+      tried = r;
+    });
+    const adapter = bambuLanAdapter({
+      connect: (_url, opts) => {
+        const link = connectMqtt(`mqtts://127.0.0.1:${port}`, opts);
+        (link.stream as EventEmitter).once(listening ? "connect" : "error", () => tried?.());
+        return link;
+      },
+      watch: () => () => {},
+    });
+    const src = adapter.create?.({
+      config: { host: "127.0.0.1" },
+      secrets: { get: async () => CODE, set: async () => {}, delete: async () => {} },
+      log: { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() },
+      signal: new AbortController().signal,
+    });
+    // The 10 s a sign-in gets are skipped; the socket is real.
+    vi.useFakeTimers({ toFake: ["Date", "setTimeout", "clearTimeout"] });
+    try {
+      const result = src?.test();
+      await answered;
+      await vi.advanceTimersByTimeAsync(10_000);
+      expect(await result).toEqual({ ok: false, code });
+    } finally {
+      for (const s of held) s.destroy();
+      server.close();
+    }
+  });
+
+  it("Read from printer says busy once TCP answers again but the sign-in doesn't", async () => {
+    const { src, links } = setup();
+    await src.status?.readStatus();
+    const [link] = links;
+    link?.emit("close");
+    await expect(src.status?.readNow?.()).rejects.toMatchObject({ code: "unreachable" });
+    link?.stream.emit("connect");
+    // Not this attempt's socket any more once it tries again.
+    link?.emit("reconnect");
+    await expect(src.status?.readNow?.()).rejects.toMatchObject({ code: "unreachable" });
+    link?.stream.emit("connect");
+    await expect(src.status?.readNow?.()).rejects.toMatchObject({ code: "busy" });
   });
 
   it("is offline when the connection drops, and closes when the source stops", async () => {

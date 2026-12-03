@@ -71,11 +71,14 @@ export interface MqttLink {
   on(event: "connect", cb: () => void): unknown;
   on(event: "message", cb: (topic: string, payload: Buffer) => void): unknown;
   on(event: "error", cb: (err: Error & { code?: number | string }) => void): unknown;
-  on(event: "close" | "offline", cb: () => void): unknown;
+  on(event: "close" | "offline" | "reconnect", cb: () => void): unknown;
   subscribe(topic: string): unknown;
   publish(topic: string, payload: string): unknown;
   end(force?: boolean): unknown;
-  /** The printer's certificate is issued to its serial. */
+  /**
+   * The current attempt's socket: it says when TCP connects, and the printer's certificate on it
+   * is issued to its serial.
+   */
   stream?: unknown;
 }
 
@@ -85,16 +88,19 @@ export interface LanDeps {
   watch: typeof watchPrinters;
 }
 
+/** The real MQTT connection; a test points it at a local socket. */
+export const connectMqtt: LanDeps["connect"] = (url, opts) =>
+  mqtt.connect(url, {
+    ...opts,
+    // Signed by Bambu's own CA ("BBL CA"), not one Node knows.
+    // ponytail: pin Bambu's CA if a printer on a shared network ever needs it.
+    rejectUnauthorized: false,
+    reconnectPeriod: 5_000,
+    connectTimeout: READY_MS,
+  }) as unknown as MqttLink;
+
 const realDeps: LanDeps = {
-  connect: (url, opts) =>
-    mqtt.connect(url, {
-      ...opts,
-      // Signed by Bambu's own CA ("BBL CA"), not one Node knows.
-      // ponytail: pin Bambu's CA if a printer on a shared network ever needs it.
-      rejectUnauthorized: false,
-      reconnectPeriod: 5_000,
-      connectTimeout: READY_MS,
-    }) as unknown as MqttLink,
+  connect: connectMqtt,
   download,
   watch: watchPrinters,
 };
@@ -127,6 +133,8 @@ function link(
   let host = config.host || undefined;
   let client: MqttLink | undefined;
   let connected = false;
+  /** TCP answered on this attempt, but the sign-in hasn't gone through. */
+  let reached = false;
   let authFailed = false;
   let report: Report = {};
   let model: string | undefined;
@@ -339,15 +347,36 @@ function link(
     signal();
   }
 
+  /**
+   * Why there is no connection. A printer takes only a few: at its limit the A1 accepts TCP on 8883
+   * and never finishes the TLS handshake (6.4.0 Step 15c).
+   */
+  const unconnected = () => new IntegrationError(!connected && reached ? "busy" : "unreachable");
+
   function open(at: string) {
     client?.end(true);
     connected = false;
     modules = [];
     const c = deps.connect(`mqtts://${at}:${MQTT_PORT}`, { username: "bblp", password: code });
     client = c;
+    /** Each attempt has its own socket. */
+    const attempt = () => {
+      if (client !== c) return;
+      reached = false;
+      (c.stream as { once?(event: "connect", cb: () => void): unknown } | undefined)?.once?.(
+        "connect",
+        () => {
+          if (client === c) reached = true;
+        },
+      );
+    };
+    attempt();
+    // mqtt.js says so just before it makes the new socket.
+    c.on("reconnect", () => queueMicrotask(attempt));
     c.on("connect", () => {
       if (client !== c) return;
       connected = true;
+      reached = false;
       authFailed = false;
       const cert = (
         c.stream as { getPeerCertificate?(): { subject?: { CN?: string } } } | undefined
@@ -433,10 +462,11 @@ function link(
       return ok();
     },
     ready: () => connected && typeof report.gcode_state === "string",
+    unconnected,
     /** Asks for the full report again and waits for it. */
     async readNow() {
       if (authFailed) throw new IntegrationError("auth_required");
-      if (!connected) throw new IntegrationError("unreachable");
+      if (!connected) throw unconnected();
       const before = fulls;
       pushall();
       if (!(await this.until(() => fulls > before, READY_MS)))
@@ -506,7 +536,7 @@ export function bambuLanAdapter(deps: Partial<LanDeps> = {}): IntegrationAdapter
         const l = link(ctx, use, key);
         try {
           if (!(await l.until(() => l.ready() && !!l.model, READY_MS)) && !l.ready())
-            throw new IntegrationError("unreachable");
+            throw l.unconnected();
           return fn(l);
         } finally {
           l.close();

@@ -46,6 +46,8 @@ export const printerStatusRoutes =
           can = await status.readNow(req.params.printerId);
         } catch (e) {
           if (!(e instanceof IntegrationError)) throw e;
+          if (e.code === "busy")
+            throw new HttpError(409, "printer_busy", "The printer takes no more connections");
           throw e.code === "unreachable"
             ? new HttpError(409, "printer_offline", "The printer can't be reached")
             : new HttpError(409, "read_failed", "The printer couldn't be read");

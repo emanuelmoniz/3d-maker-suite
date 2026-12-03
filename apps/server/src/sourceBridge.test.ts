@@ -500,4 +500,31 @@ describe("edit a source", () => {
       { config: { host: "printer3.lan" }, secrets: { token: "new-key" } },
     ]);
   });
+
+  // 6.4.0 Step 15c: a Bambu printer takes only a few connections, and the old place holds one.
+  it("moves a linked printer to a machine and back while it takes no more connections", async () => {
+    const a = await pair("A");
+    const id = (await printer()).json().id as string;
+    app.printerStatus.refresh(); // its live feed on this server is open
+    state.fail = "busy";
+    const tested = await send("POST", "/api/integrations/test", {
+      adapterId: "mock-host",
+      config: { host: "printer.lan" },
+      secrets: {},
+      integrationId: id,
+    });
+    expect(tested.json()).toEqual({ ok: false, code: "busy" });
+    // A run keeps the code: `sync_runs` checks it.
+    const run = await send("POST", `/api/integrations/${id}/sync`, { type: "prints" });
+    expect(run.statusCode).toBe(200);
+    expect(db.select().from(schema.syncRuns).all()).toMatchObject([{ errorCode: "busy" }]);
+    const move = (deviceId: string | null) =>
+      send("PATCH", `/api/integrations/${id}`, { config: { host: "printer.lan" }, deviceId });
+    expect((await move(a.deviceId)).statusCode).toBe(200);
+    expect((await device(a.token, "GET", "/sources")).json()).toMatchObject([
+      { integrationId: id },
+    ]);
+    expect((await move(null)).statusCode).toBe(200);
+    expect((await device(a.token, "GET", "/sources")).json()).toEqual([]);
+  });
 });
