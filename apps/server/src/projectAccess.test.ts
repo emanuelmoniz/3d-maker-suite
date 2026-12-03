@@ -495,7 +495,6 @@ describe("project access over HTTP", () => {
     });
     expect(order.statusCode).toBe(201);
     const quote = await asAdmin("POST", "/api/costs/quotes", {
-      name: "Quote",
       projectIds: [secret.id, own.id],
       form: { grams: 1 },
       cost: { material: 1, energy: 0, wear: 0, maintenance: 0, total: 1, unpricedGrams: 0 },
@@ -576,7 +575,6 @@ describe("project access over HTTP", () => {
         : r.statusCode;
     };
     const quote = {
-      name: "Quote",
       form: {},
       cost: { material: 1, energy: 0, wear: 0, maintenance: 0, total: 1, unpricedGrams: 0 },
       quote: {

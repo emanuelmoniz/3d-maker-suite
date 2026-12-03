@@ -39,7 +39,7 @@ export interface QuoteDocumentModel {
   dateFormat: DateFormat;
   currency: string;
   labels: QuoteDocumentLabels;
-  /** "001-Vase" */
+  /** "2026/001" */
   title: string;
   /** Days, `YYYY-MM-DD`. */
   date: string;
@@ -147,6 +147,12 @@ const MARGIN = 50;
 const FOOT = 72;
 const LOGO = { width: 180, height: 70 };
 const GAP = 22;
+const MM = 72 / 25.4;
+/**
+ * The address seen through the right window of a DL envelope, from the page's top left corner:
+ * 110 mm in, 50 mm down, 85 × 40 mm (6.4.0 Step 22). Kept inside the right margin.
+ */
+const WINDOW = { x: 110 * MM, y: 50 * MM, width: 85 * MM, height: 40 * MM };
 
 /**
  * Only images inside the SVG (`data:` PNG or JPEG) are drawn: a link to a file or a URL gives an
@@ -210,8 +216,8 @@ export function renderQuotePdf(
       .strokeColor(RULE)
       .stroke();
 
-  // Header: the logo on the left, the company on the right.
-  let logoBottom = MARGIN;
+  // The company on the left: the logo, then its details under it.
+  let y = MARGIN;
   if (m.logo) {
     try {
       if (m.logo.type === "svg") {
@@ -222,61 +228,73 @@ export function renderQuotePdf(
           fontCallback: (_family: string, bold: boolean) => (bold ? "Inter-SemiBold" : "Inter"),
           warningCallback: (w: string) => warn(`company logo: ${w}`),
         });
-        logoBottom = MARGIN + LOGO.height;
+        y = MARGIN + LOGO.height;
       } else {
-        // In PDFKit, not in its types: the size, to put the header's text under the logo.
+        // In PDFKit, not in its types: the size, to put the company's details under the logo.
         const img = (doc as unknown as { openImage(src: Buffer): ImageSize }).openImage(
           m.logo.data,
         );
         const scale = Math.min(LOGO.width / img.width, LOGO.height / img.height, 1);
         doc.image(m.logo.data, left, MARGIN, { width: img.width * scale });
-        logoBottom = MARGIN + img.height * scale;
+        y = MARGIN + img.height * scale;
       }
+      y += 10;
     } catch (e) {
       warn(`company logo left out: ${(e as Error).message}`);
     }
   }
-  const half = width / 2;
-  let y = MARGIN;
-  font(true, 12);
-  if (m.company.name) y = put(m.company.name, left + half, y, { width: half, align: "right" }) + 2;
-  font(false, 9, MUTED);
+  // Up to the window, with some room before it.
+  const side = WINDOW.x - left - 15;
+  font(true, 11);
+  if (m.company.name) y = put(m.company.name, left, y, { width: side }) + 1;
+  font(false, 8.5, MUTED);
   for (const line of [
-    ...m.company.address.split("\n"),
+    ...m.company.address.split(/\r?\n/),
     ...m.company.contact,
     ...(m.company.vat ? [fill(m.labels.vat, { vat: m.company.vat })] : []),
-  ].filter(Boolean))
-    y = put(line, left + half, y, { width: half, align: "right" });
-  y = Math.max(y, logoBottom) + GAP;
+  ].filter((l) => l.trim()))
+    y = put(line, left, y, { width: side });
 
-  // Title, then the client on the left and the quote's details on the right.
-  font(true, 20);
-  y = put(m.labels.title, left, y) + 10;
-  const top = y;
-  font(true, 9, MUTED);
-  let ly = put(m.labels.to, left, top);
+  // The client on the right, where a DL envelope's window shows it; what doesn't fit is cut.
+  const win = { ...WINDOW, width: Math.min(WINDOW.width, left + width - WINDOW.x) };
+  const winBottom = win.y + win.height;
   font(true, 10.5);
-  ly = put(m.client?.name ?? m.genericClient, left, ly + 2, { width: half - 10 });
+  let cy = put(m.client?.name ?? m.genericClient, win.x, win.y, {
+    width: win.width,
+    height: win.height,
+    ellipsis: true,
+  });
   font(false, 9.5);
   if (m.client)
     for (const line of [
       ...(m.client.address?.split(/\r?\n/) ?? []),
       ...(m.client.vat ? [fill(m.labels.vat, { vat: m.client.vat })] : []),
       ...(m.client.email ? [m.client.email] : []),
-    ].filter((l) => l.trim()))
-      ly = put(line, left, ly, { width: half - 10 });
-  let ry = top;
-  for (const [label, value] of [
-    [m.labels.number, m.title],
-    [m.labels.date, day(m.date)],
-    [m.labels.validUntil, day(m.validUntil)],
-  ] as const) {
-    font(false, 9.5, MUTED);
-    put(label, left + half, ry, { width: half / 2 });
-    font(true, 9.5);
-    ry = put(value, left + half + half / 2, ry, { width: half / 2, align: "right" }) + 2;
+    ].filter((l) => l.trim())) {
+      const room = winBottom - cy;
+      if (room < doc.currentLineHeight(true)) break;
+      cy = put(line, win.x, cy, { width: win.width, height: room, ellipsis: true });
+    }
+  y = Math.max(y, winBottom) + GAP;
+
+  // The title, then the number, date and validity on one line.
+  font(true, 20);
+  y = put(m.labels.title, left, y) + 8;
+  const third = width / 3;
+  let dy = y;
+  for (const [i, [label, value]] of (
+    [
+      [m.labels.number, m.title],
+      [m.labels.date, day(m.date)],
+      [m.labels.validUntil, day(m.validUntil)],
+    ] as const
+  ).entries()) {
+    font(false, 8.5, MUTED);
+    const vy = put(label, left + i * third, y, { width: third - 10 });
+    font(true, 10.5);
+    dy = Math.max(dy, put(value, left + i * third, vy + 1, { width: third - 10 }));
   }
-  y = Math.max(ly, ry) + GAP;
+  y = dy + GAP;
 
   // The lines, with their header again on each new page.
   const cols = [

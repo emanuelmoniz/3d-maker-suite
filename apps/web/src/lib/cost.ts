@@ -84,7 +84,6 @@ export const documentLabels = (t: TFunction): QuoteDocumentLabels => {
     number: t("costs:document.number"),
     date: t("costs:document.date"),
     validUntil: t("costs:document.validUntil"),
-    to: t("costs:document.to"),
     vat: t("costs:document.vat", keep("vat")),
     description: t("costs:document.description"),
     quantity: t("costs:document.quantity"),
@@ -142,8 +141,9 @@ export const useRunQuoteSlice = () => {
 };
 
 /** The name a quote goes by everywhere: "001-Vase". The server builds the same in `quoteLabel`. */
-export const quoteName = (t: TFunction, q: Pick<Quote, "number" | "name">) =>
-  t("common:quoteName", { number: String(q.number).padStart(3, "0"), name: q.name });
+/** "2026/001": the year it was made in and its number in that year (6.4.0 Step 22). */
+export const quoteName = (t: TFunction, q: Pick<Quote, "number" | "year">) =>
+  t("common:quoteName", { year: String(q.year), number: String(q.number).padStart(3, "0") });
 
 /** Formats minor units in the configured currency. */
 export function useMoney() {

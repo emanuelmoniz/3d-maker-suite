@@ -427,7 +427,6 @@ function QuoteForm({ ctx, editing }: { ctx: CostContext; editing?: Quote }) {
   // A quote saved with a tax keeps its Taxes section after "Use taxes" is switched off.
   const showTaxes = !!prefs?.taxesEnabled || !!editing?.quote.tax;
   const [f, setF] = useState<Form>(() => restore(ctx, editing));
-  const [name, setName] = useState(editing?.name ?? "");
   const [notes, setNotes] = useState(editing?.notes ?? "");
   // Null until typed: then today plus the validity days, also for a quote saved before the field.
   const [validUntil, setValidUntil] = useState(editing?.validUntil ?? null);
@@ -594,7 +593,6 @@ function QuoteForm({ ctx, editing }: { ctx: CostContext; editing?: Quote }) {
     return p ? projectName(t, p) : t("projects:hidden");
   };
   const body = {
-    name,
     notes,
     clientId: clientId || null,
     validUntil: validUntil || defaultUntil || null,
@@ -605,7 +603,7 @@ function QuoteForm({ ctx, editing }: { ctx: CostContext; editing?: Quote }) {
   };
   // What the user changed since the quote was opened or saved, so the document waits for a save.
   // Not the price: it is worked out again from today's prices without any edit.
-  const content = JSON.stringify([name, notes, clientId, validUntil, f]);
+  const content = JSON.stringify([notes, clientId, validUntil, f]);
   const [savedContent, setSavedContent] = useState(content);
   const dirty = !!editing && content !== savedContent;
   const sliceStatus =
@@ -852,17 +850,6 @@ function QuoteForm({ ctx, editing }: { ctx: CostContext; editing?: Quote }) {
               else saveNew();
             }}
           >
-            <FormField label={t("costs:saved.name")}>
-              {(p) => (
-                <input
-                  {...p}
-                  className={inputClass}
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  required
-                />
-              )}
-            </FormField>
             <FormField label={t("costs:saved.client")}>
               {(p) => {
                 const picker = (
@@ -918,7 +905,7 @@ function QuoteForm({ ctx, editing }: { ctx: CostContext; editing?: Quote }) {
                   {t(editing ? "costs:saved.update" : "costs:saved.save")}
                 </Button>
                 {editing && (
-                  <Button disabled={save.isPending || !name.trim()} onClick={saveNew}>
+                  <Button disabled={save.isPending} onClick={saveNew}>
                     {t("costs:saved.saveAsNew")}
                   </Button>
                 )}

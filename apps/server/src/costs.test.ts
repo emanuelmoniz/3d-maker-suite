@@ -1,5 +1,6 @@
 import { computeQuote } from "@3d-maker-suite/core";
-import { openDb } from "@3d-maker-suite/db";
+import { openDb, schema } from "@3d-maker-suite/db";
+import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import { buildApp } from "./app.ts";
 import { modelIdFor } from "./lib/catalog.ts";
@@ -139,8 +140,8 @@ describe("costs", () => {
   });
 
   it("saves, numbers, lists, patches and deletes quotes", async () => {
+    const year = new Date().getFullYear();
     const body = {
-      name: "Vase x3",
       form: { grams: 120 },
       cost: { material: 1, energy: 1, wear: 0, maintenance: 0, total: 2, unpricedGrams: 0 },
       quote: {
@@ -157,7 +158,7 @@ describe("costs", () => {
     const list = async (q = "") => (await app.inject(`/api/costs/quotes${q}`)).json();
     const res = await send("POST", "/api/costs/quotes", { ...body, notes: "  " });
     expect(res.statusCode).toBe(201);
-    expect(res.json()).toMatchObject({ number: 1, notes: null, clientId: null });
+    expect(res.json()).toMatchObject({ number: 1, year, notes: null, clientId: null });
     expect((await list()).total).toBe(1);
     expect(
       (await send("POST", "/api/costs/quotes", { ...body, projectIds: [crypto.randomUUID()] }))
@@ -167,8 +168,12 @@ describe("costs", () => {
       (await send("POST", "/api/costs/quotes", { ...body, clientId: crypto.randomUUID() }))
         .statusCode,
     ).toBe(400);
-    const taken = await send("POST", "/api/costs/quotes", { ...body, number: 1 });
-    expect([taken.statusCode, taken.json().error.code]).toEqual([409, "quote_number_taken"]);
+    // The server numbers a quote: a number or year sent along is left out.
+    const old = (await send("POST", "/api/costs/quotes", body)).json();
+    db.update(schema.quotes)
+      .set({ year: year - 1, number: 7 })
+      .where(eq(schema.quotes.id, old.id))
+      .run();
 
     const client = (await send("POST", "/api/clients", { name: "Ana", mobile: "911" })).json();
     const project = (await send("POST", "/api/projects", { name: "Lamp" })).json();
@@ -176,22 +181,29 @@ describe("costs", () => {
     const second = (
       await send("POST", "/api/costs/quotes", {
         ...body,
-        name: "Lamp",
+        number: 9,
+        year: 1999,
         clientId: client.id,
         projectIds: [project.id],
         quote: big,
       })
     ).json();
-    expect(second.number).toBe(2);
+    // Numbered in this year, whatever an older year had.
+    expect([second.year, second.number]).toEqual([year, 2]);
     expect((await list(`?clientId=${client.id}`)).items.map((q: { id: string }) => q.id)).toEqual([
       second.id,
     ]);
     expect((await list(`?projectId=${project.id}`)).total).toBe(1);
-    expect((await list("?name=002-la")).total).toBe(1);
+    expect((await list(`?name=${year}/002`)).total).toBe(1);
+    expect((await list(`?name=${year - 1}/`)).total).toBe(1);
+    // By year, then number: the last one first.
+    const numbers = (r: { items: { year: number; number: number }[] }) =>
+      r.items.map((q) => `${q.year}/${q.number}`);
+    expect(numbers(await list())).toEqual([`${year}/2`, `${year}/1`, `${year - 1}/7`]);
+    expect(numbers(await list("?sort=name"))).toEqual([`${year - 1}/7`, `${year}/1`, `${year}/2`]);
     expect((await list("?sort=-total")).items[0].id).toBe(second.id);
-    expect((await list("?sort=total")).items[0].id).toBe(res.json().id);
-    expect((await list("?sort=client")).total).toBe(2);
-    expect((await list("?sort=project")).total).toBe(2);
+    expect((await list("?sort=client")).total).toBe(3);
+    expect((await list("?sort=project")).total).toBe(3);
 
     const patched = await send("PATCH", `/api/costs/quotes/${res.json().id}`, {
       notes: "Rush",
@@ -199,12 +211,14 @@ describe("costs", () => {
     });
     expect(patched.json()).toMatchObject({ notes: "Rush", clientId: client.id, number: 1 });
     expect((await list(`?clientId=${client.id}`)).total).toBe(2);
-    expect(
-      (await send("PATCH", `/api/costs/quotes/${res.json().id}`, { number: 2 })).statusCode,
-    ).toBe(409);
+    // A number can't be changed, and a quote has no name (6.4.0 Step 22).
+    for (const field of [{ number: 2 }, { year: 2020 }, { name: "Vase" }])
+      expect((await send("PATCH", `/api/costs/quotes/${res.json().id}`, field)).statusCode).toBe(
+        400,
+      );
 
     expect((await send("DELETE", `/api/costs/quotes/${res.json().id}`)).statusCode).toBe(204);
-    expect((await list()).total).toBe(1);
+    expect((await list()).total).toBe(2);
   });
 
   it("keeps several projects in their order, and one print's cost per project (6.4.0 Step 20)", async () => {
@@ -230,7 +244,6 @@ describe("costs", () => {
       production,
     };
     const body = {
-      name: "Set",
       form: { plates: [], uploads: [{ id: "a".repeat(64), name: "Extra.3mf" }] },
       cost: { material: 450, energy: 0, wear: 0, maintenance: 0, total: 450, unpricedGrams: 0 },
       quote,
@@ -250,7 +263,7 @@ describe("costs", () => {
     // A patch replaces the projects; one left out of the patch keeps them.
     const patch = (fields: object) => send("PATCH", `/api/costs/quotes/${id}`, fields);
     expect((await patch({ projectIds: [lamp, vase] })).json().projectIds).toEqual([lamp, vase]);
-    expect((await patch({ name: "Renamed" })).json().projectIds).toEqual([lamp, vase]);
+    expect((await patch({ notes: "Renamed" })).json().projectIds).toEqual([lamp, vase]);
     expect((await patch({ projectIds: [crypto.randomUUID()] })).statusCode).toBe(400);
     expect((await patch({ projectIds: [] })).json().projectIds).toEqual([]);
 
@@ -275,7 +288,6 @@ describe("costs", () => {
     const labour = { on: true, type: "amount" as const, value: 200 };
     const quote = computeQuote(1000, { ...settings, discounts: { production, labour } });
     const body = {
-      name: "Cheaper",
       form: { discounts: { production, labour } },
       cost: { ...cost, unpricedGrams: 0 },
       quote,
@@ -316,12 +328,12 @@ describe("costs", () => {
       quantity: 1,
     };
     const cost = { material: 1000, energy: 0, wear: 0, maintenance: 0, total: 1000 };
-    const save = async (name: string, unitCost: number, on: boolean) => {
+    const save = async (notes: string, unitCost: number, on: boolean) => {
       const quote = computeQuote(unitCost, {
         ...settings,
         taxes: { production: { on, tax: vat, included: false } },
       });
-      const body = { name, form: {}, cost: { ...cost, unpricedGrams: 0 }, quote };
+      const body = { notes, form: {}, cost: { ...cost, unpricedGrams: 0 }, quote };
       return (await send("POST", "/api/costs/quotes", body)).json();
     };
     const taxed = await save("Taxed", 1000, true);
@@ -332,7 +344,7 @@ describe("costs", () => {
     });
     expect(plain.quote.tax).toBeUndefined();
     const sorted = (await app.inject("/api/costs/quotes?sort=-total")).json().items;
-    expect(sorted.map((q: { name: string }) => q.name)).toEqual(["Taxed", "Plain"]);
+    expect(sorted.map((q: { notes: string }) => q.notes)).toEqual(["Taxed", "Plain"]);
 
     await send("PATCH", "/api/preferences", { taxes: [{ ...vat, percent: 6 }] });
     expect((await app.inject(`/api/costs/quotes/${taxed.id}`)).json().quote).toEqual(taxed.quote);

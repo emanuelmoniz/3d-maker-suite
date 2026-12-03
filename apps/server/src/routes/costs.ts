@@ -41,9 +41,15 @@ import { projectLabel, quoteLabel } from "../lib/catalog.ts";
 import { costContext } from "../lib/cost.ts";
 import { deleteItem } from "../lib/dependents.ts";
 import { listPage } from "../lib/list.ts";
-import { assertNumberFree, nextNumber } from "../lib/numbers.ts";
 import { quoteDocumentModel, renderQuotePdf, saveQuoteDoc } from "../lib/quoteDocument.ts";
-import { quoteDocPath, quoteProjectIdsOf, quoteTitle, setQuoteProjects } from "../lib/quotes.ts";
+import {
+  nextQuoteNumber,
+  quoteDocPath,
+  quoteProjectIdsOf,
+  quoteTitle,
+  quoteYear,
+  setQuoteProjects,
+} from "../lib/quotes.ts";
 import { projectFile } from "../projects/rootFs.ts";
 import {
   plateResolver,
@@ -313,8 +319,8 @@ export const costsRoutes =
       async (req) => {
         const page = listPage(db, quotes, req.query, {
           sort: {
-            // The name starts with the number: sorting by it sorts the name as shown.
-            name: quotes.number,
+            // "2026/001": by year, then by number in the year.
+            name: sql`${quotes.year} * 100000 + ${quotes.number}`,
             client: sql`(SELECT ${clients.name} FROM ${clients} WHERE ${clients.id} = ${quotes.clientId})`,
             // Its first project by name, among those the user may see.
             project: sql`(SELECT min(${projectLabel}) FROM ${quoteProjects} JOIN ${projects} ON ${projects.id} = ${quoteProjects.projectId} WHERE ${quoteProjects.quoteId} = ${quotes.id} AND ${projectVisible(req.user)})`,
@@ -363,11 +369,11 @@ export const costsRoutes =
         const { projectIds, ...fields } = req.body;
         checkProjects(req.user, projectIds);
         checkClient(fields.clientId);
-        assertNumberFree(db, quotes, "quote", fields.number);
+        const year = quoteYear();
         const id = db.transaction((tx) => {
           const row = tx
             .insert(quotes)
-            .values({ ...fields, number: fields.number ?? nextNumber(quotes) })
+            .values({ ...fields, year, number: nextQuoteNumber(year) })
             .returning()
             .get();
           setQuoteProjects(tx, row.id, projectIds);
@@ -397,7 +403,6 @@ export const costsRoutes =
         const { archived, projectIds, ...fields } = req.body;
         checkProjects(req.user, projectIds, cur.projectIds);
         checkClient(fields.clientId, cur.clientId);
-        assertNumberFree(db, quotes, "quote", fields.number, req.params.id);
         // A change to what the quote says makes its document stale (`updatedAt` after
         // `documentAt`), projects too; archiving alone doesn't.
         const changed = Object.keys(fields).length > 0 || projectIds !== undefined;
@@ -449,7 +454,10 @@ export const costsRoutes =
         const file = quoteDocPath(dataDir, q.id);
         if (!q.documentAt || !existsSync(file))
           throw new HttpError(404, "document_missing", "The quote has no document");
-        return pdfReply(reply, `${quoteTitle(q)}.pdf`).send(createReadStream(file));
+        // "2026/001" can't be a file name: "2026-001.pdf".
+        return pdfReply(reply, `${quoteTitle(q).replace("/", "-")}.pdf`).send(
+          createReadStream(file),
+        );
       },
     );
 

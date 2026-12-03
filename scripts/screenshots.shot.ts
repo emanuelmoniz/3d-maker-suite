@@ -154,7 +154,6 @@ test("README screenshots", async ({ page, app }) => {
   const taxLine = { ...vat, included: false };
   const discount = { type: "percent", value: 10 };
   const quote = await app.api<{ id: string }>("POST", "/api/costs/quotes", {
-    name: "Dragon",
     projectIds: [dragon.id],
     clientId: client.id,
     // The page works these out again, to the same price as `quote` below.

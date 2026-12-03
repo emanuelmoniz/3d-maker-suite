@@ -136,6 +136,12 @@ describe("the site's Markdown", () => {
     expect(footer).toMatch(/^\[.+\]\(https:\/\//);
   });
 
+  it("shows variables in inline code as written", () => {
+    expect(render("Use `{{quote.number}}` here.\n")).toContain(
+      '<code v-pre="">{{quote.number}}</code>',
+    );
+  });
+
   it("leaves inline text alone", () => {
     expect(md.renderInline("Printers")).toBe("Printers");
   });

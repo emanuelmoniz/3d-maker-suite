@@ -27,7 +27,6 @@ const LABELS: QuoteDocumentLabels = {
   number: "Number",
   date: "Date",
   validUntil: "Valid until",
-  to: "To",
   vat: "VAT: {{vat}}",
   description: "Description",
   quantity: "Qty",
@@ -105,7 +104,6 @@ async function fullQuote() {
   ]);
   const res = await send("POST", "/api/costs/quotes", {
     ...QUOTE_BODY,
-    name: "Vase set",
     notes: "Delivery in 5 days.",
     projectIds: [lamp.id, vase.id],
     clientId: client.id,
@@ -138,13 +136,13 @@ describe("quote document", () => {
     const res = await download(q.id);
     expect(res.headers["content-type"]).toBe("application/pdf");
     expect(res.headers["content-disposition"]).toBe(
-      `attachment; filename*=UTF-8''${encodeURIComponent("001-Vase set.pdf")}`,
+      `attachment; filename*=UTF-8''${new Date().getFullYear()}-001.pdf`,
     );
     const [page] = await pagesOf(res.rawPayload);
     for (const text of [
       "Impressões Łódź",
       "VAT: PT501234567",
-      "001-Vase set",
+      `Number ${new Date().getFullYear()}/001`,
       "02/01/2027",
       "Zoë Brontë",
       "Rua da Graça 1",
@@ -180,7 +178,8 @@ describe("quote document", () => {
     expect(q.validUntil).toBeNull();
     await generate(q.id);
     const [page] = await pagesOf((await download(q.id)).rawPayload);
-    expect(page).toContain("ToWalk-in");
+    // No "To": the window of the envelope shows the client (6.4.0 Step 22).
+    expect(page).toMatch(/^Walk-inQuote/);
     // Default date format YYYY/MM/DD; the line is "Production", the quote has no project.
     const until = addDays(localDay(new Date().toISOString()), 15).replaceAll("-", "/");
     expect(page).toContain(`Validuntil${until}`);
@@ -231,7 +230,7 @@ describe("quote document", () => {
     expect(archived.updatedAt).toBe(made.updatedAt);
 
     await new Promise((r) => setTimeout(r, 5));
-    const renamed = (await patch({ archived: false, name: "Bowl" })).json();
+    const renamed = (await patch({ archived: false, notes: "Bowl" })).json();
     expect(renamed.updatedAt > at).toBe(true);
 
     // Again: projects alone count as a change too.
@@ -242,7 +241,9 @@ describe("quote document", () => {
     expect((await patch({ projectIds: [project.id] })).json().updatedAt > again.documentAt).toBe(
       true,
     );
-    expect((await download(q.id)).headers["content-disposition"]).toContain("001-Bowl.pdf");
+    expect((await download(q.id)).headers["content-disposition"]).toContain(
+      `${new Date().getFullYear()}-001.pdf`,
+    );
 
     const file = join(dir, "quote-docs", `${q.id}.pdf`);
     expect(existsSync(file)).toBe(true);

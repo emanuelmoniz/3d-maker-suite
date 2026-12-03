@@ -161,7 +161,6 @@ test("a viewer reads a saved quote without its save controls", async ({ page, ap
   const project = await seedProject(app.api);
   const printer = await seedPrinter(app.api);
   const quote = await app.api<{ id: string }>("POST", "/api/costs/quotes", {
-    name: "Lamp quote",
     form: { projectId: project.id, printerId: printer.id, plates: [] },
     cost: { material: 1, energy: 1, wear: 0, maintenance: 0, total: 2, unpricedGrams: 0 },
     quote: {
@@ -193,7 +192,9 @@ test("a viewer reads a saved quote without its save controls", async ({ page, ap
   const refused: string[] = [];
   page.on("response", (r) => r.status() === 403 && refused.push(r.url()));
   await page.goto(`/quotes/${quote.id}`);
-  await expect(page.getByRole("heading", { name: /Lamp quote/ })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: `${new Date().getFullYear()}/001` }),
+  ).toBeVisible();
   await page.waitForLoadState("networkidle");
   for (const name of ["Save changes", "Save as new", "Slice"])
     await expect(page.getByRole("button", { name }), name).toHaveCount(0);

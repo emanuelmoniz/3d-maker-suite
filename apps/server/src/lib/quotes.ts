@@ -9,9 +9,21 @@ const { quoteProjects } = schema;
 export const QUOTE_DOCS = "quote-docs";
 export const quoteDocPath = (dataDir: string, id: string) => join(dataDir, QUOTE_DOCS, `${id}.pdf`);
 
-/** "001-Vase": the number padded as everywhere, then the name (the `quoteLabel` SQL in JS). */
-export const quoteTitle = (q: { number: number | null; name: string }) =>
-  q.number == null ? q.name : `${padded(q.number, PAD.quote)}-${q.name}`;
+const { quotes } = schema;
+
+/**
+ * "2026/001": the year the quote was made in, then its number in that year (6.4.0 Step 22; the
+ * `quoteLabel` SQL in JS).
+ */
+export const quoteTitle = (q: { year: number | null; number: number | null }) =>
+  `${q.year}/${padded(q.number, PAD.quote)}`;
+
+/** The year a quote made now goes under: the server's local year. */
+export const quoteYear = (now = new Date()) => now.getFullYear();
+
+/** A new quote's number as an INSERT value: the year's highest + 1, so each year starts at 1. */
+export const nextQuoteNumber = (year: number) =>
+  sql<number>`(SELECT coalesce(max(${quotes.number}), 0) + 1 FROM ${quotes} WHERE ${quotes.year} = ${year})`;
 
 /** Replaces the quote's projects; their order is kept (rowid). A quote may have none. */
 export const setQuoteProjects = (tx: Pick<Db, "insert" | "delete">, id: string, ids: string[]) => {

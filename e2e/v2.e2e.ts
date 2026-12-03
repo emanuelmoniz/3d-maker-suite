@@ -19,7 +19,6 @@ for (const [name, width, height] of VIEWPORTS) {
       mobile: "911222333",
     });
     const quote = await app.api<{ id: string }>("POST", "/api/costs/quotes", {
-      name: "Lamp",
       projectIds: [project.id],
       clientId: client.id,
       form: { minutes: 60, filaments: [], quantity: 1 },

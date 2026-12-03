@@ -46,7 +46,6 @@ describe("clients", () => {
     expect(c.discounts).toEqual(discounts);
     const quote = (
       await req("POST", "/api/costs/quotes", {
-        name: "Vase",
         form: { discounts },
         cost: { material: 0, energy: 0, wear: 0, maintenance: 0, total: 0, unpricedGrams: 0 },
         quote: {
@@ -80,7 +79,6 @@ describe("clients", () => {
     const c = (await create()).json();
     const quote = (
       await req("POST", "/api/costs/quotes", {
-        name: "Vase",
         form: { grams: 1 },
         cost: { material: 1, energy: 1, wear: 0, maintenance: 0, total: 2, unpricedGrams: 0 },
         quote: {

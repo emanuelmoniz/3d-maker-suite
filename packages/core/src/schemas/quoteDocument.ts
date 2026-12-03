@@ -14,7 +14,6 @@ export const quoteDocumentLabelsSchema = z
     number: label,
     date: label,
     validUntil: label,
-    to: label,
     /** "VAT: {{vat}}" */
     vat: label,
     description: label,

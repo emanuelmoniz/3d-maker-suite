@@ -279,8 +279,6 @@
   },
   "quotes": {
     "columns": {
-      "number": "Number",
-      "name": "Name",
       "client": "Client",
       "project": "Project",
       "unitCost": "Unit cost",

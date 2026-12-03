@@ -96,7 +96,6 @@ test("orders: create order from a quote fills client, project and price", async 
     mobile: "911",
   });
   const q = await app.api<{ id: string }>("POST", "/api/costs/quotes", {
-    name: "Lamp",
     projectIds: [project.id],
     clientId: client.id,
     form: { minutes: 60, filaments: [], quantity: 1 },
@@ -115,11 +114,18 @@ test("orders: create order from a quote fills client, project and price", async 
 
   await page.goto(`/quotes/${q.id}`);
   await page.getByRole("link", { name: "Create order" }).click();
-  await expect(page.getByLabel("Quote", { exact: true })).toHaveValue("001-Lamp");
+  await expect(page.getByLabel("Quote", { exact: true })).toHaveValue(
+    `${new Date().getFullYear()}/001`,
+  );
   await expect(page.getByLabel("Client")).toHaveValue("Ana");
   await expect(page.getByRole("listitem").filter({ hasText: "001-Lamp" })).toBeVisible();
   await expect(page.getByLabel("Price")).toHaveValue("123.45");
   await page.getByRole("button", { name: "Save" }).click();
   await expect(page.getByRole("heading", { name: "Order 001" })).toBeVisible();
-  await expect(page.locator("dl").getByRole("link", { name: "001-Lamp" })).toHaveCount(2);
+  // Its quote and its project.
+  const details = page.locator("dl");
+  await expect(
+    details.getByRole("link", { name: `${new Date().getFullYear()}/001` }),
+  ).toBeVisible();
+  await expect(details.getByRole("link", { name: "001-Lamp" })).toBeVisible();
 });

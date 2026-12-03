@@ -52,7 +52,6 @@ export const EMAIL_VARIABLES: Record<EmailTemplateType, readonly string[]> = {
   quote: [
     ...COMMON,
     "quote.number",
-    "quote.name",
     "quote.total",
     "quote.validUntil",
     "client.name",

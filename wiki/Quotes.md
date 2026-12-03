@@ -35,14 +35,14 @@ The table is called **Saved quotes**:
 
 | Column | What it shows |
 |---|---|
-| **Quote** | The number and name, for example `001-Dragon`. Opens the quote. Sorts and filters by name |
+| **Quote** | The year and number, for example `2026/001`. Opens the quote. Sorts by year, then number, and filters by the text |
 | **Client** | The client, linked. Sorts and filters by client |
 | **Projects** | Every project of the quote, linked. Sorts by the first, and filters by project |
 | **Created** | The date. Filters by date |
 | **Prints** | How many prints the quote is for |
 | **Total** | What the client pays for all the prints, after discounts and with tax included, in your currency. A quote with tax shows **Net** under it |
 
-The list starts sorted by name, from Z to A. Click a heading to sort. **Show archived**, archive, restore and delete work as on every list; see [Archive and delete](Archive-and-Delete.md). A quote can't be deleted while an order uses it. Archive it instead.
+The list starts with the newest number first. Click a heading to sort. **Show archived**, archive, restore and delete work as on every list; see [Archive and delete](Archive-and-Delete.md). A quote can't be deleted while an order uses it. Archive it instead.
 
 The same table, with its own filter, also shows on a client's page and a [project's page](Projects.md#saved-quotes-and-orders). A section there only shows when there are quotes. A quote with several projects shows on each of their pages.
 
@@ -207,13 +207,14 @@ Every line is rounded to the smallest coin on its own, so the lines add up to th
 
 | Field | What it means | Required | Example |
 |---|---|---|---|
-| **Quote name** | Shown with the quote's number, as `001-Dragon`. The number is given when you save | Yes | `Dragon` |
 | **Client** | **No client** or one of your clients. **New client** adds one without leaving the form. A client's [default discount](#a-clients-default-discount) fills in | No | `Ana Pereira` |
 | **Valid until** | The last day the offer holds, in your date format. A new quote starts at today plus the **Validity (days)** of [Accounting settings](Accounting-Settings.md#quote-document). A quote saved before this field shows that too, and keeps it on its next save | No | `2027-01-02` |
 | **Notes** | Anything you want to remember. They go on the [quote document](#the-quote-document) | No | `Matte finish` |
 
+A quote has no name. Saving a new one gives it the year and the next number of that year, such as `2026/001`; the numbers start again at `001` each year. The page's title shows it, and it can't be changed.
+
 - **Save quote** saves a new quote and opens its page.
-- On a saved quote the buttons are **Save changes** (**Changes saved.**) and **Save as new**, which keeps the old one and makes a copy with the current values.
+- On a saved quote the buttons are **Save changes** (**Changes saved.**) and **Save as new**, which keeps the old one and makes a copy with the current values and the next number.
 - **Couldn't save the quote.** means the server refused it. Try again.
 
 ### A saved quote's page
@@ -239,15 +240,17 @@ What it holds:
 
 | Part | What it shows |
 |---|---|
-| Header | Your company logo, name, address, email, phone, website and NIF (as **VAT**), from [Company branding](Settings-General.md#company-branding). Empty fields are left out |
-| **Quote** | The **Number** (`001-Dragon`), the **Date** it was made and **Valid until** |
-| **To** | The client's name, address, VAT and email. With **No client**, the **Generic client name** of [Accounting settings](Accounting-Settings.md#quote-document) |
+| Company, top left | Your company logo, then under it your company name, address, email, phone, website and NIF (as **VAT**), from [Company branding](Settings-General.md#company-branding). Empty fields are left out |
+| Client, right | The client's name, address, VAT and email, placed for the right window of a DL envelope (110 mm from the left, 50 mm from the top, 85 × 40 mm), so a folded printout can be posted as it is. What doesn't fit in the window is cut. With **No client**, the **Generic client name** of [Accounting settings](Accounting-Settings.md#quote-document) |
+| **Quote** | The title, then on one line the **Number** (`2026/001`), the **Date** it was made and **Valid until** |
 | Lines | One per project, named after it (no project number), then **Uploaded files**, then **Labor**. A print typed in by hand has one **Production** line. The columns are **Description**, **Qty** (the prints, or the labor hours), **Unit price**, **Tax** (the line's percent, with **incl.** when the price holds it) and **Amount** |
 | Totals | With a discount: **Subtotal** (the lines) and one row per discount. With taxes: **Net**, one row per tax, then **Total**. The lines stay at full price |
 | **Notes** | The quote's notes, over as many pages as they need |
 | Footer | The **Footer text** of Accounting settings and the page number, on every page |
 
 A production line is the project's share of the production price of one print: its production cost, plus the failure margin and the markup in the same share. The shares are rounded down to the coin and the last production line takes what is left, so the lines add up to the price exactly. The labor line is the quote's labor; when hours × rate rounds differently, the difference is on it.
+
+The downloaded file is named after the quote, with a dash for the slash: `2026-001.pdf`.
 
 The PDF is kept with the quote in the data folder (`quote-docs`), so [backups](Backups-and-Restore.md) carry it, and it goes when the quote is deleted. Only the last one is kept.
 

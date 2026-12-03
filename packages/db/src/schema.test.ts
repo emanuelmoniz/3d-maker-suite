@@ -578,13 +578,54 @@ describe("migration 0051", () => {
       ])
         quote.run(crypto.randomUUID(), name, `2026-01-${day}T00:00:00.000Z`, "x");
     });
+    // The name is the notes since 0160.
     const rows = now.select().from(s.quotes).all();
-    expect(rows.map((q) => [q.name, q.number]).sort()).toEqual([
+    expect(rows.map((q) => [q.notes, q.number]).sort()).toEqual([
       ["a", 1],
       ["b", 2],
       ["c", 3],
     ]);
-    expect(rows.every((q) => q.clientId === null && q.notes === null)).toBe(true);
+    expect(rows.every((q) => q.clientId === null)).toBe(true);
+  });
+});
+
+describe("migrations 0160 and 0161", () => {
+  it("give quotes the year they were made in and move the name to the top of the notes", () => {
+    const now = migrateAcross(159, (sqlite) => {
+      const quote = sqlite.prepare(
+        "INSERT INTO quotes (id, number, name, notes, form, cost, quote, created_at, updated_at) VALUES (?, ?, ?, ?, '{}', '{}', '{}', ?, 'x')",
+      );
+      quote.run("q1", 1, "Vase", null, "2025-06-15T12:00:00.000Z");
+      quote.run("q2", 2, "Lid", "Rush\nby Friday", "2026-06-15T12:00:00.000Z");
+      quote.run("q3", 3, "Box", "  ", "2026-06-16T12:00:00.000Z");
+      sqlite.exec(`
+        insert into projects (id, number, name, created_at, updated_at) values ('pr', 1, 'P', 'x', 'x');
+        insert into quote_projects (quote_id, project_id) values ('q1', 'pr');
+        insert into orders (id, number, quote_id, price, status, created_at, updated_at) values
+          ('o', 1, 'q1', 100, 'new', 'x', 'x');
+      `);
+    });
+    // The quote's projects and orders stay linked.
+    expect(now.select().from(s.quoteProjects).all()).toEqual([{ quoteId: "q1", projectId: "pr" }]);
+    expect(now.select().from(s.orders).all()).toMatchObject([{ id: "o", quoteId: "q1" }]);
+    const rows = now.select().from(s.quotes).orderBy(s.quotes.number).all();
+    expect(rows.map((q) => [q.id, q.year, q.number, q.notes])).toEqual([
+      ["q1", 2025, 1, "Vase"],
+      ["q2", 2026, 2, "Lid\n\nRush\nby Friday"],
+      ["q3", 2026, 3, "Box"],
+    ]);
+    // A number is unique in its year only.
+    const row = { form: {}, cost: {}, quote: {} };
+    now
+      .insert(s.quotes)
+      .values({ ...row, year: 2027, number: 1 })
+      .run();
+    expect(() =>
+      now
+        .insert(s.quotes)
+        .values({ ...row, year: 2026, number: 2 })
+        .run(),
+    ).toThrow(/UNIQUE/);
   });
 });
 

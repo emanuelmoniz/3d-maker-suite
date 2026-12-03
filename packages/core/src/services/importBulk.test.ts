@@ -89,8 +89,10 @@ describe("column rules", () => {
   it("hides the columns that differ per row", () => {
     const hidden = (entity: keyof typeof IMPORT_COLUMNS) =>
       (IMPORT_COLUMNS[entity] as readonly ImportColumn[]).filter((c) => c.perRow).map((c) => c.key);
-    for (const e of ["spools", "printers", "accessories", "prints", "quotes", "orders"] as const)
+    for (const e of ["spools", "printers", "accessories", "prints", "orders"] as const)
       expect(hidden(e)).toEqual(["number"]);
+    // A quote's number is the server's to give (6.4.0 Step 22): a file has none.
+    expect(hidden("quotes")).toEqual([]);
     expect(hidden("projects")).toEqual(["number", "folder"]);
     expect(hidden("clients")).toEqual(["mobile", "vat", "email"]);
     expect(hidden("brands")).toEqual(["name"]);

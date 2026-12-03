@@ -2,15 +2,14 @@ import { type Db, schema } from "@3d-maker-suite/db";
 import { and, eq, ne, sql } from "drizzle-orm";
 import { HttpError } from "../errors.ts";
 
-const { spools, printers, projects, prints, accessories, quotes, orders } = schema;
-// ponytail: all seven have the same `id` and `number` columns; the casts keep one helper typed.
+const { spools, printers, projects, prints, accessories, orders } = schema;
+// ponytail: all six have the same `id` and `number` columns; the casts keep one helper typed.
 type Numbered =
   | typeof spools
   | typeof printers
   | typeof projects
   | typeof prints
   | typeof accessories
-  | typeof quotes
   | typeof orders;
 const asSpools = (t: Numbered) => t as typeof spools;
 
@@ -34,7 +33,7 @@ export const freeNumber = (db: Db, table: Numbered, number: number | null) => {
 export function assertNumberFree(
   db: Db,
   table: Numbered,
-  entity: "spool" | "printer" | "project" | "print" | "accessory" | "quote" | "order",
+  entity: "spool" | "printer" | "project" | "print" | "accessory" | "order",
   number: number | null | undefined,
   exceptId?: string,
 ) {

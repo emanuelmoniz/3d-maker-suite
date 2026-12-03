@@ -4,6 +4,7 @@ import { expect, test } from "./fixtures.ts";
 import { pick, seedProject } from "./helpers.ts";
 
 const fixture = join(import.meta.dirname, "../packages/3mf/fixtures/single_color.3mf");
+const Y = new Date().getFullYear();
 
 test("quotes: list, new quote page with a client made in place, edit page, shown on project and client", async ({
   page,
@@ -51,33 +52,33 @@ test("quotes: list, new quote page with a client made in place, edit page, shown
   const uploads = page.getByRole("region", { name: "Uploaded files" });
   await expect(uploads.getByText("Hook.3mf").first()).toBeVisible();
   await page.getByLabel("Prints").fill("3");
-  await page.getByLabel("Quote name").fill("Desk lamp");
+  // A quote has no name: it goes by its year and number (6.4.0 Step 22).
+  await expect(page.getByLabel("Quote name")).toHaveCount(0);
   await page.getByLabel("Notes").fill("Matte black");
   await page.getByRole("button", { name: "Save quote" }).click();
   // Saved: its own page.
-  await expect(page.getByRole("heading", { name: "001-Desk lamp", level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: `${Y}/001`, level: 1 })).toBeVisible();
   await expect(page).toHaveURL(/\/quotes\/[0-9a-f-]{36}$/);
 
   // Edit it in place, then keep a copy as a second quote.
   await page.getByLabel("Notes").fill("Matte white");
   await page.getByRole("button", { name: "Save changes" }).click();
   await expect(page.getByText("Changes saved.")).toBeVisible();
-  await page.getByLabel("Quote name").fill("Desk lamp v2");
   await page.getByRole("button", { name: "Save as new" }).click();
-  await expect(page.getByRole("heading", { name: "002-Desk lamp v2", level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: `${Y}/002`, level: 1 })).toBeVisible();
 
   // The list; opening the first again shows what was saved.
   await page.getByRole("link", { name: "Back" }).click();
   await expect(page).toHaveURL(/\/quotes$/);
   const table = page.getByRole("table", { name: "Saved quotes" });
-  await expect(table.getByRole("link", { name: /^00\d-Desk lamp/ })).toHaveCount(2);
+  await expect(table.getByRole("link", { name: new RegExp(`^${Y}/00\\d$`) })).toHaveCount(2);
   await expect(table.getByRole("link", { name: "Ana Silva" }).first()).toBeVisible();
   // The Projects column shows both.
-  const row = table.getByRole("row").filter({ hasText: "001-Desk lamp" });
+  const row = table.getByRole("row").filter({ hasText: `${Y}/001` });
   await expect(row.getByRole("link", { name: "001-Lamp" })).toBeVisible();
   await expect(row.getByRole("link", { name: "002-Shade" })).toBeVisible();
-  await table.getByRole("link", { name: "001-Desk lamp" }).click();
-  await expect(page.getByRole("heading", { name: "001-Desk lamp", level: 1 })).toBeVisible();
+  await table.getByRole("link", { name: `${Y}/001` }).click();
+  await expect(page.getByRole("heading", { name: `${Y}/001`, level: 1 })).toBeVisible();
   await expect(page.getByLabel("Notes")).toHaveValue("Matte white");
   await expect(page.getByLabel("Prints")).toHaveValue("3");
   for (const name of ["001-Lamp", "002-Shade", "Uploaded files"])
@@ -85,31 +86,29 @@ test("quotes: list, new quote page with a client made in place, edit page, shown
 
   // An order from it takes every project.
   await page.getByRole("link", { name: "Create order" }).click();
-  await expect(page.getByLabel("Quote", { exact: true })).toHaveValue("001-Desk lamp");
+  await expect(page.getByLabel("Quote", { exact: true })).toHaveValue(`${Y}/001`);
   for (const name of ["001-Lamp", "002-Shade"])
     await expect(page.getByRole("listitem").filter({ hasText: name })).toBeVisible();
 
   await page.goto("/quotes");
-  await page.getByRole("button", { name: "Delete 002-Desk lamp v2" }).click();
+  await page.getByRole("button", { name: `Delete ${Y}/002` }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Delete" }).click();
-  await expect(table.getByRole("link", { name: "002-Desk lamp v2" })).toHaveCount(0);
+  await expect(table.getByRole("link", { name: `${Y}/002` })).toHaveCount(0);
 
   // On each of its projects' pages.
   for (const id of [project.id, shade.id]) {
     await page.goto(`/projects/${id}`);
     await expect(
-      page
-        .getByRole("table", { name: "Saved quotes" })
-        .getByRole("link", { name: "001-Desk lamp" }),
+      page.getByRole("table", { name: "Saved quotes" }).getByRole("link", { name: `${Y}/001` }),
     ).toBeVisible();
   }
 
   await page.goto("/clients");
   await page.getByRole("link", { name: "Ana Silva" }).click();
   const clientQuotes = page.getByRole("table", { name: "Saved quotes" });
-  await clientQuotes.getByRole("link", { name: "001-Desk lamp" }).click();
+  await clientQuotes.getByRole("link", { name: `${Y}/001` }).click();
   await expect(page).toHaveURL(/\/quotes\/[0-9a-f-]{36}$/);
-  await expect(page.getByRole("heading", { name: "001-Desk lamp", level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: `${Y}/001`, level: 1 })).toBeVisible();
 
   // Old links to the costs page land on the quotes.
   await page.goto("/costs");
@@ -158,17 +157,16 @@ test("quotes: tax on production and labour, kept after the tax is edited", async
     await expect(price).toContainText("Total with tax€153.00");
   };
   await totals();
-  await page.getByLabel("Quote name").fill("Taxed");
   await page.getByRole("button", { name: "Save quote" }).click();
-  await expect(page.getByRole("heading", { name: "001-Taxed", level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: `${Y}/001`, level: 1 })).toBeVisible();
 
   // Editing and removing the taxes leaves the quote as it was, also with "Use taxes" off.
   await prefs({ taxesEnabled: false, taxes: [{ ...vat, percent: 13 }] });
   await page.goto("/quotes");
-  const row = page.getByRole("row").filter({ hasText: "001-Taxed" });
+  const row = page.getByRole("row").filter({ hasText: `${Y}/001` });
   await expect(row).toContainText("€153.00");
   await expect(row).toContainText("Net €131.30");
-  await row.getByRole("link", { name: "001-Taxed" }).click();
+  await row.getByRole("link", { name: `${Y}/001` }).click();
   await expect(production.getByRole("combobox", { name: "Tax" })).toHaveValue("VAT (23%)");
   await expect(labour.getByRole("combobox", { name: "Tax" })).toHaveValue("Reduced (6%)");
   await totals();
@@ -226,9 +224,8 @@ test("quotes: discount on production and labour, saved with the quote", async ({
     await expect(price).toContainText("Total with tax€306.40");
   };
   await totals();
-  await page.getByLabel("Quote name").fill("Cheaper");
   await page.getByRole("button", { name: "Save quote" }).click();
-  await expect(page.getByRole("heading", { name: "001-Cheaper", level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: `${Y}/001`, level: 1 })).toBeVisible();
 
   await page.reload();
   await expect(production.getByLabel("Percentage (%)")).toHaveValue("10");
@@ -236,7 +233,7 @@ test("quotes: discount on production and labour, saved with the quote", async ({
   await expect(labour.getByLabel("Amount", { exact: true })).toHaveValue("15");
   await totals();
   await page.goto("/quotes");
-  await expect(page.getByRole("row").filter({ hasText: "001-Cheaper" })).toContainText("€306.40");
+  await expect(page.getByRole("row").filter({ hasText: `${Y}/001` })).toContainText("€306.40");
 });
 
 test("quotes: picking a client fills in its default discount", async ({ page, app }) => {
@@ -298,9 +295,8 @@ test("quotes: picking a client fills in its default discount", async ({ page, ap
 
   // A saved quote opens as saved, also after its client's discount changed.
   await pick(picker, "Ana");
-  await page.getByLabel("Quote name").fill("Regular");
   await page.getByRole("button", { name: "Save quote" }).click();
-  await expect(page.getByRole("heading", { name: "001-Regular", level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: `${Y}/001`, level: 1 })).toBeVisible();
   await app.api("PATCH", `/api/clients/${ana.id}`, {
     discounts: { production: percent(50), labour: percent(50) },
   });
@@ -319,7 +315,6 @@ test("quotes: the quote document is made from the saved quote and downloaded", a
   await page.goto("/quotes/new");
   await page.getByLabel("Grams").fill("100");
   await page.getByLabel("Price per kg").fill("20");
-  await page.getByLabel("Quote name").fill("Vase");
   // Valid until starts at today plus the validity days.
   const day = new Date();
   day.setDate(day.getDate() + 10);
@@ -328,7 +323,7 @@ test("quotes: the quote document is made from the saved quote and downloaded", a
   // Nothing to make before the quote is saved.
   await expect(page.getByRole("button", { name: "Generate document" })).toHaveCount(0);
   await page.getByRole("button", { name: "Save quote" }).click();
-  await expect(page.getByRole("heading", { name: "001-Vase", level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: `${Y}/001`, level: 1 })).toBeVisible();
   const saved = (await app.api<{ items: { validUntil: string }[] }>("GET", "/api/costs/quotes"))
     .items[0];
   expect(saved?.validUntil).toBe(until);
@@ -337,14 +332,14 @@ test("quotes: the quote document is made from the saved quote and downloaded", a
   await expect(doc).toContainText("No document yet.");
   const made = page.waitForEvent("download");
   await doc.getByRole("button", { name: "Generate document" }).click();
-  expect((await made).suggestedFilename()).toBe("001-Vase.pdf");
+  expect((await made).suggestedFilename()).toBe(`${Y}-001.pdf`);
   await expect(doc).toContainText("Made on");
   const again = page.waitForEvent("download");
   await doc.getByRole("link", { name: "Download document" }).click();
-  expect((await again).suggestedFilename()).toBe("001-Vase.pdf");
+  expect((await again).suggestedFilename()).toBe(`${Y}-001.pdf`);
 
   // Unsaved changes: the document waits for a save.
-  await page.getByLabel("Quote name").fill("Bowl");
+  await page.getByLabel("Notes").fill("Bowl");
   const generate = doc.getByRole("button", { name: "Generate again" });
   await expect(generate).toBeDisabled();
   await expect(doc).toContainText("Save first");
@@ -356,6 +351,6 @@ test("quotes: the quote document is made from the saved quote and downloaded", a
   await expect(generate).toBeEnabled();
   const third = page.waitForEvent("download");
   await generate.click();
-  expect((await third).suggestedFilename()).toBe("001-Bowl.pdf");
+  expect((await third).suggestedFilename()).toBe(`${Y}-001.pdf`);
   await expect(doc.getByRole("link", { name: "Download document" })).toBeVisible();
 });

@@ -87,7 +87,7 @@ The message is written in Markdown: `**bold**`, `*italic*`, `[text](link)` and l
 | `{{alert.severity}}` | Alert | `Error`, `Warning` or `Success` |
 | `{{alert.module}}` | Alert | The part of the app, such as `Filament` |
 | `{{alert.link}}` | Alert | The alert's address in the app |
-| `{{quote.number}}`, `{{quote.name}}`, `{{quote.total}}`, `{{quote.validUntil}}` | Quote | The quote's number, name, total and end date |
+| `{{quote.number}}`, `{{quote.total}}`, `{{quote.validUntil}}` | Quote | The quote's number (`2026/001`), total and end date |
 | `{{client.name}}`, `{{project.names}}`, `{{user.name}}` | Quote | The client, the quote's projects and who sends it |
 
 A company field that is empty fills in as nothing. Values can't add formatting of their own: a spool called `*Galaxy*` shows the stars.

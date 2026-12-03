@@ -273,65 +273,42 @@ it("imports quotes and orders, refusing references that don't exist, and round-t
   expect([box.number, lid.number]).toEqual([1, 2]);
 
   // A quote is a typed-in print: unit cost 10.00, 2 prints, 10% markup → 11.00 each. It names
-  // any number of projects, `;` apart (6.4.0 Step 20).
+  // any number of projects, `;` apart (6.4.0 Step 20), and gets the next number of the year.
+  const year = new Date().getFullYear();
   const q = await load(
     "quotes",
-    "number,name,client,project,unitCost,quantity,failureMarginPct,markupPct,validUntil\n7,Vase,Ana,1-Box; 2-Lid,10,2,0,10,2027-01-31\n" +
-      "8,Ghost,Nobody,,5,1,0,0\n" +
-      "9,Lost,,1-Box; Nope,5,1,0,0\n",
+    "client,project,unitCost,quantity,failureMarginPct,markupPct,validUntil,notes\nAna,1-Box; 2-Lid,10,2,0,10,2027-01-31,Vase\n" +
+      "Nobody,,5,1,0,0,,\n" +
+      ",1-Box; Nope,5,1,0,0,,\n",
   );
   expect(q.rows[1]).toMatchObject({ status: "invalid", errors: [{ column: "client" }] });
   expect(q.rows[2]).toMatchObject({ status: "invalid", errors: [{ column: "project" }] });
   const quotes = (await get("/api/costs/quotes")).items;
   expect(quotes).toHaveLength(1);
   expect(quotes[0]).toMatchObject({
-    number: 7,
-    name: "Vase",
+    year,
+    number: 1,
+    notes: "Vase",
     projectIds: [box.id, lid.id],
-    // Valid until (6.4.0 Step 22) round-trips with the rest.
+    // Valid until (6.4.0 Step 22) comes in with the rest.
     validUntil: "2027-01-31",
     quote: { unitCost: 1000, unitPrice: 1100, quantity: 2, total: 2200 },
     form: { quantity: 2, markupPct: 10, filaments: [{ grams: 1000, price: 10 }] },
   });
-  expect((await load("quotes", await exported("quotes"))).rows[0]?.status).toBe("identical");
-
-  // A changed price is worked out again; the quote keeps its number. Its projects change too.
-  await load("quotes", "number,name,unitCost,project\n7,Vase,20,2-Lid\n");
-  expect((await get("/api/costs/quotes")).items[0]).toMatchObject({
-    number: 7,
-    projectIds: [lid.id],
-    quote: { unitCost: 2000, unitPrice: 2200, total: 4400 },
-  });
-
-  // A quote's tax and discount stay when a file changes its pricing (6.4.0 Steps 21 and 21b).
-  const saved = (await get("/api/costs/quotes")).items[0];
-  const line = { id: "vat", name: "VAT", percent: 23, target: "production", included: false };
-  const discount = { target: "production", type: "percent", value: 10 };
-  const taxed = await app.inject({
-    method: "PATCH",
-    url: `/api/costs/quotes/${saved.id}`,
-    payload: {
-      quote: {
-        ...saved.quote,
-        total: 4871,
-        discounts: [{ ...discount, amount: 440 }],
-        tax: { net: 3960, lines: [{ ...line, amount: 911 }] },
-      },
-    },
-  });
-  expect(taxed.statusCode, taxed.body).toBe(200);
-  await load("quotes", "number,name,unitCost\n7,Vase,10\n");
-  expect((await get("/api/costs/quotes")).items[0].quote).toMatchObject({
-    total: 2435,
-    discounts: [{ ...discount, amount: 220 }],
-    tax: { net: 1980, lines: [{ ...line, amount: 455 }] },
-  });
+  // A file only adds quotes (6.4.0 Step 22): even its own export, with the ids, is a new one,
+  // numbered next; the one you have stays as it is.
+  const file = await exported("quotes");
+  expect(file).not.toMatch(/number|name/i);
+  expect((await load("quotes", file)).rows.map((r) => r.status)).toEqual(["new"]);
+  const after = (await get("/api/costs/quotes")).items;
+  expect(after.map((x: { number: number }) => x.number)).toEqual([2, 1]);
+  expect(after[1]).toEqual(quotes[0]);
 
   // An order names its client, quote and projects (several, `;` apart); unknown ones are invalid.
   const o = await load(
     "orders",
     "number,client,quote,project,price,status\n" +
-      "3,Ana,7,1-Box; 2-Lid,50,done\n" +
+      `3,Ana,${year}/001,1-Box; 2-Lid,50,done\n` +
       "4,Ana,99,Box,10,\n" +
       "5,Ana,,Box,10,lost\n" +
       "6,Ana,,Nope,10,\n",
@@ -545,9 +522,12 @@ async function seedAll() {
   await load("clients", "name,mobile,email\nAna,911,ana@x.pt\n");
   await load(
     "quotes",
-    "number,name,client,project,unitCost,quantity,failureMarginPct,markupPct\n7,Vase,Ana,1-Box,10.5,2,0,10\n",
+    "client,project,unitCost,quantity,failureMarginPct,markupPct\nAna,1-Box,10.5,2,0,10\n",
   );
-  await load("orders", "number,client,quote,project,price,status\n3,Ana,7,1-Box,50,done\n");
+  await load(
+    "orders",
+    `number,client,quote,project,price,status\n3,Ana,${new Date().getFullYear()}/001,1-Box,50,done\n`,
+  );
   // The printer made the brand and model, the spool the filament material.
   await load("filamentBrands", "name,url\nPolymaker,https://polymaker.com\n");
   await load(
@@ -582,10 +562,11 @@ it.each(Object.keys(TYPES) as (keyof typeof TYPES)[])(
       const p = res.json() as ImportPreview;
       expect(p.ignoredHeaders, entity).toEqual([]);
       expect(p.columns?.[0], entity).toBe("id");
+      // A file only adds quotes (6.4.0 Step 22): the same one again is a new one.
       expect(
         p.rows.map((r) => [r.status, r.errors]),
         entity,
-      ).toEqual([["identical", []]]);
+      ).toEqual([[entity === "quotes" ? "new" : "identical", []]]);
     }
   },
 );

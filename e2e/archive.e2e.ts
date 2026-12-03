@@ -60,7 +60,7 @@ test("a quote whose form names deleted rows still opens and saves", async ({ pag
     result: null,
   };
   const quote = await app.api<{ id: string }>("POST", "/api/costs/quotes", {
-    name: "Lamp quote",
+    notes: "Lamp quote",
     form: { projectId: project.id, printerId: printer.id, plates: [plate] },
     cost: { material: 1, energy: 1, wear: 0, maintenance: 0, total: 2, unpricedGrams: 0 },
     quote: {
@@ -81,12 +81,12 @@ test("a quote whose form names deleted rows still opens and saves", async ({ pag
   const failures: string[] = [];
   page.on("pageerror", (e) => failures.push(e.message));
   await page.goto(`/quotes/${quote.id}`);
-  await expect(page.getByLabel("Quote name")).toHaveValue("Lamp quote");
-  await page.getByLabel("Quote name").fill("Lamp quote v2");
+  await expect(page.getByLabel("Notes")).toHaveValue("Lamp quote");
+  await page.getByLabel("Notes").fill("Lamp quote v2");
   await page.getByRole("button", { name: "Save changes" }).click();
   await expect(page.getByText("Changes saved.")).toBeVisible();
   await page.goto(`/quotes/${quote.id}`);
-  await expect(page.getByLabel("Quote name")).toHaveValue("Lamp quote v2");
+  await expect(page.getByLabel("Notes")).toHaveValue("Lamp quote v2");
   expect(failures).toEqual([]);
 });
 

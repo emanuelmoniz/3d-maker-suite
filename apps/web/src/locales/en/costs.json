@@ -92,7 +92,6 @@
   "saved": {
     "title": "Saved quotes",
     "empty": "No saved quotes yet.",
-    "name": "Quote name",
     "notes": "Notes",
     "client": "Client",
     "validUntil": "Valid until",
@@ -140,7 +139,6 @@
     "number": "Number",
     "date": "Date",
     "validUntil": "Valid until",
-    "to": "To",
     "vat": "VAT: {{vat}}",
     "description": "Description",
     "quantity": "Qty",

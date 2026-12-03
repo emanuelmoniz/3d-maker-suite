@@ -7,6 +7,7 @@ import { defineConfig } from "vitepress";
 import { DOCS_URL, REPO_URL } from "../../packages/core/src/links.ts";
 import {
   homeLogo,
+  inlineCodeVPre,
   pageDescription,
   sidebarFromMarkdown,
   wikiFooter,
@@ -63,6 +64,7 @@ export default defineConfig({
     anchor: { slugify: githubSlug },
     config(md) {
       md.use(wikiFooter(read("_Footer.md")));
+      md.use(inlineCodeVPre);
       if (webp)
         md.use(
           webpImages({

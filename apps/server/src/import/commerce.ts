@@ -31,7 +31,13 @@ import {
 } from "../lib/numbers.ts";
 import { setProjects } from "../lib/orders.ts";
 import { readPreferences } from "../lib/preferences.ts";
-import { quoteProjectIdsOf, quoteTitle, setQuoteProjects } from "../lib/quotes.ts";
+import {
+  nextQuoteNumber,
+  quoteProjectIdsOf,
+  quoteTitle,
+  quoteYear,
+  setQuoteProjects,
+} from "../lib/quotes.ts";
 import { find, printImport, projectRef, type Ref, refOf } from "./prints.ts";
 
 const { clients, orderProjects, orders, quotes } = schema;
@@ -86,10 +92,11 @@ function build(db: Db): Look {
     ),
     quotes: refOf(
       db
-        .select({ id: quotes.id, number: quotes.number, name: quotes.name })
+        .select({ id: quotes.id, number: quotes.number, year: quotes.year })
         .from(quotes)
         .all()
-        .map((q) => ({ ...q, keys: [quoteTitle(q), q.name] })),
+        // Only by "2026/001": a number alone is in every year.
+        .map((q) => ({ id: q.id, number: null, keys: [quoteTitle(q)] })),
     ),
     projects: projectRef(db),
   };
@@ -227,15 +234,6 @@ const typedCost = (unitCost: number): CostBreakdown => ({
   total: unitCost,
   unpricedGrams: 0,
 });
-const PRICING = [
-  "unitCost",
-  "quantity",
-  "laborHours",
-  "laborRate",
-  "failureMarginPct",
-  "markupPct",
-];
-
 /** The pricing cells (empty = the Costs defaults) as the calculator's settings. */
 function settingsOf(db: Db, v: ImportValues): QuoteSettings {
   const prefs = readPreferences(db);
@@ -247,21 +245,6 @@ function settingsOf(db: Db, v: ImportValues): QuoteSettings {
     quantity: num(v.quantity) ?? 1,
   };
 }
-/** A saved quote keeps its discounts when a file changes its pricing. */
-const discountsOf = (q: QuoteBreakdown): QuoteSettings["discounts"] =>
-  Object.fromEntries(
-    (q.discounts ?? []).map(({ target, type, value }) => [target, { on: true, type, value }]),
-  );
-/** A saved quote keeps its taxes when a file changes its pricing; a new one from a file has none. */
-const taxesOf = (q: QuoteBreakdown): QuoteSettings["taxes"] => {
-  const choice = (target: QuoteTarget) => {
-    const line = q.tax?.lines.find((l) => l.target === target);
-    if (!line) return { on: false, tax: null, included: false };
-    const { id, name, percent, included } = line;
-    return { on: true, tax: { id, name, percent }, included };
-  };
-  return { production: choice("production"), labour: choice("labour") };
-};
 const formOf = (s: QuoteSettings) => ({
   quantity: s.quantity,
   laborHours: s.laborHours,
@@ -270,11 +253,15 @@ const formOf = (s: QuoteSettings) => ({
   markupPct: s.markupPct,
 });
 
-/** Quotes from a file: a number is the quote, else its name. `project` holds any, `;` apart. */
+/**
+ * Quotes from a file: each row is a new quote with the next number of the year, never a change to
+ * one you have (6.4.0 Step 22). `project` holds any, `;` apart.
+ */
 export const quoteImport = {
+  addOnly: true,
   targets(db: Db): ImportTarget[] {
     const look = lookups(db);
-    const rows = db.select().from(quotes).orderBy(quotes.number).all();
+    const rows = db.select().from(quotes).orderBy(quotes.year, quotes.number).all();
     const projectIds = quoteProjectIdsOf(
       db,
       rows.map((q) => q.id),
@@ -287,8 +274,6 @@ export const quoteImport = {
         id: q.id,
         label: quoteTitle(q),
         values: {
-          number: q.number,
-          name: q.name,
           client: (q.clientId && look.clients.labels.get(q.clientId)) || null,
           project: projectLabels(look.projects.labels, projectIds(q.id)) || null,
           unitCost: b.unitCost,
@@ -303,7 +288,7 @@ export const quoteImport = {
       };
     });
   },
-  match: matchNumberedRows("name"),
+  match: (rows: ImportValues[]) => rows.map(() => ({ candidates: [], targetId: null })),
   canon: (db: Db, v: ImportValues): ImportValues => ({
     ...v,
     client: label(lookups(db).clients, v.client),
@@ -324,11 +309,12 @@ export const quoteImport = {
     const look = lookups(db);
     const unitCost = num(v.unitCost) ?? 0;
     const s = settingsOf(db, v);
+    const year = quoteYear();
     const row = db
       .insert(quotes)
       .values({
-        number: freeNumber(db, quotes, numberCell(v.number)) ?? nextNumber(quotes),
-        name: str(v.name) ?? "",
+        year,
+        number: nextQuoteNumber(year),
         notes: str(v.notes),
         validUntil: str(v.validUntil),
         clientId: find(look.clients, v.client),
@@ -340,38 +326,8 @@ export const quoteImport = {
       .get();
     setQuoteProjects(db, row.id, projectCells(db, v.project).ids);
   },
-  /** Writes `patch` (only the values that change); pricing is worked out again from the result. */
-  update(db: Db, target: ImportTarget, patch: ImportValues) {
-    const cur = db.select().from(quotes).where(eq(quotes.id, target.id)).get();
-    if (!cur) return;
-    const look = lookups(db);
-    const set: Partial<typeof quotes.$inferInsert> = {};
-    if ("name" in patch) set.name = str(patch.name) ?? cur.name;
-    if ("notes" in patch) set.notes = str(patch.notes);
-    if ("validUntil" in patch) set.validUntil = str(patch.validUntil);
-    if ("number" in patch) {
-      set.number = numberCell(patch.number) ?? cur.number;
-      assertNumberFree(db, quotes, "quote", numberCell(patch.number), cur.id);
-    }
-    if ("client" in patch) set.clientId = find(look.clients, patch.client);
-    if ("project" in patch) setQuoteProjects(db, cur.id, projectCells(db, patch.project).ids);
-    let form = cur.form as Record<string, unknown>;
-    if (PRICING.some((k) => k in patch)) {
-      const v = { ...target.values, ...patch };
-      const unitCost = num(v.unitCost) ?? (cur.quote as QuoteBreakdown).unitCost;
-      const s = settingsOf(db, v);
-      form = { ...form, ...formOf(s), ...("unitCost" in patch && typedPrint(unitCost)) };
-      set.cost = "unitCost" in patch ? typedCost(unitCost) : cur.cost;
-      const kept = cur.quote as QuoteBreakdown;
-      set.quote = computeQuote(unitCost, {
-        ...s,
-        taxes: taxesOf(kept),
-        discounts: discountsOf(kept),
-      });
-    }
-    set.form = form;
-    db.update(quotes).set(set).where(eq(quotes.id, cur.id)).run();
-  },
+  /** Never called: no row matches a quote (`addOnly`). */
+  update() {},
 };
 
 const activeProjects = (db: Db) => printImport.refs(db).projects;

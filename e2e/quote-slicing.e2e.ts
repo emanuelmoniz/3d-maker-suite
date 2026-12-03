@@ -4,6 +4,7 @@ import { expect, test } from "./fixtures.ts";
 import { addRoots, insertPreset, pick } from "./helpers.ts";
 
 const fixture = join(import.meta.dirname, "../packages/3mf/fixtures/multi_color.3mf");
+const Y = new Date().getFullYear();
 
 test("quote from a project: filled, preset changed, sliced, file added, saved, reopened the same", async ({
   page,
@@ -109,9 +110,8 @@ test("quote from a project: filled, preset changed, sliced, file added, saved, r
   await expect(energy).toHaveText(/2[.,]50/);
 
   await page.getByLabel("Prints").fill("2");
-  await page.getByLabel("Quote name").fill("Benchy x2");
   await page.getByRole("button", { name: "Save quote" }).click();
-  const heading = page.getByRole("heading", { name: "001-Benchy x2", level: 1 });
+  const heading = page.getByRole("heading", { name: `${Y}/001`, level: 1 });
   await expect(heading).toBeVisible();
   const price = page.getByRole("region", { name: "Price" }).locator("dl");
   const saved = { cost: await cost.textContent(), price: await price.textContent() };
@@ -120,7 +120,7 @@ test("quote from a project: filled, preset changed, sliced, file added, saved, r
   await page.getByRole("link", { name: "Back" }).click();
   await page
     .getByRole("table", { name: "Saved quotes" })
-    .getByRole("link", { name: "001-Benchy x2" })
+    .getByRole("link", { name: `${Y}/001` })
     .click();
   await expect(heading).toBeVisible();
   await expect(page.getByLabel("Prints")).toHaveValue("2");
@@ -131,14 +131,13 @@ test("quote from a project: filled, preset changed, sliced, file added, saved, r
 
 test("quote with nothing picked: saves and reopens", async ({ page }) => {
   await page.goto("/quotes/new");
-  await page.getByLabel("Quote name").fill("Blank");
   await page.getByRole("button", { name: "Save quote" }).click();
-  const heading = page.getByRole("heading", { name: "001-Blank", level: 1 });
+  const heading = page.getByRole("heading", { name: `${Y}/001`, level: 1 });
   await expect(heading).toBeVisible();
   await page.getByRole("link", { name: "Back" }).click();
   await page
     .getByRole("table", { name: "Saved quotes" })
-    .getByRole("link", { name: "001-Blank" })
+    .getByRole("link", { name: `${Y}/001` })
     .click();
   await expect(heading).toBeVisible();
   await expect(page.getByLabel("Prints")).toHaveValue("1");
@@ -172,7 +171,6 @@ test("a quote saved before plates opens with its numbers", async ({ page, app })
     total: 600,
   };
   const q = await app.api<{ id: string }>("POST", "/api/costs/quotes", {
-    name: "Old",
     form,
     cost,
     quote,
@@ -180,7 +178,7 @@ test("a quote saved before plates opens with its numbers", async ({ page, app })
   // Old links (the page was "Costs") land on the quote too.
   await page.goto(`/costs?quote=${q.id}`);
   await expect(page).toHaveURL(new RegExp(`/quotes/${q.id}$`));
-  await expect(page.getByRole("heading", { name: "001-Old", level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: `${Y}/001`, level: 1 })).toBeVisible();
   await expect(page.getByLabel("Prints")).toHaveValue("3");
   await expect(page.getByLabel("Print time (minutes)")).toHaveValue("60");
   const price = page.getByRole("region", { name: "Price" });

@@ -6082,8 +6082,8 @@ Do Step 21c of the 6.4.0 plan in PLAN.md.
 - Made on the server with `pdfkit` (new dependency, with the reason in the commit: no PDF library yet, and Step 23 attaches the file to an email).
 - **The document:**
   - **Header**: the company logo and details (Step 18).
-  - **Quote details**: the quote number ("001-Vase"), the date, and **Valid until**.
-  - **To**: the client's name, address, NIF and email, or the generic client.
+  - **Quote details**: the quote number ("2026/001"), the date, and **Valid until**, on one line.
+  - **Client**: the client's name, address, NIF and email, or the generic client, in the right window of a DL envelope.
   - **Lines** (Qty, unit price, tax, amount): one production line per project, named after it, plus one for uploaded files. Each carries its production cost, the failure margin and the markup. Then **Labour**: hours × rate. The lines add up to the quote's total exactly; rounding goes to the last line.
   - **Totals**: net, each tax, total. With discounts (Step 21b), the lines stay at full price and the totals start with the subtotal and one row per discount, then net; each tax is on the discounted prices.
   - **Notes**, then the footer.
@@ -6104,6 +6104,10 @@ Do Step 21c of the 6.4.0 plan in PLAN.md.
   - a document goes stale after a save
   - the quotes e2e spec downloads it
 - Docs: wiki `Quotes` (a sample image), `Accounting-Settings`; ADR-0025 amendment; README feature list.
+- **Changed by the user after the first commit (2026-12-03):**
+  - A quote goes by **year/number** ("2026/001"): the numbers start again each year, the server gives them, and they can't be edited. The quote **name** goes, from the form and the database (migrations 0160 and 0161); an existing quote keeps its number with the year it was made in, and its name moves to the top of its notes.
+  - Import and export: no number or name column; a file only adds quotes, each with the next number of the year, and never updates one.
+  - The document: the company details under the logo on the left; the client where the right window of a DL envelope shows it (110 mm from the left, 50 mm from the top, 85 × 40 mm), with no "To"; Number, Date and Valid until on one line. The file is `2026-001.pdf`.
 
 **Done when:** a saved quote makes a PDF with the agreed contents, downloads it, and asks to generate again after a change; tests, lint, `pnpm typecheck` and `pnpm i18n:check` pass; `pnpm wiki:check` passes.
 **Prompt:**

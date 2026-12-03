@@ -272,7 +272,7 @@ describe("references to archived rows", () => {
     expect(await code({ clientId: s.client.id })).toBe("invalid_client");
 
     const edited = await send("PATCH", `/api/costs/quotes/${quote.id}`, {
-      name: "Renamed",
+      notes: "Renamed",
       projectIds: [s.project.id],
       clientId: s.client.id,
     });

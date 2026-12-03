@@ -138,6 +138,11 @@ export type ImportHandler = {
   /** A row you imported is yours: a change at the source is offered, never suggested. */
   handsOff?: boolean;
   /**
+   * Every row is a new one: not even an export's `id` makes it an update (quotes, numbered by the
+   * server, 6.4.0 Step 22).
+   */
+  addOnly?: boolean;
+  /**
    * Rows you archived (`archived: true`) and the one a source row is, if any: the row is offered
    * as a skip against it, never written by a run, and an update restores it.
    */
@@ -363,7 +368,11 @@ export function createReview(db: Db, dataDir: string) {
       // A row from an export carries its id, one from an integration its source key: both beat
       // the matcher.
       const id = String(r.raw.id ?? "").trim();
-      const hit = byId.has(id) ? id : (r.source && bySource.get(r.source)) || null;
+      const hit = handler.addOnly
+        ? null
+        : byId.has(id)
+          ? id
+          : (r.source && bySource.get(r.source)) || null;
       // One you archived is the row only when nothing you have is.
       const archived = (!hit && !p.errors.length && gone?.of(r.source, p.values)) || null;
       return {

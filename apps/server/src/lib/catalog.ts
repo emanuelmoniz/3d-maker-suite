@@ -293,8 +293,8 @@ export const projectLabel = sql<string>`printf('%03d', ${projects.number}) || '-
 /** "01-AMS", the same as the web's `accessoryName`. */
 export const accessoryLabel = sql<string>`printf('%02d', ${accessories.number}) || '-' || ${accessories.name}`;
 
-/** "001-Vase", the same as the web's `quoteName`. */
-export const quoteLabel = sql<string>`printf('%03d', ${quotes.number}) || '-' || ${quotes.name}`;
+/** "2026/001", the same as the web's `quoteName` (6.4.0 Step 22). */
+export const quoteLabel = sql<string>`${quotes.year} || '/' || printf('%03d', ${quotes.number})`;
 
 /** An order's number, as its filter reads it. */
 export const orderLabel = sql<string>`printf('%03d', ${orders.number})`;

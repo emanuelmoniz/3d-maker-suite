@@ -78,6 +78,18 @@ export const wikiFooter = (footer) => (md) => {
 };
 
 /**
+ * markdown-it plugin: inline code shows what it holds. Vue would read `{{quote.number}}` in it as
+ * an expression and the page would fail to build (6.4.0 Step 22; fenced code is `v-pre` already).
+ */
+export const inlineCodeVPre = (md) => {
+  const render = md.renderer.rules.code_inline;
+  md.renderer.rules.code_inline = (tokens, i, options, env, self) => {
+    tokens[i].attrSet("v-pre", "");
+    return render ? render(tokens, i, options, env, self) : self.renderToken(tokens, i, options);
+  };
+};
+
+/**
  * markdown-it plugin: on the home page the title shows the logo, as in the README. The heading
  * keeps its text's anchor, and the image's alt text is its accessible name.
  * @param {{ src: string, alt: string, page?: string }} logo `src` relative to the page's source file

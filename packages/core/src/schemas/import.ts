@@ -352,10 +352,9 @@ export const IMPORT_COLUMNS = {
   ],
   // A quote from a file is a typed-in print: the production cost of one print, then the pricing.
   // Empty settings on a new quote = the Costs defaults. Client and projects must exist; `project`
-  // holds none, one or more, separated by ";" (6.4.0 Step 20).
+  // holds none, one or more, separated by ";" (6.4.0 Step 20). A file only adds quotes: each gets
+  // the next number of the year, so there is no number column and nothing to match (Step 22).
   quotes: [
-    { key: "number", type: "integer", perRow: true, label: "import:quotes.columns.number" },
-    { key: "name", type: "text", label: "import:quotes.columns.name", required: true },
     { key: "client", type: "ref", ref: "clients", label: "import:quotes.columns.client" },
     { key: "project", type: "ref", ref: "projects", label: "import:quotes.columns.project" },
     { key: "unitCost", type: "money", label: "import:quotes.columns.unitCost", required: true },

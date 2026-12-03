@@ -25,7 +25,6 @@ const made = async (url: string, payload: object): Promise<string> => {
 };
 const startedAt = "2026-01-01T10:00:00.000Z";
 const quoteBody = {
-  name: "Vase",
   form: {},
   cost: { material: 1, energy: 1, wear: 0, maintenance: 0, total: 2, unpricedGrams: 0 },
   quote: {
@@ -273,7 +272,7 @@ describe("delete", () => {
     ],
     ["projects", "print", urls.prints, (id) => print({ projectId: id }), /Body/],
     ["projects", "order", urls.orders, (id) => order({ projectIds: [id] }), /^\d{3}$/],
-    ["projects", "quote", urls.quotes, (id) => quote({ projectIds: [id] }), /Quote/],
+    ["projects", "quote", urls.quotes, (id) => quote({ projectIds: [id] }), /^\d{4}\/001$/],
     [
       "orders",
       "print",
@@ -286,7 +285,7 @@ describe("delete", () => {
     ],
     ["quotes", "order", urls.orders, (id) => order({ quoteId: id }), /^\d{3}$/],
     ["clients", "order", urls.orders, (id) => order({ clientId: id }), /^\d{3}$/],
-    ["clients", "quote", urls.quotes, (id) => quote({ clientId: id }), /Quote/],
+    ["clients", "quote", urls.quotes, (id) => quote({ clientId: id }), /^\d{4}\/001$/],
   ];
 
   it.each(blocks)(
@@ -596,7 +595,7 @@ describe("what goes with an item", () => {
     const opened = await app.inject(url);
     expect(opened.statusCode, opened.body).toBe(200);
     expect(opened.json().form).toEqual(form);
-    const saved = await send("PATCH", url, { name: "Again", form });
+    const saved = await send("PATCH", url, { notes: "Again", form });
     expect(saved.statusCode, saved.body).toBe(200);
   });
 });

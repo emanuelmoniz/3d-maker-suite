@@ -5,7 +5,6 @@ type App = {
 };
 
 export const QUOTE_BODY = {
-  name: "Vase",
   form: {},
   cost: { material: 1, energy: 1, wear: 0, maintenance: 0, total: 2, unpricedGrams: 0 },
   quote: {

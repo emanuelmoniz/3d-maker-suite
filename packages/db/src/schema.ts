@@ -1123,10 +1123,13 @@ export const quotes = sqliteTable(
   "quotes",
   {
     id: id(),
-    // Nullable in SQL only (added to a filled table, see 0051); the API always sets it.
+    // Nullable in SQL only (added to a filled table, see 0051); the API always sets it. Counts
+    // again from 1 each `year` ("2026/001", 6.4.0 Step 22); not editable.
     number: integer(),
+    // The year the quote was made in; with `number`, what the quote goes by (0160). Nullable in
+    // SQL only too: NOT NULL would rebuild the table, which empties `quote_projects` (see 0157).
+    year: integer(),
     clientId: text().references((): AnySQLiteColumn => clients.id, { onDelete: "set null" }),
-    name: text().notNull(),
     notes: text(),
     form: text({ mode: "json" }).notNull(),
     cost: text({ mode: "json" }).notNull(),
@@ -1138,7 +1141,10 @@ export const quotes = sqliteTable(
     archivedAt: text(),
     ...timestamps,
   },
-  (t) => [index("quotes_client_idx").on(t.clientId), uniqueIndex("quotes_number_uq").on(t.number)],
+  (t) => [
+    index("quotes_client_idx").on(t.clientId),
+    uniqueIndex("quotes_year_number_uq").on(t.year, t.number),
+  ],
 );
 
 // One row per applied import. `backup` is the automatic backup taken just before the run.

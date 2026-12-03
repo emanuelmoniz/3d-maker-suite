@@ -95,12 +95,16 @@ export const quoteBreakdownSchema = z.object({
 /** A saved quote. `form` is the calculator state, restored as-is when the quote is reopened. */
 export const quoteSchema = z.object({
   id,
-  /** Short unique number the quote goes by ("001-Vase"). */
+  /**
+   * With `year`, what the quote goes by: "2026/001" (`quoteName`). Counts again from 1 each year
+   * and is given by the server; it can't be changed (6.4.0 Step 22).
+   */
   number: z.number().int().positive(),
+  /** The year the quote was made in. */
+  year: z.number().int(),
   /** Its projects, in the order added (6.4.0 Step 20; one `projectId` before). */
   projectIds: z.array(id),
   clientId: id.nullable(),
-  name: z.string().min(1),
   notes: z.string().nullable(),
   /** The last day the offer holds, `YYYY-MM-DD` (6.4.0 Step 22). Null in quotes saved before. */
   validUntil: z.iso.date().nullable(),
@@ -115,10 +119,8 @@ export const quoteSchema = z.object({
 });
 const projectIdList = z.array(id).transform((ids) => [...new Set(ids)]);
 
-/** `number` defaults to the next free one. `PATCH` takes any subset. */
+/** The server numbers a new quote (`number`, `year`). `PATCH` takes any subset. */
 export const quoteInputSchema = z.object({
-  number: quoteSchema.shape.number.optional(),
-  name: z.string().trim().min(1),
   notes: z
     .string()
     .trim()
@@ -137,6 +139,7 @@ export const quotePatchSchema = quoteInputSchema
   .extend({ projectIds: projectIdList.optional(), archived: z.boolean().optional() })
   .strict();
 
+// "name" is the Quote column: its number, sorted by year then number.
 export const quoteSortFields = [
   "name",
   "client",
