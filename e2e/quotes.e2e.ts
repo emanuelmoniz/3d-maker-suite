@@ -115,3 +115,66 @@ test("quotes: list, new quote page with a client made in place, edit page, shown
   await page.goto("/costs");
   await expect(page).toHaveURL(/\/quotes$/);
 });
+
+test("quotes: tax on production and labour, kept after the tax is edited", async ({
+  page,
+  app,
+}) => {
+  const vat = { id: "vat", name: "VAT", percent: 23 };
+  const low = { id: "low", name: "Reduced", percent: 6 };
+  const prefs = (patch: object) => app.api("PATCH", "/api/preferences", patch);
+  await prefs({
+    currency: "EUR",
+    taxesEnabled: true,
+    taxes: [vat, low],
+    taxProductionIncluded: true,
+    markupPct: 0,
+    failureMarginPct: 0,
+  });
+
+  // A print typed in by hand: 1 kg at 100.00, and an hour of labour at 50.00.
+  await page.goto("/quotes/new");
+  await page.getByLabel("Grams").fill("1000");
+  await page.getByLabel("Price per kg").fill("100");
+  await page.getByLabel("Labor (hours per print)").fill("1");
+  await page.getByLabel("Labor rate per hour").fill("50");
+  const price = page.getByRole("region", { name: "Price", exact: true });
+  await expect(price).not.toContainText("Net");
+
+  // A new quote starts with the settings' "Include tax in price".
+  const production = page.getByRole("group", { name: "Tax on production" });
+  const labour = page.getByRole("group", { name: "Tax on labor" });
+  await production.getByRole("switch", { name: "Tax on production" }).click({ force: true });
+  await expect(production.getByRole("combobox", { name: "Tax" })).toHaveValue("VAT (23%)");
+  await expect(production.getByRole("switch", { name: "Include tax in price" })).toBeChecked();
+  await labour.getByRole("switch", { name: "Tax on labor" }).click({ force: true });
+  await pick(labour.getByRole("combobox", { name: "Tax" }), "Reduced (6%)");
+  await expect(labour.getByRole("switch", { name: "Include tax in price" })).not.toBeChecked();
+  // 100.00 holds 18.70 of tax; 50.00 gets 3.00 on top.
+  const totals = async () => {
+    await expect(price).toContainText("Net€131.30");
+    await expect(price).toContainText("VAT (23%)€18.70");
+    await expect(price).toContainText("Reduced (6%)€3.00");
+    await expect(price).toContainText("Total with tax€153.00");
+  };
+  await totals();
+  await page.getByLabel("Quote name").fill("Taxed");
+  await page.getByRole("button", { name: "Save quote" }).click();
+  await expect(page.getByRole("heading", { name: "001-Taxed", level: 1 })).toBeVisible();
+
+  // Editing and removing the taxes leaves the quote as it was, also with "Use taxes" off.
+  await prefs({ taxesEnabled: false, taxes: [{ ...vat, percent: 13 }] });
+  await page.goto("/quotes");
+  const row = page.getByRole("row").filter({ hasText: "001-Taxed" });
+  await expect(row).toContainText("€153.00");
+  await expect(row).toContainText("Net €131.30");
+  await row.getByRole("link", { name: "001-Taxed" }).click();
+  await expect(production.getByRole("combobox", { name: "Tax" })).toHaveValue("VAT (23%)");
+  await expect(labour.getByRole("combobox", { name: "Tax" })).toHaveValue("Reduced (6%)");
+  await totals();
+
+  // With "Use taxes" off a new quote has no Taxes section.
+  await page.goto("/quotes/new");
+  await expect(page.getByRole("heading", { name: "Pricing" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Taxes" })).toHaveCount(0);
+});

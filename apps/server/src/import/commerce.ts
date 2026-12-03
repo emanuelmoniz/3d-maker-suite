@@ -10,6 +10,7 @@ import {
   matchNumberedRows,
   type QuoteBreakdown,
   type QuoteSettings,
+  type QuoteTaxTarget,
 } from "@3d-maker-suite/core";
 import { type Db, schema } from "@3d-maker-suite/db";
 import { eq } from "drizzle-orm";
@@ -191,6 +192,16 @@ function settingsOf(db: Db, v: ImportValues): QuoteSettings {
     quantity: num(v.quantity) ?? 1,
   };
 }
+/** A saved quote keeps its taxes when a file changes its pricing; a new one from a file has none. */
+const taxesOf = (q: QuoteBreakdown): QuoteSettings["taxes"] => {
+  const choice = (target: QuoteTaxTarget) => {
+    const line = q.tax?.lines.find((l) => l.target === target);
+    if (!line) return { on: false, tax: null, included: false };
+    const { id, name, percent, included } = line;
+    return { on: true, tax: { id, name, percent }, included };
+  };
+  return { production: choice("production"), labour: choice("labour") };
+};
 const formOf = (s: QuoteSettings) => ({
   quantity: s.quantity,
   laborHours: s.laborHours,
@@ -288,7 +299,7 @@ export const quoteImport = {
       const s = settingsOf(db, v);
       form = { ...form, ...formOf(s), ...("unitCost" in patch && typedPrint(unitCost)) };
       set.cost = "unitCost" in patch ? typedCost(unitCost) : cur.cost;
-      set.quote = computeQuote(unitCost, s);
+      set.quote = computeQuote(unitCost, { ...s, taxes: taxesOf(cur.quote as QuoteBreakdown) });
     }
     set.form = form;
     db.update(quotes).set(set).where(eq(quotes.id, cur.id)).run();

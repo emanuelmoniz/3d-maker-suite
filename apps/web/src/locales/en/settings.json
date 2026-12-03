@@ -681,6 +681,9 @@
     "validity": "Validity (days)",
     "footer": "Footer text",
     "genericClient": "Generic client name",
-    "genericClientHint": "Who a quote with no client is for."
+    "genericClientHint": "Who a quote with no client is for.",
+    "taxProductionIncluded": "Include tax in price on production",
+    "taxLabourIncluded": "Include tax in price on labor",
+    "taxIncludedHint": "What a new quote starts with. On: the price already holds the tax. Off: the tax is added to it."
   }
 }

@@ -10,7 +10,13 @@ import {
 
 const ctx: CostContext = {
   rates: { energyPerKwh: 0 },
-  quoteDefaults: { laborRatePerHour: 0, failureMarginPct: 0, markupPct: 0 },
+  quoteDefaults: {
+    laborRatePerHour: 0,
+    failureMarginPct: 0,
+    markupPct: 0,
+    taxProductionIncluded: false,
+    taxLabourIncluded: false,
+  },
   printers: [
     {
       id: "cheap",

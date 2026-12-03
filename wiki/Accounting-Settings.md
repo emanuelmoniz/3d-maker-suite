@@ -23,15 +23,19 @@ The **Accounting** switch must be on. It is on by default.
 
 ### Taxes
 
-Quotes don't charge these taxes yet. Set them up here so they are ready to pick.
+The taxes a [quote can charge](Quotes.md#taxes) on its production price and on its labor.
 
 | Field | What it means | Required | Example |
 |---|---|---|---|
-| **Use taxes** | Whether you charge taxes. Off keeps the list | No | On |
+| **Use taxes** | Whether you charge taxes. On, quotes have a **Taxes** card. Off keeps the list, and quotes saved with a tax keep it | No | On |
 | **Name** | What the tax is called, up to 60 characters | Yes | `VAT` |
 | **Percent** | From `0` to `100`, with up to three decimals | Yes | `23` |
+| **Include tax in price on production** | What a new quote starts with for production. On: the price already holds the tax. Off: the tax is added to it. Starts off | No | Off |
+| **Include tax in price on labor** | The same for labor. Starts off | No | Off |
 
 **Add tax** adds one. The pencil changes it, and the bin removes it after you confirm. You can keep up to 50. The list changes on the page, and is stored with the page's **Save**.
+
+A saved quote keeps the name and percent it used and its own **Include tax in price** choices, so changing anything here leaves it as it was.
 
 ### Quote document
 
@@ -53,6 +57,7 @@ Every change on the page waits for **Save** at the bottom, see [Save your change
 2. Press **Add tax**.
 3. Type a **Name** and a **Percent**, then press **Save** in the dialog.
 4. Press **Save** at the bottom of the page.
+5. Turn **Use taxes** on, if it is off, and save.
 
 ### Hide quotes, orders and clients
 

@@ -1,4 +1,11 @@
-import type { CostBreakdown, CostRates, QuoteBreakdown, QuoteSettings } from "../schemas/cost.ts";
+import {
+  type CostBreakdown,
+  type CostRates,
+  QUOTE_TAX_TARGETS,
+  type QuoteBreakdown,
+  type QuoteSettings,
+  type QuoteTaxLine,
+} from "../schemas/cost.ts";
 
 /** Money in preferences is in major units (0.25 EUR); everything computed is minor units. */
 // "e2" shifts the decimal point as text: 0.285 * 100 is 28.499999... in floats.
@@ -88,9 +95,31 @@ export const sumCosts = (list: CostBreakdown[]): CostBreakdown =>
   );
 
 /**
+ * The tax on a price in minor units: taken out of it when `included`, else on top. A percent has
+ * up to three decimals, so the sum is done in integers.
+ */
+export function taxOf(price: number, percent: number, included: boolean): number {
+  const milli = Math.round(percent * 1000);
+  return Math.round((price * milli) / (included ? 100_000 + milli : 100_000));
+}
+
+/** One row per rate: targets charging the same tax (name and percent) are added up. */
+export function taxByRate(lines: QuoteTaxLine[]) {
+  const rates = new Map<string, { name: string; percent: number; amount: number }>();
+  for (const { name, percent, amount } of lines) {
+    const key = JSON.stringify([name, percent]);
+    rates.set(key, { name, percent, amount: (rates.get(key)?.amount ?? 0) + amount });
+  }
+  return [...rates.values()];
+}
+
+/**
  * Price for a customer. Per print (every plate of the quote once): production cost + labor, plus
  * the failure margin on those two, plus the markup on the production cost only. The total is that
  * times the prints. `production` is `unitCost` by project (and uploaded files), kept as given.
+ *
+ * Taxes are per target over all prints (`QUOTE_TAX_TARGETS`). An included tax leaves the total as
+ * the price; the others are added to it.
  */
 export function computeQuote(
   unitCost: number,
@@ -102,6 +131,16 @@ export function computeQuote(
   const subtotal = unitCost + labor + failureMargin;
   const markup = Math.round((unitCost * s.markupPct) / 100);
   const unitPrice = subtotal + markup;
+  const price = unitPrice * s.quantity;
+  const prices = { production: price - labor * s.quantity, labour: labor * s.quantity };
+  const lines = QUOTE_TAX_TARGETS.flatMap((target): QuoteTaxLine[] => {
+    const c = s.taxes?.[target];
+    if (!c?.on || !c.tax) return [];
+    const amount = taxOf(prices[target], c.tax.percent, c.included);
+    return [{ ...c.tax, target, included: c.included, amount }];
+  });
+  const sum = (list: QuoteTaxLine[]) => list.reduce((n, l) => n + l.amount, 0);
+  const total = price + sum(lines.filter((l) => !l.included));
   return {
     unitCost,
     labor,
@@ -110,7 +149,8 @@ export function computeQuote(
     markup,
     unitPrice,
     quantity: s.quantity,
-    total: unitPrice * s.quantity,
+    total,
     production,
+    ...(lines.length && { tax: { net: total - sum(lines), lines } }),
   };
 }

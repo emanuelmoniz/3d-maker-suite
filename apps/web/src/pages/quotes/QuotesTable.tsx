@@ -115,7 +115,16 @@ export function QuotesTable({
           id: "total",
           header: t("costs:saved.columns.total"),
           numeric: true,
-          cell: (q) => money(q.quote.total),
+          cell: (q) => (
+            <>
+              {money(q.quote.total)}
+              {q.quote.tax && (
+                <span className="block text-muted">
+                  {t("costs:saved.net", { amount: money(q.quote.tax.net) })}
+                </span>
+              )}
+            </>
+          ),
           sort: "total",
         },
         archiveColumn<Quote>(t, {

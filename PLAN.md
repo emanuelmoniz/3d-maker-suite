@@ -5992,7 +5992,7 @@ Do Step 19 of the 6.4.0 plan in PLAN.md.
 Do Step 20 of the 6.4.0 plan in PLAN.md.
 ```
 
-### [ ] Step 21 - Taxes on a quote
+### [x] Step 21 - Taxes on a quote
 **Model:** Sonnet · **Effort:** High
 **Why:** a quote's price has no tax (`computeQuote`, `packages/core/src/services/cost.ts`).
 **Scope:**

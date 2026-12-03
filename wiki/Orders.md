@@ -56,7 +56,7 @@ The same table, with its own filter, also shows on a [client's page](Clients.md#
 | Field | What it means | Required | Example |
 |---|---|---|---|
 | **Number** | The order's number. Leave it empty for the next free number. Another order may already have it, even an archived one: then you see **Another order has this number. It may be archived.** | No | `7` |
-| **Quote** | The quote this order comes from, or **No quote**. Picking one fills what is still empty, its client and its total as the price, and adds its projects | No | `001-Dragon` |
+| **Quote** | The quote this order comes from, or **No quote**. Picking one fills what is still empty, its client and its total (tax included) as the price, and adds its projects | No | `001-Dragon` |
 | **Client** | **No client** or one of your clients. **New client** adds one without leaving the form | No | `Ana Pereira` |
 | **Projects** | The projects the order covers. At least one. Pick one from **Add a project**, and remove one with the **×** on its chip. Adding a print of another project to the order adds that project too | Yes | `Dragon` |
 | **Price** | What you charge, in your currency | Yes | `24.21` |
@@ -71,7 +71,7 @@ The same table, with its own filter, also shows on a [client's page](Clients.md#
 
 ### Start from a quote
 
-Open a quote and press **Create order**. The form opens with the quote picked, its client and its total already filled in, and every project of the quote added. Change anything, then press **Save**. See [A saved quote's page](Quotes.md#a-saved-quotes-page).
+Open a quote and press **Create order**. The form opens with the quote picked, its client and its total (tax included) already filled in, and every project of the quote added. Change anything, then press **Save**. See [A saved quote's page](Quotes.md#a-saved-quotes-page).
 
 ## Order details
 

@@ -25,7 +25,12 @@
     "markup": "Markup",
     "unitPrice": "Price per print",
     "total_one": "Total for {{count}} print",
-    "total_other": "Total for {{count}} prints"
+    "total_other": "Total for {{count}} prints",
+    "price_one": "Price for {{count}} print",
+    "price_other": "Price for {{count}} prints",
+    "net": "Net",
+    "taxLine": "{{name}} ({{percent}})",
+    "totalWithTax": "Total with tax"
   },
   "form": {
     "print": "Print Setup",
@@ -59,7 +64,14 @@
     "laborRate": "Labor rate per hour",
     "failureMargin": "Failure margin (%)",
     "markup": "Markup on production cost (%)",
-    "quantity": "Prints"
+    "quantity": "Prints",
+    "taxes": "Taxes",
+    "taxProduction": "Tax on production",
+    "taxLabour": "Tax on labor",
+    "tax": "Tax",
+    "taxIncluded": "Include tax in price",
+    "noTaxes": "There are no taxes to pick.",
+    "addTaxes": "Add them in Accounting settings"
   },
   "saved": {
     "title": "Saved quotes",
@@ -83,7 +95,8 @@
       "createdAt": "Created",
       "quantity": "Prints",
       "total": "Total"
-    }
+    },
+    "net": "Net {{amount}}"
   },
   "project": {
     "printed": "Cost of printed copies",

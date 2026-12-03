@@ -144,11 +144,25 @@ test("README screenshots", async ({ page, app }) => {
     name: "Ana Pereira",
     mobile: "911222333",
   });
+  const vat = { id: "vat", name: "VAT", percent: 23 };
+  await app.api("PATCH", "/api/preferences", { taxesEnabled: true, taxes: [vat] });
+  const taxed = { on: true, tax: vat, included: false };
+  const taxLine = { ...vat, included: false };
   const quote = await app.api<{ id: string }>("POST", "/api/costs/quotes", {
     name: "Dragon",
     projectIds: [dragon.id],
     clientId: client.id,
-    form: { minutes: 240, filaments: [], quantity: 1 },
+    // The page works these out again, to the same price as `quote` below.
+    form: {
+      minutes: 240,
+      filaments: [{ label: "PLA", grams: 300, price: 20 }],
+      quantity: 1,
+      laborHours: 0.5,
+      laborRate: 8,
+      failureMarginPct: 10,
+      markupPct: 66.67,
+      taxes: { production: taxed, labour: taxed },
+    },
     cost: { material: 300, energy: 100, wear: 100, maintenance: 100, total: 600, unpricedGrams: 0 },
     quote: {
       unitCost: 600,
@@ -158,7 +172,14 @@ test("README screenshots", async ({ page, app }) => {
       markup: 400,
       unitPrice: 1500,
       quantity: 1,
-      total: 1500,
+      total: 1845,
+      tax: {
+        net: 1500,
+        lines: [
+          { ...taxLine, target: "production", amount: 253 },
+          { ...taxLine, target: "labour", amount: 92 },
+        ],
+      },
     },
   });
   const order = await app.api<{ id: string }>("POST", "/api/orders", {

@@ -164,6 +164,8 @@ export function costContext(db: Db): CostContext {
       laborRatePerHour: toMinor(prefs.laborRatePerHour),
       failureMarginPct: prefs.failureMarginPct,
       markupPct: prefs.markupPct,
+      taxProductionIncluded: prefs.taxProductionIncluded,
+      taxLabourIncluded: prefs.taxLabourIncluded,
     },
     printers: list.map((p) => ({
       id: p.id,

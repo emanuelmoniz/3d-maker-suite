@@ -249,6 +249,8 @@ const KEYS: Record<string, Need> = Object.fromEntries([
     "orderStatuses",
     "taxesEnabled",
     "taxes",
+    "taxProductionIncluded",
+    "taxLabourIncluded",
     "quoteValidityDays",
     "quoteFooter",
     "quoteGenericClient",

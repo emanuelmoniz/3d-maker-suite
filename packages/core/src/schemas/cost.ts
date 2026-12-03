@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { id, isoDate } from "./entities.ts";
 import type { ColumnFilter } from "./list.ts";
+import { taxSchema } from "./preferences.ts";
 import { plateSetupInputSchema, SLICE_JOB_STATES, sliceResultSchema } from "./projectSlicing.ts";
 import { projectModelSchema } from "./projects.ts";
 
@@ -31,6 +32,22 @@ export const costRatesSchema = z.object({
   maintenancePerHour: z.number().nonnegative(),
 });
 
+/**
+ * What a quote charges tax on (6.4.0 Step 21): `production` is the price less labour (production
+ * cost, failure margin and markup), `labour` is hours × rate.
+ */
+export const QUOTE_TAX_TARGETS = ["production", "labour"] as const;
+
+/**
+ * One target's tax on a quote. `tax` is a copy of the picked one, so editing or removing it in the
+ * settings doesn't change the quote. `included`: the price already holds the tax.
+ */
+export const quoteTaxChoiceSchema = z.object({
+  on: z.boolean(),
+  tax: taxSchema.nullable(),
+  included: z.boolean(),
+});
+
 /** `quantity` is the number of prints; labour and the failure margin are per print. */
 export const quoteSettingsSchema = z.object({
   laborHours: z.number().nonnegative(),
@@ -39,6 +56,15 @@ export const quoteSettingsSchema = z.object({
   failureMarginPct: z.number().nonnegative(),
   markupPct: z.number().nonnegative(),
   quantity: z.number().int().positive(),
+  /** Absent: no tax. */
+  taxes: z.partialRecord(z.enum(QUOTE_TAX_TARGETS), quoteTaxChoiceSchema).optional(),
+});
+
+/** The tax charged on one target over all prints, with the name and percent it had. */
+export const quoteTaxLineSchema = taxSchema.extend({
+  target: z.enum(QUOTE_TAX_TARGETS),
+  included: z.boolean(),
+  amount: minor,
 });
 
 export const quoteBreakdownSchema = z.object({
@@ -51,7 +77,10 @@ export const quoteBreakdownSchema = z.object({
   unitPrice: minor,
   /** Prints (called "pieces" before Step 18; the key stays for saved quotes). */
   quantity: z.number().int().positive(),
+  /** What the client pays for all prints, tax included. */
   total: minor,
+  /** Taxes (6.4.0 Step 21): `net` plus the lines' amounts is `total`. Absent without any. */
+  tax: z.object({ net: minor, lines: z.array(quoteTaxLineSchema).min(1) }).optional(),
   /**
    * `unitCost` by part (6.4.0 Step 20): one per project, in the quote's order, then the uploaded
    * files (`projectId` null). Empty when the print is typed in by hand, and in older quotes.
@@ -123,6 +152,8 @@ export const costContextSchema = z.object({
     laborRatePerHour: z.number().int(),
     failureMarginPct: z.number(),
     markupPct: z.number(),
+    taxProductionIncluded: z.boolean(),
+    taxLabourIncluded: z.boolean(),
   }),
   printers: z.array(
     z.object({
@@ -177,6 +208,9 @@ export const quoteSliceSchema = z.object({
 export type CostBreakdown = z.infer<typeof costBreakdownSchema>;
 export type CostRates = z.infer<typeof costRatesSchema>;
 export type QuoteSettings = z.infer<typeof quoteSettingsSchema>;
+export type QuoteTaxTarget = (typeof QUOTE_TAX_TARGETS)[number];
+export type QuoteTaxChoice = z.infer<typeof quoteTaxChoiceSchema>;
+export type QuoteTaxLine = z.infer<typeof quoteTaxLineSchema>;
 export type QuoteBreakdown = z.infer<typeof quoteBreakdownSchema>;
 export type Quote = z.infer<typeof quoteSchema>;
 export type QuoteInput = z.input<typeof quoteInputSchema>;

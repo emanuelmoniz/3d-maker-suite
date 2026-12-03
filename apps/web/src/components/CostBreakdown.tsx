@@ -1,9 +1,9 @@
-import type { CostBreakdown as Cost, QuoteBreakdown } from "@3d-maker-suite/core";
+import { type CostBreakdown as Cost, type QuoteBreakdown, taxByRate } from "@3d-maker-suite/core";
 import { TriangleAlert } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { type SlicedEstimate, useMoney } from "../lib/cost.ts";
 import { spoolName } from "../lib/filament.ts";
-import { formatWeight } from "../lib/format.ts";
+import { formatPercent, formatWeight } from "../lib/format.ts";
 import { printerName } from "../lib/printers.ts";
 
 type Row = { label: string; value: number; strong?: boolean; rule?: boolean };
@@ -139,6 +139,8 @@ export function CostBreakdown({ cost }: { cost: Cost }) {
 
 export function QuoteBreakdownView({ quote }: { quote: QuoteBreakdown }) {
   const { t } = useTranslation();
+  const { tax, quantity } = quote;
+  const price = quote.unitPrice * quantity;
   return (
     <Rows
       rows={[
@@ -146,14 +148,34 @@ export function QuoteBreakdownView({ quote }: { quote: QuoteBreakdown }) {
         { label: t("costs:quote.labor"), value: quote.labor },
         { label: t("costs:quote.failureMargin"), value: quote.failureMargin },
         { label: t("costs:quote.markup"), value: quote.markup },
-        { label: t("costs:quote.unitPrice"), value: quote.unitPrice, strong: quote.quantity === 1 },
-        ...(quote.quantity > 1
+        {
+          label: t("costs:quote.unitPrice"),
+          value: quote.unitPrice,
+          strong: quantity === 1 && !tax,
+        },
+        ...(quantity > 1
           ? [
-              {
-                label: t("costs:quote.total", { count: quote.quantity }),
-                value: quote.total,
-                strong: true,
-              },
+              tax
+                ? { label: t("costs:quote.price", { count: quantity }), value: price }
+                : {
+                    label: t("costs:quote.total", { count: quantity }),
+                    value: price,
+                    strong: true,
+                  },
+            ]
+          : []),
+        // With taxes: the net, one row per rate, then what the client pays.
+        ...(tax
+          ? [
+              { label: t("costs:quote.net"), value: tax.net, strong: true },
+              ...taxByRate(tax.lines).map((r) => ({
+                label: t("costs:quote.taxLine", {
+                  name: r.name,
+                  percent: formatPercent(r.percent),
+                }),
+                value: r.amount,
+              })),
+              { label: t("costs:quote.totalWithTax"), value: quote.total, strong: true },
             ]
           : []),
       ]}

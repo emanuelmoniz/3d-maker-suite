@@ -1,3 +1,4 @@
+import { computeQuote } from "@3d-maker-suite/core";
 import { openDb } from "@3d-maker-suite/db";
 import { beforeEach, describe, expect, it } from "vitest";
 import { buildApp } from "./app.ts";
@@ -259,5 +260,46 @@ describe("costs", () => {
       quote: { ...quote, production: undefined },
     });
     expect(old.json().quote.production).toEqual([]);
+  });
+
+  it("keeps the tax a quote was saved with, and sorts the list by the total with tax (6.4.0 Step 21)", async () => {
+    const vat = { id: "vat", name: "VAT", percent: 23 };
+    await send("PATCH", "/api/preferences", {
+      taxesEnabled: true,
+      taxes: [vat],
+      taxLabourIncluded: true,
+    });
+    expect((await app.inject("/api/costs/context")).json().quoteDefaults).toMatchObject({
+      taxProductionIncluded: false,
+      taxLabourIncluded: true,
+    });
+    const settings = {
+      laborHours: 0,
+      laborRatePerHour: 0,
+      failureMarginPct: 0,
+      markupPct: 0,
+      quantity: 1,
+    };
+    const cost = { material: 1000, energy: 0, wear: 0, maintenance: 0, total: 1000 };
+    const save = async (name: string, unitCost: number, on: boolean) => {
+      const quote = computeQuote(unitCost, {
+        ...settings,
+        taxes: { production: { on, tax: vat, included: false } },
+      });
+      const body = { name, form: {}, cost: { ...cost, unpricedGrams: 0 }, quote };
+      return (await send("POST", "/api/costs/quotes", body)).json();
+    };
+    const taxed = await save("Taxed", 1000, true);
+    const plain = await save("Plain", 1100, false);
+    expect(taxed.quote).toMatchObject({
+      total: 1230,
+      tax: { net: 1000, lines: [{ ...vat, target: "production", included: false, amount: 230 }] },
+    });
+    expect(plain.quote.tax).toBeUndefined();
+    const sorted = (await app.inject("/api/costs/quotes?sort=-total")).json().items;
+    expect(sorted.map((q: { name: string }) => q.name)).toEqual(["Taxed", "Plain"]);
+
+    await send("PATCH", "/api/preferences", { taxes: [{ ...vat, percent: 6 }] });
+    expect((await app.inject(`/api/costs/quotes/${taxed.id}`)).json().quote).toEqual(taxed.quote);
   });
 });

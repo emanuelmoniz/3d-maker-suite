@@ -7,6 +7,8 @@ import {
   type ProjectSlicing,
   QUOTE_UPLOAD_PREFIX,
   type Quote,
+  type QuoteTaxChoice,
+  type QuoteTaxTarget,
   type QuoteUpload,
   toMinor,
 } from "@3d-maker-suite/core";
@@ -68,6 +70,7 @@ import {
   useProjects,
 } from "../../lib/projects.ts";
 import { NewClientDialog } from "../clients/NewClientDialog.tsx";
+import { QuoteTaxes } from "./QuoteTaxes.tsx";
 
 type Row = { label: string; grams: number; price: number | null };
 /**
@@ -93,6 +96,8 @@ type Form = {
   laborRate: number;
   failureMarginPct: number;
   markupPct: number;
+  /** Per target, with a copy of the picked tax (6.4.0 Step 21). */
+  taxes: Record<QuoteTaxTarget, QuoteTaxChoice>;
 };
 
 const emptyRow = (): Row => ({ label: "", grams: 0, price: null });
@@ -114,6 +119,10 @@ const initial = (ctx: CostContext): Form => ({
   laborRate: ctx.quoteDefaults.laborRatePerHour / 100,
   failureMarginPct: ctx.quoteDefaults.failureMarginPct,
   markupPct: ctx.quoteDefaults.markupPct,
+  taxes: {
+    production: { on: false, tax: null, included: ctx.quoteDefaults.taxProductionIncluded },
+    labour: { on: false, tax: null, included: ctx.quoteDefaults.taxLabourIncluded },
+  },
 });
 
 /**
@@ -398,7 +407,10 @@ function QuoteForm({ ctx, editing }: { ctx: CostContext; editing?: Quote }) {
   const runSlice = useRunQuoteSlice();
   const presets = useFilamentPresets().data?.items ?? [];
   const spools = useSpools().data?.items ?? [];
-  const defaultPrinterId = usePreferences().data?.values.defaultPrinterId;
+  const prefs = usePreferences().data?.values;
+  const defaultPrinterId = prefs?.defaultPrinterId;
+  // A quote saved with a tax keeps its Taxes section after "Use taxes" is switched off.
+  const showTaxes = !!prefs?.taxesEnabled || !!editing?.quote.tax;
   const [f, setF] = useState<Form>(() => restore(ctx, editing));
   const [name, setName] = useState(editing?.name ?? "");
   const [notes, setNotes] = useState(editing?.notes ?? "");
@@ -544,6 +556,7 @@ function QuoteForm({ ctx, editing }: { ctx: CostContext; editing?: Quote }) {
       failureMarginPct: f.failureMarginPct,
       markupPct: f.markupPct,
       quantity: Math.max(1, Math.round(f.quantity)),
+      taxes: f.taxes,
     },
     production,
   );
@@ -738,6 +751,14 @@ function QuoteForm({ ctx, editing }: { ctx: CostContext; editing?: Quote }) {
             />
           </div>
         </section>
+        {showTaxes && (
+          <QuoteTaxes
+            className={panel}
+            taxes={prefs?.taxes ?? []}
+            value={f.taxes}
+            onChange={(taxes) => set({ taxes })}
+          />
+        )}
       </div>
       <div className="grid content-start gap-6">
         <section

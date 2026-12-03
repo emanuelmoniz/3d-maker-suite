@@ -269,6 +269,27 @@ it("imports quotes and orders, refusing references that don't exist, and round-t
     quote: { unitCost: 2000, unitPrice: 2200, total: 4400 },
   });
 
+  // A quote's tax stays when a file changes its pricing (6.4.0 Step 21).
+  const saved = (await get("/api/costs/quotes")).items[0];
+  const line = { id: "vat", name: "VAT", percent: 23, target: "production", included: false };
+  const taxed = await app.inject({
+    method: "PATCH",
+    url: `/api/costs/quotes/${saved.id}`,
+    payload: {
+      quote: {
+        ...saved.quote,
+        total: 5412,
+        tax: { net: 4400, lines: [{ ...line, amount: 1012 }] },
+      },
+    },
+  });
+  expect(taxed.statusCode, taxed.body).toBe(200);
+  await load("quotes", "number,name,unitCost\n7,Vase,10\n");
+  expect((await get("/api/costs/quotes")).items[0].quote).toMatchObject({
+    total: 2706,
+    tax: { net: 2200, lines: [{ ...line, amount: 506 }] },
+  });
+
   // An order names its client, quote and projects (several, `;` apart); unknown ones are invalid.
   const o = await load(
     "orders",

@@ -87,6 +87,9 @@ const shape = {
     .array(taxSchema)
     .max(50)
     .refine((list) => new Set(list.map((x) => x.id)).size === list.length, "Tax ids repeat"),
+  /** "Include tax in price", per target: what a new quote starts with (6.4.0 Step 21). */
+  taxProductionIncluded: z.boolean(),
+  taxLabourIncluded: z.boolean(),
   /** The quote document (ADR-0025): how long a quote holds, its footer, and who it is for without a client. */
   quoteValidityDays: z.number().int().min(1).max(3650),
   quoteFooter: z.string().trim().max(500),
@@ -188,6 +191,8 @@ export const PREFERENCE_DEFAULTS: z.infer<typeof preferencesSchema> = {
   accountingEnabled: true,
   taxesEnabled: false,
   taxes: [],
+  taxProductionIncluded: false,
+  taxLabourIncluded: false,
   quoteValidityDays: 30,
   quoteFooter: "This document is not an invoice.",
   quoteGenericClient: "Final consumer",

@@ -10,6 +10,10 @@ export const formatNumber = (n: number, opts?: Intl.NumberFormatOptions) => num(
 export const formatCurrency = (amount: number, currency = "EUR") =>
   num({ style: "currency", currency }).format(amount);
 
+/** 23 → "23%", with up to the three decimals a tax can have. */
+export const formatPercent = (percent: number) =>
+  num({ style: "percent", maximumFractionDigits: 3 }).format(percent / 100);
+
 /** "A, B and C" in the UI language. */
 export const formatList = (items: string[]) =>
   new Intl.ListFormat(locale(), { type: "conjunction" }).format(items);

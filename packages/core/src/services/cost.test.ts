@@ -6,6 +6,8 @@ import {
   maintenancePerHour,
   spoolPricePerKg,
   sumCosts,
+  taxByRate,
+  taxOf,
   toMinor,
   wearPerHour,
 } from "./cost.ts";
@@ -109,6 +111,74 @@ describe("computeQuote", () => {
       quantity: 3,
       total: 3210,
       production: [],
+    });
+  });
+
+  describe("taxes (6.4.0 Step 21)", () => {
+    // Per print: production cost 400 + labor 500 + margin 90 + markup 80 = 1070. Over 3 prints
+    // the production price is 1710 and labour 1500.
+    const settings = {
+      laborHours: 0.5,
+      laborRatePerHour: 1000,
+      failureMarginPct: 10,
+      markupPct: 20,
+      quantity: 3,
+    };
+    const vat = { id: "vat", name: "VAT", percent: 23 };
+    const low = { id: "low", name: "Reduced", percent: 6 };
+    const off = { on: false, tax: vat, included: false };
+    const on = (tax: typeof vat, included = false) => ({ on: true, tax, included });
+    const quote = (production = off, labour = off) =>
+      computeQuote(400, { ...settings, taxes: { production, labour } });
+
+    it("has none with the switches off or no tax picked", () => {
+      for (const q of [quote(), quote({ on: true, tax: null, included: false } as never)]) {
+        expect(q.tax).toBeUndefined();
+        expect(q.total).toBe(3210);
+      }
+    });
+
+    it("adds one rate on top of its target", () => {
+      const q = quote(on(vat));
+      expect(q.tax).toEqual({
+        net: 3210,
+        lines: [{ ...vat, target: "production", included: false, amount: 393 }],
+      });
+      expect(q.total).toBe(3210 + 393);
+      expect(q.unitPrice).toBe(1070);
+    });
+
+    it("charges each target its own rate, and adds up equal ones", () => {
+      const two = quote(on(vat), on(low));
+      expect(two.tax?.lines.map((l) => [l.target, l.amount])).toEqual([
+        ["production", 393],
+        ["labour", 90],
+      ]);
+      expect(two.total).toBe(3210 + 393 + 90);
+      expect(taxByRate(two.tax?.lines ?? [])).toHaveLength(2);
+      expect(taxByRate(quote(on(vat), on(vat)).tax?.lines ?? [])).toEqual([
+        { name: "VAT", percent: 23, amount: 393 + 345 },
+      ]);
+    });
+
+    it("takes an included tax out of the price, per target", () => {
+      const both = quote(on(vat, true), on(vat, true));
+      // 1710 × 23 / 123 = 319.76; 1500 × 23 / 123 = 280.49
+      expect(both.tax).toMatchObject({ net: 3210 - 320 - 280 });
+      expect(both.total).toBe(3210);
+      const mixed = quote(on(vat, true), on(low));
+      expect(mixed.total).toBe(3210 + 90);
+      expect(mixed.tax?.net).toBe(3210 - 320);
+    });
+
+    it("rounds to minor units", () => {
+      expect(taxOf(10000, 23, true)).toBe(1870);
+      expect(taxOf(10000, 23, false)).toBe(2300);
+      // Half a cent rounds up, also where floats would fall short.
+      expect(taxOf(100, 14.5, false)).toBe(15);
+      expect(taxOf(1000, 0.35, false)).toBe(4);
+      expect(taxOf(1000, 13.125, false)).toBe(131);
+      expect(taxOf(500, 0, true)).toBe(0);
     });
   });
 

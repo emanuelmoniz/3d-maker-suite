@@ -593,6 +593,7 @@ describe("permissions", () => {
     // ADR-0025: taxes and the quote document are cost keys; the Accounting switch is Admin only.
     const vat = { id: "vat", name: "VAT", percent: 23 };
     expect((await patch(editor, { taxesEnabled: true, taxes: [vat] })).statusCode).toBe(200);
+    expect((await patch(editor, { taxLabourIncluded: true })).statusCode).toBe(200);
     expect((await patch(editor, { quoteValidityDays: 15, quoteFooter: "" })).statusCode).toBe(200);
     expect((await patch(editor, { accountingEnabled: false })).statusCode).toBe(403);
     expect((await patch(admin, { accountingEnabled: false })).statusCode).toBe(200);

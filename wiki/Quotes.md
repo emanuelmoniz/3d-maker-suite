@@ -4,7 +4,7 @@ Prices for clients: the list of saved quotes, and the quote form, where a print 
 
 ![The quotes list](../docs/images/quotes.png)
 
-A quote works out what one print costs you, adds labor, a margin for failed prints and a markup, and multiplies that by the number of prints. You save it with a name and a client, and later turn it into an order. A quote never changes a project, a printer or a spool.
+A quote works out what one print costs you, adds labor, a margin for failed prints and a markup, multiplies that by the number of prints, and charges your taxes on it. You save it with a name and a client, and later turn it into an order. A quote never changes a project, a printer or a spool.
 
 Quotes are part of the Accounting module. An admin can hide it with the [Accounting switch](Settings-General.md#accounting); the data is kept.
 
@@ -39,7 +39,7 @@ The table is called **Saved quotes**:
 | **Projects** | Every project of the quote, linked. Sorts by the first, and filters by project |
 | **Created** | The date. Filters by date |
 | **Prints** | How many prints the quote is for |
-| **Total** | The price for all the prints, in your currency |
+| **Total** | What the client pays for all the prints, tax included, in your currency. A quote with tax shows **Net** under it |
 
 The list starts sorted by name, from Z to A. Click a heading to sort. **Show archived**, archive, restore and delete work as on every list; see [Archive and delete](Archive-and-Delete.md). A quote can't be deleted while an order uses it. Archive it instead.
 
@@ -96,6 +96,26 @@ With no project plates and no files, the card shows **Print typed in by hand**: 
 | **Failure margin (%)** | Covers failed prints. Added on production cost plus labor | No | `5` |
 | **Markup on production cost (%)** | Your profit. Added on production cost only | No | `30` |
 
+### Taxes
+
+The card shows while **Use taxes** is on in [Accounting settings](Accounting-Settings.md#taxes), and on a quote saved with a tax. It has two parts, each with its own switch. Both start off.
+
+| Part | What the tax is charged on |
+|---|---|
+| **Tax on production** | The production cost, the failure margin and the markup, over all the prints |
+| **Tax on labor** | The labor hours times the labor rate, over all the prints |
+
+With a part on:
+
+| Field | What it means | Required | Example |
+|---|---|---|---|
+| **Tax** | One of the taxes of Accounting settings. Switching the part on picks the first | Yes | `VAT (23%)` |
+| **Include tax in price** | On: your price already holds the tax, so the total stays the same. Off: the tax is added on top. A new quote starts with the choice in Accounting settings | No | Off |
+
+The quote keeps the tax's name and percent as they were. Editing or removing a tax in the settings later doesn't change a saved quote. To use the new percent, pick it in **Tax**, where the quote's own one stays on offer, and save.
+
+With no taxes in the list the switches can't be turned on: **There are no taxes to pick.** With **Manage**, **Add them in Accounting settings** opens the tab.
+
 ### Production cost of one print
 
 Shows on the right. It says which printer it used (**According to print setup settings, using Workshop X1.**), or **using multiple printers**. With no printer: **From the sliced plates, with the chosen spools' or filaments' prices (else the average per material). Add a printer to include energy and wear.**
@@ -126,6 +146,17 @@ The card is called **Price**:
 | **Markup** | The markup percent of the production cost only |
 | **Price per print** | The four lines added. With one print this is the total |
 | **Total for 3 prints** | The price per print times the number of prints |
+
+With a tax on, the lines end like this instead:
+
+| Line | How |
+|---|---|
+| **Price for 3 prints** | The price per print times the number of prints. Left out with one print |
+| **Net** | The price without any tax |
+| **VAT (23%)** | One line per tax. Production and labor with the same tax are added up |
+| **Total with tax** | **Net** plus the taxes: what the client pays |
+
+A tax added on top is the price times the percent ÷ 100. An included one is the price times the percent ÷ (100 + the percent), taken out of the price: at 23 %, `100.00` holds `18.70` of tax and `81.30` net. The failure margin and the markup count as production.
 
 Every line is rounded to the smallest coin on its own, so the lines add up to the total you see.
 
@@ -164,6 +195,14 @@ A 2 hour print that uses 50 g of PLA, `0.5` hours of labor, for 3 prints:
 | **Markup** | 30 % of 1.31 = 0.393 | 0.39 |
 | **Price per print** | 1.31 + 6.00 + 0.37 + 0.39 | 8.07 |
 | **Total for 3 prints** | 8.07 × 3 | 24.21 |
+
+With a `23` percent tax added on both production and labor, labor is 3 × 6.00 = 18.00 and production is the rest, 24.21 − 18.00 = 6.21:
+
+| Line | Working | Result |
+|---|---|---|
+| **Net** | The price | 24.21 |
+| **VAT (23%)** | 23 % of 6.21 = 1.43, and of 18.00 = 4.14 | 5.57 |
+| **Total with tax** | 24.21 + 5.57 | 29.78 |
 
 ## Common tasks
 
@@ -208,6 +247,7 @@ A 2 hour print that uses 50 g of PLA, `0.5` hours of labor, for 3 prints:
 ## Related settings
 
 - [Quotes settings](Quotes-Settings.md) has the currency, the energy price, the pricing defaults and what counts as wear and maintenance.
+- [Accounting settings](Accounting-Settings.md#taxes) has your taxes and what **Include tax in price** starts with.
 - A printer's own **Count in costs**, **Lifetime (hours)** and maintenance switches are on [Printers](Printers.md). An accessory's are on [Accessories](Accessories.md).
 - The default printer, used for a plate that has none, is in [Printers settings](Printers-Settings.md).
 
@@ -215,6 +255,7 @@ A 2 hour print that uses 50 g of PLA, `0.5` hours of labor, for 3 prints:
 
 - Only plates that are sliced count. With some plates unsliced, the cost is too low, so slice them all first.
 - A spool or material with no price counts as free, and the cost shows the warning. Set the price for a true total.
+- A quote made by [importing a file](Import-and-Export.md) has no tax. A file that changes the pricing of a saved quote works its taxes out again, with the same name and percent.
 - The failure margin covers labor too, but the markup doesn't. Use the markup for your profit on the production cost.
 - Files you add are kept only with the quote. They don't become a project.
 - Money is shown in the currency of the settings. Changing the currency later changes the symbol only, not the amounts.
@@ -235,6 +276,7 @@ A 2 hour print that uses 50 g of PLA, `0.5` hours of labor, for 3 prints:
 ## Related pages
 
 - [Quotes settings](Quotes-Settings.md)
+- [Accounting settings](Accounting-Settings.md)
 - [Projects](Projects.md)
 - [Printers](Printers.md)
 - [Filament](Filament.md)

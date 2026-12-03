@@ -9,15 +9,22 @@ import { FormField, inputClass } from "../../components/FormField.tsx";
 import { SavePage } from "../../components/SaveBar.tsx";
 import { cardGrid, Section } from "../../components/Section.tsx";
 import { Switch } from "../../components/Switch.tsx";
+import { formatPercent } from "../../lib/format.ts";
 import { newId } from "../../lib/id.ts";
 import { usePrefsDraft } from "../../lib/preferences.ts";
+
+/** "Include tax in price" per target: what a new quote starts with (6.4.0 Step 21). */
+const INCLUDED = [
+  ["taxProductionIncluded", "settings:accounting.taxProductionIncluded"],
+  ["taxLabourIncluded", "settings:accounting.taxLabourIncluded"],
+] as const;
 
 /**
  * Settings → Accounting (ADR-0025): the taxes and what the quote document says. Edits, the taxes
  * list's too, wait for the page's Save (6.4.0 Step 18b).
  */
 export function AccountingPage() {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const prefs = usePrefsDraft();
   const { data, isError } = prefs.query;
   const [editing, setEditing] = useState<Tax | "new" | null>(null);
@@ -33,10 +40,6 @@ export function AccountingPage() {
   const v = prefs.values;
   const saved = data.values;
   const commit = prefs.set;
-  const percent = new Intl.NumberFormat(i18n.language, {
-    style: "percent",
-    maximumFractionDigits: 3,
-  });
   const open = (tax: Tax | "new") => setEditing(tax);
   const current = editing === "new" ? null : editing;
   const submit = (f: FormData) => {
@@ -98,7 +101,7 @@ export function AccountingPage() {
               {v.taxes.map((tax) => (
                 <li key={tax.id} className="flex items-center gap-3 py-2">
                   <span className="min-w-0 flex-1 wrap-anywhere">{tax.name}</span>
-                  <span className="tabular-nums">{percent.format(tax.percent / 100)}</span>
+                  <span className="tabular-nums">{formatPercent(tax.percent)}</span>
                   <Button
                     aria-label={t("settings:accounting.editNamed", { name: tax.name })}
                     onClick={() => open(tax)}
@@ -115,6 +118,21 @@ export function AccountingPage() {
               ))}
             </ul>
           )}
+          <div>
+            {INCLUDED.map(([key, label]) => (
+              <div key={key}>
+                <Switch
+                  label={t(label)}
+                  aria-describedby="tax-included-hint"
+                  checked={v[key]}
+                  onChange={(e) => commit({ [key]: e.target.checked })}
+                />
+              </div>
+            ))}
+            <p id="tax-included-hint" className="text-muted">
+              {t("settings:accounting.taxIncludedHint")}
+            </p>
+          </div>
         </Section>
 
         <Section title={t("settings:accounting.document")}>
