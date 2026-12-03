@@ -33,8 +33,8 @@ import { z } from "zod";
 import { HttpError } from "../errors.ts";
 import { presetLibrary } from "../integrations/capabilities.ts";
 import { presetsChanged, presetsSeq } from "../integrations/presetLibrary.ts";
-import { archivedAtOf, archivedWhere, canReference } from "../lib/archive.ts";
-import { projectVisible } from "../lib/auth.ts";
+import { archivedAtOf, archivedWhere, canReference, canReferenceProject } from "../lib/archive.ts";
+import { projectVisible, type Rights } from "../lib/auth.ts";
 import { projectLabel, quoteLabel } from "../lib/catalog.ts";
 import { costContext } from "../lib/cost.ts";
 import { deleteItem } from "../lib/dependents.ts";
@@ -87,9 +87,9 @@ export const costsRoutes =
       if (!row) throw new HttpError(404, "not_found", "Quote not found");
       return { ...row, projectIds: quoteProjectIdsOf(db, [id])(id) } as Quote;
     };
-    /** A project the quote already has stays allowed, even if archived since. */
-    const checkProjects = (ids: string[] | undefined, was: string[] = []) => {
-      if (ids?.some((id) => !was.includes(id) && !canReference(db, projects, id)))
+    /** A project the quote already has stays allowed, even if archived or hidden since. */
+    const checkProjects = (user: Rights | undefined, ids?: string[], was: string[] = []) => {
+      if (ids?.some((id) => !was.includes(id) && !canReferenceProject(db, user, id)))
         throw new HttpError(400, "invalid_project", "Project not found");
     };
     const checkClient = (clientId?: string | null, was?: string | null) => {
@@ -163,8 +163,13 @@ export const costsRoutes =
         if (run) queue.wake();
         // Each plate is found in its own project (6.4.0 Step 20), or among the uploads.
         const ids = [...new Set(plates.flatMap((p) => (p.projectId ? [p.projectId] : [])))];
+        // Only projects this user sees (ADR-0014): a hidden one is "not found".
         const rows = ids.length
-          ? db.select().from(projects).where(inArray(projects.id, ids)).all()
+          ? db
+              .select()
+              .from(projects)
+              .where(and(inArray(projects.id, ids), projectVisible(req.user)))
+              .all()
           : [];
         if (rows.length < ids.length)
           throw new HttpError(400, "invalid_project", "Project not found");
@@ -349,7 +354,7 @@ export const costsRoutes =
       },
       async (req, reply) => {
         const { projectIds, ...fields } = req.body;
-        checkProjects(projectIds);
+        checkProjects(req.user, projectIds);
         checkClient(fields.clientId);
         assertNumberFree(db, quotes, "quote", fields.number);
         const id = db.transaction((tx) => {
@@ -383,7 +388,7 @@ export const costsRoutes =
       async (req) => {
         const cur = get(req.params.id);
         const { archived, projectIds, ...fields } = req.body;
-        checkProjects(projectIds, cur.projectIds);
+        checkProjects(req.user, projectIds, cur.projectIds);
         checkClient(fields.clientId, cur.clientId);
         assertNumberFree(db, quotes, "quote", fields.number, req.params.id);
         db.transaction((tx) => {

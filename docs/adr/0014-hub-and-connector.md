@@ -94,7 +94,7 @@ A project without an owner counts as someone else's for everybody.
 
 What a user may do with one project:
 1. With no users set up, everyone may edit.
-2. The project is **hidden** (404, left out of the list, search, pickers and materials) when it isn't theirs, they aren't an admin, and `projectsSeeAll` is off.
+2. The project is **hidden** (404, left out of the list, search, pickers and materials) when it isn't theirs, they aren't an admin, and `projectsSeeAll` is off. A hidden project can't be put on a quote, order or print, or sliced for a quote: the API answers 400 `invalid_project`, as for a project that doesn't exist. One the row already has stays (`canReferenceProject`, `lib/archive.ts`; amended in 6.4.0 Step 20).
 3. A viewer may only download.
 4. A user may **edit** when the root lets them edit (a project without a folder skips this check) and one of these holds: the project is theirs, they are an admin, or `projectsEditOthers` is on.
 5. Otherwise the user may **download**: every GET works, and every write to `/api/projects/:id/...` answers 403.

@@ -26,8 +26,8 @@ import { and, count, eq, inArray, isNull, sql } from "drizzle-orm";
 import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { z } from "zod";
 import { HttpError } from "../errors.ts";
-import { archivedAtOf, archivedWhere, canReference } from "../lib/archive.ts";
-import { projectVisible } from "../lib/auth.ts";
+import { archivedAtOf, archivedWhere, canReference, canReferenceProject } from "../lib/archive.ts";
+import { projectVisible, type Rights } from "../lib/auth.ts";
 import { printLabel } from "../lib/catalog.ts";
 import { printCosts } from "../lib/cost.ts";
 import { deleteItem } from "../lib/dependents.ts";
@@ -98,13 +98,15 @@ export const printsRoutes =
         failureReason?: string | null;
       },
       /** The print as it is: what it already points at stays allowed, even if archived since. */
-      cur?: PrintDetail,
+      cur: PrintDetail | undefined,
+      /** A project it doesn't have yet must be one this user sees (ADR-0014). */
+      user: Rights | undefined,
     ) => {
       if (b.orderId && !b.projectId)
         throw new HttpError(400, "print_project_required", "A print in an order needs a project");
       if (b.printerId && !canReference(db, printers, b.printerId, cur?.printerId))
         throw new HttpError(400, "invalid_printer", "Printer not found");
-      if (b.projectId && !canReference(db, projects, b.projectId, cur?.projectId))
+      if (b.projectId && !canReferenceProject(db, user, b.projectId, cur?.projectId))
         throw new HttpError(400, "invalid_project", "Project not found");
       if (b.orderId && !canReference(db, orders, b.orderId, cur?.orderId))
         throw new HttpError(400, "invalid_order", "Order not found");
@@ -416,7 +418,7 @@ export const printsRoutes =
       },
       async (req, reply) => {
         const { usages, energyWh, ...fields } = req.body;
-        checkRefs(fields);
+        checkRefs(fields, undefined, req.user);
         assertNumberFree(db, prints, "print", fields.number);
         Object.assign(fields, withEstimate(fields, fields.printerId, usages));
         const id = db.transaction((tx) => {
@@ -464,7 +466,7 @@ export const printsRoutes =
             .run();
           return detail(cur.id);
         }
-        checkRefs({ ...cur, ...fields }, cur);
+        checkRefs({ ...cur, ...fields }, cur, req.user);
         assertNumberFree(db, prints, "print", fields.number, cur.id);
         Object.assign(
           fields,

@@ -18,7 +18,8 @@ import { eq, inArray, sql } from "drizzle-orm";
 import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { z } from "zod";
 import { HttpError } from "../errors.ts";
-import { archivedAtOf, archivedWhere, canReference } from "../lib/archive.ts";
+import { archivedAtOf, archivedWhere, canReference, canReferenceProject } from "../lib/archive.ts";
+import type { Rights } from "../lib/auth.ts";
 import { printCosts } from "../lib/cost.ts";
 import { deleteItem } from "../lib/dependents.ts";
 import { listPage } from "../lib/list.ts";
@@ -26,7 +27,7 @@ import { assertNumberFree, nextNumber } from "../lib/numbers.ts";
 import { setProjects } from "../lib/orders.ts";
 import { readPreferences } from "../lib/preferences.ts";
 
-const { orders, orderProjects, clients, quotes, projects, prints, printFilamentUsages } = schema;
+const { orders, orderProjects, clients, quotes, prints, printFilamentUsages } = schema;
 const params = z.object({ id: z.uuid() });
 const notFound = { 404: apiErrorSchema };
 
@@ -77,14 +78,18 @@ export const ordersRoutes =
         status?: string;
       },
       /** The order as it is: what it already points at stays allowed, even if archived since. */
-      cur?: OrderDetail,
+      cur: OrderDetail | undefined,
+      /** A project it doesn't have yet must be one this user sees (ADR-0014). */
+      user: Rights | undefined,
     ) => {
       if (b.clientId && !canReference(db, clients, b.clientId, cur?.clientId))
         throw new HttpError(400, "invalid_client", "Client not found");
       if (b.quoteId && !canReference(db, quotes, b.quoteId, cur?.quoteId))
         throw new HttpError(400, "invalid_quote", "Quote not found");
       if (
-        b.projectIds?.some((id) => !cur?.projectIds.includes(id) && !canReference(db, projects, id))
+        b.projectIds?.some(
+          (id) => !cur?.projectIds.includes(id) && !canReferenceProject(db, user, id),
+        )
       )
         throw new HttpError(400, "invalid_project", "Project not found");
       if (b.status !== undefined && !readPreferences(db).orderStatuses.includes(b.status))
@@ -145,7 +150,7 @@ export const ordersRoutes =
       },
       async (req, reply) => {
         const { projectIds, ...fields } = req.body;
-        checkRefs(req.body);
+        checkRefs(req.body, undefined, req.user);
         assertNumberFree(db, orders, "order", fields.number);
         const id = db.transaction((tx) => {
           const row = tx
@@ -188,7 +193,7 @@ export const ordersRoutes =
         const { id } = req.params;
         const cur = get(id);
         const { projectIds, archived, ...fields } = req.body;
-        checkRefs(req.body, cur);
+        checkRefs(req.body, cur, req.user);
         assertNumberFree(db, orders, "order", fields.number, id);
         db.transaction((tx) => {
           if (Object.keys(fields).length || archived !== undefined)

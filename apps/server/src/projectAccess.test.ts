@@ -559,6 +559,82 @@ describe("project access over HTTP", () => {
     expect(existsSync(trash)).toBe(false);
   });
 
+  it("a hidden project can't be put on a quote, order or print, nor sliced; one already there stays", async () => {
+    const { db, add, as } = await setup();
+    seed(db, new Date());
+    const admin = add("admin", "admin");
+    const solo = add("editor", "solo", { projectsSeeAll: false });
+    const [asAdmin, asSolo] = await Promise.all([as(admin), as(solo)]);
+    const secret = (await asAdmin("POST", "/api/projects", { name: "Secret" })).json();
+    const own = (await asSolo("POST", "/api/projects", { name: "Solo's" })).json();
+    const printer = db.select().from(schema.printers).get();
+    if (!printer) throw new Error("seed");
+    const code = async (res: ReturnType<typeof asSolo>) => {
+      const r = await res;
+      return r.statusCode === 400
+        ? (r.json() as { error: { code: string } }).error.code
+        : r.statusCode;
+    };
+    const quote = {
+      name: "Quote",
+      form: {},
+      cost: { material: 1, energy: 0, wear: 0, maintenance: 0, total: 1, unpricedGrams: 0 },
+      quote: {
+        unitCost: 1,
+        labor: 0,
+        failureMargin: 0,
+        subtotal: 1,
+        markup: 0,
+        unitPrice: 1,
+        quantity: 1,
+        total: 1,
+      },
+    };
+
+    // Quotes: solo may add only projects solo sees; a hidden one already on the quote stays.
+    expect(
+      await code(asSolo("POST", "/api/costs/quotes", { ...quote, projectIds: [secret.id] })),
+    ).toBe("invalid_project");
+    expect(
+      await code(asSolo("POST", "/api/costs/quotes", { ...quote, projectIds: [own.id] })),
+    ).toBe(201);
+    const shared = (
+      await asAdmin("POST", "/api/costs/quotes", { ...quote, projectIds: [secret.id] })
+    ).json();
+    const url = `/api/costs/quotes/${shared.id}`;
+    expect(await code(asSolo("PATCH", url, { projectIds: [secret.id, own.id] }))).toBe(200);
+
+    // Orders and prints the same.
+    expect(await code(asSolo("POST", "/api/orders", { projectIds: [secret.id], price: 1 }))).toBe(
+      "invalid_project",
+    );
+    expect(await code(asSolo("POST", "/api/orders", { projectIds: [own.id], price: 1 }))).toBe(201);
+    const print = {
+      printerId: printer.id,
+      startedAt: new Date().toISOString(),
+      title: "T",
+      outcome: "success",
+      usages: [],
+    };
+    expect(await code(asSolo("POST", "/api/prints", { ...print, projectId: secret.id }))).toBe(
+      "invalid_project",
+    );
+    expect(await code(asSolo("POST", "/api/prints", { ...print, projectId: own.id }))).toBe(201);
+
+    // Slicing a quote's plate: a hidden project is "not found", before its files are looked at.
+    const plate = {
+      projectId: secret.id,
+      file: "x.3mf",
+      plate: 1,
+      processPresetId: null,
+      filaments: [],
+    };
+    const slice = (send: typeof asSolo) =>
+      code(send("POST", "/api/costs/slice", { plates: [plate] }));
+    expect(await slice(asSolo)).toBe("invalid_project");
+    expect(await slice(asAdmin)).toBe("invalid_reference");
+  });
+
   it("only an admin changes a project's owner, never in a device root", async () => {
     const { db, add, as } = await setup();
     const admin = add("admin", "admin");

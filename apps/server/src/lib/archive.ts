@@ -2,6 +2,7 @@ import { type Db, schema } from "@3d-maker-suite/db";
 import { and, eq, isNotNull, isNull, like, ne, or } from "drizzle-orm";
 import type { SQLiteColumn, SQLiteTable } from "drizzle-orm/sqlite-core";
 import { HttpError } from "../errors.ts";
+import { projectAccessOf, type Rights } from "./auth.ts";
 
 const { alerts } = schema;
 
@@ -31,6 +32,20 @@ export function canReference(
     .from(t)
     .where(and(eq(t.id, id), isNull(t.archivedAt)))
     .get();
+}
+
+/**
+ * `canReference` for a project, and one `user` sees (ADR-0014): a hidden project can't be put on
+ * a quote, order or print, or sliced for a quote. The one the row already has stays fine.
+ */
+export function canReferenceProject(
+  db: Db,
+  user: Rights | undefined,
+  id: string,
+  was?: string | null,
+) {
+  if (id === was) return true;
+  return canReference(db, schema.projects, id) && projectAccessOf(db, user, id) !== "none";
 }
 
 /** The `task` patterns of an item's alerts (a `maintenance:` task is `<target>:<type>`). */

@@ -83,7 +83,7 @@ Every page checks its right, also when it's opened by its address or from a book
 
 | Right | What it allows |
 |---|---|
-| **See everyone's projects** | Off: only the projects they own. The hint says **Off: only projects they own.** |
+| **See everyone's projects** | Off: only the projects they own. The hint says **Off: only projects they own.** They can't add a project they don't see to a quote, order or print. One already there, added by someone else, stays |
 | **Edit everyone's projects** | Needs **Projects** at **Write**. Off: only their own, and the others can be downloaded only |
 | **Edit files on other workstations** | Change and upload files in folders shared from someone else's computer |
 
