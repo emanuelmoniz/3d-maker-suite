@@ -577,6 +577,24 @@ test("wiki screenshots", async ({ page, app }) => {
     ["hub-settings-off", "/hub/settings"],
   ]);
   await shoot([["settings", "/settings"]], true);
+  // The document template editor beside its preview (6.4.0 Step 22a), drawn by pdf.js, with
+  // company details for the preview to show.
+  await api("PATCH", "/api/preferences", {
+    companyName: "Maker Studio",
+    companyAddressLine1: "12 Workshop Lane",
+    companyPostalCode: "1000-001",
+    companyCity: "Lisbon",
+    companyCountry: "Portugal",
+    companyEmail: "hello@example.com",
+    companyVat: "PT500000000",
+  });
+  await page.goto("/settings/accounting");
+  await page.getByRole("button", { name: "Edit Quote" }).click();
+  await expect(
+    page.getByRole("dialog").getByRole("img", { name: /^Preview of Quote, page 1 of/ }),
+  ).toBeVisible({ timeout: 30_000 });
+  await page.screenshot({ path: `${IMAGES}/wiki-document-template.png` });
+  await page.keyboard.press("Escape");
   // Integrations with its cards open: an account's, and a slicer's install.
   await api("POST", "/api/integrations", { adapterId: "bambu-studio-server" });
   await page.goto("/settings/integrations");

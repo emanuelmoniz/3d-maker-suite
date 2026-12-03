@@ -158,6 +158,8 @@ const RULES: [RegExp, string, Need][] = [
   [p("fs"), "*", either(at("projects", "manage"), on("integrations.manage"))],
   [p("prints"), "R", at("prints", "read")],
   [p("prints"), "W", at("prints", "write")],
+  // A document template's preview: whoever edits the templates (6.4.0 Step 22a).
+  [/^\/api\/costs\/document-templates\/preview$/, "POST", at("costs", "manage")],
   [p("costs|orders|clients"), "R", at("costs", "read")],
   [p("costs|orders|clients"), "W", at("costs", "write")],
   [p("stats"), "R", at("stats", "read")],
@@ -252,8 +254,7 @@ const KEYS: Record<string, Need> = Object.fromEntries([
     "taxProductionIncluded",
     "taxLabourIncluded",
     "quoteValidityDays",
-    "quoteFooter",
-    "quoteGenericClient",
+    "documentTemplates",
   ),
   ...keys(on("integrations.manage"), "defaultSlicerId"),
   ...keys(

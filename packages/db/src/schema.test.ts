@@ -2990,3 +2990,22 @@ describe("migration 0157", () => {
     expect(now.select().from(s.orders).all()).toMatchObject([{ id: "o", quoteId: null }]);
   });
 });
+
+describe("migration 0162", () => {
+  it("adds a quote's document template and drops the moved settings (6.4.0 Step 22a)", () => {
+    const now = migrateAcross(161, (sqlite) => {
+      sqlite.exec(`
+        insert into settings (key, value) values
+          ('quoteFooter', '"Old footer"'), ('quoteGenericClient', '"Walk-in"'), ('quoteValidityDays', '15');
+        insert into quotes (id, number, year, form, cost, quote, created_at, updated_at) values
+          ('q', 1, 2026, '{}', '{}', '{}', 'x', 'x');
+      `);
+    });
+    expect(now.select({ key: s.settings.key }).from(s.settings).all()).toEqual([
+      { key: "quoteValidityDays" },
+    ]);
+    expect(now.select({ t: s.quotes.documentTemplateId }).from(s.quotes).all()).toEqual([
+      { t: null },
+    ]);
+  });
+});

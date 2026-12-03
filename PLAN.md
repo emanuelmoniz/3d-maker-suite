@@ -5522,6 +5522,12 @@ How this plan works:
   - A discount given as an amount comes off the whole quote, not each print.
   - Email templates are one preference holding a list, like the taxes. The message is Markdown, sent as HTML with a plain-text part. The built-in templates are English data in core, kept per language. A new **Emails** right (`settings.emails`) holds the mail server and the templates, given to whoever had Alert settings (Step 19).
 - **Decided with the user in Step 22's plan mode (2026-12-03):** an SVG logo goes into the PDF through `svg-to-pdfkit`; a quote gets its own **Valid until** date, starting at today plus the validity days; the document is A4.
+- **Decided with the user in Step 22a's plan mode (2026-12-03):**
+  - A document template sets the paper (A4 or Letter), a one-line title, the logo on or off, an accent colour, the client details line on or off, the generic client name, and four text blocks: company, client (the envelope window), text above the lines and footer. The company and client details are one block each, with variables, so a line is added or removed by writing it.
+  - The blocks are Markdown (bold, italic, lists, links, line breaks) with `{{variables}}`, edited like the email templates; the page's frame (logo, window, lines, totals, page numbers) stays fixed.
+  - Footer text and Generic client name move into the template; Validity (days) stays in Accounting.
+  - A quote can pick another quote template (`quotes.documentTemplateId`); a made PDF stays as it was until Generate again.
+  - The preview is drawn with pdf.js; templates are one preference list (`documentTemplates`), edited with Quotes Manage; the built-ins are English data in core per language.
 - **Proposed in planning, open to change (2026-12-03):**
   - Picking a client with a discount replaces the quote's; leaving that client clears it only if it wasn't changed by hand (Step 21c).
   - The document keeps its lines at full price and shows the discounts in the totals (Step 22).
@@ -6115,7 +6121,7 @@ Do Step 21c of the 6.4.0 plan in PLAN.md.
 Do Step 22 of the 6.4.0 plan in PLAN.md.
 ```
 
-### [ ] Step 22a - Document templates  **[plan mode]**
+### [x] Step 22a - Document templates  **[plan mode]**
 **Model:** Opus · **Effort:** High
 **Why:** the quote PDF (Step 22) has one fixed layout on A4: what it shows can't be changed, Letter can't be picked, and it can't be seen before a quote's document is made.
 **Scope (asked by the user, 2026-12-03):**

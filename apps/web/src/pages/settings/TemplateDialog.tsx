@@ -11,6 +11,7 @@ import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { FormDialog } from "../../components/FormDialog.tsx";
 import { FormField, inputClass } from "../../components/FormField.tsx";
+import { useVariableInsert, VariableChips } from "../../components/VariableChips.tsx";
 import { cx } from "../../lib/cx.ts";
 import { formatCurrency, formatDate } from "../../lib/format.ts";
 import { usePreferences } from "../../lib/preferences.ts";
@@ -61,20 +62,14 @@ export function TemplateDialog({
   const [subject, setSubject] = useState(template?.subject ?? "");
   const [body, setBody] = useState(template?.body ?? "");
   const [view, setView] = useState<"write" | "preview">("write");
-  const last = useRef<HTMLInputElement | HTMLTextAreaElement | null>(null);
   const bodyRef = useRef<HTMLTextAreaElement>(null);
+  const { track, insert } = useVariableInsert(bodyRef, (el, value) =>
+    (el === bodyRef.current ? setBody : setSubject)(value),
+  );
   const vars = useSampleVars();
   const known = Object.fromEntries(EMAIL_VARIABLES[type].map((v) => [v, vars[v] ?? ""]));
   const out = renderEmail({ subject, body }, known);
   const builtIn = !!template && isBuiltInTemplate(template.id);
-
-  const insert = (name: string) => {
-    const el = last.current ?? bodyRef.current;
-    if (!el) return;
-    el.setRangeText(`{{${name}}}`, el.selectionStart ?? 0, el.selectionEnd ?? 0, "end");
-    (el === bodyRef.current ? setBody : setSubject)(el.value);
-    el.focus();
-  };
 
   return (
     <FormDialog
@@ -123,30 +118,18 @@ export function TemplateDialog({
             className={inputClass}
             value={subject}
             maxLength={300}
-            onFocus={(e) => {
-              last.current = e.currentTarget;
-            }}
+            onFocus={track}
             onChange={(e) => setSubject(e.target.value)}
           />
         )}
       </FormField>
-      <div className="grid gap-1">
-        <p className="font-medium">{t("emails:variables")}</p>
-        <p className="text-muted">{t("emails:variablesHint")}</p>
-        <div className="flex flex-wrap gap-1">
-          {EMAIL_VARIABLES[type].map((v) => (
-            <button
-              key={v}
-              type="button"
-              className="rounded-md border border-border px-2 py-0.5 font-mono text-sm hover:bg-surface-2"
-              aria-label={t("emails:insert", { name: v })}
-              onClick={() => insert(v)}
-            >
-              {`{{${v}}}`}
-            </button>
-          ))}
-        </div>
-      </div>
+      <VariableChips
+        names={EMAIL_VARIABLES[type]}
+        title={t("emails:variables")}
+        hint={t("emails:variablesHint")}
+        insertLabel={(name) => t("emails:insert", { name })}
+        onInsert={insert}
+      />
       {out.unknown.length > 0 && (
         <p role="status" className="text-warn">
           {t("emails:unknown", { count: out.unknown.length, names: out.unknown.join(", ") })}
@@ -189,9 +172,7 @@ export function TemplateDialog({
             )}
             value={body}
             maxLength={20_000}
-            onFocus={(e) => {
-              last.current = e.currentTarget;
-            }}
+            onFocus={track}
             onChange={(e) => setBody(e.target.value)}
           />
           <section

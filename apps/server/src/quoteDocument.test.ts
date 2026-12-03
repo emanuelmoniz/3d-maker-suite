@@ -2,7 +2,14 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "no
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { addDays, computeQuote, localDay, type QuoteDocumentLabels } from "@3d-maker-suite/core";
+import {
+  addDays,
+  BUILT_IN_DOCUMENT_TEMPLATES,
+  computeQuote,
+  type DocumentTemplate,
+  localDay,
+  type QuoteDocumentLabels,
+} from "@3d-maker-suite/core";
 import { openDb } from "@3d-maker-suite/db";
 import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -23,11 +30,9 @@ afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
 // What the web app sends from `costs:document.*`.
 const LABELS: QuoteDocumentLabels = {
-  title: "Quote",
   number: "Number",
   date: "Date",
   validUntil: "Valid until",
-  vat: "VAT: {{vat}}",
   clientDetails: "Client details",
   clientVat: "VAT number",
   email: "Email",
@@ -58,6 +63,16 @@ const send = (method: "POST" | "PATCH" | "DELETE" | "PUT", url: string, payload?
 const generate = (id: string) =>
   send("POST", `/api/costs/quotes/${id}/document`, { labels: LABELS });
 const download = (id: string) => app.inject(`/api/costs/quotes/${id}/document`);
+
+const BUILT_IN = BUILT_IN_DOCUMENT_TEMPLATES.en[0] as DocumentTemplate;
+/** Templates for the list (6.4.0 Step 22a): the built-in quote one, changed by `edits`, and others. */
+const templates = (edits: Partial<DocumentTemplate>, ...more: Partial<DocumentTemplate>[]) =>
+  send("PATCH", "/api/preferences", {
+    documentTemplates: [
+      { ...BUILT_IN, ...edits },
+      ...more.map((x, i) => ({ ...BUILT_IN, id: `t${i}`, name: `T${i}`, isDefault: false, ...x })),
+    ],
+  });
 
 /** Each page's text, its pieces joined without any white space (pdf.js spaces cells unevenly). */
 async function pagesOf(pdf: Buffer) {
@@ -128,8 +143,8 @@ describe("quote document", () => {
       companyCountry: "Portugal",
       companyVat: "PT501234567",
       dateFormat: "DD/MM/YYYY",
-      quoteFooter: "Not an invoice.",
     });
+    await templates({ footer: "Not an invoice." });
     const q = await fullQuote();
     expect(q.documentAt).toBeNull();
     expect((await download(q.id)).statusCode).toBe(404);
@@ -178,10 +193,8 @@ describe("quote document", () => {
   });
 
   it("names the generic client, and counts Valid until from today without a saved date", async () => {
-    await send("PATCH", "/api/preferences", {
-      quoteGenericClient: "Walk-in",
-      quoteValidityDays: 15,
-    });
+    await send("PATCH", "/api/preferences", { quoteValidityDays: 15 });
+    await templates({ genericClient: "Walk-in" });
     const q = (await send("POST", "/api/costs/quotes", QUOTE_BODY)).json();
     expect(q.validUntil).toBeNull();
     await generate(q.id);
@@ -197,7 +210,7 @@ describe("quote document", () => {
   });
 
   it("goes over several pages with the footer on each", async () => {
-    await send("PATCH", "/api/preferences", { quoteFooter: "Footer text" });
+    await templates({ footer: "Footer text" });
     const projects = [];
     for (let i = 1; i <= 60; i++)
       projects.push((await send("POST", "/api/projects", { name: `Part ${i}` })).json().id);
@@ -310,7 +323,12 @@ describe("quote document", () => {
     const fontkit = require("fontkit") as {
       create(b: Buffer): { hasGlyphForCodePoint(c: number): boolean };
     };
-    for (const name of ["Inter-Regular.ttf", "Inter-SemiBold.ttf"]) {
+    for (const name of [
+      "Inter-Regular.ttf",
+      "Inter-SemiBold.ttf",
+      "Inter-Italic.ttf",
+      "Inter-SemiBoldItalic.ttf",
+    ]) {
       const font = fontkit.create(
         readFileSync(new URL(`../assets/fonts/${name}`, import.meta.url)),
       );
@@ -346,7 +364,7 @@ describe("quote document", () => {
 
   it("refuses labels it doesn't know or misses", async () => {
     const q = (await send("POST", "/api/costs/quotes", QUOTE_BODY)).json();
-    const { title: _, ...missing } = LABELS;
+    const { number: _, ...missing } = LABELS;
     expect(
       (await send("POST", `/api/costs/quotes/${q.id}/document`, { labels: missing })).statusCode,
     ).toBe(400);
@@ -354,5 +372,141 @@ describe("quote document", () => {
       (await send("POST", `/api/costs/quotes/${q.id}/document`, { labels: { ...LABELS, x: "y" } }))
         .statusCode,
     ).toBe(400);
+  });
+});
+
+describe("document templates (6.4.0 Step 22a)", () => {
+  const sizeOf = async (pdf: Buffer) => {
+    const doc = await getDocument({ data: new Uint8Array(pdf) }).promise;
+    const [, , w, h] = (await doc.getPage(1)).view as number[];
+    return [Math.round(w ?? 0), Math.round(h ?? 0)];
+  };
+  const A4 = [595, 842];
+  const LETTER = [612, 792];
+  const SAMPLE = {
+    client: {
+      name: "Sample Client",
+      address: "1 Sample Street\nSampletown",
+      vat: "999999999",
+      email: "client@example.com",
+      phone: "+1 555 0100",
+    },
+    projects: ["Desk lamp", "Phone stand"],
+    notes: "Sample notes.",
+  };
+  const preview = (template: DocumentTemplate, headers: Record<string, string> = {}) =>
+    app.inject({
+      method: "POST",
+      url: "/api/costs/document-templates/preview",
+      payload: { template, labels: LABELS, sample: SAMPLE },
+      headers,
+    });
+
+  it("lays the page out on A4 or Letter, as the default template says", async () => {
+    const q = (await send("POST", "/api/costs/quotes", QUOTE_BODY)).json();
+    await generate(q.id);
+    expect(await sizeOf((await download(q.id)).rawPayload)).toEqual(A4);
+    await templates({ format: "LETTER" });
+    await generate(q.id);
+    expect(await sizeOf((await download(q.id)).rawPayload)).toEqual(LETTER);
+  });
+
+  it("fills the title and blocks; Markdown, lists, and a line of empty variables left out", async () => {
+    await send("PATCH", "/api/preferences", { companyName: "Acme", companyVat: "" });
+    await templates({
+      title: "Offer {{quote.number}}",
+      intro: "Dear *{{client.name}}*,\n\n- First [point](https://example.com)\n2. Second",
+      footer: "**Thanks** from {{company.name}}",
+    });
+    const q = (await send("POST", "/api/costs/quotes", QUOTE_BODY)).json();
+    await generate(q.id);
+    const [page] = await pagesOf((await download(q.id)).rawPayload);
+    const year = new Date().getFullYear();
+    expect(page).toContain(`Offer${year}/001`);
+    expect(page).toContain("DearFinalconsumer,•Firstpoint2.Second");
+    expect(page).toContain("ThanksfromAcme");
+    // No VAT number: its line goes, label and all.
+    expect(page).not.toContain("VAT");
+    // No Markdown signs left.
+    expect(page).not.toMatch(/[*[\]]/);
+  });
+
+  it("uses the quote's own template, the default once it is removed; picking one is a change", async () => {
+    await templates({}, { id: "letter", title: "Letter one", format: "LETTER" });
+    const q = (
+      await send("POST", "/api/costs/quotes", { ...QUOTE_BODY, documentTemplateId: "letter" })
+    ).json();
+    expect(q.documentTemplateId).toBe("letter");
+    const made = (await generate(q.id)).json();
+    let pdf = (await download(q.id)).rawPayload;
+    expect(await sizeOf(pdf)).toEqual(LETTER);
+    expect((await pagesOf(pdf))[0]).toContain("Letterone");
+
+    await templates({});
+    await generate(q.id);
+    pdf = (await download(q.id)).rawPayload;
+    expect(await sizeOf(pdf)).toEqual(A4);
+    expect((await pagesOf(pdf))[0]).toContain("Quote");
+
+    await new Promise((r) => setTimeout(r, 5));
+    const picked = (
+      await send("PATCH", `/api/costs/quotes/${q.id}`, { documentTemplateId: null })
+    ).json();
+    expect(picked.updatedAt > made.documentAt).toBe(true);
+  });
+
+  it("leaves the logo out when the template says so", async () => {
+    const png = Buffer.from(
+      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
+      "base64",
+    );
+    await app.inject({
+      method: "PUT",
+      url: "/api/branding/company-logo",
+      headers: { "content-type": "image/png" },
+      payload: png,
+    });
+    const q = (await send("POST", "/api/costs/quotes", QUOTE_BODY)).json();
+    const image = /\/Subtype \/Image/;
+    await generate(q.id);
+    expect((await download(q.id)).rawPayload.toString("latin1")).toMatch(image);
+    await templates({ showLogo: false });
+    await generate(q.id);
+    expect((await download(q.id)).rawPayload.toString("latin1")).not.toMatch(image);
+  });
+
+  it("previews an unsaved template on sample data with the real company, keeping nothing", async () => {
+    await send("PATCH", "/api/preferences", { companyName: "Acme" });
+    const res = await preview({ ...BUILT_IN, format: "LETTER", title: "Draft title" });
+    expect(res.statusCode).toBe(200);
+    expect(res.headers["content-type"]).toBe("application/pdf");
+    expect(await sizeOf(res.rawPayload)).toEqual(LETTER);
+    const [page] = await pagesOf(res.rawPayload);
+    for (const text of ["Acme", "Sample Client", "Sampletown", "Draft title", "Desk lamp"])
+      expect(page).toContain(squash(text));
+    expect(page).toContain("Discountonproduction(10%)");
+    expect(existsSync(join(dir, "quote-docs"))).toBe(false);
+    // The saved templates didn't change.
+    const prefs = (await app.inject("/api/preferences")).json();
+    expect(prefs.values.documentTemplates).toEqual(BUILT_IN_DOCUMENT_TEMPLATES.en);
+  });
+
+  it("needs Quotes Manage to change or preview templates; one default per type", async () => {
+    const writer = await signedIn(db, app, "writer", { costs: "write" });
+    const manager = await signedIn(db, app, "manager", { costs: "manage" });
+    const patch = (cookie: string, documentTemplates: object[]) =>
+      app.inject({
+        method: "PATCH",
+        url: "/api/preferences",
+        payload: { documentTemplates },
+        headers: { cookie },
+      });
+    expect((await preview(BUILT_IN, { cookie: writer.cookie })).statusCode).toBe(403);
+    expect((await patch(writer.cookie, [BUILT_IN])).statusCode).toBe(403);
+    expect((await preview(BUILT_IN, { cookie: manager.cookie })).statusCode).toBe(200);
+    expect((await patch(manager.cookie, [BUILT_IN])).statusCode).toBe(200);
+    expect((await patch(manager.cookie, [BUILT_IN, { ...BUILT_IN, id: "b" }])).statusCode).toBe(
+      400,
+    );
   });
 });

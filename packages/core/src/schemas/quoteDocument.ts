@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { Quote } from "./cost.ts";
+import { documentTemplateSchema } from "./documentTemplates.ts";
 
 const label = z.string().max(300);
 
@@ -10,12 +11,9 @@ const label = z.string().max(300);
  */
 export const quoteDocumentLabelsSchema = z
   .object({
-    title: label,
     number: label,
     date: label,
     validUntil: label,
-    /** "VAT: {{vat}}" */
-    vat: label,
     /** The line under the quote's details: the client's VAT number, email and phone. */
     clientDetails: label,
     clientVat: label,
@@ -51,8 +49,27 @@ export const quoteDocumentLabelsSchema = z
 
 export const quoteDocumentInputSchema = z.object({ labels: quoteDocumentLabelsSchema });
 
-/** Paper sizes the renderer knows. Only A4 is used until document templates (Step 22a). */
-export const DOCUMENT_FORMATS = ["A4", "LETTER"] as const;
+const sample = z.string().trim().max(300);
+
+/**
+ * A template's preview (6.4.0 Step 22a): the template being edited, and the made-up client, projects
+ * and notes in the language of whoever looks, since the server keeps no words of its own.
+ */
+export const documentPreviewInputSchema = z.object({
+  template: documentTemplateSchema,
+  labels: quoteDocumentLabelsSchema,
+  sample: z.object({
+    client: z.object({
+      name: sample,
+      address: z.string().max(500),
+      vat: sample,
+      email: sample,
+      phone: sample,
+    }),
+    projects: z.array(sample).min(1).max(5),
+    notes: z.string().max(2000),
+  }),
+});
 
 /** Whether a quote has a document, and whether a save came after it. */
 export function quoteDocumentState(q: Pick<Quote, "documentAt" | "updatedAt">) {
@@ -62,4 +79,4 @@ export function quoteDocumentState(q: Pick<Quote, "documentAt" | "updatedAt">) {
 
 export type QuoteDocumentLabels = z.infer<typeof quoteDocumentLabelsSchema>;
 export type QuoteDocumentInput = z.infer<typeof quoteDocumentInputSchema>;
-export type DocumentFormat = (typeof DOCUMENT_FORMATS)[number];
+export type DocumentPreviewInput = z.infer<typeof documentPreviewInputSchema>;

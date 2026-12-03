@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { LANGUAGES, Preferences } from "./preferences.ts";
+import { oneDefaultPerType, uniqueIds, withBuiltInsFrom } from "./templates.ts";
 
 /** What an email template is for (6.4.0 Step 19); `order` comes later. */
 export const EMAIL_TEMPLATE_TYPES = ["alert", "test", "quote"] as const;
@@ -19,14 +20,8 @@ export type EmailTemplate = z.infer<typeof emailTemplateSchema>;
 export const emailTemplatesSchema = z
   .array(emailTemplateSchema)
   .max(100)
-  .refine((list) => new Set(list.map((x) => x.id)).size === list.length, "Template ids repeat")
-  .refine(
-    (list) =>
-      EMAIL_TEMPLATE_TYPES.every(
-        (t) => list.filter((x) => x.type === t && x.isDefault).length <= 1,
-      ),
-    "One default per type",
-  );
+  .refine(uniqueIds, "Template ids repeat")
+  .refine(oneDefaultPerType(EMAIL_TEMPLATE_TYPES), "One default per type");
 
 const COMMON = [
   "appName",
@@ -96,19 +91,9 @@ export const BUILT_IN_EMAIL_TEMPLATES: Record<(typeof LANGUAGES)[number], EmailT
   ],
 };
 
-export const isBuiltInTemplate = (id: string) => id.startsWith("builtin-");
-
 /** The stored list plus any built-in it lacks; a type with no default gets its built-in as default. */
-export function withBuiltIns(list: EmailTemplate[], language: (typeof LANGUAGES)[number] = "en") {
-  const out = [...list];
-  for (const b of BUILT_IN_EMAIL_TEMPLATES[language])
-    if (!out.some((x) => x.id === b.id)) out.push({ ...b, isDefault: false });
-  return out.map((x) =>
-    isBuiltInTemplate(x.id) && !out.some((y) => y.type === x.type && y.isDefault)
-      ? { ...x, isDefault: true }
-      : x,
-  );
-}
+export const withBuiltIns = (list: EmailTemplate[], language: (typeof LANGUAGES)[number] = "en") =>
+  withBuiltInsFrom(list, BUILT_IN_EMAIL_TEMPLATES[language]);
 
 export const defaultTemplate = (list: EmailTemplate[], type: EmailTemplateType) =>
   withBuiltIns(list).find((x) => x.type === type && x.isDefault) as EmailTemplate;

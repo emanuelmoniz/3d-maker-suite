@@ -113,6 +113,8 @@ export const quoteSchema = z.object({
   quote: quoteBreakdownSchema,
   /** When its PDF was made (6.4.0 Step 22); null without one. See `quoteDocumentState`. */
   documentAt: isoDate.nullable(),
+  /** The document template it picked (6.4.0 Step 22a); null, or one since removed: the default. */
+  documentTemplateId: z.string().max(64).nullable(),
   archivedAt: isoDate.nullable(),
   createdAt: isoDate,
   updatedAt: isoDate,
@@ -129,6 +131,7 @@ export const quoteInputSchema = z.object({
   projectIds: projectIdList.default([]),
   clientId: id.nullable().optional(),
   validUntil: quoteSchema.shape.validUntil.optional(),
+  documentTemplateId: quoteSchema.shape.documentTemplateId.optional(),
   form: quoteSchema.shape.form,
   cost: costBreakdownSchema,
   quote: quoteBreakdownSchema,

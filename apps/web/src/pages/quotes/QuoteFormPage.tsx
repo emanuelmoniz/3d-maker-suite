@@ -18,6 +18,7 @@ import {
   type QuoteTaxChoice,
   type QuoteUpload,
   toMinor,
+  withBuiltInDocuments,
 } from "@3d-maker-suite/core";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link, type LinkProps, useNavigate, useParams } from "@tanstack/react-router";
@@ -432,6 +433,15 @@ function QuoteForm({ ctx, editing }: { ctx: CostContext; editing?: Quote }) {
   const [validUntil, setValidUntil] = useState(editing?.validUntil ?? null);
   const defaultUntil =
     prefs && addDays(localDay(new Date().toISOString()), prefs.quoteValidityDays);
+  // The document template it picks (6.4.0 Step 22a): "" = the default, also once a picked one goes.
+  const [documentTemplateId, setDocumentTemplateId] = useState(editing?.documentTemplateId ?? "");
+  const documentTemplates = withBuiltInDocuments(prefs?.documentTemplates ?? []).filter(
+    (x) => x.type === "quote",
+  );
+  const defaultTemplate = documentTemplates.find((x) => x.isDefault);
+  const pickedTemplate = documentTemplates.some((x) => x.id === documentTemplateId && !x.isDefault)
+    ? documentTemplateId
+    : "";
   const [newClient, setNewClient] = useState(false);
   // The project picked to add (Add project).
   const [toAdd, setToAdd] = useState("");
@@ -596,6 +606,7 @@ function QuoteForm({ ctx, editing }: { ctx: CostContext; editing?: Quote }) {
     notes,
     clientId: clientId || null,
     validUntil: validUntil || defaultUntil || null,
+    documentTemplateId: pickedTemplate || null,
     projectIds: f.projectIds,
     form: { ...f, plates },
     cost,
@@ -603,7 +614,7 @@ function QuoteForm({ ctx, editing }: { ctx: CostContext; editing?: Quote }) {
   };
   // What the user changed since the quote was opened or saved, so the document waits for a save.
   // Not the price: it is worked out again from today's prices without any edit.
-  const content = JSON.stringify([notes, clientId, validUntil, f]);
+  const content = JSON.stringify([notes, clientId, validUntil, pickedTemplate, f]);
   const [savedContent, setSavedContent] = useState(content);
   const dirty = !!editing && content !== savedContent;
   const sliceStatus =
@@ -885,6 +896,32 @@ function QuoteForm({ ctx, editing }: { ctx: CostContext; editing?: Quote }) {
                 />
               )}
             </FormField>
+            {documentTemplates.length > 1 && (
+              <FormField
+                label={t("costs:saved.documentTemplate")}
+                hint={t("costs:saved.documentTemplateHint")}
+              >
+                {(p) => (
+                  <select
+                    {...p}
+                    className={inputClass}
+                    value={pickedTemplate}
+                    onChange={(e) => setDocumentTemplateId(e.target.value)}
+                  >
+                    <option value="">
+                      {t("costs:saved.documentTemplateDefault", { name: defaultTemplate?.name })}
+                    </option>
+                    {documentTemplates
+                      .filter((x) => !x.isDefault)
+                      .map((x) => (
+                        <option key={x.id} value={x.id}>
+                          {x.name}
+                        </option>
+                      ))}
+                  </select>
+                )}
+              </FormField>
+            )}
             <FormField label={t("costs:saved.notes")}>
               {(p) => (
                 <textarea

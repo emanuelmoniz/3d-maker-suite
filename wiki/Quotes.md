@@ -208,7 +208,8 @@ Every line is rounded to the smallest coin on its own, so the lines add up to th
 | Field | What it means | Required | Example |
 |---|---|---|---|
 | **Client** | **No client** or one of your clients. **New client** adds one without leaving the form. A client's [default discount](#a-clients-default-discount) fills in | No | `Ana Pereira` |
-| **Valid until** | The last day the offer holds, in your date format. A new quote starts at today plus the **Validity (days)** of [Accounting settings](Accounting-Settings.md#quote-document). A quote saved before this field shows that too, and keeps it on its next save | No | `2027-01-02` |
+| **Valid until** | The last day the offer holds, in your date format. A new quote starts at today plus the **Validity (days)** of [Accounting settings](Accounting-Settings.md#quotes). A quote saved before this field shows that too, and keeps it on its next save | No | `2027-01-02` |
+| **Document template** | The [document template](Accounting-Settings.md#document-templates) its PDF uses: **Default (…)** or another quote template. Shown when there is more than one | No | `US letter` |
 | **Notes** | Anything you want to remember. They go on the [quote document](#the-quote-document) | No | `Matte finish` |
 
 A quote has no name. Saving a new one gives it the year and the next number of that year, such as `2026/001`; the numbers start again at `001` each year. The page's title shows it, and it can't be changed.
@@ -227,27 +228,30 @@ The list shows the total you saved. Opening a quote works its cost out again fro
 
 ![A quote document](../docs/images/quote-document.png)
 
-Under the save buttons of a saved quote, **Quote document** makes a PDF to hand to the client. It is made from the quote as saved, on A4 paper, in your language, date format and currency.
+Under the save buttons of a saved quote, **Quote document** makes a PDF to hand to the client. It is made from the quote as saved, in your language, date format and currency, and laid out by a [document template](Accounting-Settings.md#document-templates): its paper (A4 or Letter), title, colour and texts.
+
+The quote uses the default template. When there is more than one quote template, the form has a **Document template** field: **Default (…)**, or one of the others. It is saved with the quote, so picking another one makes the document out of date until you generate it again. A quote whose template was removed uses the default.
 
 - **Generate document** makes it and downloads it. A new quote shows the button once it's saved.
 - **Download document** downloads it again. The line above says when it was made.
 - With changes you haven't saved, the button waits and says **Save first**: the document only shows what is saved.
 - **Save changes** after the document was made makes it out of date: the page says the quote changed since, **Download document** goes, and **Generate again** makes a new one. Archiving the quote doesn't.
-- **Generate again** also shows next to **Download document**, for when you changed your company details or logo.
+- **Generate again** also shows next to **Download document**, for when you changed your company details, logo or the template.
 - **Couldn't make the document.** means the server refused it. Try again.
 
-What it holds:
+What the built-in template holds (yours can change the title, colour, logo and texts):
 
 | Part | What it shows |
 |---|---|
-| Company, top left | Your company logo, then under it, from [Company branding](Settings-General.md#company-branding): the company name, the address lines, the postal code and city with the country after them (`1000-001 Lisbon, Portugal`), the NIF (as **VAT**), then the email, phone and website. Empty fields are left out |
-| Client, right | The client's name and address, placed for the right window of a DL envelope (110 mm from the left, 50 mm from the top, 85 × 40 mm), so a folded printout can be posted as it is. What doesn't fit in the window is cut. With **No client**, the **Generic client name** of [Accounting settings](Accounting-Settings.md#quote-document) |
-| **Quote** | The title, then on one line the **Number** (`2026/001`) on the left, the **Date** it was made in the middle and **Valid until** on the right margin |
-| **Client details** | The client's **VAT number**, **Email** and **Phone** (its mobile), on one line laid out the same way. Not shown with **No client** |
+| Company, top left | Your company logo, then under it the template's company block. The built-in one has, from [Company branding](Settings-General.md#company-branding): the company name, the address lines, the postal code and city with the country after them (`1000-001 Lisbon, Portugal`), the NIF (as **VAT**), then the email, phone and website. Empty fields are left out |
+| Client, right | The template's client block: the client's name and address, placed for the right window of a DL envelope (110 mm from the left, 50 mm from the top, 85 × 40 mm), so a folded printout can be posted as it is. What doesn't fit in the window is cut. With **No client**, the template's **Generic client name** |
+| **Quote** | The template's title, then on one line the **Number** (`2026/001`) on the left, the **Date** it was made in the middle and **Valid until** on the right margin |
+| **Client details** | The client's **VAT number**, **Email** and **Phone** (its mobile), on one line laid out the same way. Not shown with **No client**, or when the template turns it off |
+| Text above the lines | The template's text, if it has one |
 | Lines | One per project, named after it (no project number), then **Uploaded files**, then **Labor**. A print typed in by hand has one **Production** line. The columns are **Description**, **Qty** (the prints, or the labor hours), **Unit price**, **Tax** (the line's percent, with **incl.** when the price holds it) and **Amount** |
 | Totals | With a discount: **Subtotal** (the lines) and one row per discount. With taxes: **Net**, one row per tax, then **Total**. The lines stay at full price |
 | **Notes** | The quote's notes, over as many pages as they need |
-| Footer | The **Footer text** of Accounting settings and the page number, on every page |
+| Footer | The template's footer and the page number, on every page |
 
 A production line is the project's share of the production price of one print: its production cost, plus the failure margin and the markup in the same share. The shares are rounded down to the coin and the last production line takes what is left, so the lines add up to the price exactly. The labor line is the quote's labor; when hours × rate rounds differently, the difference is on it.
 
@@ -350,7 +354,7 @@ For a client who always gets one, set it on the client instead: see [Give a clie
 ## Related settings
 
 - [Quotes settings](Quotes-Settings.md) has the currency, the energy price, the pricing defaults and what counts as wear and maintenance.
-- [Accounting settings](Accounting-Settings.md#taxes) has your taxes and what **Include tax in price** starts with, and [what the quote document says](Accounting-Settings.md#quote-document): the validity, the footer and the generic client.
+- [Accounting settings](Accounting-Settings.md#taxes) has your taxes and what **Include tax in price** starts with, the [validity](Accounting-Settings.md#quotes), and the [document templates](Accounting-Settings.md#document-templates) that lay out the quote document.
 - Your company's details and logo for the document are in [Company branding](Settings-General.md#company-branding).
 - A printer's own **Count in costs**, **Lifetime (hours)** and maintenance switches are on [Printers](Printers.md). An accessory's are on [Accessories](Accessories.md).
 - The default printer, used for a plate that has none, is in [Printers settings](Printers-Settings.md).
@@ -363,7 +367,8 @@ For a client who always gets one, set it on the client instead: see [Give a clie
 - The failure margin covers labor too, but the markup doesn't. Use the markup for your profit on the production cost.
 - Files you add are kept only with the quote. They don't become a project.
 - Money is shown in the currency of the settings. Changing the currency later changes the symbol only, not the amounts.
-- The document's layout is fixed for now: A4, and the parts above.
+- A template changes the paper, the title, the colour and the texts. The order of the parts, the lines and the totals stay as above.
+- Quotes from an [imported file](Import-and-Export.md) use the default template.
 - The document is made in the language and date format of whoever presses **Generate document**.
 
 ## Problems and fixes
@@ -378,7 +383,7 @@ For a client who always gets one, set it on the client instead: see [Give a clie
 | Wear and maintenance are `0` | The printer has no purchase price or no lifetime ([Printers settings](Printers-Settings.md#general)), or **Count in costs** is off. See [Quotes settings](Quotes-Settings.md#printers) |
 | A quote can't be deleted | An order uses it. Archive it, or change the order first. See [Archive and delete](Archive-and-Delete.md) |
 | **Generate document** is greyed out with **Save first** | Press **Save changes**, then make the document |
-| The logo is missing from the document | The logo file couldn't be read. Upload it again in [Company branding](Settings-General.md#company-branding), as PNG, JPEG or SVG |
+| The logo is missing from the document | The template has **Show the company logo** off, or the logo file couldn't be read. Upload it again in [Company branding](Settings-General.md#company-branding), as PNG, JPEG or SVG |
 | No **New quote** button | Your role has no **Write** on **Quotes, orders and clients** |
 
 ## Related pages

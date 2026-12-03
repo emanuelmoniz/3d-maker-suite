@@ -78,7 +78,7 @@ test("accounting: the switch hides the module and brings it back", async ({ page
   await expect(page.getByRole("heading", { name: "Orders", level: 1 })).toBeVisible();
 });
 
-test("accounting: taxes and the quote document are saved", async ({ page, app }) => {
+test("accounting: taxes and the quote validity are saved", async ({ page, app }) => {
   await page.goto("/settings/accounting");
   const use = page.getByRole("switch", { name: "Use taxes" });
   await expect(page.getByText("No taxes yet.")).toBeVisible();
@@ -112,16 +112,12 @@ test("accounting: taxes and the quote document are saved", async ({ page, app })
 
   await page.getByRole("switch", { name: "Include tax in price on labor" }).click({ force: true });
   await page.getByLabel("Validity (days)").fill("15");
-  await page.getByLabel("Footer text").fill("Thank you.");
-  await page.getByLabel("Generic client name").fill("Walk-in");
   await saveChanges(page);
   await expect.poll(values).toMatchObject({
     taxesEnabled: true,
     taxProductionIncluded: false,
     taxLabourIncluded: true,
     quoteValidityDays: 15,
-    quoteFooter: "Thank you.",
-    quoteGenericClient: "Walk-in",
   });
 
   await page.getByRole("button", { name: "Remove VAT" }).click();

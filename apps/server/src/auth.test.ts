@@ -7,6 +7,7 @@ import {
   ALERT_KIND_CATALOG,
   ALERT_KINDS,
   type AlertKind,
+  BUILT_IN_DOCUMENT_TEMPLATES,
   BUILT_IN_ROLE_IDS,
   type Capability,
   type EffectiveRights,
@@ -594,7 +595,14 @@ describe("permissions", () => {
     const vat = { id: "vat", name: "VAT", percent: 23 };
     expect((await patch(editor, { taxesEnabled: true, taxes: [vat] })).statusCode).toBe(200);
     expect((await patch(editor, { taxLabourIncluded: true })).statusCode).toBe(200);
-    expect((await patch(editor, { quoteValidityDays: 15, quoteFooter: "" })).statusCode).toBe(200);
+    expect(
+      (
+        await patch(editor, {
+          quoteValidityDays: 15,
+          documentTemplates: BUILT_IN_DOCUMENT_TEMPLATES.en,
+        })
+      ).statusCode,
+    ).toBe(200);
     expect((await patch(editor, { accountingEnabled: false })).statusCode).toBe(403);
     expect((await patch(admin, { accountingEnabled: false })).statusCode).toBe(200);
     expect((await patch(admin, { taxes: [vat, vat] })).statusCode).toBe(400);

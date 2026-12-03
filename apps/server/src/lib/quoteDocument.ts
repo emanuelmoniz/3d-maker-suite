@@ -7,18 +7,25 @@ import {
   addDays,
   type DateFormat,
   type DocumentFormat,
+  type DocumentPreviewInput,
+  type DocumentTemplate,
+  documentLine,
+  documentTemplateFor,
+  documentText,
   fillTemplate,
   formatDayIn,
   formatMinorIn,
   formatNumberIn,
   formatPercentIn,
   localDay,
+  type Preferences,
   type Quote,
   type QuoteDocumentLabels,
   type QuoteDocumentLine,
   type QuoteDocumentTotals,
   quoteDocumentLines,
   quoteDocumentTotals,
+  type TextBlock,
   toMinor,
 } from "@3d-maker-suite/core";
 import { type Db, schema } from "@3d-maker-suite/db";
@@ -31,7 +38,10 @@ import { quoteDocPath, quoteTitle } from "./quotes.ts";
 
 const { projects, clients } = schema;
 
-/** Everything the PDF says, worked out and in words; the renderer only lays it out. */
+/**
+ * Everything the PDF says, worked out and in words; the renderer only lays it out. The template
+ * (6.4.0 Step 22a) gave the paper, the title, the colour and the text blocks.
+ */
 export interface QuoteDocumentModel {
   format: DocumentFormat;
   locale: string;
@@ -39,33 +49,124 @@ export interface QuoteDocumentModel {
   currency: string;
   labels: QuoteDocumentLabels;
   /** "2026/001" */
+  number: string;
+  /** The template's title, filled: "Quote". May be empty. */
   title: string;
+  /** `#rrggbb` */
+  accent: string;
   /** Days, `YYYY-MM-DD`. */
   date: string;
   validUntil: string;
-  /** `address`: the street lines, then "postal code city, country". */
-  company: { name: string; address: string[]; contact: string[]; vat: string };
+  /** For the PDF's author. */
+  companyName: string;
+  /** The template's blocks, filled and read (`documentText`). */
+  company: TextBlock[];
+  client: TextBlock[];
+  intro: TextBlock[];
+  footer: TextBlock[];
+  /** Null when there is none, or the template leaves it out. */
   logo: { data: Buffer; type: "png" | "jpg" | "svg" } | null;
-  /** Null: the generic client. */
-  client: {
-    name: string;
-    address: string | null;
-    vat: string | null;
-    email: string | null;
-    phone: string;
-  } | null;
-  genericClient: string;
+  /** The line under the quote's details; null for the generic client or when the template hides it. */
+  clientDetails: { vat: string | null; email: string | null; phone: string } | null;
   lines: QuoteDocumentLine[];
   totals: QuoteDocumentTotals;
   notes: string | null;
-  footer: string;
+}
+
+interface Party {
+  name: string;
+  address: string | null;
+  vat: string | null;
+  email: string | null;
+  phone: string;
 }
 
 const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : null);
 
+const companyLogo = (dataDir: string): QuoteDocumentModel["logo"] => {
+  const file = brandingFile(dataDir, "company-logo");
+  return file
+    ? {
+        data: readFileSync(file),
+        type: file.endsWith(".svg") ? "svg" : file.endsWith(".png") ? "png" : "jpg",
+      }
+    : null;
+};
+
+/**
+ * The model from a template and what the document is about: the variables the blocks can use
+ * (company, client or the generic client, the quote's number, days and total), filled in.
+ */
+function documentModel(
+  p: Preferences,
+  t: DocumentTemplate,
+  labels: QuoteDocumentLabels,
+  logo: QuoteDocumentModel["logo"],
+  d: {
+    number: string;
+    date: string;
+    validUntil: string;
+    client: Party | null;
+    lines: QuoteDocumentLine[];
+    totals: QuoteDocumentTotals;
+    notes: string | null;
+  },
+): QuoteDocumentModel {
+  const day = (x: string) => formatDayIn(p.language, p.dateFormat, x);
+  const place = [`${p.companyPostalCode} ${p.companyCity}`.trim(), p.companyCountry]
+    .filter(Boolean)
+    .join(", ");
+  const vars: Record<string, string> = {
+    "company.name": p.companyName,
+    "company.address": [p.companyAddressLine1, p.companyAddressLine2, place]
+      .filter(Boolean)
+      .join("\n"),
+    "company.vat": p.companyVat,
+    "company.email": p.companyEmail,
+    "company.phone": p.companyPhone,
+    "company.website": p.companyWebsite,
+    "client.name": d.client?.name ?? t.genericClient,
+    "client.address": d.client?.address ?? "",
+    "client.vat": d.client?.vat ?? "",
+    "client.email": d.client?.email ?? "",
+    "client.phone": d.client?.phone ?? "",
+    "quote.number": d.number,
+    "quote.date": day(d.date),
+    "quote.validUntil": day(d.validUntil),
+    "quote.total": formatMinorIn(p.language, d.totals.total, p.currency),
+  };
+  const blocks = (s: string) => documentText(s, vars).blocks;
+  return {
+    format: t.format,
+    locale: p.language,
+    dateFormat: p.dateFormat,
+    currency: p.currency,
+    labels,
+    number: d.number,
+    title: documentLine(t.title, vars),
+    accent: t.accent,
+    date: d.date,
+    validUntil: d.validUntil,
+    companyName: p.companyName,
+    company: blocks(t.company),
+    client: blocks(t.client),
+    intro: blocks(t.intro),
+    footer: blocks(t.footer),
+    logo: t.showLogo ? logo : null,
+    clientDetails:
+      t.clientDetails && d.client
+        ? { vat: d.client.vat, email: d.client.email, phone: d.client.phone }
+        : null,
+    lines: d.lines,
+    totals: d.totals,
+    notes: d.notes,
+  };
+}
+
 /**
  * The model of a quote's document: its saved lines and totals, its projects' names (no numbers),
- * its client, the company details and logo, in the language and date format of `userId`.
+ * its client, the company details and logo, in the language and date format of `userId`, laid out
+ * by the template the quote picked, or the default one (6.4.0 Step 22a).
  */
 export function quoteDocumentModel(
   db: Db,
@@ -89,31 +190,11 @@ export function quoteDocumentModel(
     : undefined;
   const hours = num(q.form.laborHours);
   const rate = num(q.form.laborRate);
-  const logoFile = brandingFile(dataDir, "company-logo");
-  const place = [`${p.companyPostalCode} ${p.companyCity}`.trim(), p.companyCountry]
-    .filter(Boolean)
-    .join(", ");
-  return {
-    format: "A4",
-    locale: p.language,
-    dateFormat: p.dateFormat,
-    currency: p.currency,
-    labels,
-    title: quoteTitle(q),
+  const template = documentTemplateFor(p.documentTemplates, "quote", q.documentTemplateId);
+  return documentModel(p, template, labels, companyLogo(dataDir), {
+    number: quoteTitle(q),
     date: today,
     validUntil: q.validUntil ?? addDays(today, p.quoteValidityDays),
-    company: {
-      name: p.companyName,
-      address: [p.companyAddressLine1, p.companyAddressLine2, place].filter(Boolean),
-      contact: [p.companyEmail, p.companyPhone, p.companyWebsite].filter(Boolean),
-      vat: p.companyVat,
-    },
-    logo: logoFile
-      ? {
-          data: readFileSync(logoFile),
-          type: logoFile.endsWith(".svg") ? "svg" : logoFile.endsWith(".png") ? "png" : "jpg",
-        }
-      : null,
     client: client
       ? {
           name: client.name,
@@ -123,15 +204,73 @@ export function quoteDocumentModel(
           phone: client.mobile,
         }
       : null,
-    genericClient: p.quoteGenericClient,
     lines: quoteDocumentLines(q.quote, {
       projects: ordered,
       ...(hours != null && rate != null && { labor: { hours, ratePerHour: toMinor(rate) } }),
     }),
     totals: quoteDocumentTotals(q.quote),
     notes: q.notes,
-    footer: p.quoteFooter,
-  };
+  });
+}
+
+/**
+ * A template's preview (6.4.0 Step 22a): the real company details and logo, a made-up client and
+ * quote: two projects, labour, a production discount and the first tax, as a quote would have them.
+ */
+export function sampleDocumentModel(
+  db: Db,
+  dataDir: string,
+  input: DocumentPreviewInput,
+  userId?: string,
+  today = localDay(new Date().toISOString()),
+): QuoteDocumentModel {
+  const p = readPreferences(db, userId);
+  const tax = p.taxesEnabled ? p.taxes[0] : undefined;
+  const lineTax = tax ? { percent: tax.percent, included: false } : null;
+  const quantity = 2;
+  const lines: QuoteDocumentLine[] = [
+    ...input.sample.projects.map((name, i) => {
+      const unitPrice = Math.max(100, 1250 - i * 420);
+      return {
+        kind: "project" as const,
+        name,
+        quantity,
+        hours: false,
+        unitPrice,
+        amount: unitPrice * quantity,
+        tax: lineTax,
+      };
+    }),
+    {
+      kind: "labor",
+      quantity: 1.5,
+      hours: true,
+      unitPrice: 2000,
+      amount: 3000,
+      tax: lineTax,
+    },
+  ];
+  const production = lines.filter((l) => l.kind === "project").reduce((n, l) => n + l.amount, 0);
+  const subtotal = lines.reduce((n, l) => n + l.amount, 0);
+  const discount = Math.round(production / 10);
+  const net = subtotal - discount;
+  const taxAmount = tax ? Math.round((net * tax.percent) / 100) : 0;
+  const s = input.sample.client;
+  return documentModel(p, input.template, input.labels, companyLogo(dataDir), {
+    number: `${today.slice(0, 4)}/001`,
+    date: today,
+    validUntil: addDays(today, p.quoteValidityDays),
+    client: { name: s.name, address: s.address, vat: s.vat, email: s.email, phone: s.phone },
+    lines,
+    totals: {
+      subtotal,
+      discounts: [{ target: "production", type: "percent", value: 10, amount: discount }],
+      ...(tax && { net }),
+      taxes: tax ? [{ name: tax.name, percent: tax.percent, amount: taxAmount }] : [],
+      total: net + taxAmount,
+    },
+    notes: input.sample.notes.trim() || null,
+  });
 }
 
 /** Writes the PDF where downloads read it; through a temporary file, so no half file is served. */
@@ -144,14 +283,22 @@ export async function saveQuoteDoc(dataDir: string, id: string, pdf: Buffer) {
 
 // Inter (OFL, `assets/fonts`): €, accents and Latin Extended, which the PDF standard fonts lack.
 const FONTS = fileURLToPath(new URL("../../assets/fonts/", import.meta.url));
-let fonts: { regular: Buffer; semibold: Buffer } | undefined;
+let fonts: Record<"regular" | "semibold" | "italic" | "semiboldItalic", Buffer> | undefined;
 const loadFonts = () => {
   fonts ??= {
     regular: readFileSync(join(FONTS, "Inter-Regular.ttf")),
     semibold: readFileSync(join(FONTS, "Inter-SemiBold.ttf")),
+    italic: readFileSync(join(FONTS, "Inter-Italic.ttf")),
+    semiboldItalic: readFileSync(join(FONTS, "Inter-SemiBoldItalic.ttf")),
   };
   return fonts;
 };
+const FONT_NAMES = {
+  regular: "Inter",
+  semibold: "Inter-SemiBold",
+  italic: "Inter-Italic",
+  semiboldItalic: "Inter-SemiBoldItalic",
+} as const;
 
 const INK = "#111111";
 const MUTED = "#666666";
@@ -191,13 +338,13 @@ export function renderQuotePdf(
     lang: m.locale,
     displayTitle: true,
     info: {
-      Title: m.title,
-      ...(m.company.name && { Author: m.company.name }),
-      Subject: m.labels.title,
+      Title: m.number,
+      ...(m.companyName && { Author: m.companyName }),
+      ...(m.title && { Subject: m.title }),
     },
   });
-  doc.registerFont("Inter", f.regular);
-  doc.registerFont("Inter-SemiBold", f.semibold);
+  for (const [key, name] of Object.entries(FONT_NAMES))
+    doc.registerFont(name, f[key as keyof typeof FONT_NAMES]);
   const chunks: Buffer[] = [];
   doc.on("data", (c: Buffer) => chunks.push(c));
   const done = new Promise<Buffer>((resolve, reject) => {
@@ -212,25 +359,83 @@ export function renderQuotePdf(
   const left = MARGIN;
   const width = doc.page.width - 2 * MARGIN;
   const bottom = () => doc.page.height - FOOT;
-  const font = (bold: boolean, size: number, color = INK) =>
-    doc
-      .font(bold ? "Inter-SemiBold" : "Inter")
-      .fontSize(size)
-      .fillColor(color);
+  const face = (bold: boolean, italic = false) =>
+    FONT_NAMES[bold ? (italic ? "semiboldItalic" : "semibold") : italic ? "italic" : "regular"];
+  const font = (bold: boolean, size: number, color = INK, italic = false) =>
+    doc.font(face(bold, italic)).fontSize(size).fillColor(color);
   /** Text at a place; returns the y under it. */
   const put = (text: string, x: number, y: number, o: PDFKit.Mixins.TextOptions = {}) => {
     doc.text(text, x, y, { lineGap: 1.5, ...o });
     return doc.y;
   };
-  const rule = (y: number, x = left, w = width) =>
+  const rule = (y: number, x = left, w = width, color = RULE) =>
     doc
       .moveTo(x, y)
       .lineTo(x + w, y)
       .lineWidth(0.6)
-      .strokeColor(RULE)
+      .strokeColor(color)
       .stroke();
 
-  // The company on the left: the logo, then its details under it.
+  /**
+   * A template's text block (6.4.0 Step 22a): its runs in bold, italic or as links, list items with
+   * their marker. `limit`: a line that would go past it is left out, with the ones after it (the
+   * envelope window, the footer). Else a line that doesn't fit starts a new page. Returns the y under it.
+   */
+  const drawBlocks = (
+    blocks: TextBlock[],
+    x: number,
+    y: number,
+    o: { width: number; size: number; color: string; strong: string; limit?: number },
+  ) => {
+    const lineHeight = (runs: TextBlock["lines"][number], w: number) => {
+      font(false, o.size);
+      return doc.heightOfString(runs.map((r) => r.text).join("") || " ", {
+        width: w,
+        lineGap: 1.5,
+      });
+    };
+    for (const [bi, b] of blocks.entries()) {
+      if (bi > 0 && b.kind === "paragraph") y += o.size * 0.5;
+      const indent = b.kind === "paragraph" ? 0 : o.size * 1.4;
+      const w = o.width - indent;
+      for (const [li, runs] of b.lines.entries()) {
+        const h = lineHeight(runs, w);
+        if (o.limit != null) {
+          if (y + h > o.limit + 0.5) return y;
+        } else if (y + h > bottom()) {
+          doc.addPage();
+          y = MARGIN;
+        }
+        if (li === 0 && indent) {
+          font(false, o.size, o.color);
+          doc.text(b.kind === "bullet" ? "•" : (b.marker ?? ""), x, y, {
+            width: indent - 3,
+            lineGap: 1.5,
+          });
+        }
+        if (!runs.length) {
+          y += h;
+          continue;
+        }
+        for (const [i, r] of runs.entries()) {
+          font(r.bold, o.size, r.bold || r.link ? o.strong : o.color, r.italic);
+          const opts: PDFKit.Mixins.TextOptions = {
+            width: w,
+            lineGap: 1.5,
+            continued: i < runs.length - 1,
+            underline: !!r.link,
+            link: r.link ?? null,
+          } as PDFKit.Mixins.TextOptions;
+          if (i === 0) doc.text(r.text, x + indent, y, opts);
+          else doc.text(r.text, opts);
+        }
+        y = Math.max(doc.y, y + h);
+      }
+    }
+    return y;
+  };
+
+  // The company on the left: the logo, then its block under it.
   let y = MARGIN;
   if (m.logo) {
     try {
@@ -259,34 +464,19 @@ export function renderQuotePdf(
   }
   // Up to the window, with some room before it.
   const side = WINDOW.x - left - 15;
-  font(true, 11);
-  if (m.company.name) y = put(m.company.name, left, y, { width: side }) + 1;
-  font(false, 8.5, MUTED);
-  // The VAT number right under the address, then the contacts.
-  for (const line of [
-    ...m.company.address,
-    ...(m.company.vat ? [fill(m.labels.vat, { vat: m.company.vat })] : []),
-    ...m.company.contact,
-  ].filter((l) => l.trim()))
-    y = put(line, left, y, { width: side });
+  y = drawBlocks(m.company, left, y, { width: side, size: 9, color: MUTED, strong: INK });
 
-  // The client's name and address on the right, where a DL envelope's window shows them; what
-  // doesn't fit is cut. Its VAT, email and phone go under the quote's details.
+  // The client block on the right, where a DL envelope's window shows it; what doesn't fit is cut.
+  // The client's VAT, email and phone go under the quote's details.
   const win = { ...WINDOW, width: Math.min(WINDOW.width, left + width - WINDOW.x) };
   const winBottom = win.y + win.height;
-  font(true, 10.5);
-  let cy = put(m.client?.name ?? m.genericClient, win.x, win.y, {
+  drawBlocks(m.client, win.x, win.y, {
     width: win.width,
-    height: win.height,
-    ellipsis: true,
+    size: 10,
+    color: INK,
+    strong: INK,
+    limit: winBottom,
   });
-  font(false, 9.5);
-  if (m.client)
-    for (const line of (m.client.address?.split(/\r?\n/) ?? []).filter((l) => l.trim())) {
-      const room = winBottom - cy;
-      if (room < doc.currentLineHeight(true)) break;
-      cy = put(line, win.x, cy, { width: win.width, height: room, ellipsis: true });
-    }
   y = Math.max(y, winBottom) + GAP;
 
   // Three labelled values on one line: on the left, centred on the page, and on the right margin.
@@ -315,31 +505,39 @@ export function renderQuotePdf(
   };
 
   // The title, then the number, date and validity on one line.
-  font(true, 20);
-  y = put(m.labels.title, left, y) + 8;
+  if (m.title) {
+    font(true, 20, m.accent);
+    y = put(m.title, left, y, { width }) + 8;
+  }
   y =
     triple(y, [
-      [m.labels.number, m.title],
+      [m.labels.number, m.number],
       [m.labels.date, day(m.date)],
       [m.labels.validUntil, day(m.validUntil)],
     ]) + 12;
 
   // The client's details, on a line of their own.
-  if (m.client) {
+  if (m.clientDetails) {
     font(true, 9, MUTED);
     y = put(m.labels.clientDetails, left, y) + 3;
     y =
       triple(
         y,
         [
-          [m.labels.clientVat, m.client.vat ?? ""],
-          [m.labels.email, m.client.email ?? ""],
-          [m.labels.phone, m.client.phone],
+          [m.labels.clientVat, m.clientDetails.vat ?? ""],
+          [m.labels.email, m.clientDetails.email ?? ""],
+          [m.labels.phone, m.clientDetails.phone],
         ],
         9.5,
       ) + 4;
   }
   y += GAP - 4;
+
+  // The template's text above the lines.
+  if (m.intro.length) {
+    y = drawBlocks(m.intro, left, y, { width, size: 9.5, color: INK, strong: INK });
+    y += GAP - 4;
+  }
 
   // The lines, with their header again on each new page.
   const cols = [
@@ -364,7 +562,8 @@ export function renderQuotePdf(
       put(cells[i] ?? "", x + PAD, at + PAD, { width: c.w - 2 * PAD, align: c.align });
       x += c.w;
     }
-    rule(at + h + 2 * PAD);
+    // The header's line in the accent colour.
+    rule(at + h + 2 * PAD, left, width, bold ? m.accent : RULE);
     return at + h + 2 * PAD;
   };
   const header = cols.map((c) => m.labels[c.key]);
@@ -431,7 +630,7 @@ export function renderQuotePdf(
   for (const [i, [label, value, strong]] of totals.entries()) {
     const last = i === totals.length - 1;
     if (last) {
-      rule(y, left + width - block, block);
+      rule(y, left + width - block, block, m.accent);
       y += 5;
     }
     font(strong, last ? 11.5 : 9.5);
@@ -453,7 +652,8 @@ export function renderQuotePdf(
     put(m.notes, left, y + 2, { width });
   }
 
-  // Footer and page number on every page, under the content (so no page is added).
+  // Footer and page number on every page, under the content (so no page is added). A footer
+  // longer than its band is cut.
   const range = doc.bufferedPageRange();
   for (let i = range.start; i < range.start + range.count; i++) {
     doc.switchToPage(i);
@@ -461,8 +661,14 @@ export function renderQuotePdf(
     doc.page.margins.bottom = 0;
     const fy = doc.page.height - FOOT + 22;
     rule(fy - 8);
+    drawBlocks(m.footer, left, fy, {
+      width: width - 110,
+      size: 8,
+      color: MUTED,
+      strong: INK,
+      limit: doc.page.height - 12,
+    });
     font(false, 8, MUTED);
-    if (m.footer) put(m.footer, left, fy, { width: width - 110 });
     put(
       fill(m.labels.page, { page: String(i + 1), pages: String(range.count) }),
       left + width - 100,

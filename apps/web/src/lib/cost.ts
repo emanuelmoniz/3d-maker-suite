@@ -3,6 +3,7 @@ import {
   type CostContext,
   type CostRates,
   computeCost,
+  type DocumentPreviewInput,
   estimateEnergyWh,
   type FilamentPreset,
   type PlateSetup,
@@ -22,10 +23,10 @@ import {
   spoolPricePerKg,
   sumCosts,
 } from "@3d-maker-suite/core";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { TFunction } from "i18next";
 import type { ListQuery } from "../components/DataTable.tsx";
-import { api } from "./api.ts";
+import { ApiError, api } from "./api.ts";
 import { formatCurrency } from "./format.ts";
 import { useListPage } from "./list.ts";
 import { usePreferences } from "./preferences.ts";
@@ -80,11 +81,9 @@ export const useUploadQuoteFile = () =>
 export const documentLabels = (t: TFunction): QuoteDocumentLabels => {
   const keep = (...names: string[]) => Object.fromEntries(names.map((n) => [n, `{{${n}}}`]));
   return {
-    title: t("costs:document.title"),
     number: t("costs:document.number"),
     date: t("costs:document.date"),
     validUntil: t("costs:document.validUntil"),
-    vat: t("costs:document.vat", keep("vat")),
     clientDetails: t("costs:document.clientDetails"),
     clientVat: t("costs:document.clientVat"),
     email: t("costs:document.email"),
@@ -117,6 +116,35 @@ export const useGenerateQuoteDocument = () =>
     api<Quote>("POST", `/api/costs/quotes/${v.id}/document`, { labels: v.labels }),
   );
 export const quoteDocumentUrl = (id: string) => `/api/costs/quotes/${id}/document`;
+
+/**
+ * A document template's preview (6.4.0 Step 22a): the PDF the server makes from the unsaved
+ * template on sample data. The last one stays shown while the next is made.
+ */
+export const useDocumentPreview = (body: DocumentPreviewInput | null) =>
+  useQuery({
+    queryKey: ["costs", "document-preview", body],
+    queryFn: async () => {
+      const res = await fetch("/api/costs/document-templates/preview", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      if (!res.ok)
+        throw new ApiError(
+          `preview failed: ${res.status}`,
+          undefined,
+          undefined,
+          undefined,
+          res.status,
+        );
+      return res.arrayBuffer();
+    },
+    enabled: !!body,
+    placeholderData: keepPreviousData,
+    retry: false,
+    staleTime: Number.POSITIVE_INFINITY,
+  });
 
 /** A plate preview inside an uploaded 3MF. */
 export const quoteFileUrl = (id: string, entry: string) =>

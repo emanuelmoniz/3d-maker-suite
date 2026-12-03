@@ -1,6 +1,6 @@
 # Accounting settings
 
-The taxes you charge, and what your quote document says.
+The taxes you charge, how long a quote holds, and how your quote documents look.
 
 ![The Accounting tab of Settings](../docs/images/wiki-accounting-settings.png)
 
@@ -37,17 +37,94 @@ The taxes a [quote can charge](Quotes.md#taxes) on its production price and on i
 
 A saved quote keeps the name and percent it used and its own **Include tax in price** choices, so changing anything here leaves it as it was.
 
-### Quote document
-
-What the [quote document](Quotes.md#the-quote-document), the PDF you hand to a client, says.
+### Quotes
 
 | Field | What it means | Required | Example |
 |---|---|---|---|
 | **Validity (days)** | How long a quote holds, from `1` to `3650` days. A new quote's **Valid until** starts at today plus these days. Starts at `30` | Yes | `15` |
-| **Footer text** | A line at the foot of every page of the document, up to 500 characters. Starts as `This document is not an invoice.` It can be empty | No | `Thank you.` |
-| **Generic client name** | Who the document is for when the quote has no client. Starts as `Final consumer` | Yes | `Walk-in` |
 
-A change here shows on the next document you make. Documents made before keep what they said; **Generate again** on the quote makes a new one. A quote's own **Valid until** doesn't move when you change the days.
+A quote's own **Valid until** doesn't move when you change the days.
+
+### Document templates
+
+How the [quote document](Quotes.md#the-quote-document), the PDF you hand to a client, looks: its paper, title, colour and texts. Each template has a **type** (for now only **Quote**) and one template of each type is the **Default**. A quote uses the default template, unless it picks another in its **Document template** field.
+
+The list starts with the built-in **Quote** template, on A4. Each row shows its name, its paper and its badges.
+
+| Button | What it does |
+|---|---|
+| **Add template** | Opens the editor for a new template, starting from the built-in one |
+| Pencil | Opens the editor |
+| Copy | Adds a copy named "… (copy)" |
+| Star | Makes it the default of its type. Not shown on the default |
+| Reset arrow | Puts a built-in template back as shipped. Only on a built-in template, which can't be removed |
+| Bin | Removes the template after you confirm. Quotes that picked it use the default. Removing the default makes the built-in the default again |
+
+The list changes on the page, and is stored with the page's **Save**.
+
+![The document template editor beside its preview](../docs/images/wiki-document-template.png)
+
+#### The editor
+
+The editor has the fields on the left and a **Preview** on the right. On a narrow screen, **Write** and **Preview** switch between them. The preview is the real PDF, made from the template as you type. It uses a sample client and quote, with your [company details and logo](Settings-General.md#company-branding).
+
+| Field | What it means | Required | Example |
+|---|---|---|---|
+| **Name** | What the list calls it, up to 100 characters | Yes | `US letter` |
+| **Type** | What it is for. A built-in template keeps its type | Yes | `Quote` |
+| **Paper** | **A4** or **Letter** | Yes | `Letter` |
+| **Accent color** | The colour of the title, the line under the table's header and the line over the total. Starts black | Yes | Blue |
+| **Title** | One line at the top, up to 120 characters. Variables work; Markdown doesn't. Empty leaves the title out | No | `Quote {{quote.number}}` |
+| **Show the company logo** | Whether the [company logo](Settings-General.md#company-branding) is at the top left. Starts on | No | On |
+| **Show the client details line** | The client's VAT number, email and phone under the quote's number and dates. A quote with no client never has it. Starts on | No | On |
+| **Generic client name** | Who the document is for when the quote has no client. The client block shows it as `{{client.name}}`. Starts as `Final consumer` | Yes | `Walk-in` |
+| **Company block** | Your company's details, under the logo on the left | No | See below |
+| **Client block** | The client's name and address, in the right window of a DL envelope. What doesn't fit is cut | No | See below |
+| **Text above the lines** | A text between the quote's details and its lines | No | `Dear {{client.name}},` |
+| **Footer** | A text at the foot of every page, beside the page number. What doesn't fit in a few lines is cut | No | `This document is not an invoice.` |
+
+The built-in **Company block** is:
+
+```
+**{{company.name}}**
+{{company.address}}
+VAT: {{company.vat}}
+{{company.email}}
+{{company.phone}}
+{{company.website}}
+```
+
+and its **Client block** is `**{{client.name}}**` and `{{client.address}}` on two lines. Remove a line you don't want, or add your own.
+
+#### Variables
+
+Click a variable to put it where the cursor is, in the last text box you were in. A name the type doesn't know stays as written, and the editor warns about it.
+
+| Variable | What it gives |
+|---|---|
+| `{{company.name}}`, `{{company.address}}`, `{{company.vat}}`, `{{company.email}}`, `{{company.phone}}`, `{{company.website}}` | Your [company details](Settings-General.md#company-branding). The address has a line each for its street lines and one for postal code, city and country |
+| `{{client.name}}`, `{{client.address}}`, `{{client.vat}}`, `{{client.email}}`, `{{client.phone}}` | The quote's client. With no client, the name is the **Generic client name** and the rest is empty |
+| `{{quote.number}}` | The quote's number, `2026/001` |
+| `{{quote.date}}`, `{{quote.validUntil}}` | The day the document is made and its **Valid until**, in your date format |
+| `{{quote.total}}` | The quote's total, in your currency |
+
+A line whose variables are all empty is left out, so `VAT: {{company.vat}}` disappears when you have no VAT number.
+
+#### Markdown
+
+The blocks, the text above the lines and the footer take some Markdown:
+
+| Write | You get |
+|---|---|
+| `**bold**` | **bold** |
+| `*italic*` | *italic* |
+| `- item` | A bullet list |
+| `1. item` | A numbered list |
+| `[text](https://example.com)` | A link. Only `https:`, `http:`, `mailto:` and `tel:` links; others show as their text |
+
+Every line break is kept, and a blank line starts a new paragraph. Headings, tables and images are not drawn. What a variable puts in is always plain text.
+
+A change to a template shows on the next document you make. Documents made before keep what they said; **Generate again** on the quote makes a new one.
 
 Every change on the page waits for **Save** at the bottom, see [Save your changes](Settings-General.md#save-your-changes).
 
@@ -61,6 +138,14 @@ Every change on the page waits for **Save** at the bottom, see [Save your change
 4. Press **Save** at the bottom of the page.
 5. Turn **Use taxes** on, if it is off, and save.
 
+### Make a Letter template
+
+1. Open **Settings**, then **Accounting**.
+2. Under **Document templates**, press the copy button on **Quote**.
+3. Press the pencil on **Quote (copy)**, name it, set **Paper** to **Letter**, and press **Save** in the dialog.
+4. Press the star to make it the default, or pick it on a quote in **Document template**.
+5. Press **Save** at the bottom of the page.
+
 ### Hide quotes, orders and clients
 
 1. Open **Settings**.
@@ -70,11 +155,14 @@ Every change on the page waits for **Save** at the bottom, see [Save your change
 
 - The currency, energy price and pricing defaults are in [Quotes settings](Quotes-Settings.md).
 - Order statuses are in [Orders settings](Orders-Settings.md).
-- The company name, address and logo on the quote document are in [Company branding](Settings-General.md#company-branding).
+- The company name, address and logo the templates show are in [Company branding](Settings-General.md#company-branding).
 
 ## Limits and tips
 
 - Turning Accounting off hides pages and never deletes data. Backups and exports still hold it.
+- The client block sits where the right window of a DL envelope shows it, on Letter paper too. A US window envelope has its window on the left, so the address won't show through it.
+- Up to 100 document templates. The built-in template comes back as shipped if it goes missing.
+- The fonts print €, accents and most Latin letters. Other scripts (Greek, Cyrillic, Chinese) are not drawn.
 
 ## Problems and fixes
 
@@ -83,6 +171,9 @@ Every change on the page waits for **Save** at the bottom, see [Save your change
 | There is no **Accounting** tab | The switch is off, or your role has no **Manage** on **Quotes, orders and clients** |
 | **Couldn't save your changes.** | Check the connection to the server, then try again |
 | A percent is refused | It must be between `0` and `100` |
+| **Couldn't make the preview. Check the fields.** | Give the template a **Generic client name**, then check the connection to the server |
+| A variable shows as `{{…}}` in the document | It is misspelled, or the type has no such variable. The editor lists the ones it knows |
+| A line is missing from the document | Its variables are all empty. Fill in the [company details](Settings-General.md#company-branding) or the client's |
 
 ## Related pages
 

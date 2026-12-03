@@ -7,6 +7,7 @@ import {
   apiErrorSchema,
   archivedFilter,
   costContextSchema,
+  documentPreviewInputSchema,
   type IntegrationAdapter,
   listQuery,
   type Page,
@@ -41,7 +42,12 @@ import { projectLabel, quoteLabel } from "../lib/catalog.ts";
 import { costContext } from "../lib/cost.ts";
 import { deleteItem } from "../lib/dependents.ts";
 import { listPage } from "../lib/list.ts";
-import { quoteDocumentModel, renderQuotePdf, saveQuoteDoc } from "../lib/quoteDocument.ts";
+import {
+  quoteDocumentModel,
+  renderQuotePdf,
+  sampleDocumentModel,
+  saveQuoteDoc,
+} from "../lib/quoteDocument.ts";
 import {
   nextQuoteNumber,
   quoteDocPath,
@@ -443,6 +449,18 @@ export const costsRoutes =
           .where(eq(quotes.id, q.id))
           .run();
         return get(q.id);
+      },
+    );
+
+    // A document template's preview (6.4.0 Step 22a): the unsaved template on sample data, through
+    // the same renderer; nothing is kept. Quotes Manage, like the templates (auth `RULES`).
+    app.post(
+      "/document-templates/preview",
+      { schema: { body: documentPreviewInputSchema } },
+      async (req, reply) => {
+        const model = sampleDocumentModel(db, dataDir, req.body, req.user?.id);
+        const pdf = await renderQuotePdf(model, (w) => req.log.warn(w));
+        return reply.type("application/pdf").header("cache-control", "no-store").send(pdf);
       },
     );
 

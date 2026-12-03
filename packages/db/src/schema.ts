@@ -1138,6 +1138,8 @@ export const quotes = sqliteTable(
     validUntil: text(),
     // When its PDF (`<dataDir>/quote-docs/<id>.pdf`) was made; older than `updatedAt` = stale.
     documentAt: text(),
+    // The document template it picked (6.4.0 Step 22a, a `documentTemplates` id); null = the default.
+    documentTemplateId: text(),
     archivedAt: text(),
     ...timestamps,
   },
