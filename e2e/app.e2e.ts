@@ -292,3 +292,16 @@ test("hub switch: off by default, and waits for user accounts", async ({ page })
   await expect(hub).toBeDisabled();
   await expect(page.getByText("The hub needs user accounts")).toBeVisible();
 });
+
+// A LAN address over http is not a secure context: browsers leave out `crypto.randomUUID` there.
+test("a dashboard widget can be added without a secure context", async ({ page, app }) => {
+  await page.addInitScript(() => Object.defineProperty(crypto, "randomUUID", { value: undefined }));
+  const count = async () =>
+    (await app.api<{ values: { dashboardLayout: unknown[] } }>("GET", "/api/preferences")).values
+      .dashboardLayout.length;
+  const before = await count();
+  await page.goto("/");
+  await page.getByRole("button", { name: "Customize" }).click();
+  await page.getByRole("button", { name: "Add widget" }).click();
+  await expect.poll(count).toBe(before + 1);
+});

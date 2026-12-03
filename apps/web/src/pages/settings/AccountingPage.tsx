@@ -8,11 +8,8 @@ import { FormDialog } from "../../components/FormDialog.tsx";
 import { FormField, inputClass } from "../../components/FormField.tsx";
 import { cardGrid, Section } from "../../components/Section.tsx";
 import { Switch } from "../../components/Switch.tsx";
+import { newId } from "../../lib/id.ts";
 import { usePreferences, useSavePreferences } from "../../lib/preferences.ts";
-
-// Not `crypto.randomUUID`: browsers only have it on https and localhost, and the app is often
-// opened by a LAN address.
-const newId = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 
 /** Settings → Accounting (ADR-0025): the taxes and what the quote document says. */
 export function AccountingPage() {

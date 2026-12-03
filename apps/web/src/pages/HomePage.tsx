@@ -6,6 +6,7 @@ import { Button } from "../components/Button.tsx";
 import { Combobox } from "../components/Combobox.tsx";
 import { inputClass } from "../components/FormField.tsx";
 import { PageHeader } from "../components/PageHeader.tsx";
+import { newId } from "../lib/id.ts";
 import { usePreferences, useSavePreferences } from "../lib/preferences.ts";
 import { allWidgets, getWidget, type WidgetDef } from "../widgets/index.ts";
 
@@ -117,7 +118,7 @@ export function HomePage() {
                 store([
                   ...layout,
                   {
-                    id: crypto.randomUUID(),
+                    id: newId(),
                     type: toAdd,
                     settings: def.settings.parse({}) as DashboardWidget["settings"],
                   },
