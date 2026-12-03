@@ -85,6 +85,10 @@ If the number is taken, the form says **Another accessory already has this numbe
 
 Press an accessory's name to open its page. The title has its type and an **Archived** label if it is archived. The buttons at the top right are **Correct usage**, **Edit**, **Archive** (or **Restore**) and **Delete**, and need **Manage**. See [Archive and delete](Archive-and-Delete.md).
 
+### Live status
+
+Shown first while the accessory is on a printer that reports what it is doing, for example a [Bambu LAN](Bambu-LAN.md) printer. It is the same card as on the printer's page: the printer on the left, which opens its page, and its spool units on the right. See [Live status](Printers.md#live-status).
+
 ### Details
 
 The top card has the photo and the facts. It shows a **State** label and these rows:

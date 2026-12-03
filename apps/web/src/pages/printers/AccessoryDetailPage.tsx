@@ -14,10 +14,12 @@ import {
   useAccessory,
   useDeleteInstall,
   useInstalls,
+  useKnownAccessories,
   useRemoveAccessoryPhoto,
   useUploadAccessoryPhoto,
 } from "../../lib/accessories.ts";
 import { textLink } from "../../lib/cx.ts";
+import { useKnownSpools } from "../../lib/filament.ts";
 import { formatCurrency, formatDate, formatDuration, formatNumber } from "../../lib/format.ts";
 import { usePreferences } from "../../lib/preferences.ts";
 import { usePrinterStatus } from "../../lib/printerStatus.ts";
@@ -27,6 +29,7 @@ import { Comments } from "./Comments.tsx";
 import { useCostInfo } from "./CostFields.tsx";
 import { InstallDialog, RemoveDialog } from "./InstallDialogs.tsx";
 import { Info, linkButton, Photo } from "./PrinterDetailPage.tsx";
+import { PrinterStatusCard } from "./PrinterStatusCard.tsx";
 import { StateBadge } from "./StateBadge.tsx";
 import { UsageDialog } from "./UsageDialog.tsx";
 
@@ -48,10 +51,17 @@ export function AccessoryDetailPage() {
   const removePhoto = useRemoveAccessoryPhoto(id);
   const printers = usePrinters({ archived: "all" }).data?.items ?? [];
   const costInfo = useCostInfo(accessory, "accessory");
+  const statuses = usePrinterStatus().data ?? [];
   // Its firmware, from a printer that reports it now (an AMS on Bambu LAN).
-  const reported = usePrinterStatus()
-    .data?.flatMap((s) => (s.snapshot.modules ?? []).map((m) => ({ ...m, printerId: s.printerId })))
+  const reported = statuses
+    .flatMap((st) => st.snapshot.modules ?? [])
     .find((m) => !!accessory?.serial && m.serial.toLowerCase() === accessory.serial.toLowerCase());
+  // The live status of the printer it is on, as on that printer's page (6.4.0 Step 15).
+  const onPrinter = installs?.find((i) => i.removedAt === null)?.printerId;
+  const live = statuses.find((st) => st.printerId === onPrinter);
+  const livePrinter = live && printers.find((p) => p.id === live.printerId);
+  const accessories = useKnownAccessories();
+  const spools = useKnownSpools();
 
   if (isError) return <ItemMissing back="/printers/accessories" />;
   if (!accessory) return null;
@@ -110,6 +120,15 @@ export function AccessoryDetailPage() {
       )}
 
       <div className="grid gap-4">
+        {live && livePrinter && (
+          <PrinterStatusCard
+            status={live}
+            name={printerName(t, livePrinter)}
+            accessories={accessories}
+            spools={spools}
+            link
+          />
+        )}
         <section className="grid gap-5 rounded-lg border border-border bg-surface p-4 sm:grid-cols-[14rem_1fr] sm:p-5">
           <Photo
             src={accessory.photoPath ? accessoryPhotoUrl(accessory) : null}

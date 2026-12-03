@@ -9,7 +9,9 @@ import { ItemMissing } from "../../components/ItemMissing.tsx";
 import { PageHeader } from "../../components/PageHeader.tsx";
 import { StatCard } from "../../components/StatCard.tsx";
 import { Write } from "../../components/Write.tsx";
+import { useKnownAccessories } from "../../lib/accessories.ts";
 import { imageUrl, useModelInfo } from "../../lib/catalog.ts";
+import { useKnownSpools } from "../../lib/filament.ts";
 import {
   formatCurrency,
   formatDate,
@@ -123,6 +125,8 @@ export function PrinterDetailPage() {
   const [correcting, setCorrecting] = useState(false);
   const allLive = usePrinterStatus().data ?? [];
   const live = allLive.find((s) => s.printerId === id);
+  const accessories = useKnownAccessories();
+  const spools = useKnownSpools();
 
   if (isError) return <ItemMissing back="/printers" />;
   if (!printer) return null;
@@ -177,7 +181,14 @@ export function PrinterDetailPage() {
       )}
 
       <div className="grid gap-4">
-        {live && <PrinterStatusCard status={live} name={printerName(t, printer)} />}
+        {live && (
+          <PrinterStatusCard
+            status={live}
+            name={printerName(t, printer)}
+            accessories={accessories}
+            spools={spools}
+          />
+        )}
         <section className="grid gap-5 rounded-lg border border-border bg-surface p-4 sm:grid-cols-[14rem_1fr] sm:p-5">
           <Photo
             src={photo}

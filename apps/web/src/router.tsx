@@ -217,6 +217,9 @@ const printerRoute = (
         // The catalog forms' locked names.
         loadNamespace("catalog"),
         loadNamespace("integrations"), // the page's Sync
+        // The printer page's loaded spools: their names and weights.
+        loadNamespace("filament"),
+        loadNamespace("prints"),
       ]),
     component,
   });
@@ -642,6 +645,9 @@ const routes: AnyRoute[] = [
           loadNamespace("orders"), // the print's order
           loadNamespace("printers"), // quick-add modals (machine preset, spool preset)
           loadNamespace("integrations"), // the page's Sync
+          // The printer page's loaded spools: their names and weights.
+          loadNamespace("filament"),
+          loadNamespace("prints"),
         ]),
       component: component as () => ReactNode,
     }),

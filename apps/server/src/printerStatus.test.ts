@@ -267,6 +267,25 @@ describe("prints from the job tracker", () => {
     await reads([snap(600, { state: "finished" })]);
     expect(tracked()[0]).toMatchObject({ startedAt: at(10), durationSec: 590 });
   });
+
+  // 6.4.0 Step 15: a dev server's watch restart (or a crash) never closes the app, and the A1's
+  // print #644 lost the grams its job file gave; the end, read after the restart, had none.
+  it("the job file's grams survive a restart that doesn't close the app", async () => {
+    const noGrams = [{ slot: 0, material: "PLA", colorHex: "#ff8800", active: true }];
+    const job = { id: "j1", file: "benchy.3mf", progress: 50 };
+    await reads(
+      [snap(0, { state: "idle", job: undefined, slots: noGrams })],
+      [snap(10, { job, slots: noGrams })],
+      [snap(20, { job: { ...job, totals: [{ slot: 0, grams: 22.19 }] }, slots: noGrams })],
+    );
+    const old = app;
+    app = await build(); // the old one isn't closed: nothing was saved on the way out
+    app.printerStatus.refresh();
+    await reads([snap(600, { state: "finished", job, slots: noGrams })]);
+    await old.close();
+    const [print] = tracked();
+    expect(usagesOf(print?.id ?? "")).toMatchObject([{ slot: 0, grams: 22.19 }]);
+  });
 });
 
 describe("the spool loaded in a slot", () => {

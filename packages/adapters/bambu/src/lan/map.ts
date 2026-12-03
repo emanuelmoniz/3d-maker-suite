@@ -145,6 +145,7 @@ function slot(
   n: number,
   t: z.infer<typeof traySchema>,
   now?: number,
+  unit?: number,
 ): PrinterSnapshot["slots"][number] | undefined {
   if (!t.tray_type) return; // an empty tray
   const color = /^[0-9a-f]{6}/i.exec(t.tray_color ?? "")?.[0];
@@ -156,6 +157,7 @@ function slot(
     ...(color && { colorHex: `#${color.toLowerCase()}` }),
     ...(rfid && { rfid }),
     ...(now === n && { active: true }),
+    ...(unit != null && { unit }),
   };
 }
 
@@ -164,7 +166,7 @@ export function slotsOf(r: Report): PrinterSnapshot["slots"] {
   const ams = amsSchema.safeParse(r.ams ?? {});
   const now = ams.success ? ams.data.tray_now : undefined;
   const trays = ams.success
-    ? ams.data.ams.flatMap((a) => a.tray.map((t) => slot(slotOf(a.id, t.id), t, now)))
+    ? ams.data.ams.flatMap((a) => a.tray.map((t) => slot(slotOf(a.id, t.id), t, now, a.id)))
     : [];
   const back = traySchema.omit({ id: true }).safeParse(r.vt_tray ?? {});
   if (back.success) trays.push(slot(EXTERNAL, { ...back.data, id: EXTERNAL }, now));
@@ -250,12 +252,15 @@ export function modulesOf(
     const name = (m.product_name ?? "").replace(/\s*\(\d+\)$/, "").trim();
     const serial = m.sn?.trim();
     if (!m.visible || m.name === "ota" || !name || !serial) return [];
+    // "n3f/0", "ams_f1/0": the AMS id after the slash, as its trays and humidity name it.
+    const unit = /\/(\d+)$/.exec(m.name)?.[1];
     return [
       {
         type: /^AMS\b/i.test(name) ? "AMS" : name,
         name,
         serial,
         ...(m.sw_ver && { firmware: m.sw_ver }),
+        ...(unit != null && { unit: Number(unit) }),
       },
     ];
   });

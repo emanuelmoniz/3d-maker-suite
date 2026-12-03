@@ -107,17 +107,19 @@ function setup(
   const abort = new AbortController();
   const create = adapter.create;
   if (!create) throw new Error("no create");
-  const src: IntegrationInstance = create({
-    config: adapter.configSchema.parse({ host: "192.0.2.10", ...opts.config }),
-    secrets: {
-      get: async (k) => (k === "accessCode" ? CODE : undefined),
-      set: async () => {},
-      delete: async () => {},
-    },
-    log,
-    signal: abort.signal,
-  });
-  return { src, links, downloads, triedAt, log, abort, announce };
+  const make = (config: Record<string, unknown> = {}, key = CODE) =>
+    create({
+      config: adapter.configSchema.parse({ host: "192.0.2.10", ...config }),
+      secrets: {
+        get: async (k) => (k === "accessCode" ? key : undefined),
+        set: async () => {},
+        delete: async () => {},
+      },
+      log,
+      signal: abort.signal,
+    });
+  const src: IntegrationInstance = make(opts.config);
+  return { src, make, links, downloads, triedAt, log, abort, announce };
 }
 
 /** Plays a recorded print, reading the status after every message (or only where `readAt` says). */
@@ -334,6 +336,26 @@ describe("Bambu LAN connection", () => {
     expect(await src.test()).toEqual({ ok: true });
   });
 
+  // A printer allows only a few connections at once (6.4.0 Step 15): a Test while the source is
+  // live answers over the connection that is already open.
+  it("tests over the live connection, unless the address or the code differs", async () => {
+    const s = setup();
+    await s.src.status?.readStatus();
+    expect(s.links).toHaveLength(1);
+    expect(await s.make().test()).toEqual({ ok: true });
+    expect(await s.make({ serial: SERIAL }).test()).toEqual({ ok: true });
+    expect(s.links).toHaveLength(1);
+    await s.make({ host: "192.0.2.11" }).test();
+    expect(s.links).toHaveLength(2);
+    await s.make({ serial: "00M00A000000002" }).test();
+    expect(s.links).toHaveLength(3);
+    await s.make({}, "00000000").test();
+    expect(s.links).toHaveLength(4);
+    s.abort.abort();
+    await s.make().test();
+    expect(s.links).toHaveLength(5);
+  });
+
   it("follows the printer to a new address by its serial", async () => {
     const { src, links, announce } = setup({ config: { serial: SERIAL } });
     await src.status?.readStatus();
@@ -402,6 +424,8 @@ describe("toSnapshot's slots", () => {
     const s = toSnapshot(SERIAL, report, "2026-11-17T10:00:00.000Z", {});
     expect(s.physicalSlots).toBe(true);
     expect(s.slots.map((t) => t.slot)).toEqual([0, 128, 254]);
+    // Each AMS's trays are in that unit (6.4.0 Step 15); the back spool is in none.
+    expect(s.slots.map((t) => t.unit)).toEqual([0, 128, undefined]);
     // A report without its trays yet says nothing of them.
     expect(toSnapshot(SERIAL, { gcode_state: "IDLE" }, s.at, {}).physicalSlots).toBeUndefined();
   });
@@ -434,7 +458,13 @@ describe("the printer's modules (6.4.0 Step 13)", () => {
     const { src } = setup();
     const [snap] = (await src.status?.readStatus()) ?? [];
     expect(printerSnapshotSchema.parse(snap).modules).toEqual([
-      { type: "AMS", name: "AMS Lite", serial: "00M00A000000004", firmware: "00.00.08.15" },
+      {
+        type: "AMS",
+        name: "AMS Lite",
+        serial: "00M00A000000004",
+        firmware: "00.00.08.15",
+        unit: 0,
+      },
     ]);
   });
   it("an AMS 2 Pro, as the A1 reported it on 2026-12-02, without its unit number", () => {
@@ -455,7 +485,13 @@ describe("the printer's modules (6.4.0 Step 13)", () => {
       ],
     });
     expect(modulesOf(module)).toEqual([
-      { type: "AMS", name: "AMS 2 Pro", serial: "00M00A000000005", firmware: "04.01.21.95" },
+      {
+        type: "AMS",
+        name: "AMS 2 Pro",
+        serial: "00M00A000000005",
+        firmware: "04.01.21.95",
+        unit: 0,
+      },
     ]);
   });
   it("an offline printer reports none", () => {

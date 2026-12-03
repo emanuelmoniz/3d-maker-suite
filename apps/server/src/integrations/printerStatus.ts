@@ -306,8 +306,10 @@ export function createPrinterStatus(
     const before = trackers.get(key) ?? { phase: "unknown" };
     const out = track(before, snapshot);
     trackers.set(key, out.state);
-    // Stored when a job starts or ends, not on every read: a restart loses only the progress since.
-    if (out.state.phase !== before.phase) saveTrackers();
+    // Stored when a job starts or ends, and when its file's grams arrive, not on every read: a
+    // restart that never closes the app (a crash, a dev watch) loses only the progress since.
+    const totals = (s: TrackerState) => JSON.stringify(s.phase === "active" && s.job.totals);
+    if (out.state.phase !== before.phase || totals(out.state) !== totals(before)) saveTrackers();
     silence(
       key,
       snapshot.state === "offline" && out.state.phase === "active",

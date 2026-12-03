@@ -168,9 +168,18 @@ test("an AMS the printer reports: the alert's Add creates it on that printer", a
   await expect(page.getByLabel("Installed on")).toHaveValue(new RegExp(`^${y}\\D${m}\\D${d}$`));
   await page.getByRole("button", { name: "Save" }).click();
 
-  await expect(page.getByRole("heading", { name: "01-AMS Lite" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "01-AMS Lite" })).toBeVisible();
   await expect(page.getByRole("listitem").filter({ hasText: "01-Mock printer" })).toHaveCount(1);
   await expect(page.getByText("00.00.08.15")).toBeVisible();
+  // 6.4.0 Step 15: its printer's live status here, the AMS under its own name, linked.
+  const card = page.getByRole("article", { name: "01-Mock printer" });
+  const unit = card.getByRole("region", { name: "01-AMS Lite" });
+  await expect(unit).toContainText("32%");
+  await expect(unit.getByRole("list", { name: "Filament" })).toContainText("PLA");
+  await card.getByRole("link", { name: "01-Mock printer" }).click();
+  await expect(page).toHaveURL(/\/printers\/[0-9a-f-]+$/);
+  await unit.getByRole("link", { name: "01-AMS Lite" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "01-AMS Lite" })).toBeVisible();
   // On its printer now: the alert resolved.
   await expect
     .poll(async () =>

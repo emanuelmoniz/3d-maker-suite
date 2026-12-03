@@ -5,7 +5,8 @@ import type { ExternalPrint, PrinterSnapshot } from "../schemas/integrations.ts"
 // and its next snapshot in, the new state and the prints that ended out. The state is plain JSON,
 // so whoever calls it can keep it across a restart.
 
-type Slot = Omit<PrinterSnapshot["slots"][number], "active">;
+/** A slot as a job keeps it: not whether it feeds now, nor the unit it sits in (live status only). */
+type Slot = Omit<PrinterSnapshot["slots"][number], "active" | "unit">;
 
 /** What the tracker remembers of a running job. */
 export interface TrackedJob {
@@ -88,7 +89,7 @@ function sameJob(job: TrackedJob, next: PrinterSnapshot["job"]) {
 
 function withSlots(job: TrackedJob, snap: PrinterSnapshot): Slot[] {
   const slots = [...job.slots];
-  for (const { active, ...s } of snap.slots) {
+  for (const { active, unit, ...s } of snap.slots) {
     const i = slots.findIndex((x) => x.slot === s.slot);
     const known = slots[i];
     const used = job.planned ? job.planned.includes(s.slot) : active || !!s.gramsUsed;

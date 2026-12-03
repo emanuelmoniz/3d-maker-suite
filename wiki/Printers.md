@@ -110,14 +110,14 @@ The page is a stack of cards, in this order.
 
 ### Live status
 
-Shown when a source reports what the printer is doing. It is the same card as on the [Dashboard](Dashboard.md#the-widgets).
+Shown when a source reports what the printer is doing. It is the same card as on the [Dashboard](Dashboard.md#the-widgets). On a wide screen the printer is on the left and its spool units are on the right, one below the other. On a phone they are all one below the other. An [accessory's page](Accessories.md#live-status) shows the same card for the printer it is on.
 
 - The state: **Offline**, **Idle**, **Preparing**, **Printing**, **Paused**, **Finished**, **Cancelled** or **Failed**.
 - A stack of layers that fills from the bottom as the print goes on. It follows the layers when the printer counts them, and the percent if not.
 - The job's title, the time left and when it will be done. For a failed print, the reason.
 - **Nozzle**, **Bed** and **Chamber** temperatures, with the target after the slash.
-- A line per spool unit that measures its inside (**Unit 1**, **Unit 2**, or **Single-slot unit 1** for an AMS HT): **Humidity** and **Temperature**. Humidity is a percentage, or, from a unit that gives none, a level such as **4 of 5 (5 is driest)**. A unit with no sensor has no line. These are the values of the moment: the app keeps no history of them and raises no alert.
-- A chip per **Filament** slot, with its colour and material. A slot that feeds the print has a coloured border.
+- A chip per **Filament** slot, with its colour and material. When a spool is loaded in the slot (see [Loaded spools](#loaded-spools)), the chip shows that spool's name, which opens it, and what is left, for example **493 g left**. A slot that feeds the print has a coloured border. A spool outside any spool unit, such as the spool on the back of a Bambu printer, is under the printer.
+- A section per spool unit (an AMS), each one on its own, with its spools. It is named after its [accessory](Accessories.md) with that serial number, and the name opens it, for example **02-AMS Pro 2**. A unit that isn't an accessory yet shows the name the printer gives it, such as **AMS 2 Pro**, or **Unit 1**, **Unit 2**, or **Single-slot unit 1** for an AMS HT. A unit that measures its inside shows **Humidity** and **Temperature**. Humidity is a percentage, or, from a unit that gives none, a level such as **4 of 5 (5 is driest)**. These are the values of the moment: the app keeps no history of them and raises no alert.
 - **Through** and a machine name when the printer is reached through a [connector](Connector-Setup.md).
 
 An offline printer says **Not answering. Its last print is kept until it is back.** When its machine is offline, it says **Can't be reached: the connector on … is offline.** A print that ends meanwhile is recorded when the machine is back.

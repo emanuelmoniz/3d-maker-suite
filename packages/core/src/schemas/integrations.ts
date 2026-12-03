@@ -166,6 +166,8 @@ export const printerSnapshotSchema = z.object({
         chargedAtSource: z.boolean().optional(),
         /** Feeding the nozzle now. */
         active: z.boolean().optional(),
+        /** The spool unit holding it, as `units[].id`; unset = the printer's own (a back spool). */
+        unit: z.number().int().nonnegative().optional(),
         /** What this job took from the slot so far, when the printer measures it (Moonraker). */
         gramsUsed: z.number().nonnegative().optional(),
       }),
@@ -201,6 +203,8 @@ export const printerSnapshotSchema = z.object({
         name: z.string().min(1),
         serial: z.string().min(1),
         firmware: z.string().min(1).optional(),
+        /** The spool unit it is, as `units[].id` and `slots[].unit` (6.4.0 Step 15). */
+        unit: z.number().int().nonnegative().optional(),
       }),
     )
     .optional(),

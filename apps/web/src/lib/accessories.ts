@@ -8,6 +8,8 @@ import type {
 } from "@3d-maker-suite/core";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { TFunction } from "i18next";
+import { useMemo } from "react";
+import { useTranslation } from "react-i18next";
 import { api } from "./api.ts";
 
 // ponytail: one page of 100, the printer page's pickers; page them if anyone owns more.
@@ -89,3 +91,23 @@ export const useDeleteInstall = (accessoryId: string) =>
 /** The name an accessory goes by everywhere: "01-AMS". The server builds the same in `accessoryLabel`. */
 export const accessoryName = (t: TFunction, a: Pick<Accessory, "number" | "name">) =>
   t("common:accessoryName", { number: String(a.number).padStart(2, "0"), name: a.name });
+
+/**
+ * The accessories by their serial, lower case, with their names: a printer's live status names the
+ * units it reports after them (6.4.0 Step 15). Empty without the right to read accessories.
+ */
+export function useKnownAccessories() {
+  const { t } = useTranslation();
+  const items = useAccessories().data?.items;
+  return useMemo(
+    () =>
+      new Map(
+        (items ?? []).flatMap((a) =>
+          a.serial
+            ? [[a.serial.toLowerCase(), { id: a.id, name: accessoryName(t, a) }] as const]
+            : [],
+        ),
+      ),
+    [items, t],
+  );
+}

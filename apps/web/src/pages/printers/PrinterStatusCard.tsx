@@ -3,7 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { useId } from "react";
 import { useTranslation } from "react-i18next";
 import { cx, textLink } from "../../lib/cx.ts";
-import { formatDuration, formatNumber, formatTime } from "../../lib/format.ts";
+import { formatDuration, formatNumber, formatTime, formatWeight } from "../../lib/format.ts";
 import { slotName } from "../../lib/printerStatus.ts";
 
 // Literal keys so `pnpm i18n:check` sees them.
@@ -89,48 +89,172 @@ function LayerStack({ status }: { status: PrinterStatus["snapshot"] }) {
   );
 }
 
-/** What each spool unit measures inside: humidity (a percent, else a level) and temperature. */
-function Units({ units }: { units: NonNullable<PrinterStatus["snapshot"]["units"]> }) {
+type Snapshot = PrinterStatus["snapshot"];
+/** Accessories by their serial, lower case: a unit the printer reports is named after its own. */
+export type KnownAccessories = Map<string, { id: string; name: string }>;
+/** Spools by id: a slot's matched spool shows by its name, with what is left. */
+export type KnownSpools = Map<string, { name: string; remainingGrams: number | null }>;
+
+/**
+ * The spools in some slots: color and material, or the matched spool by name (linked) and what is
+ * left; the one feeding now outlined.
+ */
+function Slots({
+  slots,
+  loaded = [],
+  spools,
+}: {
+  slots: Snapshot["slots"];
+  loaded?: PrinterStatus["loaded"];
+  spools: KnownSpools;
+}) {
   const { t } = useTranslation();
+  if (!slots.length) return null;
   return (
-    <ul className="grid gap-1" aria-label={t("printers:status.units")}>
-      {units.map((u) => (
-        <li key={u.id} className="flex flex-wrap gap-x-5 gap-y-1">
-          <span className="font-medium">
-            {u.id < 128 ? t("printers:status.unit", { n: u.id + 1 }) : slotName(t, u.id)}
-          </span>
-          <dl className="contents">
-            {(u.humidityPct != null || u.humidityLevel != null) && (
-              <div className="flex gap-1.5">
-                <dt className="text-muted">{t("printers:status.humidity")}</dt>
-                <dd>
-                  {u.humidityPct != null
-                    ? formatNumber(u.humidityPct / 100, { style: "percent" })
-                    : t("printers:status.humidityLevel", { level: u.humidityLevel })}
-                </dd>
-              </div>
-            )}
-            {u.temperature != null && (
-              <div className="flex gap-1.5">
-                <dt className="text-muted">{t("printers:status.unitTemperature")}</dt>
-                <dd>{celsius(u.temperature)}</dd>
-              </div>
-            )}
-          </dl>
+    <ul className="flex flex-wrap gap-1.5" aria-label={t("printers:status.slots")}>
+      {slots.map((slot) => (
+        <li
+          key={slot.slot}
+          className={cx(
+            "flex items-center gap-1.5 rounded-md border px-2 py-0.5",
+            slot.active ? "border-accent" : "border-border",
+          )}
+        >
+          <span
+            aria-hidden
+            className="size-3 rounded-full border border-border"
+            style={{ backgroundColor: slot.colorHex ?? "transparent" }}
+          />
+          <SlotSpool
+            id={loaded?.find((l) => l.slot === slot.slot)?.spoolId}
+            spools={spools}
+            material={slot.material ?? t("printers:status.unknownMaterial")}
+          />
+          {slot.active && <span className="sr-only">{t("printers:status.feeding")}</span>}
         </li>
       ))}
     </ul>
   );
 }
 
+/** A slot's matched spool, by name with a link and what is left; else its material. */
+function SlotSpool({
+  id,
+  spools,
+  material,
+}: {
+  id?: string;
+  spools: KnownSpools;
+  material: string;
+}) {
+  const { t } = useTranslation();
+  const spool = id ? spools.get(id) : undefined;
+  if (!id || !spool) return material;
+  return (
+    <>
+      <Link to="/filament/spools/$id" params={{ id }} className={textLink}>
+        {spool.name}
+      </Link>
+      <span className="shrink-0 whitespace-nowrap text-muted">
+        {t("printers:status.spoolLeft", { weight: formatWeight(spool.remainingGrams) })}
+      </span>
+    </>
+  );
+}
+
+/** The spool units a snapshot knows of: those holding a spool, measuring, or reported as parts. */
+const unitIds = (s: Snapshot) =>
+  [
+    ...new Set([
+      ...s.slots.flatMap((x) => (x.unit != null ? [x.unit] : [])),
+      ...(s.units ?? []).map((u) => u.id),
+      ...(s.modules ?? []).flatMap((m) => (m.unit != null ? [m.unit] : [])),
+    ]),
+  ].sort((a, b) => a - b);
+
+/**
+ * One spool unit (an AMS): named and linked as its accessory, else as the printer names it, else
+ * by its number; what it measures inside, and its spools.
+ */
+function SpoolUnit({
+  id,
+  snapshot: s,
+  accessories,
+  loaded,
+  spools,
+  className,
+}: {
+  id: number;
+  snapshot: Snapshot;
+  accessories: KnownAccessories;
+  loaded?: PrinterStatus["loaded"];
+  spools: KnownSpools;
+  className?: string;
+}) {
+  const { t } = useTranslation();
+  const heading = useId();
+  const module = s.modules?.find((m) => m.unit === id);
+  const accessory = module && accessories.get(module.serial.toLowerCase());
+  const u = s.units?.find((x) => x.id === id);
+  return (
+    <section aria-labelledby={heading} className={cx("grid content-start gap-2", className)}>
+      <h4 id={heading} className="font-medium wrap-anywhere">
+        {accessory ? (
+          <Link to="/printers/accessories/$id" params={{ id: accessory.id }} className={textLink}>
+            {accessory.name}
+          </Link>
+        ) : (
+          (module?.name ?? (id < 128 ? t("printers:status.unit", { n: id + 1 }) : slotName(t, id)))
+        )}
+      </h4>
+      {u && (u.humidityPct != null || u.humidityLevel != null || u.temperature != null) && (
+        <dl className="flex flex-wrap gap-x-5 gap-y-1">
+          {(u.humidityPct != null || u.humidityLevel != null) && (
+            <div className="flex gap-1.5">
+              <dt className="text-muted">{t("printers:status.humidity")}</dt>
+              <dd>
+                {u.humidityPct != null
+                  ? formatNumber(u.humidityPct / 100, { style: "percent" })
+                  : t("printers:status.humidityLevel", { level: u.humidityLevel })}
+              </dd>
+            </div>
+          )}
+          {u.temperature != null && (
+            <div className="flex gap-1.5">
+              <dt className="text-muted">{t("printers:status.unitTemperature")}</dt>
+              <dd>{celsius(u.temperature)}</dd>
+            </div>
+          )}
+        </dl>
+      )}
+      <Slots slots={s.slots.filter((x) => x.unit === id)} loaded={loaded} spools={spools} />
+    </section>
+  );
+}
+
+/** The state as a colored dot and its name. */
+function PrinterStateLabel({ state }: { state: PrinterState }) {
+  const { t } = useTranslation();
+  return (
+    <p aria-live="polite" className="flex shrink-0 items-center gap-1.5 font-medium">
+      <span className={cx("size-2 rounded-full", DOT[state])} aria-hidden />
+      {t(STATES[state])}
+    </p>
+  );
+}
+
 /** What one printer is doing now: state, how far, when it's done, temperatures and filament. */
 export function PrinterStatusCard({
-  status: { printerId, snapshot: s, via },
+  status: { printerId, snapshot: s, via, loaded },
   name,
   link = false,
+  accessories,
+  spools,
 }: {
   status: PrinterStatus;
   name: string;
+  accessories: KnownAccessories;
+  spools: KnownSpools;
   /** Its name links to the printer's page (the dashboard). */
   link?: boolean;
 }) {
@@ -148,65 +272,67 @@ export function PrinterStatusCard({
     { label: t("printers:status.bed"), now: s.temperatures?.bed, to: s.temperatures?.bedTarget },
     { label: t("printers:status.chamber"), now: s.temperatures?.chamber, to: undefined },
   ].filter((x) => x.now != null && !offline);
-  const units = offline ? [] : (s.units ?? []);
+  const units = offline ? [] : unitIds(s);
+  // The spools outside any unit (Bambu's back spool) are the printer's own.
+  const own = s.slots.filter((x) => x.unit == null);
 
   return (
     <article
       aria-labelledby={heading}
-      className={cx(
-        "grid gap-3 rounded-lg border border-border bg-surface p-4",
-        offline && "text-muted",
-      )}
+      className={cx("rounded-lg border border-border bg-surface p-4", offline && "text-muted")}
     >
-      <div className="flex gap-4">
-        <LayerStack status={s} />
-        <div className="grid min-w-0 flex-1 content-start gap-1">
-          <div className="flex items-start justify-between gap-2">
-            <h3 id={heading} className="min-w-0 font-semibold wrap-anywhere">
-              {link ? (
-                <Link to="/printers/$id" params={{ id: printerId }} className={textLink}>
-                  {name}
-                </Link>
-              ) : (
-                name
+      {/*
+       * One column, or from `lg` the printer on the left and its units on the right. By the
+       * window, not the card: the sidebar narrows at `lg`, so the card's own width would cross
+       * the line twice while resizing.
+       */}
+      <div className={cx("grid gap-4", units.length > 0 && "lg:grid-cols-2")}>
+        <div className="grid content-start gap-3">
+          <div className="flex gap-4">
+            <LayerStack status={s} />
+            <div className="grid min-w-0 flex-1 content-start gap-1">
+              <div className="flex items-start justify-between gap-2">
+                <h3 id={heading} className="min-w-0 font-semibold wrap-anywhere">
+                  {link ? (
+                    <Link to="/printers/$id" params={{ id: printerId }} className={textLink}>
+                      {name}
+                    </Link>
+                  ) : (
+                    name
+                  )}
+                </h3>
+                <PrinterStateLabel state={s.state} />
+              </div>
+              {job?.title && <p className="truncate text-muted">{job.title}</p>}
+              {job && RUNNING.has(s.state) && (
+                <p>
+                  {job.etaSec != null && doneAt != null
+                    ? t("printers:status.eta", {
+                        left: formatDuration(job.etaSec),
+                        time: formatTime(doneAt),
+                      })
+                    : job.progress != null &&
+                      formatNumber(job.progress / 100, { style: "percent" })}
+                </p>
               )}
-            </h3>
-            <p aria-live="polite" className="flex shrink-0 items-center gap-1.5 font-medium">
-              <span className={cx("size-2 rounded-full", DOT[s.state])} aria-hidden />
-              {t(STATES[s.state])}
-            </p>
+              {s.state === "error" && job?.failureReason && (
+                <p className="text-bad wrap-anywhere">{job.failureReason}</p>
+              )}
+              {offline && (
+                <p>
+                  {via && !via.online
+                    ? t("printers:status.connectorOffline", { machine: via.deviceName })
+                    : t("printers:status.offlineHint")}
+                </p>
+              )}
+              {via?.online && !offline && (
+                <p className="text-muted wrap-anywhere">
+                  {t("printers:status.through", { machine: via.deviceName })}
+                </p>
+              )}
+            </div>
           </div>
-          {job?.title && <p className="truncate text-muted">{job.title}</p>}
-          {job && RUNNING.has(s.state) && (
-            <p>
-              {job.etaSec != null && doneAt != null
-                ? t("printers:status.eta", {
-                    left: formatDuration(job.etaSec),
-                    time: formatTime(doneAt),
-                  })
-                : job.progress != null && formatNumber(job.progress / 100, { style: "percent" })}
-            </p>
-          )}
-          {s.state === "error" && job?.failureReason && (
-            <p className="text-bad wrap-anywhere">{job.failureReason}</p>
-          )}
-          {offline && (
-            <p>
-              {via && !via.online
-                ? t("printers:status.connectorOffline", { machine: via.deviceName })
-                : t("printers:status.offlineHint")}
-            </p>
-          )}
-          {via?.online && !offline && (
-            <p className="text-muted wrap-anywhere">
-              {t("printers:status.through", { machine: via.deviceName })}
-            </p>
-          )}
-        </div>
-      </div>
 
-      {(temps.length > 0 || units.length > 0 || s.slots.length > 0) && (
-        <div className="grid gap-2">
           {temps.length > 0 && (
             <dl className="flex flex-wrap gap-x-5 gap-y-1">
               {temps.map((x) => (
@@ -224,30 +350,24 @@ export function PrinterStatusCard({
               ))}
             </dl>
           )}
-          {units.length > 0 && <Units units={units} />}
-          {s.slots.length > 0 && (
-            <ul className="flex flex-wrap gap-1.5" aria-label={t("printers:status.slots")}>
-              {s.slots.map((slot) => (
-                <li
-                  key={slot.slot}
-                  className={cx(
-                    "flex items-center gap-1.5 rounded-md border px-2 py-0.5",
-                    slot.active ? "border-accent" : "border-border",
-                  )}
-                >
-                  <span
-                    aria-hidden
-                    className="size-3 rounded-full border border-border"
-                    style={{ backgroundColor: slot.colorHex ?? "transparent" }}
-                  />
-                  {slot.material ?? t("printers:status.unknownMaterial")}
-                  {slot.active && <span className="sr-only">{t("printers:status.feeding")}</span>}
-                </li>
-              ))}
-            </ul>
-          )}
+          <Slots slots={own} loaded={loaded} spools={spools} />
         </div>
-      )}
+        {units.length > 0 && (
+          <div className="grid content-start gap-3 lg:border-border lg:border-l lg:pl-4">
+            {units.map((id) => (
+              <SpoolUnit
+                key={id}
+                id={id}
+                snapshot={s}
+                accessories={accessories}
+                loaded={loaded}
+                spools={spools}
+                className="border-border border-t pt-3 lg:first:border-t-0 lg:first:pt-0"
+              />
+            ))}
+          </div>
+        )}
+      </div>
     </article>
   );
 }

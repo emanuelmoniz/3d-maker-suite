@@ -365,6 +365,10 @@ function link(
   if (host && !client) open(host);
 
   return {
+    code,
+    get host() {
+      return host;
+    },
     get serial() {
       return serial;
     },
@@ -430,6 +434,11 @@ function link(
 
 export function bambuLanAdapter(deps: Partial<LanDeps> = {}): IntegrationAdapter {
   const use = { ...realDeps, ...deps };
+  /**
+   * Every source's live feed. A printer takes only a few connections (the A1 refused a fourth on
+   * 2026-12-03, 6.4.0 Step 15): a Test of the same printer and code answers over one of these.
+   */
+  const feeds = new Set<ReturnType<typeof link>>();
   return {
     id: "bambu-lan",
     kind: "host",
@@ -449,7 +458,15 @@ export function bambuLanAdapter(deps: Partial<LanDeps> = {}): IntegrationAdapter
       async function once<T>(fn: (l: ReturnType<typeof link>) => T): Promise<T> {
         const key = await code();
         if (!key) throw new IntegrationError("auth_required");
-        if (live?.ready()) return fn(live);
+        const config = ctx.config as Config;
+        const same = [...feeds].find(
+          (f) =>
+            f.ready() &&
+            f.code === key &&
+            (!config.host || f.host === config.host) &&
+            (!config.serial || f.serial === config.serial),
+        );
+        if (same) return fn(same);
         const l = link(ctx, use, key);
         try {
           if (!(await l.until(() => l.ready() && !!l.model, READY_MS)) && !l.ready())
@@ -484,7 +501,12 @@ export function bambuLanAdapter(deps: Partial<LanDeps> = {}): IntegrationAdapter
           for (const listener of listeners) listener();
         });
         live = l;
-        if (ctx.signal.aborted) l.close();
+        feeds.add(l);
+        ctx.signal.addEventListener("abort", () => feeds.delete(l), { once: true });
+        if (ctx.signal.aborted) {
+          feeds.delete(l);
+          l.close();
+        }
         await l.until(l.ready, FIRST_READ_MS);
         return l;
       }

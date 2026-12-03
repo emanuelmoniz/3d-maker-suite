@@ -93,6 +93,7 @@ export function liveStatus(now = Date.now(), cycleSec = LIVE_CYCLE_SEC): Printer
         material: "PLA",
         colorHex: "#ff8800",
         active: printing,
+        unit: 0,
         ...(t >= heat && { gramsUsed: Math.round(LIVE_GRAMS * done * 100) / 100 }),
       },
     ],
@@ -194,7 +195,15 @@ export function mockAdapter(state: MockState = fixture()): IntegrationAdapter {
       };
       const live = liveSource(liveCycleSec ?? LIVE_CYCLE_SEC);
       const modules = moduleSerial
-        ? [{ type: "AMS", name: "AMS Lite", serial: moduleSerial, firmware: "00.00.08.15" }]
+        ? [
+            {
+              type: "AMS",
+              name: "AMS Lite",
+              serial: moduleSerial,
+              firmware: "00.00.08.15",
+              unit: 0,
+            },
+          ]
         : undefined;
       const check = async () => {
         if (state.fail) throw new IntegrationError(state.fail);

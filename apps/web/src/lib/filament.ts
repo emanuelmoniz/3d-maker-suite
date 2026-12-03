@@ -11,6 +11,8 @@ import {
 } from "@3d-maker-suite/core";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { TFunction } from "i18next";
+import { useMemo } from "react";
+import { useTranslation } from "react-i18next";
 import { api } from "./api.ts";
 
 /** Every page of a list (the API caps a page at 100), as one page: for selects and labels. */
@@ -111,3 +113,22 @@ export const spoolName = (t: TFunction, s: Spool) =>
     filament: spoolFilament(s),
     color: s.colorName || s.colorHex,
   });
+
+/**
+ * The spools by id, with their names and what is left: a printer's live status shows the spool
+ * matched to each slot (6.4.0 Step 15). Empty without the right to read filament.
+ */
+export function useKnownSpools() {
+  const { t } = useTranslation();
+  const items = useSpools().data?.items;
+  return useMemo(
+    () =>
+      new Map(
+        (items ?? []).map((s) => [
+          s.id,
+          { name: spoolName(t, s), remainingGrams: s.remainingGrams },
+        ]),
+      ),
+    [items, t],
+  );
+}

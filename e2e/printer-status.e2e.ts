@@ -22,11 +22,11 @@ test("the mock printer shows live and its print lands when it ends", async ({ pa
   await expect(progress).toHaveAttribute("aria-valuetext", /^Layer \d+ of 50$/);
   await expect(card.getByText(/left, done at/)).toBeVisible();
   await expect(card.getByText("Nozzle")).toBeVisible();
-  await expect(card.getByRole("list", { name: "Filament" })).toContainText("PLA");
-  // 6.4.0 Step 12: what the spool unit measures, here and on the printer's page.
-  const units = card.getByRole("list", { name: "Spool units" });
-  await expect(units).toContainText("Unit 1");
-  await expect(units).toContainText("32%");
+  // 6.4.0 Step 12: what the spool unit measures, here and on the printer's page; Step 15: the
+  // unit is a section of its own, with its spools.
+  const unit = card.getByRole("region", { name: "Unit 1" });
+  await expect(unit).toContainText("32%");
+  await expect(unit.getByRole("list", { name: "Filament" })).toContainText("PLA");
 
   // A print ends every 20 s: it is recorded once, under its own title.
   await expect
@@ -44,7 +44,7 @@ test("the mock printer shows live and its print lands when it ends", async ({ pa
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/printers\/[0-9a-f-]+$/);
   await expect(page.getByRole("article", { name: "01-Mock printer" })).toBeVisible();
-  await expect(units).toContainText("24°C");
+  await expect(unit).toContainText("24°C");
 });
 
 // Plan 6.0.0 Step 5: a red PLA spool loaded in slot 1 is charged for the mock's orange PLA print.
@@ -66,6 +66,10 @@ test("a spool loaded in a slot is charged for the next print there", async ({ pa
 
   await page.goto(`/printers/${printer?.id}`);
   await pick(page.getByRole("combobox", { name: "Spool in Slot 1" }), 1);
+  // Opened straight on the printer: the picked spool reads by name, not by its translation key.
+  await expect(page.getByRole("combobox", { name: "Spool in Slot 1" })).toHaveValue(
+    /^\d{3}.* left$/,
+  );
   await expect.poll(async () => (await spoolOf()).loadedSlot).toBe(0);
   await expect
     .poll(async () => (await spoolOf()).remainingGrams, { timeout: testTimeout(60_000, 0) })
