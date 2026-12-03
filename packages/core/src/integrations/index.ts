@@ -372,6 +372,8 @@ export interface Notification {
   detail?: string[];
   /** Where to act on it in the app, absolute. */
   url?: string;
+  /** The email built from a template (6.4.0 Step 19); the email channel sends it instead. */
+  mail?: { subject: string; text: string; html: string };
 }
 
 /** Where alerts go besides the in-app center (ntfy, email, ...). Settings are stored like an integration's. */

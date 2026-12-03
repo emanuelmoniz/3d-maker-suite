@@ -65,12 +65,16 @@ export function useEvaluateAlerts() {
   });
 }
 
-export const useChannels = () =>
-  useQuery({
+/** The channels the caller may set up: email with Settings → Emails, ntfy with Alerts settings. */
+export function useChannels() {
+  const alerts = useCan("settings.alerts");
+  const emails = useCan("settings.emails");
+  return useQuery({
     queryKey: ["alerts", "channels"],
     queryFn: () => api<ChannelSettings[]>("GET", "/api/alerts/channels"),
-    enabled: useCan("settings.alerts"),
+    enabled: alerts || emails,
   });
+}
 
 /** The condition kinds no enabled user gets (ADR-0016), for the Settings warning. */
 export const useAlertCoverage = () =>

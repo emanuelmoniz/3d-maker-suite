@@ -7,6 +7,7 @@ import {
   effectiveAlertKinds,
   type MaintenanceDueItem,
   type Notification,
+  type Preferences,
   SLICER_FILE_TYPES,
   type SyncLogEntry,
   type SyncType,
@@ -38,7 +39,7 @@ import { isEnabled, sessionUser } from "../lib/session.ts";
 import { own } from "../routes/alerts.ts";
 import { STARTED_AT } from "../routes/health.ts";
 import { VERSION } from "../updates/updates.ts";
-import { channels, destinationsOf, readChannel, sendVia } from "./channels.ts";
+import { channels, destinationsOf, mailOf, readChannel, sendVia } from "./channels.ts";
 
 const {
   accessories,
@@ -528,13 +529,27 @@ function lineOf(e: SyncLogEntry): string {
 }
 
 /** Severity, module and the human task come first, then the detail, then the link to the alert. */
-function messageOf(a: typeof alerts.$inferSelect, baseUrl?: string): Notification {
+function messageOf(
+  a: typeof alerts.$inferSelect,
+  prefs: Preferences,
+  baseUrl?: string,
+): Notification {
   const { title, body } = textOf(a);
+  const detail = a.detail?.log.map(lineOf) ?? [];
+  const url = baseUrl ? `${baseUrl}/alerts/${a.id}` : "";
   return {
     title,
     body: `${cap(a.severity)} · ${cap(a.module)}\n${body}`,
-    ...(a.detail?.log.length && { detail: a.detail.log.map(lineOf) }),
-    ...(baseUrl && { url: `${baseUrl}/alerts/${a.id}` }),
+    ...(detail.length && { detail }),
+    ...(url && { url }),
+    // Email comes from the default alert template (6.4.0 Step 19).
+    mail: mailOf(prefs, "alert", {
+      "alert.title": title,
+      "alert.message": [body, ...detail].join("\n"),
+      "alert.severity": cap(a.severity),
+      "alert.module": cap(a.module),
+      "alert.link": url,
+    }),
   };
 }
 
@@ -598,8 +613,9 @@ export async function evaluateAlerts(
   const targets = new Set(
     channels.filter((c) => readChannel(db, key, c.id).enabled).map((c) => c.id),
   );
+  const prefs = readPreferences(db);
   if (accountsOn(db)) {
-    if (targets.size) await notifyUsers(db, key, log, targets, now, baseUrl);
+    if (targets.size) await notifyUsers(db, key, log, targets, now, prefs, baseUrl);
     return;
   }
 
@@ -625,7 +641,7 @@ export async function evaluateAlerts(
   for (const a of pending) {
     // Mark first: a slow channel must not let a concurrent run send the same alert twice.
     db.update(alerts).set({ notifiedAt: stamp }).where(eq(alerts.id, a.id)).run();
-    const n = messageOf(a, baseUrl);
+    const n = messageOf(a, prefs, baseUrl);
     for (const id of targets)
       try {
         await sendVia(db, key, id, n);
@@ -655,6 +671,7 @@ async function notifyUsers(
   log: { warn: (o: object, m: string) => void },
   targets: Set<string>,
   now: Date,
+  prefs: Preferences,
   baseUrl?: string,
 ) {
   const stamp = now.toISOString();
@@ -692,7 +709,7 @@ async function notifyUsers(
         const k = `${u.id}:${d.channel}`;
         if (next[d.channel] || (failing.get(k) ?? 0) > now.getTime()) continue;
         try {
-          await sendVia(db, key, d.channel, messageOf(alert, baseUrl), d);
+          await sendVia(db, key, d.channel, messageOf(alert, prefs, baseUrl), d);
           next[d.channel] = stamp;
           failing.delete(k);
         } catch (e) {

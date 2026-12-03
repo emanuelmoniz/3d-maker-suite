@@ -57,6 +57,7 @@ export const WIKI_PAGES = [
   "Sign-In",
   "Users",
   "Roles",
+  "Emails",
   "Import-and-Export",
   "Logs",
   "Hub-Management",
@@ -179,6 +180,7 @@ export const WIKI_ROUTES = {
 
   "/settings": { page: "Settings-General", section: "general" },
   "/settings/accounting": { page: "Accounting-Settings", section: "accounting-tab" },
+  "/settings/emails": { page: "Emails", section: "emails-tab" },
   "/account": { page: "My-Account", section: "my-account" },
   "/login": { page: "Sign-In", section: "sign-in" },
   "/setup": { page: "Sign-In", section: "create-the-admin-account" },

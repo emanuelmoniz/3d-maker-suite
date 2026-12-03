@@ -143,7 +143,7 @@ They are signed out at once. **Enable** brings the account back.
 
 - [Roles](Roles.md) holds the sets of rights a user gets.
 - [Settings](Settings-General.md#user-accounts) turns accounts on and off.
-- [Alerts settings](Alerts-Settings.md) holds the mail and ntfy servers that **Notify** uses.
+- [Emails](Emails.md) and [Alerts settings](Alerts-Settings.md) hold the mail and ntfy servers that **Notify** uses.
 
 ## Limits and tips
 

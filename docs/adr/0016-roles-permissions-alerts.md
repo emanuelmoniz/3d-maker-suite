@@ -1,6 +1,6 @@
 # ADR-0016: Roles, permissions and alerts per user
 
-- Status: Accepted (Plan 5.1.0 Step 6; partly supersedes ADR-0012). Amended by ADR-0020: a `catalog` module permission takes the catalog writes from `printers` and `filament`, and replaces `presets.manage` (ADR-0017). Amended by ADR-0021: five `machine.*` switches and a `presets` module permission. Amended in 6.4.0 Step 9: a `printers.loadSpools` switch for loading spools into printers.
+- Status: Accepted (Plan 5.1.0 Step 6; partly supersedes ADR-0012). Amended by ADR-0020: a `catalog` module permission takes the catalog writes from `printers` and `filament`, and replaces `presets.manage` (ADR-0017). Amended by ADR-0021: five `machine.*` switches and a `presets` module permission. Amended in 6.4.0 Step 9: a `printers.loadSpools` switch for loading spools into printers. Amended in 6.4.0 Step 19: a `settings.emails` switch for the mail server and the email templates.
 - Date: 2026-11-02
 
 ## Context
@@ -43,7 +43,7 @@ The table is today's role × prefix table (ADR-0012) and the rules `can()` adds 
 | `settings.backup` | `/backups` except restore; keys `backupAuto`, `backupKeep` | on | off | off |
 | `settings.logs` | `/logs`; keys `logActive`, `logLevels`, `logModules`, `logRetentionDays`, `logMaxEntries` | on | off | off |
 | `settings.branding` | `/branding` writes; keys `appName`, `brandShowName` | on | off | off |
-| `settings.alerts` | `/alerts/channels` (the mail and ntfy servers); keys `lowSpoolGrams`, `maintenanceLeadDays`, `maintenanceLeadHours`, `maintenanceLeadPrints` | on | off | off |
+| `settings.alerts` | `/alerts/channels` (the ntfy server; the mail server is `settings.emails` since 6.4.0 Step 19); keys `lowSpoolGrams`, `maintenanceLeadDays`, `maintenanceLeadHours`, `maintenanceLeadPrints` | on | off | off |
 | `users.manage` | `/users`, `/roles`. `GET /users` also with `projects` manage, for a root's picked editors | on | off | off |
 
 *Amended by ADR-0020: catalog writes (`/brands`, `/printer-models`, `/machine-profiles`, `/print-profiles`, `/filament/profiles`, `/filament-brands`, `/filament-materials`) move from `printers` and `filament` manage to a new `catalog` module (none · read · write · manage), which also replaces `presets.manage`. Their reads stay open to `printers` or `filament` read, for the pickers.*
@@ -51,6 +51,8 @@ The table is today's role × prefix table (ADR-0012) and the rules `can()` adds 
 *Amended by ADR-0021:*
 - *A module permission **`presets`** (none · read · write · manage) takes from `catalog` what concerns slicer presets (the preset tables, the Preset library, Send and Install). The migration copies each role's and user's `catalog` level.*
 - *Five on/off switches let a machine's own user edit sections of its page on the hub: `machine.connection`, `machine.slicers`, `machine.catalog` (with `catalog` write), `machine.presets` (with `presets` write), `machine.projects` (with `projects` write; shared folders too). They apply only to machines paired to that user. Admin has them all; the built-in Editor and Viewer get none. `hub.manage` still edits every machine, and pairing, Revoke and changing a machine's user stay with it.*
+
+*Amended in 6.4.0 Step 19:* an on/off switch **`settings.emails`** opens `/alerts/channels/email` and the preference key `emailTemplates` (Settings → Emails). `GET /alerts/channels` takes either switch and lists only the channels the caller may open. Migration 0156 gives it to every role, and to every user override, that has `settings.alerts`, so whoever set up the mail server keeps it.
 
 *Amended in 6.4.0 Step 9:* an on/off switch **`printers.loadSpools`** opens `PUT /printers/:id/slots` (load, accept a suggestion, clear) with `printers` read, instead of `printers` manage. Admin and Editor have it, Viewer doesn't. Migration 0151 turns it on for every role with `printers` at write or more, and gives a user who overrides `printers` the same rule as an override, so the switch starts out following each person's `printers` level. *Step 11:* the same switch opens `POST /printers/status/:printerId/read` (**Read from printer**).
 
@@ -126,7 +128,7 @@ Settings that stay or move:
 - The per-spool, per-maintenance-type and per-policy switches stay.
 
 ### Delivery
-- The mail server (host, port, user, password, from) and the ntfy server stay global, under `settings.alerts`.
+- The mail server (host, port, user, password, from) and the ntfy server stay global: ntfy under `settings.alerts`, the mail server under `settings.emails` (6.4.0 Step 19).
 - Each user turns on email (to their email address, by default the account email) and/or sets their own ntfy topic and token. The token is encrypted, never logged and never returned (the API says only whether one is set). A test button sends to the user's own destinations.
 - An alert is sent to each user who gets it as notify, once per user and channel. The stamp lives in that user's `alert_states` row (`notifiedAt`, one time per channel id); a channel that failed is tried again at a later check, one that went through is not sent again. A failing destination waits 15 minutes before its next try (kept in memory), so a wrong topic doesn't slow every check. The evaluate queue runs one check at a time, so two checks can't send the same alert.
 - With users, the global `to`, topic and ntfy token are not used: a user's ntfy goes with their own token or none.

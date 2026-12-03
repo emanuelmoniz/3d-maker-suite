@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { BUILT_IN_EMAIL_TEMPLATES, emailTemplatesSchema } from "./emails.ts";
 import { REVIEW_POLICIES, UPDATE_CHANNELS } from "./enums.ts";
 import { DEVICE_SYNC_MODES } from "./hub.ts";
 import { LOG_LEVELS, LOG_MODULES } from "./logs.ts";
@@ -90,6 +91,8 @@ const shape = {
   quoteValidityDays: z.number().int().min(1).max(3650),
   quoteFooter: z.string().trim().max(500),
   quoteGenericClient: z.string().trim().min(1).max(120),
+  /** Settings → Emails (6.4.0 Step 19): readers add back a missing built-in with `withBuiltIns`. */
+  emailTemplates: emailTemplatesSchema,
   /** Files a scan lists per project folder at most; the rest can't be picked or shown. */
   projectScanMaxFiles: z.number().int().min(100).max(100_000),
   /** What one device folder's scan may send the hub (docs, cover, plate previews, gallery picks). */
@@ -188,6 +191,7 @@ export const PREFERENCE_DEFAULTS: z.infer<typeof preferencesSchema> = {
   quoteValidityDays: 30,
   quoteFooter: "This document is not an invoice.",
   quoteGenericClient: "Final consumer",
+  emailTemplates: BUILT_IN_EMAIL_TEMPLATES.en,
   projectScanMaxFiles: 1000,
   deviceFolderMaxMb: 32,
   viewerMaxMb: 30,

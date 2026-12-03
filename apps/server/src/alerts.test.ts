@@ -847,3 +847,112 @@ describe("delivery per user (ADR-0016)", () => {
     ).toBe(403);
   });
 });
+
+describe("email templates (6.4.0 Step 19)", () => {
+  type Mail = { subject: string; text: string; html: string };
+  const mails = () => (sendMail.mock.calls as unknown as [Mail][]).map(([m]) => m);
+  const emailOn = () =>
+    send("PUT", "/api/alerts/channels/email", {
+      enabled: true,
+      config: { host: "smtp.example", port: "587", from: "app@x.io", to: "me@x.io" },
+      secrets: {},
+    });
+  const template = {
+    id: "mine",
+    name: "Mine",
+    type: "alert",
+    subject: "[{{company.name}}] {{alert.title}}",
+    body: "{{alert.severity}}: {{alert.message}}\n\n[Go]({{alert.link}}) {{nope}}",
+    isDefault: true,
+  };
+
+  beforeEach(() => sendMail.mockClear());
+
+  it("an alert email is built from the default alert template, with its variables", async () => {
+    await emailOn();
+    await send("PATCH", "/api/preferences", {
+      companyName: "Acme <3D>",
+      emailTemplates: [template],
+    });
+    await lowSpool();
+    await evaluate();
+    const m = mails().find((x) => x.subject.includes("Spool running low"));
+    expect(m?.subject).toBe("[Acme <3D>] Spool running low");
+    expect(m?.text).toMatch(
+      /^Warning: .*Galaxy.*50 g left\n\n\[Go\]\(http:\/\/10\.0\.0\.5:4300\/alerts\/.+\) \{\{nope\}\}$/,
+    );
+    expect(m?.html).toMatch(
+      /^<p>Warning: .*Galaxy.*<\/p>\n<p><a href="http:\/\/10\.0\.0\.5:4300\/alerts\/[^"]+">Go<\/a> \{\{nope\}\}<\/p>$/,
+    );
+  });
+
+  it("the test email uses the test template; a removed built-in is back as shipped", async () => {
+    await emailOn();
+    await send("PATCH", "/api/preferences", { appName: "Print Lab", emailTemplates: [template] });
+    expect((await send("POST", "/api/alerts/channels/email/test")).json()).toEqual({ ok: true });
+    expect(mails()[0]).toMatchObject({
+      subject: "Print Lab: test email",
+      text: "This is a test email from Print Lab. Email works.",
+      html: "<p>This is a test email from Print Lab. Email works.</p>",
+    });
+    // None stored: the built-ins are back as shipped, so one can't be removed.
+    await send("PATCH", "/api/preferences", { appName: "", emailTemplates: [] });
+    await send("POST", "/api/alerts/channels/email/test");
+    expect(mails()[1]?.subject).toBe("3D Maker Suite: test email");
+  });
+
+  it("Settings → Emails' right holds the mail server and the templates, not ntfy", async () => {
+    const hash = await hashPassword("password123");
+    const add = (email: string, permissions: object, role: RoleBuiltIn = "editor") =>
+      db
+        .insert(schema.users)
+        .values({
+          email,
+          displayName: email,
+          roleId: BUILT_IN_ROLE_IDS[role],
+          passwordHash: hash,
+          permissions,
+        })
+        .run();
+    add("admin@x.io", {}, "admin");
+    add("mail@x.io", { "settings.emails": true });
+    add("alerts@x.io", { "settings.alerts": true });
+    const as = async (email: string) => {
+      const cookie =
+        String(
+          (await send("POST", "/api/auth/login", { email, password: "password123" })).headers[
+            "set-cookie"
+          ],
+        ).split(";")[0] ?? "";
+      return (method: "GET" | "PUT" | "PATCH" | "POST", url: string, payload?: object) =>
+        app.inject({ method, url, payload, headers: { cookie } });
+    };
+    const smtp = {
+      enabled: true,
+      config: { host: "smtp.example", port: "587", from: "app@x.io" },
+      secrets: {},
+    };
+    const ntfy = { enabled: false, config: {}, secrets: {} };
+
+    const mail = await as("mail@x.io");
+    expect((await mail("PUT", "/api/alerts/channels/email", smtp)).statusCode).toBe(200);
+    expect((await mail("POST", "/api/alerts/channels/email/test")).statusCode).toBe(200);
+    expect((await mail("PUT", "/api/alerts/channels/ntfy", ntfy)).statusCode).toBe(403);
+    expect(
+      (await mail("GET", "/api/alerts/channels")).json().map((c: { id: string }) => c.id),
+    ).toEqual(["email"]);
+    expect(
+      (await mail("PATCH", "/api/preferences", { emailTemplates: [template] })).statusCode,
+    ).toBe(200);
+
+    const alerts = await as("alerts@x.io");
+    expect((await alerts("PUT", "/api/alerts/channels/email", smtp)).statusCode).toBe(403);
+    expect((await alerts("PUT", "/api/alerts/channels/ntfy", ntfy)).statusCode).toBe(200);
+    expect(
+      (await alerts("GET", "/api/alerts/channels")).json().map((c: { id: string }) => c.id),
+    ).toEqual(["ntfy"]);
+    expect((await alerts("PATCH", "/api/preferences", { emailTemplates: [] })).statusCode).toBe(
+      403,
+    );
+  });
+});

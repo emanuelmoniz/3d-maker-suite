@@ -504,6 +504,7 @@ test("wiki screenshots", async ({ page, app }) => {
     ["integration-new", "/integrations/new"],
     ["integration-edit", `/integrations/${mock.id}/edit`],
     ["accounting-settings", "/settings/accounting"],
+    ["emails-settings", "/settings/emails"],
     ["export", "/settings/data/export"],
     ["slicer-zip", "/import/slicer-zip"],
     ["logs", "/settings/logs"],

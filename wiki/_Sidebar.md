@@ -62,6 +62,7 @@
 - [Sign in](Sign-In.md)
 - [Users](Users.md)
 - [Roles](Roles.md)
+- [Emails](Emails.md)
 - [Import and export](Import-and-Export.md)
 - [Logs](Logs.md)
 - [Hub management](Hub-Management.md)

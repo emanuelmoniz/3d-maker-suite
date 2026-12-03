@@ -5519,6 +5519,7 @@ How this plan works:
   - A quote has one discount for production and one for labour, each by percentage or amount. A client keeps the same two as its default, and picking the client fills them in.
   - The production discount comes off the production price (production cost + failure margin + markup).
   - A discount given as an amount comes off the whole quote, not each print.
+  - Email templates are one preference holding a list, like the taxes. The message is Markdown, sent as HTML with a plain-text part. The built-in templates are English data in core, kept per language. A new **Emails** right (`settings.emails`) holds the mail server and the templates, given to whoever had Alert settings (Step 19).
 - **Proposed in planning, open to change (2026-12-03):**
   - Picking a client with a discount replaces the quote's; leaving that client clears it only if it wasn't changed by hand (Step 21c).
   - The document keeps its lines at full price and shows the discounts in the totals (Step 22).
@@ -5932,7 +5933,7 @@ Do Step 18b of the 6.4.0 plan in PLAN.md.
 
 ## Phase 75 - Emails
 
-### [ ] Step 19 - Emails tab: SMTP and templates  **[plan mode]**
+### [x] Step 19 - Emails tab: SMTP and templates  **[plan mode]**
 **Model:** Opus · **Effort:** High
 **Why:** every email the app sends (alerts, the test email) is hard-coded English on the server (`textOf`, `evaluate.ts`; `channels.ts`), and can't be changed. The SMTP settings sit in **Alerts → Settings**, but quotes will send email too.
 **Scope (decided with the user: one alert template; templates have a type, several per type):**

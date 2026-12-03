@@ -297,12 +297,22 @@ function Uncovered() {
 
 export function AlertsConfigPage() {
   const { t } = useTranslation();
+  const emails = useCan("settings.emails");
   return (
     <ConfigPage module="alerts">
       {({ num }) => (
         <div className={cardGrid}>
           <Section title={t("settings:sections.alerts")}>
             <p className="text-muted">{t("settings:alerts.hint")}</p>
+            {/* The mail server moved to Settings → Emails (6.4.0 Step 19). */}
+            {emails && (
+              <p className="text-muted">
+                <Trans
+                  i18nKey="settings:alerts.emailMoved"
+                  components={{ emails: <Link to="/settings/emails" className={textLink} /> }}
+                />
+              </p>
+            )}
             <Uncovered />
             <FormField label={t("settings:alerts.lowSpool")}>
               {(p) => num("lowSpoolGrams", p)}
@@ -317,7 +327,7 @@ export function AlertsConfigPage() {
               {(p) => num("maintenanceLeadPrints", p)}
             </FormField>
           </Section>
-          <ChannelCards />
+          <ChannelCards only="ntfy" />
         </div>
       )}
     </ConfigPage>

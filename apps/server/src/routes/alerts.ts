@@ -30,9 +30,15 @@ import {
 } from "drizzle-orm";
 import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { z } from "zod";
-import { channels, readChannel, sendVia, writeChannel } from "../alerts/channels.ts";
+import {
+  channels,
+  readChannel,
+  sendVia,
+  testNotification,
+  writeChannel,
+} from "../alerts/channels.ts";
 import { HttpError } from "../errors.ts";
-import { alertVisible } from "../lib/auth.ts";
+import { alertVisible, can } from "../lib/auth.ts";
 import { listPage } from "../lib/list.ts";
 import { isEnabled, type SessionUser, sessionUser } from "../lib/session.ts";
 
@@ -273,11 +279,14 @@ export const alertsRoutes =
     app.get(
       "/channels",
       { schema: { response: { 200: z.array(channelSettingsSchema) } } },
-      async () =>
-        channels.map((c) => {
-          const { enabled, config, secrets } = readChannel(db, key, c.id);
-          return { id: c.id, enabled, config, secretsSet: Object.keys(secrets) };
-        }),
+      // Email is Settings → Emails' right, ntfy Alerts settings' (6.4.0 Step 19): each sees theirs.
+      async (req) =>
+        channels
+          .filter((c) => !req.user || can(req.user.rights, `/api/alerts/channels/${c.id}`, "GET"))
+          .map((c) => {
+            const { enabled, config, secrets } = readChannel(db, key, c.id);
+            return { id: c.id, enabled, config, secretsSet: Object.keys(secrets) };
+          }),
     );
 
     app.put(
@@ -311,11 +320,7 @@ export const alertsRoutes =
       async (req) => {
         const c = channel(req.params.id);
         try {
-          await sendVia(db, key, c.id, {
-            title: "3D Maker Suite",
-            body: "Test notification",
-            ...(link() && { url: link() }),
-          });
+          await sendVia(db, key, c.id, testNotification(db, link()));
           return { ok: true };
         } catch (e) {
           req.log.warn({ err: e, channel: c.id }, "test notification failed");

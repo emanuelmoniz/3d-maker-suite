@@ -214,7 +214,9 @@
     "branding": "Branding",
     "brandingHint": "App name, logo and icon, and the company details, for everyone.",
     "alerts": "Alert settings",
-    "alertsHint": "Thresholds and the email and ntfy channels.",
+    "alertsHint": "Thresholds and the ntfy channel.",
+    "emails": "Emails",
+    "emailsHint": "The mail server (SMTP) and the email templates.",
     "users": "Users and roles",
     "usersHint": "Add and edit users and roles. Never more than they have themselves."
   },

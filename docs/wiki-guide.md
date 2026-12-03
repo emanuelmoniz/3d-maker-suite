@@ -97,7 +97,7 @@ Every feature page uses these sections, in this order. Leave out any that don't 
 | Work | Projects, Projects-Settings, Project-Folders, Prints, Filament-Review, Prints-Settings |
 | Accounting | Quotes, Quotes-Settings, Orders, Orders-Settings, Clients |
 | Insights | Stats, Alerts, Alerts-Settings |
-| Administration | Settings-General, My-Account, Sign-In, Users, Roles, Import-and-Export, Logs, Hub-Management |
+| Administration | Settings-General, My-Account, Sign-In, Users, Roles, Emails, Import-and-Export, Logs, Hub-Management |
 | Integrations | Integrations, Bambu-Cloud, Bambu-LAN, Moonraker, OctoPrint, PrusaLink, Spoolman, Slicers |
 | Help | Troubleshooting, FAQ, Glossary, Sources-and-Sync, Archive-and-Delete |
 

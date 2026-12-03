@@ -10,6 +10,7 @@
     "users": "Users",
     "roles": "Roles",
     "accounting": "Accounting",
+    "emails": "Emails",
     "data": "Data",
     "logs": "Logs"
   },
@@ -449,6 +450,7 @@
   },
   "alerts": {
     "hint": "Alerts appear in the Alerts page. Optionally also send them to a phone or inbox.",
+    "emailMoved": "The mail server and the alert email's text are in <emails>Settings → Emails</emails>.",
     "lowSpool": "Low spool warning (grams left)",
     "uncovered_one": "No enabled user gets the {{kinds}} alert.",
     "uncovered_other": "No enabled user gets these alerts: {{kinds}}.",

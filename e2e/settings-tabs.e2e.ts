@@ -23,6 +23,7 @@ const ALL_TABS = [
   "Users",
   "Roles",
   "Accounting",
+  "Emails",
   "Data",
   "Logs",
 ];
@@ -42,6 +43,7 @@ test("settings tabs: each opens at its address, and the sidebar has none of them
     ["Users", /\/settings\/users$/],
     ["Roles", /\/settings\/roles$/],
     ["Accounting", /\/settings\/accounting$/],
+    ["Emails", /\/settings\/emails$/],
     ["Data", /\/settings\/data\/import$/],
     ["Logs", /\/settings\/logs$/],
   ] as const) {
@@ -115,6 +117,7 @@ test("settings tabs: a viewer sees only theirs, and a hidden tab's address can't
     "/settings/users",
     "/settings/roles",
     "/settings/accounting",
+    "/settings/emails",
     "/settings/data/import",
     "/settings/data/export",
     "/settings/logs",

@@ -25,3 +25,11 @@ Quotes, orders and clients are always in the menu, also for someone who only pri
 ### Company branding (amended, Step 18)
 - Preferences `companyName`, `companyAddressLine1`, `companyAddressLine2`, `companyPostalCode`, `companyCity`, `companyCountry`, `companyEmail`, `companyPhone`, `companyWebsite` and `companyVat`, plain text, empty by default. `settings.branding` changes them.
 - The company logo is a file, like the app logo (branding kind `company-logo`): PNG, JPEG or SVG, no WebP, because the PDF quote has to draw it. An SVG is stored as uploaded and served sandboxed.
+
+### Email templates (amended, Step 19)
+- Settings → Emails holds the mail server (the `email` channel, moved from Alerts settings) and the templates. A new on/off right `settings.emails` gates both (ADR-0016 amendment).
+- Templates are one preference, `emailTemplates`, like `taxes`: a list of `{ id, name, type, subject, body, isDefault }`, at most one default per type. Types are `alert`, `test` and `quote` (`order` later). The page's Save stores the list.
+- Each type has a built-in template with a fixed id (`builtin-<type>`). Like the quote footer, the built-ins are English data a person edits, not translation keys: core keeps them per language (`BUILT_IN_EMAIL_TEMPLATES.en`), and readers add back a missing one as shipped (`withBuiltIns`). So a built-in can't be removed, Reset copies its shipped text back, and a new type's built-in appears on update.
+- `{{name}}` variables, listed per type (`EMAIL_VARIABLES`): `appName` and `company.*` everywhere, `alert.*` for alerts, `quote.*`, `client.name`, `project.names` and `user.name` for quotes. `fillTemplate` (core) fills them; an unknown name stays as written and is reported, and the editor warns about it.
+- The message is Markdown. An email carries it as an HTML part (`renderEmail`, micromark, whose default output escapes raw HTML and drops unsafe links) and as the plain text. Values are escaped as literal Markdown first, so they add no formatting or markup of their own. The editor's preview renders the same HTML with sample values and the real company details.
+- Alert emails and the test email use the default template of their type; the other channels (ntfy) keep their plain text.

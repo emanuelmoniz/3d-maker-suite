@@ -10,6 +10,7 @@ export function FormDialog({
   error,
   busy,
   submitLabel,
+  wide,
   onSubmit,
   onCancel,
   children,
@@ -20,13 +21,15 @@ export function FormDialog({
   busy?: boolean;
   /** Default: Save. */
   submitLabel?: string;
+  /** Room for an editor beside its preview. */
+  wide?: boolean;
   onSubmit: (f: FormData) => void;
   onCancel: () => void;
   children: ReactNode;
 }) {
   const { t } = useTranslation();
   return (
-    <AddDialog open={open} title={title} onClose={onCancel}>
+    <AddDialog open={open} title={title} wide={wide} onClose={onCancel}>
       <form
         onSubmit={(e) => {
           e.preventDefault();

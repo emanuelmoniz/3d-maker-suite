@@ -110,7 +110,10 @@ const RULES: [RegExp, string, Need][] = [
   [/^\/api\/preferences$/, "*", SESSION],
   [p("branding"), "R", SESSION],
   [p("branding"), "W", on("settings.branding")],
-  // Channels hold the mail and ntfy servers' secrets.
+  // Channels hold the mail and ntfy servers' secrets. The mail server is Settings → Emails' (6.4.0
+  // Step 19); the list shows each caller the channels they may open (route).
+  [p("alerts/channels/email"), "*", on("settings.emails")],
+  [/^\/api\/alerts\/channels$/, "GET", either(on("settings.alerts"), on("settings.emails"))],
   [p("alerts/channels"), "*", on("settings.alerts")],
   // Everyone reads, snoozes and dismisses their own alerts (ADR-0012).
   [/^\/api\/alerts\/[^/]+$/, "PATCH", SESSION],
@@ -285,6 +288,7 @@ const KEYS: Record<string, Need> = Object.fromEntries([
     "companyWebsite",
     "companyVat",
   ),
+  ...keys(on("settings.emails"), "emailTemplates"),
   ...keys(
     on("settings.alerts"),
     "lowSpoolGrams",

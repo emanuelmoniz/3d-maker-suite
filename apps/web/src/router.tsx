@@ -82,6 +82,7 @@ import {
   PrintsConfigPage,
   ProjectsConfigPage,
 } from "./pages/settings/ConfigPages.tsx";
+import { EmailsPage } from "./pages/settings/EmailsPage.tsx";
 import {
   IntegrationCreatePage,
   IntegrationEditPage,
@@ -274,6 +275,7 @@ const settingsTabs: AnyRoute[] = [
   settingsTab("users", ["users"], () => <UsersPage tab="users" />, on("users.manage")),
   settingsTab("roles", ["users"], () => <UsersPage tab="roles" />, on("users.manage")),
   settingsTab("accounting", [], AccountingPage, at("costs", "manage")),
+  settingsTab("emails", ["emails", "alerts"], EmailsPage, on("settings.emails")),
   // Catalog was a tab of Settings (6.1.0 Steps 15 to 22): its addresses land on the page.
   ...["catalog", ...CATALOG_TABS.map((tab) => `catalog/${tab}`)].map((path) =>
     createRoute({

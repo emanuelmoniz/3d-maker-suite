@@ -120,7 +120,8 @@ Admin has all three. Editor and Viewer have none.
 | **Backups** | Make, download and delete backups. Only an admin restores one |
 | **Logs** | Read the logs and change what is logged, see [Logs](Logs.md) |
 | **Branding** | The app name, logo and icon, and the company details and logo, for everyone |
-| **Alert settings** | Thresholds and the email and ntfy channels, see [Alerts settings](Alerts-Settings.md) |
+| **Alert settings** | Thresholds and the ntfy channel, see [Alerts settings](Alerts-Settings.md) |
+| **Emails** | The mail server (SMTP) and the email templates, see [Emails](Emails.md). Updating to 6.4.0 gives it to whoever had **Alert settings** |
 | **Users and roles** | Add and edit users and roles, never with more than they have themselves |
 
 ### My alerts

@@ -48,6 +48,7 @@ function useSettingsTabs() {
   const users = useUsersShown();
   const logs = useCan("settings.logs");
   const accounting = useCan("costs", "manage") && !!values?.accountingEnabled;
+  const emails = useCan("settings.emails");
   return [
     { to: "/settings/hub", label: t("settings:tabs.hub"), shown: hub, open: hub },
     {
@@ -69,6 +70,7 @@ function useSettingsTabs() {
       shown: accounting,
       open: accounting,
     },
+    { to: "/settings/emails", label: t("settings:tabs.emails"), shown: emails, open: emails },
     {
       to: "/settings/data",
       label: t("settings:tabs.data"),

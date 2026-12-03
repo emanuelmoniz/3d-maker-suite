@@ -5,7 +5,7 @@ import { DatabaseSync } from "node:sqlite";
 import { deflateSync } from "node:zlib";
 import { expect, type Locator, type Page } from "@playwright/test";
 
-type Api = <T = unknown>(method: string, path: string, body?: unknown) => Promise<T>;
+export type Api = <T = unknown>(method: string, path: string, body?: unknown) => Promise<T>;
 
 type RootSettings = {
   path: string;

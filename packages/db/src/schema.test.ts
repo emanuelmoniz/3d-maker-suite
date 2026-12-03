@@ -2857,6 +2857,43 @@ describe("migration 0151", () => {
   });
 });
 
+describe("migration 0156", () => {
+  it("gives Emails settings to roles and overrides that have Alerts settings (6.4.0 Step 19)", () => {
+    const now = migrateAcross(155, (sqlite) => {
+      sqlite.exec(`
+        insert into roles (id, name, permissions, project_rights, created_at, updated_at) values
+          ('on', 'On', '{"settings.alerts":true}', '{}', 'x', 'x'),
+          ('off', 'Off', '{"settings.alerts":false}', '{}', 'x', 'x');
+        insert into users (id, email, display_name, password_hash, role_id, permissions, created_at, updated_at) values
+          ('up', 'up@x.io', 'up', 'x', '${BUILT_IN_ROLE_IDS.viewer}', '{"settings.alerts":true}', 'x', 'x'),
+          ('down', 'down@x.io', 'down', 'x', '${BUILT_IN_ROLE_IDS.editor}', '{"settings.alerts":false}', 'x', 'x'),
+          ('same', 'same@x.io', 'same', 'x', '${BUILT_IN_ROLE_IDS.editor}', '{}', 'x', 'x'),
+          ('adm', 'adm@x.io', 'adm', 'x', '${BUILT_IN_ROLE_IDS.admin}', '{"settings.alerts":false}', 'x', 'x');
+      `);
+    });
+    const emails = (rows: { id: string; builtIn?: string | null; permissions: object }[]) =>
+      Object.fromEntries(
+        rows.map((r) => [
+          r.builtIn ?? r.id,
+          (r.permissions as Record<string, unknown>)["settings.emails"],
+        ]),
+      );
+    expect(emails(now.select().from(s.roles).all())).toEqual({
+      admin: true,
+      editor: false,
+      viewer: false,
+      on: true,
+      off: false,
+    });
+    expect(emails(now.select().from(s.users).all())).toEqual({
+      up: true,
+      down: false,
+      same: undefined,
+      adm: undefined,
+    });
+  });
+});
+
 describe("migration 0155", () => {
   it("rebuilds prints for the outcome Unknown without losing a usage or a tag (6.4.0 Step 15d)", () => {
     const now = migrateAcross(154, (sqlite) => {

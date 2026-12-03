@@ -1,14 +1,19 @@
-import type {
-  Delivery,
-  DeliveryInput,
-  Notification,
-  NotificationChannel,
+import {
+  companyVars,
+  type Delivery,
+  type DeliveryInput,
+  defaultTemplate,
+  type Notification,
+  type NotificationChannel,
+  type Preferences,
+  renderEmail,
 } from "@3d-maker-suite/core";
 import { type Db, schema } from "@3d-maker-suite/db";
 import { encrypt, readStored, type Secrets } from "@3d-maker-suite/host";
 import { eq } from "drizzle-orm";
 import nodemailer from "nodemailer";
 import { z } from "zod";
+import { readPreferences } from "../lib/preferences.ts";
 
 // ntfy refuses messages over 4096 bytes; the short form keeps a few detail lines.
 const NTFY_LINES = 5;
@@ -74,8 +79,10 @@ const email: NotificationChannel = {
     await transport.sendMail({
       from: c.from,
       to: c.to,
-      subject: n.title,
-      text: [n.body, n.detail?.join("\n"), n.url].filter(Boolean).join("\n\n"),
+      ...(n.mail ?? {
+        subject: n.title,
+        text: [n.body, n.detail?.join("\n"), n.url].filter(Boolean).join("\n\n"),
+      }),
     });
   },
 };
@@ -183,6 +190,33 @@ export function writeDelivery(db: Db, key: Buffer, user: UserRow, input: Deliver
   return deliveryView(next);
 }
 
+/** The app's name when none is set; the web shows its translation of `common:appName` instead. */
+export const DEFAULT_APP_NAME = "3D Maker Suite";
+
+/** An email from the default template of `type` (6.4.0 Step 19), with the company's variables. */
+export function mailOf(
+  prefs: Preferences,
+  type: "alert" | "test",
+  vars: Record<string, string> = {},
+): Notification["mail"] {
+  const { subject, text, html } = renderEmail(defaultTemplate(prefs.emailTemplates, type), {
+    ...companyVars(prefs, DEFAULT_APP_NAME),
+    ...vars,
+  });
+  return { subject, text, html };
+}
+
+/** What a test button sends: email from the test template, the rest a short line. */
+export function testNotification(db: Db, url?: string): Notification {
+  const prefs = readPreferences(db);
+  return {
+    title: prefs.appName || DEFAULT_APP_NAME,
+    body: "Test notification",
+    ...(url && { url }),
+    mail: mailOf(prefs, "test"),
+  };
+}
+
 /** The test button: each of the user's destinations on an enabled channel, and whether it went through. */
 export async function testDelivery(
   db: Db,
@@ -195,13 +229,7 @@ export async function testDelivery(
   for (const d of destinationsOf(key, user)) {
     if (!readChannel(db, key, d.channel).enabled) continue;
     try {
-      await sendVia(
-        db,
-        key,
-        d.channel,
-        { title: "3D Maker Suite", body: "Test notification", ...(url && { url }) },
-        d,
-      );
+      await sendVia(db, key, d.channel, testNotification(db, url), d);
       results.push({ channel: d.channel, ok: true });
     } catch (e) {
       log.warn({ err: e, channel: d.channel }, "test notification failed");

@@ -125,11 +125,11 @@ function ChannelForm({ def, saved }: { def: (typeof CHANNELS)[number]; saved?: C
   );
 }
 
-/** A card per channel, email first; each joins its page's Save. */
-export function ChannelCards() {
+/** One channel's card, which joins its page's Save: email in Settings → Emails, ntfy in Alerts settings. */
+export function ChannelCards({ only }: { only: "email" | "ntfy" }) {
   const { t } = useTranslation();
   const { data } = useChannels();
-  return CHANNELS.map((def) => {
+  return CHANNELS.filter((def) => def.id === only).map((def) => {
     const saved = data?.find((c) => c.id === def.id);
     return (
       <Section key={def.id} title={t(def.title)}>

@@ -123,6 +123,7 @@ const GROUPS: { title: string; rows: Row[] }[] = [
       on("permissions", "settings.logs", "users:rights.logs", "users:rights.logsHint"),
       on("permissions", "settings.branding", "users:rights.branding", "users:rights.brandingHint"),
       on("permissions", "settings.alerts", "users:rights.alerts", "users:rights.alertsHint"),
+      on("permissions", "settings.emails", "users:rights.emails", "users:rights.emailsHint"),
       on("permissions", "users.manage", "users:rights.users", "users:rights.usersHint"),
     ],
   },

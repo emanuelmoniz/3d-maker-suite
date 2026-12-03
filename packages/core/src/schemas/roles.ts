@@ -31,6 +31,8 @@ export const permissionsSchema = z.object({
   "settings.logs": z.boolean(),
   "settings.branding": z.boolean(),
   "settings.alerts": z.boolean(),
+  // 6.4.0 Step 19: the SMTP server and the email templates (Settings → Emails).
+  "settings.emails": z.boolean(),
   "users.manage": z.boolean(),
   // ADR-0021: a machine's own user edits these sections of its page.
   "machine.connection": z.boolean(),
@@ -83,6 +85,7 @@ const switches = (on: boolean) => ({
   "settings.logs": on,
   "settings.branding": on,
   "settings.alerts": on,
+  "settings.emails": on,
   "users.manage": on,
   "machine.connection": on,
   "machine.catalog": on,

@@ -14,7 +14,7 @@ Without user accounts, nobody signs in and the page says **Nobody has to sign in
 
 ## Before you start
 
-You need to be signed in. To get alerts by email or ntfy, an admin must first set up the mail or ntfy server in [Alerts settings](Alerts-Settings.md).
+You need to be signed in. To get alerts by email or ntfy, an admin must first set up the mail server in [Emails](Emails.md) or the ntfy server in [Alerts settings](Alerts-Settings.md).
 
 ## Name and password
 
@@ -89,7 +89,7 @@ Only the kinds your role allows are listed. With none, the card says **This role
 
 ## Related settings
 
-- [Alerts settings](Alerts-Settings.md) holds the thresholds and the email and ntfy servers.
+- [Alerts settings](Alerts-Settings.md) holds the thresholds and the ntfy server; [Emails](Emails.md) holds the mail server and the email templates.
 - **Roles** sets the default for each kind of alert. **Same as role** follows it.
 - [Settings](Settings-General.md) holds your language, units, date and time format, theme and accent.
 
@@ -107,7 +107,7 @@ Only the kinds your role allows are listed. With none, the card says **This role
 | **Nobody has to sign in right now, so there is no account to manage.** | User accounts are off. Turn them on in **Settings** |
 | **The current password is wrong.** | Retype it. If you forgot it, ask an admin to reset it on the **Users** tab of **Settings** |
 | **That didn't work. Try again.** | Check the connection, then try again |
-| **Email: failed.** | The mail server isn't set up or can't be reached. Ask an admin to check [Alerts settings](Alerts-Settings.md) |
+| **Email: failed.** | The mail server isn't set up or can't be reached. Ask an admin to check [Emails](Emails.md) |
 | **Nothing to test.** | Turn on **Email** or set an **ntfy topic**, then save |
 | I get no email or ntfy message | Check that the kind is set to **Notify** in **My alerts**, and that **Email** or the topic is set |
 

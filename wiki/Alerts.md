@@ -147,13 +147,14 @@ Click a heading to sort and use its filter to narrow the rows. Open a title to s
 
 ### Get alerts on your phone
 
-1. Set up a server for email or ntfy in [Alerts settings](Alerts-Settings.md) (an admin does this once).
+1. Set up the mail server in [Emails](Emails.md) or an ntfy server in [Alerts settings](Alerts-Settings.md) (an admin does this once).
 2. Open [My account](My-Account.md#my-delivery), and in **My delivery** add your address or ntfy topic.
 3. Set the kinds you want to **Notify**.
 
 ## Related settings
 
-- [Alerts settings](Alerts-Settings.md): when low spools and maintenance alerts start, and the email and ntfy servers.
+- [Alerts settings](Alerts-Settings.md): when low spools and maintenance alerts start, and the ntfy server.
+- [Emails](Emails.md): the mail server, and what an alert email says.
 - **Roles** in **Settings**: which kinds each role gets.
 - [My account](My-Account.md): your own choices and where your alerts are sent.
 
