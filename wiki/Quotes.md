@@ -23,7 +23,7 @@ Works the same with or without a hub.
 ## Before you start
 
 - Set your currency, energy price and pricing defaults in [Quotes settings](Quotes-Settings.md). The form starts from them.
-- For a price from a real file you need a project or a `.3mf` file, and a slicer connected under **Settings → Integrations**. Without a file you type the print in by hand.
+- For a price from a real file you need one or more projects or `.3mf` files, and a slicer connected under **Settings → Integrations**. Without a file you type the print in by hand.
 - Add your printers, and a price on your spools or materials, to get wear and material in the cost. See [Printers](Printers.md) and [Filament](Filament.md).
 
 ## Quotes list
@@ -36,14 +36,14 @@ The table is called **Saved quotes**:
 |---|---|
 | **Quote** | The number and name, for example `001-Dragon`. Opens the quote. Sorts and filters by name |
 | **Client** | The client, linked. Sorts and filters by client |
-| **Project** | The project. Sorts and filters by project |
+| **Projects** | Every project of the quote, linked. Sorts by the first, and filters by project |
 | **Created** | The date. Filters by date |
 | **Prints** | How many prints the quote is for |
 | **Total** | The price for all the prints, in your currency |
 
 The list starts sorted by name, from Z to A. Click a heading to sort. **Show archived**, archive, restore and delete work as on every list; see [Archive and delete](Archive-and-Delete.md). A quote can't be deleted while an order uses it. Archive it instead.
 
-The same table, with its own filter, also shows on a client's page and a [project's page](Projects.md#saved-quotes-and-orders). A section there only shows when there are quotes.
+The same table, with its own filter, also shows on a client's page and a [project's page](Projects.md#saved-quotes-and-orders). A section there only shows when there are quotes. A quote with several projects shows on each of their pages.
 
 ## Quote form
 
@@ -59,17 +59,18 @@ The card is called **Print Setup**.
 
 | Field | What it means | Required | Example |
 |---|---|---|---|
-| **Project** | A project whose files and saved print setup are used. **No project** for a quote with no project. Picking one brings its plates, printers, presets, spools and slices | No | `Dragon` |
+| **Project** | Pick a project, then press **Add project** next to it. A quote can have any number of projects, or none. Each one brings its plates, printers, presets, spools and slices. A project already on the quote, or archived, isn't offered | No | `Dragon` |
 | **Prints** | How many prints the client wants | Yes | `3` |
 
-Under **Files and plates** the hint says **Pick a project, or add .3mf files from your computer. Then tick the plates one print takes and choose the printer, process preset and filament for each.**
+Under **Files and plates** the hint says **Add one or more projects, or .3mf files from your computer. Then tick the plates one print takes and choose the printer, process preset and filament for each.**
 
-- **Add .3mf files** uploads files from your computer for this quote only. They show in a list, each with a remove button. A file that isn't a `.3mf` gives **Couldn't read that file. Only .3mf files can be added.**
-- Each file has its plates. Tick the plates one print takes, and set the slicer, printer, printer preset, process preset and filaments for each. The lines work as in [Print setup of a project](Projects.md#print-setup), including **Defaults for all plates**. A project starts with its own setup. Changing it here changes only this quote.
+- Each project has its own box, with its name and its files. The bin button, **Remove Dragon**, takes the project and its plates off the quote.
+- **Add .3mf files** uploads files from your computer for this quote only. They show in a box called **Uploaded files**, each with a remove button. A file that isn't a `.3mf` gives **Couldn't read that file. Only .3mf files can be added.**
+- Each file has its plates. Tick the plates one print takes, and set the slicer, printer, printer preset, process preset and filaments for each. The lines work as in [Print setup of a project](Projects.md#print-setup), including **Defaults for all plates**. Each project starts with its own setup. Changing it here changes only this quote.
 - A plate you untick and tick again gets its setup, and its slice, back.
-- **Slice** slices the plates that have no time and weight yet. The line next to it says **Slicing… 2 plates left.**, **Every plate is sliced and up to date.**, or what is wrong, for example **Set up a slicer in Settings → Integrations to slice.** The slicing is the one of the project: see [Slice](Projects.md#slice). A plate marked **Needs slicing** adds nothing to the cost until it is sliced.
+- **Slice** slices the plates that have no time and weight yet, of every project and file. The line next to it says **Slicing… 2 plates left.**, **Every plate is sliced and up to date.**, or what is wrong, for example **Set up a slicer in Settings → Integrations to slice.** The slicing is the one of the project: see [Slice](Projects.md#slice). A plate marked **Needs slicing** adds nothing to the cost until it is sliced.
 
-One print is every ticked plate once. A plate's cost uses its own printer. A plate with no printer uses your default printer, or else the first one.
+One print is every ticked plate once, of all the projects and files together. A plate's cost uses its own printer. A plate with no printer uses your default printer, or else the first one.
 
 ### A print typed in by hand
 
@@ -101,6 +102,7 @@ Shows on the right. It says which printer it used (**According to print setup se
 
 - **Material usage**: the grams per spool, then the total per material.
 - **Aggregated cost**: **Material**, **Energy**, then **Printer wear** and **Maintenance** when they are on, and **Total cost**. The hint says **Material cost calculated from spools or filaments selected in Print setup or an average if no selection made.**
+- **Cost per project**: with more than one project, or a project and uploaded files, the total cost of one print split by project, and **Uploaded files** for the files you added. The lines add up to **Total cost**.
 - A warning, for example **40 g of filament has no price, so the material cost is too low. Set a price on the spool or filament preset.**
 
 How each line is worked out:
@@ -141,7 +143,7 @@ Every line is rounded to the smallest coin on its own, so the lines add up to th
 
 ### A saved quote's page
 
-The header has **Create order**, and **Archive** and **Delete** with **Write**. **Create order** opens the new order with the quote already picked, and its client, its project and its total filled in. See the Orders page.
+The header has **Create order**, and **Archive** and **Delete** with **Write**. **Create order** opens the new order with the quote already picked, its client and its total filled in, and every project of the quote added. See the Orders page.
 
 The list shows the total you saved. Opening a quote works its cost out again from today's prices and rates, so the page can differ from the list. Pressing **Save changes** saves the new numbers.
 
@@ -168,11 +170,18 @@ A 2 hour print that uses 50 g of PLA, `0.5` hours of labor, for 3 prints:
 ### Price a project
 
 1. Open **Quotes**, then **New quote**.
-2. Pick the **Project**. Its plates appear with its saved setup.
+2. Pick the **Project** and press **Add project**. Its plates appear with its saved setup.
 3. Tick the plates one print takes, and check the printer and spools.
 4. Press **Slice**, and wait for **Every plate is sliced and up to date.**
 5. Set **Prints**, and the **Pricing** fields.
 6. Name the quote, pick the client and press **Save quote**.
+
+### Price several projects together
+
+1. Press **New quote**.
+2. Pick a project and press **Add project**. Do the same for each other project. Add `.3mf` files too if you need them.
+3. Tick the plates of each project, press **Slice**, and set the **Pricing** fields.
+4. Name the quote and save it. **Cost per project** shows what each project adds to one print.
 
 ### Price a file you only have on your computer
 
@@ -182,14 +191,14 @@ A 2 hour print that uses 50 g of PLA, `0.5` hours of labor, for 3 prints:
 
 ### Price a print with no file
 
-1. Press **New quote** and leave **Project** on **No project**.
+1. Press **New quote** and add no project.
 2. Under **Print typed in by hand** pick the printer, and enter the time, the grams and the price per kg.
 3. Fill in **Pricing**, name the quote and save it.
 
 ### Turn a quote into an order
 
 1. Open the quote and press **Create order**.
-2. Check the order, which has the quote's client, project and total, and save it.
+2. Check the order, which has the quote's client, projects and total, and save it.
 
 ### Offer another amount of prints
 

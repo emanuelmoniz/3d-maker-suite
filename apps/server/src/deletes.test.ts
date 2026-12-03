@@ -273,7 +273,7 @@ describe("delete", () => {
     ],
     ["projects", "print", urls.prints, (id) => print({ projectId: id }), /Body/],
     ["projects", "order", urls.orders, (id) => order({ projectIds: [id] }), /^\d{3}$/],
-    ["projects", "quote", urls.quotes, (id) => quote({ projectId: id }), /Quote/],
+    ["projects", "quote", urls.quotes, (id) => quote({ projectIds: [id] }), /Quote/],
     [
       "orders",
       "print",
@@ -329,7 +329,7 @@ describe("delete", () => {
   it("dependents the caller can't read are counted, not named", async () => {
     const projectId = await project();
     await print({ projectId });
-    await quote({ projectId });
+    await quote({ projectIds: [projectId] });
     const rights = (permissions: object) =>
       ({
         id: "u",

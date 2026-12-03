@@ -13,7 +13,7 @@ import {
 import { useQueryClient } from "@tanstack/react-query";
 import { Link, type LinkProps, useNavigate, useParams } from "@tanstack/react-router";
 import { ClipboardList, Plus, Trash2, Upload } from "lucide-react";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ArchiveActions, ArchivedBadge } from "../../components/ArchiveActions.tsx";
 import { Button } from "../../components/Button.tsx";
@@ -22,23 +22,32 @@ import {
   MaterialUsage,
   PrinterHint,
   ProductionCost,
+  ProductionParts,
   QuoteBreakdownView,
 } from "../../components/CostBreakdown.tsx";
 import { FormField, inputClass } from "../../components/FormField.tsx";
 import { ItemMissing } from "../../components/ItemMissing.tsx";
 import { PageHeader } from "../../components/PageHeader.tsx";
 import { PickerWithAdd } from "../../components/PickerWithAdd.tsx";
-import { PlateSlice, plateKey, SliceSetup } from "../../components/SliceSetup.tsx";
+import { ProjectRef } from "../../components/ProjectRef.tsx";
+import {
+  PlateSlice,
+  plateKey,
+  SliceSetup,
+  type SliceSetupFile,
+} from "../../components/SliceSetup.tsx";
 import { Write } from "../../components/Write.tsx";
 import { api } from "../../lib/api.ts";
 import { useCan } from "../../lib/auth.ts";
 import { useClient, useClients } from "../../lib/clients.ts";
 import {
   changePlates,
+  estimateByProject,
   estimateSlicedPlates,
   type QuotePlate,
   quoteFileUrl,
   quoteName,
+  type SlicedPlate,
   useCostContext,
   usePatchQuote,
   useQuote,
@@ -66,10 +75,11 @@ type Row = { label: string; grams: number; price: number | null };
  * minor units in the maths. One print = every plate once, plus the part typed in by hand.
  */
 type Form = {
-  projectId: string;
+  /** The quote's projects, in the order added (6.4.0 Step 20); saved as the quote's own. */
+  projectIds: string[];
   /** 3MFs added to this quote; their plates' `file` is `upload:<id>`. */
   uploads: QuoteUpload[];
-  /** Plates of the project's or the uploaded 3MFs, with their slice once sliced. */
+  /** Plates of the projects' or the uploaded 3MFs, each with its project, and its slice once sliced. */
   plates: QuotePlate[];
   // Typed in by hand and added to the plates (all a quote had before Step 18).
   printerId: string;
@@ -86,9 +96,13 @@ type Form = {
 };
 
 const emptyRow = (): Row => ({ label: "", grams: 0, price: null });
+const isUpload = (file: string) => file.startsWith(QUOTE_UPLOAD_PREFIX);
+/** A plate on the quote: its project (none for uploads), file and plate. */
+const sliceKey = (p: { projectId: string | null; file: string; plate: number }) =>
+  `${p.projectId ?? ""}|${plateKey(p)}`;
 
 const initial = (ctx: CostContext): Form => ({
-  projectId: "",
+  projectIds: [],
   uploads: [],
   plates: [],
   printerId: "",
@@ -104,15 +118,27 @@ const initial = (ctx: CostContext): Form => ({
 
 /**
  * A saved quote's form over the defaults; quotes from before Step 18 lack the plates and had
- * `plate`. Its project is the quote's own: the form's copy can name one deleted since.
+ * `plate`. Its projects are the quote's own. Plates from before Step 20 have no `projectId`: they
+ * are the quote's one project's, or uploaded; a plate of no project the quote has is dropped.
  */
 function restore(ctx: CostContext, saved: Quote | undefined): Form {
-  const { plate: _old, ...rest } = (saved?.form ?? {}) as Partial<Form> & { plate?: unknown };
-  return { ...initial(ctx), ...rest, projectId: saved?.projectId ?? "" };
+  const {
+    plate: _old,
+    projectId: _one,
+    ...rest
+  } = (saved?.form ?? {}) as Partial<Form> & { plate?: unknown; projectId?: unknown };
+  const projectIds = saved?.projectIds ?? [];
+  const plates = (rest.plates ?? [])
+    .map((p) => ({
+      ...p,
+      projectId: isUpload(p.file) ? null : (p.projectId ?? projectIds[0] ?? null),
+    }))
+    .filter((p) => (p.projectId ? projectIds.includes(p.projectId) : isUpload(p.file)));
+  return { ...initial(ctx), ...rest, plates, projectIds };
 }
 
-/** A project's saved setup as quote plates; a slice counts only while it's current. */
-const fromProject = (s: ProjectSlicing): QuotePlate[] =>
+/** A project's saved setup as plates; a slice counts only while it's current. */
+const fromProject = (s: ProjectSlicing): SlicedPlate[] =>
   s.plates.map((p) => ({
     file: p.file,
     plate: p.plate,
@@ -126,8 +152,6 @@ const fromProject = (s: ProjectSlicing): QuotePlate[] =>
     slicerIntegrationId: p.slicerIntegrationId,
     result: p.needsSlicing ? null : p.result,
   }));
-
-const isUpload = (file: string) => file.startsWith(QUOTE_UPLOAD_PREFIX);
 
 function Num({
   label,
@@ -255,14 +279,111 @@ function ByHand({
   );
 }
 
+/**
+ * The plates of one project, or of the uploaded files: its own `SliceSetup`. A plate ticked again
+ * gets back the setup it had here, else the project's saved one (`saved`).
+ */
+function PlateGroup({
+  title,
+  label,
+  onRemove,
+  removeLabel,
+  files,
+  plates,
+  saved,
+  onChange,
+  projectSlicerId,
+  defaultPrinterId,
+  plateInfo,
+  children,
+}: {
+  title: ReactNode;
+  /** The group's accessible name. */
+  label: string;
+  onRemove?: () => void;
+  removeLabel?: string;
+  files: SliceSetupFile[];
+  plates: SlicedPlate[];
+  saved: SlicedPlate[];
+  onChange: (next: SlicedPlate[]) => void;
+  projectSlicerId?: string | null;
+  defaultPrinterId: string | null | undefined;
+  plateInfo: (key: string) => ReactNode;
+  children?: ReactNode;
+}) {
+  // Plates unticked here, so ticking one again brings its setup (and slice) back.
+  const [unticked, setUnticked] = useState<SlicedPlate[]>([]);
+  const change = (next: PlateSetupInput[]) => {
+    const keys = new Set(next.map(plateKey));
+    const gone = plates.filter((p) => !keys.has(plateKey(p)));
+    setUnticked([...gone, ...unticked]);
+    onChange(changePlates(next, plates, [...gone, ...unticked, ...saved]));
+  };
+  return (
+    <section aria-label={label} className="grid gap-3 rounded-md border border-border p-3">
+      <div className="flex items-center justify-between gap-2">
+        <h4 className="min-w-0 font-medium wrap-anywhere">{title}</h4>
+        {onRemove && (
+          <Button variant="ghost" aria-label={removeLabel} onClick={onRemove}>
+            <Trash2 className="size-4 text-bad" aria-hidden />
+          </Button>
+        )}
+      </div>
+      {children}
+      {files.length > 0 && (
+        <SliceSetup
+          files={files}
+          value={plates}
+          onChange={change}
+          defaultPrinterId={defaultPrinterId}
+          projectSlicerId={projectSlicerId}
+          plateInfo={plateInfo}
+        />
+      )}
+    </section>
+  );
+}
+
+/** One project of the quote: its name, a remove button and its plates. */
+function ProjectPlates({
+  id,
+  ...group
+}: { id: string } & Pick<
+  Parameters<typeof PlateGroup>[0],
+  "plates" | "onChange" | "onRemove" | "defaultPrinterId" | "plateInfo"
+>) {
+  const { t } = useTranslation();
+  const project = useProject(id).data;
+  const setup = useProjectSlicing(id).data;
+  const name = project ? projectName(t, project) : t("projects:hidden");
+  return (
+    <PlateGroup
+      {...group}
+      title={<ProjectRef id={id} />}
+      label={name}
+      removeLabel={t("costs:form.removeProject", { name })}
+      saved={setup ? fromProject(setup) : []}
+      projectSlicerId={project?.slicerIntegrationId}
+      files={(project?.meta.models ?? []).map((m) => ({
+        path: m.file,
+        label: m.file,
+        plates: m.plates,
+        printerModel: m.printerModel,
+        nozzleDiameter: m.nozzleDiameter,
+        processPreset: m.processPreset,
+        machinePreset: m.machinePreset,
+        thumbnailUrl: (entry: string) => projectFileUrl(id, m.file, entry),
+      }))}
+    />
+  );
+}
+
 /** A new quote, or `editing` (its page, `/quotes/<id>`) restored as saved. */
 function QuoteForm({ ctx, editing }: { ctx: CostContext; editing?: Quote }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const projects = withOwn(
-    useProjects().data?.items ?? [],
-    useProject(editing?.projectId ?? "").data,
-  );
+  const projects = useProjects().data?.items ?? [];
+  const allProjects = useProjects(true).data?.items ?? [];
   // ponytail: first 100 clients in the picker (it searches them); a server search if anyone has more.
   const clients = withOwn(
     useClients({ pageSize: "100" }).data?.items ?? [],
@@ -283,23 +404,20 @@ function QuoteForm({ ctx, editing }: { ctx: CostContext; editing?: Quote }) {
   const [notes, setNotes] = useState(editing?.notes ?? "");
   const [clientId, setClientId] = useState(editing?.clientId ?? "");
   const [newClient, setNewClient] = useState(false);
-  // Plates unticked here, so ticking one again brings its setup (and slice) back.
-  const [unticked, setUnticked] = useState<QuotePlate[]>([]);
+  // The project picked to add (Add project).
+  const [toAdd, setToAdd] = useState("");
   // Replaces the page, so Back still leads to the list after a save.
   const open = (id: string) => navigate({ to: "/quotes/$id", params: { id }, replace: true });
   const set = (patch: Partial<Form>) => setF((cur) => ({ ...cur, ...patch }));
   const printer = ctx.printers.find((p) => p.id === f.printerId);
-  const project = projects.find((p) => p.id === f.projectId);
-  const projectSetup = useProjectSlicing(f.projectId).data;
 
   // Slices made here are merged in as they come, and saved with the plates.
   const toSlice = {
-    projectId: f.projectId || null,
     plates: f.plates.filter((p) => !p.result).map(({ result: _, ...setup }) => setup),
   };
   const slice = useQuoteSlice(toSlice, mayWrite);
-  const sliceOf = (p: { file: string; plate: number }) =>
-    slice.data?.plates.find((s) => plateKey(s) === plateKey(p));
+  const sliceOf = (p: { projectId: string | null; file: string; plate: number }) =>
+    slice.data?.plates.find((s) => sliceKey(s) === sliceKey(p));
   const plates: QuotePlate[] = f.plates.map((p) => ({
     ...p,
     result: p.result ?? sliceOf(p)?.result ?? null,
@@ -311,22 +429,37 @@ function QuoteForm({ ctx, editing }: { ctx: CostContext; editing?: Quote }) {
   const unsliced = plates.filter((p) => !p.result).length;
   // Files picked (a project's plates, or uploads): they are the print. Else it's typed in.
   const byHand = !plates.length && !f.uploads.length;
-  const changePicked = (next: PlateSetupInput[]) => {
-    const keys = new Set(next.map(plateKey));
-    const gone = plates.filter((p) => !keys.has(plateKey(p)));
-    const remembered = [...gone, ...unticked, ...(projectSetup ? fromProject(projectSetup) : [])];
-    setUnticked([...gone, ...unticked]);
-    set({ plates: changePlates(next, plates, remembered) });
+  /** One group's plates (a project's, or the uploads' with null) after a change there. */
+  const setGroup = (projectId: string | null) => (next: SlicedPlate[]) =>
+    set({
+      plates: [
+        ...plates.filter((p) => p.projectId !== projectId),
+        ...next.map((p) => ({ ...p, projectId })),
+      ],
+    });
+  const plateInfo = (projectId: string | null) => (key: string) => {
+    const p = plates.find((x) => x.projectId === projectId && plateKey(x) === key);
+    const s = p && sliceOf(p);
+    return (
+      p && (
+        <PlateSlice
+          plate={{
+            job: p.result ? null : (s?.job ?? null),
+            result: p.result,
+            error: p.result ? null : (s?.error ?? null),
+            needsSlicing: !p.result,
+          }}
+        />
+      )
+    );
   };
 
   // A project brings its saved setup (plates, printers, presets, filaments) and its slices.
-  const pickProject = (id: string) => {
-    setF((cur) => ({
-      ...cur,
-      projectId: id,
-      plates: cur.plates.filter((p) => isUpload(p.file)),
-    }));
-    if (!id) return;
+  const addProject = () => {
+    const id = toAdd;
+    setToAdd("");
+    if (!id || f.projectIds.includes(id)) return;
+    setF((cur) => ({ ...cur, projectIds: [...cur.projectIds, id] }));
     void qc
       .fetchQuery({
         queryKey: ["projects", id, "slicing"],
@@ -334,10 +467,20 @@ function QuoteForm({ ctx, editing }: { ctx: CostContext; editing?: Quote }) {
       })
       .then((s) =>
         setF((cur) =>
-          cur.projectId === id ? { ...cur, plates: [...fromProject(s), ...cur.plates] } : cur,
+          cur.projectIds.includes(id) && !cur.plates.some((p) => p.projectId === id)
+            ? {
+                ...cur,
+                plates: [...cur.plates, ...fromProject(s).map((p) => ({ ...p, projectId: id }))],
+              }
+            : cur,
         ),
       );
   };
+  const removeProject = (id: string) =>
+    set({
+      projectIds: f.projectIds.filter((x) => x !== id),
+      plates: plates.filter((p) => p.projectId !== id),
+    });
   const addFiles = async (files: FileList) => {
     for (const file of Array.from(files)) {
       const u = await upload.mutateAsync(file).catch(() => null);
@@ -385,18 +528,35 @@ function QuoteForm({ ctx, editing }: { ctx: CostContext; editing?: Quote }) {
     },
   );
   const cost = byHand ? typedCost : platesCost;
-  const quote = computeQuote(cost.total, {
-    laborHours: f.laborHours,
-    laborRatePerHour: toMinor(f.laborRate),
-    failureMarginPct: f.failureMarginPct,
-    markupPct: f.markupPct,
-    quantity: Math.max(1, Math.round(f.quantity)),
-  });
+  // One print's production cost per project, then for the uploaded files (6.4.0 Step 20).
+  const production = byHand
+    ? []
+    : estimateByProject(plates, [...f.projectIds, ...(f.uploads.length ? [null] : [])], ctx, {
+        spools,
+        presets,
+        fallbackPrinterId: fallback?.id,
+      });
+  const quote = computeQuote(
+    cost.total,
+    {
+      laborHours: f.laborHours,
+      laborRatePerHour: toMinor(f.laborRate),
+      failureMarginPct: f.failureMarginPct,
+      markupPct: f.markupPct,
+      quantity: Math.max(1, Math.round(f.quantity)),
+    },
+    production,
+  );
+  const partName = (projectId: string | null) => {
+    if (!projectId) return t("costs:form.uploadedFiles");
+    const p = allProjects.find((x) => x.id === projectId);
+    return p ? projectName(t, p) : t("projects:hidden");
+  };
   const body = {
     name,
     notes,
     clientId: clientId || null,
-    projectId: f.projectId || null,
+    projectIds: f.projectIds,
     form: { ...f, plates },
     cost,
     quote,
@@ -421,17 +581,30 @@ function QuoteForm({ ctx, editing }: { ctx: CostContext; editing?: Quote }) {
             {t("costs:form.print")}
           </h2>
           <div className="grid gap-4 sm:grid-cols-2">
-            <label className="grid gap-1.5">
-              <span className="font-medium">{t("costs:form.project")}</span>
-              <Combobox
-                value={f.projectId}
-                onChange={pickProject}
-                options={[
-                  { value: "", label: t("costs:form.noProject") },
-                  ...projects.map((p) => ({ value: p.id, label: projectName(t, p) })),
-                ]}
-              />
-            </label>
+            <div className="grid gap-1.5 sm:col-span-2">
+              <label htmlFor="c-project" className="font-medium">
+                {t("costs:form.project")}
+              </label>
+              <div className="flex gap-2">
+                <div className="min-w-0 flex-1">
+                  <Combobox
+                    id="c-project"
+                    value={toAdd}
+                    onChange={setToAdd}
+                    options={[
+                      { value: "", label: t("costs:form.pickProject") },
+                      ...projects
+                        .filter((p) => !p.archivedAt && !f.projectIds.includes(p.id))
+                        .map((p) => ({ value: p.id, label: projectName(t, p) })),
+                    ]}
+                  />
+                </div>
+                <Button disabled={!toAdd} onClick={addProject}>
+                  <Plus className="size-4" aria-hidden />
+                  {t("costs:form.addProject")}
+                </Button>
+              </div>
+            </div>
             <Num
               label={t("costs:form.quantity")}
               value={f.quantity}
@@ -441,67 +614,52 @@ function QuoteForm({ ctx, editing }: { ctx: CostContext; editing?: Quote }) {
 
           <h3 className="font-medium">{t("costs:form.plates")}</h3>
           <p className="-mt-2 text-muted">{t("costs:form.platesHint")}</p>
-          {f.uploads.length > 0 && (
-            <ul className="grid gap-1">
-              {f.uploads.map((u) => (
-                <li key={u.id} className="flex items-center justify-between gap-2">
-                  <span className="min-w-0 break-all">{u.name}</span>
-                  <Button
-                    variant="ghost"
-                    aria-label={t("costs:form.removeFile", { name: u.name })}
-                    onClick={() => removeUpload(u)}
-                  >
-                    <Trash2 className="size-4 text-bad" aria-hidden />
-                  </Button>
-                </li>
-              ))}
-            </ul>
-          )}
-          {(project?.meta.models.length || f.uploads.length) > 0 && (
-            <SliceSetup
-              files={[
-                ...(project?.meta.models ?? []).map((m) => ({
-                  path: m.file,
-                  label: m.file,
-                  plates: m.plates,
-                  printerModel: m.printerModel,
-                  nozzleDiameter: m.nozzleDiameter,
-                  processPreset: m.processPreset,
-                  machinePreset: m.machinePreset,
-                  thumbnailUrl: (entry: string) => projectFileUrl(project?.id ?? "", m.file, entry),
-                })),
-                ...f.uploads.map((u) => ({
-                  path: u.model.file,
-                  label: u.name,
-                  plates: u.model.plates,
-                  printerModel: u.model.printerModel,
-                  nozzleDiameter: u.model.nozzleDiameter,
-                  processPreset: u.model.processPreset,
-                  machinePreset: u.model.machinePreset,
-                  thumbnailUrl: (entry: string) => quoteFileUrl(u.id, entry),
-                })),
-              ]}
-              value={plates}
-              onChange={changePicked}
+          {f.projectIds.map((id) => (
+            <ProjectPlates
+              key={id}
+              id={id}
+              plates={plates.filter((p) => p.projectId === id)}
+              onChange={setGroup(id)}
+              onRemove={() => removeProject(id)}
               defaultPrinterId={defaultPrinterId}
-              projectSlicerId={project?.slicerIntegrationId}
-              plateInfo={(key) => {
-                const p = plates.find((x) => plateKey(x) === key);
-                const s = p && sliceOf(p);
-                return (
-                  p && (
-                    <PlateSlice
-                      plate={{
-                        job: p.result ? null : (s?.job ?? null),
-                        result: p.result,
-                        error: p.result ? null : (s?.error ?? null),
-                        needsSlicing: !p.result,
-                      }}
-                    />
-                  )
-                );
-              }}
+              plateInfo={plateInfo(id)}
             />
+          ))}
+          {f.uploads.length > 0 && (
+            <PlateGroup
+              title={t("costs:form.uploadedFiles")}
+              label={t("costs:form.uploadedFiles")}
+              files={f.uploads.map((u) => ({
+                path: u.model.file,
+                label: u.name,
+                plates: u.model.plates,
+                printerModel: u.model.printerModel,
+                nozzleDiameter: u.model.nozzleDiameter,
+                processPreset: u.model.processPreset,
+                machinePreset: u.model.machinePreset,
+                thumbnailUrl: (entry: string) => quoteFileUrl(u.id, entry),
+              }))}
+              plates={plates.filter((p) => p.projectId === null)}
+              saved={[]}
+              onChange={setGroup(null)}
+              defaultPrinterId={defaultPrinterId}
+              plateInfo={plateInfo(null)}
+            >
+              <ul className="grid gap-1">
+                {f.uploads.map((u) => (
+                  <li key={u.id} className="flex items-center justify-between gap-2">
+                    <span className="min-w-0 break-all">{u.name}</span>
+                    <Button
+                      variant="ghost"
+                      aria-label={t("costs:form.removeFile", { name: u.name })}
+                      onClick={() => removeUpload(u)}
+                    >
+                      <Trash2 className="size-4 text-bad" aria-hidden />
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            </PlateGroup>
           )}
           {mayWrite && (
             <div className="flex flex-wrap items-center gap-3">
@@ -602,6 +760,11 @@ function QuoteForm({ ctx, editing }: { ctx: CostContext; editing?: Quote }) {
           <div className="grid gap-3">
             <MaterialUsage estimate={usage} />
             <ProductionCost cost={cost} />
+            {production.length > 1 && (
+              <ProductionParts
+                parts={production.map((p) => ({ label: partName(p.projectId), value: p.unitCost }))}
+              />
+            )}
           </div>
         </section>
         <section

@@ -146,7 +146,7 @@ test("README screenshots", async ({ page, app }) => {
   });
   const quote = await app.api<{ id: string }>("POST", "/api/costs/quotes", {
     name: "Dragon",
-    projectId: dragon.id,
+    projectIds: [dragon.id],
     clientId: client.id,
     form: { minutes: 240, filaments: [], quantity: 1 },
     cost: { material: 300, energy: 100, wear: 100, maintenance: 100, total: 600, unpricedGrams: 0 },

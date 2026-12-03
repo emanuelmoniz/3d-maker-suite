@@ -9,8 +9,10 @@ import {
   type PlateSetupInput,
   type ProjectModel,
   type Quote,
+  type QuoteBreakdown,
   type QuoteInput,
   type QuotePatch,
+  type QuotePlateInput,
   type QuoteSlice,
   type QuoteSliceInput,
   type QuoteUpload,
@@ -137,8 +139,10 @@ export function estimatePlate(plate: Plate, printerId: string | undefined, ctx: 
   );
 }
 
-/** A plate on a quote: its slicing setup, and its slice once there is one. */
-export type QuotePlate = PlateSetupInput & { result: SliceResultInfo | null };
+/** A plate's slicing setup, and its slice once there is one. */
+export type SlicedPlate = PlateSetupInput & { result: SliceResultInfo | null };
+/** A plate on a quote: of one of its projects, or of an uploaded file (`projectId` null). */
+export type QuotePlate = QuotePlateInput & { result: SliceResultInfo | null };
 
 // What a slice depends on; a spool of the same preset only changes the price. Quotes saved
 // before slicer picks have no `slicerIntegrationId`.
@@ -156,7 +160,7 @@ const samePlate = (a: { file: string; plate: number }) => (b: { file: string; pl
   a.file === b.file && a.plate === b.plate;
 
 /** The plates as `SliceSetup` left them; each keeps its slice if it still slices the same. */
-export function keepResults(next: PlateSetupInput[], prev: QuotePlate[]): QuotePlate[] {
+export function keepResults(next: PlateSetupInput[], prev: SlicedPlate[]): SlicedPlate[] {
   return next.map((v) => {
     const was = prev.find(samePlate(v));
     return { ...v, result: was && slicedWith(was) === slicedWith(v) ? was.result : null };
@@ -171,9 +175,9 @@ export function keepResults(next: PlateSetupInput[], prev: QuotePlate[]): QuoteP
  */
 export function changePlates(
   next: PlateSetupInput[],
-  current: QuotePlate[],
-  remembered: QuotePlate[],
-): QuotePlate[] {
+  current: SlicedPlate[],
+  remembered: SlicedPlate[],
+): SlicedPlate[] {
   const backAgain = (file: string) =>
     !current.some((p) => p.file === file) && remembered.some((p) => p.file === file);
   const restored = next
@@ -244,4 +248,26 @@ export function estimateSlicedPlates(
     spools: [...spools.values()],
     materials: [...materials].map(([material, grams]) => ({ material, grams })),
   };
+}
+
+/**
+ * One print's production cost by part (6.4.0 Step 20): each of `parts` is a project id, or null
+ * for the uploaded files, in the order given. The parts add up to the whole print's cost.
+ */
+export function estimateByProject(
+  plates: (Pick<PlateSetup, "printerId" | "result" | "spools" | "filaments"> & {
+    projectId: string | null;
+  })[],
+  parts: (string | null)[],
+  ctx: CostContext,
+  catalog: { spools: Spool[]; presets: FilamentPreset[]; fallbackPrinterId?: string },
+): QuoteBreakdown["production"] {
+  return parts.map((projectId) => ({
+    projectId,
+    unitCost: estimateSlicedPlates(
+      plates.filter((p) => p.projectId === projectId),
+      ctx,
+      catalog,
+    ).cost.total,
+  }));
 }

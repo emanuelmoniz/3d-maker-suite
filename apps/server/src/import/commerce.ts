@@ -25,9 +25,25 @@ import {
 } from "../lib/numbers.ts";
 import { setProjects } from "../lib/orders.ts";
 import { readPreferences } from "../lib/preferences.ts";
+import { quoteProjectIdsOf, setQuoteProjects } from "../lib/quotes.ts";
 import { find, printImport, projectRef, type Ref, refOf } from "./prints.ts";
 
 const { clients, orderProjects, orders, quotes } = schema;
+
+/** Project labels `;` apart, sorted, as a cell shows them ("1-Box; 2-Lid"). */
+const projectLabels = (labels: Map<string, string>, ids: string[]) =>
+  ids
+    .map((id) => labels.get(id) ?? "")
+    .sort()
+    .join("; ");
+/** A cell's projects in the spelling the targets use, sorted. */
+const canonProjects = (db: Db, c: ImportCell | undefined) =>
+  cell(c)
+    .split(";")
+    .map((p) => String(label(lookups(db).projects, p.trim()) ?? ""))
+    .filter(Boolean)
+    .sort()
+    .join("; ");
 
 const num = (c: ImportCell | undefined) => (typeof c === "number" ? c : null);
 const str = (c: ImportCell | undefined) => (typeof c === "string" ? c : null);
@@ -183,49 +199,51 @@ const formOf = (s: QuoteSettings) => ({
   markupPct: s.markupPct,
 });
 
-/** Quotes from a file: a number is the quote, else its name. */
+/** Quotes from a file: a number is the quote, else its name. `project` holds any, `;` apart. */
 export const quoteImport = {
   targets(db: Db): ImportTarget[] {
     const look = lookups(db);
-    return db
-      .select()
-      .from(quotes)
-      .orderBy(quotes.number)
-      .all()
-      .map((q) => {
-        const form = q.form as Record<string, unknown>;
-        const n = (k: string) => (typeof form[k] === "number" ? (form[k] as number) : null);
-        const b = q.quote as QuoteBreakdown;
-        return {
-          id: q.id,
-          label: quoteTitle(q),
-          values: {
-            number: q.number,
-            name: q.name,
-            client: (q.clientId && look.clients.labels.get(q.clientId)) || null,
-            project: (q.projectId && look.projects.labels.get(q.projectId)) || null,
-            unitCost: b.unitCost,
-            quantity: b.quantity,
-            laborHours: n("laborHours"),
-            laborRate: n("laborRate") == null ? null : minor(n("laborRate") as number),
-            failureMarginPct: n("failureMarginPct"),
-            markupPct: n("markupPct"),
-            notes: q.notes,
-          },
-        };
-      });
+    const rows = db.select().from(quotes).orderBy(quotes.number).all();
+    const projectIds = quoteProjectIdsOf(
+      db,
+      rows.map((q) => q.id),
+    );
+    return rows.map((q) => {
+      const form = q.form as Record<string, unknown>;
+      const n = (k: string) => (typeof form[k] === "number" ? (form[k] as number) : null);
+      const b = q.quote as QuoteBreakdown;
+      return {
+        id: q.id,
+        label: quoteTitle(q),
+        values: {
+          number: q.number,
+          name: q.name,
+          client: (q.clientId && look.clients.labels.get(q.clientId)) || null,
+          project: projectLabels(look.projects.labels, projectIds(q.id)) || null,
+          unitCost: b.unitCost,
+          quantity: b.quantity,
+          laborHours: n("laborHours"),
+          laborRate: n("laborRate") == null ? null : minor(n("laborRate") as number),
+          failureMarginPct: n("failureMarginPct"),
+          markupPct: n("markupPct"),
+          notes: q.notes,
+        },
+      };
+    });
   },
   match: matchNumberedRows("name"),
   canon: (db: Db, v: ImportValues): ImportValues => ({
     ...v,
     client: label(lookups(db).clients, v.client),
-    project: label(lookups(db).projects, v.project),
+    project: canonProjects(db, v.project) || null,
   }),
   refs: (db: Db) => ({ clients: names(lookups(db).clients), projects: activeProjects(db) }),
   missing: () => ({}),
   check: (db: Db, v: ImportValues): Error[] => [
     ...bad(lookups(db).clients, "client", v.client),
-    ...bad(lookups(db).projects, "project", v.project),
+    ...(projectCells(db, v.project).unresolved
+      ? [{ column: "project", code: "unresolved" as const }]
+      : []),
     ...(v.quantity != null && (num(v.quantity) ?? 0) < 1
       ? [{ column: "quantity", code: "negative" as const }]
       : []),
@@ -234,19 +252,20 @@ export const quoteImport = {
     const look = lookups(db);
     const unitCost = num(v.unitCost) ?? 0;
     const s = settingsOf(db, v);
-    const projectId = find(look.projects, v.project);
-    db.insert(quotes)
+    const row = db
+      .insert(quotes)
       .values({
         number: freeNumber(db, quotes, numberCell(v.number)) ?? nextNumber(quotes),
         name: str(v.name) ?? "",
         notes: str(v.notes),
         clientId: find(look.clients, v.client),
-        projectId,
-        form: { projectId: projectId ?? "", ...typedPrint(unitCost), ...formOf(s) },
+        form: { ...typedPrint(unitCost), ...formOf(s) },
         cost: typedCost(unitCost),
         quote: computeQuote(unitCost, s),
       })
-      .run();
+      .returning({ id: quotes.id })
+      .get();
+    setQuoteProjects(db, row.id, projectCells(db, v.project).ids);
   },
   /** Writes `patch` (only the values that change); pricing is worked out again from the result. */
   update(db: Db, target: ImportTarget, patch: ImportValues) {
@@ -261,9 +280,8 @@ export const quoteImport = {
       assertNumberFree(db, quotes, "quote", numberCell(patch.number), cur.id);
     }
     if ("client" in patch) set.clientId = find(look.clients, patch.client);
-    if ("project" in patch) set.projectId = find(look.projects, patch.project);
+    if ("project" in patch) setQuoteProjects(db, cur.id, projectCells(db, patch.project).ids);
     let form = cur.form as Record<string, unknown>;
-    if ("project" in patch) form = { ...form, projectId: set.projectId ?? "" };
     if (PRICING.some((k) => k in patch)) {
       const v = { ...target.values, ...patch };
       const unitCost = num(v.unitCost) ?? (cur.quote as QuoteBreakdown).unitCost;
@@ -299,10 +317,7 @@ export const orderImport = {
     const look = lookups(db);
     const byOrder = new Map<string, string[]>();
     for (const op of db.select().from(orderProjects).all())
-      byOrder.set(op.orderId, [
-        ...(byOrder.get(op.orderId) ?? []),
-        look.projects.labels.get(op.projectId) ?? "",
-      ]);
+      byOrder.set(op.orderId, [...(byOrder.get(op.orderId) ?? []), op.projectId]);
     return db
       .select()
       .from(orders)
@@ -315,7 +330,7 @@ export const orderImport = {
           number: o.number,
           client: (o.clientId && look.clients.labels.get(o.clientId)) || null,
           quote: (o.quoteId && look.quotes.labels.get(o.quoteId)) || null,
-          project: (byOrder.get(o.id) ?? []).sort().join("; "),
+          project: projectLabels(look.projects.labels, byOrder.get(o.id) ?? []),
           price: o.price,
           status: o.status,
           notes: o.notes,
@@ -330,12 +345,7 @@ export const orderImport = {
       ...v,
       client: label(look.clients, v.client),
       quote: label(look.quotes, v.quote),
-      project: cell(v.project)
-        .split(";")
-        .map((p) => String(label(look.projects, p.trim()) ?? ""))
-        .filter(Boolean)
-        .sort()
-        .join("; "),
+      project: canonProjects(db, v.project),
       status: status ?? v.status ?? null,
     };
   },

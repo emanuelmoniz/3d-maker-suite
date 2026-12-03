@@ -57,7 +57,7 @@ Every FK to one of the 16, plus the references that have no FK. **Enforced by** 
 | | `project_slice_plates.spools` | no FK (JSON) | Clears | reads as null already |
 | Project | `prints.project_id` | RESTRICT | Blocks | helper, FK as backstop |
 | | `order_projects.project_id` | RESTRICT | Blocks | helper, FK as backstop |
-| | `quotes.project_id` | **SET NULL** | Blocks | helper only: the FK would unlink |
+| | `quote_projects.project_id` | RESTRICT | Blocks | helper, FK as backstop (6.4.0 Step 20; was `quotes.project_id`, SET NULL, helper only) |
 | | its folder still having files | no FK | Blocks | `folder_has_files`, see "Imported rows" |
 | | `project_slice_plates.project_id` | CASCADE | Goes | FK |
 | | `device_projects.project_id` | CASCADE | Goes | FK |
@@ -65,6 +65,7 @@ Every FK to one of the 16, plus the references that have no FK. **Enforced by** 
 | Order | `prints.order_id` | **SET NULL** | Blocks | helper only: the FK would unlink |
 | | `order_projects.order_id` | CASCADE | Goes | FK |
 | Quote | `orders.quote_id` | **SET NULL** | Blocks | helper only: the FK would unlink |
+| | `quote_projects.quote_id` | CASCADE | Goes | FK (6.4.0 Step 20) |
 | Client | `orders.client_id` | **SET NULL** | Blocks | helper only: the FK would unlink |
 | | `quotes.client_id` | **SET NULL** | Blocks | helper only: the FK would unlink |
 

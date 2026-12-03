@@ -30,9 +30,12 @@
   "form": {
     "print": "Print Setup",
     "project": "Project",
-    "noProject": "No project",
+    "pickProject": "Pick a project",
+    "addProject": "Add project",
+    "removeProject": "Remove {{name}}",
+    "uploadedFiles": "Uploaded files",
     "plates": "Files and plates",
-    "platesHint": "Pick a project, or add .3mf files from your computer. Then tick the plates one print takes and choose the printer, process preset and filament for each. A project starts with its own slicing setup. Plates marked “Needs slicing” get their time and weight when you click Slice.",
+    "platesHint": "Add one or more projects, or .3mf files from your computer. Then tick the plates one print takes and choose the printer, process preset and filament for each. Each project starts with its own slicing setup. Plates marked “Needs slicing” get their time and weight when you click Slice.",
     "addFile": "Add .3mf files",
     "uploading": "Uploading…",
     "uploadFailed": "Couldn't read that file. Only .3mf files can be added.",
@@ -76,7 +79,7 @@
     "columns": {
       "name": "Quote",
       "client": "Client",
-      "project": "Project",
+      "project": "Projects",
       "createdAt": "Created",
       "quantity": "Prints",
       "total": "Total"
@@ -90,6 +93,7 @@
     "partial": "{{sliced}} of {{total}} plates are sliced; the estimate only counts those.",
     "printTime": "Print time",
     "onePrintHintPrinters": "According to print setup settings, using multiple printers.",
-    "materialTotal": "Total {{material}}"
+    "materialTotal": "Total {{material}}",
+    "perProject": "Cost per project"
   }
 }

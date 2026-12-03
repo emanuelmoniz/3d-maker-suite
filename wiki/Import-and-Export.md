@@ -58,7 +58,7 @@ The review opens at once. If the file can't be read, the tab says **Couldn't rea
 | **Maintenance** | One row per maintenance done. **Type** and **Done** are required, plus the **Printer** or the **Accessory** the type is for, exactly one. Empty **Runtime at (h)** and **Prints at** take what the printer or accessory had then |
 | **Projects** | A row with a **Number** updates that project. **Folder** is the full path of the project's folder, inside one of your project folders. See [Project folders in the review](#project-folders-in-the-review) |
 | **Clients** | Matched by **Mobile**, else **Email**, else **VAT number** |
-| **Quotes** | Typed-in prints: a **Unit cost** plus the pricing columns. **Client** and **Project** must exist |
+| **Quotes** | Typed-in prints: a **Unit cost** plus the pricing columns. **Client** and **Project** must exist. **Project** holds none, one or more projects separated by `;` |
 | **Orders** | Reference a **Client**, a **Quote** and one or more projects separated by `;`. **Status** is one of your order statuses |
 | **Order projects** | One row per project of an order: the **Order** number and the **Project**. Changing a row moves the link, unless the order has prints of the project it leaves |
 | **Printer models** | **Picture** only says whether a model has one. A file can't add a picture |

@@ -37,9 +37,7 @@ function OrderForm({ order, quote }: { order?: OrderDetail; quote?: Quote }) {
   const projects = useProjects().data?.items ?? [];
   const [clientId, setClientId] = useState(order?.clientId ?? quote?.clientId ?? "");
   const [quoteId, setQuoteId] = useState(order?.quoteId ?? quote?.id ?? "");
-  const [projectIds, setProjectIds] = useState(
-    order?.projectIds ?? (quote?.projectId ? [quote.projectId] : []),
-  );
+  const [projectIds, setProjectIds] = useState(order?.projectIds ?? quote?.projectIds ?? []);
   const [price, setPrice] = useState(
     order ? String(order.price / 100) : quote ? String(quote.quote.total / 100) : "",
   );
@@ -49,14 +47,13 @@ function OrderForm({ order, quote }: { order?: OrderDetail; quote?: Quote }) {
   const picked = useChanged([clientId, quoteId, projectIds, price]);
   const code = save.error instanceof ApiError ? save.error.code : undefined;
 
-  // A quote fills what is still empty: its client, its project, its total.
+  // A quote fills what is still empty: its client, its total; and adds its projects.
   const pickQuote = (id: string) => {
     setQuoteId(id);
     const q = quotes.find((x) => x.id === id);
     if (!q) return;
     if (!clientId && q.clientId) setClientId(q.clientId);
-    if (q.projectId && !projectIds.includes(q.projectId))
-      setProjectIds([...projectIds, q.projectId]);
+    setProjectIds([...new Set([...projectIds, ...q.projectIds])]);
     if (!price) setPrice(String(q.quote.total / 100));
   };
 

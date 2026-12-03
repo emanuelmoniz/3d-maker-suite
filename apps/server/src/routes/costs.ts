@@ -27,7 +27,7 @@ import {
   type SliceResultInfo,
 } from "@3d-maker-suite/core";
 import { type Db, schema } from "@3d-maker-suite/db";
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { z } from "zod";
 import { HttpError } from "../errors.ts";
@@ -40,6 +40,7 @@ import { costContext } from "../lib/cost.ts";
 import { deleteItem } from "../lib/dependents.ts";
 import { listPage } from "../lib/list.ts";
 import { assertNumberFree, nextNumber } from "../lib/numbers.ts";
+import { quoteProjectIdsOf, setQuoteProjects } from "../lib/quotes.ts";
 import { projectFile } from "../projects/rootFs.ts";
 import {
   plateResolver,
@@ -50,7 +51,7 @@ import {
   slicerResolver,
 } from "../projects/sliceQueue.ts";
 
-const { quotes, projects, clients, projectSlicePlates } = schema;
+const { quotes, quoteProjects, projects, clients, projectSlicePlates } = schema;
 const params = z.object({ id: z.uuid() });
 const notFound = { 404: apiErrorSchema };
 /** Uploaded 3MFs, by sha256, in the data folder (backed up with it). */
@@ -84,10 +85,11 @@ export const costsRoutes =
     const get = (id: string) => {
       const row = db.select().from(quotes).where(eq(quotes.id, id)).get();
       if (!row) throw new HttpError(404, "not_found", "Quote not found");
-      return row as Quote;
+      return { ...row, projectIds: quoteProjectIdsOf(db, [id])(id) } as Quote;
     };
-    const checkProject = (projectId?: string | null, was?: string | null) => {
-      if (projectId && !canReference(db, projects, projectId, was))
+    /** A project the quote already has stays allowed, even if archived since. */
+    const checkProjects = (ids: string[] | undefined, was: string[] = []) => {
+      if (ids?.some((id) => !was.includes(id) && !canReference(db, projects, id)))
         throw new HttpError(400, "invalid_project", "Project not found");
     };
     const checkClient = (clientId?: string | null, was?: string | null) => {
@@ -156,14 +158,19 @@ export const costsRoutes =
         },
       },
       async (req): Promise<QuoteSlice> => {
-        const { projectId, plates, run } = req.body;
+        const { plates, run } = req.body;
         // Slices waiting for their worker try it again.
         if (run) queue.wake();
-        const project = projectId
-          ? db.select().from(projects).where(eq(projects.id, projectId)).get()
-          : undefined;
-        if (projectId && !project) throw new HttpError(400, "invalid_project", "Project not found");
-        const meta = projectMetaSchema.parse(project?.meta ?? {});
+        // Each plate is found in its own project (6.4.0 Step 20), or among the uploads.
+        const ids = [...new Set(plates.flatMap((p) => (p.projectId ? [p.projectId] : [])))];
+        const rows = ids.length
+          ? db.select().from(projects).where(inArray(projects.id, ids)).all()
+          : [];
+        if (rows.length < ids.length)
+          throw new HttpError(400, "invalid_project", "Project not found");
+        const byId = new Map(
+          rows.map((r) => [r.id, { project: r, meta: projectMetaSchema.parse(r.meta ?? {}) }]),
+        );
         const resolve = plateResolver(db);
         const slicerOf = slicerResolver(db, adapters);
         const fallback = slicerOf()?.row.id;
@@ -173,9 +180,10 @@ export const costsRoutes =
           const upload = p.file.startsWith(QUOTE_UPLOAD_PREFIX)
             ? uploadId.safeParse(p.file.slice(QUOTE_UPLOAD_PREFIX.length)).data
             : undefined;
+          const { project, meta } = (!upload && p.projectId && byId.get(p.projectId)) || {};
           const model = upload
             ? await uploadModel(upload).catch(() => undefined)
-            : meta.models.find((m) => m.file === p.file);
+            : meta?.models.find((m) => m.file === p.file);
           const abs = !model
             ? null
             : upload
@@ -270,6 +278,7 @@ export const costsRoutes =
             ]);
           }
           out.push({
+            projectId: upload ? null : p.projectId,
             file: p.file,
             plate: p.plate,
             job: queue.state(key),
@@ -289,13 +298,14 @@ export const costsRoutes =
           response: { 200: pageOf(quoteSchema) },
         },
       },
-      async (req) =>
-        listPage(db, quotes, req.query, {
+      async (req) => {
+        const page = listPage(db, quotes, req.query, {
           sort: {
             // The name starts with the number: sorting by it sorts the name as shown.
             name: quotes.number,
             client: sql`(SELECT ${clients.name} FROM ${clients} WHERE ${clients.id} = ${quotes.clientId})`,
-            project: sql`(SELECT ${projectLabel} FROM ${projects} WHERE ${projects.id} = ${quotes.projectId} AND ${projectVisible(req.user)})`,
+            // Its first project by name, among those the user may see.
+            project: sql`(SELECT min(${projectLabel}) FROM ${quoteProjects} JOIN ${projects} ON ${projects.id} = ${quoteProjects.projectId} WHERE ${quoteProjects.quoteId} = ${quotes.id} AND ${projectVisible(req.user)})`,
             quantity: sql`json_extract(${quotes.quote}, '$.quantity')`,
             total: sql`json_extract(${quotes.quote}, '$.total')`,
             createdAt: quotes.createdAt,
@@ -304,11 +314,29 @@ export const costsRoutes =
           filters: {
             name: quoteLabel,
             clientId: quotes.clientId,
-            projectId: quotes.projectId,
             createdAt: quotes.createdAt,
           },
-          where: [archivedWhere(quotes.archivedAt, req.query.archived)],
-        }) as Page<Quote>,
+          where: [
+            archivedWhere(quotes.archivedAt, req.query.archived),
+            req.query.projectId &&
+              inArray(
+                quotes.id,
+                db
+                  .select({ id: quoteProjects.quoteId })
+                  .from(quoteProjects)
+                  .where(inArray(quoteProjects.projectId, req.query.projectId)),
+              ),
+          ],
+        });
+        const projectIds = quoteProjectIdsOf(
+          db,
+          page.items.map((q) => q.id),
+        );
+        return {
+          ...page,
+          items: page.items.map((q) => ({ ...q, projectIds: projectIds(q.id) })),
+        } as Page<Quote>;
+      },
     );
 
     app.post(
@@ -320,14 +348,19 @@ export const costsRoutes =
         },
       },
       async (req, reply) => {
-        checkProject(req.body.projectId);
-        checkClient(req.body.clientId);
-        assertNumberFree(db, quotes, "quote", req.body.number);
-        const { id } = db
-          .insert(quotes)
-          .values({ ...req.body, number: req.body.number ?? nextNumber(quotes) })
-          .returning()
-          .get();
+        const { projectIds, ...fields } = req.body;
+        checkProjects(projectIds);
+        checkClient(fields.clientId);
+        assertNumberFree(db, quotes, "quote", fields.number);
+        const id = db.transaction((tx) => {
+          const row = tx
+            .insert(quotes)
+            .values({ ...fields, number: fields.number ?? nextNumber(quotes) })
+            .returning()
+            .get();
+          setQuoteProjects(tx, row.id, projectIds);
+          return row.id;
+        });
         return reply.status(201).send(get(id));
       },
     );
@@ -349,15 +382,18 @@ export const costsRoutes =
       },
       async (req) => {
         const cur = get(req.params.id);
-        const { archived, ...fields } = req.body;
-        checkProject(fields.projectId, cur.projectId);
+        const { archived, projectIds, ...fields } = req.body;
+        checkProjects(projectIds, cur.projectIds);
         checkClient(fields.clientId, cur.clientId);
         assertNumberFree(db, quotes, "quote", fields.number, req.params.id);
-        if (Object.keys(fields).length || archived !== undefined)
-          db.update(quotes)
-            .set({ ...fields, archivedAt: archivedAtOf(archived) })
-            .where(eq(quotes.id, req.params.id))
-            .run();
+        db.transaction((tx) => {
+          if (Object.keys(fields).length || archived !== undefined)
+            tx.update(quotes)
+              .set({ ...fields, archivedAt: archivedAtOf(archived) })
+              .where(eq(quotes.id, req.params.id))
+              .run();
+          if (projectIds) setQuoteProjects(tx, req.params.id, projectIds);
+        });
         return get(req.params.id);
       },
     );

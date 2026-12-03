@@ -240,28 +240,32 @@ it("imports quotes and orders, refusing references that don't exist, and round-t
   );
   expect([box.number, lid.number]).toEqual([1, 2]);
 
-  // A quote is a typed-in print: unit cost 10.00, 2 prints, 10% markup → 11.00 each.
+  // A quote is a typed-in print: unit cost 10.00, 2 prints, 10% markup → 11.00 each. It names
+  // any number of projects, `;` apart (6.4.0 Step 20).
   const q = await load(
     "quotes",
-    "number,name,client,project,unitCost,quantity,failureMarginPct,markupPct\n7,Vase,Ana,1-Box,10,2,0,10\n" +
-      "8,Ghost,Nobody,,5,1,0,0\n",
+    "number,name,client,project,unitCost,quantity,failureMarginPct,markupPct\n7,Vase,Ana,1-Box; 2-Lid,10,2,0,10\n" +
+      "8,Ghost,Nobody,,5,1,0,0\n" +
+      "9,Lost,,1-Box; Nope,5,1,0,0\n",
   );
   expect(q.rows[1]).toMatchObject({ status: "invalid", errors: [{ column: "client" }] });
+  expect(q.rows[2]).toMatchObject({ status: "invalid", errors: [{ column: "project" }] });
   const quotes = (await get("/api/costs/quotes")).items;
   expect(quotes).toHaveLength(1);
   expect(quotes[0]).toMatchObject({
     number: 7,
     name: "Vase",
-    projectId: box.id,
+    projectIds: [box.id, lid.id],
     quote: { unitCost: 1000, unitPrice: 1100, quantity: 2, total: 2200 },
     form: { quantity: 2, markupPct: 10, filaments: [{ grams: 1000, price: 10 }] },
   });
   expect((await load("quotes", await exported("quotes"))).rows[0]?.status).toBe("identical");
 
-  // A changed price is worked out again; the quote keeps its number.
-  await load("quotes", "number,name,unitCost\n7,Vase,20\n");
+  // A changed price is worked out again; the quote keeps its number. Its projects change too.
+  await load("quotes", "number,name,unitCost,project\n7,Vase,20,2-Lid\n");
   expect((await get("/api/costs/quotes")).items[0]).toMatchObject({
     number: 7,
+    projectIds: [lid.id],
     quote: { unitCost: 2000, unitPrice: 2200, total: 4400 },
   });
 

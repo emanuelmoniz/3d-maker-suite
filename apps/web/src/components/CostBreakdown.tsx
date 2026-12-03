@@ -14,9 +14,10 @@ function Rows({ rows, format }: { rows: Row[]; format?: (value: number) => strin
   const show = format ?? money;
   return (
     <dl className="grid grid-cols-[1fr_auto] gap-x-6 gap-y-1">
-      {rows.map((r) => (
+      {rows.map((r, i) => (
         <div
-          key={r.label}
+          // Two parts can share a label ("Other project").
+          key={`${i}:${r.label}`}
           className={`col-span-2 grid grid-cols-subgrid ${r.strong ? "font-semibold" : ""} ${r.strong && r.rule !== false ? "border-t border-border pt-1" : ""}`}
         >
           <dt className={r.strong ? undefined : "text-muted"}>{r.label}</dt>
@@ -89,6 +90,17 @@ export function ProductionCost({ cost }: { cost: Cost }) {
       <h4 className="font-medium">{t("costs:aggregated.title")}</h4>
       <p className="text-muted">{t("costs:aggregated.hint")}</p>
       <CostBreakdown cost={cost} />
+    </section>
+  );
+}
+
+/** "Cost per project": one print's production cost by project, and for the uploaded files. */
+export function ProductionParts({ parts }: { parts: { label: string; value: number }[] }) {
+  const { t } = useTranslation();
+  return (
+    <section className="grid gap-2">
+      <h4 className="font-medium">{t("costs:project.perProject")}</h4>
+      <Rows rows={parts} />
     </section>
   );
 }

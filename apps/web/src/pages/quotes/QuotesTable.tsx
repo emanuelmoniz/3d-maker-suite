@@ -1,5 +1,6 @@
 import { type Quote, quoteFilters } from "@3d-maker-suite/core";
 import { Link } from "@tanstack/react-router";
+import { Fragment } from "react";
 import { useTranslation } from "react-i18next";
 import { archiveColumn } from "../../components/ArchiveActions.tsx";
 import { DataTable } from "../../components/DataTable.tsx";
@@ -82,18 +83,20 @@ export function QuotesTable({
                 filterOptions: clients.map((c) => ({ value: c.id, label: c.name })),
               },
             ]),
-        ...(fixed && "projectId" in fixed
-          ? []
-          : [
-              {
-                id: "project",
-                header: t("costs:saved.columns.project"),
-                cell: (q: Quote) => q.projectId && <ProjectRef id={q.projectId} />,
-                sort: "project",
-                filter: "projectId",
-                filterOptions: projects.map((p) => ({ value: p.id, label: projectName(t, p) })),
-              },
-            ]),
+        {
+          id: "project",
+          header: t("costs:saved.columns.project"),
+          cell: (q: Quote) =>
+            q.projectIds.map((id, i) => (
+              <Fragment key={id}>
+                {i > 0 && ", "}
+                <ProjectRef id={id} />
+              </Fragment>
+            )),
+          sort: "project",
+          filter: fixed && "projectId" in fixed ? undefined : "projectId",
+          filterOptions: projects.map((p) => ({ value: p.id, label: projectName(t, p) })),
+        },
         {
           id: "createdAt",
           header: t("costs:saved.columns.createdAt"),

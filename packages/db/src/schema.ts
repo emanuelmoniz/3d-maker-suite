@@ -1116,14 +1116,14 @@ export const alerts = sqliteTable(
 );
 
 // Saved pricing-calculator results. `form` is the calculator state; cost/quote are the numbers
-// as quoted, so later price changes don't rewrite an offer already made.
+// as quoted, so later price changes don't rewrite an offer already made. Its projects are in
+// `quote_projects` (6.4.0 Step 20; before it, one `project_id`).
 export const quotes = sqliteTable(
   "quotes",
   {
     id: id(),
     // Nullable in SQL only (added to a filled table, see 0051); the API always sets it.
     number: integer(),
-    projectId: text().references(() => projects.id, { onDelete: "set null" }),
     clientId: text().references((): AnySQLiteColumn => clients.id, { onDelete: "set null" }),
     name: text().notNull(),
     notes: text(),
@@ -1133,11 +1133,7 @@ export const quotes = sqliteTable(
     archivedAt: text(),
     ...timestamps,
   },
-  (t) => [
-    index("quotes_project_idx").on(t.projectId),
-    index("quotes_client_idx").on(t.clientId),
-    uniqueIndex("quotes_number_uq").on(t.number),
-  ],
+  (t) => [index("quotes_client_idx").on(t.clientId), uniqueIndex("quotes_number_uq").on(t.number)],
 );
 
 // One row per applied import. `backup` is the automatic backup taken just before the run.
@@ -1220,6 +1216,23 @@ export const orderProjects = sqliteTable(
   (t) => [
     primaryKey({ columns: [t.orderId, t.projectId] }),
     index("order_projects_project_idx").on(t.projectId),
+  ],
+);
+
+// A quote's projects, in the order added (rowid). A project a quote uses can't be deleted.
+export const quoteProjects = sqliteTable(
+  "quote_projects",
+  {
+    quoteId: text()
+      .notNull()
+      .references(() => quotes.id, { onDelete: "cascade" }),
+    projectId: text()
+      .notNull()
+      .references(() => projects.id, { onDelete: "restrict" }),
+  },
+  (t) => [
+    primaryKey({ columns: [t.quoteId, t.projectId] }),
+    index("quote_projects_project_idx").on(t.projectId),
   ],
 );
 

@@ -52,6 +52,11 @@ export const quoteBreakdownSchema = z.object({
   /** Prints (called "pieces" before Step 18; the key stays for saved quotes). */
   quantity: z.number().int().positive(),
   total: minor,
+  /**
+   * `unitCost` by part (6.4.0 Step 20): one per project, in the quote's order, then the uploaded
+   * files (`projectId` null). Empty when the print is typed in by hand, and in older quotes.
+   */
+  production: z.array(z.object({ projectId: id.nullable(), unitCost: minor })).default([]),
 });
 
 /** A saved quote. `form` is the calculator state, restored as-is when the quote is reopened. */
@@ -59,7 +64,8 @@ export const quoteSchema = z.object({
   id,
   /** Short unique number the quote goes by ("001-Vase"). */
   number: z.number().int().positive(),
-  projectId: id.nullable(),
+  /** Its projects, in the order added (6.4.0 Step 20; one `projectId` before). */
+  projectIds: z.array(id),
   clientId: id.nullable(),
   name: z.string().min(1),
   notes: z.string().nullable(),
@@ -70,6 +76,8 @@ export const quoteSchema = z.object({
   createdAt: isoDate,
   updatedAt: isoDate,
 });
+const projectIdList = z.array(id).transform((ids) => [...new Set(ids)]);
+
 /** `number` defaults to the next free one. `PATCH` takes any subset. */
 export const quoteInputSchema = z.object({
   number: quoteSchema.shape.number.optional(),
@@ -79,15 +87,16 @@ export const quoteInputSchema = z.object({
     .trim()
     .nullish()
     .transform((v) => v || null),
-  projectId: id.nullable().optional(),
+  projectIds: projectIdList.default([]),
   clientId: id.nullable().optional(),
   form: quoteSchema.shape.form,
   cost: costBreakdownSchema,
   quote: quoteBreakdownSchema,
 });
+// Without the input's default: a patch that leaves the projects out keeps them.
 export const quotePatchSchema = quoteInputSchema
   .partial()
-  .extend({ archived: z.boolean().optional() })
+  .extend({ projectIds: projectIdList.optional(), archived: z.boolean().optional() })
   .strict();
 
 export const quoteSortFields = [
@@ -141,18 +150,21 @@ export const quoteUploadSchema = z.object({
 });
 
 /**
- * Plates for a quote: a project's (`file` relative to its folder) or uploaded ones. `run` queues
- * those without a result; without it, only reports.
+ * A plate on a quote: of one of its projects (`file` relative to that project's folder), or of an
+ * uploaded file (`projectId` null, `file` `upload:<id>`).
  */
+export const quotePlateInputSchema = plateSetupInputSchema.extend({ projectId: id.nullable() });
+
+/** Plates for a quote. `run` queues those without a result; without it, only reports. */
 export const quoteSliceInputSchema = z.object({
-  projectId: id.nullable(),
-  plates: z.array(plateSetupInputSchema),
+  plates: z.array(quotePlateInputSchema),
   run: z.boolean().default(false),
 });
 export const quoteSliceSchema = z.object({
   canSlice: z.boolean(),
   plates: z.array(
     z.object({
+      projectId: id.nullable(),
       file: z.string(),
       plate: z.number().int(),
       job: z.enum(SLICE_JOB_STATES).nullable(),
@@ -171,5 +183,6 @@ export type QuoteInput = z.input<typeof quoteInputSchema>;
 export type QuotePatch = z.input<typeof quotePatchSchema>;
 export type CostContext = z.infer<typeof costContextSchema>;
 export type QuoteUpload = z.infer<typeof quoteUploadSchema>;
+export type QuotePlateInput = z.infer<typeof quotePlateInputSchema>;
 export type QuoteSliceInput = z.input<typeof quoteSliceInputSchema>;
 export type QuoteSlice = z.infer<typeof quoteSliceSchema>;

@@ -5968,7 +5968,7 @@ Do Step 19 of the 6.4.0 plan in PLAN.md.
 
 ## Phase 76 - Quotes
 
-### [ ] Step 20 - Several projects in one quote  **[plan mode]**
+### [x] Step 20 - Several projects in one quote  **[plan mode]**
 **Model:** Opus · **Effort:** High
 **Why:** a quote has one project (`quotes.projectId`) plus any number of uploaded 3MFs. Several files outside projects can be quoted together, but several projects can't.
 **Scope:**
@@ -5999,15 +5999,21 @@ Do Step 20 of the 6.4.0 plan in PLAN.md.
 - With taxes on (Step 16), the quote form shows a **Taxes** section:
   - **Tax on production**: a switch, and a tax picked from the list.
   - **Tax on labour**: a switch, and a tax picked from the list.
+- **Include tax in price** (decided with the user, 2026-12-03): one switch for production and one for labour.
+  - Their defaults are in Accounting settings (Step 16's taxes card). A new quote starts with them, and its Taxes section can change them; the quote keeps its own choice, like the tax's name and percent.
+  - **Included:** tax = price × rate ÷ (100 + rate), net = price − tax, and the total stays the price. At 23 %, 100.00 is a net of 81.30, a tax of 18.70 and a total of 100.00.
+  - **Not included:** tax = price × rate ÷ 100, and the total = price + tax.
+  - Both in minor units.
 - The quote keeps each tax's name and percent as it was, so editing or removing a tax later doesn't change it. `quoteBreakdownSchema` gains the taxes and their amounts: net, tax per rate, and the total with tax. `computeQuote` works them out (production carries margin and markup; labour is hours × rate; see the decision above).
 - Old quotes and quotes with taxes off have none and show as today.
 - The quotes list's Total column shows the total with tax, with net beside it where taxes apply.
 - Tests:
   - `computeQuote` with none, one or two rates
+  - tax included and added, per target and mixed (one included, one added)
   - rounding to minor units
   - a quote unchanged after its tax is edited
   - the quotes e2e spec
-- Docs: wiki `Quotes`, `Accounting-Settings`.
+- Docs: wiki `Quotes`, `Accounting-Settings` (with the **Include tax in price** defaults).
 
 **Done when:** a quote can charge a tax on production and on labour, and shows net, tax and total; tests, lint, `pnpm typecheck` and `pnpm i18n:check` pass; `pnpm wiki:check` passes.
 **Prompt:**

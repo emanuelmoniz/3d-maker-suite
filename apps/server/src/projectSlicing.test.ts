@@ -599,7 +599,7 @@ describe("slicing a project (mock slicer)", () => {
     expect((await settled()).plates[0]).toMatchObject({ needsSlicing: true, filaments: [] });
   });
 
-  it("slices a quote's plates: a project's with another preset and an uploaded 3MF", async () => {
+  it("slices a quote's plates: two projects' (one with another preset) and an uploaded 3MF", async () => {
     const upload = (name: string, body: Buffer | string) =>
       app.inject({
         method: "POST",
@@ -622,17 +622,29 @@ describe("slicing a project (mock slicer)", () => {
       name: "Fine",
       sourcePreset: "mock:system/Fine",
     });
+    // A second project with a file of the same name: each plate is found in its own project.
+    await mkdir(join(dir, "models", "Lid"));
+    await cp(join(fixtures, "multi_color.3mf"), join(dir, "models", "Lid", "benchy.3mf"));
+    const lid = (
+      await app.inject({
+        method: "POST",
+        url: "/api/projects",
+        payload: { name: "Lid", folderPath: join(dir, "models", "Lid") },
+      })
+    ).json().id;
     const plates = [
-      { file: "benchy.3mf", plate: 1, processPresetId: preset.id, filaments: [] },
-      { file: model.file, plate: 1, processPresetId: null, filaments: [] },
+      { projectId: id, file: "benchy.3mf", plate: 1, processPresetId: preset.id, filaments: [] },
+      { projectId: lid, file: "benchy.3mf", plate: 1, processPresetId: null, filaments: [] },
+      { projectId: null, file: model.file, plate: 1, processPresetId: null, filaments: [] },
     ];
-    const slice = async (run: boolean, body: object = { projectId: id, plates }) =>
+    const slice = async (run: boolean, body: object = { plates }) =>
       app.inject({ method: "POST", url: "/api/costs/slice", payload: { ...body, run } });
 
     // Reporting only: nothing sliced yet, nothing queued.
     expect((await slice(false)).json().plates).toMatchObject([
-      { job: null, result: null },
-      { job: null, result: null },
+      { projectId: id, job: null, result: null },
+      { projectId: lid, job: null, result: null },
+      { projectId: null, job: null, result: null },
     ]);
     await slice(true);
     let s = (await slice(false)).json();
@@ -642,18 +654,21 @@ describe("slicing a project (mock slicer)", () => {
     }
     expect(s.canSlice).toBe(true);
     expect(s.plates[0]).toMatchObject({ error: null, result: { printTimeSeconds: 5400 } });
-    expect(s.plates[1]).toMatchObject({ error: null, result: { printTimeSeconds: 3600 } });
+    expect(s.plates[1]).toMatchObject({ projectId: lid, error: null, result: expect.any(Object) });
+    expect(s.plates[2]).toMatchObject({ error: null, result: { printTimeSeconds: 3600 } });
     expect(mock.sliced?.[0]).toMatchObject({ process: "system/Fine" });
-    // Asked again: the same result, no new slice. The project's own setup is untouched.
+    // Asked again: the same results, no new slice. The projects' own setups are untouched.
     await slice(true);
-    expect(mock.sliced).toHaveLength(2);
+    expect(mock.sliced).toHaveLength(3);
     expect((await app.inject(`/api/projects/${id}/slicing`)).json().plates).toEqual([]);
+    expect((await app.inject(`/api/projects/${lid}/slicing`)).json().plates).toEqual([]);
 
-    // Without a project only uploads; nothing outside them is read.
-    expect((await slice(false, { projectId: null, plates: [plates[1]] })).statusCode).toBe(200);
-    expect((await slice(false, { projectId: null, plates: [plates[0]] })).statusCode).toBe(400);
-    const bad = { ...plates[1], file: "upload:../../secret" };
-    expect((await slice(false, { projectId: null, plates: [bad] })).statusCode).toBe(400);
+    // A plate of no project is only an upload's; nothing outside them is read.
+    const only = (plate: object) => slice(false, { plates: [plate] });
+    expect((await only(plates[2] as object)).statusCode).toBe(200);
+    expect((await only({ ...plates[0], projectId: null })).statusCode).toBe(400);
+    expect((await only({ ...plates[0], projectId: crypto.randomUUID() })).statusCode).toBe(400);
+    expect((await only({ ...plates[2], file: "upload:../../secret" })).statusCode).toBe(400);
     expect((await app.inject(`/api/costs/files/${fileId}?entry=nope.png`)).statusCode).toBe(404);
   });
 
@@ -674,7 +689,7 @@ describe("slicing a project (mock slicer)", () => {
     const res = await app.inject({
       method: "POST",
       url: "/api/costs/slice",
-      payload: { projectId: id, plates: [plate], run: true },
+      payload: { plates: [{ ...plate, projectId: id }], run: true },
     });
     expect(res.json().plates[0]).toMatchObject({ job: null, error: null, result: saved.result });
     // No new slice: the slicer's estimate can move a little between runs of the same input.

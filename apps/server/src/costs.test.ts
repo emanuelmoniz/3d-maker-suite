@@ -159,7 +159,7 @@ describe("costs", () => {
     expect(res.json()).toMatchObject({ number: 1, notes: null, clientId: null });
     expect((await list()).total).toBe(1);
     expect(
-      (await send("POST", "/api/costs/quotes", { ...body, projectId: crypto.randomUUID() }))
+      (await send("POST", "/api/costs/quotes", { ...body, projectIds: [crypto.randomUUID()] }))
         .statusCode,
     ).toBe(400);
     expect(
@@ -177,7 +177,7 @@ describe("costs", () => {
         ...body,
         name: "Lamp",
         clientId: client.id,
-        projectId: project.id,
+        projectIds: [project.id],
         quote: big,
       })
     ).json();
@@ -204,5 +204,60 @@ describe("costs", () => {
 
     expect((await send("DELETE", `/api/costs/quotes/${res.json().id}`)).statusCode).toBe(204);
     expect((await list()).total).toBe(1);
+  });
+
+  it("keeps several projects in their order, and one print's cost per project (6.4.0 Step 20)", async () => {
+    const [vase, lid, lamp] = await Promise.all(
+      ["Vase", "Lid", "Lamp"].map(
+        async (name) => (await send("POST", "/api/projects", { name })).json().id as string,
+      ),
+    );
+    const production = [
+      { projectId: lid, unitCost: 300 },
+      { projectId: vase, unitCost: 100 },
+      { projectId: null, unitCost: 50 },
+    ];
+    const quote = {
+      unitCost: 450,
+      labor: 0,
+      failureMargin: 0,
+      subtotal: 450,
+      markup: 0,
+      unitPrice: 450,
+      quantity: 1,
+      total: 450,
+      production,
+    };
+    const body = {
+      name: "Set",
+      form: { plates: [], uploads: [{ id: "a".repeat(64), name: "Extra.3mf" }] },
+      cost: { material: 450, energy: 0, wear: 0, maintenance: 0, total: 450, unpricedGrams: 0 },
+      quote,
+    };
+    const res = await send("POST", "/api/costs/quotes", { ...body, projectIds: [lid, vase, lid] });
+    expect(res.statusCode, res.body).toBe(201);
+    const { id } = res.json();
+    const reopened = (await app.inject(`/api/costs/quotes/${id}`)).json();
+    expect(reopened).toMatchObject({ projectIds: [lid, vase], quote: { production } });
+    const list = async (q: string) =>
+      (await app.inject(`/api/costs/quotes${q}`)).json().items.map((x: { id: string }) => x.id);
+    expect(await list(`?projectId=${vase}`)).toEqual([id]);
+    expect(await list(`?projectId=${lid}`)).toEqual([id]);
+    expect(await list(`?projectId=${lamp}`)).toEqual([]);
+    expect((await app.inject("/api/costs/quotes")).json().items[0].projectIds).toEqual([lid, vase]);
+
+    // A patch replaces the projects; one left out of the patch keeps them.
+    const patch = (fields: object) => send("PATCH", `/api/costs/quotes/${id}`, fields);
+    expect((await patch({ projectIds: [lamp, vase] })).json().projectIds).toEqual([lamp, vase]);
+    expect((await patch({ name: "Renamed" })).json().projectIds).toEqual([lamp, vase]);
+    expect((await patch({ projectIds: [crypto.randomUUID()] })).statusCode).toBe(400);
+    expect((await patch({ projectIds: [] })).json().projectIds).toEqual([]);
+
+    // A quote from before keeps `production` empty.
+    const old = await send("POST", "/api/costs/quotes", {
+      ...body,
+      quote: { ...quote, production: undefined },
+    });
+    expect(old.json().quote.production).toEqual([]);
   });
 });

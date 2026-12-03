@@ -260,7 +260,7 @@ describe("references to archived rows", () => {
     const s = await seed();
     const quote = await made("/api/costs/quotes", {
       ...quoteBody,
-      projectId: s.project.id,
+      projectIds: [s.project.id],
       clientId: s.client.id,
     });
     await archive(`/api/projects/${s.project.id}`);
@@ -268,12 +268,12 @@ describe("references to archived rows", () => {
 
     const code = async (extra: object) =>
       (await send("POST", "/api/costs/quotes", { ...quoteBody, ...extra })).json().error.code;
-    expect(await code({ projectId: s.project.id })).toBe("invalid_project");
+    expect(await code({ projectIds: [s.project.id] })).toBe("invalid_project");
     expect(await code({ clientId: s.client.id })).toBe("invalid_client");
 
     const edited = await send("PATCH", `/api/costs/quotes/${quote.id}`, {
       name: "Renamed",
-      projectId: s.project.id,
+      projectIds: [s.project.id],
       clientId: s.client.id,
     });
     expect(edited.statusCode, edited.body).toBe(200);

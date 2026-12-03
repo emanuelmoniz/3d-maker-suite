@@ -2919,3 +2919,33 @@ describe("migration 0155", () => {
     expect(now.select().from(s.printFilamentUsages).all()).toEqual([]);
   });
 });
+
+describe("migration 0157", () => {
+  it("moves each quote's project into quote_projects and keeps its orders (6.4.0 Step 20)", () => {
+    const now = migrateAcross(156, (sqlite) => {
+      sqlite.exec(`
+        insert into projects (id, number, name, created_at, updated_at) values ('pr', 1, 'Vase', 'x', 'x');
+        insert into quotes (id, number, project_id, name, form, cost, quote, created_at, updated_at) values
+          ('q1', 1, 'pr', 'A', '{"projectId":"pr","quantity":2}', '{}', '{}', 'x', 'x'),
+          ('q2', 2, null, 'B', '{"projectId":"","quantity":1}', '{}', '{}', 'x', 'x');
+        insert into orders (id, number, quote_id, price, status, created_at, updated_at) values
+          ('o', 1, 'q1', 100, 'new', 'x', 'x');
+        insert into order_projects (order_id, project_id) values ('o', 'pr');
+      `);
+    });
+    expect(now.select().from(s.quoteProjects).all()).toEqual([{ quoteId: "q1", projectId: "pr" }]);
+    expect(now.select().from(s.orders).all()).toMatchObject([{ id: "o", quoteId: "q1" }]);
+    expect(now.select({ id: s.quotes.id, form: s.quotes.form }).from(s.quotes).all()).toEqual([
+      { id: "q1", form: { quantity: 2 } },
+      { id: "q2", form: { quantity: 1 } },
+    ]);
+    const columns = now.$client.pragma("table_info(quotes)") as { name: string }[];
+    expect(columns.map((c) => c.name)).not.toContain("project_id");
+    expect(now.$client.pragma("foreign_key_check")).toEqual([]);
+    // A project a quote uses can't go; a deleted quote takes its links along.
+    expect(() => now.$client.prepare("delete from projects").run()).toThrow(/FOREIGN KEY/);
+    now.$client.prepare("delete from quotes where id = 'q1'").run();
+    expect(now.select().from(s.quoteProjects).all()).toEqual([]);
+    expect(now.select().from(s.orders).all()).toMatchObject([{ id: "o", quoteId: null }]);
+  });
+});

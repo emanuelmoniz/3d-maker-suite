@@ -72,6 +72,7 @@ test("quote from a project: filled, preset changed, sliced, file added, saved, r
   const file = page.getByRole("checkbox", { name: /benchy\.3mf/ });
   await expect(page.getByLabel("Print time (minutes)")).toBeVisible();
   await pick(page.getByRole("combobox", { name: "Project", exact: true }), "001-Benchy");
+  await page.getByRole("button", { name: "Add project" }).click();
   await expect(file).toBeChecked();
   await expect(page.getByText(/^1h · \d+ g$/).first()).toBeVisible();
   await expect(energy).toHaveText(/1[.,]00/);

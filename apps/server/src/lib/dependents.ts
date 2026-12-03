@@ -54,6 +54,7 @@ const {
   prints,
   projectSlicePlates: plates,
   projects,
+  quoteProjects,
   quotes,
   settings,
   spools,
@@ -162,8 +163,8 @@ const bySource = (_: Db, row: Row) =>
   row.integrationId && row.externalId ? `${row.integrationId}:${row.externalId}` : null;
 
 /**
- * ADR-0018's dependency table. Some FKs say otherwise (`accessory_installs.accessory_id` cascades,
- * `quotes.project_id` sets null): every delete goes through here. `deletes.test.ts` fails on an FK
+ * ADR-0018's dependency table. Some FKs say otherwise (`accessory_installs.accessory_id`
+ * cascades): every delete goes through here. `deletes.test.ts` fails on an FK
  * to one of these tables that isn't listed.
  */
 export const ITEMS = {
@@ -289,7 +290,7 @@ export const ITEMS = {
     uses: [
       on(PRINT, prints.projectId),
       through(ORDER, orderProjects.projectId, orderProjects.orderId),
-      on(QUOTE, quotes.projectId),
+      through(QUOTE, quoteProjects.projectId, quoteProjects.quoteId),
     ],
     goes: [plates.projectId],
     tag: "project",
@@ -312,6 +313,7 @@ export const ITEMS = {
   quotes: {
     table: quotes,
     uses: [on(ORDER, orders.quoteId)],
+    goes: [quoteProjects.quoteId],
   },
   clients: {
     table: clients,

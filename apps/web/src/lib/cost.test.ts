@@ -1,6 +1,12 @@
 import type { CostContext, FilamentPreset, PlateSetup, Spool } from "@3d-maker-suite/core";
 import { expect, test } from "vitest";
-import { changePlates, currentPlates, estimateSlicedPlates, keepResults } from "./cost.ts";
+import {
+  changePlates,
+  currentPlates,
+  estimateByProject,
+  estimateSlicedPlates,
+  keepResults,
+} from "./cost.ts";
 
 const ctx: CostContext = {
   rates: { energyPerKwh: 0 },
@@ -128,4 +134,25 @@ test("a plate of a file that is gone is not part of one print", () => {
   const kept = currentPlates([ok, gone]);
   expect(kept).toEqual([ok]);
   expect(estimateSlicedPlates(kept, ctx, catalog).printTimeSeconds).toBe(3600);
+});
+
+test("keeps one print's cost per project and for the uploaded files, adding up to the whole", () => {
+  const catalog = { spools: [], presets: [], fallbackPrinterId: "cheap" };
+  const plates = [
+    { ...plate({ printerId: "dear" }, [[1, 100, "PLA"]]), projectId: "a" },
+    { ...plate({}, [[1, 50, "PETG"]]), projectId: "a" },
+    { ...plate({}, [[1, 10, "PLA"]]), projectId: "b" },
+    { ...plate({ result: null }, []), projectId: "c" },
+    { ...plate({}, [[1, 20, "PLA"]]), projectId: null },
+  ];
+  const parts = estimateByProject(plates, ["a", "b", "c", null], ctx, catalog);
+  // a: 300 wear + 200 PLA, then 100 wear + 150 PETG; b: 100 + 20; c not sliced; uploads: 100 + 40.
+  expect(parts).toEqual([
+    { projectId: "a", unitCost: 750 },
+    { projectId: "b", unitCost: 120 },
+    { projectId: "c", unitCost: 0 },
+    { projectId: null, unitCost: 140 },
+  ]);
+  const whole = estimateSlicedPlates(plates, ctx, catalog).cost.total;
+  expect(parts.reduce((n, p) => n + p.unitCost, 0)).toBe(whole);
 });

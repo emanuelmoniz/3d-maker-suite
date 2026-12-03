@@ -1100,6 +1100,13 @@
       "when": 1796301755025,
       "tag": "0156_settings_emails",
       "breakpoints": true
+    },
+    {
+      "idx": 157,
+      "version": "6",
+      "when": 1796314374058,
+      "tag": "0157_quote_projects",
+      "breakpoints": true
     }
   ]
 }

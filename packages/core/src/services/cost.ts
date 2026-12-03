@@ -90,9 +90,13 @@ export const sumCosts = (list: CostBreakdown[]): CostBreakdown =>
 /**
  * Price for a customer. Per print (every plate of the quote once): production cost + labor, plus
  * the failure margin on those two, plus the markup on the production cost only. The total is that
- * times the prints.
+ * times the prints. `production` is `unitCost` by project (and uploaded files), kept as given.
  */
-export function computeQuote(unitCost: number, s: QuoteSettings): QuoteBreakdown {
+export function computeQuote(
+  unitCost: number,
+  s: QuoteSettings,
+  production: QuoteBreakdown["production"] = [],
+): QuoteBreakdown {
   const labor = Math.round(s.laborHours * s.laborRatePerHour);
   const failureMargin = Math.round(((unitCost + labor) * s.failureMarginPct) / 100);
   const subtotal = unitCost + labor + failureMargin;
@@ -107,5 +111,6 @@ export function computeQuote(unitCost: number, s: QuoteSettings): QuoteBreakdown
     unitPrice,
     quantity: s.quantity,
     total: unitPrice * s.quantity,
+    production,
   };
 }

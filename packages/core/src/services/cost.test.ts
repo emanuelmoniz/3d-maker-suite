@@ -108,7 +108,20 @@ describe("computeQuote", () => {
       unitPrice: 1070,
       quantity: 3,
       total: 3210,
+      production: [],
     });
+  });
+
+  it("keeps the production cost per project and for the uploaded files (6.4.0 Step 20)", () => {
+    const production = [
+      { projectId: "a", unitCost: 300 },
+      { projectId: "b", unitCost: 50 },
+      { projectId: null, unitCost: 50 },
+    ];
+    const settings = { laborHours: 0, laborRatePerHour: 0, failureMarginPct: 0, markupPct: 10 };
+    const q = computeQuote(400, { ...settings, quantity: 2 }, production);
+    expect(q.production).toEqual(production);
+    expect(q).toMatchObject({ unitCost: 400, markup: 40, total: 880 });
   });
 
   it("prices one print of every plate (each on its own printer) plus the typed-in part", () => {
