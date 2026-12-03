@@ -4,13 +4,14 @@ import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { inputClass } from "../../components/FormField.tsx";
 import { PageHeader } from "../../components/PageHeader.tsx";
+import { SavePage } from "../../components/SaveBar.tsx";
 import {
   ACCOUNT_TYPE,
   type SettingsModule,
   useSettingsAccess,
 } from "../../components/SettingsLink.tsx";
 import { Tabs } from "../../components/Tabs.tsx";
-import { usePreferences, useSavePreferences } from "../../lib/preferences.ts";
+import { usePrefsDraft } from "../../lib/preferences.ts";
 import { PresetsTab } from "../presets/LibraryTab.tsx";
 import { AccountSources } from "./AccountSources.tsx";
 import { CatalogSources } from "./CatalogSources.tsx";
@@ -38,13 +39,20 @@ export type NumKey =
   | "projectUploadMaxMb";
 
 export type ConfigCtx = {
+  /** What is saved with this page's edits over it. */
   v: Preferences;
-  commit: (patch: Partial<Preferences>) => void;
-  /** Number input that commits on blur (uncontrolled, re-keyed by saved value). */
+  /** What is saved: fields that keep their own text re-key by it. */
+  saved: Preferences;
+  /** Edits the page's draft; its Save sends it (6.4.0 Step 18b). */
+  set: (patch: Partial<Preferences>) => void;
+  /** Number input into the draft (uncontrolled, re-keyed by the saved value). */
   num: (key: NumKey, field: object) => ReactNode;
 };
 
-/** Shell of a module config page: header with back link, load/save errors, preferences context. */
+/**
+ * Shell of a module config page: header with back link, load/save errors, and the General tab's
+ * preferences as a draft with one Save bar.
+ */
 export function ConfigPage({
   module,
   children,
@@ -53,8 +61,8 @@ export function ConfigPage({
   children: (ctx: ConfigCtx) => ReactNode;
 }) {
   const { t } = useTranslation();
-  const { data, isError } = usePreferences();
-  const save = useSavePreferences();
+  const prefs = usePrefsDraft();
+  const { data, isError } = prefs.query;
   const title = t("common:actions.moduleSettings", { module: t(`nav:items.${module}.label`) });
   // Hub management and Logs are tabs of Settings (6.1.0 Step 15); Catalog is a page again.
   // With Accounting off there is no Quotes page to go back to: its switch is on Settings.
@@ -102,12 +110,13 @@ export function ConfigPage({
   // Only machines get projects; this server's own slicer can get the catalog without the hub.
   const consumers = module === "catalog" || (module === "projects" && hub);
   if (tab === "consumers" && !consumers) return <Navigate to={base as LinkProps["to"]} replace />;
-  const v = data.values;
-  const commit = (patch: Partial<Preferences>) => save.mutate(patch);
+  const saved = data.values;
+  const v = prefs.values ?? saved;
+  const set = prefs.set;
   // `key` must be passed directly in JSX; React warns when it arrives through a spread.
   const num = (key: NumKey, field: object) => (
     <input
-      key={`${key}-${v[key]}`}
+      key={`${key}-${saved[key]}`}
       {...field}
       className={inputClass}
       type="number"
@@ -135,18 +144,16 @@ export function ConfigPage({
             ? 0.1
             : 1
       }
-      defaultValue={v[key]}
-      onBlur={(e) => {
-        const n = e.target.valueAsNumber;
-        if (e.target.checkValidity() && Number.isFinite(n) && n !== v[key]) commit({ [key]: n });
-      }}
+      required
+      defaultValue={saved[key]}
+      onChange={(e) => set({ [key]: e.target.valueAsNumber })}
     />
   );
 
   return (
     <>
       <PageHeader title={title} backTo={backTo} />
-      {save.isError && (
+      {prefs.mutation.isError && (
         <p role="alert" className="mb-4 text-bad">
           {t("settings:saveError")}
         </p>
@@ -188,7 +195,9 @@ export function ConfigPage({
       ) : tab === "library" ? (
         <PresetsTab />
       ) : (
-        <div className="grid gap-4">{children({ v, commit, num })}</div>
+        <SavePage dirty={prefs.dirty} onSave={prefs.save}>
+          {children({ v, saved, set, num })}
+        </SavePage>
       )}
     </>
   );

@@ -1,5 +1,5 @@
 import { expect, test } from "./fixtures.ts";
-import { seedPrinter, seedProject } from "./helpers.ts";
+import { saveChanges, seedPrinter, seedProject } from "./helpers.ts";
 
 test("accounting: the switch hides the module and brings it back", async ({ page, app }) => {
   const project = await seedProject(app.api, "Lamp");
@@ -27,6 +27,9 @@ test("accounting: the switch hides the module and brings it back", async ({ page
 
   await accounting.click({ force: true });
   await expect(accounting).not.toBeChecked();
+  // Nothing changes until Save (6.4.0 Step 18b).
+  await expect(nav.getByRole("link", { name: "Quotes" })).toBeVisible();
+  await saveChanges(page);
   for (const name of ["Quotes", "Orders", "Clients"])
     await expect(nav.getByRole("link", { name })).toHaveCount(0);
   await expect(nav.getByText("Accounting")).toHaveCount(0);
@@ -58,7 +61,8 @@ test("accounting: the switch hides the module and brings it back", async ({ page
   await expect(page.getByRole("heading", { name: "Orders" })).toHaveCount(0);
   await page.goto(`/prints/${print.id}/edit`);
   await expect(page.getByRole("combobox", { name: "Order" })).toHaveCount(0);
-  await page.getByRole("button", { name: "Save" }).click();
+  await page.getByLabel("Name", { exact: true }).fill("Shade 2");
+  await page.getByRole("button", { name: "Save print" }).click();
   await expect(page).toHaveURL(new RegExp(`/prints/${print.id}$`));
   expect((await app.api<{ orderId: string }>("GET", `/api/prints/${print.id}`)).orderId).toBe(
     order.id,
@@ -67,6 +71,7 @@ test("accounting: the switch hides the module and brings it back", async ({ page
   await page.goto("/settings");
   await accounting.click({ force: true });
   await expect(accounting).toBeChecked();
+  await saveChanges(page);
   await expect(nav.getByRole("link", { name: "Quotes" })).toBeVisible();
   await expect(tabs.getByRole("link", { name: "Accounting" })).toBeVisible();
   await page.goto("/orders");
@@ -86,6 +91,7 @@ test("accounting: taxes and the quote document are saved", async ({ page, app })
   await dialog.getByLabel("Percent").fill("23");
   await dialog.getByRole("button", { name: "Save" }).click();
   await expect(page.getByRole("listitem").filter({ hasText: "VAT" })).toContainText("23%");
+  await saveChanges(page);
 
   const values = async () =>
     (
@@ -99,12 +105,15 @@ test("accounting: taxes and the quote document are saved", async ({ page, app })
   await dialog.getByLabel("Percent").fill("13.5");
   await dialog.getByRole("button", { name: "Save" }).click();
   await expect(dialog).toHaveCount(0);
+  // The list edits the page's draft: stored on Save.
+  expect((await values()).taxes).toEqual([{ id, name: "VAT", percent: 23 }]);
+  await saveChanges(page);
   expect((await values()).taxes).toEqual([{ id, name: "VAT", percent: 13.5 }]);
 
   await page.getByLabel("Validity (days)").fill("15");
   await page.getByLabel("Footer text").fill("Thank you.");
   await page.getByLabel("Generic client name").fill("Walk-in");
-  await page.getByLabel("Generic client name").blur();
+  await saveChanges(page);
   await expect.poll(values).toMatchObject({
     taxesEnabled: true,
     quoteValidityDays: 15,
@@ -115,4 +124,6 @@ test("accounting: taxes and the quote document are saved", async ({ page, app })
   await page.getByRole("button", { name: "Remove VAT" }).click();
   await dialog.getByRole("button", { name: "Remove" }).click();
   await expect(page.getByText("No taxes yet.")).toBeVisible();
+  await saveChanges(page);
+  expect((await values()).taxes).toEqual([]);
 });

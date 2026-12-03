@@ -8,6 +8,7 @@ import { DateInput } from "../../components/DateInput.tsx";
 import { FormField, inputClass } from "../../components/FormField.tsx";
 import { ItemMissing } from "../../components/ItemMissing.tsx";
 import { PageHeader } from "../../components/PageHeader.tsx";
+import { SaveBar, useBack, useFormDirty } from "../../components/SaveBar.tsx";
 import { TagPicker } from "../../components/TagPicker.tsx";
 import { isConflict, useCatalogWithArchived } from "../../lib/catalog.ts";
 import {
@@ -29,7 +30,8 @@ const float = (v: string) => (v ? Number(v) : null);
 
 /**
  * Create, or edit `spool`. The remaining weight only changes through "Adjust weight". With
- * `onSaved` (a dialog) it hands the saved spool back instead of leaving the page.
+ * `onSaved` (a dialog) it hands the saved spool back instead of leaving the page, with the dialog's
+ * Save and Cancel; on a page, the save bar.
  */
 export function SpoolForm({
   spool,
@@ -37,7 +39,7 @@ export function SpoolForm({
   materialId,
   openedAt,
   onSaved,
-  onCancel = () => history.back(),
+  onCancel,
 }: {
   spool?: Spool;
   /** The new spool's colour, material and opening day to start from. */
@@ -49,6 +51,8 @@ export function SpoolForm({
 }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const back = useBack();
+  const form = useFormDirty();
   const create = useCreateSpool();
   const patch = usePatchSpool();
   const save = spool ? patch : create;
@@ -82,9 +86,10 @@ export function SpoolForm({
     const done = async (saved: Spool) => {
       await tags.persist(saved.id);
       if (onSaved) return onSaved(saved);
-      navigate(
-        spool ? { to: "/filament/spools/$id", params: { id: saved.id } } : { to: "/filament" },
-      );
+      navigate({
+        ...(spool ? { to: "/filament/spools/$id", params: { id: saved.id } } : { to: "/filament" }),
+        ignoreBlocker: true,
+      });
     };
     // mutateAsync, not mutate's onSuccess: saving refetches the spool, the edit page remounts this
     // form (key=updatedAt) and mutate-level callbacks are dropped once the form is unmounted.
@@ -114,7 +119,7 @@ export function SpoolForm({
   );
   const grams = { type: "number", min: 0, step: 0.01 } as const;
   return (
-    <form onSubmit={onSubmit} className="grid gap-4 sm:max-w-md">
+    <form ref={form.ref} onSubmit={onSubmit} className="grid gap-4 sm:max-w-md">
       {field(
         "number",
         "filament:spools.number",
@@ -233,12 +238,22 @@ export function SpoolForm({
           {t(isConflict(save.error) ? "filament:spools.numberTaken" : "filament:spools.error")}
         </p>
       )}
-      <div className="flex gap-2">
-        <Button type="submit" variant="primary" disabled={save.isPending}>
-          {t("filament:spools.save")}
-        </Button>
-        <Button onClick={onCancel}>{t("common:actions.cancel")}</Button>
-      </div>
+      {onSaved ? (
+        <div className="flex gap-2">
+          <Button type="submit" variant="primary" disabled={save.isPending}>
+            {t("filament:spools.save")}
+          </Button>
+          <Button onClick={onCancel}>{t("common:actions.cancel")}</Button>
+        </div>
+      ) : (
+        <SaveBar
+          dirty={form.dirty || tags.dirty}
+          busy={save.isPending}
+          isNew={!spool}
+          saveLabel={t("filament:spools.save")}
+          onCancel={back}
+        />
+      )}
     </form>
   );
 }

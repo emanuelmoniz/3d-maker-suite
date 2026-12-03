@@ -13,7 +13,7 @@ Open it with the gear button at the top right of **Filament**. It has two tabs, 
 | Open **General** and change it | **Filament** with **Manage** |
 | Open **Sources** | **Filament** with **Manage**, or the **Run syncs** or **Review imports** right on a source that feeds spools |
 
-Someone who has only the sync or review right sees the gear open **Sources** and no **General** tab. Changes save as you leave a field. There is no save button.
+Someone who has only the sync or review right sees the gear open **Sources** and no **General** tab. Changes wait for **Save** at the bottom of the page, see [Save your changes](Settings-General.md#save-your-changes).
 
 ## General
 
@@ -41,7 +41,7 @@ A spool that came from a source shows it on its page, and can be unlinked there.
 
 1. Open **Filament**, then the gear.
 2. Change **Low spool warning (grams left)**.
-3. Click outside the field. It is saved.
+3. Press **Save**.
 
 ### Bring in spools from a source
 

@@ -1,8 +1,4 @@
-import type {
-  ServerConfigPatch,
-  ServerConfigResponse,
-  TestAddressResult,
-} from "@3d-maker-suite/core";
+import type { ServerConfigResponse, TestAddressResult } from "@3d-maker-suite/core";
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -32,22 +28,25 @@ const modeOf = (url?: string): Mode =>
 
 /**
  * Where links in notifications point. The chosen option opens its own control in place, and the
- * line under the group always says what an alert will link to right now.
+ * line under the group always says what an alert will link to right now (what is saved). `value`
+ * is the page's draft, saved with its Save.
  */
 export function PublicAddress({
   data,
   port,
-  save,
+  value,
+  onChange,
 }: {
   data: ServerConfigResponse;
   /** The port the app has after a restart: the Internal IP options use it. */
   port: number;
-  save: { mutate: (patch: ServerConfigPatch) => void; isPending: boolean };
+  value: string | null;
+  onChange: (url: string | null) => void;
 }) {
   const { t } = useTranslation();
   const { effective, saved, detected, docker, link } = data;
   const fixed = effective.publicUrlSource === "env";
-  const savedUrl = effective.publicUrl;
+  const url = value ?? undefined;
   const [picked, setPicked] = useState<Mode | null>(null);
   const [invalid, setInvalid] = useState(false);
   // Tied to the address it tested, so changing the address hides a stale result.
@@ -57,24 +56,25 @@ export function PublicAddress({
       api<{ result: TestAddressResult }>("POST", "/api/server-config/test-address", { url }),
     onSuccess: (res, url) => setResult({ url, code: res.result }),
   });
-  const mode = picked ?? modeOf(savedUrl);
+  const mode = picked ?? modeOf(url);
   const ips = detected.map((ip) => `http://${ip}:${port}`);
   // A typed field in Docker (its detected list is empty); otherwise this machine's addresses.
   const typedInternal = docker || ips.length === 0;
 
-  const commit = (value: string) => {
-    const url = value.trim();
-    const ok = !url || HTTP_URL.test(url);
+  // A wrong address stops the page's Save (the field says why).
+  const type = (input: HTMLInputElement) => {
+    const typed = input.value.trim();
+    const ok = !typed || HTTP_URL.test(typed);
     setInvalid(!ok);
-    if (ok && url.replace(/\/+$/, "") !== (saved.publicUrl ?? ""))
-      save.mutate({ publicUrl: url || null });
+    input.setCustomValidity(ok ? "" : t("settings:server.public.invalid"));
+    if (ok) onChange(typed.replace(/\/+$/, "") || null);
   };
   const pick = (next: Mode) => {
     setPicked(next);
     setInvalid(false);
-    if (next === "auto") save.mutate({ publicUrl: null });
-    else if (next === "internal" && !typedInternal && !ips.includes(savedUrl ?? ""))
-      save.mutate({ publicUrl: ips[0] });
+    if (next === "auto") onChange(null);
+    else if (next === "internal" && !typedInternal && !ips.includes(url ?? ""))
+      onChange(ips[0] ?? null);
   };
 
   const options: { id: Mode; label: string; hint: string }[] = [
@@ -104,16 +104,17 @@ export function PublicAddress({
         className={`${inputClass} min-w-0 flex-1 basis-56`}
         // Remounts when the saved value changes, so a save shows as stored (no trailing slash).
         key={`${id}-${saved.publicUrl}`}
-        defaultValue={mode === modeOf(savedUrl) ? (savedUrl ?? "") : ""}
+        defaultValue={mode === modeOf(url) ? (url ?? "") : ""}
         placeholder={placeholder}
         inputMode="url"
-        onBlur={(e) => commit(e.target.value)}
+        onChange={(e) => type(e.target)}
       />
       <Button
         type="button"
         onClick={() => {
-          (document.getElementById(id) as HTMLInputElement).value = location.origin;
-          commit(location.origin);
+          const input = document.getElementById(id) as HTMLInputElement;
+          input.value = location.origin;
+          type(input);
         }}
       >
         {t("settings:server.public.useThis")}
@@ -146,9 +147,8 @@ export function PublicAddress({
                 <select
                   aria-label={t("settings:server.public.internal")}
                   className={`${inputClass} mt-2`}
-                  value={savedUrl}
-                  disabled={save.isPending}
-                  onChange={(e) => save.mutate({ publicUrl: e.target.value })}
+                  value={url}
+                  onChange={(e) => onChange(e.target.value)}
                 >
                   {ips.map((u) => (
                     <option key={u} value={u}>

@@ -1,5 +1,5 @@
 import { expect, test } from "./fixtures.ts";
-import { hasHorizontalScroll, openSources } from "./helpers.ts";
+import { hasHorizontalScroll, openSources, saveChanges } from "./helpers.ts";
 
 // 6.1.0 Step 18: what a machine gets from the server has its own tab, and each switch on the
 // machine page links to the tab that sets it up.
@@ -46,10 +46,12 @@ for (const width of [375, 1440])
     const get = page.getByRole("switch", { name: "Get catalog from server" });
     await get.dispatchEvent("click");
     await expect(get).not.toBeChecked();
+    await saveChanges(page);
     await expect(page.getByRole("link", { name: "Catalog consumers" })).toHaveCount(0);
     await expect(page.getByRole("link", { name: "Catalog sources" })).toBeVisible();
     await get.dispatchEvent("click");
     await expect(get).toBeChecked();
+    await saveChanges(page);
 
     // Its picks are on Consumers, its shared folders on Sources, with no card around either.
     await page.getByRole("link", { name: "Projects consumers" }).click();

@@ -2,25 +2,29 @@ import { type FormEvent, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "../../components/Button.tsx";
 import { FormField, inputClass } from "../../components/FormField.tsx";
+import { useSavePart } from "../../components/SaveBar.tsx";
 import { ApiError } from "../../lib/api.ts";
 import { useMe, useUpdateMe } from "../../lib/auth.ts";
 
 const field = (f: FormData, k: string) => String(f.get(k) ?? "");
 
-/** Your own name and password (`PATCH /api/auth/me`); only while accounts exist. */
+/**
+ * Your own name and password (`PATCH /api/auth/me`); only while accounts exist. The name saves
+ * with the page's Save; Change password is its own action.
+ */
 export function AccountSection() {
   const { t } = useTranslation();
   const user = useMe();
   const rename = useUpdateMe();
   const change = useUpdateMe();
   const [mismatch, setMismatch] = useState(false);
+  const [name, setName] = useState<string | null>(null);
+  useSavePart(!!user && name !== null && name.trim() !== user.displayName, () =>
+    rename.mutateAsync({ displayName: name?.trim() ?? "" }).then(() => setName(null)),
+  );
   if (!user) return null;
 
   const wrong = change.error instanceof ApiError && change.error.code === "wrong_password";
-  const submitName = (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    rename.mutate({ displayName: field(new FormData(e.currentTarget), "displayName") });
-  };
   const submitPassword = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const form = e.currentTarget;
@@ -36,16 +40,16 @@ export function AccountSection() {
 
   return (
     <div className="grid gap-6">
-      <form onSubmit={submitName} className="grid gap-4">
+      <div className="grid gap-4">
         <FormField label={t("users:fields.displayName")}>
           {(p) => (
             <input
               {...p}
-              name="displayName"
-              key={user.displayName}
-              defaultValue={user.displayName}
+              value={name ?? user.displayName}
+              onChange={(e) => setName(e.target.value)}
               autoComplete="name"
               required
+              pattern=".*\S.*"
               maxLength={100}
               className={inputClass}
             />
@@ -56,15 +60,7 @@ export function AccountSection() {
             {t("users:account.error")}
           </p>
         )}
-        <Button
-          type="submit"
-          variant="primary"
-          disabled={rename.isPending}
-          className="justify-self-start"
-        >
-          {t("common:actions.save")}
-        </Button>
-      </form>
+      </div>
 
       <form onSubmit={submitPassword} className="grid gap-4 border-t border-border pt-5">
         <h3 className="font-medium">{t("users:account.passwordTitle")}</h3>

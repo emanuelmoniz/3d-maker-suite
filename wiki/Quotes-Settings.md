@@ -12,7 +12,7 @@ Open it with the gear button at the top right of [Quotes](Quotes.md). The back a
 |---|---|
 | Open the page and change it | **Quotes, orders and clients** with **Manage** |
 
-Someone without **Manage** doesn't get the gear and is sent back to **Quotes**. Changes save as you leave a field or click a box. There is no save button.
+Someone without **Manage** doesn't get the gear and is sent back to **Quotes**. Changes wait for **Save** at the bottom of the page, see [Save your changes](Settings-General.md#save-your-changes).
 
 The same costs also feed the cost of a print, a project and the stats, not only quotes. Works the same with or without a hub.
 
@@ -73,7 +73,7 @@ A change applies to costs worked out from now on. A print's cost, and the cost o
 
 1. Open **Quotes**, then the gear.
 2. In **Currency**, type the three-letter code, for example `USD`.
-3. Click outside the field. It is saved. Amounts keep their numbers and show with the new currency.
+3. Press **Save**. Amounts keep their numbers and show with the new currency.
 
 ### Leave printer wear out of every price
 

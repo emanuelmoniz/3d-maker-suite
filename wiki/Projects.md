@@ -84,7 +84,7 @@ The filters are kept in the address, so you can bookmark a filtered list.
 
 ![The edit project form](../docs/images/wiki-project-edit.png)
 
-**Save** keeps your changes. **Cancel** goes back. If a save fails, the form says **Couldn't save the project. Check the folder path and the link.**
+**Save** keeps your changes. **Cancel** goes back and drops them. Leaving another way with unsaved changes asks **Leave without saving?** first, see [Save your changes](Settings-General.md#save-your-changes). If a save fails, the form says **Couldn't save the project. Check the folder path and the link.**
 
 When you edit, only the fields you changed count as edited. Those are kept when the folder is scanned again. A field you never touched keeps following the folder.
 
@@ -306,7 +306,7 @@ Print setup tells the app how to slice the project, so it can show print time, w
 | **Slicer** | The slicer for plates that have none of their own. Only shown when more than one slicer is connected. **Default slicer** follows the default. A slicer that lacks a preset a plate needs is marked **(doesn't fit 2 plates' presets)** | No | |
 | **Slice again when the file changes** | **As the project folder says**, **On** or **Off**. When the 3MF changes, the app slices the plates it sliced again. If the change adds or removes plates or filament slots, you get an alert instead | No | **On** |
 
-These two save the moment you change them.
+These two save with the project's **Save**, like the rest of the setup. **Slice** saves them first too.
 
 ### Plates
 
@@ -348,7 +348,7 @@ Shown when a plate is ticked. Set the **Slicer**, **Printer**, **Printer preset*
 | **No default process preset for “Name”.** | Pick a process preset for the plate, or set one on the printer |
 | **The slicer failed:** and a reason | Read the reason. The server log has more |
 
-If you leave the page without pressing **Save**, a changed setup is not saved. **Save** saves the setup together with the other fields.
+If you leave the page without pressing **Save**, it asks **Leave without saving?** first, and a changed setup is not saved. **Save** saves the setup together with the other fields.
 
 ## Common tasks
 

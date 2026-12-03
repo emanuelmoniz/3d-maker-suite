@@ -452,6 +452,10 @@ A spool library that is also a target (Spoolman, ADR-0015) gets what each print 
 
 `/settings` is a layout route (`apps/web/src/pages/settings/SettingsShell.tsx`): the title, a tab row, and the open tab's page. A tab shows only with the right its page needs. A tab address without the right shows "You can't open this" (the route guard below); one the app's state hides (the hub or accounts off, no account to sync or review) goes to `/settings`. The API checks the same rights on its own.
 
+## Web forms: one Save per page (6.4.0 Step 18b)
+
+Form pages keep edits in a draft and save on **Save** (`apps/web/src/components/SaveBar.tsx`). `SaveBar` is the only page save control: sticky while unsaved, and a leave guard (TanStack Router `useBlocker` with `ConfirmDialog`, plus `beforeunload`) while dirty. Entity forms put it in their `<form>`; their dirty state is the FormData compared with how it started (`useFormDirty`), plus state kept outside the fields (`useChanged`, tags, the print setup). After a save they navigate with `ignoreBlocker`, and **Cancel** goes back the same way. Settings pages use `SavePage`: its own draft (`usePrefsDraft` in `lib/preferences.ts`, which sends only the changed keys) and any number of parts that save elsewhere (`useSavePart`: server config, start at login, alert channels, a machine's switches). Save checks the fields, then saves part by part, so a part's confirmation (accounts off, worker off) comes one at a time; a failed part shows its error and stays unsaved. Exempt, acting at once: switches in table rows, detail-page quick actions, theme and accent, image uploads and commands.
+
 ## Web routes: the right each page needs (6.2.0 Step 3f)
 
 Every page route declares what it needs in `staticData.access` (`apps/web/src/lib/routeAccess.ts`), named like the server's `RULES`: `at(module, level)`, `on(switch)`, `either(...)`, `SESSION`, `PUBLIC`, and `cfg(module, "settings" | "sources")` for a module settings page (`useSettingsAccess`). One guard, `apps/web/src/shell/RouteGuard.tsx`, wraps the shell's `<Outlet/>` and checks the deepest matched route once the caller's rights are in:

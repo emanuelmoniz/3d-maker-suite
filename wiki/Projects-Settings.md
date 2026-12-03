@@ -18,7 +18,7 @@ Open it with the gear button at the top right of **Projects**. The back arrow re
 
 Someone who can only edit a computer sees the gear open **Sources**, and no **General** tab. **Sources** and **Consumers** only list computers when a hub is on.
 
-Limits and switches on **General** save as you leave a field. There is no save button on this page. Folders have their own page, see [Project folders](Project-Folders.md).
+Limits and switches on **General** wait for **Save** at the bottom of the page, see [Save your changes](Settings-General.md#save-your-changes). **Empty trash** acts at once. Folders have their own page, see [Project folders](Project-Folders.md).
 
 ## General
 
@@ -217,7 +217,7 @@ A line explains that the computer works as its user. **Edit** sends the computer
 | **The device is offline. Start its connector, then try again.** | Start the connector |
 | **The device didn't answer. Check that its connector is running, then try again.** | Check the connector |
 | **This folder is shared already, inside another shared folder.** | It is covered already |
-| **Couldn't save your last change.** | Try again. Check that the app is running |
+| **Couldn't save your changes.** | Try again. Check that the app is running |
 
 ## Related pages
 

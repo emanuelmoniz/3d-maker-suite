@@ -9,6 +9,7 @@ import { ItemMissing } from "../../components/ItemMissing.tsx";
 import { PageHeader } from "../../components/PageHeader.tsx";
 import { PathPicker, type PickSource } from "../../components/PathPicker.tsx";
 import { RootMountBadges, RootStateBadge } from "../../components/RootStateBadge.tsx";
+import { SaveBar } from "../../components/SaveBar.tsx";
 import { Switch } from "../../components/Switch.tsx";
 import { useMe } from "../../lib/auth.ts";
 import { cx } from "../../lib/cx.ts";
@@ -20,7 +21,6 @@ import { type ExampleName, folderTree, type TreeNode } from "./folderTree.ts";
 import { tileClass } from "./IntegrationFormPage.tsx";
 import { Schedule } from "./PolicyRow.tsx";
 import { same } from "./RightsEditor.tsx";
-import { SaveBar } from "./RoleEditPage.tsx";
 
 const PROJECT_DEPTHS = [1, 2, 3, 4, 5];
 const FILES_DEPTHS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
@@ -227,6 +227,7 @@ function FolderForm({ root }: { root: Root | null }) {
                   to: "/projects/settings/folders/$id",
                   params: { id: r.id },
                   replace: true,
+                  ignoreBlocker: true,
                 }),
             },
           );

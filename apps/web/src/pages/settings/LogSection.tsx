@@ -1,7 +1,7 @@
 import { LOG_LEVELS, LOG_MODULES, type Preferences } from "@3d-maker-suite/core";
 import { useTranslation } from "react-i18next";
 import { FormField, inputClass } from "../../components/FormField.tsx";
-import { usePreferences, useSavePreferences } from "../../lib/preferences.ts";
+import type { ConfigCtx } from "./ConfigPage.tsx";
 
 // i18n keys are written out in full so `pnpm i18n:check` can see them.
 export const LEVEL_LABELS = {
@@ -30,12 +30,9 @@ export const MODULE_LABELS = {
   settings: "logs:modules.settings",
 } as const;
 
-/** Settings -> Logs: on/off, what is kept and for how long. */
-export function LogSection() {
+/** Settings -> Logs: on/off, what is kept and for how long, in the page's draft. */
+export function LogSection({ v, saved, set }: Pick<ConfigCtx, "v" | "saved" | "set">) {
   const { t } = useTranslation();
-  const v = usePreferences().data?.values;
-  const save = useSavePreferences();
-  if (!v) return null;
 
   const toggle = <K extends "logLevels" | "logModules">(
     key: K,
@@ -45,7 +42,7 @@ export function LogSection() {
   ) => {
     const cur = v[key] as string[];
     // Kept in the declared order, so the saved list reads the same as the checkboxes.
-    save.mutate({ [key]: all.filter((x) => (x === item ? on : cur.includes(x))) });
+    set({ [key]: all.filter((x) => (x === item ? on : cur.includes(x))) });
   };
   const number =
     (key: "logRetentionDays" | "logMaxEntries", min: number, max: number) => (p: object) => (
@@ -55,13 +52,10 @@ export function LogSection() {
         type="number"
         min={min}
         max={max}
-        key={`${key}-${v[key]}`}
-        defaultValue={v[key]}
-        onBlur={(e) => {
-          const n = e.target.valueAsNumber;
-          if (e.target.checkValidity() && n !== v[key]) save.mutate({ [key]: n });
-          else e.target.value = String(v[key]);
-        }}
+        required
+        key={`${key}-${saved[key]}`}
+        defaultValue={saved[key]}
+        onChange={(e) => set({ [key]: e.target.valueAsNumber })}
       />
     );
 
@@ -72,7 +66,7 @@ export function LogSection() {
         <input
           type="checkbox"
           checked={v.logActive}
-          onChange={(e) => save.mutate({ logActive: e.target.checked })}
+          onChange={(e) => set({ logActive: e.target.checked })}
         />
         <span className="font-medium">{t("settings:logs.active")}</span>
       </label>

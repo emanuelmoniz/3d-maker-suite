@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { Button } from "../../components/Button.tsx";
 import { FormField, inputClass } from "../../components/FormField.tsx";
 import { PlateSlice, plateKey, SliceSetup, usePlateFit } from "../../components/SliceSetup.tsx";
+import { useDraft } from "../../lib/draft.ts";
 import { useSlicers } from "../../lib/integrations.ts";
 import { usePreferences } from "../../lib/preferences.ts";
 import {
@@ -15,10 +16,21 @@ import {
 } from "../../lib/projects.ts";
 import { useRoots } from "../../lib/roots.ts";
 
-/** The print setup draft, owned by the edit form so its one Save button covers it too. */
-export function useSlicingDraft(id: string, models: Project["meta"]["models"] = []) {
+type ProjectPick = Pick<Project, "slicerIntegrationId" | "autoSlice">;
+
+/**
+ * The print setup draft, owned by the edit form so its one Save button covers it too: the plates,
+ * and the project's slicer and auto slice (6.4.0 Step 18b).
+ */
+export function useSlicingDraft(project?: Pick<Project, "id" | "meta"> & ProjectPick) {
+  const id = project?.id ?? "";
+  const models = project?.meta.models ?? [];
   const saved = useProjectSlicing(id).data;
   const save = useSaveProjectSlicing(id);
+  const patch = usePatchProject(id);
+  const picks = useDraft<ProjectPick>(
+    project && { slicerIntegrationId: project.slicerIntegrationId, autoSlice: project.autoSlice },
+  );
   const [draft, setDraft] = useState<PlateSetupInput[] | null>(null);
   const stored: PlateSetupInput[] = (saved?.plates ?? []).map((p) => ({
     file: p.file,
@@ -39,24 +51,30 @@ export function useSlicingDraft(id: string, models: Project["meta"]["models"] = 
     !models.length ||
     models.some((m) => m.file === p.file && m.plates.some((x) => x.index === p.plate));
   const gone = value.filter((p) => !here(p)).length;
-  const dirty = gone > 0 || (draft !== null && JSON.stringify(draft) !== JSON.stringify(stored));
+  const platesDirty =
+    gone > 0 || (draft !== null && JSON.stringify(draft) !== JSON.stringify(stored));
+  const dirty = platesDirty || picks.dirty;
   /** Saves a changed draft; resolves once it is stored (or at once when nothing changed). */
   const flush = async () => {
-    if (!dirty) return;
+    if (picks.dirty) {
+      await patch.mutateAsync(picks.changed);
+      picks.reset();
+    }
+    if (!platesDirty) return;
     await save.mutateAsync({ plates: value.filter(here) });
     setDraft(null);
   };
-  return { saved, save, stored, draft, setDraft, dirty, flush, gone, value };
+  return { saved, save, patch, picks, stored, draft, setDraft, dirty, flush, gone, value };
 }
 export type SlicingDraft = ReturnType<typeof useSlicingDraft>;
 
 /** Which plates a print of the project takes, with the process preset and filaments per plate. */
 export function SlicingSetup({ project, setup }: { project: Project; setup: SlicingDraft }) {
   const { t } = useTranslation();
-  const { saved, save, setDraft, dirty, value, gone } = setup;
+  const { saved, save, patch, picks, setDraft, dirty, value, gone } = setup;
   const slice = useSliceProject(project.id);
-  const busy = slice.isPending || save.isPending;
-  const patch = usePatchProject(project.id);
+  const busy = slice.isPending || save.isPending || patch.isPending;
+  const pick = picks.values ?? project;
   const slicers = useSlicers();
   const prefs = usePreferences().data?.values;
   const defaultId = prefs?.defaultPrinterId;
@@ -98,9 +116,8 @@ export function SlicingSetup({ project, setup }: { project: Project; setup: Slic
               <select
                 {...p}
                 className={inputClass}
-                value={slicers.usable(project.slicerIntegrationId) ?? ""}
-                disabled={patch.isPending}
-                onChange={(e) => patch.mutate({ slicerIntegrationId: e.target.value || null })}
+                value={slicers.usable(pick.slicerIntegrationId) ?? ""}
+                onChange={(e) => picks.set({ slicerIntegrationId: e.target.value || null })}
               >
                 <option value="">
                   {t("projects:slicing.slicerDefault", {
@@ -124,10 +141,9 @@ export function SlicingSetup({ project, setup }: { project: Project; setup: Slic
             <select
               {...p}
               className={inputClass}
-              value={project.autoSlice == null ? "" : project.autoSlice ? "on" : "off"}
-              disabled={patch.isPending}
+              value={pick.autoSlice == null ? "" : pick.autoSlice ? "on" : "off"}
               onChange={(e) =>
-                patch.mutate({ autoSlice: e.target.value ? e.target.value === "on" : null })
+                picks.set({ autoSlice: e.target.value ? e.target.value === "on" : null })
               }
             >
               <option value="">
@@ -158,7 +174,7 @@ export function SlicingSetup({ project, setup }: { project: Project; setup: Slic
         onChange={setDraft}
         states={Object.fromEntries(saved.plates.map((p) => [plateKey(p), p.state]))}
         defaultPrinterId={defaultId}
-        projectSlicerId={project.slicerIntegrationId}
+        projectSlicerId={pick.slicerIntegrationId}
         disabled={save.isPending}
         plateInfo={(key) => {
           const p = byKey.get(key);

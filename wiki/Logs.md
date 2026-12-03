@@ -50,7 +50,7 @@ Credentials, tokens and passwords are never written to the log.
 
 ## Logs settings
 
-The gear opens **Logs settings**, a single card. It saves as you change it.
+The gear opens **Logs settings**, a single card. Changes wait for **Save** at the bottom of the page, see [Save your changes](Settings-General.md#save-your-changes).
 
 | Field | What it means | Default |
 |---|---|---|
@@ -60,7 +60,7 @@ The gear opens **Logs settings**, a single card. It saves as you change it.
 | **Keep for (days)** | Older entries are removed every hour. 1 to 365 | 14 |
 | **Maximum entries** | The oldest entries beyond this are removed every hour. 100 to 1,000,000 | 10,000 |
 
-The card says **Keeps a record of what the app does in its database, for troubleshooting. Credentials are never written.** A number outside its range goes back to the saved value.
+The card says **Keeps a record of what the app does in its database, for troubleshooting. Credentials are never written.** A number outside its range stops **Save** and says what it needs.
 
 Entries live in the app's database, so they are kept with your data and included in a [backup](Backups-and-Restore.md).
 

@@ -12,7 +12,7 @@ Open it with the gear button at the top right of [Orders](Orders.md). The back a
 |---|---|
 | Open the page and change it | **Quotes, orders and clients** with **Manage** |
 
-Someone without **Manage** doesn't get the gear and is sent back to **Orders**. The list saves as you leave the box. There is no save button. Works the same with or without a hub.
+Someone without **Manage** doesn't get the gear and is sent back to **Orders**. Changes wait for **Save** at the bottom of the page, see [Save your changes](Settings-General.md#save-your-changes). Works the same with or without a hub.
 
 ## Before you start
 
@@ -37,9 +37,9 @@ canceled
 
 They show as **Accepted**, **In progress**, **Done** and **Canceled**. Any other line shows exactly as you typed it.
 
-- Edit the lines, then click outside the box. The list is saved.
+- Edit the lines, then press **Save**.
 - Blank lines and repeated lines are dropped.
-- The list can't be empty. If you clear it, the old list comes back.
+- The list can't be empty: **Save** asks for at least one line.
 - Put the status new orders should start with on the first line.
 - The statuses are filters in the **Status** column of [Orders](Orders.md#orders-list), and the choices in the order form and on the order's page.
 
@@ -49,17 +49,17 @@ They show as **Accepted**, **In progress**, **Done** and **Canceled**. Any other
 
 1. Open **Orders**, then the gear.
 2. Add a line in **Order statuses**, where it belongs in the order of work, for example `Waiting for payment`.
-3. Click outside the box.
+3. Press **Save**.
 
 ### Change which status starts an order
 
 1. Move the status you want to the first line.
-2. Click outside the box.
+2. Press **Save**.
 
 ### Rename a status
 
 1. Change its line. A built-in name such as `done` shows a translated label, so give a new name a clear one, for example `Delivered`.
-2. Click outside the box.
+2. Press **Save**.
 
 ## Limits and tips
 

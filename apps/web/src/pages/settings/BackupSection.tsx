@@ -9,7 +9,7 @@ import { ApiError, api, uploadWithProgress } from "../../lib/api.ts";
 import { useCan, useIsAdmin } from "../../lib/auth.ts";
 import { textLink } from "../../lib/cx.ts";
 import { formatDateTime, formatMegabytes } from "../../lib/format.ts";
-import { usePreferences, useSavePreferences } from "../../lib/preferences.ts";
+import { usePrefsDraftContext } from "../../lib/preferences.ts";
 import { useRestartServer } from "./ServerSection.tsx";
 
 type Backup = { name: string; size: number; createdAt: string; auto: boolean; versions: boolean };
@@ -122,8 +122,8 @@ export function BackupError({ error }: { error: Error }) {
 export function BackupSection() {
   const { t } = useTranslation();
   const qc = useQueryClient();
-  const prefs = usePreferences().data?.values;
-  const save = useSavePreferences();
+  // The schedule is saved with Settings' Save; backups and restores act at once.
+  const { values: prefs, saved, set } = usePrefsDraftContext();
   // A restored database carries anyone's rights, so only the Admin role restores (ADR-0016).
   const admin = useIsAdmin();
   const list = useQuery({
@@ -188,7 +188,7 @@ export function BackupSection() {
             <input
               type="checkbox"
               checked={prefs.backupAuto}
-              onChange={(e) => save.mutate({ backupAuto: e.target.checked })}
+              onChange={(e) => set({ backupAuto: e.target.checked })}
             />
             <span className="font-medium">{t("settings:backup.auto")}</span>
           </label>
@@ -200,13 +200,10 @@ export function BackupSection() {
                 type="number"
                 min={1}
                 max={100}
-                key={`keep-${prefs.backupKeep}`}
-                defaultValue={prefs.backupKeep}
-                onBlur={(e) => {
-                  const n = e.target.valueAsNumber;
-                  if (e.target.checkValidity() && n !== prefs.backupKeep)
-                    save.mutate({ backupKeep: n });
-                }}
+                required
+                key={`keep-${saved?.backupKeep}`}
+                defaultValue={saved?.backupKeep}
+                onChange={(e) => set({ backupKeep: e.target.valueAsNumber })}
               />
             )}
           </FormField>

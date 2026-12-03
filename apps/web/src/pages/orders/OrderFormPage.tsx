@@ -3,12 +3,12 @@ import { useNavigate, useParams, useSearch } from "@tanstack/react-router";
 import { X } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Button } from "../../components/Button.tsx";
 import { Combobox } from "../../components/Combobox.tsx";
 import { FormField, formGrid, fullRow, inputClass } from "../../components/FormField.tsx";
 import { ItemMissing } from "../../components/ItemMissing.tsx";
 import { PageHeader } from "../../components/PageHeader.tsx";
 import { PickerWithAdd } from "../../components/PickerWithAdd.tsx";
+import { SaveBar, useBack, useChanged, useFormDirty } from "../../components/SaveBar.tsx";
 import { ApiError } from "../../lib/api.ts";
 import { useClient, useClients } from "../../lib/clients.ts";
 import { quoteName, useQuote, useQuotes } from "../../lib/cost.ts";
@@ -44,6 +44,9 @@ function OrderForm({ order, quote }: { order?: OrderDetail; quote?: Quote }) {
     order ? String(order.price / 100) : quote ? String(quote.quote.total / 100) : "",
   );
   const [newClient, setNewClient] = useState(false);
+  const form = useFormDirty();
+  const back = useBack();
+  const picked = useChanged([clientId, quoteId, projectIds, price]);
   const code = save.error instanceof ApiError ? save.error.code : undefined;
 
   // A quote fills what is still empty: its client, its project, its total.
@@ -73,7 +76,9 @@ function OrderForm({ order, quote }: { order?: OrderDetail; quote?: Quote }) {
         status: String(f.get("status")),
         notes: String(f.get("notes") ?? ""),
       })
-      .then((saved) => navigate({ to: "/orders/$id", params: { id: saved.id } }))
+      .then((saved) =>
+        navigate({ to: "/orders/$id", params: { id: saved.id }, ignoreBlocker: true }),
+      )
       .catch(() => {}); // errors show via save.error
   };
 
@@ -83,7 +88,7 @@ function OrderForm({ order, quote }: { order?: OrderDetail; quote?: Quote }) {
   }));
   return (
     <>
-      <form onSubmit={onSubmit} className={formGrid}>
+      <form ref={form.ref} onSubmit={onSubmit} className={formGrid}>
         <FormField
           label={t("orders:form.number")}
           hint={order ? undefined : t("orders:form.numberHint")}
@@ -219,11 +224,15 @@ function OrderForm({ order, quote }: { order?: OrderDetail; quote?: Quote }) {
             {t("orders:form.saveError")}
           </p>
         )}
-        <div className={`flex gap-2 ${fullRow}`}>
-          <Button type="submit" variant="primary" disabled={save.isPending || !projectIds.length}>
-            {t("orders:form.save")}
-          </Button>
-          <Button onClick={() => history.back()}>{t("common:actions.cancel")}</Button>
+        <div className={fullRow}>
+          <SaveBar
+            dirty={form.dirty || picked}
+            busy={save.isPending}
+            isNew={!order}
+            blocked={!projectIds.length}
+            saveLabel={t("orders:form.save")}
+            onCancel={back}
+          />
         </div>
       </form>
       {/* Outside the form: the dialog holds a form of its own. */}

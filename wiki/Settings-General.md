@@ -23,7 +23,19 @@ With user accounts on, **Language**, **Units**, **Date format**, **Time format**
 
 ## Before you start
 
-Nothing. Changes save as you make them: a list saves when you pick, a text box when you click out of it. If one doesn't save, the page says **Couldn't save your last change.**
+Nothing. Your changes wait for **Save**, see [Save your changes](#save-your-changes).
+
+## Save your changes
+
+Every settings page and form in the app works the same way: change what you need, then press **Save** in the bar at the bottom of the page.
+
+- The bar says **No changes**, or **Unsaved changes** while something waits. Then it stays in view at the bottom of the screen, also on a phone.
+- **Save** sends every change on the page at once, and the bar says **Saved**. A field that is empty or out of range stops the save and says what it needs.
+- If a part can't be saved, it says so in its card and stays unsaved. The rest is saved. On this page the message is **Couldn't save your changes.**
+- Leaving the page with unsaved changes asks **Leave without saving?** **Leave** drops them, **Cancel** stays on the page. Closing the tab asks too.
+- A form for one item (a printer, a spool, a project) also has **Cancel**, which drops your changes and goes back without asking.
+
+Some controls still act at once, because they are actions, not settings: switches in the rows of a table, the theme and the accent, uploading or removing an image, and buttons such as **Back up now**, **Restart server** or **Test**.
 
 ## General
 
@@ -44,8 +56,8 @@ Nothing. Changes save as you make them: a list saves when you pick, a text box w
 
 **User accounts** is a switch for the Admin role. It reads **Off: nobody signs in and the app works for a single user, as before accounts existed. Users and roles are kept, and turning this back on restores them; then everyone signs in again.**
 
-- Turning it **off** asks **Turn off user accounts?** Nobody needs to sign in any more, and everyone who reaches the app has full access. If this server has no `APP_PASSWORD`, the dialog adds that only this computer will reach the app. Confirm with **Turn off**, and the page reloads.
-- Turning it **on** sends everyone to the sign-in page. If no account exists yet, you create the admin first, see [Sign in](Sign-In.md#create-the-admin-account).
+- Turned **off**, **Save** asks **Turn off user accounts?** Nobody needs to sign in any more, and everyone who reaches the app has full access. If this server has no `APP_PASSWORD`, the dialog adds that only this computer will reach the app. Confirm with **Turn off**, and the page reloads. **Cancel** saves nothing else either.
+- Turned **on**, **Save** sends everyone to the sign-in page. If no account exists yet, you create the admin first, see [Sign in](Sign-In.md#create-the-admin-account).
 - It stays on while the hub is on. The line **Turn the hub off first: it needs user accounts.** says so.
 - It only shows once you are signed in, or while it is off.
 
@@ -132,18 +144,18 @@ Pick one of three choices:
 | Choice | What it does |
 |---|---|
 | **Automatic** | Links use the host and port above, or this computer's first network address. Virtual adapters (WSL, Hyper-V, Docker, VPN) come last, so it is the real network's address |
-| **Internal IP** | An address of this computer on your network, for links opened from home or the office. Pick it from the list (virtual adapters are at the end), or type it in Docker. Picking this choice saves the first address in the list at once |
-| **Domain or other address** | Any other address that reaches the app: a domain, an external IP, a reverse proxy or another port. Start it with `http://` or `https://`. It is saved when you leave the box |
+| **Internal IP** | An address of this computer on your network, for links opened from home or the office. Pick it from the list (virtual adapters are at the end), or type it in Docker. Picking this choice takes the first address in the list |
+| **Domain or other address** | Any other address that reaches the app: a domain, an external IP, a reverse proxy or another port. Start it with `http://` or `https://` |
 
-A typed address has the button **Use this address**, which fills in the address you are using right now. An address that doesn't start with `http://` or `https://` shows **Enter an address that starts with http:// or https://.**
+A typed address has the button **Use this address**, which fills in the address you are using right now. An address that doesn't start with `http://` or `https://` shows **Enter an address that starts with http:// or https://.**, and **Save** waits until it does.
 
-The line under the choices says what an alert links to, for example **Alerts link to {address}. Applies at once, no restart.** With **Automatic** and no address found, it says **Alerts carry no link.** If the `APP_PUBLIC_URL` variable is set, the choices are locked and the line says **Set by the APP_PUBLIC_URL environment variable**.
+The line under the choices says what an alert links to with what is saved, for example **Alerts link to {address}. Applies at once, no restart.** With **Automatic** and no address found, it says **Alerts carry no link.** If the `APP_PUBLIC_URL` variable is set, the choices are locked and the line says **Set by the APP_PUBLIC_URL environment variable**.
 
 The Public address is saved in the database, so a backup carries it to a new machine. **Host** and **Port** stay with this machine and a restore leaves them as they are.
 
 With the hub on, paired connectors are told a new Public address, and switch to it once the hub answers there. Without a Public address, a new **Port** is told the same way, with each connector's own address. A line under the choices says so. See [When the address changes](Hub-Setup.md#when-the-address-changes).
 
-**Test** asks the server to open the address, and **Open address** opens it in a new tab. The test says one of:
+**Test** asks the server to open the saved address, and **Open address** opens it in a new tab. The test says one of:
 
 | Result | What to do |
 |---|---|
@@ -212,21 +224,22 @@ For people with **Server and updates**. It shows **Version {x}**, the update cha
 1. Open **Settings**.
 2. In **General**, pick **Date format** and **Time format**.
 3. Pick **Imperial (oz, in)** in **Units** if you want it.
+4. Press **Save**.
 
 ### Use your own name and logo
 
-1. In **App branding**, type an **App name**.
-2. Press **Upload image** under **Logo**, and choose a PNG, JPEG or WebP of up to 5 MB.
+1. In **App branding**, type an **App name** and press **Save**.
+2. Press **Upload image** under **Logo**, and choose a PNG, JPEG or WebP of up to 5 MB. An image is stored as soon as you pick it.
 3. Do the same under **Favicon** for the browser tab.
 
 ### Add your company's details
 
-1. In **Company branding**, fill in the fields. Each saves when you click out of it.
-2. Press **Upload image** under **Company logo**, and choose a PNG, SVG or JPEG of up to 5 MB.
+1. In **Company branding**, fill in the fields, then press **Save**.
+2. Press **Upload image** under **Company logo**, and choose a PNG, SVG or JPEG of up to 5 MB. It is stored as soon as you pick it.
 
 ### Reach the app from another device
 
-1. In **Network**, set **Host** to `0.0.0.0` and press outside the box.
+1. In **Network**, set **Host** to `0.0.0.0` and press **Save**.
 2. Press **Restart server**.
 3. Read the addresses under **This server** and open one from the other device.
 4. Turn on **User accounts** so people sign in. See [Use from another device](Use-From-Another-Device.md).
@@ -234,7 +247,7 @@ For people with **Server and updates**. It shows **Version {x}**, the update cha
 ### Make alert links open the right address
 
 1. In **Network**, under **Public address**, pick **Internal IP** or **Domain or other address**.
-2. Pick or type the address, then press **Test**.
+2. Pick or type the address, press **Save**, then press **Test**.
 3. Press **Open address** to check it from your device.
 
 ## Related settings
@@ -254,7 +267,8 @@ For people with **Server and updates**. It shows **Version {x}**, the update cha
 
 | What you see | What to do |
 |---|---|
-| **Couldn't save your last change.** | Check the connection to the server, then try again |
+| **Couldn't save your changes.** | Check the connection to the server, then press **Save** again |
+| **Leave without saving?** | Something on the page isn't saved. **Cancel**, then **Save**, or **Leave** to drop it |
 | A card is missing | Your role lacks the right for it, see [Who can use it](#who-can-use-it) |
 | **Start at login** is missing | Your install can't do it, for example Docker or `pnpm dev` |
 | **Restart required** | Press **Restart server** |

@@ -1,5 +1,6 @@
 import type { Integration } from "@3d-maker-suite/core";
 import { expect, test } from "./fixtures.ts";
+import { notSaveBar } from "./helpers.ts";
 
 // 6.0.0 Step 16: Test what the add form holds before saving, then change it on its Edit page; a
 // key left empty there is the stored one.
@@ -18,14 +19,16 @@ for (const width of [375, 1440])
     await token.fill("wrong");
     const testButton = page.getByRole("button", { name: "Test", exact: true });
     await testButton.click();
-    await expect(page.getByRole("status")).toHaveText("Sign-in required. Check the credentials.");
+    await expect(page.getByRole("status").filter(notSaveBar)).toHaveText(
+      "Sign-in required. Check the credentials.",
+    );
     expect(posted).toBe(false);
 
     // A changed field: what was said goes.
     await token.fill("ana");
-    await expect(page.getByRole("status")).toHaveCount(0);
+    await expect(page.getByRole("status").filter(notSaveBar)).toHaveCount(0);
     await testButton.click();
-    await expect(page.getByRole("status")).toHaveText(
+    await expect(page.getByRole("status").filter(notSaveBar)).toHaveText(
       "Connection works. Found Mock printer (M1), serial MOCK0001.",
     );
     expect(posted).toBe(false);
@@ -42,7 +45,7 @@ for (const width of [375, 1440])
     await expect(page.getByText("Saved. Leave empty to keep it.")).toBeVisible();
     // The stored token is tested: it never comes to the page.
     await page.getByRole("button", { name: "Test", exact: true }).click();
-    await expect(page.getByRole("status")).toHaveText(
+    await expect(page.getByRole("status").filter(notSaveBar)).toHaveText(
       "Connection works. Found Mock printer (M1), serial MOCK0001.",
     );
 

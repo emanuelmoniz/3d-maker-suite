@@ -4,6 +4,7 @@ import { Plug, Plus } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { EmptyState } from "../../components/EmptyState.tsx";
 import { PageHeader } from "../../components/PageHeader.tsx";
+import { SavePage } from "../../components/SaveBar.tsx";
 import { useCan } from "../../lib/auth.ts";
 import { deviceOf, libraryOf, useAdapters, useIntegrations } from "../../lib/integrations.ts";
 import { AccountsCard } from "./AccountCard.tsx";
@@ -61,7 +62,8 @@ export function IntegrationsPage() {
       )}
       {data &&
         (libraries.length ? (
-          <div className="grid gap-6">
+          // A slicer's paths and a worker's source save with one Save (6.4.0 Step 18b).
+          <SavePage className="grid gap-6">
             {libraries.map((lib) => {
               const of = rows.filter((i) => libraryOf(i) === lib);
               // An API's accounts (ADR-0021); a slicer's places.
@@ -81,7 +83,7 @@ export function IntegrationsPage() {
                 <LibraryCard key={lib} library={lib} rows={of} {...open} />
               );
             })}
-          </div>
+          </SavePage>
         ) : (
           <EmptyState
             icon={Plug}

@@ -13,6 +13,7 @@ import {
   openSections,
   pick,
   roots,
+  saveChanges,
   savedRoots,
   seedModel,
   seedPreset,
@@ -76,15 +77,9 @@ test("Catalog holds the tables; Printers settings keeps the default printer", as
   await expect(page.getByLabel("Count accessories in costs")).toBeVisible();
   await expect(page.getByLabel("Printer lifetime (hours)")).toHaveCount(0);
   await page.getByRole("main").getByRole("link", { name: "Printers settings" }).click();
-  for (const [label, hours] of [
-    ["Printer lifetime (hours)", "3000"],
-    ["Accessory lifetime (hours)", "2000"],
-  ] as const) {
-    const saved = page.waitForResponse((r) => r.request().method() !== "GET" && r.ok());
-    await page.getByLabel(label).fill(hours);
-    await page.getByLabel(label).blur();
-    await saved;
-  }
+  await page.getByLabel("Printer lifetime (hours)").fill("3000");
+  await page.getByLabel("Accessory lifetime (hours)").fill("2000");
+  await saveChanges(page);
   await page.reload();
   await expect(page.getByLabel("Printer lifetime (hours)")).toHaveValue("3000");
   await expect(page.getByLabel("Accessory lifetime (hours)")).toHaveValue("2000");
@@ -184,6 +179,16 @@ test("path picker: the slicer program and config folder come from the picker", a
   await expect(page.getByRole("textbox", { name: "Config folder" })).toHaveValue(
     join(dir, "presets"),
   );
+  // Both are stored with the page's Save (6.4.0 Step 18b).
+  await saveChanges(page);
+  const [saved] = await app.api<{ slicerPath: string; slicerConfigDir: string }[]>(
+    "GET",
+    "/api/integrations",
+  );
+  expect(saved).toMatchObject({
+    slicerPath: join(dir, "new.exe"),
+    slicerConfigDir: join(dir, "presets"),
+  });
 });
 
 test("projects: add a project from a folder, link a description file, edit by hand unlinks", async ({

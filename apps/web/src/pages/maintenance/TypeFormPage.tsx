@@ -2,10 +2,10 @@ import type { MaintenanceTarget, MaintenanceType } from "@3d-maker-suite/core";
 import { useNavigate, useParams } from "@tanstack/react-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Button } from "../../components/Button.tsx";
 import { FormField, inputClass } from "../../components/FormField.tsx";
 import { ItemMissing } from "../../components/ItemMissing.tsx";
 import { PageHeader } from "../../components/PageHeader.tsx";
+import { SaveBar, useBack, useChanged, useFormDirty } from "../../components/SaveBar.tsx";
 import { SearchPicker } from "../../components/SearchPicker.tsx";
 import { accessoryName, useAccessories, useAccessoryTypes } from "../../lib/accessories.ts";
 import { useModelInfo } from "../../lib/catalog.ts";
@@ -31,6 +31,9 @@ function TypeForm({ type }: { type?: MaintenanceType }) {
   const [printerIds, setPrinterIds] = useState(type?.appliesToPrinterIds ?? []);
   const [accessoryTypes, setAccessoryTypes] = useState(type?.appliesToAccessoryTypes ?? []);
   const [accessoryIds, setAccessoryIds] = useState(type?.appliesToAccessoryIds ?? []);
+  const form = useFormDirty();
+  const back = useBack();
+  const picked = useChanged([target, modelIds, printerIds, accessoryTypes, accessoryIds]);
   const prefs = usePreferences().data?.values;
   const printers = usePrinters({ archived: false }).data?.items ?? [];
   const accessories = useAccessories().data?.items ?? [];
@@ -67,11 +70,12 @@ function TypeForm({ type }: { type?: MaintenanceType }) {
     // this form (key=updatedAt), which drops mutate-level callbacks.
     (type ? patch.mutateAsync({ id: type.id, patch: body }) : create.mutateAsync(body))
       .then(() =>
-        navigate(
-          type
+        navigate({
+          ...(type
             ? { to: "/maintenance/types/$id", params: { id: type.id } }
-            : { to: "/printers/maintenance" },
-        ),
+            : { to: "/printers/maintenance" }),
+          ignoreBlocker: true,
+        }),
       )
       .catch(() => {}); // errors show via the mutation state
   };
@@ -91,7 +95,7 @@ function TypeForm({ type }: { type?: MaintenanceType }) {
     </FormField>
   );
   return (
-    <form onSubmit={onSubmit} className="grid gap-4 sm:max-w-md">
+    <form ref={form.ref} onSubmit={onSubmit} className="grid gap-4 sm:max-w-md">
       <FormField label={t("maintenance:types.name")}>
         {(p) => (
           <input {...p} name="name" required defaultValue={type?.name} className={inputClass} />
@@ -206,12 +210,13 @@ function TypeForm({ type }: { type?: MaintenanceType }) {
           {t("maintenance:types.error")}
         </p>
       )}
-      <div className="flex gap-2">
-        <Button type="submit" variant="primary" disabled={save.isPending}>
-          {t("maintenance:types.save")}
-        </Button>
-        <Button onClick={() => history.back()}>{t("common:actions.cancel")}</Button>
-      </div>
+      <SaveBar
+        dirty={form.dirty || picked}
+        busy={save.isPending}
+        isNew={!type}
+        saveLabel={t("maintenance:types.save")}
+        onCancel={back}
+      />
     </form>
   );
 }

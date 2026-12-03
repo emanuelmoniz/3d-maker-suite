@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { Button } from "../../components/Button.tsx";
 import { Combobox } from "../../components/Combobox.tsx";
 import { FormField, inputClass } from "../../components/FormField.tsx";
+import { useSavePart } from "../../components/SaveBar.tsx";
 import { Switch } from "../../components/Switch.tsx";
 import { ApiError } from "../../lib/api.ts";
 import { useDevices } from "../../lib/hub.ts";
@@ -44,6 +45,14 @@ export function WorkerSlicer({
   const patch = usePatchIntegration(i.id);
   const check = useCheckSlicer(i.id);
   const [path, setPath] = useState("");
+  // Installed or managed, saved with the Integrations page (6.4.0 Step 18b); the part below follows
+  // what is saved.
+  const [source, setSource] = useState<"installed" | "managed" | null>(null);
+  useSavePart(!!config && !!source && source !== config.source, () =>
+    patch
+      .mutateAsync({ config: { ...config, source: source ?? "installed" } })
+      .then(() => setSource(null)),
+  );
   /** The typed path is for a slicer that wasn't found; hidden until asked for. */
   const [manual, setManual] = useState(false);
   // The device's slicers of this one's library (Bambu Studio for Bambu Studio (worker)).
@@ -68,13 +77,8 @@ export function WorkerSlicer({
         {(p) => (
           <Combobox
             {...p}
-            value={config.source}
-            disabled={patch.isPending}
-            onChange={(v) =>
-              (v === "installed" || v === "managed") &&
-              v !== config.source &&
-              patch.mutate({ config: { ...config, source: v } })
-            }
+            value={source ?? config.source}
+            onChange={(v) => (v === "installed" || v === "managed") && setSource(v)}
             options={[
               { value: "installed", label: t("integrations:worker.sources.installed") },
               { value: "managed", label: t("integrations:worker.sources.managed") },

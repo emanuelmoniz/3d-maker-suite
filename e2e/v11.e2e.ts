@@ -11,6 +11,7 @@ import {
   insertPreset,
   openBulkEdit,
   pick,
+  saveChanges,
   seedPreset,
   seedPrinter,
   seedSpool,
@@ -75,7 +76,7 @@ test("branding: app name, logo and favicon, and the company", async ({ page }) =
   await page.goto("/settings");
   const name = page.getByRole("textbox", { name: "App name" });
   await name.fill("Print Farm");
-  await name.blur();
+  await saveChanges(page);
   await expect(page).toHaveTitle(/Print Farm/);
   const logo = page.locator("input[type=file]").first();
   await logo.setInputFiles({ name: "logo.png", mimeType: "image/png", buffer: PNG });
@@ -90,10 +91,9 @@ test("branding: app name, logo and favicon, and the company", async ({ page }) =
 
   const company = page.getByRole("textbox", { name: "Company name" });
   await company.fill("Acme Prints");
-  await company.blur();
   const city = page.getByRole("textbox", { name: "City" });
   await city.fill("Porto");
-  await city.blur();
+  await saveChanges(page);
   await page.locator('input[type=file][accept*="svg"]').setInputFiles({
     name: "company.svg",
     mimeType: "image/svg+xml",

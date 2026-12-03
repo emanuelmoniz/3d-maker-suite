@@ -19,6 +19,7 @@ import { DataTable, type ListQuery } from "../../components/DataTable.tsx";
 import { FormField, inputClass } from "../../components/FormField.tsx";
 import { Menu } from "../../components/Menu.tsx";
 import { PathPicker } from "../../components/PathPicker.tsx";
+import { useSavePart } from "../../components/SaveBar.tsx";
 import { Switch } from "../../components/Switch.tsx";
 import { ApiError } from "../../lib/api.ts";
 import { useCan } from "../../lib/auth.ts";
@@ -488,6 +489,8 @@ export function IntegrationCard({
   );
 }
 
+type PathField = "slicerConfigDir" | "slicerPath";
+
 function SlicerFields({
   integration: i,
   detectedDir,
@@ -500,15 +503,21 @@ function SlicerFields({
 }) {
   const { t } = useTranslation();
   const patch = usePatchIntegration(i.id);
-  const path = (
-    field: "slicerConfigDir" | "slicerPath",
-    label: string,
-    hint: string,
-    placeholder = "",
-  ) => {
-    // A found command (`flatpak run <id>`) isn't a path to edit: it shows as the placeholder.
-    const command = field === "slicerPath" && i.slicerArgs?.length;
-    const value = command ? "" : (i[field] ?? "");
+  // Edited until the Integrations page's Save (6.4.0 Step 18b).
+  const [draft, setDraft] = useState<Partial<Record<PathField, string>>>({});
+  // A found command (`flatpak run <id>`) isn't a path to edit: it shows as the placeholder.
+  const command = !!i.slicerArgs?.length;
+  const stored = (field: PathField) => (field === "slicerPath" && command ? "" : (i[field] ?? ""));
+  const changed = Object.fromEntries(
+    Object.entries(draft)
+      .map(([f, v]) => [f, v.trim()])
+      .filter(([f, v]) => v !== stored(f as PathField)),
+  );
+  useSavePart(Object.keys(changed).length > 0, () =>
+    patch.mutateAsync(changed).then(() => setDraft({})),
+  );
+  const path = (field: PathField, label: string, hint: string, placeholder = "") => {
+    const value = draft[field] ?? stored(field);
     return (
       <FormField label={label} hint={hint}>
         {(p) => (
@@ -516,15 +525,13 @@ function SlicerFields({
             <input
               {...p}
               className={inputClass}
-              key={`${field}-${i[field] ?? ""}`}
-              defaultValue={value}
+              value={value}
               placeholder={
-                command ? [i.slicerPath, ...(i.slicerArgs ?? [])].join(" ") : placeholder
+                field === "slicerPath" && command
+                  ? [i.slicerPath, ...(i.slicerArgs ?? [])].join(" ")
+                  : placeholder
               }
-              onBlur={(e) => {
-                const v = e.target.value.trim();
-                if (v !== value) patch.mutate({ [field]: v });
-              }}
+              onChange={(e) => setDraft({ ...draft, [field]: e.target.value })}
             />
             <PathPicker
               label={label}
@@ -533,8 +540,8 @@ function SlicerFields({
               ext={
                 field === "slicerPath" ? (sep) => (sep === "\\" ? ".exe" : undefined) : undefined
               }
-              initial={(command ? "" : i[field]) || placeholder}
-              onPick={(v) => v !== i[field] && patch.mutate({ [field]: v })}
+              initial={value || placeholder}
+              onPick={(v) => setDraft({ ...draft, [field]: v })}
             />
           </div>
         )}

@@ -75,6 +75,7 @@ export function useTagEditor(type: TaggableType, entityId?: string) {
   return {
     value: picked ?? saved ?? [],
     onChange: setPicked,
+    dirty: picked !== null && JSON.stringify(picked) !== JSON.stringify(saved ?? []),
     persist: async (id: string) => {
       if (picked) await set.mutateAsync({ id, tagIds: picked });
     },

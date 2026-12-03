@@ -10,6 +10,7 @@ import {
   lineMenu,
   offScreen,
   pick,
+  saveChanges,
   seedPreset,
   seedPrinter,
   seedProject,
@@ -88,7 +89,8 @@ test("home: customize mode moves, adds and removes widgets without overlap", asy
   await page.keyboard.press("Enter");
   await page.getByRole("button", { name: "Remove widget" }).last().click();
   await expect(page.getByRole("button", { name: "Remove widget" })).toHaveCount(before);
-  await page.getByRole("button", { name: "Done" }).click();
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByRole("button", { name: "Customize" })).toBeVisible();
 });
 
 test.describe("home customize mode has no overlap", () => {
@@ -256,6 +258,7 @@ test("date and time format settings change every displayed date", async ({ page,
   await page.goto("/settings");
   await pick(page.getByLabel("Date format"), "DD/MM/YYYY");
   await pick(page.getByLabel("Time format"), "12-hour (2:30 PM)");
+  await saveChanges(page);
   await page.goto("/prints");
   await expect(page.getByText("04/03/2026").first()).toBeVisible();
   await expect(page.getByText("2026/03/04")).toHaveCount(0);

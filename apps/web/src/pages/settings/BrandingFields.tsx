@@ -3,7 +3,7 @@ import { Button } from "../../components/Button.tsx";
 import { FormField, inputClass } from "../../components/FormField.tsx";
 import { Switch } from "../../components/Switch.tsx";
 import { type BrandingKind, useBrandingUrl, useSaveBranding } from "../../lib/branding.ts";
-import { usePreferences, useSavePreferences } from "../../lib/preferences.ts";
+import { usePrefsDraftContext } from "../../lib/preferences.ts";
 import { linkButton } from "../filament/SpoolDetailPage.tsx";
 
 const APP_IMAGE = {
@@ -107,13 +107,12 @@ function ImageField({ kind }: { kind: BrandingKind }) {
   );
 }
 
-/** Custom app name (empty = default), logo and favicon. */
+/** Custom app name (empty = default) and show-name, saved with the page; logo and favicon upload at once. */
 export function AppBrandingFields() {
   const { t } = useTranslation();
-  const values = usePreferences().data?.values;
-  const name = values?.appName ?? "";
+  const { values, saved, set } = usePrefsDraftContext();
+  const name = saved?.appName ?? "";
   const showName = values?.brandShowName ?? true;
-  const save = useSavePreferences();
   return (
     <>
       <FormField label={t("settings:branding.name")} hint={t("settings:branding.nameHint")}>
@@ -125,18 +124,14 @@ export function AppBrandingFields() {
             defaultValue={name}
             maxLength={60}
             placeholder={t("common:appName")}
-            onBlur={(e) => {
-              const next = e.target.value.trim();
-              if (next !== name) save.mutate({ appName: next });
-            }}
+            onChange={(e) => set({ appName: e.target.value.trim() })}
           />
         )}
       </FormField>
       <Switch
         label={t("settings:branding.showName")}
         checked={showName}
-        disabled={save.isPending}
-        onChange={(e) => save.mutate({ brandShowName: e.target.checked })}
+        onChange={(e) => set({ brandShowName: e.target.checked })}
       />
       <p className="-mt-2 text-muted">{t("settings:branding.showNameHint")}</p>
       <ImageField kind="logo" />
@@ -145,16 +140,15 @@ export function AppBrandingFields() {
   );
 }
 
-/** The company on quote documents and emails. Text commits on blur, re-keyed by the saved value. */
+/** The company on quote documents and emails, saved with the page; re-keyed by the saved value. */
 export function CompanyBrandingFields() {
   const { t } = useTranslation();
-  const values = usePreferences().data?.values;
-  const save = useSavePreferences();
+  const { saved, set } = usePrefsDraftContext();
   return (
     <>
       <p className="text-muted">{t("settings:branding.company.hint")}</p>
       {COMPANY_FIELDS.map(({ key, label, max, type }) => {
-        const value = values?.[key] ?? "";
+        const value = saved?.[key] ?? "";
         return (
           <FormField key={key} label={t(label)}>
             {(p) => (
@@ -165,21 +159,13 @@ export function CompanyBrandingFields() {
                 className={inputClass}
                 defaultValue={value}
                 maxLength={max}
-                onBlur={(e) => {
-                  const next = e.target.value.trim();
-                  if (next !== value) save.mutate({ [key]: next });
-                }}
+                onChange={(e) => set({ [key]: e.target.value.trim() })}
               />
             )}
           </FormField>
         );
       })}
       <ImageField kind="company-logo" />
-      {save.isError && (
-        <p role="alert" className="text-bad">
-          {t("settings:saveError")}
-        </p>
-      )}
     </>
   );
 }

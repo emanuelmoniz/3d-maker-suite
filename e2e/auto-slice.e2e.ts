@@ -104,7 +104,9 @@ test("a changed file slices again; a new slot raises an alert that opens the pri
   await expect(choice).toHaveValue("");
   await expect(choice.locator("option:checked")).toHaveText("As the project folder says (on)");
   await choice.selectOption("off");
-  await expect(choice).toBeEnabled();
-  await page.reload();
+  // Saved with the project's Save (6.4.0 Step 18b), which goes back to the project.
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page).toHaveURL(new RegExp(`/projects/${project.id}$`));
+  await page.goto(`/projects/${project.id}/edit#slicing`);
   await expect(choice).toHaveValue("off");
 });

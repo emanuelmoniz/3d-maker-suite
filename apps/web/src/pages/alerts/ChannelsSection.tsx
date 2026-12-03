@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "../../components/Button.tsx";
 import { FormField, inputClass } from "../../components/FormField.tsx";
+import { useSavePart } from "../../components/SaveBar.tsx";
 import { Section } from "../../components/Section.tsx";
 import { useChannels, useSaveChannel, useTestChannel } from "../../lib/alerts.ts";
 
@@ -10,7 +11,6 @@ import { useChannels, useSaveChannel, useTestChannel } from "../../lib/alerts.ts
 // `own`: the no-users mode's destination; with accounts each user sets their own (ADR-0016).
 type Field = { name: string; label: string; secret?: boolean; own?: boolean };
 const STATUS = {
-  saved: "alerts:channels.status.saved",
   testOk: "alerts:channels.status.testOk",
   testFailed: "alerts:channels.status.testFailed",
 } as const;
@@ -42,32 +42,38 @@ function ChannelForm({ def, saved }: { def: (typeof CHANNELS)[number]; saved?: C
   const { t } = useTranslation();
   const save = useSaveChannel();
   const test = useTestChannel();
-  const [status, setStatus] = useState<"saved" | "testOk" | "testFailed" | null>(null);
-
-  const submit = (f: FormData) => {
-    const get = (n: string) => String(f.get(n) ?? "").trim();
+  const [status, setStatus] = useState<"testOk" | "testFailed" | null>(null);
+  // A secret starts empty: typed, it replaces the stored one.
+  const start: Record<string, string | boolean> = {
+    enabled: !!saved?.enabled,
+    ...Object.fromEntries(
+      def.fields.map((x) => [x.name, x.secret ? "" : (saved?.config[x.name] ?? "")]),
+    ),
+  };
+  const [draft, setDraft] = useState(start);
+  const dirty = JSON.stringify(draft) !== JSON.stringify(start);
+  // Saved with the page (6.4.0 Step 18b).
+  useSavePart(dirty, () => {
     const fields = (secret: boolean) =>
       Object.fromEntries(
-        def.fields.filter((x) => !!x.secret === secret).map((x) => [x.name, get(x.name)]),
+        def.fields
+          .filter((x) => !!x.secret === secret)
+          .map((x) => [x.name, String(draft[x.name]).trim()]),
       );
-    save.mutate(
-      {
-        id: def.id,
-        input: { enabled: f.get("enabled") === "on", config: fields(false), secrets: fields(true) },
-      },
-      { onSuccess: () => setStatus("saved"), onError: () => setStatus(null) },
-    );
-  };
+    return save.mutateAsync({
+      id: def.id,
+      input: { enabled: !!draft.enabled, config: fields(false), secrets: fields(true) },
+    });
+  });
 
   return (
-    <form
-      // Re-keyed by what is saved, so the inputs show the stored values after a save.
-      key={JSON.stringify(saved)}
-      action={submit}
-      className="grid gap-3"
-    >
+    <div className="grid gap-3">
       <label className="flex items-center gap-2">
-        <input type="checkbox" name="enabled" defaultChecked={saved?.enabled} />
+        <input
+          type="checkbox"
+          checked={!!draft.enabled}
+          onChange={(e) => setDraft({ ...draft, enabled: e.target.checked })}
+        />
         {t("alerts:channels.enabled")}
       </label>
       {def.fields.map((x) => (
@@ -85,43 +91,51 @@ function ChannelForm({ def, saved }: { def: (typeof CHANNELS)[number]; saved?: C
           {(p) => (
             <input
               {...p}
-              name={x.name}
               className={inputClass}
               type={x.secret ? "password" : "text"}
               autoComplete="off"
-              defaultValue={x.secret ? "" : (saved?.config[x.name] ?? "")}
+              value={String(draft[x.name])}
+              onChange={(e) => setDraft({ ...draft, [x.name]: e.target.value })}
             />
           )}
         </FormField>
       ))}
       <div className="flex flex-wrap items-center gap-2">
-        <Button type="submit" variant="primary" disabled={save.isPending}>
-          {t("alerts:channels.save")}
-        </Button>
+        {/* A test sends what is saved: with edits waiting, it would test the old settings. */}
         <Button
-          disabled={!saved?.enabled || test.isPending}
+          disabled={!saved?.enabled || dirty || test.isPending}
+          aria-describedby={dirty ? `${def.id}-save-first` : undefined}
           onClick={() =>
             test.mutate(def.id, { onSuccess: (r) => setStatus(r.ok ? "testOk" : "testFailed") })
           }
         >
           {t("alerts:channels.test")}
         </Button>
+        {dirty && (
+          <span id={`${def.id}-save-first`} className="text-muted">
+            {t("common:saveBar.saveFirst")}
+          </span>
+        )}
         <span role="status" className={status === "testFailed" ? "text-bad" : "text-muted"}>
           {status && t(STATUS[status])}
           {save.isError && t("alerts:channels.status.invalid")}
         </span>
       </div>
-    </form>
+    </div>
   );
 }
 
-/** A card per channel, email first. */
+/** A card per channel, email first; each joins its page's Save. */
 export function ChannelCards() {
   const { t } = useTranslation();
   const { data } = useChannels();
-  return CHANNELS.map((def) => (
-    <Section key={def.id} title={t(def.title)}>
-      <ChannelForm def={def} saved={data?.find((c) => c.id === def.id)} />
-    </Section>
-  ));
+  return CHANNELS.map((def) => {
+    const saved = data?.find((c) => c.id === def.id);
+    return (
+      <Section key={def.id} title={t(def.title)}>
+        {/* Re-keyed by what is saved, so the fields show the stored values after a save. */}
+        <ChannelForm key={JSON.stringify(saved)} def={def} saved={saved} />
+      </Section>
+    );
+  });
 }

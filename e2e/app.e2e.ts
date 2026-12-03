@@ -4,6 +4,7 @@ import {
   hasHorizontalScroll,
   pick,
   ROUTES,
+  saveChanges,
   seedPreset,
   seedPrinter,
   seedProject,
@@ -16,7 +17,7 @@ test("cost settings persist across a reload", async ({ page }) => {
   await expect(page).toHaveURL(/\/quotes\/settings$/);
   const currency = page.getByLabel("Currency");
   await currency.fill("usd");
-  await currency.blur();
+  await saveChanges(page);
   await expect(currency).toHaveValue("USD");
   await page.reload();
   await expect(page.getByLabel("Currency")).toHaveValue("USD");
@@ -303,5 +304,7 @@ test("a dashboard widget can be added without a secure context", async ({ page, 
   await page.goto("/");
   await page.getByRole("button", { name: "Customize" }).click();
   await page.getByRole("button", { name: "Add widget" }).click();
+  // Customize edits a draft: stored on Save (6.4.0 Step 18b).
+  await page.getByRole("button", { name: "Save" }).click();
   await expect.poll(count).toBe(before + 1);
 });

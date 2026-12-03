@@ -1,53 +1,18 @@
 import { BUILT_IN_RIGHTS, BUILT_IN_ROLE_IDS, type Role } from "@3d-maker-suite/core";
 import { useNavigate, useParams } from "@tanstack/react-router";
-import { type ReactNode, useState } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Button } from "../../components/Button.tsx";
 import { Combobox } from "../../components/Combobox.tsx";
 import { FormField, inputClass } from "../../components/FormField.tsx";
 import { ItemMissing } from "../../components/ItemMissing.tsx";
 import { PageHeader } from "../../components/PageHeader.tsx";
+import { SaveBar } from "../../components/SaveBar.tsx";
 import { Switch } from "../../components/Switch.tsx";
 import { useMyRole, useRights } from "../../lib/auth.ts";
-import { cx } from "../../lib/cx.ts";
 import { useRoleActions, useRoles } from "../../lib/users.ts";
 import { AlertKindsEditor } from "./AlertKindsEditor.tsx";
 import { type Rights, RightsEditor, same } from "./RightsEditor.tsx";
 import { useRoleError } from "./RolesSection.tsx";
-
-/**
- * The bottom of a long rights form: says whether anything is unsaved, and while something is, stays
- * in view (above the mobile tab bar).
- */
-export function SaveBar({
-  dirty,
-  busy,
-  status,
-  children,
-}: {
-  dirty: boolean;
-  busy: boolean;
-  status?: ReactNode;
-  children?: ReactNode;
-}) {
-  const { t } = useTranslation();
-  return (
-    <div
-      className={cx(
-        "z-10 flex flex-wrap items-center gap-3 rounded-lg border border-border bg-surface px-4 py-3",
-        dirty && "sticky bottom-16 shadow-lg md:bottom-4",
-      )}
-    >
-      <span role="status" className="min-w-0 flex-1 text-muted">
-        {status ?? (dirty ? t("users:edit.unsaved") : t("users:edit.noChanges"))}
-      </span>
-      {children}
-      <Button type="submit" variant="primary" disabled={!dirty || busy}>
-        {t("common:actions.save")}
-      </Button>
-    </div>
-  );
-}
 
 type Draft = Rights & { name: string; disabled: boolean; alertKinds: Role["alertKinds"] };
 
@@ -83,7 +48,12 @@ function RoleForm({ role, roles }: { role: Role | null; roles: Role[] }) {
         else
           create.mutate(draft, {
             onSuccess: (r) =>
-              navigate({ to: "/users/roles/$id", params: { id: r.id }, replace: true }),
+              navigate({
+                to: "/users/roles/$id",
+                params: { id: r.id },
+                replace: true,
+                ignoreBlocker: true,
+              }),
           });
       }}
     >
@@ -161,7 +131,7 @@ function RoleForm({ role, roles }: { role: Role | null; roles: Role[] }) {
             save.isError ? (
               <span className="text-bad">{errorText(save.error)}</span>
             ) : saved && !dirty ? (
-              t("users:edit.saved")
+              t("common:saveBar.saved")
             ) : undefined
           }
         />

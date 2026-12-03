@@ -16,6 +16,15 @@
     "more": "More",
     "moduleSettings": "{{module}} settings"
   },
+  "saveBar": {
+    "unsaved": "Unsaved changes",
+    "noChanges": "No changes",
+    "saved": "Saved",
+    "leaveTitle": "Leave without saving?",
+    "leaveBody": "Your changes on this page aren't saved. Leave and lose them, or stay and press Save.",
+    "leave": "Leave",
+    "saveFirst": "Save first"
+  },
   "copy": {
     "copied": "Copied",
     "failed": "Couldn't copy. Select the code and copy it by hand."

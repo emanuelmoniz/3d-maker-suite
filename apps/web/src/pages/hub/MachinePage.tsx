@@ -20,6 +20,7 @@ import { FormDialog } from "../../components/FormDialog.tsx";
 import { FormField, inputClass } from "../../components/FormField.tsx";
 import { ItemMissing } from "../../components/ItemMissing.tsx";
 import { PageHeader } from "../../components/PageHeader.tsx";
+import { SavePage, useAsk, useSavePart } from "../../components/SaveBar.tsx";
 import { cardGrid, Section } from "../../components/Section.tsx";
 import { useSettingsAccess } from "../../components/SettingsLink.tsx";
 import { Switch } from "../../components/Switch.tsx";
@@ -27,6 +28,7 @@ import { SystemInfo, SystemUpdated } from "../../components/SystemInfo.tsx";
 import { ApiError } from "../../lib/api.ts";
 import { useCan, useMe, useRights } from "../../lib/auth.ts";
 import { textLink } from "../../lib/cx.ts";
+import { useDraft } from "../../lib/draft.ts";
 import { formatDateTime, formatTime } from "../../lib/format.ts";
 import {
   useConnectorActions,
@@ -339,6 +341,10 @@ function Identity({ device: d, manage }: { device: Device; manage: boolean }) {
   const { rename } = useDeviceActions();
   const [changing, setChanging] = useState(false);
   const [changed, setChanged] = useState<DeviceUserResult | null>(null);
+  const [name, setName] = useState(d.name);
+  useSavePart(manage && name.trim() !== d.name, () =>
+    rename.mutateAsync({ id: d.id, name: name.trim() }),
+  );
   if (!manage)
     return (
       <Section title={t("hub:edit.identity")}>
@@ -348,31 +354,22 @@ function Identity({ device: d, manage }: { device: Device; manage: boolean }) {
     );
   return (
     <Section title={t("hub:edit.identity")}>
-      {/* Outside the form: a dialog's own submit would bubble into it. */}
       <ChangeUserDialogs
         device={d}
         open={changing}
         onClose={() => setChanging(false)}
         onChanged={setChanged}
       />
-      <form
-        className="grid gap-3"
-        onSubmit={(e) => {
-          e.preventDefault();
-          rename.mutate({
-            id: d.id,
-            name: String(new FormData(e.currentTarget).get("name") ?? ""),
-          });
-        }}
-      >
+      <div className="grid gap-3">
         <FormField label={t("hub:devices.name")}>
           {(p) => (
             <input
               {...p}
-              name="name"
               required
+              pattern=".*\S.*"
               maxLength={100}
-              defaultValue={d.name}
+              value={name}
+              onChange={(e) => setName(e.target.value)}
               className={inputClass}
             />
           )}
@@ -387,12 +384,7 @@ function Identity({ device: d, manage }: { device: Device; manage: boolean }) {
           </p>
         )}
         <Alert error={rename.error} />
-        <div>
-          <Button type="submit" variant="primary" disabled={rename.isPending}>
-            {t("common:actions.save")}
-          </Button>
-        </div>
-      </form>
+      </div>
     </Section>
   );
 }
@@ -507,6 +499,15 @@ function Connection({ device: d, edit }: { device: Device; edit: boolean }) {
   const { save } = useConnectorActions(d.id);
   const [notice, setNotice] = useState<ReactNode>(null);
   const current = settings.data;
+  const draft = useDraft(current && { port: current.port, autostart: current.autostart });
+  useSavePart(edit && d.online && draft.dirty, async () => {
+    const r = await save.mutateAsync({
+      port: draft.values?.port ?? 0,
+      autostart: !!draft.values?.autostart,
+    });
+    draft.reset();
+    setNotice(r.restartRequired ? t("hub:edit.restartRequired", { port: r.port }) : null);
+  });
   return (
     <Section title={t("hub:edit.connection")}>
       {/* The address it reached the hub at last (6.3.0 Step 7b), offline too. */}
@@ -531,54 +532,34 @@ function Connection({ device: d, edit }: { device: Device; edit: boolean }) {
           </p>
         </>
       ) : (
-        <form
-          // A new key per saved value: the fields start from what the connector has now.
-          key={`${current.port}-${current.autostart}`}
-          className="grid gap-3"
-          onSubmit={(e) => {
-            e.preventDefault();
-            const f = new FormData(e.currentTarget);
-            save.mutate(
-              { port: Number(f.get("port")), autostart: f.get("autostart") === "on" },
-              {
-                onSuccess: (r) =>
-                  setNotice(
-                    r.restartRequired ? t("hub:edit.restartRequired", { port: r.port }) : null,
-                  ),
-              },
-            );
-          }}
-        >
+        <div className="grid gap-3">
           <FormField label={t("hub:edit.port")} hint={t("hub:edit.portHint")}>
             {(p) => (
               <input
                 {...p}
-                name="port"
+                // A new key per saved value: the field starts from what the connector has now.
+                key={current.port}
                 type="number"
                 required
                 min={1024}
                 max={65535}
                 defaultValue={current.port}
+                onChange={(e) => draft.set({ port: e.target.valueAsNumber })}
                 className={inputClass}
               />
             )}
           </FormField>
           <div>
             <Switch
-              name="autostart"
               label={t("hub:edit.autostart")}
-              defaultChecked={current.autostart}
+              checked={draft.values?.autostart ?? current.autostart}
+              onChange={(e) => draft.set({ autostart: e.target.checked })}
             />
             <p className="text-muted">{t("hub:edit.autostartHint")}</p>
           </div>
           <Alert error={save.error} />
           {notice && <p role="status">{notice}</p>}
-          <div>
-            <Button type="submit" variant="primary" disabled={save.isPending}>
-              {t("common:actions.save")}
-            </Button>
-          </div>
-        </form>
+        </div>
       )}
     </Section>
   );
@@ -652,7 +633,15 @@ function Slicers({ device: d }: { device: Device }) {
   const { t } = useTranslation();
   const may = useMay(d);
   const { slicers } = useDeviceActions();
-  const [confirm, setConfirm] = useState(false);
+  const confirm = useAsk();
+  const draft = useDraft({ useAsWorker: d.useAsWorker });
+  // Off removes its installs in Integrations: asked first, on Save, while it has one.
+  useSavePart(draft.dirty, async () => {
+    if (draft.changed.useAsWorker === false && d.sliceWorker && !(await confirm.ask())) return;
+    await slicers.mutateAsync({ id: d.id, ...draft.changed });
+    draft.reset();
+  });
+  const on = !!draft.values?.useAsWorker;
   const libraries = librariesOf(d);
   const canSlice = deviceCanSlice(d.os);
   return (
@@ -668,28 +657,23 @@ function Slicers({ device: d }: { device: Device }) {
         edit={may.manage}
         label={t("hub:machine.useAsWorker")}
         name={t("hub:machine.useAsWorker")}
-        checked={d.useAsWorker}
+        checked={on}
         // Linux on ARM can't slice (ADR-0024): it can't be turned on, a stale "on" can still go off.
-        busy={slicers.isPending || (!canSlice && !d.useAsWorker)}
-        // Off removes its installs in Integrations: asked first while it has one.
-        onChange={(on) =>
-          on || !d.sliceWorker ? slicers.mutate({ id: d.id, useAsWorker: on }) : setConfirm(true)
-        }
+        busy={!canSlice && !d.useAsWorker}
+        onChange={(useAsWorker) => draft.set({ useAsWorker })}
       />
       {!canSlice && may.manage && <p className="text-muted">{t("hub:machine.cantSlice")}</p>}
       {/* A slicer is set up on a worker machine from Add integration, then managed on its card. */}
       {d.useAsWorker && may.integrations && <SlicerLinks device={d} />}
       <Alert error={slicers.error} />
       <ConfirmDialog
-        open={confirm}
+        open={confirm.open}
         destructive
         title={t("hub:machine.stopWorkerTitle", { name: d.name })}
         description={t("hub:machine.stopWorkerBody")}
         confirmLabel={t("hub:machine.stopWorker")}
-        onCancel={() => setConfirm(false)}
-        onConfirm={() =>
-          slicers.mutate({ id: d.id, useAsWorker: false }, { onSettled: () => setConfirm(false) })
-        }
+        onCancel={confirm.onCancel}
+        onConfirm={confirm.onConfirm}
       />
     </Section>
   );
@@ -734,6 +718,12 @@ function SlicersCatalog({ device: d }: { device: Device }) {
   const { t } = useTranslation();
   const edit = useMay(d).edit("catalog");
   const { slicers } = useDeviceActions();
+  const draft = useDraft({ receiveCatalog: d.receiveCatalog, shareCatalog: d.shareCatalog });
+  useSavePart(draft.dirty, async () => {
+    await slicers.mutateAsync({ id: d.id, ...draft.changed });
+    draft.reset();
+  });
+  const v = draft.values ?? d;
   if (!librariesOf(d).length) return null;
   return (
     <Section title={t("hub:machine.catalog")}>
@@ -742,9 +732,8 @@ function SlicersCatalog({ device: d }: { device: Device }) {
           edit={edit}
           label={t("hub:machine.receiveCatalog")}
           name={t("hub:machine.receiveCatalog")}
-          checked={d.receiveCatalog}
-          busy={slicers.isPending}
-          onChange={(on) => slicers.mutate({ id: d.id, receiveCatalog: on })}
+          checked={v.receiveCatalog}
+          onChange={(receiveCatalog) => draft.set({ receiveCatalog })}
         />
         {d.receiveCatalog && (
           <SwitchTabLink module="catalog" tab="consumers" device={d}>
@@ -757,9 +746,8 @@ function SlicersCatalog({ device: d }: { device: Device }) {
           edit={edit}
           label={t("hub:machine.shareCatalog")}
           name={t("hub:machine.shareCatalog")}
-          checked={d.shareCatalog}
-          busy={slicers.isPending}
-          onChange={(on) => slicers.mutate({ id: d.id, shareCatalog: on })}
+          checked={v.shareCatalog}
+          onChange={(shareCatalog) => draft.set({ shareCatalog })}
         />
         {d.shareCatalog && (
           <SwitchTabLink module="catalog" tab="sources" device={d}>
@@ -916,7 +904,15 @@ function Projects({ device: d }: { device: Device }) {
   const may = useMay(d);
   const edit = may.edit("projects");
   const { projects } = useDeviceActions();
-  const [confirm, setConfirm] = useState(false);
+  const confirm = useAsk();
+  const draft = useDraft({ receiveProjects: d.receiveProjects, shareProjects: d.shareProjects });
+  // Receive off is asked first, on Save.
+  useSavePart(draft.dirty, async () => {
+    if (draft.changed.receiveProjects === false && !(await confirm.ask())) return;
+    await projects.mutateAsync({ id: d.id, ...draft.changed });
+    draft.reset();
+  });
+  const v = draft.values ?? d;
   return (
     <Section title={t("hub:machine.projects")}>
       <div className={SWITCH_LINE}>
@@ -924,11 +920,8 @@ function Projects({ device: d }: { device: Device }) {
           edit={edit}
           label={t("hub:machine.receiveProjects")}
           name={t("hub:machine.receiveProjects")}
-          checked={d.receiveProjects}
-          busy={projects.isPending}
-          onChange={(on) =>
-            on ? projects.mutate({ id: d.id, receiveProjects: true }) : setConfirm(true)
-          }
+          checked={v.receiveProjects}
+          onChange={(receiveProjects) => draft.set({ receiveProjects })}
         />
         {d.receiveProjects && (
           <SwitchTabLink module="projects" tab="consumers" device={d}>
@@ -948,9 +941,8 @@ function Projects({ device: d }: { device: Device }) {
           edit={edit}
           label={t("hub:machine.shareProjects")}
           name={t("hub:machine.shareProjects")}
-          checked={d.shareProjects}
-          busy={projects.isPending}
-          onChange={(on) => projects.mutate({ id: d.id, shareProjects: on })}
+          checked={v.shareProjects}
+          onChange={(shareProjects) => draft.set({ shareProjects })}
         />
         {d.shareProjects && (
           <SwitchTabLink module="projects" tab="sources" device={d}>
@@ -971,17 +963,12 @@ function Projects({ device: d }: { device: Device }) {
       {d.shareProjects && <SharedFolders device={d} edit={edit} />}
       <Alert error={projects.error} />
       <ConfirmDialog
-        open={confirm}
+        open={confirm.open}
         title={t("hub:machine.stopReceivingTitle", { name: d.name })}
         description={t("hub:machine.stopReceivingBody")}
         confirmLabel={t("hub:machine.stopReceiving")}
-        onCancel={() => setConfirm(false)}
-        onConfirm={() =>
-          projects.mutate(
-            { id: d.id, receiveProjects: false },
-            { onSettled: () => setConfirm(false) },
-          )
-        }
+        onCancel={confirm.onCancel}
+        onConfirm={confirm.onConfirm}
       />
     </Section>
   );
@@ -1000,17 +987,14 @@ function Reach({ device: d, kind }: { device: Device; kind: "printers" | "spoolL
   const adapters = useAdapters();
   const integrations = useIntegrations(may.integrations);
   const adapterName = useAdapterName();
-  const [confirm, setConfirm] = useState(false);
+  const confirm = useAsk();
   const printers = kind === "printers";
   // A printer is named by its own name; one not linked yet, or a spool library, by its adapter.
   const readsPrinters = useCan("printers", "read");
   const known = usePrinters({ archived: "all", enabled: printers && readsPrinters }).data?.items;
-  const on = printers ? d.reachPrinters : d.reachSpoolLibraries;
-  const set = (value: boolean) =>
-    slicers.mutate(
-      printers ? { id: d.id, reachPrinters: value } : { id: d.id, reachSpoolLibraries: value },
-      { onSettled: () => setConfirm(false) },
-    );
+  const saved = printers ? d.reachPrinters : d.reachSpoolLibraries;
+  const [draft, setDraft] = useState<boolean | null>(null);
+  const on = draft ?? saved;
   const mine = new Set(
     adapters.data
       ?.filter((a) => isNetworkSource(a) && a.capabilities.includes("printerStatus") === printers)
@@ -1019,6 +1003,14 @@ function Reach({ device: d, kind }: { device: Device; kind: "printers" | "spoolL
   const here = (integrations.data ?? []).filter(
     (i) => i.deviceId === d.id && mine.has(i.adapterId),
   );
+  // Off pauses what goes through it: asked first, on Save, while something does.
+  useSavePart(draft !== null && draft !== saved, async () => {
+    if (!on && here.some((i) => i.enabled) && !(await confirm.ask())) return;
+    await slicers.mutateAsync(
+      printers ? { id: d.id, reachPrinters: on } : { id: d.id, reachSpoolLibraries: on },
+    );
+    setDraft(null);
+  });
   const label = (i: (typeof here)[number]) => {
     const host = (i.config as { host?: unknown } | undefined)?.host;
     // A name you gave it (Spoolman), else its adapter's.
@@ -1047,11 +1039,7 @@ function Reach({ device: d, kind }: { device: Device; kind: "printers" | "spoolL
         label={t(printers ? "hub:machine.reachPrinters" : "hub:machine.reachSpoolLibraries")}
         name={name}
         checked={on}
-        busy={slicers.isPending}
-        // Off pauses what goes through it: asked first while something does.
-        onChange={(value) =>
-          value || !here.some((i) => i.enabled) ? set(value) : setConfirm(true)
-        }
+        onChange={setDraft}
       />
       {may.integrations &&
         (here.length ? (
@@ -1067,7 +1055,7 @@ function Reach({ device: d, kind }: { device: Device; kind: "printers" | "spoolL
             {t(printers ? "hub:machine.noPrinters" : "hub:machine.noSpoolLibraries")}
           </p>
         ))}
-      {on && may.integrations && (
+      {saved && may.integrations && (
         <p>
           {here.length ? (
             <Link to="/settings/integrations" search={{ via: d.id }} className={textLink}>
@@ -1082,7 +1070,7 @@ function Reach({ device: d, kind }: { device: Device; kind: "printers" | "spoolL
       )}
       <Alert error={slicers.error} />
       <ConfirmDialog
-        open={confirm}
+        open={confirm.open}
         destructive
         title={t(
           printers
@@ -1092,8 +1080,8 @@ function Reach({ device: d, kind }: { device: Device; kind: "printers" | "spoolL
         )}
         description={t("hub:machine.stopReachBody")}
         confirmLabel={t("hub:machine.stopReach")}
-        onCancel={() => setConfirm(false)}
-        onConfirm={() => set(false)}
+        onCancel={confirm.onCancel}
+        onConfirm={confirm.onConfirm}
       >
         <ul className="grid gap-1">
           {here
@@ -1271,7 +1259,9 @@ export function MachinePage() {
           looks like a missing one. */}
       {((devices.data && !device) || hubOff) && <ItemMissing />}
       {device && (
-        <div className="grid gap-4">
+        // One Save for its name, connection and switches (6.4.0 Step 18b); the header's actions
+        // act at once.
+        <SavePage>
           {!device.online && <p className="text-muted">{t("hub:machine.offline")}</p>}
           <LocalPage device={device} />
           <div className={cardGrid}>
@@ -1288,7 +1278,7 @@ export function MachinePage() {
             <Reach device={device} kind="printers" />
             <Reach device={device} kind="spoolLibraries" />
           </div>
-        </div>
+        </SavePage>
       )}
     </>
   );

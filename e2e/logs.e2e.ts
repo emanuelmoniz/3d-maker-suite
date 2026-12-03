@@ -1,4 +1,5 @@
 import { expect, test } from "./fixtures.ts";
+import { saveChanges } from "./helpers.ts";
 
 test("logs: settings in the gear page; off says so; on records entries by module and level", async ({
   page,
@@ -19,6 +20,7 @@ test("logs: settings in the gear page; off says so; on records entries by module
   await expect(page).toHaveURL(/\/logs\/settings$/);
   await page.getByLabel("Log active").click();
   await expect(page.getByLabel("Log active")).toBeChecked();
+  await saveChanges(page);
 
   await app.api("POST", "/api/clients", { name: "Ana", mobile: "911" });
   await app.api("POST", "/api/clients", { name: "Rui", mobile: "911" }).catch(() => {}); // 409 -> warn
@@ -33,6 +35,7 @@ test("logs: settings in the gear page; off says so; on records entries by module
   await page.goto("/logs/settings");
   await page.getByLabel("Log active").click();
   await expect(page.getByLabel("Log active")).not.toBeChecked();
+  await saveChanges(page);
   const before = (await app.api<{ total: number }>("GET", "/api/logs")).total;
   await app.api("POST", "/api/clients", { name: "Eva", mobile: "913" });
   expect((await app.api<{ total: number }>("GET", "/api/logs")).total).toBe(before);

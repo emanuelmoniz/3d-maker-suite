@@ -161,7 +161,7 @@
   },
   "loadError": "Couldn't load settings. Is the server running?",
   "uptime": "Server up time: {{time}}",
-  "saveError": "Couldn't save your last change.",
+  "saveError": "Couldn't save your changes.",
   "dataDir": {
     "label": "Data directory"
   },
@@ -564,7 +564,7 @@
       "internal": "Internal IP",
       "internalHint": "An address of this computer on your network, for links opened from your home or office.",
       "external": "Domain or other address",
-      "externalHint": "Any other address that reaches this app: a domain, an external IP, a reverse proxy or another port. Include http:// or https://. Saved when you leave the box.",
+      "externalHint": "Any other address that reaches this app: a domain, an external IP, a reverse proxy or another port. Include http:// or https://.",
       "typed": "Address",
       "useThis": "Use this address",
       "invalid": "Enter an address that starts with http:// or https://.",

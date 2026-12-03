@@ -1,7 +1,7 @@
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { expect, test } from "./fixtures.ts";
-import { editLine, filamentOf, pick, seedFilament } from "./helpers.ts";
+import { editLine, filamentOf, pick, saveChanges, seedFilament } from "./helpers.ts";
 
 // Plan 6.0.0 Step 6b: the review level in Prints settings, on a source line and on the printer,
 // and the queue's suggestions and estimated grams, at phone and desktop width.
@@ -33,6 +33,7 @@ for (const { name, width, height } of WIDTHS) {
     // Global level: Always.
     await page.goto("/prints/settings");
     await pick(page.getByRole("combobox", { name: "Review of automatic prints" }), level("always"));
+    await saveChanges(page);
     await expect
       .poll(
         async () =>

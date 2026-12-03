@@ -1,5 +1,5 @@
 import { expect, test } from "./fixtures.ts";
-import { seedPrinter, seedProject } from "./helpers.ts";
+import { saveChanges, seedPrinter, seedProject } from "./helpers.ts";
 
 test("tags setting: off hides column, picker and filters; on restores them", async ({
   page,
@@ -64,6 +64,7 @@ test("tags setting: the switch in Settings saves", async ({ page, app }) => {
   const sw = page.getByRole("switch", { name: "Tags" });
   await expect(sw).toBeChecked();
   await sw.click({ force: true });
+  await saveChanges(page);
   await expect
     .poll(
       async () =>

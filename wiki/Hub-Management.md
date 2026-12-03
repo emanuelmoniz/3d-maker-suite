@@ -63,11 +63,11 @@ Open a computer from the table. The title is its name, with an **Online** or **O
 
 ![A machine page](../docs/images/wiki-hub-machine.png)
 
-A section you can't edit shows its values as text, for example **Get projects from server: on**.
+A section you can't edit shows its values as text, for example **Get projects from server: on**. The name, the connection and the switches wait for **Save** at the bottom of the page, see [Save your changes](Settings-General.md#save-your-changes); a switch that asks first asks then. The buttons at the top, **Change user**, **Update now** and the held-folder buttons act at once.
 
 ### Identity
 
-The **Name** field, saved with **Save**, and the **User** it acts as. **Change user** opens **Change this connector's user**:
+The **Name** field and the **User** it acts as. **Change user** opens **Change this connector's user**:
 
 - **A computer with a screen:** pick another user, and the next dialog, **Code for {name}**, shows a one-time code. Enter it on that connector's local page. Nothing changes until you do. The computer then acts with the new user's role.
 - **A connector with no screen** (a Docker container or a headless service): nobody is there to type a code, so the change applies at once. Pick the user, then choose what happens to **Its projects**: **Move them to the new user** or **Leave them with their owners**. The card then says **Now acting as {name}**, with how many projects moved.
@@ -94,7 +94,7 @@ The port and the switch need the connector online. Offline, the card says so. A 
 
 Lists the slicers found on the computer, each with its version and **installed**. The one the hub uses carries **Server's slicer**.
 
-- **Use slicer as server worker:** lets the hub send slicing to this computer. Turning it off asks **Stop using {name} as a server worker?**, then removes its slicer installs in **Integrations** and uninstalls a slicer the hub installed there. What they imported stays. On a Linux computer with an ARM processor, such as a Raspberry Pi, the switch is greyed out and the card says why: Bambu Studio and OrcaSlicer have no build for it. Slicing goes to a worker on x64, or a Mac.
+- **Use slicer as server worker:** lets the hub send slicing to this computer. Turned off, **Save** asks **Stop using {name} as a server worker?**, then removes its slicer installs in **Integrations** and uninstalls a slicer the hub installed there. What they imported stays. On a Linux computer with an ARM processor, such as a Raspberry Pi, the switch is greyed out and the card says why: Bambu Studio and OrcaSlicer have no build for it. Slicing goes to a worker on x64, or a Mac.
 - With **Set up integrations**, links open **Set up** a slicer on this machine, or the slicer's card in **Integrations**. See [Slicers](Slicers.md).
 
 ### Slicers catalog
@@ -110,7 +110,7 @@ Shows only when the computer has a slicer.
   - **Delete on the hub too** asks first. The files move to the hub's trash, and every machine that receives that folder loses them.
   - **Restore them** downloads the files to the computer again.
 
-  Both need the connector online. The connector's own local page offers the same two choices. Turning it off asks first: **Stop receiving projects on…?** removes its copies from the computer and deletes nothing on the hub.
+  Both need the connector online. The connector's own local page offers the same two choices. Turned off, **Save** asks first: **Stop receiving projects on…?** removes its copies from the computer and deletes nothing on the hub.
 - **Send projects to server:** the folders it shares with the hub, shown as a count with **Up to date** once reported.
 - **Shared folders:** each folder it shares, with **Found** or **Not on this computer** while it is online, as the computer checks them now. For one that isn't there, those who may change the projects switches get **Change path**: enter where the folder is on this computer now. The project folders inside it move along and keep their projects. The new folder must exist on the computer and not be inside another shared folder. This is mostly needed after [Replace a computer](#replace-a-computer).
 
@@ -120,13 +120,13 @@ The links **Projects consumers** and **Projects sources** open the same tabs in 
 
 Two cards, **Reach printers** and **Reach spool libraries**, for devices on that computer's network that the hub can't reach itself. Its connector reads them for the hub. It never controls a printer, and it writes to a spool library only the filament your prints used and the spools they used that the library doesn't have yet.
 
-Each card lists what goes through the computer: a printer by its number and name as in the printers list, type and address (for example **02-A1 · Bambu Lab printer (LAN) at 192.168.1.81**), a spool library by its name and address. Otherwise it says **No printer goes through this machine.** Turning a switch off asks **Stop reaching printers through {name}?** (or spool libraries). **Pause and turn off** pauses them and keeps them on this computer until you turn it on and enable them in **Integrations** again. **Set up in Integrations** or **Open in Integrations** goes to [Integrations](Integrations.md).
+Each card lists what goes through the computer: a printer by its number and name as in the printers list, type and address (for example **02-A1 · Bambu Lab printer (LAN) at 192.168.1.81**), a spool library by its name and address. Otherwise it says **No printer goes through this machine.** Turned off, **Save** asks **Stop reaching printers through {name}?** (or spool libraries). **Pause and turn off** pauses them and keeps them on this computer until you turn it on and enable them in **Integrations** again. **Set up in Integrations** or **Open in Integrations** goes to [Integrations](Integrations.md).
 
 ## Hub settings
 
 ![Hub management settings](../docs/images/wiki-hub-settings.png)
 
-The gear button at the top right of **Hub management** opens the settings, with **Manage the hub**. The back arrow returns to the table. One card, **Sync**, saves each field as you leave it.
+The gear button at the top right of **Hub management** opens the settings, with **Manage the hub**. The back arrow returns to the table. One card, **Sync**. Changes wait for **Save** at the bottom of the page, see [Save your changes](Settings-General.md#save-your-changes).
 
 | Setting | What it does | Default |
 |---|---|---|
@@ -161,7 +161,7 @@ The hub's one library of slicer presets is a tab of Catalog settings, not of Hub
 ### Rename a computer
 
 1. Open the computer.
-2. Change **Name** in **Identity** and press **Save**.
+2. Change **Name** in **Identity** and press **Save** at the bottom of the page.
 
 ### Update an outdated connector
 
@@ -171,7 +171,7 @@ The hub's one library of slicer presets is a tab of Catalog settings, not of Hub
 ### Share a computer's printers with the hub
 
 1. Set up the printer or spool library in **Integrations**, choosing this computer under **Reached from**.
-2. Open the computer and switch on **Reach printers** or **Reach spool libraries**.
+2. Open the computer, switch on **Reach printers** or **Reach spool libraries**, and press **Save**.
 
 ### Replace a computer
 

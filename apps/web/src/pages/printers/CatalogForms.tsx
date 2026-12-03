@@ -9,6 +9,7 @@ import { FormField, inputClass } from "../../components/FormField.tsx";
 import { ItemMissing } from "../../components/ItemMissing.tsx";
 import { PageHeader } from "../../components/PageHeader.tsx";
 import { PickerWithAdd } from "../../components/PickerWithAdd.tsx";
+import { SaveBar, useBack, useFormDirty } from "../../components/SaveBar.tsx";
 import { Write } from "../../components/Write.tsx";
 import { useCan } from "../../lib/auth.ts";
 import {
@@ -227,9 +228,13 @@ export function CatalogForm<K extends CatalogKind>(props: {
   const save = useSaveCatalog(props.kind, id);
   const image = useCatalogImage(props.kind as keyof typeof IMAGE_OF);
   const [file, setFile] = useState<File | null>(null);
+  // Remove image waits for Save, like a picked file (6.4.0 Step 18b).
+  const [removeImage, setRemoveImage] = useState(false);
   const to = props.backTo ?? "/catalog/printers";
-  const back = () => navigate({ to, hash: props.kind });
+  const back = () => navigate({ to, hash: props.kind, ignoreBlocker: true });
+  const cancel = useBack();
   const row = item.data;
+  const form = useFormDirty(row?.updatedAt);
   const imagePath =
     row && ("logoPath" in row ? row.logoPath : "imagePath" in row ? row.imagePath : null);
 
@@ -237,7 +242,7 @@ export function CatalogForm<K extends CatalogKind>(props: {
     e.preventDefault();
     save.mutate(props.toBody(new FormData(e.currentTarget)), {
       onSuccess: async (saved) => {
-        if (file) await image.mutateAsync({ id: saved.id, file });
+        if (file || removeImage) await image.mutateAsync({ id: saved.id, file });
         back();
       },
     });
@@ -266,13 +271,18 @@ export function CatalogForm<K extends CatalogKind>(props: {
           )
         }
       />
-      <form key={row?.updatedAt} onSubmit={onSubmit} className="grid gap-4 sm:max-w-md">
+      <form
+        key={row?.updatedAt}
+        ref={form.ref}
+        onSubmit={onSubmit}
+        className="grid gap-4 sm:max-w-md"
+      >
         {props.children(row)}
         {props.imageLabel && (
           <FormField label={t(props.imageLabel)}>
             {(p) => (
               <div className="flex items-center gap-3">
-                {row && imagePath && !file && (
+                {row && imagePath && !file && !removeImage && (
                   <img
                     src={imageUrl(props.kind as keyof typeof IMAGE_OF, row)}
                     alt=""
@@ -283,10 +293,13 @@ export function CatalogForm<K extends CatalogKind>(props: {
                   {...p}
                   type="file"
                   accept="image/png,image/jpeg,image/webp"
-                  onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+                  onChange={(e) => {
+                    setFile(e.target.files?.[0] ?? null);
+                    setRemoveImage(false);
+                  }}
                 />
-                {row && imagePath && (
-                  <Button variant="ghost" onClick={() => image.mutate({ id: row.id, file: null })}>
+                {row && imagePath && !removeImage && (
+                  <Button variant="ghost" onClick={() => setRemoveImage(true)}>
                     {t("printers:catalog.removeImage")}
                   </Button>
                 )}
@@ -299,12 +312,13 @@ export function CatalogForm<K extends CatalogKind>(props: {
             {t(isConflict(error) ? "printers:catalog.duplicate" : "printers:catalog.error")}
           </p>
         )}
-        <div className="flex gap-2">
-          <Button type="submit" variant="primary" disabled={save.isPending || image.isPending}>
-            {t("printers:form.save")}
-          </Button>
-          <Button onClick={() => history.back()}>{t("common:actions.cancel")}</Button>
-        </div>
+        <SaveBar
+          dirty={form.dirty || !!file || removeImage}
+          busy={save.isPending || image.isPending}
+          isNew={!row}
+          saveLabel={t("printers:form.save")}
+          onCancel={cancel}
+        />
       </form>
     </>
   );

@@ -1,4 +1,5 @@
 import { expect, test } from "./fixtures.ts";
+import { saveChanges } from "./helpers.ts";
 
 test("hub: change a connector's user with a code from the hub", async ({ page, app }) => {
   await page.goto("/");
@@ -184,7 +185,7 @@ test("hub: pair a device, edit it, revoke it", async ({ page, app }) => {
   await page.reload();
   await expect(identity).toContainText("User: Ana Renamed");
   await identity.getByLabel("Name").fill("Laptop");
-  await identity.getByRole("button", { name: "Save" }).click();
+  await saveChanges(page);
   await expect(page.getByRole("heading", { name: "Laptop" })).toBeVisible();
 
   // An older connector doesn't know Stop: the page says it's too old.
@@ -235,6 +236,7 @@ test("hub: pair a device, edit it, revoke it", async ({ page, app }) => {
   const worker = slicers.getByRole("switch", { name: "Use slicer as server worker" });
   await worker.click({ force: true });
   await expect(worker).toBeChecked();
+  await saveChanges(page);
   await expect(page.getByRole("region", { name: "Slicers catalog" })).toHaveCount(0);
   // Its slicer is set up from Add integration, the machine preselected (ADR-0022): none found on
   // it, so the hub installs one.
@@ -271,8 +273,9 @@ test("hub: pair a device, edit it, revoke it", async ({ page, app }) => {
     data: { adapterId: "bambu-studio-worker", config: { deviceId, source: "managed" } },
   });
   expect((await again.json()).error.code).toBe("slicer_exists");
-  // Use slicer as server worker off, confirmed: its install leaves Integrations.
+  // Use slicer as server worker off, confirmed on Save: its install leaves Integrations.
   await worker.click({ force: true });
+  await page.getByRole("button", { name: "Save", exact: true }).click();
   await page
     .getByRole("dialog")
     .filter({ hasText: "Stop using Laptop as a server worker?" })
@@ -294,6 +297,7 @@ test("hub: pair a device, edit it, revoke it", async ({ page, app }) => {
   ] as const) {
     const reach = page.getByRole("region", { name, exact: true });
     await reach.getByRole("switch", { name: on }).click({ force: true });
+    await saveChanges(page);
     await expect(reach.getByRole("link", { name: "Set up in Integrations" })).toHaveAttribute(
       "href",
       `/integrations/new?via=${deviceId}`,

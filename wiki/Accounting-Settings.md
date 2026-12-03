@@ -31,7 +31,7 @@ Quotes don't charge these taxes yet. Set them up here so they are ready to pick.
 | **Name** | What the tax is called, up to 60 characters | Yes | `VAT` |
 | **Percent** | From `0` to `100`, with up to three decimals | Yes | `23` |
 
-**Add tax** adds one. The pencil changes it, and the bin removes it after you confirm. You can keep up to 50.
+**Add tax** adds one. The pencil changes it, and the bin removes it after you confirm. You can keep up to 50. The list changes on the page, and is stored with the page's **Save**.
 
 ### Quote document
 
@@ -43,7 +43,7 @@ These are kept for the quote document, which the app doesn't make yet.
 | **Footer text** | A line at the foot of the document, up to 500 characters. Starts as `This document is not an invoice.` It can be empty | No | `Thank you.` |
 | **Generic client name** | Who a quote with no client is for. Starts as `Final consumer` | Yes | `Walk-in` |
 
-Text and numbers save when you leave the field. There is no save button.
+Every change on the page waits for **Save** at the bottom, see [Save your changes](Settings-General.md#save-your-changes).
 
 ## Common tasks
 
@@ -51,12 +51,13 @@ Text and numbers save when you leave the field. There is no save button.
 
 1. Open **Settings**, then **Accounting**.
 2. Press **Add tax**.
-3. Type a **Name** and a **Percent**, then press **Save**.
+3. Type a **Name** and a **Percent**, then press **Save** in the dialog.
+4. Press **Save** at the bottom of the page.
 
 ### Hide quotes, orders and clients
 
 1. Open **Settings**.
-2. In **General**, turn **Accounting** off.
+2. In **General**, turn **Accounting** off and press **Save**.
 
 ## Related settings
 
@@ -72,7 +73,7 @@ Text and numbers save when you leave the field. There is no save button.
 | What you see | What to do |
 |---|---|
 | There is no **Accounting** tab | The switch is off, or your role has no **Manage** on **Quotes, orders and clients** |
-| **Couldn't save your last change.** | Check the connection to the server, then try again |
+| **Couldn't save your changes.** | Check the connection to the server, then try again |
 | A percent is refused | It must be between `0` and `100` |
 
 ## Related pages

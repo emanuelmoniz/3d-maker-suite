@@ -105,10 +105,7 @@
     "ownAccount": "You can't change your own role or rights. Another user manager can.",
     "adminOnly": "This is an admin account. Only admins change it.",
     "rightsHint": "Same as role follows the role, also when the role changes later. Pick a step to give this user more or less.",
-    "adminRights": "Admins have every permission. The only thing to change is whether they edit files on other people's workstations.",
-    "unsaved": "Unsaved changes",
-    "noChanges": "No changes",
-    "saved": "Saved"
+    "adminRights": "Admins have every permission. The only thing to change is whether they edit files on other people's workstations."
   },
   "roles": {
     "label": "Roles",
@@ -248,7 +245,6 @@
     "tokenHint": "Only for a protected topic.",
     "tokenSet": "A token is stored. Type a new one to replace it.",
     "removeToken": "Remove the stored token",
-    "saved": "Saved.",
     "test": "Send a test",
     "testOk": "{{channel}}: sent.",
     "testFailed": "{{channel}}: failed.",

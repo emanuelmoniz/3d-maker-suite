@@ -1,4 +1,4 @@
-import type { Preferences, Tax } from "@3d-maker-suite/core";
+import type { Tax } from "@3d-maker-suite/core";
 import { Pencil, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -6,16 +6,20 @@ import { Button } from "../../components/Button.tsx";
 import { ConfirmDialog } from "../../components/ConfirmDialog.tsx";
 import { FormDialog } from "../../components/FormDialog.tsx";
 import { FormField, inputClass } from "../../components/FormField.tsx";
+import { SavePage } from "../../components/SaveBar.tsx";
 import { cardGrid, Section } from "../../components/Section.tsx";
 import { Switch } from "../../components/Switch.tsx";
 import { newId } from "../../lib/id.ts";
-import { usePreferences, useSavePreferences } from "../../lib/preferences.ts";
+import { usePrefsDraft } from "../../lib/preferences.ts";
 
-/** Settings → Accounting (ADR-0025): the taxes and what the quote document says. */
+/**
+ * Settings → Accounting (ADR-0025): the taxes and what the quote document says. Edits, the taxes
+ * list's too, wait for the page's Save (6.4.0 Step 18b).
+ */
 export function AccountingPage() {
   const { t, i18n } = useTranslation();
-  const { data, isError } = usePreferences();
-  const save = useSavePreferences();
+  const prefs = usePrefsDraft();
+  const { data, isError } = prefs.query;
   const [editing, setEditing] = useState<Tax | "new" | null>(null);
   const [removing, setRemoving] = useState<Tax | null>(null);
 
@@ -25,17 +29,15 @@ export function AccountingPage() {
         {t("settings:loadError")}
       </p>
     );
-  if (!data) return null;
-  const v = data.values;
-  const commit = (patch: Partial<Preferences>) => save.mutate(patch);
+  if (!data || !prefs.values) return null;
+  const v = prefs.values;
+  const saved = data.values;
+  const commit = prefs.set;
   const percent = new Intl.NumberFormat(i18n.language, {
     style: "percent",
     maximumFractionDigits: 3,
   });
-  const open = (tax: Tax | "new") => {
-    save.reset();
-    setEditing(tax);
-  };
+  const open = (tax: Tax | "new") => setEditing(tax);
   const current = editing === "new" ? null : editing;
   const submit = (f: FormData) => {
     const tax = {
@@ -44,28 +46,27 @@ export function AccountingPage() {
       percent: Number(f.get("percent")),
     };
     const taxes = current ? v.taxes.map((x) => (x.id === tax.id ? tax : x)) : [...v.taxes, tax];
-    save.mutate({ taxes }, { onSuccess: () => setEditing(null) });
+    commit({ taxes });
+    setEditing(null);
   };
-  /** Text that commits on blur (uncontrolled, re-keyed by saved value); refused values revert. */
+  /** Text into the draft (uncontrolled, re-keyed by the saved value). */
   const text = (key: "quoteFooter" | "quoteGenericClient", field: object) => (
     <input
-      key={`${key}-${v[key]}`}
+      key={`${key}-${saved[key]}`}
       {...field}
       className={inputClass}
-      defaultValue={v[key]}
+      defaultValue={saved[key]}
       maxLength={key === "quoteFooter" ? 500 : 120}
-      onBlur={(e) => {
-        const next = e.target.value.trim();
-        if (!next && key === "quoteGenericClient") e.target.value = v[key];
-        else if (next !== v[key]) commit({ [key]: next });
-      }}
+      // The generic client's name is needed: not only spaces.
+      {...(key === "quoteGenericClient" && { required: true, pattern: String.raw`.*\S.*` })}
+      onChange={(e) => commit({ [key]: e.target.value.trim() })}
     />
   );
 
   return (
-    <>
-      {save.isError && !editing && (
-        <p role="alert" className="mb-4 text-bad">
+    <SavePage dirty={prefs.dirty} onSave={prefs.save}>
+      {prefs.mutation.isError && (
+        <p role="alert" className="text-bad">
           {t("settings:saveError")}
         </p>
       )}
@@ -84,7 +85,6 @@ export function AccountingPage() {
               label={t("settings:accounting.useTaxes")}
               aria-describedby="use-taxes-hint"
               checked={v.taxesEnabled}
-              disabled={save.isPending}
               onChange={(e) => commit({ taxesEnabled: e.target.checked })}
             />
             <p id="use-taxes-hint" className="text-muted">
@@ -107,7 +107,6 @@ export function AccountingPage() {
                   </Button>
                   <Button
                     aria-label={t("settings:accounting.removeNamed", { name: tax.name })}
-                    disabled={save.isPending}
                     onClick={() => setRemoving(tax)}
                   >
                     <Trash2 className="size-4" aria-hidden />
@@ -122,20 +121,16 @@ export function AccountingPage() {
           <FormField label={t("settings:accounting.validity")}>
             {(p) => (
               <input
-                key={`validity-${v.quoteValidityDays}`}
+                key={`validity-${saved.quoteValidityDays}`}
                 {...p}
                 className={inputClass}
                 type="number"
+                required
                 min={1}
                 max={3650}
                 step={1}
-                defaultValue={v.quoteValidityDays}
-                onBlur={(e) => {
-                  const n = e.target.valueAsNumber;
-                  if (!e.target.checkValidity() || !Number.isFinite(n))
-                    e.target.value = String(v.quoteValidityDays);
-                  else if (n !== v.quoteValidityDays) commit({ quoteValidityDays: n });
-                }}
+                defaultValue={saved.quoteValidityDays}
+                onChange={(e) => commit({ quoteValidityDays: e.target.valueAsNumber })}
               />
             )}
           </FormField>
@@ -155,8 +150,6 @@ export function AccountingPage() {
         <FormDialog
           open
           title={t(current ? "settings:accounting.editTax" : "settings:accounting.addTax")}
-          error={save.isError ? t("settings:saveError") : undefined}
-          busy={save.isPending}
           onSubmit={submit}
           onCancel={() => setEditing(null)}
         >
@@ -203,6 +196,6 @@ export function AccountingPage() {
         }}
         onCancel={() => setRemoving(null)}
       />
-    </>
+    </SavePage>
   );
 }

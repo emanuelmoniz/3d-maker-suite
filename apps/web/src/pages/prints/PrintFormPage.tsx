@@ -10,6 +10,7 @@ import { FormField, formGrid, fullRow, inputClass } from "../../components/FormF
 import { ItemMissing } from "../../components/ItemMissing.tsx";
 import { PageHeader } from "../../components/PageHeader.tsx";
 import { PickerWithAdd } from "../../components/PickerWithAdd.tsx";
+import { SaveBar, useBack, useChanged, useFormDirty } from "../../components/SaveBar.tsx";
 import { TagPicker } from "../../components/TagPicker.tsx";
 import { useCan } from "../../lib/auth.ts";
 import { isConflict, useCatalogItem, useMachinePresets } from "../../lib/catalog.ts";
@@ -91,6 +92,9 @@ function PrintForm({ print }: { print?: PrintDetail }) {
   );
   const [estimated, setEstimated] = useState(print?.durationEstimated ?? false);
   const [nextKey, setNextKey] = useState(rows.length);
+  const form = useFormDirty();
+  const back = useBack();
+  const picked = useChanged([outcome, printerId, machinePresetId, rows, estimated]);
   const [startedAt, setStartedAt] = useState(
     toLocalInput(print?.startedAt ?? new Date().toISOString()),
   );
@@ -154,8 +158,8 @@ function PrintForm({ print }: { print?: PrintDetail }) {
     if (!saved) return;
     await tags.persist(saved.id);
     if (drop && left?.projectId) await projectLeft.drop(left.orderId, left.projectId);
-    if (print) navigate({ to: "/prints/$id", params: { id: saved.id } });
-    else navigate({ to: "/prints" });
+    if (print) navigate({ to: "/prints/$id", params: { id: saved.id }, ignoreBlocker: true });
+    else navigate({ to: "/prints", ignoreBlocker: true });
   };
 
   const totalGrams = rows.reduce((sum, r) => sum + (Number(r.grams) > 0 ? Number(r.grams) : 0), 0);
@@ -166,7 +170,7 @@ function PrintForm({ print }: { print?: PrintDetail }) {
   ];
   return (
     <>
-      <form onSubmit={onSubmit} className={formGrid}>
+      <form ref={form.ref} onSubmit={onSubmit} className={formGrid}>
         <FormField
           label={t("prints:form.number")}
           hint={print ? undefined : t("prints:form.numberHint")}
@@ -446,11 +450,15 @@ function PrintForm({ print }: { print?: PrintDetail }) {
             {t(isConflict(save.error) ? "prints:form.numberTaken" : "prints:form.error")}
           </p>
         )}
-        <div className={`flex gap-2 ${fullRow}`}>
-          <Button type="submit" variant="primary" disabled={save.isPending || !printers.length}>
-            {t("prints:form.save")}
-          </Button>
-          <Button onClick={() => history.back()}>{t("common:actions.cancel")}</Button>
+        <div className={fullRow}>
+          <SaveBar
+            dirty={form.dirty || picked || tags.dirty}
+            busy={save.isPending}
+            isNew={!print}
+            blocked={!printers.length}
+            saveLabel={t("prints:form.save")}
+            onCancel={back}
+          />
         </div>
         {projectLeft.dialog}
       </form>

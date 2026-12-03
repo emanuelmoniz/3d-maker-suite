@@ -78,7 +78,7 @@ On a computer's page, **Set up Bambu Studio on this machine** does the same and 
 
 ## A slicer installed on this server
 
-Open its row on the card. The **Slicer** part has:
+Open its row on the card. The **Slicer** part has the fields below. A change waits for **Save** at the bottom of the **Integrations** page, see [Save your changes](Settings-General.md#save-your-changes); **Browse…** fills a field the same way.
 
 | Field | What it means | Required | Example |
 |---|---|---|---|
@@ -126,7 +126,7 @@ The slicers don't change your own presets. To bring in your brands, printers and
 Use this when the server can't run a slicer, or a computer is simply faster. It needs the hub and the connector. See [Hub setup](Hub-Setup.md).
 
 1. Add the slicer with a computer under **Where**, or press **Set up** on a computer the card lists.
-2. Open the computer's row on the card. Under **Slicer**, pick **Installed on the device**, or **Installed by the hub**.
+2. Open the computer's row on the card. Under **Slicer**, pick **Installed on the device**, or **Installed by the hub**, and press **Save**. The part below follows what is saved.
 3. For **Installed on the device**, a list **Slicers found on the device** shows what the connector found, with each version and path. Press **Use this program**. For a slicer that wasn't found, such as an AppImage or a portable copy, switch on **Manual path**, type the **Program path on the device**, and press **Check and use**. The app starts it there with `--help` to check it.
 4. For **Installed by the hub**, the hub downloads the slicer onto the computer. It uses the same buttons and checks as on the server.
 5. Make it the default: in its **⋯** menu, press **Make default install**.

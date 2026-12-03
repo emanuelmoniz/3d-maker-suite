@@ -1,11 +1,12 @@
 import { type DashboardWidget, PREFERENCE_DEFAULTS } from "@3d-maker-suite/core";
-import { ArrowDown, ArrowUp, Check, Pencil, Settings2, X } from "lucide-react";
+import { ArrowDown, ArrowUp, Pencil, Settings2, X } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "../components/Button.tsx";
 import { Combobox } from "../components/Combobox.tsx";
 import { inputClass } from "../components/FormField.tsx";
 import { PageHeader } from "../components/PageHeader.tsx";
+import { LeaveGuard } from "../components/SaveBar.tsx";
 import { newId } from "../lib/id.ts";
 import { usePreferences, useSavePreferences } from "../lib/preferences.ts";
 import { allWidgets, getWidget, type WidgetDef } from "../widgets/index.ts";
@@ -68,17 +69,27 @@ function SettingsForm({
   );
 }
 
+/** The dashboard. Customize edits a draft of the layout: Save stores it, Cancel drops it. */
 export function HomePage() {
   const { t } = useTranslation();
   const { data } = usePreferences();
   const save = useSavePreferences();
   const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState<DashboardWidget[] | null>(null);
   const [open, setOpen] = useState<string | null>(null);
   const [toAdd, setToAdd] = useState("statCard");
 
-  const layout = data?.values.dashboardLayout;
+  const saved = data?.values.dashboardLayout;
+  const layout = draft ?? saved;
+  const changed = !!draft && JSON.stringify(draft) !== JSON.stringify(saved);
   if (!layout) return null;
-  const store = (next: DashboardWidget[]) => save.mutate({ dashboardLayout: next });
+  const store = setDraft;
+  const close = () => {
+    setEditing(false);
+    setDraft(null);
+    setOpen(null);
+    save.reset();
+  };
   const move = (i: number, by: -1 | 1) => {
     const next = [...layout];
     next.splice(i + by, 0, ...next.splice(i, 1));
@@ -91,16 +102,33 @@ export function HomePage() {
         title={t("nav:items.home.label")}
         description={t("nav:items.home.description")}
         actions={
-          <Button onClick={() => setEditing((e) => !e)} aria-pressed={editing}>
-            {editing ? (
-              <Check className="size-4" aria-hidden />
-            ) : (
+          editing ? (
+            <>
+              <Button onClick={close}>{t("common:actions.cancel")}</Button>
+              <Button
+                variant="primary"
+                busy={save.isPending}
+                onClick={() =>
+                  draft ? save.mutate({ dashboardLayout: draft }, { onSuccess: close }) : close()
+                }
+              >
+                {t("common:actions.save")}
+              </Button>
+            </>
+          ) : (
+            <Button onClick={() => setEditing(true)}>
               <Pencil className="size-4" aria-hidden />
-            )}
-            {editing ? t("dashboard:done") : t("dashboard:customize")}
-          </Button>
+              {t("dashboard:customize")}
+            </Button>
+          )
         }
       />
+      <LeaveGuard dirty={changed && !save.isPending} />
+      {save.isError && (
+        <p role="alert" className="mb-4 text-bad">
+          {t("dashboard:saveError")}
+        </p>
+      )}
 
       {editing && (
         <div className="mb-4 flex flex-wrap items-center gap-2">

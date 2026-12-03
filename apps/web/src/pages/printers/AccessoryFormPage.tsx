@@ -2,12 +2,12 @@ import type { Accessory, AccessoryCreate } from "@3d-maker-suite/core";
 import { useNavigate, useParams, useSearch } from "@tanstack/react-router";
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Button } from "../../components/Button.tsx";
 import { Combobox } from "../../components/Combobox.tsx";
 import { DateInput } from "../../components/DateInput.tsx";
 import { FormField, formGrid, fullRow, inputClass } from "../../components/FormField.tsx";
 import { ItemMissing } from "../../components/ItemMissing.tsx";
 import { PageHeader } from "../../components/PageHeader.tsx";
+import { SaveBar, useBack, useFormDirty } from "../../components/SaveBar.tsx";
 import { TagPicker } from "../../components/TagPicker.tsx";
 import {
   useAccessory,
@@ -50,6 +50,8 @@ function AccessoryForm({ accessory, prefill = {} }: { accessory?: Accessory; pre
   const printers = usePrinters({ archived: false }).data?.items ?? [];
   const [printerId, setPrinterId] = useState(prefill.printerId ?? "");
   const [installedAt, setInstalledAt] = useState(today);
+  const form = useFormDirty();
+  const back = useBack();
 
   const onSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -79,13 +81,13 @@ function AccessoryForm({ accessory, prefill = {} }: { accessory?: Accessory; pre
       .then(async (saved) => {
         const { id } = saved as Accessory;
         await tags.persist(id);
-        navigate({ to: "/printers/accessories/$id", params: { id } });
+        navigate({ to: "/printers/accessories/$id", params: { id }, ignoreBlocker: true });
       })
       .catch(() => {}); // errors show via save.error
   };
 
   return (
-    <form onSubmit={onSubmit} className={formGrid}>
+    <form ref={form.ref} onSubmit={onSubmit} className={formGrid}>
       <FormField
         label={t("printers:form.number")}
         hint={accessory ? undefined : t("printers:form.numberHint")}
@@ -253,11 +255,14 @@ function AccessoryForm({ accessory, prefill = {} }: { accessory?: Accessory; pre
           )}
         </p>
       )}
-      <div className={`flex gap-2 ${fullRow}`}>
-        <Button type="submit" variant="primary" disabled={save.isPending}>
-          {t("printers:form.save")}
-        </Button>
-        <Button onClick={() => history.back()}>{t("common:actions.cancel")}</Button>
+      <div className={fullRow}>
+        <SaveBar
+          dirty={form.dirty || tags.dirty}
+          busy={save.isPending}
+          isNew={!accessory}
+          saveLabel={t("printers:form.save")}
+          onCancel={back}
+        />
       </div>
     </form>
   );

@@ -1,6 +1,6 @@
 import type { Integration } from "@3d-maker-suite/core";
 import { expect, test } from "./fixtures.ts";
-import { pick, seedPrinter } from "./helpers.ts";
+import { notSaveBar, pick, seedPrinter } from "./helpers.ts";
 
 // 6.0.0 Step 17: a printer on the network is one printer, linked when it is saved. A printer
 // added by hand is picked on the add form and never comes back twice.
@@ -20,7 +20,7 @@ for (const width of [375, 1440])
     await page.getByLabel("Address").fill("voron.lan");
     await page.getByLabel(/^Token/).fill("ana");
     await page.getByRole("button", { name: "Test", exact: true }).click();
-    await expect(page.getByRole("status")).toHaveText(
+    await expect(page.getByRole("status").filter(notSaveBar)).toHaveText(
       "Connection works. Found Mock printer (M1), serial MOCK0001.",
     );
     await page.getByRole("button", { name: "Add", exact: true }).click();

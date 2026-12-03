@@ -51,9 +51,9 @@ When a widget has nothing to show, it says so in plain words, for example **No p
    - **Widget settings** (the gear) opens the settings of that widget. It is there only for widgets that have settings.
    - **Remove widget** takes the card off the page.
 3. To add one, choose it in **Widget to add**, then press **Add widget**. It goes at the end. You can add the same kind several times, for example one **Stat** for prints and another for cost.
-4. Press **Done**.
+4. Press **Save** to keep the new layout, or **Cancel** to drop the changes.
 
-Every change is saved at once. There is no save button.
+Nothing is stored until **Save**. Leaving the page with changes asks **Leave without saving?** first.
 
 **Reset layout** puts back the first layout.
 
@@ -66,17 +66,17 @@ The first layout is: **Live status**, four **Stat** cards (**Prints**, **Success
 1. Press **Customize**.
 2. Choose **Stat** in **Widget to add** and press **Add widget**.
 3. Open its **Widget settings**. Set **Metric** to **Total cost** and **Period** to **This month**.
-4. Press **Done**.
+4. Press **Save**.
 
 ### Hide the live printers
 
 1. Press **Customize**.
 2. On **Live status**, press **Remove widget**.
-3. Press **Done**. **Add widget** brings it back.
+3. Press **Save**. **Add widget** brings it back.
 
 ### Start over
 
-Press **Customize**, then **Reset layout**, then **Done**.
+Press **Customize**, then **Reset layout**, then **Save**.
 
 ## Related settings
 

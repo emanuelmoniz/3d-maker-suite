@@ -2,13 +2,13 @@ import { type Project, type ProjectDetail, ROOT_HUB } from "@3d-maker-suite/core
 import { useNavigate, useParams } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Button } from "../../components/Button.tsx";
 import { Collapsible } from "../../components/Collapsible.tsx";
 import { Combobox } from "../../components/Combobox.tsx";
 import { FormField, inputClass } from "../../components/FormField.tsx";
 import { ItemMissing } from "../../components/ItemMissing.tsx";
 import { PageHeader } from "../../components/PageHeader.tsx";
 import { PathPicker } from "../../components/PathPicker.tsx";
+import { SaveBar, useBack, useChanged, useFormDirty } from "../../components/SaveBar.tsx";
 import { cardGrid } from "../../components/Section.tsx";
 import { TagPicker } from "../../components/TagPicker.tsx";
 import { useIsAdmin, useMe } from "../../lib/auth.ts";
@@ -62,7 +62,7 @@ function ProjectForm({ project }: { project?: ProjectDetail }) {
   const create = useCreateProject();
   const patch = usePatchProject(project?.id ?? "");
   const save = project ? patch : create;
-  const setup = useSlicingDraft(project?.id ?? "", project?.meta.models);
+  const setup = useSlicingDraft(project);
   const tags = useTagEditor("project", project?.id);
   const [setupFailed, setSetupFailed] = useState(false);
   // Deep link from the project page: the form mounts after its data loads, too late for the browser's jump.
@@ -110,6 +110,9 @@ function ProjectForm({ project }: { project?: ProjectDetail }) {
     project ? galleryImages(project).map((f) => f.path) : [],
   );
   const [cover, setCover] = useState(project?.coverFile ?? "");
+  const form = useFormDirty();
+  const back = useBack();
+  const picked = useChanged([ownerId, rootId, description, preview, gallery, cover]);
 
   const onSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -124,13 +127,18 @@ function ProjectForm({ project }: { project?: ProjectDetail }) {
     const file = description.link || null;
     // On edit only changed fields are sent: each one sent counts as "edited" and survives re-scans.
     const done = {
-      onSuccess: () => navigate({ to: "/projects/$id", params: { id: project?.id ?? "" } }),
+      onSuccess: () =>
+        navigate({
+          to: "/projects/$id",
+          params: { id: project?.id ?? "" },
+          ignoreBlocker: true,
+        }),
     };
     const created = {
       onSuccess: (p: Project) =>
         p.folderPath
-          ? navigate({ to: "/projects/$id", params: { id: p.id } })
-          : navigate({ to: "/projects" }),
+          ? navigate({ to: "/projects/$id", params: { id: p.id }, ignoreBlocker: true })
+          : navigate({ to: "/projects", ignoreBlocker: true }),
     };
     if (project) {
       const changed: Record<string, unknown> = Object.fromEntries(
@@ -196,7 +204,7 @@ function ProjectForm({ project }: { project?: ProjectDetail }) {
   };
 
   return (
-    <form onSubmit={onSubmit} className="grid gap-4">
+    <form ref={form.ref} onSubmit={onSubmit} className="grid gap-4">
       {/* Details | Folder side by side on a desktop edit page; the add page has no cards. */}
       <div className={project ? cardGrid : "contents"}>
         <Section title={t("projects:form.sectionDetails")} edit={!!project}>
@@ -375,12 +383,13 @@ function ProjectForm({ project }: { project?: ProjectDetail }) {
           )}
         </p>
       )}
-      <div className="flex gap-2">
-        <Button type="submit" variant="primary" disabled={save.isPending}>
-          {t("projects:form.save")}
-        </Button>
-        <Button onClick={() => history.back()}>{t("common:actions.cancel")}</Button>
-      </div>
+      <SaveBar
+        dirty={form.dirty || picked || tags.dirty || setup.dirty}
+        busy={save.isPending}
+        isNew={!project}
+        saveLabel={t("projects:form.save")}
+        onCancel={back}
+      />
     </form>
   );
 }

@@ -5909,6 +5909,27 @@ Do Step 17 of the 6.4.0 plan in PLAN.md.
 Do Step 18 of the 6.4.0 plan in PLAN.md.
 ```
 
+## Phase 74b - Save buttons
+
+### [x] Step 18b - Every form saves with Save
+**Model:** Opus · **Effort:** High
+**Why:** settings pages, module settings, Dashboard → Customize and a few fields elsewhere save on blur or change, while entity forms save with a button. One model, one look: edit, then **Save**.
+**Scope (decided with the user 2026-12-03):**
+- `SaveBar` moves to `components/SaveBar.tsx` and is the only page save control: sticky while unsaved, **Unsaved changes** / **No changes**, and a leave guard (in-app `useBlocker` + `ConfirmDialog`, `beforeunload`). Entity forms' Save/Cancel footers become it (dirty from the form's `onChange`; Cancel leaves without asking). Dialogs keep `FormDialog`.
+- `usePrefsDraft()` in `lib/preferences.ts` (draft over saved values, sends only changed keys). `ConfigPage` uses it: all module settings pages (Quotes, Prints, Projects, Alerts, Printers, Orders, Hub, Filament, Logs) get one Save.
+- Settings → General: one page bar over preferences, server-config and autostart (each changed part sent, errors per part); the User accounts confirmation and reload happen on Save. Settings → Accounting (taxes list edits the draft), Integrations slicer fields, My account (My alerts, name, delivery; **Change password** stays its own action), Hub machine page (switches with their confirmations on Save, identity, connection), project Print setup's Slicer and Auto-slice (into `useSlicingDraft`), catalog form **Remove image**.
+- Alerts settings: the channel cards join the page bar; **Test** is disabled while unsaved ("Save first").
+- Dashboard → Customize edits a draft: **Save** and **Cancel** replace **Done**.
+- Stay immediate: row switches in tables, detail-page quick actions (spool load, order status, print links, photos), theme and accent, logo/favicon/company-logo uploads, and commands.
+- Tests: `usePrefsDraft`, the leave guard, ConfigPage saves only on Save; every e2e spec that relied on blur saving gets a Save click; a new e2e spec `save-bar` (dirty, save, leave guard, cancel).
+- Docs: wiki pages that say "saves as you leave a field / no save button": `Settings-General`, `Accounting-Settings`, `Dashboard`, `Filament-Settings`, `Printers-Settings`, `Prints-Settings`, `Projects-Settings`, `Quotes-Settings`, `Orders-Settings`, `Alerts-Settings`, `Hub-Management`, plus `My-Account`, `Projects` (Print setup), the Logs and catalog pages; their screenshots.
+
+**Done when:** no form page saves without **Save**, leaving with unsaved changes asks first, and the exempt controls still act at once; tests, lint, `pnpm typecheck` and `pnpm i18n:check` pass; `pnpm wiki:check` passes.
+**Prompt:**
+```
+Do Step 18b of the 6.4.0 plan in PLAN.md.
+```
+
 ## Phase 75 - Emails
 
 ### [ ] Step 19 - Emails tab: SMTP and templates  **[plan mode]**

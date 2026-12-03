@@ -1,5 +1,5 @@
 import { expect, test } from "./fixtures.ts";
-import { pick, seedPrinter, seedProject } from "./helpers.ts";
+import { pick, saveChanges, seedPrinter, seedProject } from "./helpers.ts";
 
 test("orders: create, statuses, prints from both sides, project and client pages", async ({
   page,
@@ -80,7 +80,7 @@ test("orders: statuses come from the orders settings", async ({ page, app }) => 
   });
   await page.goto("/orders/settings");
   await page.getByLabel("Order statuses").fill("quoted\nprinting\nshipped");
-  await page.getByLabel("Order statuses").blur();
+  await saveChanges(page);
   await expect(page.getByLabel("Order statuses")).toHaveValue("quoted\nprinting\nshipped");
 
   await page.goto(`/orders/${order.id}`);

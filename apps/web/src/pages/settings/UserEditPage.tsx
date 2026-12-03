@@ -6,12 +6,12 @@ import { Combobox } from "../../components/Combobox.tsx";
 import { FormField, inputClass } from "../../components/FormField.tsx";
 import { ItemMissing } from "../../components/ItemMissing.tsx";
 import { PageHeader } from "../../components/PageHeader.tsx";
+import { SaveBar } from "../../components/SaveBar.tsx";
 import { Switch } from "../../components/Switch.tsx";
 import { useMe, useRights } from "../../lib/auth.ts";
 import { mayAssign, useRoles, useUserActions, useUsers } from "../../lib/users.ts";
 import { AlertKindsEditor } from "./AlertKindsEditor.tsx";
 import { RightsEditor, same } from "./RightsEditor.tsx";
-import { SaveBar } from "./RoleEditPage.tsx";
 import { useUserError } from "./UsersSection.tsx";
 
 type Draft = Pick<
@@ -171,7 +171,7 @@ function UserForm({ user, roles }: { user: User; roles: Role[] }) {
             patch.isError ? (
               <span className="text-bad">{errorText(patch.error)}</span>
             ) : saved && !dirty ? (
-              t("users:edit.saved")
+              t("common:saveBar.saved")
             ) : undefined
           }
         />

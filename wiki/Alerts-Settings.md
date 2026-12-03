@@ -12,7 +12,7 @@ Open it with the gear button at the top right of [Alerts](Alerts.md). The back a
 |---|---|
 | Open the page and change it | **Alert settings** |
 
-**Alert settings** is a switch on a role, with the hint **Thresholds and the email and ntfy channels.** Someone without it doesn't get the gear and is sent back to **Alerts**. The thresholds save as you leave a field. The channels have their own **Save** button. The settings are shared by everyone who uses this server. Works the same with or without a hub.
+**Alert settings** is a switch on a role, with the hint **Thresholds and the email and ntfy channels.** Someone without it doesn't get the gear and is sent back to **Alerts**. The thresholds and the channels save together with **Save** at the bottom of the page, see [Save your changes](Settings-General.md#save-your-changes). The settings are shared by everyone who uses this server. Works the same with or without a hub.
 
 ## Before you start
 
@@ -68,9 +68,9 @@ The server that sends alerts by email.
 
 ### Save and test a channel
 
-- **Save** stores the card. Next to it, **Saved** confirms it. If a required field is empty, it says **Fill in all required fields to turn this on.**
+- **Save** at the bottom of the page stores the cards with the thresholds, and the bar says **Saved**. If a required field is empty, the card says **Fill in all required fields to turn this on.** and stays unsaved.
 - A password or token that is stored shows **Saved. Leave empty to keep it.** Leave the box empty to keep it, or type a new one to replace it.
-- **Send test** sends a test message and says **Test sent** or **Test failed. Check the settings.** It is only available once the channel is saved and on, and the test goes to your own address or topic.
+- **Send test** sends a test message and says **Test sent** or **Test failed. Check the settings.** It is only available once the channel is saved and on, and the test goes to your own address or topic. While a card has unsaved changes, it is off and says **Save first**.
 - An alert is sent once per person and channel. A destination that fails is tried again at a later check.
 
 ## Common tasks
@@ -79,7 +79,7 @@ The server that sends alerts by email.
 
 1. Open **Alerts**, then the gear.
 2. Raise **Low spool warning (grams left)**, for example to `200`.
-3. Click outside the field.
+3. Press **Save**.
 
 ### Send alerts by email
 

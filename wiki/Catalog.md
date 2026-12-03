@@ -124,7 +124,7 @@ If you save a name that is used already, the form says **An entry with this name
 |---|---|---|---|
 | **Name** | The brand's name. Locked when a slicer brought the brand | Yes | `Bambu Lab` |
 | **Website** | The brand's address, starting with `https://` | No | `https://bambulab.com` |
-| **Logo** | A PNG, JPEG or WebP picture. **Remove image** takes it away | No | |
+| **Logo** | A PNG, JPEG or WebP picture. **Remove image** takes it away when you press **Save** | No | |
 
 ### Printer model form
 

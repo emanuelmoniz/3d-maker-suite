@@ -27,7 +27,7 @@ The first form changes your name. The second changes your password.
 | **New password** | At least 8 characters | Yes, to change the password | a long phrase |
 | **Repeat the password** | Must match the new password | Yes, to change the password | |
 
-Press **Save** under **Name**, and **Change password** under the password fields.
+Your name, **My delivery** and **My alerts** save together with **Save** at the bottom of the page, see [Save your changes](Settings-General.md#save-your-changes). The password is its own action: **Change password** under its fields.
 
 - A wrong current password shows **The current password is wrong.**
 - Two different new passwords show **The two passwords don't match.**
@@ -46,9 +46,9 @@ Where the alerts you set to **Notify** are sent. The card says **The mail and nt
 | **ntfy access token** | Only for a protected topic. It is stored encrypted and never shown again | No | |
 | **Remove the stored token** | Shown when a token is stored. Turn it on and press **Save** to delete it | No | |
 
-Press **Save**, and the card says **Saved.** With a token stored, the box says **A token is stored. Type a new one to replace it.** Leave it empty to keep it.
+Press **Save** at the bottom of the page. With a token stored, the box says **A token is stored. Type a new one to replace it.** Leave it empty to keep it.
 
-**Send a test** sends a test message to each channel you turned on. For each one it says **Email: sent.** or **Email: failed.**, and the same for ntfy. If you have nothing on, it says **Nothing to test. Turn on email or set a topic, and ask an admin whether the servers are on.** Save before you test, because the test uses what is saved.
+**Send a test** sends a test message to each channel you turned on. For each one it says **Email: sent.** or **Email: failed.**, and the same for ntfy. If you have nothing on, it says **Nothing to test. Turn on email or set a topic, and ask an admin whether the servers are on.** The test uses what is saved: while the card has unsaved changes, **Send a test** is off and says **Save first**.
 
 ## My alerts
 
@@ -63,7 +63,7 @@ Each kind is listed by the name it has on the Alerts page, see [Which alerts exi
 | **In app** | It shows in [Alerts](Alerts.md) |
 | **Notify** | It shows in the app and is also sent to your email or ntfy |
 
-Only the kinds your role allows are listed. With none, the card says **This role gets no alerts.** A change saves as you pick it. **Reset all to the role** puts every kind back to **Same as role**.
+Only the kinds your role allows are listed. With none, the card says **This role gets no alerts.** A change waits for **Save** at the bottom of the page. **Reset all to the role** puts every kind back to **Same as role**, also on **Save**.
 
 ## Common tasks
 
@@ -79,13 +79,13 @@ Only the kinds your role allows are listed. With none, the card says **This role
 1. Install the ntfy app on your phone and subscribe to a topic of your own.
 2. In **My delivery**, type the topic in **ntfy topic** and press **Save**.
 3. Press **Send a test**. The phone should ring.
-4. In **My alerts**, set the kinds you want to **Notify**.
+4. In **My alerts**, set the kinds you want to **Notify**, and press **Save**.
 
 ### Get alerts by email
 
 1. In **My delivery**, turn on **Email**. Fill **Send to** if it isn't your account email.
 2. Press **Save**, then **Send a test**.
-3. In **My alerts**, set the kinds you want to **Notify**.
+3. In **My alerts**, set the kinds you want to **Notify**, and press **Save**.
 
 ## Related settings
 

@@ -3,7 +3,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { deflateSync } from "node:zlib";
-import type { Locator, Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 
 type Api = <T = unknown>(method: string, path: string, body?: unknown) => Promise<T>;
 
@@ -32,6 +32,18 @@ export const savedRoots = async (api: Api) =>
       autoSlice,
     }),
   );
+
+/** A page's statuses other than its Save bar's, for `getByRole("status").filter(...)`. */
+export const notSaveBar = { hasNotText: /^(Unsaved changes|No changes|Saved)$/ };
+
+/**
+ * Presses the page's Save bar (6.4.0 Step 18b: settings and forms save only then) and waits until
+ * nothing is left unsaved. `within`: where the bar is, when another Save is on the page.
+ */
+export async function saveChanges(page: Page, within: Page | Locator = page) {
+  await within.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByRole("status").filter({ hasText: /^(Saved|No changes)$/ })).toBeVisible();
+}
 
 /** Opens every slicer card on the page (they start closed). */
 export async function openIntegrationCards(page: Page) {

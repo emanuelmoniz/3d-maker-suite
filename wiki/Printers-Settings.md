@@ -13,7 +13,7 @@ Open it with the gear button at the top right of **Printers**. It has two tabs, 
 | Open **General** and change it | **Printers** with **Manage** |
 | Open **Sources** | **Printers** with **Manage**, or the **Run syncs** or **Review imports** right on a source that feeds printers |
 
-Someone who has only the sync or review right sees the gear open **Sources** and no **General** tab. Changes save as you leave a field. There is no save button.
+Someone who has only the sync or review right sees the gear open **Sources** and no **General** tab. Changes wait for **Save** at the bottom of the page, see [Save your changes](Settings-General.md#save-your-changes).
 
 ## General
 
@@ -53,7 +53,7 @@ Printers that are read on your network ([Bambu LAN](Bambu-LAN.md), [Moonraker](M
 
 1. Open **Printers**, then the gear.
 2. Under **Printer states**, add a line, for example `Loaned out`.
-3. Click outside the field. It is saved.
+3. Press **Save**.
 
 ### Choose the printer for cost estimates
 

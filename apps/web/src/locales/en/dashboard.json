@@ -1,6 +1,6 @@
 {
   "customize": "Customize",
-  "done": "Done",
+  "saveError": "Couldn't save the dashboard. Try again.",
   "addWidget": "Widget to add",
   "add": "Add widget",
   "reset": "Reset layout",

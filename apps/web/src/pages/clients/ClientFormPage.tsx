@@ -5,6 +5,7 @@ import { Button } from "../../components/Button.tsx";
 import { FormField, inputClass } from "../../components/FormField.tsx";
 import { ItemMissing } from "../../components/ItemMissing.tsx";
 import { PageHeader } from "../../components/PageHeader.tsx";
+import { SaveBar, useBack, useFormDirty } from "../../components/SaveBar.tsx";
 import { ApiError } from "../../lib/api.ts";
 import { useClient, useSaveClient } from "../../lib/clients.ts";
 
@@ -15,11 +16,14 @@ const TAKEN = {
   client_email_taken: ["email", "clients:form.taken.email"],
 } as const;
 
-/** Create (no `client`) or edit. With `onSaved` (a dialog) it hands the client back instead of leaving the page. */
+/**
+ * Create (no `client`) or edit. With `onSaved` (a dialog) it hands the client back instead of
+ * leaving the page, with the dialog's Save and Cancel; on a page, the save bar.
+ */
 export function ClientForm({
   client,
   onSaved,
-  onCancel = () => history.back(),
+  onCancel,
 }: {
   client?: Client;
   onSaved?: (client: Client) => void;
@@ -27,6 +31,8 @@ export function ClientForm({
 }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const back = useBack();
+  const form = useFormDirty();
   const save = useSaveClient(client?.id);
   const taken =
     save.error instanceof ApiError ? TAKEN[save.error.code as keyof typeof TAKEN] : undefined;
@@ -40,7 +46,9 @@ export function ClientForm({
     save
       .mutateAsync(body as never)
       .then((saved) =>
-        onSaved ? onSaved(saved) : navigate({ to: "/clients/$id", params: { id: saved.id } }),
+        onSaved
+          ? onSaved(saved)
+          : navigate({ to: "/clients/$id", params: { id: saved.id }, ignoreBlocker: true }),
       )
       .catch(() => {}); // errors show via save.error
   };
@@ -64,7 +72,7 @@ export function ClientForm({
   );
 
   return (
-    <form onSubmit={onSubmit} className="grid gap-4 sm:max-w-md">
+    <form ref={form.ref} onSubmit={onSubmit} className="grid gap-4 sm:max-w-md">
       {input("name", t("clients:form.name"), { required: true })}
       {input("mobile", t("clients:form.mobile"), { required: true, type: "tel" })}
       {input("vat", t("clients:form.vat"))}
@@ -94,12 +102,22 @@ export function ClientForm({
           {t("clients:form.saveError")}
         </p>
       )}
-      <div className="flex gap-2">
-        <Button type="submit" variant="primary" disabled={save.isPending}>
-          {t("clients:form.save")}
-        </Button>
-        <Button onClick={onCancel}>{t("common:actions.cancel")}</Button>
-      </div>
+      {onSaved ? (
+        <div className="flex gap-2">
+          <Button type="submit" variant="primary" disabled={save.isPending}>
+            {t("clients:form.save")}
+          </Button>
+          <Button onClick={onCancel}>{t("common:actions.cancel")}</Button>
+        </div>
+      ) : (
+        <SaveBar
+          dirty={form.dirty}
+          busy={save.isPending}
+          isNew={!client}
+          saveLabel={t("clients:form.save")}
+          onCancel={back}
+        />
+      )}
     </form>
   );
 }

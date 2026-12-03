@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures.ts";
+import { saveChanges } from "./helpers.ts";
 
 const PASSWORD = "correct horse";
 
@@ -192,7 +193,9 @@ test("users: the accounts switch turns sign-in off and back on", async ({ page, 
   // Off asks first, then nobody is signed in and the Users tab leaves Settings.
   await page.goto("/settings");
   const accounts = page.getByRole("switch", { name: "User accounts" });
-  await accounts.click({ force: true }); // stays on until confirmed
+  await accounts.click({ force: true });
+  // Save asks first (6.4.0 Step 18b), then saves and reloads.
+  await page.getByRole("button", { name: "Save", exact: true }).click();
   const confirm = page.getByRole("dialog", { name: "Turn off user accounts?" });
   await confirm.getByRole("button", { name: "Turn off" }).click();
   await expect(page.getByRole("switch", { name: "User accounts" })).not.toBeChecked();
@@ -206,6 +209,7 @@ test("users: the accounts switch turns sign-in off and back on", async ({ page, 
   // Back on: the next page is the login, and the account is still there.
   await page.goto("/settings");
   await page.getByRole("switch", { name: "User accounts" }).click({ force: true });
+  await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page).toHaveURL(/\/login/);
   await signIn(page, "ana@example.com", PASSWORD);
   await expect(page).not.toHaveURL(/\/login/);
@@ -271,6 +275,7 @@ test("users: my alerts and delivery on My account, an admin sets another user's 
   // A viewer has no integrations or hub permission: those kinds aren't listed.
   await expect(page.getByLabel("Sync failed")).toHaveCount(0);
   await page.getByLabel("Spool running low").selectOption("off");
+  await saveChanges(page);
   await page.reload();
   await expect(page.getByLabel("Spool running low")).toHaveValue("off");
   await page.getByRole("button", { name: "Reset all to the role" }).click();
@@ -279,7 +284,7 @@ test("users: my alerts and delivery on My account, an admin sets another user's 
   await page.getByRole("switch", { name: "Email" }).check({ force: true });
   await page.getByLabel("ntfy topic").fill("vic-alerts");
   await page.getByLabel("ntfy access token").fill("tk_secret");
-  await page.getByRole("button", { name: "Save", exact: true }).last().click();
+  await saveChanges(page);
   await expect(page.getByText("A token is stored")).toBeVisible();
   await page.reload();
   await expect(page.getByLabel("ntfy topic")).toHaveValue("vic-alerts");

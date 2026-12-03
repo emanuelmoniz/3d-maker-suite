@@ -111,7 +111,7 @@ The bar at the bottom has the save button, which turns on once something changed
 | **The machine doesn't share this folder. Share it first in Projects settings → Sources.** | Share it, then add it |
 | **The device is offline. Start its connector, then try again.** | Start the connector |
 | **The device didn't answer. Check that its connector is running, then try again.** | Check the connector |
-| **Couldn't save your last change.** | Try again |
+| **Couldn't save your changes.** | Try again |
 
 ## Common tasks
 

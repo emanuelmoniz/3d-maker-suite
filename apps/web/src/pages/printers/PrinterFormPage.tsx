@@ -2,13 +2,13 @@ import type { Printer, PrinterDetail, PrinterInput, ProcessPreset } from "@3d-ma
 import { useNavigate, useParams } from "@tanstack/react-router";
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Button } from "../../components/Button.tsx";
 import { Combobox } from "../../components/Combobox.tsx";
 import { DateInput } from "../../components/DateInput.tsx";
 import { FormField, formGrid, fullRow, inputClass } from "../../components/FormField.tsx";
 import { ItemMissing } from "../../components/ItemMissing.tsx";
 import { PageHeader } from "../../components/PageHeader.tsx";
 import { ReviewLevelField } from "../../components/ReviewLevelField.tsx";
+import { SaveBar, useBack, useFormDirty } from "../../components/SaveBar.tsx";
 import { TagPicker } from "../../components/TagPicker.tsx";
 import { isConflict, useCatalogPicker, useModelInfo } from "../../lib/catalog.ts";
 import { dateInputToIso, formatNumber, isoToDateInput } from "../../lib/format.ts";
@@ -52,6 +52,8 @@ function PrinterForm({ printer }: { printer?: PrinterDetail }) {
   );
   const nozzle = machinePresets.find((m) => m.id === machinePresetId)?.nozzleDiameterMm;
   const nozzleChanges = nozzle != null && !!printer && nozzle !== printer.nozzleDiameterMm;
+  const form = useFormDirty();
+  const back = useBack();
 
   const pickModel = (v: string, watts = models.get(v)?.model.powerW) => {
     // Another model's machine presets don't fit: back to Automatic.
@@ -87,13 +89,13 @@ function PrinterForm({ printer }: { printer?: PrinterDetail }) {
       .then(async (saved) => {
         const { id } = saved as Printer;
         await tags.persist(id);
-        navigate({ to: "/printers/$id", params: { id } });
+        navigate({ to: "/printers/$id", params: { id }, ignoreBlocker: true });
       })
       .catch(() => {}); // errors show via save.error
   };
 
   return (
-    <form onSubmit={onSubmit} className={formGrid}>
+    <form ref={form.ref} onSubmit={onSubmit} className={formGrid}>
       <FormField
         label={t("printers:form.number")}
         hint={printer ? undefined : t("printers:form.numberHint")}
@@ -276,11 +278,14 @@ function PrinterForm({ printer }: { printer?: PrinterDetail }) {
           {t(isConflict(save.error) ? "printers:form.numberTaken" : "printers:form.saveError")}
         </p>
       )}
-      <div className={`flex gap-2 ${fullRow}`}>
-        <Button type="submit" variant="primary" disabled={save.isPending}>
-          {t("printers:form.save")}
-        </Button>
-        <Button onClick={() => history.back()}>{t("common:actions.cancel")}</Button>
+      <div className={fullRow}>
+        <SaveBar
+          dirty={form.dirty || tags.dirty}
+          busy={save.isPending}
+          isNew={!printer}
+          saveLabel={t("printers:form.save")}
+          onCancel={back}
+        />
       </div>
     </form>
   );

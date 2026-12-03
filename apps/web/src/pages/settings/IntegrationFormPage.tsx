@@ -14,6 +14,7 @@ import { Button } from "../../components/Button.tsx";
 import { Combobox } from "../../components/Combobox.tsx";
 import { type ControlProps, FormField, inputClass } from "../../components/FormField.tsx";
 import { PageHeader } from "../../components/PageHeader.tsx";
+import { SaveBar, useBack, useFormDirty } from "../../components/SaveBar.tsx";
 import { ApiError } from "../../lib/api.ts";
 import { useCan } from "../../lib/auth.ts";
 import { textLink } from "../../lib/cx.ts";
@@ -600,14 +601,17 @@ export function IntegrationCreatePage() {
       ? PICK_ERRORS[failed.error.code]
       : undefined;
 
+  const dirty = useFormDirty();
+  const back = useBack();
+  // After a save the page leaves to the new card, without the leave question.
+  const toCard = (id: string) =>
+    navigate({ to: "/settings/integrations", hash: `integration-${id}`, ignoreBlocker: true });
+
   const onSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!adapter) return;
     if (toMachine) {
-      onMachine.setUp(where, {
-        onSuccess: (row) =>
-          navigate({ to: "/settings/integrations", hash: `integration-${row.id}` }),
-      });
+      onMachine.setUp(where, { onSuccess: (row) => toCard(row.id) });
       return;
     }
     if (adapter.login) {
@@ -623,8 +627,7 @@ export function IntegrationCreatePage() {
       newLogin.mutate(body, {
         onSuccess: (r) => {
           if (r.status === "challenge") setSignIn({ token: r.token, challenge: r.challenge });
-          if (r.status === "ok")
-            navigate({ to: "/settings/integrations", hash: `integration-${r.integration.id}` });
+          if (r.status === "ok") toCard(r.integration.id);
         },
         onError: (err) => {
           // The code step timed out (or the server restarted): start over with the password.
@@ -648,10 +651,7 @@ export function IntegrationCreatePage() {
         ...(v.printer && { printer: v.printer }),
         ...(v.printerName && { printerName: v.printerName }),
       },
-      {
-        onSuccess: (row) =>
-          navigate({ to: "/settings/integrations", hash: `integration-${row.id}` }),
-      },
+      { onSuccess: (row) => toCard(row.id) },
     );
   };
   const loginFailed = newLogin.data?.status === "error" ? newLogin.data.code : undefined;
@@ -659,7 +659,12 @@ export function IntegrationCreatePage() {
   return (
     <>
       <PageHeader title={t("integrations:form.title")} backTo={{ to: "/settings/integrations" }} />
-      <form onSubmit={onSubmit} onInput={form.changed} className="grid max-w-2xl gap-8">
+      <form
+        ref={dirty.ref}
+        onSubmit={onSubmit}
+        onInput={form.changed}
+        className="grid max-w-2xl gap-8"
+      >
         <fieldset className="grid gap-3">
           <legend className="mb-3 font-semibold">{t("integrations:form.product")}</legend>
           <div className="grid gap-2 sm:grid-cols-3">
@@ -731,21 +736,20 @@ export function IntegrationCreatePage() {
             )}
           </p>
         )}
-        <div className="flex flex-wrap gap-2">
-          <Button
-            type="submit"
-            variant="primary"
-            disabled={!adapter || blocked || once || failed.isPending || newLogin.isPending}
-          >
-            {t("integrations:form.save")}
-          </Button>
+        <SaveBar
+          dirty={dirty.dirty}
+          busy={failed.isPending || newLogin.isPending}
+          isNew
+          blocked={!adapter || blocked || once}
+          saveLabel={t("integrations:form.save")}
+          onCancel={back}
+        >
           {testable && (
             <Button busy={form.tryOut.isPending} onClick={(e) => form.test(e.currentTarget.form)}>
               {t("integrations:form.test")}
             </Button>
           )}
-          <Button onClick={() => history.back()}>{t("common:actions.cancel")}</Button>
-        </div>
+        </SaveBar>
       </form>
     </>
   );
@@ -766,6 +770,9 @@ export function IntegrationEditPage() {
   const patch = usePatchIntegration(id);
   const editable = !!adapter && adapter.kind !== "local" && adapter.kind !== "server";
   const form = useSourceForm(editable ? adapter : undefined, saved);
+  const formKey = saved && adapter ? saved.id : "loading";
+  const dirty = useFormDirty(formKey);
+  const back = useBack();
 
   const onSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -783,7 +790,11 @@ export function IntegrationEditPage() {
       },
       {
         onSuccess: () =>
-          navigate({ to: "/settings/integrations", hash: `integration-${saved.id}` }),
+          navigate({
+            to: "/settings/integrations",
+            hash: `integration-${saved.id}`,
+            ignoreBlocker: true,
+          }),
       },
     );
   };
@@ -802,7 +813,8 @@ export function IntegrationEditPage() {
       ) : (
         <form
           // A new form once the row is there: the fields start from what is saved.
-          key={saved && adapter ? saved.id : "loading"}
+          key={formKey}
+          ref={dirty.ref}
           onSubmit={onSubmit}
           onInput={form.changed}
           className="grid max-w-2xl gap-8"
@@ -817,14 +829,13 @@ export function IntegrationEditPage() {
               )}
             </p>
           )}
-          <div className="flex flex-wrap gap-2">
-            <Button
-              type="submit"
-              variant="primary"
-              disabled={!saved || !editable || patch.isPending}
-            >
-              {t("integrations:form.saveChanges")}
-            </Button>
+          <SaveBar
+            dirty={dirty.dirty}
+            busy={patch.isPending}
+            blocked={!saved || !editable}
+            saveLabel={t("integrations:form.saveChanges")}
+            onCancel={back}
+          >
             <Button
               disabled={!saved || !editable}
               busy={form.tryOut.isPending}
@@ -832,8 +843,7 @@ export function IntegrationEditPage() {
             >
               {t("integrations:form.test")}
             </Button>
-            <Button onClick={() => history.back()}>{t("common:actions.cancel")}</Button>
-          </div>
+          </SaveBar>
         </form>
       )}
       {saved && adapter?.login && <SignInBlock integration={saved} />}

@@ -11,14 +11,16 @@ import { useTranslation } from "react-i18next";
 import { Button } from "../../components/Button.tsx";
 import { ConfirmDialog } from "../../components/ConfirmDialog.tsx";
 import { FormField, inputClass } from "../../components/FormField.tsx";
+import { type useAsk, useSavePart } from "../../components/SaveBar.tsx";
 import { Section } from "../../components/Section.tsx";
 import { Switch } from "../../components/Switch.tsx";
 import { SystemInfo, SystemUpdated } from "../../components/SystemInfo.tsx";
 import { api } from "../../lib/api.ts";
 import { useCan, useIsAdmin, useMe } from "../../lib/auth.ts";
 import { textLink } from "../../lib/cx.ts";
+import { useDraft } from "../../lib/draft.ts";
 import { useServerSystem } from "../../lib/hub.ts";
-import { usePreferences, useSavePreferences } from "../../lib/preferences.ts";
+import { usePrefsDraftContext } from "../../lib/preferences.ts";
 import { useSetServerState } from "../../lib/serverState.ts";
 import { health } from "../../lib/updates.ts";
 import { PublicAddress } from "./PublicAddress.tsx";
@@ -155,10 +157,11 @@ export function ServerActions() {
   );
 }
 
-/** Start at login, rendered in the General section. */
+/** Start at login, rendered in the General section; saved with the page. */
 export function StartAtLogin() {
   const { t } = useTranslation();
   const qc = useQueryClient();
+  const [draft, setDraft] = useState<boolean | null>(null);
   // Not supported = no launch command known (Docker, dev): the toggle stays hidden.
   const login = useQuery({
     queryKey: [...KEY, "autostart"],
@@ -168,16 +171,20 @@ export function StartAtLogin() {
   const setLogin = useMutation({
     mutationFn: (enabled: boolean) =>
       api<AutostartState>("PUT", "/api/server-config/autostart", { enabled }),
-    onSuccess: (res) => qc.setQueryData([...KEY, "autostart"], res),
+    onSuccess: (res) => {
+      qc.setQueryData([...KEY, "autostart"], res);
+      setDraft(null);
+    },
   });
+  const saved = login.data?.enabled;
+  useSavePart(draft !== null && draft !== saved, () => setLogin.mutateAsync(!!draft));
   if (!login.data?.supported) return null;
   return (
     <div>
       <Switch
         label={t("settings:server.startAtLogin")}
-        checked={login.data.enabled}
-        disabled={setLogin.isPending}
-        onChange={(e) => setLogin.mutate(e.target.checked)}
+        checked={draft ?? login.data.enabled}
+        onChange={(e) => setDraft(e.target.checked)}
       />
       <p className="text-muted">{t("settings:server.startAtLoginHint")}</p>
       {setLogin.isError && (
@@ -192,9 +199,8 @@ export function StartAtLogin() {
 /** The hub switch (ADR-0014): off by default, and only with user accounts (devices act as one). */
 export function HubSwitch() {
   const { t } = useTranslation();
-  const values = usePreferences().data?.values;
+  const { values, set } = usePrefsDraftContext();
   const on = values?.hubEnabled;
-  const save = useSavePreferences();
   // An admin without a session is the no-accounts mode (ADR-0012), or the accounts switch is off.
   const noUsers = !useMe();
   if (on === undefined) return null;
@@ -205,8 +211,8 @@ export function HubSwitch() {
           label={t("settings:hub.enabled")}
           aria-describedby="hub-enabled-hint"
           checked={on}
-          disabled={save.isPending || (noUsers && !on)}
-          onChange={(e) => save.mutate({ hubEnabled: e.target.checked })}
+          disabled={noUsers && !on}
+          onChange={(e) => set({ hubEnabled: e.target.checked })}
         />
         <a
           href={`${REPO_URL}/releases/latest`}
@@ -227,11 +233,6 @@ export function HubSwitch() {
             : t("settings:hub.needsAccountsOn")}
         </p>
       )}
-      {save.isError && (
-        <p role="alert" className="text-bad">
-          {t("settings:saveError")}
-        </p>
-      )}
     </div>
   );
 }
@@ -242,10 +243,10 @@ export function HubSwitch() {
  */
 export function AccountingSwitch() {
   const { t } = useTranslation();
-  const on = usePreferences().data?.values.accountingEnabled;
+  const { values, set } = usePrefsDraftContext();
+  const on = values?.accountingEnabled;
   const admin = useIsAdmin();
   const costs = useCan("costs", "manage");
-  const save = useSavePreferences();
   if (on === undefined || (!admin && (on || !costs))) return null;
   return (
     <div>
@@ -255,8 +256,7 @@ export function AccountingSwitch() {
             label={t("settings:accounting.enabled")}
             aria-describedby="accounting-enabled-hint"
             checked={on}
-            disabled={save.isPending}
-            onChange={(e) => save.mutate({ accountingEnabled: e.target.checked })}
+            onChange={(e) => set({ accountingEnabled: e.target.checked })}
           />
           <p id="accounting-enabled-hint" className="text-muted">
             {t("settings:accounting.enabledHint")}
@@ -268,34 +268,23 @@ export function AccountingSwitch() {
           {t("settings:accounting.costSettings")}
         </Link>
       )}
-      {save.isError && (
-        <p role="alert" className="text-bad">
-          {t("settings:saveError")}
-        </p>
-      )}
     </div>
   );
 }
 
 /**
  * The user accounts switch, Admin role only. Shown once an account exists (signed in) or while off.
- * Each change reloads: off has no session, on sends everyone to the login.
+ * Saving a change reloads (the page does): off has no session, on sends everyone to the login.
+ * Off asks first, on Save (`confirm`).
  */
-export function AccountsSwitch() {
+export function AccountsSwitch({ confirm }: { confirm: ReturnType<typeof useAsk> }) {
   const { t } = useTranslation();
-  const values = usePreferences().data?.values;
+  const { values, saved, set } = usePrefsDraftContext();
   const signedIn = !!useMe();
   const admin = useIsAdmin();
   const config = useServerConfig().data;
-  const save = useSavePreferences();
-  const [confirm, setConfirm] = useState(false);
-  if (!values || !admin || (!signedIn && values.accountsEnabled)) return null;
+  if (!values || !saved || !admin || (!signedIn && saved.accountsEnabled)) return null;
   const on = values.accountsEnabled;
-  const set = (accountsEnabled: boolean) =>
-    save.mutate(
-      { accountsEnabled },
-      { onSuccess: () => window.location.assign(accountsEnabled ? "/login" : "/settings") },
-    );
   const localOnly = !!config && !LOOPBACK.includes(config.effective.host) && !config.passwordSet;
   return (
     <div>
@@ -303,8 +292,8 @@ export function AccountsSwitch() {
         label={t("settings:general.accounts")}
         aria-describedby="accounts-enabled-hint"
         checked={on}
-        disabled={save.isPending || (on && values.hubEnabled)}
-        onChange={(e) => (e.target.checked ? set(true) : setConfirm(true))}
+        disabled={on && values.hubEnabled}
+        onChange={(e) => set({ accountsEnabled: e.target.checked })}
       />
       <p id="accounts-enabled-hint" className="text-muted">
         {t("settings:general.accountsHint")}
@@ -312,13 +301,8 @@ export function AccountsSwitch() {
       {on && values.hubEnabled && (
         <p className="text-muted">{t("settings:general.accountsHubOn")}</p>
       )}
-      {save.isError && (
-        <p role="alert" className="text-bad">
-          {t("settings:saveError")}
-        </p>
-      )}
       <ConfirmDialog
-        open={confirm}
+        open={confirm.open}
         destructive
         title={t("settings:general.accountsOffTitle")}
         description={
@@ -327,26 +311,34 @@ export function AccountsSwitch() {
             : t("settings:general.accountsOffBody")
         }
         confirmLabel={t("settings:general.accountsOff")}
-        onConfirm={() => {
-          setConfirm(false);
-          set(false);
-        }}
-        onCancel={() => setConfirm(false)}
+        onConfirm={confirm.onConfirm}
+        onCancel={confirm.onCancel}
       />
     </div>
   );
 }
 
-/** Host and port. */
+/** Host, port and public address: a part of the page's Save. */
 export function ServerSection() {
   const { t } = useTranslation();
   const qc = useQueryClient();
   const { data } = useServerConfig();
+  const draft = useDraft<Required<ServerConfigPatch>>(
+    data && {
+      host: data.saved.host ?? null,
+      port: data.saved.port ?? null,
+      publicUrl: data.saved.publicUrl ?? null,
+    },
+  );
   const save = useMutation({
     mutationFn: (patch: ServerConfigPatch) =>
       api<ServerConfigResponse>("PATCH", "/api/server-config", patch),
-    onSuccess: (res) => qc.setQueryData(KEY, res),
+    onSuccess: (res) => {
+      qc.setQueryData(KEY, res);
+      draft.reset();
+    },
   });
+  useSavePart(draft.dirty, () => save.mutateAsync(draft.changed));
   if (!data) return null;
   const { effective, saved } = data;
   const next = nextAddress(data);
@@ -369,10 +361,7 @@ export function ServerSection() {
             key={`host-${saved.host}`}
             defaultValue={saved.host ?? ""}
             placeholder={effective.host}
-            onBlur={(e) => {
-              const host = e.target.value.trim() || null;
-              if (host !== (saved.host ?? null)) save.mutate({ host });
-            }}
+            onChange={(e) => draft.set({ host: e.target.value.trim() || null })}
           />
         )}
       </FormField>
@@ -394,16 +383,19 @@ export function ServerSection() {
             key={`port-${saved.port}`}
             defaultValue={saved.port ?? ""}
             placeholder={String(effective.port)}
-            onBlur={(e) => {
-              const port = e.target.value === "" ? null : e.target.valueAsNumber;
-              if (e.target.checkValidity() && port !== (saved.port ?? null)) save.mutate({ port });
-              else if (!e.target.checkValidity()) e.target.value = String(saved.port ?? "");
-            }}
+            onChange={(e) =>
+              draft.set({ port: e.target.value === "" ? null : e.target.valueAsNumber })
+            }
           />
         )}
       </FormField>
       <p className="text-muted">{t("settings:server.networkHint")}</p>
-      <PublicAddress data={data} port={next.port} save={save} />
+      <PublicAddress
+        data={data}
+        port={next.port}
+        value={draft.values?.publicUrl ?? null}
+        onChange={(publicUrl) => draft.set({ publicUrl })}
+      />
       {!LOOPBACK.includes(nextHost) && !data.passwordSet && (
         <p role="alert" className="text-bad">
           {t("settings:server.passwordNeeded")}

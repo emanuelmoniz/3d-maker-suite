@@ -34,13 +34,9 @@ type BoolKey =
 export function CostsConfigPage() {
   const { t } = useTranslation();
   const lifetimes = useCan("printers", "manage");
-  const check = ({ v, commit }: ConfigCtx, key: BoolKey, label: string, hint: string) => (
+  const check = ({ v, set }: ConfigCtx, key: BoolKey, label: string, hint: string) => (
     <label className="flex items-center gap-2">
-      <input
-        type="checkbox"
-        checked={v[key]}
-        onChange={(e) => commit({ [key]: e.target.checked })}
-      />
+      <input type="checkbox" checked={v[key]} onChange={(e) => set({ [key]: e.target.checked })} />
       <span>
         <span className="font-medium">{label}</span>
         <span className="block text-muted">{hint}</span>
@@ -50,7 +46,7 @@ export function CostsConfigPage() {
   return (
     <ConfigPage module="quotes">
       {(ctx) => {
-        const { v, commit, num } = ctx;
+        const { saved, set, num } = ctx;
         return (
           <>
             <div className={cardGrid}>
@@ -63,14 +59,12 @@ export function CostsConfigPage() {
                     <input
                       {...p}
                       className={inputClass}
-                      key={`cur-${v.currency}`}
-                      defaultValue={v.currency}
+                      key={`cur-${saved.currency}`}
+                      defaultValue={saved.currency}
+                      required
                       maxLength={3}
-                      onBlur={(e) => {
-                        const c = e.target.value.trim().toUpperCase();
-                        if (/^[A-Z]{3}$/.test(c) && c !== v.currency) commit({ currency: c });
-                        else e.target.value = v.currency;
-                      }}
+                      pattern="\s*[A-Za-z]{3}\s*"
+                      onChange={(e) => set({ currency: e.target.value.trim().toUpperCase() })}
                     />
                   )}
                 </FormField>
@@ -135,8 +129,8 @@ export function PrintsConfigPage() {
   const { t } = useTranslation();
   return (
     <ConfigPage module="prints">
-      {({ v, commit, num }) => {
-        const reasons = v.failureReasons.join("\n");
+      {({ v, saved, set, num }) => {
+        const reasons = saved.failureReasons.join("\n");
         return (
           <div className={cardGrid}>
             <Section title={t("settings:sections.prints")}>
@@ -150,18 +144,7 @@ export function PrintsConfigPage() {
                     className={`${inputClass} h-24 py-2`}
                     key={`reasons-${reasons}`}
                     defaultValue={reasons}
-                    onBlur={(e) => {
-                      const next = [
-                        ...new Set(
-                          e.target.value
-                            .split(/\r?\n/)
-                            .map((l) => l.trim())
-                            .filter(Boolean),
-                        ),
-                      ];
-                      if (next.join("|") !== v.failureReasons.join("|"))
-                        commit({ failureReasons: next });
-                    }}
+                    onChange={(e) => set({ failureReasons: toLines(e.target.value) })}
                   />
                 )}
               </FormField>
@@ -173,7 +156,7 @@ export function PrintsConfigPage() {
                   <Combobox
                     {...p}
                     value={v.printReview}
-                    onChange={(x) => commit({ printReview: x as ReviewPolicy })}
+                    onChange={(x) => set({ printReview: x as ReviewPolicy })}
                     options={REVIEW_POLICIES.map((l) => ({
                       value: l,
                       label: t(REVIEW_LEVEL_LABELS[l]),
@@ -347,7 +330,7 @@ export function PrintersConfigPage() {
   const catalog = useCan("catalog", "read");
   return (
     <ConfigPage module="printers">
-      {({ v, commit, num }) => {
+      {({ v, saved, set, num }) => {
         return (
           <>
             <div className={cardGrid}>
@@ -360,7 +343,7 @@ export function PrintersConfigPage() {
                     <Combobox
                       {...p}
                       value={v.defaultPrinterId ?? ""}
-                      onChange={(x) => commit({ defaultPrinterId: x || null })}
+                      onChange={(x) => set({ defaultPrinterId: x || null })}
                       options={[
                         { value: "", label: t("settings:printers.defaultNone") },
                         ...printers.map((pr) => ({ value: pr.id, label: pr.name })),
@@ -372,8 +355,8 @@ export function PrintersConfigPage() {
                   {(p) => (
                     <LinesInput
                       {...p}
-                      lines={v.printerStates}
-                      onCommit={(printerStates) => commit({ printerStates })}
+                      lines={saved.printerStates}
+                      onLines={(printerStates) => set({ printerStates })}
                     />
                   )}
                 </FormField>
@@ -410,14 +393,24 @@ export function PrintersConfigPage() {
   );
 }
 
-/** One value per line, saved on blur; blank lines and repeats dropped, never left empty. */
+/** One value per line: blank lines and repeats dropped. */
+const toLines = (text: string) => [
+  ...new Set(
+    text
+      .split(/\r?\n/)
+      .map((l) => l.trim())
+      .filter(Boolean),
+  ),
+];
+
+/** One value per line into the draft, never left empty. `lines`: what is saved. */
 function LinesInput({
   lines,
-  onCommit,
+  onLines,
   ...p
 }: {
   lines: string[];
-  onCommit: (lines: string[]) => void;
+  onLines: (lines: string[]) => void;
   id: string;
   "aria-describedby"?: string;
   "aria-invalid"?: true;
@@ -429,18 +422,8 @@ function LinesInput({
       className={`${inputClass} h-24 py-2`}
       key={text}
       defaultValue={text}
-      onBlur={(e) => {
-        const next = [
-          ...new Set(
-            e.target.value
-              .split(/\r?\n/)
-              .map((l) => l.trim())
-              .filter(Boolean),
-          ),
-        ];
-        if (next.length && next.join("|") !== lines.join("|")) onCommit(next);
-        else e.target.value = text;
-      }}
+      required
+      onChange={(e) => onLines(toLines(e.target.value))}
     />
   );
 }
@@ -449,15 +432,15 @@ export function OrdersConfigPage() {
   const { t } = useTranslation();
   return (
     <ConfigPage module="orders">
-      {({ v, commit }) => (
+      {({ saved, set }) => (
         <div className={cardGrid}>
           <Section title={t("settings:sections.orders")}>
             <FormField label={t("settings:orders.label")} hint={t("settings:orders.hint")}>
               {(p) => (
                 <LinesInput
                   {...p}
-                  lines={v.orderStatuses}
-                  onCommit={(orderStatuses) => commit({ orderStatuses })}
+                  lines={saved.orderStatuses}
+                  onLines={(orderStatuses) => set({ orderStatuses })}
                 />
               )}
             </FormField>
@@ -473,10 +456,10 @@ export function LogsConfigPage() {
   const { t } = useTranslation();
   return (
     <ConfigPage module="logs">
-      {() => (
+      {(ctx) => (
         <div className={cardGrid}>
           <Section title={t("settings:sections.logs")} help={{ page: "Logs", section: "logs-tab" }}>
-            <LogSection />
+            <LogSection {...ctx} />
           </Section>
         </div>
       )}
@@ -490,13 +473,22 @@ export function HubConfigPage() {
   const usage = useVersionsUsage().data;
   return (
     <ConfigPage module="hub">
-      {({ v: values, commit }) => {
-        const {
-          hubDeleteGuard: v,
-          hubVersions: versions,
-          hubVersionsKeep: keep,
-          hubDefaultSyncMode: syncMode,
-        } = values;
+      {({ v: values, saved, set }) => {
+        const { hubVersions: versions, hubDefaultSyncMode: syncMode } = values;
+        const number = (key: "hubDeleteGuard" | "hubVersionsKeep", max: number) => (p: object) => (
+          <input
+            key={saved[key]}
+            {...p}
+            className={inputClass}
+            type="number"
+            required
+            min={1}
+            max={max}
+            step={1}
+            defaultValue={saved[key]}
+            onChange={(e) => set({ [key]: e.target.valueAsNumber })}
+          />
+        );
         return (
           <div className={cardGrid}>
             <Section
@@ -507,23 +499,7 @@ export function HubConfigPage() {
                 label={t("hub:settings.deleteGuard")}
                 hint={t("hub:settings.deleteGuardHint")}
               >
-                {(p) => (
-                  <input
-                    key={v}
-                    {...p}
-                    className={inputClass}
-                    type="number"
-                    min={1}
-                    max={10_000}
-                    step={1}
-                    defaultValue={v}
-                    onBlur={(e) => {
-                      const n = e.target.valueAsNumber;
-                      if (e.target.checkValidity() && Number.isFinite(n) && n !== v)
-                        commit({ hubDeleteGuard: n });
-                    }}
-                  />
-                )}
+                {number("hubDeleteGuard", 10_000)}
               </FormField>
               <FormField
                 label={t("hub:settings.defaultSyncMode")}
@@ -534,7 +510,7 @@ export function HubConfigPage() {
                     {...p}
                     value={syncMode}
                     onChange={(x) =>
-                      (x === "all" || x === "selected") && commit({ hubDefaultSyncMode: x })
+                      (x === "all" || x === "selected") && set({ hubDefaultSyncMode: x })
                     }
                     options={[
                       { value: "selected", label: t("hub:settings.newMachines.selected") },
@@ -547,7 +523,7 @@ export function HubConfigPage() {
                 <input
                   type="checkbox"
                   checked={versions}
-                  onChange={(e) => commit({ hubVersions: e.target.checked })}
+                  onChange={(e) => set({ hubVersions: e.target.checked })}
                 />
                 <span className="font-medium">{t("hub:settings.versions")}</span>
               </label>
@@ -557,23 +533,7 @@ export function HubConfigPage() {
                   label={t("hub:settings.versionsKeep")}
                   hint={t("hub:settings.versionsKeepHint")}
                 >
-                  {(p) => (
-                    <input
-                      key={keep}
-                      {...p}
-                      className={inputClass}
-                      type="number"
-                      min={1}
-                      max={100}
-                      step={1}
-                      defaultValue={keep}
-                      onBlur={(e) => {
-                        const n = e.target.valueAsNumber;
-                        if (e.target.checkValidity() && Number.isFinite(n) && n !== keep)
-                          commit({ hubVersionsKeep: n });
-                      }}
-                    />
-                  )}
+                  {number("hubVersionsKeep", 100)}
                 </FormField>
               )}
               {usage && (versions || usage.files > 0) && (
