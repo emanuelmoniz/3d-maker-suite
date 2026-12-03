@@ -5500,7 +5500,7 @@ Then fast-forward main to dev, push, push the v6.3.0 tag and confirm the release
 
 # Plan 6.4.0 - Review fixes, spools in printers, what the AMS tells, accounting and quote documents
 
-Fixes found while using 6.3.0: a wrong row in Review and import that can't be skipped, a LAN print that can't be corrected from Bambu Cloud, copy buttons that copy nothing, names missing on the Integrations and machine pages, and a print setup that can't be saved once one of its 3MF files was renamed or deleted. Adds: a right to load spools into printers, an optional filament preset per spool, and more from a Bambu printer: re-read the AMS, humidity and temperature, serials and new accessories. Also adds: print alerts (finished, failed, cancelled) switched per printer source; an Accounting switch with taxes; company branding; an Emails tab with templates; quotes with several projects, taxes, a PDF document and sending by email; and in Print setup and quotes, plates at full width with larger colors, spool selection for all plates, and production cost options per plate. Needs Plan 6.3.0 released.
+Fixes found while using 6.3.0: a wrong row in Review and import that can't be skipped, a LAN print that can't be corrected from Bambu Cloud, copy buttons that copy nothing, names missing on the Integrations and machine pages, and a print setup that can't be saved once one of its 3MF files was renamed or deleted. Adds: a right to load spools into printers, an optional filament preset per spool, and more from a Bambu printer: re-read the AMS, humidity and temperature, serials and new accessories. Also adds: print alerts (finished, failed, cancelled) switched per printer source; an Accounting switch with taxes; company branding; an Emails tab with templates; quotes with several projects, taxes, discounts (with a default per client), a PDF document and sending by email; and in Print setup and quotes, plates at full width with larger colors, spool selection for all plates, and production cost options per plate. Needs Plan 6.3.0 released.
 
 How this plan works:
 - **Decided with the user (2026-12-01):**
@@ -5515,6 +5515,13 @@ How this plan works:
   - The quote document has one production line per project, plus one for uploaded files. Each line carries its production cost, the whole failure margin and the markup. The labour line is hours × rate. The totals stay as today.
   - Alert emails share one template. Templates have a **type** (alert, test, quote; order later), and each type can have several templates, one of them the default. The Send quote window has **Change template** (pick another of that type) and **Edit template** (open it in the Emails tab).
 - **Asked by the user (2026-12-02):** in Print setup and quotes, files and plates as folding cards (plate inside file), plates at full width, only the checkbox ticks, and a file's checkbox ticks all its plates; **Spool selection** in Defaults for all plates (auto match by color, a specific spool, clear); production cost options (printer wear and accessory wear with editable hours from the printer, maintenance, energy) for all plates and per plate; larger slot colors.
+- **Decided with the user (2026-12-03):**
+  - A quote has one discount for production and one for labour, each by percentage or amount. A client keeps the same two as its default, and picking the client fills them in.
+  - The production discount comes off the production price (production cost + failure margin + markup).
+  - A discount given as an amount comes off the whole quote, not each print.
+- **Proposed in planning, open to change (2026-12-03):**
+  - Picking a client with a discount replaces the quote's; leaving that client clears it only if it wasn't changed by hand (Step 21c).
+  - The document keeps its lines at full price and shows the discounts in the totals (Step 22).
 - **Proposed in planning, open to change (2026-12-02):**
   - Colors: a 24 px file color per slot, the picked spool's color beside it (file → spool), and colors in the spool picker (Step 23b).
   - Auto match takes the slot's material first, then the nearest color; an in-use spool before a new one (Step 23c).
@@ -5930,6 +5937,58 @@ Do Step 20 of the 6.4.0 plan in PLAN.md.
 Do Step 21 of the 6.4.0 plan in PLAN.md.
 ```
 
+### [ ] Step 21b - Discount on a quote
+**Model:** Sonnet · **Effort:** High
+**Why:** a lower price for a client can only be faked by lowering the markup or the labour, and the client never sees that a discount was given.
+**Scope (decided with the user: one discount per target; the production discount comes off the production price; an amount comes off the whole quote):**
+- The quote form's **Pricing** section gets a **Discount** part:
+  - **Discount on production**: a switch, a type (**Percentage** or **Amount**) and a value.
+  - **Discount on labour**: the same.
+  - One component for both, reused by the client form (Step 21c).
+- **What it comes off:**
+  - Production: the production price over all prints (production cost + failure margin + markup).
+  - Labour: hours × rate over all prints.
+  - A percentage is 0 to 100. An amount is taken once from the whole quote, however many prints, and never more than its target, so no line goes below zero.
+- `computeQuote` works the discounts out in minor units. `quoteBreakdownSchema` gains them (type, value and amount per target) and the total is after discount. Taxes (Step 21) are worked out on the discounted prices.
+- The quote keeps its discounts. Old quotes and quotes with the switches off have none and show as today.
+- The price breakdown shows the price before discount, each discount, then net, taxes and total. Production cost doesn't change.
+- Discounts work with taxes off too.
+- Tests:
+  - `computeQuote`: percentage and amount, each target and both, several prints, an amount larger than its target, 100 %, rounding, with one and two tax rates
+  - saved and reopened; old quotes unchanged
+  - the quotes e2e spec
+- Docs: wiki `Quotes`; its screenshot.
+
+**Done when:** a quote can discount production, labour or both, by percentage or amount, and the net, taxes and total follow; tests, lint, `pnpm typecheck` and `pnpm i18n:check` pass; `pnpm wiki:check` passes.
+**Prompt:**
+```
+Do Step 21b of the 6.4.0 plan in PLAN.md.
+```
+
+### [ ] Step 21c - A client's default discount
+**Model:** Sonnet · **Effort:** High
+**Why:** a client who always gets a discount has to have it typed into every quote.
+**Scope:**
+- A client gets a default discount: **Discount on production** and **Discount on labour**, each with a switch, a type and a value (the component and schema from Step 21b). Both off by default.
+- Edited in the client form and the **New client** window, and shown on the client page. Client columns (Drizzle migration; back up the DB first), zod schemas, API, export and import carry it. Needs clients write.
+- **Picking a client on a quote** (proposed, open to change):
+  - A client with a default discount: both targets in **Pricing** take the client's, replacing what's there. A line says the discount came from the client, and it stays editable.
+  - Another client without one, or **No client**: a discount that is still exactly the previous client's is cleared. A discount typed or changed by hand stays.
+  - A client created from the quote's **New client** window applies its discount the same way.
+  - Opening a saved quote changes nothing, and editing a client's discount later doesn't change saved quotes.
+- Tests:
+  - picking, switching and clearing clients, with and without a hand edit
+  - a saved quote unchanged after its client's discount is edited
+  - the client form saves and shows the discount; rights
+  - the clients and quotes e2e specs
+- Docs: wiki `Clients`, `Quotes`; their screenshots.
+
+**Done when:** a client's default discount is saved on the client, and picking that client on a quote fills the discount in Pricing; tests, lint, `pnpm typecheck` and `pnpm i18n:check` pass; `pnpm wiki:check` passes.
+**Prompt:**
+```
+Do Step 21c of the 6.4.0 plan in PLAN.md.
+```
+
 ### [ ] Step 22 - The quote document (PDF)  **[plan mode]**
 **Model:** Opus · **Effort:** High
 **Why:** a quote can't be handed to a client: there's no document.
@@ -5940,7 +5999,7 @@ Do Step 21 of the 6.4.0 plan in PLAN.md.
   - **Quote details**: the quote number ("001-Vase"), the date, and **Valid until**.
   - **To**: the client's name, address, NIF and email, or the generic client.
   - **Lines** (Qty, unit price, tax, amount): one production line per project, named after it, plus one for uploaded files. Each carries its production cost, the failure margin and the markup. Then **Labour**: hours × rate. The lines add up to the quote's total exactly; rounding goes to the last line.
-  - **Totals**: net, each tax, total.
+  - **Totals**: net, each tax, total. With discounts (Step 21b), the lines stay at full price and the totals start with the subtotal and one row per discount, then net; each tax is on the discounted prices.
   - **Notes**, then the footer.
   - Project numbers aren't shown.
 - Labels come from translation keys; numbers, dates and currency follow the locale. No sentence is built by concatenation.
@@ -5954,8 +6013,8 @@ Do Step 21 of the 6.4.0 plan in PLAN.md.
   - the logo formats (PNG and JPEG; WebP converted or refused)
   - a long notes field and many lines over several pages
 - Tests:
-  - the lines add up to the total
-  - the PDF's text (number, client or generic client, lines, taxes, totals)
+  - the lines, less the discounts and plus the taxes, add up to the total
+  - the PDF's text (number, client or generic client, lines, discounts, taxes, totals)
   - a document goes stale after a save
   - the quotes e2e spec downloads it
 - Docs: wiki `Quotes` (a sample image), `Accounting-Settings`; ADR-0025 amendment; README feature list.
@@ -6103,7 +6162,8 @@ Do Step 23d of the 6.4.0 plan in PLAN.md.
   - an edited alert template arriving by email
   - lifetimes in Printers → Settings
   - Print setup and a quote: folding files and plates, a click off the checkbox doesn't untick, a file's checkbox ticks all plates, plates at full width, the larger colors, **Spool selection** (auto match, one spool, clear), and a plate on each of two printers with production cost items switched off and edited hours
-  - a quote with two projects, an upload and taxes, made into a PDF and sent to two of the user's own addresses (one as Cc); the quote shows **Sent on** and the list's Sent column
+  - a client with a default discount picked on a quote, the discount filled in and edited
+  - a quote with two projects, an upload, discounts and taxes, made into a PDF and sent to two of the user's own addresses (one as Cc); the quote shows **Sent on** and the list's Sent column
 - Fix anything found. Docs and wiki as named in each step, README feature list, CHANGELOG, version `6.4.0-alpha.4`, `pnpm version:check`, `pnpm wiki:check`, the full suite by the timeout rules.
 - Commit on `dev`, push, tag `v6.4.0-alpha.4` on `dev`.
 
