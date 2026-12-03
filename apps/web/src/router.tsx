@@ -69,6 +69,7 @@ import { ProjectsPage } from "./pages/projects/ProjectsPage.tsx";
 import { QuoteCreatePage, QuoteEditPage } from "./pages/quotes/QuoteFormPage.tsx";
 import { QuotesPage } from "./pages/quotes/QuotesPage.tsx";
 import { SettingsPage } from "./pages/SettingsPage.tsx";
+import { AccountingPage } from "./pages/settings/AccountingPage.tsx";
 import {
   AlertsConfigPage,
   CatalogConfigPage,
@@ -272,6 +273,7 @@ const settingsTabs: AnyRoute[] = [
   ),
   settingsTab("users", ["users"], () => <UsersPage tab="users" />, on("users.manage")),
   settingsTab("roles", ["users"], () => <UsersPage tab="roles" />, on("users.manage")),
+  settingsTab("accounting", [], AccountingPage, at("costs", "manage")),
   // Catalog was a tab of Settings (6.1.0 Steps 15 to 22): its addresses land on the page.
   ...["catalog", ...CATALOG_TABS.map((tab) => `catalog/${tab}`)].map((path) =>
     createRoute({

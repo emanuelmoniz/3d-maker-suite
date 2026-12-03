@@ -57,10 +57,14 @@ export function ConfigPage({
   const save = useSavePreferences();
   const title = t("common:actions.moduleSettings", { module: t(`nav:items.${module}.label`) });
   // Hub management and Logs are tabs of Settings (6.1.0 Step 15); Catalog is a page again.
+  // With Accounting off there is no Quotes page to go back to: its switch is on Settings.
+  const noQuotes = module === "quotes" && data?.values.accountingEnabled === false;
   const backTo = {
-    to: (module === "hub" || module === "logs"
-      ? `/settings/${module}`
-      : `/${module}`) as LinkProps["to"],
+    to: (noQuotes
+      ? "/settings"
+      : module === "hub" || module === "logs"
+        ? `/settings/${module}`
+        : `/${module}`) as LinkProps["to"],
   };
   const base = `/${module}/settings`;
   // Only the pathname: a re-render on every location change would make a `Navigate` below

@@ -572,6 +572,15 @@ describe("permissions", () => {
     ).json();
     await admin.send("PATCH", `/api/users/${userId("editor")}`, { roleId: costs.id });
     expect((await patch(editor, { currency: "USD", markupPct: 10 })).statusCode).toBe(200);
+    // ADR-0025: taxes and the quote document are cost keys; the Accounting switch is Admin only.
+    const vat = { id: "vat", name: "VAT", percent: 23 };
+    expect((await patch(editor, { taxesEnabled: true, taxes: [vat] })).statusCode).toBe(200);
+    expect((await patch(editor, { quoteValidityDays: 15, quoteFooter: "" })).statusCode).toBe(200);
+    expect((await patch(editor, { accountingEnabled: false })).statusCode).toBe(403);
+    expect((await patch(admin, { accountingEnabled: false })).statusCode).toBe(200);
+    expect((await patch(admin, { taxes: [vat, vat] })).statusCode).toBe(400);
+    expect((await patch(admin, { taxes: [{ ...vat, percent: 101 }] })).statusCode).toBe(400);
+    expect((await values(admin)).taxes).toEqual([vat]);
     expect((await patch(editor, { currency: "EUR", backupKeep: 3 })).statusCode).toBe(403);
   });
 });

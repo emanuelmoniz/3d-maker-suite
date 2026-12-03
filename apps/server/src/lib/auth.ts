@@ -240,6 +240,11 @@ const KEYS: Record<string, Need> = Object.fromEntries([
     "accessoryCountInCosts",
     "accessoryIncludeMaintenanceCost",
     "orderStatuses",
+    "taxesEnabled",
+    "taxes",
+    "quoteValidityDays",
+    "quoteFooter",
+    "quoteGenericClient",
   ),
   ...keys(on("integrations.manage"), "defaultSlicerId"),
   ...keys(

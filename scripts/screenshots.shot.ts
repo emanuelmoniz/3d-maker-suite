@@ -435,6 +435,13 @@ test("wiki screenshots", async ({ page, app }) => {
   });
   await api("POST", `/api/integrations/${mock.id}/test`);
 
+  await api("PATCH", "/api/preferences", {
+    taxesEnabled: true,
+    taxes: [
+      { id: "vat", name: "VAT", percent: 23 },
+      { id: "reduced", name: "VAT reduced", percent: 6 },
+    ],
+  });
   type Shot = [name: string, path: string];
   const shoot = async (shots: Shot[], fullPage = false) => {
     for (const [name, path] of shots) {
@@ -496,6 +503,7 @@ test("wiki screenshots", async ({ page, app }) => {
     ["alerts-settings", "/alerts/settings"],
     ["integration-new", "/integrations/new"],
     ["integration-edit", `/integrations/${mock.id}/edit`],
+    ["accounting-settings", "/settings/accounting"],
     ["export", "/settings/data/export"],
     ["slicer-zip", "/import/slicer-zip"],
     ["logs", "/settings/logs"],

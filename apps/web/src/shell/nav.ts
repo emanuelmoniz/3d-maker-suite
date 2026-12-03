@@ -23,6 +23,8 @@ export type NavItem = {
   primary?: boolean;
   /** Only for who may read this part of the data (the `catalog` permission). */
   needsRead?: "catalog";
+  /** A module with a switch in Settings → General: off, the item and its pages are gone. */
+  needsPref?: "accountingEnabled";
   /** Pages with their own address that still belong to this item (it stays highlighted). */
   alsoActive?: RegExp;
 };
@@ -96,18 +98,21 @@ export const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
         icon: Calculator,
         label: "nav:items.quotes.label",
         description: "nav:items.quotes.description",
+        needsPref: "accountingEnabled",
       },
       {
         to: "/orders",
         icon: ClipboardList,
         label: "nav:items.orders.label",
         description: "nav:items.orders.description",
+        needsPref: "accountingEnabled",
       },
       {
         to: "/clients",
         icon: Users,
         label: "nav:items.clients.label",
         description: "nav:items.clients.description",
+        needsPref: "accountingEnabled",
       },
     ],
   },

@@ -47,6 +47,7 @@ function useSettingsTabs() {
   const integrations = useCan("integrations.manage");
   const users = useUsersShown();
   const logs = useCan("settings.logs");
+  const accounting = useCan("costs", "manage") && !!values?.accountingEnabled;
   return [
     { to: "/settings/hub", label: t("settings:tabs.hub"), shown: hub, open: hub },
     {
@@ -61,6 +62,12 @@ function useSettingsTabs() {
       label: t("settings:tabs.roles"),
       shown: users && signedIn,
       open: users,
+    },
+    {
+      to: "/settings/accounting",
+      label: t("settings:tabs.accounting"),
+      shown: accounting,
+      open: accounting,
     },
     {
       to: "/settings/data",

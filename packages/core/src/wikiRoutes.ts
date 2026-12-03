@@ -46,6 +46,7 @@ export const WIKI_PAGES = [
   "Orders",
   "Orders-Settings",
   "Clients",
+  "Accounting-Settings",
   // Insights
   "Stats",
   "Alerts",
@@ -177,6 +178,7 @@ export const WIKI_ROUTES = {
   "/alerts/settings/sources": { page: "Alerts-Settings", section: "thresholds" },
 
   "/settings": { page: "Settings-General", section: "general" },
+  "/settings/accounting": { page: "Accounting-Settings", section: "accounting-tab" },
   "/account": { page: "My-Account", section: "my-account" },
   "/login": { page: "Sign-In", section: "sign-in" },
   "/setup": { page: "Sign-In", section: "create-the-admin-account" },

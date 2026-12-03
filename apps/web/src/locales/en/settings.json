@@ -9,6 +9,7 @@
     "integrations": "Integrations",
     "users": "Users",
     "roles": "Roles",
+    "accounting": "Accounting",
     "data": "Data",
     "logs": "Logs"
   },
@@ -633,5 +634,28 @@
     "loading": "Reading the system info…",
     "loadError": "The system info could not be read.",
     "docker": "In Docker, the host's address isn't visible from the container. Use the address of the NAS or server running it."
+  },
+  "accounting": {
+    "enabled": "Accounting",
+    "enabledHint": "Quotes, orders and clients. Off hides them and keeps their data.",
+    "costSettings": "Cost settings: currency, energy and wear",
+    "taxes": "Taxes",
+    "useTaxes": "Use taxes",
+    "useTaxesHint": "Off keeps the list.",
+    "noTaxes": "No taxes yet.",
+    "addTax": "Add tax",
+    "editTax": "Edit tax",
+    "editNamed": "Edit {{name}}",
+    "removeNamed": "Remove {{name}}",
+    "removeTitle": "Remove {{name}}?",
+    "removeBody": "It leaves this list.",
+    "remove": "Remove",
+    "taxName": "Name",
+    "taxPercent": "Percent",
+    "document": "Quote document",
+    "validity": "Validity (days)",
+    "footer": "Footer text",
+    "genericClient": "Generic client name",
+    "genericClientHint": "Who a quote with no client is for."
   }
 }

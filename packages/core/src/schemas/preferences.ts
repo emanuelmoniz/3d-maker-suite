@@ -28,6 +28,13 @@ export const dashboardWidgetSchema = z.object({
 /** Upper bound of `deviceFolderMaxMb`; also the device folder route's body limit. */
 export const DEVICE_FOLDER_MAX_MB_LIMIT = 128;
 
+/** A tax a quote can charge (ADR-0025). `id` is stable, so a quote can point to it. */
+export const taxSchema = z.object({
+  id: z.string().min(1),
+  name: z.string().trim().min(1).max(60),
+  percent: z.number().min(0).max(100),
+});
+
 const shape = {
   language: z.enum(LANGUAGES),
   units: z.enum(UNIT_SYSTEMS),
@@ -60,6 +67,18 @@ const shape = {
   laborRatePerHour: z.number().nonnegative(),
   failureMarginPct: z.number().nonnegative(),
   markupPct: z.number().nonnegative(),
+  /** Off only hides the Accounting module (quotes, orders, clients) in the UI; the API stays. */
+  accountingEnabled: z.boolean(),
+  /** The "Use taxes" switch; the list is kept while it is off. */
+  taxesEnabled: z.boolean(),
+  taxes: z
+    .array(taxSchema)
+    .max(50)
+    .refine((list) => new Set(list.map((x) => x.id)).size === list.length, "Tax ids repeat"),
+  /** The quote document (ADR-0025): how long a quote holds, its footer, and who it is for without a client. */
+  quoteValidityDays: z.number().int().min(1).max(3650),
+  quoteFooter: z.string().trim().max(500),
+  quoteGenericClient: z.string().trim().min(1).max(120),
   /** Files a scan lists per project folder at most; the rest can't be picked or shown. */
   projectScanMaxFiles: z.number().int().min(100).max(100_000),
   /** What one device folder's scan may send the hub (docs, cover, plate previews, gallery picks). */
@@ -142,6 +161,12 @@ export const PREFERENCE_DEFAULTS: z.infer<typeof preferencesSchema> = {
   laborRatePerHour: 0,
   failureMarginPct: 5,
   markupPct: 20,
+  accountingEnabled: true,
+  taxesEnabled: false,
+  taxes: [],
+  quoteValidityDays: 30,
+  quoteFooter: "This document is not an invoice.",
+  quoteGenericClient: "Final consumer",
   projectScanMaxFiles: 1000,
   deviceFolderMaxMb: 32,
   viewerMaxMb: 30,
@@ -213,6 +238,7 @@ export const preferencesResponseSchema = z.object({
   dataDir: z.string(),
 });
 
+export type Tax = z.infer<typeof taxSchema>;
 export type DashboardWidget = z.infer<typeof dashboardWidgetSchema>;
 export type Preferences = z.infer<typeof preferencesSchema>;
 export type PreferencesPatch = z.infer<typeof preferencesPatchSchema>;

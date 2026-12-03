@@ -4,7 +4,7 @@ The page for how the app looks and behaves for you, and for the server it runs o
 
 ![The Settings page](../docs/images/wiki-settings.png)
 
-Open **Settings** at the bottom of the menu. The page opens on its **General** tab, which holds the cards below. The other tabs (**Hub management**, **Integrations**, **Users**, **Roles**, **Data** and **Logs**) have their own pages, and each shows only if you have its right. At the top, the title shows **Server up time**, counting from when the app last started.
+Open **Settings** at the bottom of the menu. The page opens on its **General** tab, which holds the cards below. The other tabs (**Hub management**, **Integrations**, **Users**, **Roles**, **Accounting**, **Data** and **Logs**) have their own pages, and each shows only if you have its right. At the top, the title shows **Server up time**, counting from when the app last started.
 
 ## Who can use it
 
@@ -14,7 +14,7 @@ Everyone can open **Settings**. Which cards you see depends on your rights:
 |---|---|
 | **General** (language, units, date and time format), **Appearance**, **Data directory** | Nothing. These are yours |
 | **Tags**, **Start at login**, **Network**, **This server**, **About & updates**, **Restart server**, **Stop server** | **Server and updates** |
-| **User accounts** | The Admin role |
+| **User accounts**, **Accounting** | The Admin role |
 | **Hub** | **Manage the hub** |
 | **Branding** | **Branding** |
 | **Backup & export** | **Backups**. Only the Admin role restores a backup |
@@ -36,6 +36,7 @@ Nothing. Changes save as you make them: a list saves when you pick, a text box w
 | **Tags** | Turns tags on or off everywhere. Off hides them but keeps them. Turning it back on restores them | On |
 | **User accounts** | Turns sign-in on or off, see [User accounts](#user-accounts) | On |
 | **Hub** | Lets other computers join this server, see [Hub](#hub) | Off |
+| **Accounting** | Shows or hides quotes, orders and clients, see [Accounting](#accounting) | On |
 | **Start at login** | Starts the app when you sign in to this computer. Shown only when your install can do it: the installed app and `pnpm start`. It is hidden in Docker and in `pnpm dev` | On |
 | **Data directory** | The folder that holds your database, photos and backups. Read only | `C:\Users\you\AppData\Roaming\3d-maker-suite` |
 
@@ -53,6 +54,19 @@ Nothing. Changes save as you make them: a list saves when you pick, a text box w
 The **Hub** switch lets workstations, a NAS or a file server join this server with a small connector app, so project folders on those devices show up here. Off, nothing changes. The link **Latest release on GitHub** opens the connector download.
 
 The switch needs user accounts, because each device acts as a user. Without them it stays off and the page says **The hub needs user accounts**. It tells you to add an admin account first, or to turn on user accounts. See [Hub setup](Hub-Setup.md).
+
+### Accounting
+
+The **Accounting** switch is for the Admin role and is on by default. It reads **Quotes, orders and clients. Off hides them and keeps their data.**
+
+Turned off:
+
+- The menu loses its **Accounting** group (**Quotes**, **Orders** and **Clients**), and Settings loses its [Accounting tab](Accounting-Settings.md).
+- An address of those pages opens the dashboard and says **Accounting is off. An admin can turn it on in Settings.**
+- A project's page loses its **Saved quotes** and **Orders** sections, and a print loses its **Order**. A print that is in an order stays in it.
+- The link **Cost settings: currency, energy and wear** appears under the switch, for people who may change them. The currency, the energy price and the wear count in every print's cost, so [Quotes settings](Quotes-Settings.md) stays open.
+
+Nothing is deleted. Turn it on again and everything is back.
 
 ## Appearance
 

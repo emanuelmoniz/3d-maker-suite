@@ -5,6 +5,7 @@ import {
   type ServerConfigResponse,
 } from "@3d-maker-suite/core";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "../../components/Button.tsx";
@@ -225,6 +226,47 @@ export function HubSwitch() {
             ? t("settings:hub.needsUsers")
             : t("settings:hub.needsAccountsOn")}
         </p>
+      )}
+      {save.isError && (
+        <p role="alert" className="text-bad">
+          {t("settings:saveError")}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/**
+ * The Accounting switch (ADR-0025), Admin role only. Off, whoever manages costs keeps a link to the
+ * currency, energy price and wear, which every print's cost uses.
+ */
+export function AccountingSwitch() {
+  const { t } = useTranslation();
+  const on = usePreferences().data?.values.accountingEnabled;
+  const admin = useIsAdmin();
+  const costs = useCan("costs", "manage");
+  const save = useSavePreferences();
+  if (on === undefined || (!admin && (on || !costs))) return null;
+  return (
+    <div>
+      {admin && (
+        <>
+          <Switch
+            label={t("settings:accounting.enabled")}
+            aria-describedby="accounting-enabled-hint"
+            checked={on}
+            disabled={save.isPending}
+            onChange={(e) => save.mutate({ accountingEnabled: e.target.checked })}
+          />
+          <p id="accounting-enabled-hint" className="text-muted">
+            {t("settings:accounting.enabledHint")}
+          </p>
+        </>
+      )}
+      {!on && costs && (
+        <Link to="/quotes/settings" className={textLink}>
+          {t("settings:accounting.costSettings")}
+        </Link>
       )}
       {save.isError && (
         <p role="alert" className="text-bad">

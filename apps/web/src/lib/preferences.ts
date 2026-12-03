@@ -14,6 +14,9 @@ export const preferencesQuery = queryOptions({
 
 export const usePreferences = () => useQuery(preferencesQuery);
 
+/** Whether the Accounting module (quotes, orders, clients) shows (ADR-0025). On while loading. */
+export const useAccounting = () => usePreferences().data?.values.accountingEnabled !== false;
+
 export function useSavePreferences() {
   const qc = useQueryClient();
   return useMutation({

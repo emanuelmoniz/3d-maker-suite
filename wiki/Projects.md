@@ -233,7 +233,7 @@ The prints of this project, as a table like the one on the **Prints** page. It o
 
 ### Saved quotes and Orders
 
-The quotes and orders that include this project, as tables like the ones on the **Quotes** and **Orders** pages. A section only shows when the project has any.
+The quotes and orders that include this project, as tables like the ones on the **Quotes** and **Orders** pages. A section only shows when the project has any, and neither shows with [Accounting](Settings-General.md#accounting) off.
 
 ### Files
 

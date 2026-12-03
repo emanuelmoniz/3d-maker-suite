@@ -4,7 +4,7 @@ The numbers behind every price: your currency, the energy price, the pricing def
 
 ![The Quotes settings](../docs/images/wiki-quotes-settings.png)
 
-Open it with the gear button at the top right of [Quotes](Quotes.md). The back arrow returns to **Quotes**. The page is called **Quotes settings** and has three cards, **Costs**, **Printers** and **Accessories**. It has no tabs and no **Sources**, because quotes are made here, not imported.
+Open it with the gear button at the top right of [Quotes](Quotes.md). The back arrow returns to **Quotes**. With [Accounting](Settings-General.md#accounting) off, open it with **Cost settings: currency, energy and wear** under the switch in **Settings**. The page is called **Quotes settings** and has three cards, **Costs**, **Printers** and **Accessories**. It has no tabs and no **Sources**, because quotes are made here, not imported.
 
 ## Who can use it
 
@@ -95,6 +95,7 @@ A change applies to costs worked out from now on. A print's cost, and the cost o
 - An accessory's are on [Accessories](Accessories.md).
 - The default printer for estimates is in [Printers settings](Printers-Settings.md).
 - Order statuses have their own settings page.
+- Taxes and the quote document are in [Accounting settings](Accounting-Settings.md).
 
 ## Limits and tips
 

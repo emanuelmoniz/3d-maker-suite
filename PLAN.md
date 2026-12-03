@@ -5852,7 +5852,7 @@ Do Step 15d of the 6.4.0 plan in PLAN.md. Show me what the A1 says about the ear
 
 ## Phase 74 - Accounting settings
 
-### [ ] Step 16 - Accounting switch and taxes
+### [x] Step 16 - Accounting switch and taxes
 **Model:** Sonnet · **Effort:** High
 **Why:** quotes, orders and clients are always in the sidebar, even for someone who only prints for themselves. Quotes have no taxes.
 **Scope:**

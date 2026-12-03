@@ -17,7 +17,7 @@ import { spoolName, useFilamentPresets, useSpools } from "../../lib/filament.ts"
 import { formatWeight, toLocalInput } from "../../lib/format.ts";
 import { withOwn } from "../../lib/list.ts";
 import { orderName, useOrder, useOrders } from "../../lib/orders.ts";
-import { usePreferences } from "../../lib/preferences.ts";
+import { useAccounting, usePreferences } from "../../lib/preferences.ts";
 import { printerName, usePrinters } from "../../lib/printers.ts";
 import { estimateDuration, useCreatePrint, usePatchPrint, usePrint } from "../../lib/prints.ts";
 import { projectName, useProject, useProjects } from "../../lib/projects.ts";
@@ -42,6 +42,7 @@ function PrintForm({ print }: { print?: PrintDetail }) {
   // Adding a spool is filament write's (6.2.0 Step 3f).
   const canAddSpool = useCan("filament");
   const mayChangeOrder = useCan("costs");
+  const accounting = useAccounting();
   const { t } = useTranslation();
   const navigate = useNavigate();
   const printers = usePrinters({ archived: false }).data?.items ?? [];
@@ -118,7 +119,12 @@ function PrintForm({ print }: { print?: PrintDetail }) {
       number: text(f, "number") ? Number(text(f, "number")) : undefined,
       printerId: text(f, "printer"),
       projectId: text(f, "project") || null,
-      orderId: text(f, "order") || null,
+      // Accounting off has no field: the print stays in its order while it has a project.
+      orderId: accounting
+        ? text(f, "order") || null
+        : text(f, "project")
+          ? (print?.orderId ?? null)
+          : null,
       machinePresetId: text(f, "machinePreset") || null,
       title: text(f, "title"),
       startedAt: new Date(text(f, "startedAt")).toISOString(),
@@ -139,7 +145,7 @@ function PrintForm({ print }: { print?: PrintDetail }) {
         : null;
     // Dropping the project changes the order (costs write); without it the print only leaves it.
     const drop =
-      left && mayChangeOrder
+      left && mayChangeOrder && accounting
         ? await projectLeft.confirm(left.orderId, left.projectId, print?.id ?? "")
         : false;
     // mutateAsync, not mutate's callbacks: saving an edit remounts this form (see PrintEditPage),
@@ -220,21 +226,23 @@ function PrintForm({ print }: { print?: PrintDetail }) {
             />
           )}
         </FormField>
-        <FormField label={t("orders:printOrder.label")} hint={t("orders:printOrder.hint")}>
-          {(p) => (
-            <Combobox
-              // Options arrive after the form: remount so defaultValue applies.
-              key={orders.length}
-              {...p}
-              name="order"
-              defaultValue={print?.orderId ?? ""}
-              options={[
-                { value: "", label: t("orders:printOrder.none") },
-                ...orders.map((o) => ({ value: o.id, label: orderName(t, o) })),
-              ]}
-            />
-          )}
-        </FormField>
+        {accounting && (
+          <FormField label={t("orders:printOrder.label")} hint={t("orders:printOrder.hint")}>
+            {(p) => (
+              <Combobox
+                // Options arrive after the form: remount so defaultValue applies.
+                key={orders.length}
+                {...p}
+                name="order"
+                defaultValue={print?.orderId ?? ""}
+                options={[
+                  { value: "", label: t("orders:printOrder.none") },
+                  ...orders.map((o) => ({ value: o.id, label: orderName(t, o) })),
+                ]}
+              />
+            )}
+          </FormField>
+        )}
         {modelId && (
           <FormField label={t("prints:form.machinePreset")}>
             {(p) => (

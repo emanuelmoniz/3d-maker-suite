@@ -48,10 +48,13 @@ function Badge({ to }: { to: string }) {
   );
 }
 
-/** The items this account may see: Catalog needs `catalog` read. */
+/** The items this account may see: Catalog needs `catalog` read; a switched-off module is gone. */
 function useShown(items: NavItem[]) {
   const catalog = useCan("catalog", "read");
-  return items.filter((i) => !i.needsRead || catalog);
+  const values = usePreferences().data?.values;
+  return items.filter(
+    (i) => (!i.needsRead || catalog) && (!i.needsPref || values?.[i.needsPref] !== false),
+  );
 }
 
 function SideLink({ item }: { item: NavItem }) {
@@ -373,18 +376,20 @@ function Sidebar() {
         <Brand />
       </div>
       <nav aria-label={t("common:a11y.mainNav")} className="flex-1 overflow-y-auto px-2 pb-3">
-        {NAV_GROUPS.map((g) => (
-          <div key={g.label} className="mt-3 first:mt-0">
-            <p className="hidden px-2.5 pb-1 text-xs text-muted lg:block">{t(g.label)}</p>
-            <div className="flex flex-col gap-0.5">
-              {g.items
-                .filter((i) => shown.includes(i))
-                .map((i) => (
+        {NAV_GROUPS.map((g) => {
+          const items = g.items.filter((i) => shown.includes(i));
+          if (!items.length) return null;
+          return (
+            <div key={g.label} className="mt-3 first:mt-0">
+              <p className="hidden px-2.5 pb-1 text-xs text-muted lg:block">{t(g.label)}</p>
+              <div className="flex flex-col gap-0.5">
+                {items.map((i) => (
                   <SideLink key={i.to} item={i} />
                 ))}
+              </div>
             </div>
-          </div>
-        ))}
+          );
+        })}
       </nav>
       <div className="flex flex-col gap-0.5 border-t border-border p-2">
         <SideLink item={SETTINGS_ITEM} />

@@ -6,6 +6,8 @@ The people and companies you print for: the list of clients, the client form, an
 
 A client holds contact details. You pick one on a [quote](Quotes.md) or an [order](Orders.md), and their page gathers everything you made for them.
 
+Clients are part of the Accounting module. An admin can hide it with the [Accounting switch](Settings-General.md#accounting); the data is kept.
+
 ## Who can use it
 
 The right is **Quotes, orders and clients**.

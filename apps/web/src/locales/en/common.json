@@ -291,5 +291,6 @@
     "addresses": "Addresses",
     "noAddress": "No network address found.",
     "updated": "Updated {{time}}"
-  }
+  },
+  "accountingOff": "Accounting is off. An admin can turn it on in Settings."
 }

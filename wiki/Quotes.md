@@ -6,6 +6,8 @@ Prices for clients: the list of saved quotes, and the quote form, where a print 
 
 A quote works out what one print costs you, adds labor, a margin for failed prints and a markup, and multiplies that by the number of prints. You save it with a name and a client, and later turn it into an order. A quote never changes a project, a printer or a spool.
 
+Quotes are part of the Accounting module. An admin can hide it with the [Accounting switch](Settings-General.md#accounting); the data is kept.
+
 ## Who can use it
 
 The right is **Quotes, orders and clients** (it covers orders and clients too).

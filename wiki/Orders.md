@@ -6,6 +6,8 @@ Work you agreed to do for a client: the list of orders, the order form, and an o
 
 An order records what you will charge (**Price**), which projects it covers and who it is for. Prints you link to it add up to its cost, so the page shows your **Margin**. An order never changes a project, a print or a spool.
 
+Orders are part of the Accounting module. An admin can hide it with the [Accounting switch](Settings-General.md#accounting); the data is kept.
+
 ## Who can use it
 
 The right is **Quotes, orders and clients** (it covers quotes and clients too).

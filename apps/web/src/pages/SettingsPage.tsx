@@ -12,6 +12,7 @@ import { AboutSection } from "./settings/AboutSection.tsx";
 import { BackupSection } from "./settings/BackupSection.tsx";
 import { BrandingFields } from "./settings/BrandingFields.tsx";
 import {
+  AccountingSwitch,
   AccountsSwitch,
   HubSwitch,
   ServerSection,
@@ -118,6 +119,7 @@ export function SettingsPage() {
           )}
           <AccountsSwitch />
           {can.hub && <HubSwitch />}
+          <AccountingSwitch />
           <StartAtLogin />
           <div className="grid gap-1.5">
             <span className="font-medium">{t("settings:dataDir.label")}</span>

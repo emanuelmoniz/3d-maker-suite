@@ -13,6 +13,7 @@ import { textLink } from "../../lib/cx.ts";
 import { spoolName, useSpool } from "../../lib/filament.ts";
 import { formatDateTime, formatNumber, formatWeight } from "../../lib/format.ts";
 import { orderName, useOrder } from "../../lib/orders.ts";
+import { useAccounting } from "../../lib/preferences.ts";
 import { printerName, usePrinter } from "../../lib/printers.ts";
 import { OUTCOME_TONE, printName, usePrint } from "../../lib/prints.ts";
 import { useTagsEnabled, useTagsOf } from "../../lib/tags.ts";
@@ -96,6 +97,7 @@ function Usage({ u }: { u: PrintDetail["usages"][number] }) {
 }
 
 export function PrintDetailPage() {
+  const accounting = useAccounting();
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { id } = useParams({ strict: false }) as { id: string };
@@ -143,7 +145,7 @@ export function PrintDetailPage() {
             <Info label={t("prints:detail.project")}>
               {print.projectId ? <ProjectRef id={print.projectId} className={textLink} /> : none}
             </Info>
-            {print.orderId && (
+            {accounting && print.orderId && (
               <Info label={t("orders:printOrder.label")}>
                 <OrderLink id={print.orderId} />
               </Info>

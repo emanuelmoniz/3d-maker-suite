@@ -16,7 +16,16 @@ const asAdmin = async (page: Page) => {
   await page.request.patch("/api/preferences", { data: { hubEnabled: true, logActive: true } });
 };
 
-const ALL_TABS = ["General", "Hub management", "Integrations", "Users", "Roles", "Data", "Logs"];
+const ALL_TABS = [
+  "General",
+  "Hub management",
+  "Integrations",
+  "Users",
+  "Roles",
+  "Accounting",
+  "Data",
+  "Logs",
+];
 
 test("settings tabs: each opens at its address, and the sidebar has none of them", async ({
   page,
@@ -32,6 +41,7 @@ test("settings tabs: each opens at its address, and the sidebar has none of them
     ["Integrations", /\/settings\/integrations$/],
     ["Users", /\/settings\/users$/],
     ["Roles", /\/settings\/roles$/],
+    ["Accounting", /\/settings\/accounting$/],
     ["Data", /\/settings\/data\/import$/],
     ["Logs", /\/settings\/logs$/],
   ] as const) {
@@ -104,6 +114,7 @@ test("settings tabs: a viewer sees only theirs, and a hidden tab's address can't
     "/settings/integrations",
     "/settings/users",
     "/settings/roles",
+    "/settings/accounting",
     "/settings/data/import",
     "/settings/data/export",
     "/settings/logs",

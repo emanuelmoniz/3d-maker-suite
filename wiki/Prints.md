@@ -74,6 +74,8 @@ Press a column header to sort. The list is sorted by **Print**, highest first. *
 | **Tags** | Your own labels, when tags are on | No | `gift` |
 | **Notes** | Free text | No | `Layer shift at 60%` |
 
+With [Accounting](Settings-General.md#accounting) off there is no **Order** field. A print keeps its order, and leaves it only if you remove its project.
+
 If you take a print out of its order, or change its project, the app may ask whether the project should leave the order too.
 
 ### Filament used
@@ -113,7 +115,7 @@ Press a print's name to open its page. The title is the print's name and the lin
 |---|---|
 | **Printer** | The printer, as a link |
 | **Project** | The project, as a link, or **Not set** |
-| **Order** | The order, as a link. Only when the print belongs to one |
+| **Order** | The order, as a link. Only when the print belongs to one and [Accounting](Settings-General.md#accounting) is on |
 | **Printer preset** | Only when one is set |
 | **Outcome** | The outcome and the failure reason |
 | **Duration** | The time, with `~` when it is estimated |

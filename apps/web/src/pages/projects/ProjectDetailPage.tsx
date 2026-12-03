@@ -29,7 +29,7 @@ import { cx } from "../../lib/cx.ts";
 import { useFilamentPresets, useSpools } from "../../lib/filament.ts";
 import { formatDuration, formatWeight } from "../../lib/format.ts";
 import { useHasArchived, useUrlListQuery } from "../../lib/list.ts";
-import { usePreferences } from "../../lib/preferences.ts";
+import { useAccounting, usePreferences } from "../../lib/preferences.ts";
 import { usePrints, usePrintsOfProject } from "../../lib/prints.ts";
 import {
   galleryImages,
@@ -351,6 +351,7 @@ function PrintedCost({ id }: { id: string }) {
 }
 
 export function ProjectDetailPage() {
+  const accounting = useAccounting();
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { id } = useParams({ strict: false }) as { id: string };
@@ -523,8 +524,12 @@ export function ProjectDetailPage() {
       )}
 
       <LinkedPrints id={id} />
-      <QuotesTable fixed={{ projectId: id }} title={t("costs:saved.title")} />
-      <OrdersTable fixed={{ projectId: id }} title={t("orders:list.table")} />
+      {accounting && (
+        <>
+          <QuotesTable fixed={{ projectId: id }} title={t("costs:saved.title")} />
+          <OrdersTable fixed={{ projectId: id }} title={t("orders:list.table")} />
+        </>
+      )}
 
       {onDevice ? (
         <DeviceFileList project={project} />
