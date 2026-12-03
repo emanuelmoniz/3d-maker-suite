@@ -276,7 +276,7 @@ it("imports quotes and orders, refusing references that don't exist, and round-t
   // any number of projects, `;` apart (6.4.0 Step 20).
   const q = await load(
     "quotes",
-    "number,name,client,project,unitCost,quantity,failureMarginPct,markupPct\n7,Vase,Ana,1-Box; 2-Lid,10,2,0,10\n" +
+    "number,name,client,project,unitCost,quantity,failureMarginPct,markupPct,validUntil\n7,Vase,Ana,1-Box; 2-Lid,10,2,0,10,2027-01-31\n" +
       "8,Ghost,Nobody,,5,1,0,0\n" +
       "9,Lost,,1-Box; Nope,5,1,0,0\n",
   );
@@ -288,6 +288,8 @@ it("imports quotes and orders, refusing references that don't exist, and round-t
     number: 7,
     name: "Vase",
     projectIds: [box.id, lid.id],
+    // Valid until (6.4.0 Step 22) round-trips with the rest.
+    validUntil: "2027-01-31",
     quote: { unitCost: 1000, unitPrice: 1100, quantity: 2, total: 2200 },
     form: { quantity: 2, markupPct: 10, filaments: [{ grams: 1000, price: 10 }] },
   });

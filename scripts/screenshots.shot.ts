@@ -252,6 +252,36 @@ test("README screenshots", async ({ page, app }) => {
     await page.screenshot({ path: `${IMAGES}/${name}.png` });
   }
 
+  // The quote document (6.4.0 Step 22), made from the quote page with company details and a logo,
+  // its first page drawn by pdf.js (no PDF viewer in headless Chromium).
+  await app.api("PATCH", "/api/preferences", {
+    companyName: "Maker Studio",
+    companyAddressLine1: "12 Workshop Lane",
+    companyPostalCode: "1000-001",
+    companyCity: "Lisbon",
+    companyCountry: "Portugal",
+    companyEmail: "hello@example.com",
+    companyPhone: "+351 210 000 000",
+    companyVat: "PT500000000",
+  });
+  await page.request.put("/api/branding/company-logo", {
+    headers: { "content-type": "image/svg+xml" },
+    data: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 64"><rect width="64" height="64" rx="14" fill="#2563eb"/><path d="M16 46V18l16 16 16-16v28" fill="none" stroke="#fff" stroke-width="6" stroke-linejoin="round"/><text x="76" y="41" font-size="22" font-weight="bold" fill="#1f2937">Maker Studio</text></svg>`,
+  });
+  await page.goto(`/quotes/${quote.id}`);
+  const made = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Generate document" }).click();
+  const pdfPath = await (await made).path();
+  const { getDocument } = await import("pdfjs-dist/legacy/build/pdf.mjs");
+  const pdf = await getDocument({ data: new Uint8Array(readFileSync(pdfPath)) }).promise;
+  const first = await pdf.getPage(1);
+  const viewport = first.getViewport({ scale: 1.6 });
+  const drawn = pdf.canvasFactory.create(viewport.width, viewport.height) as {
+    canvas: { toBuffer(type: string): Buffer };
+  };
+  await first.render({ canvas: drawn.canvas as never, viewport, background: "white" }).promise;
+  writeFileSync(`${IMAGES}/quote-document.png`, drawn.canvas.toBuffer("image/png"));
+
   // Accounts: the admin is created in this browser, so the users list is shown signed in.
   const password = "correct horse";
   await page.request.post("/api/auth/setup", {

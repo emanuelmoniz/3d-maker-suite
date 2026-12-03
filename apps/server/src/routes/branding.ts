@@ -9,7 +9,8 @@ import { readPreferences } from "../lib/preferences.ts";
 import { imageReply } from "./projects.ts";
 
 const KINDS = ["logo", "favicon", "company-logo"] as const;
-type Kind = (typeof KINDS)[number];
+export type BrandingKind = (typeof KINDS)[number];
+type Kind = BrandingKind;
 const params = z.object({ kind: z.enum(KINDS) });
 const brandingSchema = z.object({
   logo: z.number().nullable(),
@@ -32,21 +33,24 @@ const publicBrandingSchema = z.object({
   logo: z.number().nullable(),
 });
 
+/** A logo's or the favicon's file, if one is uploaded (the PDF quote reads the company logo). */
+export const brandingFile = (dataDir: string, kind: Kind) =>
+  Object.values(typesOf(kind))
+    .map((ext) => join(dataDir, "photos", `branding-${kind}.${ext}`))
+    .find((f) => {
+      try {
+        return statSync(f).isFile();
+      } catch {
+        return false;
+      }
+    });
+
 /** Logos and favicon live in `<dataDir>/photos` (so backups carry them); the file itself is the state. */
 export const brandingRoutes =
   (db: Db, dataDir: string): FastifyPluginAsyncZod =>
   async (app) => {
     const dir = join(dataDir, "photos");
-    const find = (kind: Kind) =>
-      Object.values(typesOf(kind))
-        .map((ext) => join(dir, `branding-${kind}.${ext}`))
-        .find((f) => {
-          try {
-            return statSync(f).isFile();
-          } catch {
-            return false;
-          }
-        });
+    const find = (kind: Kind) => brandingFile(dataDir, kind);
     const clear = (kind: Kind) => {
       for (const ext of Object.values(typesOf(kind)))
         rmSync(join(dir, `branding-${kind}.${ext}`), { force: true });

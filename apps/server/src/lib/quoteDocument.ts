@@ -1,0 +1,416 @@
+/// <reference path="../svg-to-pdfkit.d.ts" />
+import { readFileSync } from "node:fs";
+import { mkdir, rename, writeFile } from "node:fs/promises";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import {
+  addDays,
+  companyVars,
+  type DateFormat,
+  type DocumentFormat,
+  fillTemplate,
+  formatDayIn,
+  formatMinorIn,
+  formatNumberIn,
+  formatPercentIn,
+  localDay,
+  type Quote,
+  type QuoteDocumentLabels,
+  type QuoteDocumentLine,
+  type QuoteDocumentTotals,
+  quoteDocumentLines,
+  quoteDocumentTotals,
+  toMinor,
+} from "@3d-maker-suite/core";
+import { type Db, schema } from "@3d-maker-suite/db";
+import { eq, inArray } from "drizzle-orm";
+import PDFDocument from "pdfkit";
+import SVGtoPDF from "svg-to-pdfkit";
+import { brandingFile } from "../routes/branding.ts";
+import { readPreferences } from "./preferences.ts";
+import { quoteDocPath, quoteTitle } from "./quotes.ts";
+
+const { projects, clients } = schema;
+
+/** Everything the PDF says, worked out and in words; the renderer only lays it out. */
+export interface QuoteDocumentModel {
+  format: DocumentFormat;
+  locale: string;
+  dateFormat: DateFormat;
+  currency: string;
+  labels: QuoteDocumentLabels;
+  /** "001-Vase" */
+  title: string;
+  /** Days, `YYYY-MM-DD`. */
+  date: string;
+  validUntil: string;
+  company: { name: string; address: string; contact: string[]; vat: string };
+  logo: { data: Buffer; type: "png" | "jpg" | "svg" } | null;
+  /** Null: the generic client. */
+  client: { name: string; address: string | null; vat: string | null; email: string | null } | null;
+  genericClient: string;
+  lines: QuoteDocumentLine[];
+  totals: QuoteDocumentTotals;
+  notes: string | null;
+  footer: string;
+}
+
+const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : null);
+
+/**
+ * The model of a quote's document: its saved lines and totals, its projects' names (no numbers),
+ * its client, the company details and logo, in the language and date format of `userId`.
+ */
+export function quoteDocumentModel(
+  db: Db,
+  dataDir: string,
+  q: Quote,
+  labels: QuoteDocumentLabels,
+  userId?: string,
+  today = localDay(new Date().toISOString()),
+): QuoteDocumentModel {
+  const p = readPreferences(db, userId);
+  const names = q.projectIds.length
+    ? db
+        .select({ id: projects.id, name: projects.name })
+        .from(projects)
+        .where(inArray(projects.id, q.projectIds))
+        .all()
+    : [];
+  const ordered = q.projectIds.flatMap((id) => names.filter((n) => n.id === id));
+  const client = q.clientId
+    ? db.select().from(clients).where(eq(clients.id, q.clientId)).get()
+    : undefined;
+  const hours = num(q.form.laborHours);
+  const rate = num(q.form.laborRate);
+  const logoFile = brandingFile(dataDir, "company-logo");
+  const company = companyVars(p, "");
+  return {
+    format: "A4",
+    locale: p.language,
+    dateFormat: p.dateFormat,
+    currency: p.currency,
+    labels,
+    title: quoteTitle(q),
+    date: today,
+    validUntil: q.validUntil ?? addDays(today, p.quoteValidityDays),
+    company: {
+      name: p.companyName,
+      address: company["company.address"] ?? "",
+      contact: [p.companyEmail, p.companyPhone, p.companyWebsite].filter(Boolean),
+      vat: p.companyVat,
+    },
+    logo: logoFile
+      ? {
+          data: readFileSync(logoFile),
+          type: logoFile.endsWith(".svg") ? "svg" : logoFile.endsWith(".png") ? "png" : "jpg",
+        }
+      : null,
+    client: client
+      ? { name: client.name, address: client.address, vat: client.vat, email: client.email }
+      : null,
+    genericClient: p.quoteGenericClient,
+    lines: quoteDocumentLines(q.quote, {
+      projects: ordered,
+      ...(hours != null && rate != null && { labor: { hours, ratePerHour: toMinor(rate) } }),
+    }),
+    totals: quoteDocumentTotals(q.quote),
+    notes: q.notes,
+    footer: p.quoteFooter,
+  };
+}
+
+/** Writes the PDF where downloads read it; through a temporary file, so no half file is served. */
+export async function saveQuoteDoc(dataDir: string, id: string, pdf: Buffer) {
+  const file = quoteDocPath(dataDir, id);
+  await mkdir(dirname(file), { recursive: true });
+  await writeFile(`${file}.tmp`, pdf);
+  await rename(`${file}.tmp`, file);
+}
+
+// Inter (OFL, `assets/fonts`): €, accents and Latin Extended, which the PDF standard fonts lack.
+const FONTS = fileURLToPath(new URL("../../assets/fonts/", import.meta.url));
+let fonts: { regular: Buffer; semibold: Buffer } | undefined;
+const loadFonts = () => {
+  fonts ??= {
+    regular: readFileSync(join(FONTS, "Inter-Regular.ttf")),
+    semibold: readFileSync(join(FONTS, "Inter-SemiBold.ttf")),
+  };
+  return fonts;
+};
+
+const INK = "#111111";
+const MUTED = "#666666";
+const RULE = "#d9d9d9";
+const MARGIN = 50;
+/** Room under the content for the footer and the page number. */
+const FOOT = 72;
+const LOGO = { width: 180, height: 70 };
+const GAP = 22;
+
+/**
+ * Only images inside the SVG (`data:` PNG or JPEG) are drawn: a link to a file or a URL gives an
+ * empty image, which PDFKit refuses and the logo goes on without.
+ */
+type ImageSize = { width: number; height: number };
+const svgImage = (link: string) => {
+  const m = /^data:image\/(png|jpe?g);base64,(.*)$/is.exec(link.trim());
+  return m?.[2] ? Buffer.from(m[2].replace(/\s+/g, ""), "base64") : Buffer.alloc(0);
+};
+
+/** The quote's PDF, laid out on `format` paper with the company logo, lines, totals and footer. */
+export function renderQuotePdf(
+  m: QuoteDocumentModel,
+  warn: (message: string) => void = () => {},
+): Promise<Buffer> {
+  const f = loadFonts();
+  const doc = new PDFDocument({
+    size: m.format,
+    margins: { top: MARGIN, left: MARGIN, right: MARGIN, bottom: FOOT },
+    bufferPages: true,
+    lang: m.locale,
+    displayTitle: true,
+    info: {
+      Title: m.title,
+      ...(m.company.name && { Author: m.company.name }),
+      Subject: m.labels.title,
+    },
+  });
+  doc.registerFont("Inter", f.regular);
+  doc.registerFont("Inter-SemiBold", f.semibold);
+  const chunks: Buffer[] = [];
+  doc.on("data", (c: Buffer) => chunks.push(c));
+  const done = new Promise<Buffer>((resolve, reject) => {
+    doc.on("end", () => resolve(Buffer.concat(chunks)));
+    doc.on("error", reject);
+  });
+
+  const fill = (text: string, vars: Record<string, string>) => fillTemplate(text, vars).text;
+  const money = (minor: number) => formatMinorIn(m.locale, minor, m.currency);
+  const percent = (p: number) => formatPercentIn(m.locale, p);
+  const day = (d: string) => formatDayIn(m.locale, m.dateFormat, d);
+  const left = MARGIN;
+  const width = doc.page.width - 2 * MARGIN;
+  const bottom = () => doc.page.height - FOOT;
+  const font = (bold: boolean, size: number, color = INK) =>
+    doc
+      .font(bold ? "Inter-SemiBold" : "Inter")
+      .fontSize(size)
+      .fillColor(color);
+  /** Text at a place; returns the y under it. */
+  const put = (text: string, x: number, y: number, o: PDFKit.Mixins.TextOptions = {}) => {
+    doc.text(text, x, y, { lineGap: 1.5, ...o });
+    return doc.y;
+  };
+  const rule = (y: number, x = left, w = width) =>
+    doc
+      .moveTo(x, y)
+      .lineTo(x + w, y)
+      .lineWidth(0.6)
+      .strokeColor(RULE)
+      .stroke();
+
+  // Header: the logo on the left, the company on the right.
+  let logoBottom = MARGIN;
+  if (m.logo) {
+    try {
+      if (m.logo.type === "svg") {
+        SVGtoPDF(doc, m.logo.data.toString("utf8"), left, MARGIN, {
+          ...LOGO,
+          preserveAspectRatio: "xMinYMin meet",
+          imageCallback: svgImage,
+          fontCallback: (_family: string, bold: boolean) => (bold ? "Inter-SemiBold" : "Inter"),
+          warningCallback: (w: string) => warn(`company logo: ${w}`),
+        });
+        logoBottom = MARGIN + LOGO.height;
+      } else {
+        // In PDFKit, not in its types: the size, to put the header's text under the logo.
+        const img = (doc as unknown as { openImage(src: Buffer): ImageSize }).openImage(
+          m.logo.data,
+        );
+        const scale = Math.min(LOGO.width / img.width, LOGO.height / img.height, 1);
+        doc.image(m.logo.data, left, MARGIN, { width: img.width * scale });
+        logoBottom = MARGIN + img.height * scale;
+      }
+    } catch (e) {
+      warn(`company logo left out: ${(e as Error).message}`);
+    }
+  }
+  const half = width / 2;
+  let y = MARGIN;
+  font(true, 12);
+  if (m.company.name) y = put(m.company.name, left + half, y, { width: half, align: "right" }) + 2;
+  font(false, 9, MUTED);
+  for (const line of [
+    ...m.company.address.split("\n"),
+    ...m.company.contact,
+    ...(m.company.vat ? [fill(m.labels.vat, { vat: m.company.vat })] : []),
+  ].filter(Boolean))
+    y = put(line, left + half, y, { width: half, align: "right" });
+  y = Math.max(y, logoBottom) + GAP;
+
+  // Title, then the client on the left and the quote's details on the right.
+  font(true, 20);
+  y = put(m.labels.title, left, y) + 10;
+  const top = y;
+  font(true, 9, MUTED);
+  let ly = put(m.labels.to, left, top);
+  font(true, 10.5);
+  ly = put(m.client?.name ?? m.genericClient, left, ly + 2, { width: half - 10 });
+  font(false, 9.5);
+  if (m.client)
+    for (const line of [
+      ...(m.client.address?.split(/\r?\n/) ?? []),
+      ...(m.client.vat ? [fill(m.labels.vat, { vat: m.client.vat })] : []),
+      ...(m.client.email ? [m.client.email] : []),
+    ].filter((l) => l.trim()))
+      ly = put(line, left, ly, { width: half - 10 });
+  let ry = top;
+  for (const [label, value] of [
+    [m.labels.number, m.title],
+    [m.labels.date, day(m.date)],
+    [m.labels.validUntil, day(m.validUntil)],
+  ] as const) {
+    font(false, 9.5, MUTED);
+    put(label, left + half, ry, { width: half / 2 });
+    font(true, 9.5);
+    ry = put(value, left + half + half / 2, ry, { width: half / 2, align: "right" }) + 2;
+  }
+  y = Math.max(ly, ry) + GAP;
+
+  // The lines, with their header again on each new page.
+  const cols = [
+    { key: "description", w: width - 280, align: "left" },
+    { key: "quantity", w: 55, align: "right" },
+    { key: "unitPrice", w: 80, align: "right" },
+    { key: "tax", w: 60, align: "right" },
+    { key: "amount", w: 85, align: "right" },
+  ] as const;
+  const PAD = 5;
+  const row = (cells: string[], bold: boolean, at: number) => {
+    let x = left;
+    let h = 0;
+    font(bold, 9.5, bold ? MUTED : INK);
+    for (const [i, c] of cols.entries())
+      h = Math.max(h, doc.heightOfString(cells[i] ?? "", { width: c.w - 2 * PAD, lineGap: 1.5 }));
+    if (at + h + 2 * PAD > bottom()) {
+      doc.addPage();
+      return null;
+    }
+    for (const [i, c] of cols.entries()) {
+      put(cells[i] ?? "", x + PAD, at + PAD, { width: c.w - 2 * PAD, align: c.align });
+      x += c.w;
+    }
+    rule(at + h + 2 * PAD);
+    return at + h + 2 * PAD;
+  };
+  const header = cols.map((c) => m.labels[c.key]);
+  const headerAt = (at: number) => row(header, true, at) ?? (row(header, true, MARGIN) as number);
+  y = headerAt(y);
+  for (const l of m.lines) {
+    const cells = [
+      l.kind === "labor"
+        ? m.labels.labor
+        : l.kind === "uploads"
+          ? m.labels.uploadedFiles
+          : l.kind === "production"
+            ? m.labels.production
+            : (l.name ?? ""),
+      l.hours
+        ? fill(m.labels.hours, {
+            hours: formatNumberIn(m.locale, l.quantity, { maximumFractionDigits: 2 }),
+          })
+        : formatNumberIn(m.locale, l.quantity),
+      money(l.unitPrice),
+      l.tax
+        ? l.tax.included
+          ? fill(m.labels.taxIncluded, { percent: percent(l.tax.percent) })
+          : percent(l.tax.percent)
+        : "",
+      money(l.amount),
+    ];
+    const next = row(cells, false, y);
+    y = next ?? (row(cells, false, headerAt(MARGIN)) as number);
+  }
+
+  // The totals, kept together on the right.
+  const t = m.totals;
+  const totals: [string, number, boolean][] = [
+    ...(t.subtotal != null ? [[m.labels.subtotal, t.subtotal, false] as const] : []),
+    ...t.discounts.map((d) => {
+      const label =
+        d.target === "production" ? m.labels.discountProduction : m.labels.discountLabour;
+      const text =
+        d.type === "percent"
+          ? fill(m.labels.discountPercent, { label, percent: percent(d.value) })
+          : label;
+      // Not `-amount`: a discount of nothing would read "-0.00".
+      return [text, 0 - d.amount, false] as const;
+    }),
+    ...(t.net != null ? [[m.labels.net, t.net, true] as const] : []),
+    ...t.taxes.map(
+      (r) =>
+        [
+          fill(m.labels.taxLine, { name: r.name, percent: percent(r.percent) }),
+          r.amount,
+          false,
+        ] as const,
+    ),
+    [m.labels.total, t.total, true],
+  ].map((r) => [...r] as [string, number, boolean]);
+  const block = 260;
+  const step = 17;
+  y += 10;
+  if (y + totals.length * step + 8 > bottom()) {
+    doc.addPage();
+    y = MARGIN;
+  }
+  for (const [i, [label, value, strong]] of totals.entries()) {
+    const last = i === totals.length - 1;
+    if (last) {
+      rule(y, left + width - block, block);
+      y += 5;
+    }
+    font(strong, last ? 11.5 : 9.5);
+    put(label, left + width - block, y, { width: block - 100 });
+    put(money(value), left + width - 100, y, { width: 100 - PAD, align: "right" });
+    y += last ? step + 2 : step;
+  }
+
+  // Notes: as long as they are, over as many pages as they need.
+  if (m.notes) {
+    y += GAP;
+    if (y + 40 > bottom()) {
+      doc.addPage();
+      y = MARGIN;
+    }
+    font(true, 9, MUTED);
+    y = put(m.labels.notes, left, y);
+    font(false, 9.5);
+    put(m.notes, left, y + 2, { width });
+  }
+
+  // Footer and page number on every page, under the content (so no page is added).
+  const range = doc.bufferedPageRange();
+  for (let i = range.start; i < range.start + range.count; i++) {
+    doc.switchToPage(i);
+    const keep = doc.page.margins.bottom;
+    doc.page.margins.bottom = 0;
+    const fy = doc.page.height - FOOT + 22;
+    rule(fy - 8);
+    font(false, 8, MUTED);
+    if (m.footer) put(m.footer, left, fy, { width: width - 110 });
+    put(
+      fill(m.labels.page, { page: String(i + 1), pages: String(range.count) }),
+      left + width - 100,
+      fy,
+      {
+        width: 100,
+        align: "right",
+      },
+    );
+    doc.page.margins.bottom = keep;
+  }
+  doc.end();
+  return done;
+}

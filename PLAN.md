@@ -5515,11 +5515,13 @@ How this plan works:
   - The quote document has one production line per project, plus one for uploaded files. Each line carries its production cost, the whole failure margin and the markup. The labour line is hours × rate. The totals stay as today.
   - Alert emails share one template. Templates have a **type** (alert, test, quote; order later), and each type can have several templates, one of them the default. The Send quote window has **Change template** (pick another of that type) and **Edit template** (open it in the Emails tab).
 - **Asked by the user (2026-12-02):** in Print setup and quotes, files and plates as folding cards (plate inside file), plates at full width, only the checkbox ticks, and a file's checkbox ticks all its plates; **Spool selection** in Defaults for all plates (auto match by color, a specific spool, clear); production cost options (printer wear and accessory wear with editable hours from the printer, maintenance, energy) for all plates and per plate; larger slot colors.
+- **Asked by the user (2026-12-03):** document templates in **Settings → Accounting**, like the email templates: each with a type (quote; order later) and a format (A4 or Letter), made, edited and previewed there (Step 22a). Step 22's document has one fixed A4 layout.
 - **Decided with the user (2026-12-03):**
   - A quote has one discount for production and one for labour, each by percentage or amount. A client keeps the same two as its default, and picking the client fills them in.
   - The production discount comes off the production price (production cost + failure margin + markup).
   - A discount given as an amount comes off the whole quote, not each print.
   - Email templates are one preference holding a list, like the taxes. The message is Markdown, sent as HTML with a plain-text part. The built-in templates are English data in core, kept per language. A new **Emails** right (`settings.emails`) holds the mail server and the templates, given to whoever had Alert settings (Step 19).
+- **Decided with the user in Step 22's plan mode (2026-12-03):** an SVG logo goes into the PDF through `svg-to-pdfkit`; a quote gets its own **Valid until** date, starting at today plus the validity days; the document is A4.
 - **Proposed in planning, open to change (2026-12-03):**
   - Picking a client with a discount replaces the quote's; leaving that client clears it only if it wasn't changed by hand (Step 21c).
   - The document keeps its lines at full price and shows the discounts in the totals (Step 22).
@@ -6073,7 +6075,7 @@ Do Step 21b of the 6.4.0 plan in PLAN.md.
 Do Step 21c of the 6.4.0 plan in PLAN.md.
 ```
 
-### [ ] Step 22 - The quote document (PDF)  **[plan mode]**
+### [x] Step 22 - The quote document (PDF)  **[plan mode]**
 **Model:** Opus · **Effort:** High
 **Why:** a quote can't be handed to a client: there's no document.
 **Scope (decided with the user: lines as above):**
@@ -6109,6 +6111,29 @@ Do Step 21c of the 6.4.0 plan in PLAN.md.
 Do Step 22 of the 6.4.0 plan in PLAN.md.
 ```
 
+### [ ] Step 22a - Document templates  **[plan mode]**
+**Model:** Opus · **Effort:** High
+**Why:** the quote PDF (Step 22) has one fixed layout on A4: what it shows can't be changed, Letter can't be picked, and it can't be seen before a quote's document is made.
+**Scope (asked by the user, 2026-12-03):**
+- **Settings → Accounting** gets **Document templates**, like the templates in **Settings → Emails** (Step 19): add, duplicate, edit and remove; one default per type; the built-in of each type can't be removed and can be reset.
+- Each template has a name, a **type** (`quote`; `order` later, so orders can use it) and a **format** (**A4** or **Letter**).
+- **Preview** beside the editor: the PDF made from sample data with the real company details and logo, through the same renderer as a quote's document (`renderQuotePdf`, which already takes the format).
+- A quote's document uses the default `quote` template.
+- **Plan mode decides:**
+  - what a template sets (title text, logo and which company fields show, an accent color, text above the lines, the footer), and whether **Footer text**, **Generic client name** and **Validity (days)** move from the Quote document card into the template
+  - whether a quote can pick another template, and whether the document keeps the template it was made with
+  - storage: one preference holding a list (like `emailTemplates`) or a table
+  - who edits templates (Quotes Manage today for the document settings)
+  - how the built-ins ship per language
+- Tests: the template list (add, duplicate, default, reset, remove); A4 and Letter page size; the preview; a quote's document follows the default template; rights; a new e2e spec `document-templates`.
+- Docs: wiki `Accounting-Settings`, `Quotes`; their screenshots; ADR-0025 amendment.
+
+**Done when:** document templates with a type and an A4 or Letter format are made, edited and previewed in Settings → Accounting, and a quote's document follows the default one; tests, lint, `pnpm typecheck` and `pnpm i18n:check` pass; `pnpm wiki:check` passes.
+**Prompt:**
+```
+Do Step 22a of the 6.4.0 plan in PLAN.md.
+```
+
 ### [ ] Step 23 - Send a quote  **[plan mode]**
 **Model:** Opus · **Effort:** High
 **Why:** the PDF still has to be downloaded and emailed by hand.
@@ -6117,7 +6142,7 @@ Do Step 22 of the 6.4.0 plan in PLAN.md.
   - **To**: one or more addresses (each shown as a removable chip, added with Enter, comma or paste), prefilled with the client's email when one is picked.
   - **Cc** and **Bcc**: several addresses each, behind a **Cc/Bcc** link so the window stays short.
   - Every address is checked before sending; a wrong one is marked and blocks **Send**. At most 20 recipients in all.
-  - **Subject** and **Message**: filled from the default `quote` template (Step 19), editable.
+  - **Subject** and **Message**: filled from the default `quote` template (Step 19), editable. `{{quote.validUntil}}` is the quote's own **Valid until** (`quotes.validUntil`, Step 22), else today plus the validity days, as on the document.
   - **Change template**: pick another `quote` template; it refills subject and message.
   - **Edit template**: opens it in **Settings → Emails**.
   - A preview, and the PDF named as attached.
@@ -6396,6 +6421,7 @@ Then fast-forward main to dev, push, push the v6.4.0 tag and confirm the release
 | quote: several projects | 6.4 · 20 |
 | quote: taxes on production and labour | 6.4 · 21 |
 | quote: PDF document | 6.4 · 22 |
+| document templates: type, A4 or Letter, preview | 6.4 · 22a |
 | quote: send by email, change or edit template, several recipients, sent on | 6.4 · 23 |
 | quote: save stays on the quote | already works (Step 20 keeps it) |
 | print setup and quote: plate title, thumbnail, duration and grams at full width | 6.4 · 23b |

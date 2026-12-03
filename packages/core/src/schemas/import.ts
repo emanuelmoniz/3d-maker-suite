@@ -368,6 +368,7 @@ export const IMPORT_COLUMNS = {
       label: "import:quotes.columns.failureMarginPct",
     },
     { key: "markupPct", type: "number", label: "import:quotes.columns.markupPct" },
+    { key: "validUntil", type: "date", label: "import:quotes.columns.validUntil" },
     { key: "notes", type: "text", label: "import:quotes.columns.notes" },
   ],
   // Client, quote and projects must exist; `project` holds one or more, separated by ";".

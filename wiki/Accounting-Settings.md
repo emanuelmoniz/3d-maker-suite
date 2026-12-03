@@ -39,13 +39,15 @@ A saved quote keeps the name and percent it used and its own **Include tax in pr
 
 ### Quote document
 
-These are kept for the quote document, which the app doesn't make yet.
+What the [quote document](Quotes.md#the-quote-document), the PDF you hand to a client, says.
 
 | Field | What it means | Required | Example |
 |---|---|---|---|
-| **Validity (days)** | How long a quote holds, from `1` to `3650` days. Starts at `30` | Yes | `15` |
-| **Footer text** | A line at the foot of the document, up to 500 characters. Starts as `This document is not an invoice.` It can be empty | No | `Thank you.` |
-| **Generic client name** | Who a quote with no client is for. Starts as `Final consumer` | Yes | `Walk-in` |
+| **Validity (days)** | How long a quote holds, from `1` to `3650` days. A new quote's **Valid until** starts at today plus these days. Starts at `30` | Yes | `15` |
+| **Footer text** | A line at the foot of every page of the document, up to 500 characters. Starts as `This document is not an invoice.` It can be empty | No | `Thank you.` |
+| **Generic client name** | Who the document is for when the quote has no client. Starts as `Final consumer` | Yes | `Walk-in` |
+
+A change here shows on the next document you make. Documents made before keep what they said; **Generate again** on the quote makes a new one. A quote's own **Valid until** doesn't move when you change the days.
 
 Every change on the page waits for **Save** at the bottom, see [Save your changes](Settings-General.md#save-your-changes).
 
@@ -68,6 +70,7 @@ Every change on the page waits for **Save** at the bottom, see [Save your change
 
 - The currency, energy price and pricing defaults are in [Quotes settings](Quotes-Settings.md).
 - Order statuses are in [Orders settings](Orders-Settings.md).
+- The company name, address and logo on the quote document are in [Company branding](Settings-General.md#company-branding).
 
 ## Limits and tips
 

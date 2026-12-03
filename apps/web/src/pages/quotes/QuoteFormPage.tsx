@@ -1,4 +1,5 @@
 import {
+  addDays,
   type Client,
   type CostContext,
   computeCost,
@@ -7,6 +8,7 @@ import {
   discountsForClient,
   estimateEnergyWh,
   fromClient,
+  localDay,
   NO_DISCOUNTS,
   type PlateSetupInput,
   type ProjectSlicing,
@@ -32,6 +34,7 @@ import {
   ProductionParts,
   QuoteBreakdownView,
 } from "../../components/CostBreakdown.tsx";
+import { DateInput } from "../../components/DateInput.tsx";
 import { DiscountFields } from "../../components/DiscountFields.tsx";
 import { FormField, inputClass } from "../../components/FormField.tsx";
 import { ItemMissing } from "../../components/ItemMissing.tsx";
@@ -76,6 +79,7 @@ import {
   useProjects,
 } from "../../lib/projects.ts";
 import { NewClientDialog } from "../clients/NewClientDialog.tsx";
+import { QuoteDocument } from "./QuoteDocument.tsx";
 import { QuoteTaxes } from "./QuoteTaxes.tsx";
 
 type Row = { label: string; grams: number; price: number | null };
@@ -425,6 +429,10 @@ function QuoteForm({ ctx, editing }: { ctx: CostContext; editing?: Quote }) {
   const [f, setF] = useState<Form>(() => restore(ctx, editing));
   const [name, setName] = useState(editing?.name ?? "");
   const [notes, setNotes] = useState(editing?.notes ?? "");
+  // Null until typed: then today plus the validity days, also for a quote saved before the field.
+  const [validUntil, setValidUntil] = useState(editing?.validUntil ?? null);
+  const defaultUntil =
+    prefs && addDays(localDay(new Date().toISOString()), prefs.quoteValidityDays);
   const [newClient, setNewClient] = useState(false);
   // The project picked to add (Add project).
   const [toAdd, setToAdd] = useState("");
@@ -589,11 +597,17 @@ function QuoteForm({ ctx, editing }: { ctx: CostContext; editing?: Quote }) {
     name,
     notes,
     clientId: clientId || null,
+    validUntil: validUntil || defaultUntil || null,
     projectIds: f.projectIds,
     form: { ...f, plates },
     cost,
     quote,
   };
+  // What the user changed since the quote was opened or saved, so the document waits for a save.
+  // Not the price: it is worked out again from today's prices without any edit.
+  const content = JSON.stringify([name, notes, clientId, validUntil, f]);
+  const [savedContent, setSavedContent] = useState(content);
+  const dirty = !!editing && content !== savedContent;
   const sliceStatus =
     slice.data && !slice.data.canSlice
       ? t("projects:slicing.noSlicer")
@@ -829,7 +843,12 @@ function QuoteForm({ ctx, editing }: { ctx: CostContext; editing?: Quote }) {
             className="mt-4 grid gap-3"
             onSubmit={(e) => {
               e.preventDefault();
-              if (editing) patch.mutate({ id: editing.id, ...body });
+              const sent = content;
+              if (editing)
+                patch.mutate(
+                  { id: editing.id, ...body },
+                  { onSuccess: () => setSavedContent(sent) },
+                );
               else saveNew();
             }}
           >
@@ -869,6 +888,16 @@ function QuoteForm({ ctx, editing }: { ctx: CostContext; editing?: Quote }) {
                 );
               }}
             </FormField>
+            <FormField label={t("costs:saved.validUntil")} hint={t("costs:saved.validUntilHint")}>
+              {(p) => (
+                <DateInput
+                  {...p}
+                  className={inputClass}
+                  value={validUntil ?? defaultUntil ?? ""}
+                  onChange={setValidUntil}
+                />
+              )}
+            </FormField>
             <FormField label={t("costs:saved.notes")}>
               {(p) => (
                 <textarea
@@ -906,6 +935,7 @@ function QuoteForm({ ctx, editing }: { ctx: CostContext; editing?: Quote }) {
               {t("costs:saved.saveError")}
             </p>
           )}
+          {editing && <QuoteDocument quote={editing} dirty={dirty} />}
           <NewClientDialog
             open={newClient}
             onClose={() => setNewClient(false)}

@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { existsSync } from "node:fs";
+import { createReadStream, existsSync } from "node:fs";
 import { mkdir, stat, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { parse3mf, read3mfEntry } from "@3d-maker-suite/3mf";
@@ -16,6 +16,7 @@ import {
   QUOTE_UPLOAD_PREFIX,
   type Quote,
   type QuoteSlice,
+  quoteDocumentInputSchema,
   quoteFilters,
   quoteInputSchema,
   quotePatchSchema,
@@ -28,6 +29,7 @@ import {
 } from "@3d-maker-suite/core";
 import { type Db, schema } from "@3d-maker-suite/db";
 import { and, eq, inArray, sql } from "drizzle-orm";
+import type { FastifyReply } from "fastify";
 import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { z } from "zod";
 import { HttpError } from "../errors.ts";
@@ -40,7 +42,8 @@ import { costContext } from "../lib/cost.ts";
 import { deleteItem } from "../lib/dependents.ts";
 import { listPage } from "../lib/list.ts";
 import { assertNumberFree, nextNumber } from "../lib/numbers.ts";
-import { quoteProjectIdsOf, setQuoteProjects } from "../lib/quotes.ts";
+import { quoteDocumentModel, renderQuotePdf, saveQuoteDoc } from "../lib/quoteDocument.ts";
+import { quoteDocPath, quoteProjectIdsOf, quoteTitle, setQuoteProjects } from "../lib/quotes.ts";
 import { projectFile } from "../projects/rootFs.ts";
 import {
   plateResolver,
@@ -61,6 +64,10 @@ const uploadId = z.string().regex(/^[0-9a-f]{64}$/);
 // ponytail: slices of quote plates live in memory (the quote keeps its results once saved);
 // the oldest go past this many. A table if they should survive a restart.
 const SLICES_KEPT = 500;
+const pdfReply = (reply: FastifyReply, name: string) =>
+  reply
+    .type("application/pdf")
+    .header("content-disposition", `attachment; filename*=UTF-8''${encodeURIComponent(name)}`);
 
 export const costsRoutes =
   (
@@ -391,10 +398,17 @@ export const costsRoutes =
         checkProjects(req.user, projectIds, cur.projectIds);
         checkClient(fields.clientId, cur.clientId);
         assertNumberFree(db, quotes, "quote", fields.number, req.params.id);
+        // A change to what the quote says makes its document stale (`updatedAt` after
+        // `documentAt`), projects too; archiving alone doesn't.
+        const changed = Object.keys(fields).length > 0 || projectIds !== undefined;
         db.transaction((tx) => {
-          if (Object.keys(fields).length || archived !== undefined)
+          if (changed || archived !== undefined)
             tx.update(quotes)
-              .set({ ...fields, archivedAt: archivedAtOf(archived) })
+              .set({
+                ...fields,
+                archivedAt: archivedAtOf(archived),
+                updatedAt: changed ? new Date().toISOString() : sql`${quotes.updatedAt}`,
+              })
               .where(eq(quotes.id, req.params.id))
               .run();
           if (projectIds) setQuoteProjects(tx, req.params.id, projectIds);
@@ -403,12 +417,48 @@ export const costsRoutes =
       },
     );
 
+    // The quote document (6.4.0 Step 22): made from the saved quote, kept until the next one.
+    app.post(
+      "/quotes/:id/document",
+      {
+        schema: {
+          params,
+          body: quoteDocumentInputSchema,
+          response: { 200: quoteSchema, ...notFound },
+        },
+      },
+      async (req) => {
+        // Taken first: a save while it renders leaves the document stale, as it should.
+        const at = new Date().toISOString();
+        const q = get(req.params.id);
+        const model = quoteDocumentModel(db, dataDir, q, req.body.labels, req.user?.id);
+        await saveQuoteDoc(dataDir, q.id, await renderQuotePdf(model, (w) => req.log.warn(w)));
+        db.update(quotes)
+          .set({ documentAt: at, updatedAt: sql`${quotes.updatedAt}` })
+          .where(eq(quotes.id, q.id))
+          .run();
+        return get(q.id);
+      },
+    );
+
+    app.get(
+      "/quotes/:id/document",
+      { schema: { params, response: notFound } },
+      async (req, reply) => {
+        const q = get(req.params.id);
+        const file = quoteDocPath(dataDir, q.id);
+        if (!q.documentAt || !existsSync(file))
+          throw new HttpError(404, "document_missing", "The quote has no document");
+        return pdfReply(reply, `${quoteTitle(q)}.pdf`).send(createReadStream(file));
+      },
+    );
+
     app.delete(
       "/quotes/:id",
       { schema: { params, response: { 204: z.null(), 409: apiErrorSchema, ...notFound } } },
       async (req, reply) => {
         get(req.params.id);
-        deleteItem(db, "quotes", req.params.id, { user: req.user });
+        deleteItem(db, "quotes", req.params.id, { user: req.user, dataDir });
         return reply.status(204).send(null);
       },
     );

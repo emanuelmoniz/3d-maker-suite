@@ -104,7 +104,7 @@ An image must be a PNG, JPEG or WebP of up to 5 MB. Otherwise the card says **Co
 
 ## Company branding
 
-For people with the **Branding** right. Your company's details, kept for quote documents and emails. Every field is optional, and anyone who is signed in can read them.
+For people with the **Branding** right. Your company's details, shown at the top of every [quote document](Quotes.md#the-quote-document) and kept for emails. Every field is optional, and anyone who is signed in can read them.
 
 | Field | What it means | Required | Example |
 |---|---|---|---|
@@ -120,7 +120,7 @@ For people with the **Branding** right. Your company's details, kept for quote d
 | **NIF** | The tax number | No | `500000000` |
 | **Company logo** | Separate from the app's logo. **Upload image** picks a file, **Remove image** takes it away | No | An SVG |
 
-The company logo must be a PNG, SVG or JPEG of up to 5 MB. Otherwise the card says **Couldn't update the image. Use a PNG, SVG or JPEG up to 5 MB.** The details and the logo are part of [backups](Backups-and-Restore.md).
+The company logo must be a PNG, SVG or JPEG of up to 5 MB. On the quote document it fits a box at the top left; an SVG is drawn sharp at any size, but pictures linked from inside it are left out (pictures embedded in it are kept). Otherwise the card says **Couldn't update the image. Use a PNG, SVG or JPEG up to 5 MB.** The details and the logo are part of [backups](Backups-and-Restore.md).
 
 ## Network
 

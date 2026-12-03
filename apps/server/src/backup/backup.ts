@@ -26,7 +26,7 @@ import { VERSION } from "../lib/version.ts";
  *   manifest.json   { format, app, createdAt, version } (version: the app that made it, from 6.3.0)
  *   app.sqlite      consistent snapshot (SQLite online backup)
  *   secret.key      encrypts the integration tokens inside app.sqlite
- *   photos/ thumbnails/ quote-files/ versions/ models/ brands/ filament-brands/   files the database points at
+ *   photos/ thumbnails/ quote-files/ quote-docs/ versions/ models/ brands/ filament-brands/   files the database points at
  *   slicers/<id>/config/user/   a slicer's user presets from a zip, hub off (not in the database)
  *   slicers/<id>/config/system/ a worker's system presets from a zip (6.3.0 Step 8i)
  * Bump FORMAT when the layout changes and add the step to UPGRADES (runs on a staged restore).
@@ -38,6 +38,7 @@ export const DIRS = [
   "photos",
   "thumbnails",
   "quote-files",
+  "quote-docs",
   "versions",
   "models",
   "brands",

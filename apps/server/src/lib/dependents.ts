@@ -26,6 +26,7 @@ import {
   spoolName,
 } from "./catalog.ts";
 import { syncUsages } from "./prints.ts";
+import { quoteDocPath } from "./quotes.ts";
 import { sourcesOf } from "./spoolSources.ts";
 
 const {
@@ -152,6 +153,8 @@ type Item = {
   alerts?: (id: string) => string[];
   /** The column holding its image file, relative to the data dir. */
   image?: string;
+  /** A file of its own in the data dir, by id (a quote's document): removed with it. */
+  file?: (dataDir: string, id: string) => string;
   /** What a sync knows it by (a spool: each library's key); none for a row that didn't come from one. */
   source?: (db: Db, row: Row) => string | string[] | null;
   before?: (tx: Tx, row: Row) => void;
@@ -314,6 +317,7 @@ export const ITEMS = {
     table: quotes,
     uses: [on(ORDER, orders.quoteId)],
     goes: [quoteProjects.quoteId],
+    file: quoteDocPath,
   },
   clients: {
     table: clients,
@@ -500,4 +504,5 @@ export function deleteItem(
   });
   const image = item.image && (row[item.image] as string | null);
   if (image && o.dataDir) rmSync(join(o.dataDir, image), { force: true });
+  if (item.file && o.dataDir) rmSync(item.file(o.dataDir, id), { force: true });
 }

@@ -31,7 +31,7 @@ import {
 } from "../lib/numbers.ts";
 import { setProjects } from "../lib/orders.ts";
 import { readPreferences } from "../lib/preferences.ts";
-import { quoteProjectIdsOf, setQuoteProjects } from "../lib/quotes.ts";
+import { quoteProjectIdsOf, quoteTitle, setQuoteProjects } from "../lib/quotes.ts";
 import { find, printImport, projectRef, type Ref, refOf } from "./prints.ts";
 
 const { clients, orderProjects, orders, quotes } = schema;
@@ -65,9 +65,6 @@ const label = (ref: Ref, c: ImportCell | undefined) => {
   const id = find(ref, c);
   return (id && ref.labels.get(id)) || (c ?? null);
 };
-
-const quoteTitle = (q: { number: number | null; name: string }) =>
-  q.number == null ? q.name : `${padded(q.number, PAD.quote)}-${q.name}`;
 
 type Look = { clients: Ref; quotes: Ref; projects: Ref };
 function build(db: Db): Look {
@@ -300,6 +297,7 @@ export const quoteImport = {
           laborRate: n("laborRate") == null ? null : minor(n("laborRate") as number),
           failureMarginPct: n("failureMarginPct"),
           markupPct: n("markupPct"),
+          validUntil: q.validUntil,
           notes: q.notes,
         },
       };
@@ -332,6 +330,7 @@ export const quoteImport = {
         number: freeNumber(db, quotes, numberCell(v.number)) ?? nextNumber(quotes),
         name: str(v.name) ?? "",
         notes: str(v.notes),
+        validUntil: str(v.validUntil),
         clientId: find(look.clients, v.client),
         form: { ...typedPrint(unitCost), ...formOf(s) },
         cost: typedCost(unitCost),
@@ -349,6 +348,7 @@ export const quoteImport = {
     const set: Partial<typeof quotes.$inferInsert> = {};
     if ("name" in patch) set.name = str(patch.name) ?? cur.name;
     if ("notes" in patch) set.notes = str(patch.notes);
+    if ("validUntil" in patch) set.validUntil = str(patch.validUntil);
     if ("number" in patch) {
       set.number = numberCell(patch.number) ?? cur.number;
       assertNumberFree(db, quotes, "quote", numberCell(patch.number), cur.id);

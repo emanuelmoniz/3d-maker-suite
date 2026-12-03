@@ -102,9 +102,13 @@ export const quoteSchema = z.object({
   clientId: id.nullable(),
   name: z.string().min(1),
   notes: z.string().nullable(),
+  /** The last day the offer holds, `YYYY-MM-DD` (6.4.0 Step 22). Null in quotes saved before. */
+  validUntil: z.iso.date().nullable(),
   form: z.record(z.string(), z.json()),
   cost: costBreakdownSchema,
   quote: quoteBreakdownSchema,
+  /** When its PDF was made (6.4.0 Step 22); null without one. See `quoteDocumentState`. */
+  documentAt: isoDate.nullable(),
   archivedAt: isoDate.nullable(),
   createdAt: isoDate,
   updatedAt: isoDate,
@@ -122,6 +126,7 @@ export const quoteInputSchema = z.object({
     .transform((v) => v || null),
   projectIds: projectIdList.default([]),
   clientId: id.nullable().optional(),
+  validUntil: quoteSchema.shape.validUntil.optional(),
   form: quoteSchema.shape.form,
   cost: costBreakdownSchema,
   quote: quoteBreakdownSchema,

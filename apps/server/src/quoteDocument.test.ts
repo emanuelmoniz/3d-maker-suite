@@ -1,0 +1,348 @@
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { addDays, computeQuote, localDay, type QuoteDocumentLabels } from "@3d-maker-suite/core";
+import { openDb } from "@3d-maker-suite/db";
+import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { buildApp } from "./app.ts";
+import { signedIn } from "./testRealDb.ts";
+import { QUOTE_BODY } from "./testSeed.ts";
+
+let db: ReturnType<typeof openDb>;
+let app: Awaited<ReturnType<typeof buildApp>>;
+let dir: string;
+
+beforeEach(async () => {
+  dir = mkdtempSync(join(tmpdir(), "quote-doc-"));
+  db = openDb(":memory:");
+  app = await buildApp(db, false, dir);
+});
+afterEach(() => rmSync(dir, { recursive: true, force: true }));
+
+// What the web app sends from `costs:document.*`.
+const LABELS: QuoteDocumentLabels = {
+  title: "Quote",
+  number: "Number",
+  date: "Date",
+  validUntil: "Valid until",
+  to: "To",
+  vat: "VAT: {{vat}}",
+  description: "Description",
+  quantity: "Qty",
+  unitPrice: "Unit price",
+  tax: "Tax",
+  amount: "Amount",
+  production: "Production",
+  uploadedFiles: "Uploaded files",
+  labor: "Labor",
+  hours: "{{hours}} h",
+  subtotal: "Subtotal",
+  discountProduction: "Discount on production",
+  discountLabour: "Discount on labor",
+  discountPercent: "{{label}} ({{percent}})",
+  net: "Net",
+  taxLine: "{{name}} ({{percent}})",
+  taxIncluded: "{{percent}} incl.",
+  total: "Total",
+  notes: "Notes",
+  page: "Page {{page}} of {{pages}}",
+};
+
+const send = (method: "POST" | "PATCH" | "DELETE" | "PUT", url: string, payload?: object) =>
+  app.inject({ method, url, payload });
+const generate = (id: string) =>
+  send("POST", `/api/costs/quotes/${id}/document`, { labels: LABELS });
+const download = (id: string) => app.inject(`/api/costs/quotes/${id}/document`);
+
+/** Each page's text, its pieces joined without any white space (pdf.js spaces cells unevenly). */
+async function pagesOf(pdf: Buffer) {
+  const doc = await getDocument({ data: new Uint8Array(pdf) }).promise;
+  const pages: string[] = [];
+  for (let i = 1; i <= doc.numPages; i++) {
+    const c = await (await doc.getPage(i)).getTextContent();
+    pages.push(squash(c.items.map((it) => ("str" in it ? it.str : "")).join("")));
+  }
+  return pages;
+}
+
+const squash = (text: string) => text.replace(/\s+/g, "");
+const tax = (name: string, percent: number) => ({ id: name, name, percent });
+
+/** Two projects and uploads, labor, a discount on each target and two taxes (one included). */
+async function fullQuote() {
+  const lamp = (await send("POST", "/api/projects", { name: "Lamp" })).json();
+  const vase = (await send("POST", "/api/projects", { name: "Vaso ő ł č" })).json();
+  const client = (
+    await send("POST", "/api/clients", {
+      name: "Zoë Brontë",
+      mobile: "+351 900 000 000",
+      vat: "123456789",
+      email: "zoe@example.com",
+      address: "Rua da Graça 1\n1170-165 Lisboa",
+    })
+  ).json();
+  const settings = {
+    laborHours: 1.5,
+    laborRatePerHour: 1500,
+    failureMarginPct: 10,
+    markupPct: 30,
+    quantity: 3,
+    taxes: {
+      production: { on: true, tax: tax("IVA", 23), included: false },
+      labour: { on: true, tax: tax("Reduced", 6), included: true },
+    },
+    discounts: {
+      production: { on: true, type: "percent" as const, value: 10 },
+      labour: { on: true, type: "amount" as const, value: 500 },
+    },
+  };
+  const quote = computeQuote(1234, settings, [
+    { projectId: lamp.id, unitCost: 700 },
+    { projectId: vase.id, unitCost: 334 },
+    { projectId: null, unitCost: 200 },
+  ]);
+  const res = await send("POST", "/api/costs/quotes", {
+    ...QUOTE_BODY,
+    name: "Vase set",
+    notes: "Delivery in 5 days.",
+    projectIds: [lamp.id, vase.id],
+    clientId: client.id,
+    validUntil: "2027-01-02",
+    form: { laborHours: 1.5, laborRate: 15 },
+    quote,
+  });
+  expect(res.statusCode).toBe(201);
+  return res.json();
+}
+
+describe("quote document", () => {
+  it("prints the number, client, lines, discounts, taxes and totals", async () => {
+    await send("PATCH", "/api/preferences", {
+      companyName: "Impressões Łódź",
+      companyCity: "Lisboa",
+      companyVat: "PT501234567",
+      dateFormat: "DD/MM/YYYY",
+      quoteFooter: "Not an invoice.",
+    });
+    const q = await fullQuote();
+    expect(q.documentAt).toBeNull();
+    expect((await download(q.id)).statusCode).toBe(404);
+
+    const made = await generate(q.id);
+    expect(made.statusCode).toBe(200);
+    expect(made.json().documentAt).toEqual(expect.any(String));
+    expect(made.json().updatedAt).toBe(q.updatedAt);
+
+    const res = await download(q.id);
+    expect(res.headers["content-type"]).toBe("application/pdf");
+    expect(res.headers["content-disposition"]).toBe(
+      `attachment; filename*=UTF-8''${encodeURIComponent("001-Vase set.pdf")}`,
+    );
+    const [page] = await pagesOf(res.rawPayload);
+    for (const text of [
+      "Impressões Łódź",
+      "VAT: PT501234567",
+      "001-Vase set",
+      "02/01/2027",
+      "Zoë Brontë",
+      "Rua da Graça 1",
+      "VAT: 123456789",
+      "zoe@example.com",
+      // Lines: each project at its share of the production price per print, then uploads, labor.
+      "Lamp 3 €11.07 23% €33.21",
+      "Vaso ő ł č 3 €5.28 23% €15.84",
+      "Uploaded files 3 €3.17 23% €9.51",
+      "Labor 4.5 h €15.00 6% incl. €67.50",
+      "Subtotal€126.06",
+      "Discount on production (10%)-€5.86",
+      "Discount on labor-€5.00",
+      "Net€111.66",
+      "IVA (23%)€12.12",
+      "Reduced (6%)€3.54",
+      "Total€127.32",
+      "Delivery in 5 days.",
+      "Not an invoice.",
+      "Page 1 of 1",
+    ])
+      expect(page).toContain(squash(text));
+    // Project numbers aren't shown.
+    expect(page).not.toMatch(/\b00[12]-Lamp/);
+  });
+
+  it("names the generic client, and counts Valid until from today without a saved date", async () => {
+    await send("PATCH", "/api/preferences", {
+      quoteGenericClient: "Walk-in",
+      quoteValidityDays: 15,
+    });
+    const q = (await send("POST", "/api/costs/quotes", QUOTE_BODY)).json();
+    expect(q.validUntil).toBeNull();
+    await generate(q.id);
+    const [page] = await pagesOf((await download(q.id)).rawPayload);
+    expect(page).toContain("ToWalk-in");
+    // Default date format YYYY/MM/DD; the line is "Production", the quote has no project.
+    const until = addDays(localDay(new Date().toISOString()), 15).replaceAll("-", "/");
+    expect(page).toContain(`Validuntil${until}`);
+    expect(page).toContain("Production1€0.02€0.02");
+    expect(page).not.toContain("Labor");
+  });
+
+  it("goes over several pages with the footer on each", async () => {
+    await send("PATCH", "/api/preferences", { quoteFooter: "Footer text" });
+    const projects = [];
+    for (let i = 1; i <= 60; i++)
+      projects.push((await send("POST", "/api/projects", { name: `Part ${i}` })).json().id);
+    const quote = computeQuote(
+      6000,
+      { laborHours: 0, laborRatePerHour: 0, failureMarginPct: 0, markupPct: 0, quantity: 1 },
+      projects.map((projectId) => ({ projectId, unitCost: 100 })),
+    );
+    const q = (
+      await send("POST", "/api/costs/quotes", {
+        ...QUOTE_BODY,
+        projectIds: projects,
+        notes: "Long notes, ção. ".repeat(200),
+        quote,
+      })
+    ).json();
+    await generate(q.id);
+    const pages = await pagesOf((await download(q.id)).rawPayload);
+    expect(pages.length).toBeGreaterThanOrEqual(3);
+    for (const [i, page] of pages.entries()) {
+      expect(page).toContain("Footertext");
+      expect(page).toContain(`Page${i + 1}of${pages.length}`);
+    }
+    const all = pages.join("");
+    for (let i = 1; i <= 60; i++) expect(all).toContain(`Part${i}1€1.00€1.00`);
+    expect(all).toContain("Total€60.00");
+    // The table's header again on the page it goes on to.
+    expect(pages[1]).toContain("DescriptionQtyUnitpriceTaxAmount");
+  });
+
+  it("goes stale after a change, not after archiving; deleted with the quote", async () => {
+    const q = (await send("POST", "/api/costs/quotes", QUOTE_BODY)).json();
+    const made = (await generate(q.id)).json();
+    const at = made.documentAt;
+    const patch = (body: object) => send("PATCH", `/api/costs/quotes/${q.id}`, body);
+
+    const archived = (await patch({ archived: true })).json();
+    expect(archived.archivedAt).not.toBeNull();
+    expect(archived.updatedAt).toBe(made.updatedAt);
+
+    await new Promise((r) => setTimeout(r, 5));
+    const renamed = (await patch({ archived: false, name: "Bowl" })).json();
+    expect(renamed.updatedAt > at).toBe(true);
+
+    // Again: projects alone count as a change too.
+    const again = (await generate(q.id)).json();
+    expect(again.documentAt > again.updatedAt).toBe(true);
+    await new Promise((r) => setTimeout(r, 5));
+    const project = (await send("POST", "/api/projects", { name: "Lid" })).json();
+    expect((await patch({ projectIds: [project.id] })).json().updatedAt > again.documentAt).toBe(
+      true,
+    );
+    expect((await download(q.id)).headers["content-disposition"]).toContain("001-Bowl.pdf");
+
+    const file = join(dir, "quote-docs", `${q.id}.pdf`);
+    expect(existsSync(file)).toBe(true);
+    expect((await send("DELETE", `/api/costs/quotes/${q.id}`)).statusCode).toBe(204);
+    expect(existsSync(file)).toBe(false);
+  });
+
+  it("draws a PNG, JPEG or SVG logo; an SVG's links to files are not followed", async () => {
+    // 1×1 images.
+    const png = Buffer.from(
+      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
+      "base64",
+    );
+    const jpeg = Buffer.from(
+      "/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=",
+      "base64",
+    );
+    const secret = join(dir, "secret.png");
+    writeFileSync(secret, png);
+    const q = (await send("POST", "/api/costs/quotes", QUOTE_BODY)).json();
+    const logo = async (type: string, body: Buffer | string) => {
+      const put = await app.inject({
+        method: "PUT",
+        url: "/api/branding/company-logo",
+        headers: { "content-type": type },
+        payload: body,
+      });
+      expect(put.statusCode).toBe(200);
+      expect((await generate(q.id)).statusCode).toBe(200);
+      return (await download(q.id)).rawPayload.toString("latin1");
+    };
+    const image = /\/Subtype \/Image/;
+    expect(await logo("image/png", png)).toMatch(image);
+    expect(await logo("image/jpeg", jpeg)).toMatch(image);
+    const svg = (inner: string) =>
+      `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect width="10" height="10" fill="red"/>${inner}</svg>`;
+    expect(await logo("image/svg+xml", svg(""))).not.toMatch(image);
+    expect(
+      await logo(
+        "image/svg+xml",
+        svg(`<image href="data:image/png;base64,${png.toString("base64")}" width="5" height="5"/>`),
+      ),
+    ).toMatch(image);
+    for (const href of [secret, `file:///${secret.replaceAll("\\", "/")}`])
+      expect(
+        await logo("image/svg+xml", svg(`<image href="${href}" width="5" height="5"/>`)),
+      ).not.toMatch(image);
+    // A logo that can't be read is left out; the document is still made.
+    expect(await logo("image/png", Buffer.from("not a png"))).not.toMatch(image);
+  });
+
+  it("prints € and Latin letters with an embedded font that has them", async () => {
+    // fontkit through PDFKit, which embeds the font with it.
+    const require = createRequire(createRequire(import.meta.url).resolve("pdfkit"));
+    const fontkit = require("fontkit") as {
+      create(b: Buffer): { hasGlyphForCodePoint(c: number): boolean };
+    };
+    for (const name of ["Inter-Regular.ttf", "Inter-SemiBold.ttf"]) {
+      const font = fontkit.create(
+        readFileSync(new URL(`../assets/fonts/${name}`, import.meta.url)),
+      );
+      for (const c of "€çãõáéíóúâêôàüñßÇÃÕŁłŐőČčŘřŽžŚśĄąĘęİış")
+        expect(font.hasGlyphForCodePoint(c.codePointAt(0) ?? 0), `${name} ${c}`).toBe(true);
+    }
+  });
+
+  it("needs write to make the document, read to download it", async () => {
+    const q = (await send("POST", "/api/costs/quotes", QUOTE_BODY)).json();
+    await generate(q.id);
+    const { cookie } = await signedIn(db, app, "reader", { costs: "read" });
+    const as = (o: object) => app.inject({ ...o, headers: { cookie } });
+    expect((await as({ url: `/api/costs/quotes/${q.id}/document` })).statusCode).toBe(200);
+    expect(
+      (
+        await as({
+          method: "POST",
+          url: `/api/costs/quotes/${q.id}/document`,
+          payload: { labels: LABELS },
+        })
+      ).statusCode,
+    ).toBe(403);
+    const writer = await signedIn(db, app, "writer", { costs: "write" });
+    const made = await app.inject({
+      method: "POST",
+      url: `/api/costs/quotes/${q.id}/document`,
+      payload: { labels: LABELS },
+      headers: { cookie: writer.cookie },
+    });
+    expect(made.statusCode).toBe(200);
+  });
+
+  it("refuses labels it doesn't know or misses", async () => {
+    const q = (await send("POST", "/api/costs/quotes", QUOTE_BODY)).json();
+    const { title: _, ...missing } = LABELS;
+    expect(
+      (await send("POST", `/api/costs/quotes/${q.id}/document`, { labels: missing })).statusCode,
+    ).toBe(400);
+    expect(
+      (await send("POST", `/api/costs/quotes/${q.id}/document`, { labels: { ...LABELS, x: "y" } }))
+        .statusCode,
+    ).toBe(400);
+  });
+});

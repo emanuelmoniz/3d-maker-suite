@@ -85,7 +85,7 @@ test("quotes: list, new quote page with a client made in place, edit page, shown
 
   // An order from it takes every project.
   await page.getByRole("link", { name: "Create order" }).click();
-  await expect(page.getByLabel("Quote")).toHaveValue("001-Desk lamp");
+  await expect(page.getByLabel("Quote", { exact: true })).toHaveValue("001-Desk lamp");
   for (const name of ["001-Lamp", "002-Shade"])
     await expect(page.getByRole("listitem").filter({ hasText: name })).toBeVisible();
 
@@ -309,4 +309,53 @@ test("quotes: picking a client fills in its default discount", async ({ page, ap
   await expect(production.getByLabel("Percentage (%)")).toHaveValue("10");
   await expect(labour.getByLabel("Percentage (%)")).toHaveValue("5");
   await expect(note("Ana")).toHaveCount(0);
+});
+
+test("quotes: the quote document is made from the saved quote and downloaded", async ({
+  page,
+  app,
+}) => {
+  await app.api("PATCH", "/api/preferences", { quoteValidityDays: 10, dateFormat: "YYYY-MM-DD" });
+  await page.goto("/quotes/new");
+  await page.getByLabel("Grams").fill("100");
+  await page.getByLabel("Price per kg").fill("20");
+  await page.getByLabel("Quote name").fill("Vase");
+  // Valid until starts at today plus the validity days.
+  const day = new Date();
+  day.setDate(day.getDate() + 10);
+  const until = `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, "0")}-${String(day.getDate()).padStart(2, "0")}`;
+  await expect(page.getByLabel("Valid until")).toHaveValue(until);
+  // Nothing to make before the quote is saved.
+  await expect(page.getByRole("button", { name: "Generate document" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Save quote" }).click();
+  await expect(page.getByRole("heading", { name: "001-Vase", level: 1 })).toBeVisible();
+  const saved = (await app.api<{ items: { validUntil: string }[] }>("GET", "/api/costs/quotes"))
+    .items[0];
+  expect(saved?.validUntil).toBe(until);
+
+  const doc = page.getByRole("region", { name: "Quote document" });
+  await expect(doc).toContainText("No document yet.");
+  const made = page.waitForEvent("download");
+  await doc.getByRole("button", { name: "Generate document" }).click();
+  expect((await made).suggestedFilename()).toBe("001-Vase.pdf");
+  await expect(doc).toContainText("Made on");
+  const again = page.waitForEvent("download");
+  await doc.getByRole("link", { name: "Download document" }).click();
+  expect((await again).suggestedFilename()).toBe("001-Vase.pdf");
+
+  // Unsaved changes: the document waits for a save.
+  await page.getByLabel("Quote name").fill("Bowl");
+  const generate = doc.getByRole("button", { name: "Generate again" });
+  await expect(generate).toBeDisabled();
+  await expect(doc).toContainText("Save first");
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await expect(page.getByText("Changes saved.")).toBeVisible();
+  // Saved after the document: it is stale until made again.
+  await expect(doc).toContainText("The quote changed since its document was made");
+  await expect(doc.getByRole("link", { name: "Download document" })).toHaveCount(0);
+  await expect(generate).toBeEnabled();
+  const third = page.waitForEvent("download");
+  await generate.click();
+  expect((await third).suggestedFilename()).toBe("001-Bowl.pdf");
+  await expect(doc.getByRole("link", { name: "Download document" })).toBeVisible();
 });

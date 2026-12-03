@@ -32,6 +32,7 @@
   "devDependencies": {
     "@biomejs/biome": "^2.0.0",
     "@playwright/test": "^1.64.0",
+    "pdfjs-dist": "^6.5.438",
     "sharp": "0.34.5",
     "typescript": "^5.9.0",
     "vitepress": "1.6.4",

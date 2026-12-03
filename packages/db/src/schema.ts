@@ -1131,6 +1131,10 @@ export const quotes = sqliteTable(
     form: text({ mode: "json" }).notNull(),
     cost: text({ mode: "json" }).notNull(),
     quote: text({ mode: "json" }).notNull(),
+    // `YYYY-MM-DD` (6.4.0 Step 22); null in quotes saved before it.
+    validUntil: text(),
+    // When its PDF (`<dataDir>/quote-docs/<id>.pdf`) was made; older than `updatedAt` = stale.
+    documentAt: text(),
     archivedAt: text(),
     ...timestamps,
   },

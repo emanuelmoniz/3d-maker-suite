@@ -10,6 +10,7 @@ import {
   type ProjectModel,
   type Quote,
   type QuoteBreakdown,
+  type QuoteDocumentLabels,
   type QuoteInput,
   type QuotePatch,
   type QuotePlateInput,
@@ -71,6 +72,48 @@ export const useUploadQuoteFile = () =>
         new Blob([file], { type: "application/octet-stream" }),
       ),
   });
+
+/**
+ * The quote document's words in the UI language (6.4.0 Step 22): the server keeps no translations.
+ * `{{…}}` stay for the server to fill.
+ */
+export const documentLabels = (t: TFunction): QuoteDocumentLabels => {
+  const keep = (...names: string[]) => Object.fromEntries(names.map((n) => [n, `{{${n}}}`]));
+  return {
+    title: t("costs:document.title"),
+    number: t("costs:document.number"),
+    date: t("costs:document.date"),
+    validUntil: t("costs:document.validUntil"),
+    to: t("costs:document.to"),
+    vat: t("costs:document.vat", keep("vat")),
+    description: t("costs:document.description"),
+    quantity: t("costs:document.quantity"),
+    unitPrice: t("costs:document.unitPrice"),
+    tax: t("costs:document.tax"),
+    amount: t("costs:document.amount"),
+    production: t("costs:document.production"),
+    uploadedFiles: t("costs:form.uploadedFiles"),
+    labor: t("costs:quote.labor"),
+    hours: t("costs:document.hours", keep("hours")),
+    subtotal: t("costs:document.subtotal"),
+    discountProduction: t("costs:form.discountProduction"),
+    discountLabour: t("costs:form.discountLabour"),
+    discountPercent: t("costs:quote.discountPercent", keep("label", "percent")),
+    net: t("costs:quote.net"),
+    taxLine: t("costs:quote.taxLine", keep("name", "percent")),
+    taxIncluded: t("costs:document.taxIncluded", keep("percent")),
+    total: t("costs:document.total"),
+    notes: t("costs:saved.notes"),
+    page: t("costs:document.page", keep("page", "pages")),
+  };
+};
+
+/** Makes the saved quote's PDF again; the download is `quoteDocumentUrl`. */
+export const useGenerateQuoteDocument = () =>
+  useQuoteMutation((v: { id: string; labels: QuoteDocumentLabels }) =>
+    api<Quote>("POST", `/api/costs/quotes/${v.id}/document`, { labels: v.labels }),
+  );
+export const quoteDocumentUrl = (id: string) => `/api/costs/quotes/${id}/document`;
 
 /** A plate preview inside an uploaded 3MF. */
 export const quoteFileUrl = (id: string, entry: string) =>

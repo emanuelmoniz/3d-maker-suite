@@ -1,18 +1,27 @@
-import { type DateFormat, PREFERENCE_DEFAULTS, type TimeFormat } from "@3d-maker-suite/core";
+import {
+  type DateFormat,
+  formatCurrencyIn,
+  formatDateIn,
+  formatNumberIn,
+  formatPercentIn,
+  PREFERENCE_DEFAULTS,
+  type TimeFormat,
+} from "@3d-maker-suite/core";
 import i18n from "../i18n.ts";
 
 // Values are stored in base units (UTC ISO dates, grams, seconds, kWh) and formatted at render time.
 const locale = () => i18n.resolvedLanguage ?? "en";
 const num = (opts?: Intl.NumberFormatOptions) => new Intl.NumberFormat(locale(), opts);
 
-export const formatNumber = (n: number, opts?: Intl.NumberFormatOptions) => num(opts).format(n);
+// The formatting itself is in core, shared with the server's quote document.
+export const formatNumber = (n: number, opts?: Intl.NumberFormatOptions) =>
+  formatNumberIn(locale(), n, opts);
 
 export const formatCurrency = (amount: number, currency = "EUR") =>
-  num({ style: "currency", currency }).format(amount);
+  formatCurrencyIn(locale(), amount, currency);
 
 /** 23 → "23%", with up to the three decimals a tax can have. */
-export const formatPercent = (percent: number) =>
-  num({ style: "percent", maximumFractionDigits: 3 }).format(percent / 100);
+export const formatPercent = (percent: number) => formatPercentIn(locale(), percent);
 
 /** "A, B and C" in the UI language. */
 export const formatList = (items: string[]) =>
@@ -26,18 +35,7 @@ export function setDateTimePrefs(p: { dateFormat: DateFormat; timeFormat: TimeFo
   timeFormat = p.timeFormat;
 }
 
-export const formatDate = (d: Date | string | number) => {
-  const parts = new Intl.DateTimeFormat(locale(), {
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).formatToParts(new Date(d));
-  const get = (type: string) => parts.find((p) => p.type === type)?.value ?? "";
-  return dateFormat
-    .replace("YYYY", get("year"))
-    .replace("MM", get("month"))
-    .replace("DD", get("day"));
-};
+export const formatDate = (d: Date | string | number) => formatDateIn(locale(), dateFormat, d);
 
 /** Typed text in the saved date format (any of / - . as separator) to "yyyy-mm-dd"; null if it is not a real day. */
 export function parseDateText(text: string) {

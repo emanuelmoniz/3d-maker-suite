@@ -402,7 +402,15 @@ describe("backup", () => {
       }
     const marked = new Set([...DIRS, ...FILES, ...Object.keys(NOT_BACKED_UP)]);
     const unmarked = (names: Iterable<string>) => [...names].filter((n) => !marked.has(n));
-    for (const n of ["photos", "models", "brands", "slicers", "thumbnails", "quote-files"])
+    for (const n of [
+      "photos",
+      "models",
+      "brands",
+      "slicers",
+      "thumbnails",
+      "quote-files",
+      "quote-docs",
+    ])
       expect(found).toContain(n);
     expect(unmarked(found)).toEqual([]);
     expect(unmarked([...found, "new-folder"])).toEqual(["new-folder"]);

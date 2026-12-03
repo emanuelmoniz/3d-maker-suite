@@ -4,7 +4,7 @@ Prices for clients: the list of saved quotes, and the quote form, where a print 
 
 ![The quotes list](../docs/images/quotes.png)
 
-A quote works out what one print costs you, adds labor, a margin for failed prints and a markup, multiplies that by the number of prints, takes off any discount, and charges your taxes on it. You save it with a name and a client, and later turn it into an order. A quote never changes a project, a printer or a spool.
+A quote works out what one print costs you, adds labor, a margin for failed prints and a markup, multiplies that by the number of prints, takes off any discount, and charges your taxes on it. You save it with a name, a client and a date it is valid until, make a PDF to hand to the client, and later turn it into an order. A quote never changes a project, a printer or a spool.
 
 Quotes are part of the Accounting module. An admin can hide it with the [Accounting switch](Settings-General.md#accounting); the data is kept.
 
@@ -15,7 +15,8 @@ The right is **Quotes, orders and clients** (it covers orders and clients too).
 | You can | You need |
 |---|---|
 | See the list and open a quote: with **Read** it has no save, upload, slice or **Create order** buttons | **Read** |
-| Make a quote, change it, archive, restore or delete it | **Write** |
+| Download a quote's document | **Read** |
+| Make a quote, change it, make its document, archive, restore or delete it | **Write** |
 | Open the Quotes settings | **Manage** |
 
 Works the same with or without a hub.
@@ -208,7 +209,8 @@ Every line is rounded to the smallest coin on its own, so the lines add up to th
 |---|---|---|---|
 | **Quote name** | Shown with the quote's number, as `001-Dragon`. The number is given when you save | Yes | `Dragon` |
 | **Client** | **No client** or one of your clients. **New client** adds one without leaving the form. A client's [default discount](#a-clients-default-discount) fills in | No | `Ana Pereira` |
-| **Notes** | Anything you want to remember | No | `Matte finish` |
+| **Valid until** | The last day the offer holds, in your date format. A new quote starts at today plus the **Validity (days)** of [Accounting settings](Accounting-Settings.md#quote-document). A quote saved before this field shows that too, and keeps it on its next save | No | `2027-01-02` |
+| **Notes** | Anything you want to remember. They go on the [quote document](#the-quote-document) | No | `Matte finish` |
 
 - **Save quote** saves a new quote and opens its page.
 - On a saved quote the buttons are **Save changes** (**Changes saved.**) and **Save as new**, which keeps the old one and makes a copy with the current values.
@@ -219,6 +221,35 @@ Every line is rounded to the smallest coin on its own, so the lines add up to th
 The header has **Create order**, and **Archive** and **Delete** with **Write**. **Create order** opens the new order with the quote already picked, its client and its total filled in, and every project of the quote added. See the Orders page.
 
 The list shows the total you saved. Opening a quote works its cost out again from today's prices and rates, so the page can differ from the list. Pressing **Save changes** saves the new numbers.
+
+### The quote document
+
+![A quote document](../docs/images/quote-document.png)
+
+Under the save buttons of a saved quote, **Quote document** makes a PDF to hand to the client. It is made from the quote as saved, on A4 paper, in your language, date format and currency.
+
+- **Generate document** makes it and downloads it. A new quote shows the button once it's saved.
+- **Download document** downloads it again. The line above says when it was made.
+- With changes you haven't saved, the button waits and says **Save first**: the document only shows what is saved.
+- **Save changes** after the document was made makes it out of date: the page says the quote changed since, **Download document** goes, and **Generate again** makes a new one. Archiving the quote doesn't.
+- **Generate again** also shows next to **Download document**, for when you changed your company details or logo.
+- **Couldn't make the document.** means the server refused it. Try again.
+
+What it holds:
+
+| Part | What it shows |
+|---|---|
+| Header | Your company logo, name, address, email, phone, website and NIF (as **VAT**), from [Company branding](Settings-General.md#company-branding). Empty fields are left out |
+| **Quote** | The **Number** (`001-Dragon`), the **Date** it was made and **Valid until** |
+| **To** | The client's name, address, VAT and email. With **No client**, the **Generic client name** of [Accounting settings](Accounting-Settings.md#quote-document) |
+| Lines | One per project, named after it (no project number), then **Uploaded files**, then **Labor**. A print typed in by hand has one **Production** line. The columns are **Description**, **Qty** (the prints, or the labor hours), **Unit price**, **Tax** (the line's percent, with **incl.** when the price holds it) and **Amount** |
+| Totals | With a discount: **Subtotal** (the lines) and one row per discount. With taxes: **Net**, one row per tax, then **Total**. The lines stay at full price |
+| **Notes** | The quote's notes, over as many pages as they need |
+| Footer | The **Footer text** of Accounting settings and the page number, on every page |
+
+A production line is the project's share of the production price of one print: its production cost, plus the failure margin and the markup in the same share. The shares are rounded down to the coin and the last production line takes what is left, so the lines add up to the price exactly. The labor line is the quote's labor; when hours × rate rounds differently, the difference is on it.
+
+The PDF is kept with the quote in the data folder (`quote-docs`), so [backups](Backups-and-Restore.md) carry it, and it goes when the quote is deleted. Only the last one is kept.
 
 ## Worked example
 
@@ -287,6 +318,12 @@ With also a `10` percent discount on production and a discount of `3.00` on labo
 2. Under **Print typed in by hand** pick the printer, and enter the time, the grams and the price per kg.
 3. Fill in **Pricing**, name the quote and save it.
 
+### Hand a quote to a client
+
+1. Open the saved quote. Check **Valid until** and the notes, and press **Save changes** if you changed anything.
+2. Under **Quote document**, press **Generate document**. The PDF downloads.
+3. Send it to the client. After any later change, press **Save changes**, then **Generate again**.
+
 ### Turn a quote into an order
 
 1. Open the quote and press **Create order**.
@@ -309,7 +346,8 @@ For a client who always gets one, set it on the client instead: see [Give a clie
 ## Related settings
 
 - [Quotes settings](Quotes-Settings.md) has the currency, the energy price, the pricing defaults and what counts as wear and maintenance.
-- [Accounting settings](Accounting-Settings.md#taxes) has your taxes and what **Include tax in price** starts with.
+- [Accounting settings](Accounting-Settings.md#taxes) has your taxes and what **Include tax in price** starts with, and [what the quote document says](Accounting-Settings.md#quote-document): the validity, the footer and the generic client.
+- Your company's details and logo for the document are in [Company branding](Settings-General.md#company-branding).
 - A printer's own **Count in costs**, **Lifetime (hours)** and maintenance switches are on [Printers](Printers.md). An accessory's are on [Accessories](Accessories.md).
 - The default printer, used for a plate that has none, is in [Printers settings](Printers-Settings.md).
 
@@ -321,6 +359,8 @@ For a client who always gets one, set it on the client instead: see [Give a clie
 - The failure margin covers labor too, but the markup doesn't. Use the markup for your profit on the production cost.
 - Files you add are kept only with the quote. They don't become a project.
 - Money is shown in the currency of the settings. Changing the currency later changes the symbol only, not the amounts.
+- The document's layout is fixed for now: A4, and the parts above.
+- The document is made in the language and date format of whoever presses **Generate document**.
 
 ## Problems and fixes
 
@@ -333,6 +373,8 @@ For a client who always gets one, set it on the client instead: see [Give a clie
 | The material cost is too low | Set a price on the spool, or on the material or filament preset |
 | Wear and maintenance are `0` | The printer has no purchase price or no lifetime ([Printers settings](Printers-Settings.md#general)), or **Count in costs** is off. See [Quotes settings](Quotes-Settings.md#printers) |
 | A quote can't be deleted | An order uses it. Archive it, or change the order first. See [Archive and delete](Archive-and-Delete.md) |
+| **Generate document** is greyed out with **Save first** | Press **Save changes**, then make the document |
+| The logo is missing from the document | The logo file couldn't be read. Upload it again in [Company branding](Settings-General.md#company-branding), as PNG, JPEG or SVG |
 | No **New quote** button | Your role has no **Write** on **Quotes, orders and clients** |
 
 ## Related pages

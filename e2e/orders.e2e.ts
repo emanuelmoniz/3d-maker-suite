@@ -115,7 +115,7 @@ test("orders: create order from a quote fills client, project and price", async 
 
   await page.goto(`/quotes/${q.id}`);
   await page.getByRole("link", { name: "Create order" }).click();
-  await expect(page.getByLabel("Quote")).toHaveValue("001-Lamp");
+  await expect(page.getByLabel("Quote", { exact: true })).toHaveValue("001-Lamp");
   await expect(page.getByLabel("Client")).toHaveValue("Ana");
   await expect(page.getByRole("listitem").filter({ hasText: "001-Lamp" })).toBeVisible();
   await expect(page.getByLabel("Price")).toHaveValue("123.45");
