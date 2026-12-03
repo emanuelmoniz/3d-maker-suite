@@ -1149,6 +1149,7 @@ describe("who gets which alert (ADR-0016)", () => {
     "print_finished",
     "print_failed",
     "print_cancelled",
+    "print_unknown",
     "printer_offline",
     "printer_unreachable",
     "accessory_found",

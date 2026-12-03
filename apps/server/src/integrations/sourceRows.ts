@@ -20,6 +20,7 @@ import type { StoredRow } from "../import/review.ts";
 import { spoolImport } from "../import/spools.ts";
 import { presetName, presetNames, printerLabel, spoolMaterial, spoolName } from "../lib/catalog.ts";
 import { readPreferences } from "../lib/preferences.ts";
+import { energyFor } from "../lib/prints.ts";
 import { spoolKeys } from "../lib/spoolSources.ts";
 import { catalogName } from "./imports.ts";
 import { printersOfSource } from "./printerSources.ts";
@@ -219,6 +220,56 @@ export function spoolHistory(db: Db) {
  * isn't tracked says so in `reported`, and nothing is `unsure`.
  */
 /**
+ * A print stored as Unknown (its tracker never saw it end, 6.4.0 Step 15d) takes the end a later
+ * source of it gives: its own history (`own`, with the duration and the grams measured on the slots
+ * still waiting), or the printer's other source. An outcome anyone set stays. A finished print's
+ * file grams are no guess any more; the next re-match follows the review level.
+ */
+function confirmUnseen(db: Db, printId: string, said: ExternalPrint, own: boolean) {
+  if (said.outcome === "unknown") return;
+  const cur = db
+    .select()
+    .from(prints)
+    .where(and(eq(prints.id, printId), eq(prints.outcome, "unknown")))
+    .get();
+  if (!cur) return;
+  const durationSec = own ? said.durationSec : undefined;
+  db.update(prints)
+    .set({
+      outcome: said.outcome,
+      failureReason: said.outcome === "success" ? null : (said.failureReason ?? null),
+      ...(durationSec != null && {
+        durationSec,
+        durationEstimated: false,
+        ...(cur.energySource !== "measured" && energyFor(db, cur.printerId, durationSec, null)),
+      }),
+    })
+    .where(eq(prints.id, printId))
+    .run();
+  const waiting = and(
+    eq(printFilamentUsages.printId, printId),
+    isNull(printFilamentUsages.spoolId),
+  );
+  if (said.outcome === "success")
+    db.update(printFilamentUsages)
+      .set({ gramsEstimated: false })
+      .where(and(waiting, inArray(printFilamentUsages.gramsSource, ["file", "plate"])))
+      .run();
+  if (!own) return;
+  for (const f of said.filaments) {
+    if (f.grams == null || f.slot == null) continue;
+    db.update(printFilamentUsages)
+      .set({
+        grams: f.grams,
+        gramsSource: f.gramsSource ?? "printer",
+        gramsEstimated: f.gramsEstimated ?? false,
+      })
+      .where(and(waiting, eq(printFilamentUsages.slot, f.slot)))
+      .run();
+  }
+}
+
+/**
  * The twin's grams on the stored print's slots that have none, matched by slot (Step 8h, ADR-0015
  * "Grams" rule 4). Never over grams a slot has: the printer's, the file's, the plate's or a
  * person's. A slot it fills waits again, also one the review level had dropped, so the next
@@ -307,6 +358,21 @@ export function printRows(
     startKeyed.splice(startKeyed.indexOf(hit), 1);
     idKeyed.push({ ...hit, externalId: p.externalId });
   }
+  // A run nobody reviews only adds prints: this is how the history corrects an Unknown one.
+  if (levels) {
+    const unseen = new Map(
+      db
+        .select({ id: prints.id, externalId: prints.externalId })
+        .from(prints)
+        .where(and(eq(prints.integrationId, integrationId), eq(prints.outcome, "unknown")))
+        .all()
+        .map((p) => [p.externalId, p.id]),
+    );
+    for (const p of items) {
+      const id = unseen.get(p.externalId);
+      if (id) confirmUnseen(db, id, p, true);
+    }
+  }
   const sameAsKnown = (p: ExternalPrint) =>
     isStartKey(p) && !known.has(p.externalId) && !!sameJob(p, idKeyed);
   // The same print from the printer's other source (ADR-0015): it is there already, so it is
@@ -349,7 +415,10 @@ export function printRows(
     if (levels || claimed.has(stored.id)) {
       dropped.add(p);
       // ponytail: a write while reading, as the real id above; idempotent.
-      if (levels) fillFromTwin(db, stored.id, p);
+      if (levels) {
+        confirmUnseen(db, stored.id, p, false);
+        fillFromTwin(db, stored.id, p);
+      }
     } else {
       claimed.add(stored.id);
       twins.set(p, stored);
@@ -428,7 +497,13 @@ export function printRows(
         slotOutcome(levels(printerId), {
           spoolId: spool?.id ?? null,
           sure: m.sure,
-          grams: f.grams == null ? "none" : f.gramsEstimated ? "estimated" : "real",
+          // Nobody saw how an Unknown print ended: its grams wait under every level (Step 15d).
+          grams:
+            p.outcome === "unknown" || f.grams == null
+              ? "none"
+              : f.gramsEstimated
+                ? "estimated"
+                : "real",
         });
       const held =
         outcome && outcome.action !== "charge"

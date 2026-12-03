@@ -49,11 +49,11 @@ A hub on a server can't reach a printer in your workshop. A computer on the prin
 |---|---|
 | **Printer** | The one you picked when you added it, or a new one made from what Klipper reports then |
 | **Live status** | State, progress, time left, layer, nozzle and bed temperatures, and the filament from the job file. Switch it on with **Live status** on the block. Klipper only knows the layer when the slicer sends it (`SET_PRINT_STATS_INFO`). Otherwise the app works it out from the height and the file's layer heights |
-| **Print history** | Jobs that ended while the app was off, from Moonraker's history. A job the app watched live and the same job in the history are one print |
+| **Print history** | Jobs that ended while the app was off, from Moonraker's history. A job the app watched live and the same job in the history are one print. A watched job the app didn't see end is [Unknown](Prints.md#a-print-with-an-unknown-outcome) until the next history sync gives its outcome, duration and measured grams |
 
 To stop recording one printer's prints while its live status goes on, switch off **Record prints** on its line in **Prints → Settings → Sources**. The **Prints sources** button on its block opens the line. Its history isn't read while it is off, and jobs from that time aren't imported by themselves when you switch it back on. **Review and import** can bring them in. See [Prints settings](Prints-Settings.md#record-prints).
 
-To choose which of this printer's prints raise an alert, **Edit** that line and tick the boxes under **Alerts**: **Success** for a finished print, **Error** for a failed one, **Review** for a cancelled one. The same boxes cover the history's syncs. See [Alerts for a printer's prints](Sources-and-Sync.md#alerts-for-a-printers-prints).
+To choose which of this printer's prints raise an alert, **Edit** that line and tick the boxes under **Alerts**: **Success** for a finished print, **Error** for a failed one, **Review** for a cancelled one or one whose end wasn't seen. The same boxes cover the history's syncs. See [Alerts for a printer's prints](Sources-and-Sync.md#alerts-for-a-printers-prints).
 
 ## Grams and spools
 

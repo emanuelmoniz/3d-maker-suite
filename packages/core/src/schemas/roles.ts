@@ -319,6 +319,7 @@ export const ALERT_KIND_CATALOG: Record<AlertKind, KindRule> = {
     condition: false,
     default: "app",
   },
+  print_unknown: { needs: (p) => hasLevel(p, "prints", "read"), condition: false, default: "app" },
   printer_offline: {
     needs: (p) => hasLevel(p, "printers", "read"),
     condition: true,

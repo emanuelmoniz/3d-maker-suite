@@ -26,10 +26,14 @@ import { NewSpoolDialog } from "../filament/NewSpoolDialog.tsx";
 import { useProjectLeftPrompt } from "../orders/ProjectLeftPrompt.tsx";
 
 const text = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
+/** Only a print that is known to have gone wrong has a reason. */
+const hasReason = (outcome: string) => outcome === "failed" || outcome === "cancelled";
+
 const OUTCOMES = {
   success: "prints:outcomes.success",
   failed: "prints:outcomes.failed",
   cancelled: "prints:outcomes.cancelled",
+  unknown: "prints:outcomes.unknown",
 } as const;
 
 type Row = { key: number; spoolId: string; grams: string };
@@ -121,7 +125,7 @@ function PrintForm({ print }: { print?: PrintDetail }) {
       durationSec: hours || minutes ? Math.round(hours * 3600 + minutes * 60) : null,
       durationEstimated: estimated && !!(hours || minutes),
       outcome: outcome as PrintInput["outcome"],
-      failureReason: outcome === "success" ? null : text(f, "failureReason") || null,
+      failureReason: hasReason(outcome) ? text(f, "failureReason") || null : null,
       notes: text(f, "notes") || null,
       energyWh: text(f, "energy") ? Number(text(f, "energy")) : null,
       usages: rows
@@ -270,7 +274,7 @@ function PrintForm({ print }: { print?: PrintDetail }) {
             />
           )}
         </FormField>
-        {outcome !== "success" && (
+        {hasReason(outcome) && (
           <FormField label={t("prints:form.failureReason")}>
             {(p) => (
               <Combobox

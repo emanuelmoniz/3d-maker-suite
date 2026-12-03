@@ -11,8 +11,14 @@ const OUTCOMES = {
   success: "prints:outcomes.success",
   failed: "prints:outcomes.failed",
   cancelled: "prints:outcomes.cancelled",
+  unknown: "prints:outcomes.unknown",
 } as const;
-const TONE = { success: "text-ok", failed: "text-bad", cancelled: "text-muted" };
+const TONE = {
+  success: "text-ok",
+  failed: "text-bad",
+  cancelled: "text-muted",
+  unknown: "text-warn",
+};
 
 defineWidget({
   type: "recentPrints",

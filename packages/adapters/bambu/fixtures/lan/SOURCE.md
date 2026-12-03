@@ -71,3 +71,14 @@ Checked on 2026-12-03 on the same A1, read-only, about 45 min after a one-filame
 - **The plate** in the `.bbl` name is `Metadata/slice_info.config`'s `index` in the 3MF (1 and 3 in the two files read).
 - **`file_size` and `md5` in a `.bbl` can't be trusted:** two of the three named a size that wasn't their own job's file.
 - `LIST /cache` (425 lines, 37 KB) took 13 s.
+
+## How an earlier job ended (6.4.0 Step 15d)
+
+Checked on 2026-12-03 on the same A1, read-only, while it showed a finished job: one `pushall`, FTPS `LIST` of `/`, `/cache`, `/logger`, `/recorder`, `/corelogger`, `/image`, `/ipcam` and `/timelapse`, and `RETR` of one file from `/logger`, `/recorder`, `/corelogger`, `/image` and `/cache`.
+
+- **The report names one job,** the current or last one. No field holds an earlier job or a history.
+- **`/cache` says nothing of an end.** A job's `.3mf` and `.bbl` are written at its start; nothing there is dated at its end, and the `.bbl` has no result.
+- **`/logger`, `/recorder` and `/corelogger` are encrypted** (8 bits of entropy per byte, no job name or state readable).
+- **`/timelapse` and `/ipcam`:** timelapse and recording are off on this printer.
+
+With the new adapter and a tracker in memory holding print #642 while the printer showed #644: it read #642's `.3mf` (136 KB, 1.6 s) and its `.bbl` (470 B, 1 s) and gave 1.63 g on slot 3, what the app had stored for it.

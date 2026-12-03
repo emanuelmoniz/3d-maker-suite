@@ -97,3 +97,11 @@ export const useDismissReview = () =>
 /** The name a print goes by everywhere: "0042-Benchy". The server builds the same in `printLabel`. */
 export const printName = (t: TFunction, p: { number: number; title: string }) =>
   t("common:printName", { number: String(p.number).padStart(4, "0"), title: p.title });
+
+/** How an outcome shows in a list: Unknown asks to be checked, the other ends without success are red. */
+export const OUTCOME_TONE = {
+  success: undefined,
+  failed: "text-bad",
+  cancelled: "text-bad",
+  unknown: "text-warn",
+} as const;

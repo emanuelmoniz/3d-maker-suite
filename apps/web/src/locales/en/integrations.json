@@ -424,9 +424,9 @@
     "printAlert": {
       "success": "Finished",
       "error": "Failed",
-      "warning": "Cancelled"
+      "warning": "Cancelled or unknown"
     },
-    "printAlertHint": "Also for each print as it ends: Success is a finished print, Error a failed one, Review a cancelled one.",
+    "printAlertHint": "Also for each print as it ends: Success is a finished print, Error a failed one, Review a cancelled one or one whose end wasn't seen.",
     "editors": {
       "title": "Editors",
       "sync": "Can sync now",

@@ -5832,7 +5832,7 @@ Do Step 15c of the 6.4.0 plan in PLAN.md.
 
 **Done (2026-12-03).** New error code `busy` (migration 0154, for `sync_runs`): Bambu LAN says it when TCP connects and the sign-in never goes through, in **Test**, a listing and **Read from printer** (`printer_busy`). Saving a linked source's move never asked the printer, so saving is unchanged: a server test now covers a move while the printer takes no more connections, and the Edit page says that **Save changes** works when **Test** from the new machine is busy. A new source, an unlinked one or another **Printer** pick still asks it, and now says why. Not tried on the A1: **R12**.
 
-### [ ] Step 15d - A print that ended while down, with the next one already running  **[plan mode]**
+### [x] Step 15d - A print that ended while down, with the next one already running  **[plan mode]**
 **Model:** Sonnet · **Effort:** High
 **Why:** found in Step 15b. When the app is back only after the next print has started, the first report shows the new job. The tracker closes the earlier one as gone (`gone` in `jobTracker.ts`): its outcome is a guess from the last progress seen, so a finished print can be recorded as **failed**, and its job file isn't read, so its grams are unknown. Bambu Cloud corrects both on a sync; a LAN-only printer keeps them.
 **Scope:**
@@ -5847,6 +5847,8 @@ Do Step 15c of the 6.4.0 plan in PLAN.md.
 ```
 Do Step 15d of the 6.4.0 plan in PLAN.md. Show me what the A1 says about the earlier job before you build on it.
 ```
+
+**Done (2026-12-03).** The A1 says nothing about how an earlier job ended: the report names only the current or last job, `/cache` is written at a job's start, the logs are encrypted (`fixtures/lan/SOURCE.md`). Decided with the user: a fourth outcome, **Unknown**, for a job gone below 100% with no end state, on every adapter; its slots wait under every review level, success rates leave it out, and it raises **Print ended unseen** (migration 0155, which keeps the filament usages through the rebuild of `prints`). Bambu LAN reads the earlier job's file while the next is tracked, only with a `.bbl` that still carries that job's `subtask id` (ADR-0015, 6.4.0 Step 15d). Moonraker's history and the Bambu Cloud twin set the real outcome at the next sync: before, the tracker's guess did win. Also fixed: after a dropped connection a new print could keep the one before's file and totals. Checked on the A1, read-only, with the new adapter and a tracker in memory holding #642: 1.63 g on slot 3, as stored. A hub really down across two prints wasn't run: **R13**.
 
 ## Phase 74 - Accounting settings
 
@@ -5896,7 +5898,7 @@ Do Step 17 of the 6.4.0 plan in PLAN.md.
 - The Branding section gets two parts:
   - **App branding**: today's fields, unchanged.
   - **Company branding**: name, address (several lines), email, phone, website, NIF. Preferences `companyName`, `companyAddress`, `companyEmail`, `companyPhone`, `companyWebsite`, `companyVat`, under `settings.branding`.
-- A company logo, uploaded like the app logo (branding kind `company-logo` in `routes/branding.ts`, a file in `<dataDir>/photos`, so backups include it). PNG or JPEG, so the PDF can use it (Step 22).
+- A company logo, uploaded like the app logo (branding kind `company-logo` in `routes/branding.ts`, a file in `<dataDir>/photos`, so backups include it). PNG, SVG or JPEG, so the PDF can use it (Step 22).
 - Tests: save, upload and remove; rights (`settings.branding`). The branding e2e spec.
 - Docs: wiki `Settings-General` (both parts); screenshot.
 
@@ -6400,6 +6402,7 @@ How to use this section:
 | [ ] | **R10** Grams of a Bambu LAN print: the job file, then the Cloud twin | The A1, a Bambu LAN source (here or on a connector) and a Bambu Cloud source | Open (6.3.0 Step 8h) |
 | [ ] | **R11** Grams of a Bambu LAN print that ended while the app restarted | The A1 and a Bambu LAN source (here or on a connector) | Open (6.4.0 Step 15b) |
 | [ ] | **R12** A Bambu printer at its connection limit | The A1, a hub and a connector on its network | Open (6.4.0 Step 15c) |
+| [ ] | **R13** A Bambu LAN print that ended while the app was down, with the next one running | The A1 and a Bambu LAN source (here or on a connector) | Open (6.4.0 Step 15d) |
 
 The Phase 67b and Hub scenarios of 6.3.0 Step 9 (backups before migrations, restore on a new install, **Uninstall…**, the first admin from another device, the hub moved to a new address, a connector replaced or removed) stay in Step 9: they depend on steps not built yet, and Step 9 lists them. Two additions to Step 9 from this section: the first-admin check in Docker (R5, step 9) and the `PUID` check on a real NAS (R5).
 
@@ -6617,3 +6620,14 @@ docker run --rm --network host -v "$PWD/listen.mjs:/listen.mjs:ro" node:22-trixi
 - [ ] **Moves.** Press **Save changes**. Pass: it saves, and within a minute the printer is live from the new machine. Move it back the same way.
 
 **Write down:** a line in the CHANGELOG's next entry ("Tested by hand: a Bambu printer at its connection limit"), what the printer did if it differs in `packages/adapters/bambu/fixtures/lan/SOURCE.md`, or the failure as a fix or plan step.
+
+## R13 - A Bambu LAN print that ended while the app was down, with the next one running
+**Why open:** Step 15d was checked on the A1 with the new adapter and a tracker in memory, on a job from days before. A hub or connector really down while one print ended and the next started wasn't run.
+
+**Have ready:** the A1, a Bambu LAN source on the hub or on a connector, and two short prints with different names. Don't run a Bambu Cloud sync until the first two checks are done.
+
+- [ ] **Across two prints.** Start the first print. Once it prints, stop the hub (or the connector that reads it). Let it end, start the second, then start the app again while the second prints. Pass: the first print is recorded about a minute later as **Unknown** with grams **from the job file** (estimated), waiting in Filament to review; a **Print ended unseen** alert; the second is followed and recorded when it ends, with its own grams.
+- [ ] **The same file again.** Do the same, but print the same file twice. Pass: the first is **Unknown** with grams from the project's plate or **unknown** grams, never the second's file as its own.
+- [ ] **The Cloud twin.** With a Bambu Cloud source of the printer, press **Sync now** on it. Pass: the first print takes the cloud's outcome.
+
+**Write down:** a line in the CHANGELOG's next entry ("Tested by hand: a Bambu LAN print that ended while the app was down, with the next one running"), or the failure as a fix or plan step.

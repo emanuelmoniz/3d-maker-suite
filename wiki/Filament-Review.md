@@ -38,7 +38,7 @@ Each row is one filament slot of one print. With nothing waiting, the page says 
 | **Print** | The print's number and name. It opens the print |
 | **Started** | When the print began |
 | **Filament** | The colour and material the printer reported, such as `PLA #C12E1F`, with a colour dot. **Unknown filament** if it reported none |
-| **Used** | The grams. A `~` and an input mean the grams are an estimate: a total scaled by how far the print got. Type the real grams there if you know them. An empty input that says **Unknown** means no source gave the grams: not the printer, its job file, the project plate or the print's other source. Type them before you assign the slot |
+| **Used** | The grams. A `~` and an input mean the grams are an estimate: a total scaled by how far the print got. For a print with an [unknown outcome](Prints.md#a-print-with-an-unknown-outcome) they are the file's whole total. Type the real grams there if you know them. An empty input that says **Unknown** means no source gave the grams: not the printer, its job file, the project plate or the print's other source. Type them before you assign the slot |
 | **Spool** | A list of spools to pick from |
 | The last column | **Accept** or **Assign**, **Add new spool** and **Don't track** |
 
@@ -77,7 +77,7 @@ The review level decides which slots wait here:
 
 | Level | What waits here |
 |---|---|
-| **Never** | Only slots with unknown grams. A slot with no sure spool is not tracked |
+| **Never** | Only slots with unknown grams, and every slot of a print with an [unknown outcome](Prints.md#a-print-with-an-unknown-outcome). A slot with no sure spool is not tracked |
 | **When unsure** | A slot with no sure spool, a guess among several spools, or estimated grams. This is the default |
 | **Always** | Every slot, even a sure one |
 
@@ -125,7 +125,7 @@ A Bambu LAN print whose job file couldn't be read gets its grams from the [Bambu
 - Nothing is charged until you decide. Weights in [Filament](Filament.md) stay as they were until then.
 - **Don't track** can't be undone. A print that is not tracked says **Not tracked** on its page.
 - A spool learns its tag the first time a slot with that tag is charged to it. Picking the right spool here fixes a wrong one.
-- To stop waiting for every print, set the review level to **Never** or switch **Track usage** off on a source. A slot with unknown grams still waits, so no spool is charged 0 g by mistake.
+- To stop waiting for every print, set the review level to **Never** or switch **Track usage** off on a source. A slot with unknown grams, or of a print with an unknown outcome, still waits, so no spool is charged 0 g, or for a print that may have failed, by mistake.
 
 ## Problems and fixes
 

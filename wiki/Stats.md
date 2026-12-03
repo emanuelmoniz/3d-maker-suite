@@ -30,7 +30,7 @@ The filters sit at the top. Each one narrows every number, the chart and the tab
 | **Printer** | Only prints on one printer. **All** is the default |
 | **Spool** | Only prints that used one spool |
 | **Material** | Only prints that used one material. It lists the materials of your spools, not the whole catalog |
-| **Outcome** | Only successful, failed or cancelled prints |
+| **Outcome** | Only successful, failed, cancelled or unknown prints |
 | **Project** | Only prints of one project, newest project first |
 | **Tag** | Only prints with one tag. It shows only when you have tags and tags are on in **Settings** |
 
@@ -43,7 +43,7 @@ Eight cards sum up the view.
 | Card | What it shows |
 |---|---|
 | **Prints** | How many prints |
-| **Success rate** | Successful prints as a share of all prints, or **–** with none |
+| **Success rate** | Successful prints as a share of the prints whose outcome is known, or **–** with none. A print with an [unknown outcome](Prints.md#a-print-with-an-unknown-outcome) is left out |
 | **Print time** | Total time. A second line, **{time} estimated**, says how much of it was estimated rather than measured |
 | **Filament** | Grams used. The second line is the material cost. If some grams have no spool price, it says **{weight} has no price** instead. If some slots have no grams at all, it says **{count} slots with unknown grams not counted** first |
 | **Energy** | kWh used, with its cost below |
@@ -71,7 +71,7 @@ Four tables split the same numbers up.
 | Table | One row per | Cost column |
 |---|---|---|
 | **Printer** | Printer, linked to its page | **Total cost** |
-| **Outcome** | **Success**, **Failed** or **Cancelled** | **Total cost** |
+| **Outcome** | **Success**, **Failed**, **Cancelled** or **Unknown** | **Total cost** |
 | **Project** | Project, linked to its page. **No project** for prints with none | **Total cost** |
 | **Filament** | Brand, material and colour. **Unknown filament** when it isn't known | **Material cost** |
 

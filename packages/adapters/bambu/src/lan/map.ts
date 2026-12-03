@@ -83,7 +83,7 @@ export function startOf(print: Report): Start | undefined {
 }
 
 /** A real slot of the mapping: the AMS trays and the spool on the back, not "unused". */
-const used = (slot: number | undefined): slot is number =>
+export const used = (slot: number | undefined): slot is number =>
   slot != null && Number.isInteger(slot) && slot >= 0 && slot < NONE;
 
 /**
@@ -109,6 +109,8 @@ const num = (v: unknown) => {
   return typeof n === "number" && Number.isFinite(n) ? n : undefined;
 };
 const text = (v: unknown) => (typeof v === "string" && v && v !== "0" ? v : undefined);
+/** The job's id in a report; none for a print without one. */
+export const taskOf = (r: Report) => text(r.task_id);
 const nonNegative = (v: unknown) => {
   const n = num(v);
   return n != null && n >= 0 ? Math.round(n) : undefined;

@@ -81,6 +81,8 @@ export const printStatsSchema = z.object({
   successCount: z.number().int(),
   failedCount: z.number().int(),
   cancelledCount: z.number().int(),
+  /** Nobody saw how they ended: left out of the success rate. */
+  unknownCount: z.number().int(),
   totalSec: z.number().int(),
   energyWh: z.number(),
 });

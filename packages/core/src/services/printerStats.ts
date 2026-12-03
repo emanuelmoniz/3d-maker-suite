@@ -20,6 +20,7 @@ export function summarizePrints(
     successCount: 0,
     failedCount: 0,
     cancelledCount: 0,
+    unknownCount: 0,
     totalSec: 0,
     energyWh: 0,
   };
@@ -27,7 +28,8 @@ export function summarizePrints(
     out.printCount++;
     if (p.outcome === "success") out.successCount++;
     else if (p.outcome === "failed") out.failedCount++;
-    else out.cancelledCount++;
+    else if (p.outcome === "cancelled") out.cancelledCount++;
+    else out.unknownCount++;
     out.totalSec += p.durationSec ?? 0;
     out.energyWh +=
       p.energyWh ?? (powerW !== null && p.durationSec ? (powerW * p.durationSec) / 3600 : 0);

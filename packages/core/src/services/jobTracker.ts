@@ -1,6 +1,6 @@
 import type { OpenJob } from "../integrations/index.ts";
 import type { PrintOutcome } from "../schemas/enums.ts";
-import type { ExternalPrint, PrinterSnapshot } from "../schemas/integrations.ts";
+import type { EarlierJob, ExternalPrint, PrinterSnapshot } from "../schemas/integrations.ts";
 
 // Turns what a printer is doing into the prints it made (ADR-0015). Pure: the state of one printer
 // and its next snapshot in, the new state and the prints that ended out. The state is plain JSON,
@@ -43,14 +43,24 @@ export interface TrackedJob {
  * `idle`: watching and no job runs; the printer may still show one that ended. An end state only
  * makes a print out of an `active` job, so two end events for one job are one print.
  */
-export type TrackerState = { phase: "unknown" | "idle" } | { phase: "active"; job: TrackedJob };
+export type TrackerState = (
+  | { phase: "unknown" | "idle" }
+  | { phase: "active"; job: TrackedJob }
+) & {
+  /**
+   * A job that is gone and whose file the source still reads (`PrinterSnapshot.earlier`, 6.4.0
+   * Step 15d): it becomes its print once the source has. Whatever the phase.
+   * ponytail: one per printer; a second one before the first is read records the first without.
+   */
+  earlier?: TrackedJob;
+};
 
 export interface TrackedPrint {
   /** A slot's `grams` only when the printer measured them. */
   print: ExternalPrint;
   /** The job was first seen while already printing: its duration is a guess, its slots unsure. */
   partial: boolean;
-  /** False: the job was gone with no end state, so the outcome is a guess from its progress. */
+  /** False: the job was gone with no end state: `unknown` unless it had reached the end. */
   endSeen: boolean;
   /** How far it got and its file, for the grams the printer didn't report. */
   job: Pick<TrackedJob, "file" | "progress" | "layer" | "totalLayers" | "totals" | "fileUnread">;
@@ -83,7 +93,7 @@ const highest = (a?: number, b?: number) => (a == null || b == null ? (a ?? b) :
  * The same job unless both name an id, or (without two ids) both a file, and they differ. In doubt
  * it is one job: two prints of one job would charge a spool twice.
  */
-function sameJob(job: TrackedJob, next: PrinterSnapshot["job"]) {
+export function sameJob(job: Pick<TrackedJob, "id" | "file">, next: PrinterSnapshot["job"]) {
   if (job.id && next?.id) return job.id === next.id;
   return !(job.file && next?.file && job.file !== next.file);
 }
@@ -179,13 +189,35 @@ function toPrint(
   };
 }
 
-/** A job that is gone with no end state: done if it had reached the end, else failed. */
-const gone = (printerExternalId: string, job: TrackedJob) =>
-  toPrint(printerExternalId, job, {
+/** How far apart two reads of a job watched until it went. */
+const WATCHED_MS = 60_000;
+
+/**
+ * A job that is gone with no end state: done if it had reached the end, else nobody knows how it
+ * ended (6.4.0 Step 15d), nor what it had extruded by then, nor (unwatched) how long it ran.
+ */
+function gone(printerExternalId: string, job: TrackedJob, at: string) {
+  const done = (job.progress ?? 0) >= 100;
+  const seen = done ? job : { ...job, slots: job.slots.map(({ gramsUsed, ...s }) => s) };
+  const out = toPrint(printerExternalId, seen, {
     at: job.lastAt,
-    outcome: (job.progress ?? 0) >= 100 ? "success" : "failed",
+    outcome: done ? "success" : "unknown",
     seen: false,
   });
+  if (!done && Date.parse(at) - Date.parse(job.lastAt) > WATCHED_MS) delete out.print.durationSec;
+  return out;
+}
+
+/** A gone job with what the source read of its file since. */
+function withRead(job: TrackedJob, said: EarlierJob | undefined): TrackedJob {
+  if (!said || said.id !== job.id) return job;
+  return {
+    ...job,
+    planned: job.planned ?? said.slots,
+    totals: job.totals ?? said.totals,
+    fileUnread: said.fileUnread ?? job.fileUnread,
+  };
+}
 
 /** The jobs a source's tracker still follows that have no grams yet, for its next read. */
 export function openJobs(
@@ -194,16 +226,55 @@ export function openJobs(
 ): OpenJob[] {
   const prefix = `${integrationId}:`;
   return [...trackers].flatMap(([key, s]) => {
-    if (!key.startsWith(prefix) || s.phase !== "active" || s.job.totals) return [];
-    const { id, title, file } = s.job;
-    return [{ printerExternalId: key.slice(prefix.length), id, title, file }];
+    if (!key.startsWith(prefix)) return [];
+    return [s.earlier, s.phase === "active" ? s.job : undefined].flatMap((job) => {
+      if (!job || job.totals) return [];
+      const { id, title, file } = job;
+      return [{ printerExternalId: key.slice(prefix.length), id, title, file }];
+    });
   });
 }
+
+/**
+ * What of a state can't be read off the printer again: whoever keeps the trackers saves them when
+ * this changes, not on every read.
+ */
+export const trackerMark = (s: TrackerState) =>
+  JSON.stringify([
+    s.phase,
+    s.phase === "active" && [s.job.startedAt, s.job.id, s.job.totals],
+    s.earlier?.startedAt,
+  ]);
 
 export function track(
   state: TrackerState,
   snap: PrinterSnapshot,
 ): { state: TrackerState; prints: TrackedPrint[] } {
+  const said = snap.earlier;
+  const stillRead = (job: TrackedJob) => !!said?.reading && said.id === job.id;
+  const prints: TrackedPrint[] = [];
+  const record = (job: TrackedJob) =>
+    prints.push(gone(snap.printerExternalId, withRead(job, said), snap.at));
+  let waiting = state.earlier;
+  // The read it waited for is done, or its source no longer speaks of it.
+  if (waiting && snap.state !== "offline" && !stillRead(waiting)) {
+    record(waiting);
+    waiting = undefined;
+  }
+  const next = step(state, snap);
+  if (next.lost && stillRead(next.lost)) {
+    if (waiting) record(waiting);
+    waiting = next.lost;
+  } else if (next.lost) record(next.lost);
+  prints.push(...next.prints);
+  return { state: waiting ? { ...next.state, earlier: waiting } : next.state, prints };
+}
+
+/** The running job's step; `lost` is one that went with no end state. */
+function step(
+  state: TrackerState,
+  snap: PrinterSnapshot,
+): { state: TrackerState; prints: TrackedPrint[]; lost?: TrackedJob } {
   const id = snap.printerExternalId;
   const outcome = OUTCOMES[snap.state];
   const running = !outcome && snap.state !== "idle" && snap.state !== "offline";
@@ -222,10 +293,10 @@ export function track(
 
   const { job } = state;
   // Out of sight during a job: it is still the job when the printer is back.
-  if (snap.state === "offline") return { state, prints: [] };
-  if (snap.state === "idle") return { state: { phase: "idle" }, prints: [gone(id, job)] };
+  if (snap.state === "offline") return { state: { phase: "active", job }, prints: [] };
+  if (snap.state === "idle") return { state: { phase: "idle" }, prints: [], lost: job };
   if (!sameJob(job, snap.job))
-    return { state: running ? begin(false) : { phase: "idle" }, prints: [gone(id, job)] };
+    return { state: running ? begin(false) : { phase: "idle" }, prints: [], lost: job };
   const now = merge(job, snap);
   if (!outcome) return { state: { phase: "active", job: now }, prints: [] };
   const end = { at: snap.at, outcome, seen: true, failureReason: snap.job?.failureReason };

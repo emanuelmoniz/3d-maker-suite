@@ -89,10 +89,31 @@ export const externalPrintSchema = z.object({
  * merges it itself. Kept in memory only.
  */
 /** Why a source couldn't read a job file's totals (Step 8h); `paths`: where it looked. */
+const jobTotalsSchema = z.array(
+  z.object({
+    slot: z.number().int().nonnegative().optional(),
+    grams: z.number().nonnegative(),
+  }),
+);
+
 export const fileUnreadSchema = z.object({
   reason: z.enum(["not_found", "refused", "unreachable", "unplaced"]),
   paths: z.array(z.string()).optional(),
 });
+
+/**
+ * A job `readStatus` was told the tracker follows and the snapshot no longer shows: the source
+ * reads its file (6.4.0 Step 15d). `reading` until it has; then its totals, or why there are none.
+ */
+export const earlierJobSchema = z.object({
+  id: z.string().min(1),
+  reading: z.boolean().optional(),
+  /** As `job.slots`, `job.totals` and `job.fileUnread`. */
+  slots: z.array(z.number().int().nonnegative()).optional(),
+  totals: jobTotalsSchema.optional(),
+  fileUnread: fileUnreadSchema.optional(),
+});
+export type EarlierJob = z.infer<typeof earlierJobSchema>;
 
 export const printerSnapshotSchema = z.object({
   /** As `listPrinters` names it. */
@@ -128,12 +149,7 @@ export const printerSnapshotSchema = z.object({
        * The slicer totals of the job file, when the source reads the file itself (Bambu LAN, over
        * FTPS); `slot` numbered as `slots`. The server reads the others (`readJobTotals`).
        */
-      totals: z.array(
-        z.object({
-          slot: z.number().int().nonnegative().optional(),
-          grams: z.number().nonnegative(),
-        }),
-      ),
+      totals: jobTotalsSchema,
       /**
        * At the end: why the source couldn't read the job file's totals (Step 8h), for the hub's log.
        * `paths`: where it looked, for `not_found`.
@@ -142,6 +158,8 @@ export const printerSnapshotSchema = z.object({
     })
     .partial()
     .optional(),
+  /** Only to the tracker: the file of a job that is gone. */
+  earlier: earlierJobSchema.optional(),
   /** °C. */
   temperatures: z
     .object({
@@ -614,14 +632,7 @@ export const trackedPrintSchema = z.object({
     progress: z.number().optional(),
     layer: z.number().optional(),
     totalLayers: z.number().optional(),
-    totals: z
-      .array(
-        z.object({
-          slot: z.number().int().nonnegative().optional(),
-          grams: z.number().nonnegative(),
-        }),
-      )
-      .optional(),
+    totals: jobTotalsSchema.optional(),
     fileUnread: fileUnreadSchema.optional(),
   }),
 });

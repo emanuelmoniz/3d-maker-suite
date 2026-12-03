@@ -13,6 +13,7 @@ import {
   type TrackedPrint,
   type TrackerState,
   track,
+  trackerMark,
 } from "@3d-maker-suite/core";
 import { type Db, schema } from "@3d-maker-suite/db";
 import { and, eq, isNotNull } from "drizzle-orm";
@@ -49,6 +50,8 @@ const PRINT_ALERTS = {
   success: { kind: "print_finished", severity: "success" },
   failed: { kind: "print_failed", severity: "error" },
   cancelled: { kind: "print_cancelled", severity: "warning" },
+  // Gone before anyone saw it end (6.4.0 Step 15d): the source's warning switch, as a cancel.
+  unknown: { kind: "print_unknown", severity: "warning" },
 } as const;
 /** What a source is made from; not `updatedAt`, which every sync moves. */
 const setupOf = (row: { config: unknown; secrets: unknown; deviceId: string | null }) =>
@@ -307,10 +310,9 @@ export function createPrinterStatus(
     const before = trackers.get(key) ?? { phase: "unknown" };
     const out = track(before, snapshot);
     trackers.set(key, out.state);
-    // Stored when a job starts or ends, and when its file's grams arrive, not on every read: a
-    // restart that never closes the app (a crash, a dev watch) loses only the progress since.
-    const totals = (s: TrackerState) => JSON.stringify(s.phase === "active" && s.job.totals);
-    if (out.state.phase !== before.phase || totals(out.state) !== totals(before)) saveTrackers();
+    // Stored when a job starts, ends or changes, and when its file's grams arrive, not on every
+    // read: a restart that never closes the app (a crash, a dev watch) loses only the progress.
+    if (trackerMark(out.state) !== trackerMark(before)) saveTrackers();
     silence(
       key,
       snapshot.state === "offline" && out.state.phase === "active",

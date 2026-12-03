@@ -54,13 +54,15 @@ A hub on a server can't reach a printer in your workshop. A computer on the prin
 
 To stop recording one printer's prints while its live status goes on, switch off **Record prints** on its line in **Prints → Settings → Sources**. The **Prints sources** button on its block opens the line. See [Prints settings](Prints-Settings.md#record-prints).
 
-To choose which of this printer's prints raise an alert (finished, failed, cancelled), **Edit** that line and tick the boxes under **Alerts**. See [Alerts for a printer's prints](Sources-and-Sync.md#alerts-for-a-printers-prints).
+To choose which of this printer's prints raise an alert (finished, failed, cancelled or unknown), **Edit** that line and tick the boxes under **Alerts**. See [Alerts for a printer's prints](Sources-and-Sync.md#alerts-for-a-printers-prints).
 
 ## Grams and spools
 
 PrusaLink never says how much filament a print used. So the grams come from the **print's file**: the app downloads the start and end of it once per print (not the whole file) and reads the totals the slicer wrote. It reads files from PrusaSlicer, OrcaSlicer and the binary `.bgcode`. Where the file has none, the slice of the matching project plate is used, else the slot waits in [Filament review](Filament-Review.md).
 
 A **stopped** or **failed** print gets the file's total times the share it reached, marked **estimated**.
+
+A job that disappears before 100% without PrusaLink saying how it ended, for example while the app was off and another print started, is recorded as [**Unknown**](Prints.md#a-print-with-an-unknown-outcome), with the file's whole total, marked **estimated**, where the app had read it.
 
 The printer has no spool tag. Set the **loaded spool** on the printer's page so prints charge it. See [Loaded spools](Printers.md#loaded-spools).
 

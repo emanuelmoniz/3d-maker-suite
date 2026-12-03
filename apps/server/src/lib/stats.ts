@@ -14,6 +14,7 @@ const { prints, printFilamentUsages: usages } = schema;
 const metrics = sql.raw(`
   COUNT(*) AS prints,
   COALESCE(SUM(outcome = 'success'), 0) AS successes,
+  COALESCE(SUM(outcome = 'unknown'), 0) AS unknownOutcomes,
   COALESCE(SUM(sec), 0) AS seconds,
   COALESCE(SUM(est_sec), 0) AS estimatedSeconds,
   COALESCE(SUM(wh), 0) AS energyWh,
@@ -178,6 +179,7 @@ export function readStats(db: Db, q: StatsQuery, user?: Rights): Stats {
                 NULL AS archivedAt,
                 COUNT(DISTINCT use.print_id) AS prints,
                 COUNT(DISTINCT CASE WHEN pc.outcome = 'success' THEN pc.id END) AS successes,
+                COUNT(DISTINCT CASE WHEN pc.outcome = 'unknown' THEN pc.id END) AS unknownOutcomes,
                 CAST(ROUND(SUM(pc.sec * use.w / pc.share)) AS INTEGER) AS seconds,
                 CAST(ROUND(SUM(pc.est_sec * use.w / pc.share)) AS INTEGER) AS estimatedSeconds,
                 SUM(pc.wh * use.w / pc.share) AS energyWh,
@@ -202,6 +204,7 @@ export function readStats(db: Db, q: StatsQuery, user?: Rights): Stats {
 const ZERO = {
   prints: 0,
   successes: 0,
+  unknownOutcomes: 0,
   seconds: 0,
   estimatedSeconds: 0,
   energyWh: 0,

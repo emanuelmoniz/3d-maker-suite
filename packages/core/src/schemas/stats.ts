@@ -21,6 +21,8 @@ const minor = z.number().int(); // minor currency units
 export const statsMetricsSchema = z.object({
   prints: z.number().int(),
   successes: z.number().int(),
+  /** Prints nobody saw end (`unknown`): left out of the success rate. */
+  unknownOutcomes: z.number().int(),
   seconds: z.number().int(),
   /** The part of `seconds` worked out from the grams (`durationEstimated`). */
   estimatedSeconds: z.number().int(),

@@ -59,6 +59,10 @@ The job tracker raises one event alert per print it saw end: `print_finished` (s
 - A source with live status only has no syncs, so its dialog names the boxes Finished, Failed and Cancelled.
 - `print_cancelled` needs `prints` read, defaults to `app`, and the Admin role gets it as `notify`.
 
+## A print nobody saw end (amendment, 6.4.0 Step 15d, migration 0155)
+
+A print with the outcome `unknown` (ADR-0015) raises `print_unknown`, a warning, in place of the `print_failed` its guessed outcome raised. It shares the source's warning box with `print_cancelled`, labelled **Cancelled or unknown** on a line with no schedule: a fourth box would need a severity of its own. Needs `prints` read, defaults to `app`, and the Admin role gets it as `notify`. A later sync that sets the print's outcome doesn't change the alert.
+
 ## Rejected options
 - **Severity derived from the kind, not stored.** It breaks for kinds that change severity and for Step 13, where a task chooses its severities. Queries such as "all errors" would need the mapping in SQL.
 - **Drop `kind` and keep only module + severity + task.** The app and the channels still need to know which sentence to say, and that is what `kind` is.

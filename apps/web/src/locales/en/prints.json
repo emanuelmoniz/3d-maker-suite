@@ -22,7 +22,8 @@
   "outcomes": {
     "success": "Success",
     "failed": "Failed",
-    "cancelled": "Cancelled"
+    "cancelled": "Cancelled",
+    "unknown": "Unknown"
   },
   "estimated": "~{{value}}",
   "estimatedTip": "Estimated from the filament used. Enter the real duration to replace it.",

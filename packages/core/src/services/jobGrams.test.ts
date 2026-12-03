@@ -40,6 +40,13 @@ describe("fillGrams", () => {
     expect(out.filaments).toEqual([{ slot: 3, grams: 18.73, gramsSource: "file" }]);
   });
 
+  it("a print nobody saw end takes the whole total, estimated: how far it got isn't known", () => {
+    const out = fillGrams(print("unknown", [{ slot: 3 }]), {}, { file: [{ slot: 3, grams: 8 }] });
+    expect(out.filaments).toEqual([
+      { slot: 3, grams: 8, gramsSource: "file", gramsEstimated: true },
+    ]);
+  });
+
   it("the plate answers when the file has no totals", () => {
     const out = fillGrams(print("success", [{ slot: 0 }]), {}, { plate: [{ slot: 0, grams: 7 }] });
     expect(out.filaments[0]).toMatchObject({ grams: 7, gramsSource: "plate" });

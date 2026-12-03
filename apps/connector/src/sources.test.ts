@@ -280,6 +280,34 @@ describe("printers through a connector", {
     expect(back.alerts("print_finished")).toHaveLength(1);
   });
 
+  it("records a job the next one replaced unseen as Unknown, with the file's grams (6.4.0 Step 15d)", async () => {
+    const state: MockState = { ...fixture(), status: [snap("idle")] };
+    const { h, c, devDir } = await setup(state);
+    state.status = [snap("printing")];
+    await until(() => h.app.printerStatus.all()[0]?.snapshot.state === "printing");
+    const next = (read: object): PrinterSnapshot => ({
+      ...snap("printing"),
+      job: { id: "job-y", file: "next.gcode", title: "Next" },
+      earlier: { id: "job-x", ...read },
+    });
+    state.status = [next({ reading: true })];
+    // Held on disk while its file is read, so a restart now asks for it again.
+    await until(() => readFileSync(join(devDir, "sources.json"), "utf8").includes('"earlier"'));
+    c.link.close();
+    state.open = undefined;
+    const again = connector(state, devDir);
+    again.link.start();
+    await until(
+      () => (state.open as OpenJob[] | undefined)?.some((j) => j.id === "job-x") ?? false,
+    );
+    state.status = [next({ slots: [0], totals: [{ slot: 0, grams: 22 }] })];
+    await until(() => h.prints().length === 1, 60_000);
+    expect(h.prints()[0]?.outcome).toBe("unknown");
+    const usages = h.db.select().from(schema.printFilamentUsages).all();
+    expect(usages.filter((u) => u.printId === h.prints()[0]?.id)).toMatchObject([{ grams: 22 }]);
+    expect(h.alerts("print_unknown")).toHaveLength(1);
+  });
+
   it("a connector restarted while the hub is down keeps watching from what it saved", async () => {
     const state: MockState = { ...fixture(), status: [snap("idle")] };
     const { h, c, hubDir, devDir } = await setup(state);

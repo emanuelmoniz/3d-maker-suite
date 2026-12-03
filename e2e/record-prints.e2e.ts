@@ -46,9 +46,9 @@ for (const width of [375, 1440])
     // Its prints' alerts (6.4.0 Step 14): all on, each switched on its own.
     const alert = (outcome: string) =>
       dialog.getByRole("checkbox", { name: `Alert on ${outcome}: Print history` });
-    for (const outcome of ["Finished", "Failed", "Cancelled"])
+    for (const outcome of ["Finished", "Failed", "Cancelled or unknown"])
       await expect(alert(outcome)).toBeChecked();
-    await alert("Cancelled").uncheck();
+    await alert("Cancelled or unknown").uncheck();
     await dialog.getByRole("button", { name: "Save" }).click();
     await expect(dialog).toHaveCount(0);
     const kept = await app.api<Integration>("GET", `/api/integrations/${live.id}`);
@@ -57,7 +57,7 @@ for (const width of [375, 1440])
       "success",
     ]);
     await liveRow.getByRole("button", { name: /^Edit / }).click();
-    await expect(alert("Cancelled")).not.toBeChecked();
+    await expect(alert("Cancelled or unknown")).not.toBeChecked();
     await expect(alert("Finished")).toBeChecked();
     await page.keyboard.press("Escape");
     // With a history, the boxes its syncs use cover each print too, and say so.

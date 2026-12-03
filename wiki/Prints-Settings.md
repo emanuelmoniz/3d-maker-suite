@@ -32,7 +32,7 @@ The card is called **Review of automatic prints**. It says that prints recorded 
 
 | Field | What it means | Required | Example |
 |---|---|---|---|
-| **Review of automatic prints** | **Never**: a slot with no sure spool isn't tracked. **When unsure**: it waits in [Filament review](Filament-Review.md). **Always**: every slot waits | Yes | **When unsure** |
+| **Review of automatic prints** | **Never**: a slot with no sure spool isn't tracked (a print with an [unknown outcome](Prints.md#a-print-with-an-unknown-outcome) still waits). **When unsure**: it waits in [Filament review](Filament-Review.md). **Always**: every slot waits | Yes | **When unsure** |
 
 A source or a printer can set its own level, which wins over this one. The table of what each level does is on [Filament review](Filament-Review.md#review-level).
 
@@ -67,7 +67,7 @@ A printer on your network has its own line, **Record prints from** the printer's
 |---|---|
 | **Review of automatic prints** | This source's review level. **Use the default** follows the General tab. It shows the level in effect and where it comes from |
 | **Track usage** | On: the filament of its prints is taken from your spools. Off: the prints and their filament are saved, and the spools' weights don't change |
-| **Alerts** | Which alerts the line raises. For a printer's prints: finished, failed and cancelled. See [Alerts for a printer's prints](Sources-and-Sync.md#alerts-for-a-printers-prints) |
+| **Alerts** | Which alerts the line raises. For a printer's prints: finished, failed, and cancelled or unknown. See [Alerts for a printer's prints](Sources-and-Sync.md#alerts-for-a-printers-prints) |
 
 ## Common tasks
 

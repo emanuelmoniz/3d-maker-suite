@@ -47,7 +47,7 @@ With no printers yet, the page says **No printers yet** and shows the same butto
 | **Tags** | The printer's tags, when tags are on |
 | **Prints** | How many prints are logged on it, with corrections |
 | **Print time** | Total print time |
-| **Success rate** | Share of finished prints that succeeded |
+| **Success rate** | Share of prints that succeeded, of those whose outcome is [known](Prints.md#a-print-with-an-unknown-outcome) |
 | **Power** | Typical power in watts |
 | The last column | **Archive** or **Restore** for the row, and the selection checkbox |
 
@@ -134,7 +134,7 @@ Where this printer is read from, one block per source. Nothing here can be edite
 
 ### Usage
 
-The numbers for the printer: **Prints**, **Print time**, **Energy** and **Success rate**, with how many succeeded, failed and were cancelled. A date range above them changes the period. Energy uses **Typical power (W)** for prints with no measurement.
+The numbers for the printer: **Prints**, **Print time**, **Energy** and **Success rate**, with how many succeeded, failed and were cancelled, and how many have an [unknown outcome](Prints.md#a-print-with-an-unknown-outcome), left out of the rate. A date range above them changes the period. Energy uses **Typical power (W)** for prints with no measurement.
 
 ### Loaded spools
 

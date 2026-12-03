@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { type PrinterSnapshot, printerSnapshotSchema } from "../schemas/integrations.ts";
-import { type TrackedPrint, type TrackerState, track } from "./jobTracker.ts";
+import {
+  openJobs,
+  type TrackedPrint,
+  type TrackerState,
+  track,
+  trackerMark,
+} from "./jobTracker.ts";
 
 // Each sequence is what an adapter makes of a recorded one (Plan 6.0.0 Step 1, the `fixtures`
 // folder of its adapter): the same states in the same order at the same times, and the same fields
@@ -288,7 +294,7 @@ describe("PrusaLink (prusalink/fixtures/status-printing.json, job-printing.json)
 
   it("the job is gone with no end state (HTTP 204): recorded, the end not seen", () => {
     const gone = run([withTime, { at: day("12:20:00.000"), state: "idle" }]);
-    expect(gone.prints).toMatchObject([{ print: { outcome: "failed" }, endSeen: false }]);
+    expect(gone.prints).toMatchObject([{ print: { outcome: "unknown" }, endSeen: false }]);
     const done = run([
       { ...withTime, job: { ...withTime.job, progress: 100 } },
       { at: day("12:20:00.000"), state: "idle" },
@@ -374,8 +380,9 @@ describe("the tracker's states", () => {
       before.state,
     );
     expect(other.prints).toMatchObject([
-      { print: { externalId: "7", outcome: "failed", durationSec: 0 }, endSeen: false },
+      { print: { externalId: "7", outcome: "unknown" }, endSeen: false },
     ]);
+    expect(other.prints[0]?.print.durationSec).toBeUndefined();
     expect(other.state).toEqual({ phase: "idle" });
   });
 
@@ -406,9 +413,9 @@ describe("the tracker's states", () => {
       printing("10:10:00.000", 50),
       { at: day("10:30:00.000"), state: "printing", job: { id: "8", file: "a.gcode" } },
     ]);
-    expect(prints).toMatchObject([
-      { print: { externalId: "7", outcome: "failed", durationSec: 590 }, endSeen: false },
-    ]);
+    // Not watched since 10:10: how long it ran isn't known either.
+    expect(prints).toMatchObject([{ print: { externalId: "7", outcome: "unknown" } }]);
+    expect(prints[0]?.print.durationSec).toBeUndefined();
     expect(state).toMatchObject({ phase: "active", job: { id: "8", partial: true } });
   });
 
@@ -461,5 +468,101 @@ describe("the tracker's states", () => {
     expect(title({ file: "C:\\jobs\\benchy.bgcode" })).toBe("benchy");
     expect(title({ id: "42" })).toBe("42");
     expect(title({})).toBe(day("10:00:10.000"));
+  });
+});
+
+describe("a job lost with the next one running (6.4.0 Step 15d)", () => {
+  const a = { id: "7", file: "a.3mf", title: "a" };
+  const b = { id: "8", file: "b.3mf", title: "b" };
+  const on = (time: string, job: object, extra: Partial<Snap> = {}): Snap => ({
+    at: day(time),
+    state: "printing",
+    job,
+    ...extra,
+  });
+  /** The stored state a restart finds: job A, its file not read yet. */
+  const stored = () =>
+    run([
+      { at: day("10:00:00.000"), state: "idle" },
+      on(
+        "10:00:10.000",
+        { ...a, progress: 5 },
+        { slots: [{ slot: 1, gramsUsed: 0.4, active: true }] },
+      ),
+    ]).state;
+  const reading = { id: "7", reading: true };
+  const read = { id: "7", slots: [1], totals: [{ slot: 1, grams: 22 }] };
+
+  it("is unknown, with no partial grams and no duration it didn't see", () => {
+    const { prints } = run([on("12:00:00.000", b)], stored());
+    expect(prints).toMatchObject([{ print: { externalId: "7", outcome: "unknown" } }]);
+    expect(prints[0]?.print.filaments).toEqual([{ slot: 1 }]);
+    expect(prints[0]?.print.durationSec).toBeUndefined();
+  });
+
+  it("watched until just before, it keeps its duration", () => {
+    const { prints } = run([{ at: day("10:00:20.000"), state: "idle" }], stored());
+    expect(prints).toMatchObject([{ print: { outcome: "unknown", durationSec: 0 } }]);
+    expect(prints[0]?.print.durationSec).toBe(0);
+  });
+
+  it("at 100% it reached the end: success, as before", () => {
+    const done = run([on("10:00:30.000", { ...a, progress: 100 })], stored()).state;
+    expect(run([on("12:00:00.000", b)], done).prints).toMatchObject([
+      { print: { outcome: "success" } },
+    ]);
+  });
+
+  it("waits for its file while the new job is tracked, then is recorded with the totals", () => {
+    const first = run([on("12:00:00.000", b, { earlier: reading })], stored());
+    expect(first.prints).toEqual([]);
+    expect(first.state).toMatchObject({ phase: "active", job: { id: "8" }, earlier: { id: "7" } });
+    expect(openJobs(new Map([["i:p1", first.state]]), "i").map((j) => j.id)).toEqual(["7", "8"]);
+    // Out of sight, and across a restart: it keeps waiting.
+    const away = run(
+      [{ at: day("12:00:05.000"), state: "offline" }],
+      JSON.parse(JSON.stringify(first.state)),
+    );
+    expect(away.prints).toEqual([]);
+    const done = run([on("12:01:00.000", b, { earlier: read })], away.state);
+    expect(done.prints).toMatchObject([
+      { print: { externalId: "7", filaments: [{ slot: 1 }] }, job: { totals: read.totals } },
+    ]);
+    expect(done.state).not.toHaveProperty("earlier");
+    expect(done.state).toMatchObject({ phase: "active", job: { id: "8" } });
+    expect(done.state.phase === "active" && done.state.job.totals).toBeFalsy();
+  });
+
+  it("the new job ends first: both are recorded, the earlier one once its file is read", () => {
+    const first = run([on("12:00:00.000", b, { earlier: reading })], stored());
+    const ended = run(
+      [{ at: day("12:00:30.000"), state: "finished", job: b, earlier: reading }],
+      first.state,
+    );
+    expect(ended.prints.map((p) => p.print.externalId)).toEqual(["8"]);
+    expect(ended.state).toMatchObject({ phase: "idle", earlier: { id: "7" } });
+    const done = run([{ at: day("12:01:00.000"), state: "idle", earlier: read }], ended.state);
+    expect(done.prints.map((p) => p.print.externalId)).toEqual(["7"]);
+    expect(done.state).toEqual({ phase: "idle" });
+  });
+
+  it("a file that couldn't be read, or a source that stops speaking of it: recorded without", () => {
+    const first = run([on("12:00:00.000", b, { earlier: reading })], stored());
+    const fileUnread = { reason: "not_found" as const };
+    const failed = run([on("12:01:00.000", b, { earlier: { id: "7", fileUnread } })], first.state);
+    expect(failed.prints).toMatchObject([{ job: { fileUnread } }]);
+    const silent = run([on("12:01:00.000", b)], first.state);
+    expect(silent.prints.map((p) => p.print.externalId)).toEqual(["7"]);
+  });
+
+  it("is saved when the job changes under the same phase, and while it waits", () => {
+    const before = stored();
+    const after = run([on("12:00:00.000", b, { earlier: reading })], before).state;
+    expect(trackerMark(after)).not.toBe(trackerMark(before));
+    const done = run([on("12:01:00.000", b, { earlier: read })], after).state;
+    expect(trackerMark(done)).not.toBe(trackerMark(after));
+    expect(trackerMark(run([on("12:02:00.000", { ...b, progress: 9 })], done).state)).toBe(
+      trackerMark(done),
+    );
   });
 });

@@ -14,7 +14,7 @@ import { spoolName, useSpool } from "../../lib/filament.ts";
 import { formatDateTime, formatNumber, formatWeight } from "../../lib/format.ts";
 import { orderName, useOrder } from "../../lib/orders.ts";
 import { printerName, usePrinter } from "../../lib/printers.ts";
-import { printName, usePrint } from "../../lib/prints.ts";
+import { OUTCOME_TONE, printName, usePrint } from "../../lib/prints.ts";
 import { useTagsEnabled, useTagsOf } from "../../lib/tags.ts";
 import { Info, linkButton } from "../filament/SpoolDetailPage.tsx";
 import { Duration } from "./Duration.tsx";
@@ -23,6 +23,7 @@ const OUTCOMES = {
   success: "prints:outcomes.success",
   failed: "prints:outcomes.failed",
   cancelled: "prints:outcomes.cancelled",
+  unknown: "prints:outcomes.unknown",
 } as const;
 
 function PrinterLink({ id }: { id: string }) {
@@ -153,7 +154,7 @@ export function PrintDetailPage() {
               </Info>
             )}
             <Info label={t("prints:form.outcome")}>
-              <span className={print.outcome === "success" ? undefined : "text-bad"}>
+              <span className={OUTCOME_TONE[print.outcome]}>
                 {t(OUTCOMES[print.outcome])}
                 {print.failureReason && ` · ${print.failureReason}`}
               </span>

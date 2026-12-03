@@ -30,14 +30,16 @@ export function materialShare({ progress, layer, totalLayers }: TrackedPrint["jo
 /**
  * The print with grams on every filament the printer left empty that a total covers. A finished
  * print takes the whole total; a cancelled or failed one the total × `materialShare`, marked
- * estimated. A filament no total covers is left as it was.
+ * estimated; one nobody saw end the whole total, marked estimated. A filament no total covers is
+ * left as it was.
  */
 export function fillGrams(
   print: ExternalPrint,
   job: TrackedPrint["job"],
   totals: GramTotals,
 ): ExternalPrint {
-  const share = print.outcome === "success" ? 1 : materialShare(job);
+  const unseen = print.outcome === "unknown";
+  const share = print.outcome === "success" || unseen ? 1 : materialShare(job);
   return {
     ...print,
     filaments: print.filaments.map((f, i) => {
@@ -53,7 +55,7 @@ export function fillGrams(
             ...f,
             grams: round(found.grams * share),
             gramsSource: source,
-            ...(share < 1 && { gramsEstimated: true }),
+            ...((share < 1 || unseen) && { gramsEstimated: true }),
           };
       }
       return f;

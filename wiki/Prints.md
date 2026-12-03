@@ -38,7 +38,7 @@ When imported prints have filament slots that no one has matched to a spool, a l
 | **Project** | The project, as a link, or **No project** |
 | **Started** | When the print began |
 | **Printer** | The printer, with an **Archived** label if it is archived |
-| **Outcome** | **Success**, **Failed** or **Cancelled**, and the failure reason if there is one. Anything but success shows in red |
+| **Outcome** | **Success**, **Failed**, **Cancelled** or [**Unknown**](#a-print-with-an-unknown-outcome), and the failure reason if there is one. Failed and cancelled show in red, unknown in amber |
 | **Tags** | The print's tags, when tags are on |
 | **Duration** | How long it took. A duration that begins with `~` is an estimate, see [Estimated durations](#estimated-durations) |
 | **Filament** | The grams used, all spools together |
@@ -66,8 +66,8 @@ Press a column header to sort. The list is sorted by **Print**, highest first. *
 | **Order** | The order the print is for, or **No order**. It lists the newest 100 orders. Picking an order adds this print's project to it | No | `Order 7` |
 | **Printer preset** | The printer's machine preset. It shows only when the printer has a model, and lists the presets for that model | No | `Bambu Lab A1 0.4 nozzle` |
 | **Started** | The date and time it began | Yes | `2026-06-01 14:30` |
-| **Outcome** | **Success**, **Failed** or **Cancelled** | Yes | **Success** |
-| **Failure reason** | Only when the outcome is not **Success**. Pick one of your reasons, or **No reason**. The reasons are in [Prints settings](Prints-Settings.md#prints) | No | `Spaghetti` |
+| **Outcome** | **Success**, **Failed**, **Cancelled** or **Unknown** | Yes | **Success** |
+| **Failure reason** | Only when the outcome is **Failed** or **Cancelled**. Pick one of your reasons, or **No reason**. The reasons are in [Prints settings](Prints-Settings.md#prints) | No | `Spaghetti` |
 | **Filament used** | One line per spool, see below | No | `PLA Red`, `42` |
 | **Hours** and **Minutes** | The duration. **Minutes** goes up to 59 | No | `1` and `20` |
 | **Energy (Wh)** | The energy used. Leave it empty to estimate it from the printer's power and the duration | No | `180` |
@@ -151,6 +151,17 @@ The breakdown of what the print cost: **Material**, **Energy**, **Printer wear**
 1. Follow the steps above, and set **Outcome** to **Failed**.
 2. Pick the **Failure reason**.
 3. Enter the grams that were really used, not the whole model.
+
+### A print with an unknown outcome
+
+A printer source records a print as **Unknown** when the job was gone before the app saw how it ended, and it had not reached 100%. This happens mostly when the app was off while the print ended and another one started. It raises a **Print ended unseen** alert. Unknown prints count in the number of prints, and are left out of success rates.
+
+1. Open the print and press **Edit**.
+2. Set the **Outcome** to what really happened. For a failed print, pick the **Failure reason**.
+3. Press **Save print**.
+4. Its filament waits in [Filament review](Filament-Review.md), with the whole file's grams as an estimate. Type what was really used and assign the spool.
+
+Where the printer has a history too ([Moonraker](Moonraker.md)), or the same printer is also read by [Bambu Cloud](Bambu-Cloud.md), the next sync sets the outcome by itself. An outcome you set stays.
 
 ### Fix the filament of a print
 

@@ -90,6 +90,7 @@ const ONE_SHOT = new Set<AlertKind>([
   "print_finished",
   "print_failed",
   "print_cancelled",
+  "print_unknown",
   // Raised by the printer status runner once per serial (integrations/accessoryModules.ts); it
   // resolves here once that accessory is on that printer.
   "accessory_found",
@@ -472,6 +473,11 @@ function textOf(a: typeof alerts.$inferSelect): { title: string; body: string } 
       return { title: "Print failed", body: `${c.title} on ${c.printer}` };
     case "print_cancelled":
       return { title: "Print cancelled", body: `${c.title} on ${c.printer}` };
+    case "print_unknown":
+      return {
+        title: "Print ended unseen",
+        body: `${c.title} on ${c.printer}: check how it ended`,
+      };
     case "printer_offline":
       return { title: "Printer offline", body: `${c.name} stopped answering during a print` };
     case "printer_unreachable":

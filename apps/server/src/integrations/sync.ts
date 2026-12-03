@@ -1113,6 +1113,7 @@ export function createSyncer(
         durationSec: prints.durationSec,
         printerId: prints.printerId,
         integrationId: prints.integrationId,
+        outcome: prints.outcome,
       })
       .from(printFilamentUsages)
       .innerJoin(prints, eq(prints.id, printFilamentUsages.printId))
@@ -1133,7 +1134,7 @@ export function createSyncer(
       for (const rows of byPrint.values()) {
         const first = rows[0];
         if (!first) continue;
-        const { title, startedAt, durationSec, printerId, integrationId } = first;
+        const { title, startedAt, durationSec, printerId, integrationId, outcome: ended } = first;
         const slots = rows.map(({ usage: u }) => ({
           material: u.material ?? undefined,
           colorHex: u.colorHex ?? undefined,
@@ -1154,7 +1155,13 @@ export function createSyncer(
           const outcome = slotOutcome(levelOf(integrationId, printerId), {
             spoolId: (m?.id && byId.get(m.id)?.id) || null,
             sure: !!m?.sure,
-            grams: u.grams == null ? "none" : u.gramsEstimated ? "estimated" : "real",
+            // As when it was written: an Unknown print's slots wait under every level.
+            grams:
+              ended === "unknown" || u.grams == null
+                ? "none"
+                : u.gramsEstimated
+                  ? "estimated"
+                  : "real",
           });
           const spool = outcome.action === "charge" ? byId.get(outcome.spoolId) : undefined;
           // A charge always has grams: `slotOutcome` never charges a slot without.

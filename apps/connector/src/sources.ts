@@ -19,6 +19,7 @@ import {
   type TrackedPrint,
   type TrackerState,
   track,
+  trackerMark,
   tryOut,
 } from "@3d-maker-suite/core";
 import { type Blob, decrypt, encrypt, loadKey } from "@3d-maker-suite/host";
@@ -224,7 +225,7 @@ export function createSourceBridge({
       const before = trackers.get(k) ?? { phase: "unknown" };
       const out = track(before, s);
       trackers.set(k, out.state);
-      if (out.state.phase !== before.phase) changed = true;
+      if (trackerMark(out.state) !== trackerMark(before)) changed = true;
       for (const print of out.prints) {
         const key = `${k}:${print.print.externalId}`;
         if (!outbox.some((h) => h.key === key)) outbox.push({ key, integrationId: id, print });

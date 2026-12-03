@@ -28,7 +28,7 @@ Each widget shows live data and, when it makes sense, a **View all** link to the
 | **Printers** | Each printer with its state (**Working**, **Maintenance**, **Out of order**, **Retired**, or your own). The name opens the printer | None |
 | **Maintenance due** | Tasks that are coming up or overdue, with the printer or accessory. **View all** opens the Maintenance tab | **Rows shown** |
 | **Low spools** | Spools at or below the low-spool level, lowest first. **View all** opens Filament | **Rows shown** |
-| **Recent prints** | The latest prints with date and outcome (**Success**, **Failed**, **Cancelled**). **View all** opens Prints | **Rows shown** |
+| **Recent prints** | The latest prints with date and outcome (**Success**, **Failed**, **Cancelled**, **Unknown**). **View all** opens Prints | **Rows shown** |
 
 Choices in the settings:
 

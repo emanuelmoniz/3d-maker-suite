@@ -671,6 +671,126 @@ it("a page left open on the stream doesn't hold up close, so a restart goes on (
   while (!(await reader.read()).done);
 });
 
+describe("a job gone before anyone saw it end (6.4.0 Step 15d)", () => {
+  const idle = snap(0, { state: "idle", job: undefined });
+  const next = { id: "j2", file: "b.gcode", progress: 1 };
+  const reading = { id: "j1", reading: true };
+  const read = { id: "j1", slots: [0], totals: [{ slot: 0, grams: 22 }] };
+  const printAlerts = () =>
+    db
+      .select()
+      .from(schema.alerts)
+      .all()
+      .filter((a) => a.kind.startsWith("print_"));
+  const syncPrints = () =>
+    app.inject({
+      method: "POST",
+      url: `/api/integrations/${integrationId}/sync`,
+      payload: { type: "prints" },
+    });
+  /** What the source's own history says of it. */
+  const history = (outcome: "success" | "failed", grams: number) => [
+    {
+      externalId: "j1",
+      printerExternalId: "mock-1",
+      title: "benchy",
+      startedAt: at(10),
+      durationSec: 4000,
+      outcome,
+      ...(outcome === "failed" && { failureReason: "clog" }),
+      filaments: [{ slot: 0, material: "PLA", colorHex: "#ff8800", grams }],
+    },
+  ];
+
+  it("is Unknown, raises a warning, and waits even under `never`", async () => {
+    await spool("#ff8800");
+    db.update(schema.printers).set({ reviewPolicy: "never" }).run();
+    await reads([idle], [snap(10)], [snap(700, { job: next, earlier: read })]);
+    const [print] = tracked();
+    expect(print).toMatchObject({ outcome: "unknown", failureReason: null });
+    expect(printAlerts()).toMatchObject([{ kind: "print_unknown", severity: "warning" }]);
+    const waiting = { spoolId: null, grams: 22, gramsEstimated: true, dismissed: false };
+    expect(usagesOf(print?.id ?? "")).toMatchObject([waiting]);
+    // The re-match after a sync leaves it waiting too.
+    state.prints = [];
+    await syncPrints();
+    expect(usagesOf(print?.id ?? "")).toMatchObject([waiting]);
+  });
+
+  it("is recorded once its file is read, also after a restart that didn't close the app", async () => {
+    await reads([idle], [snap(10)], [snap(700, { job: next, earlier: reading })]);
+    expect(tracked()).toEqual([]);
+    const stuck = app;
+    app = await build();
+    app.printerStatus.refresh();
+    await reads([snap(710, { job: next, earlier: read })]);
+    const [print] = tracked();
+    expect(usagesOf(print?.id ?? "")).toMatchObject([{ grams: 22, gramsSource: "file" }]);
+    await stuck.close();
+  });
+
+  it.each([
+    ["success", null],
+    ["failed", "clog"],
+  ] as const)(
+    "takes the outcome the source's own history gives later: %s",
+    async (outcome, failureReason) => {
+      const s = await spool("#ff8800");
+      await reads([idle], [snap(10)], [snap(700, { job: next, earlier: read })]);
+      state.prints = history(outcome, 9);
+      expect((await syncPrints()).statusCode).toBe(200);
+      const [print] = tracked();
+      expect(print).toMatchObject({
+        outcome,
+        failureReason,
+        durationSec: 4000,
+        durationEstimated: false,
+      });
+      // The history measured the grams: no longer a guess, so the spool is charged.
+      expect(usagesOf(print?.id ?? "")).toMatchObject([
+        { spoolId: s.id, grams: 9, gramsEstimated: false, gramsSource: "printer" },
+      ]);
+    },
+  );
+
+  it("an outcome someone set stays", async () => {
+    await reads([idle], [snap(10)], [snap(700, { job: next, earlier: read })]);
+    const [print] = tracked();
+    await app.inject({
+      method: "PATCH",
+      url: `/api/prints/${print?.id}`,
+      payload: { outcome: "cancelled" },
+    });
+    state.prints = history("success", 9);
+    await syncPrints();
+    expect(tracked()[0]?.outcome).toBe("cancelled");
+  });
+
+  it("is left out of the success rate", async () => {
+    await reads(
+      [idle],
+      [snap(10)],
+      [snap(70, { state: "finished" })],
+      [snap(90, { job: next })],
+      [snap(800, { state: "idle", job: undefined })],
+    );
+    const printer = db.select().from(schema.printers).get();
+    const row = (await app.inject("/api/printers")).json().items[0];
+    expect(row.successRate).toBe(100);
+    expect((await app.inject(`/api/printers/${printer?.id}/stats`)).json()).toMatchObject({
+      printCount: 2,
+      successCount: 1,
+      unknownCount: 1,
+      cancelledCount: 0,
+    });
+    expect((await app.inject("/api/stats")).json().totals).toMatchObject({
+      prints: 2,
+      successes: 1,
+      unknownOutcomes: 1,
+    });
+  });
+});
+
 describe("accessories the printer reports (6.4.0 Step 13)", () => {
   const ams = { type: "AMS", name: "AMS Lite", serial: "AMS-SN-1", firmware: "00.00.08.15" };
   const idle = (s = 0) => snap(s, { state: "idle", job: undefined, slots: [], modules: [ams] });
@@ -983,6 +1103,8 @@ describe("one printer, two sources (ADR-0015: Bambu Cloud and Bambu LAN)", () =>
     peerId?: string,
     /** Null: it couldn't read the job file, nor find a plate. */
     grams: number | null = 4,
+    /** Unknown: nobody saw it end, so the file's grams are a guess. */
+    outcome: "success" | "unknown" = "success",
   ) =>
     syncer().recordPrint(id, {
       print: {
@@ -991,9 +1113,15 @@ describe("one printer, two sources (ADR-0015: Bambu Cloud and Bambu LAN)", () =>
         printerExternalId: "mock-1",
         title: "benchy",
         startedAt,
-        outcome: "success",
+        outcome,
         filaments: [
-          { slot: 0, material: "PLA", colorHex: "#ff8800", ...(grams != null && { grams }) },
+          {
+            slot: 0,
+            material: "PLA",
+            colorHex: "#ff8800",
+            ...(grams != null && { grams }),
+            ...(outcome === "unknown" && { gramsSource: "file" as const, gramsEstimated: true }),
+          },
         ],
       },
       partial: false,
@@ -1244,6 +1372,23 @@ describe("one printer, two sources (ADR-0015: Bambu Cloud and Bambu LAN)", () =>
       expect(printsOf()).toHaveLength(3);
       expect(usagesOf(stored?.id ?? "")).toMatchObject([{ grams: 4, gramsSource: "printer" }]);
     });
+  });
+
+  it("the cloud's copy says how an Unknown print ended; a success's file grams are real (Step 15d)", async () => {
+    const lanId = await second();
+    const [done, broke] = state.prints;
+    if (!done || !broke) throw new Error("fixture");
+    lan(lanId, "100000001", done.startedAt, done.externalId, 4, "unknown");
+    lan(lanId, "100000002", broke.startedAt, broke.externalId, 4, "unknown");
+    await syncPrints(integrationId);
+    const of = (externalId: string) => {
+      const p = printsOf().find((x) => x.externalId === externalId);
+      return { print: p, usage: usagesOf(p?.id ?? "")[0] };
+    };
+    expect(of("100000001").print?.outcome).toBe("success");
+    expect(of("100000001").usage).toMatchObject({ grams: 4, gramsEstimated: false });
+    expect(of("100000002").print?.outcome).toBe("failed");
+    expect(of("100000002").usage).toMatchObject({ grams: 4, gramsEstimated: true });
   });
 
   it("both sources watching the same print record it once", async () => {

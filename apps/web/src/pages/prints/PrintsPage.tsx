@@ -25,7 +25,7 @@ import { textLink } from "../../lib/cx.ts";
 import { formatDateTime, formatWeight } from "../../lib/format.ts";
 import { useHasArchived, useUrlListQuery } from "../../lib/list.ts";
 import { printerName, usePrinters } from "../../lib/printers.ts";
-import { printName, useFilamentReview, usePrints } from "../../lib/prints.ts";
+import { OUTCOME_TONE, printName, useFilamentReview, usePrints } from "../../lib/prints.ts";
 import { projectName, useProjects } from "../../lib/projects.ts";
 import { useTagColumn } from "../../lib/tags.ts";
 import { Duration } from "./Duration.tsx";
@@ -34,6 +34,7 @@ const OUTCOMES = {
   success: "prints:outcomes.success",
   failed: "prints:outcomes.failed",
   cancelled: "prints:outcomes.cancelled",
+  unknown: "prints:outcomes.unknown",
 } as const;
 
 /** The prints table: the main list and any other list of prints (a spool's, an order's) share it. */
@@ -132,7 +133,7 @@ export function PrintsTable({
           id: "outcome",
           header: t("prints:list.columns.outcome"),
           cell: (p) => (
-            <span className={p.outcome === "success" ? undefined : "text-bad"}>
+            <span className={OUTCOME_TONE[p.outcome]}>
               {t(OUTCOMES[p.outcome])}
               {p.failureReason && ` · ${p.failureReason}`}
             </span>

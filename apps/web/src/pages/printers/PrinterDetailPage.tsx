@@ -270,11 +270,17 @@ export function PrinterDetailPage() {
               <StatCard
                 label={t("printers:detail.stats.successRate")}
                 value={done ? formatNumber(s.successCount / done, { style: "percent" }) : none}
-                hint={t("printers:detail.stats.successHint", {
-                  success: s.successCount,
-                  failed: s.failedCount,
-                  cancelled: s.cancelledCount,
-                })}
+                hint={t(
+                  s.unknownCount
+                    ? "printers:detail.stats.successHintUnknown"
+                    : "printers:detail.stats.successHint",
+                  {
+                    success: s.successCount,
+                    failed: s.failedCount,
+                    cancelled: s.cancelledCount,
+                    unknown: s.unknownCount,
+                  },
+                )}
               />
             </div>
           )}

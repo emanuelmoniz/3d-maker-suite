@@ -48,7 +48,11 @@ defineWidget({
       ? "…"
       : {
           prints: formatNumber(tot.prints),
-          successRate: tot.prints ? `${Math.round((tot.successes / tot.prints) * 100)}%` : "–",
+          // Of the prints whose end is known.
+          successRate:
+            tot.prints > tot.unknownOutcomes
+              ? `${Math.round((tot.successes / (tot.prints - tot.unknownOutcomes)) * 100)}%`
+              : "–",
           hours: formatDuration(tot.seconds),
           filament: formatWeight(tot.grams),
           cost: money(tot.total),

@@ -55,10 +55,11 @@ export const printerUsageColumns = () => {
   return {
     runtimeSec: sql<number>`${corrected("printer_id", of("id"), "delta_sec")} + ${logged(sql`sum(p.duration_sec)`)}`,
     prints: sql<number>`${corrected("printer_id", of("id"), "delta_prints")} + ${logged(sql`count(*)`)}`,
-    // Whole percent of logged prints that succeeded (same as printer page and stats); null without prints.
+    // Whole percent of prints that succeeded, of those whose end is known (as the printer page and
+    // stats); null without any.
     successRate: sql<
       number | null
-    >`(SELECT round(100.0 * sum(p.outcome = 'success') / count(*)) FROM prints p WHERE p.printer_id = ${of("id")})`,
+    >`(SELECT round(100.0 * sum(p.outcome = 'success') / nullif(sum(p.outcome <> 'unknown'), 0)) FROM prints p WHERE p.printer_id = ${of("id")})`,
   };
 };
 

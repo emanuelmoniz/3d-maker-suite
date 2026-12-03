@@ -82,6 +82,7 @@
       "energy": "Energy",
       "successRate": "Success rate",
       "successHint": "{{success}} succeeded, {{failed}} failed, {{cancelled}} cancelled",
+      "successHintUnknown": "{{success}} succeeded, {{failed}} failed, {{cancelled}} cancelled, {{unknown}} unknown (left out of the rate)",
       "error": "Couldn't load usage."
     }
   },

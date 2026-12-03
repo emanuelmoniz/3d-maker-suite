@@ -69,7 +69,8 @@ A printer source that follows its printer live ([Bambu LAN](Bambu-LAN.md), [Moon
 |---|---|---|---|
 | Finished | **Print finished**, a success | **Finished** | **Success** |
 | Failed | **Print failed**, an error | **Failed** | **Error** |
-| Cancelled | **Print cancelled**, a warning | **Cancelled** | **Review** |
+| Cancelled | **Print cancelled**, a warning | **Cancelled or unknown** | **Review** |
+| Gone before the app saw how it ended | **Print ended unseen**, a warning | **Cancelled or unknown** | **Review** |
 
 On a line that also syncs a history, the same boxes cover its syncs: a sync that imported something (**Success**), a failed sync (**Error**) and rows left for review (**Review**). A box you cleared there before also covers its prints.
 

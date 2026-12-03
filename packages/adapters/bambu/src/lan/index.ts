@@ -1,10 +1,12 @@
 import { readJobPlate, readJobTotals } from "@3d-maker-suite/3mf";
 import {
+  type EarlierJob,
   type IntegrationAdapter,
   type IntegrationContext,
   IntegrationError,
   type OpenJob,
   type PrinterSnapshot,
+  sameJob,
 } from "@3d-maker-suite/core";
 import mqtt from "mqtt";
 import { z } from "zod";
@@ -20,8 +22,10 @@ import {
   openJobOf,
   type Report,
   startOf,
+  taskOf,
   toSnapshot,
   totalsOnSlots,
+  used,
   versionSchema,
 } from "./map.ts";
 import { type Announce, watchPrinters } from "./ssdp.ts";
@@ -52,6 +56,19 @@ const fileReady = (r: Report) =>
   (isRunning(r) && String(r.gcode_file_prepare_percent) === "100");
 
 const isZip = (b: Buffer) => b[0] === 0x50 && b[1] === 0x4b;
+
+// /cache is where a print sent to the printer lands (A1, Steps 1 and 8h); the others are guesses
+// for a print started from the SD card.
+const pathsOf = (file: string) => [
+  ...new Set(
+    file.startsWith("/")
+      ? [file, file.replace(/^\/(mnt\/)?sdcard/, "")]
+      : [`/cache/${file}`, `/${file}`],
+  ),
+];
+
+const whyOf = (e: unknown) =>
+  e instanceof IntegrationError && e.code === "auth_required" ? "refused" : "unreachable";
 
 export const bambuLanConfigSchema = z
   .object({
@@ -154,6 +171,10 @@ function link(
   let nextTry = 0;
   /** Counts jobs: a file read late still belongs to the job it was read for, ended or not. */
   let jobNo = 0;
+  /** The file of a job the caller still follows and the report no longer shows (Step 15d). */
+  let earlier: EarlierJob | undefined;
+  /** The download under way: one file at a time, as the printer takes few connections. */
+  let queue: Promise<void> | undefined;
   const waiting = new Set<() => void>();
   const changed = () => {
     for (const w of waiting) w();
@@ -173,10 +194,11 @@ function link(
     if (!connected || typeof report.gcode_state !== "string") return "offline";
     return JSON.stringify(toSnapshot(serial, report, "", job, model, modules));
   };
-  let signalled = look();
+  const looked = () => look() + (earlier ? JSON.stringify(earlier) : "");
+  let signalled = looked();
   /** Calls `onChange` when the snapshot differs from the one last signalled. */
   const signal = () => {
-    const now = look();
+    const now = looked();
     if (now === signalled) return;
     signalled = now;
     onChange();
@@ -192,6 +214,14 @@ function link(
     }
     const before = report;
     report = mergeReport(report, print);
+    const [was, now] = [taskOf(before), taskOf(report)];
+    const started = job.start && (!job.start.taskId || job.start.taskId === now);
+    if (was && now && was !== now && !started) {
+      // Another job than the one kept, its start not seen (the connection was down): it starts
+      // afresh, without the other's file and totals.
+      release();
+      newJob({});
+    }
     const wasRunning = isRunning(before);
     if (isRunning(report) && !wasRunning && job.end) {
       // Started without a start command we saw (on the printer, or before we were watching).
@@ -236,19 +266,55 @@ function link(
     jobNo++;
   }
 
+  /** In the text: a connector's log keeps only that. Never the access code, only why and where. */
+  const sayUnread = (why: NonNullable<Job["unread"]>) =>
+    log.info(
+      { reason: why.reason, paths: why.paths },
+      `bambu job file not read (${[why.reason, ...(why.paths ?? [])].join(", ")}): no grams from it`,
+    );
+
   /** Lets a held end go, with whatever the file gave; says once why there are no grams. */
   function release() {
     if (!held || !serial) return;
-    const why = !job.totals?.length && job.unread;
-    // In the text: a connector's log keeps only that. Never the access code, only why and where.
-    if (why)
-      log.info(
-        { reason: why.reason, paths: why.paths },
-        `bambu job file not read (${[why.reason, ...(why.paths ?? [])].join(", ")}): no grams from it`,
-      );
+    if (!job.totals?.length && job.unread) sayUnread(job.unread);
     pendingEnd = toSnapshot(serial, held.end, held.at, job, model, modules);
     held = undefined;
     signal();
+  }
+
+  function fetchFile(at: string, path: string) {
+    const run = () => deps.download(at, code, path, abort.signal);
+    const next = queue ? queue.then(run) : run();
+    const done: Promise<void> = next
+      .then(
+        () => {},
+        () => {},
+      )
+      .then(() => {
+        if (queue === done) queue = undefined;
+      });
+    queue = done;
+    return next;
+  }
+
+  /** The job file and its totals, from the first path that has it whole. */
+  async function jobFile(at: string, paths: string[]) {
+    for (const path of paths) {
+      const bytes = await fetchFile(at, path);
+      // Not there, or not all there yet: a 3MF still downloading doesn't open as a zip.
+      if (!bytes || (/\.3mf$/i.test(path) && !isZip(bytes))) continue;
+      const totals = await readJobTotals(bytes).catch(() => undefined);
+      if (totals) return { bytes, totals };
+    }
+  }
+
+  /** The mapping in the printer's note beside a job file, only when the note is that job's. */
+  async function noteOf(at: string, bytes: Buffer, name: string, id: string) {
+    if (!isZip(bytes)) return;
+    const plate = await readJobPlate(bytes).catch(() => undefined);
+    if (!plate) return;
+    const note = await fetchFile(at, `/cache/${plate}_${name}.bbl`);
+    return note && notedMapping(note, id);
   }
 
   /**
@@ -269,47 +335,27 @@ function link(
     const forJob = jobNo;
     const started = job.start?.mapping;
     const { subtask_id: id, subtask_name: name } = report;
-    /** Without the start command, the slots are in the printer's own note beside the file. */
-    const noted = async (bytes: Buffer) => {
-      if (started || !isZip(bytes) || !id || id === "0" || !name) return;
-      const plate = await readJobPlate(bytes).catch(() => undefined);
-      if (!plate) return;
-      const note = await deps.download(at, code, `/cache/${plate}_${name}.bbl`, abort.signal);
-      return note && notedMapping(note, String(id));
-    };
     const active = Number((report.ams as { tray_now?: unknown } | undefined)?.tray_now);
-    // /cache is where a print sent to the printer lands (A1, Steps 1 and 8h); the others are
-    // guesses for a print started from the SD card.
-    const paths = [
-      ...new Set(
-        file.startsWith("/")
-          ? [file, file.replace(/^\/(mnt\/)?sdcard/, "")]
-          : [`/cache/${file}`, `/${file}`],
-      ),
-    ];
+    const paths = pathsOf(file);
     void (async () => {
       let unread: Job["unread"] = { reason: "not_found", paths };
       try {
-        for (const path of paths) {
-          const bytes = await deps.download(at, code, path, abort.signal);
-          // Not there, or not all there yet: a 3MF still downloading doesn't open as a zip.
-          if (!bytes || (/\.3mf$/i.test(path) && !isZip(bytes))) continue;
-          const read = await readJobTotals(bytes).catch(() => undefined);
-          if (!read) continue;
-          const mapping = await noted(bytes);
+        const found = await jobFile(at, paths);
+        if (found) {
+          // Without the start command, the slots are in the printer's own note beside the file.
+          const mapping =
+            !started && id && id !== "0" && name
+              ? await noteOf(at, found.bytes, String(name), String(id))
+              : undefined;
           if (mapping && jobNo === forJob) job = { ...job, mapping };
-          const totals = totalsOnSlots(read, started ?? mapping, active);
+          const totals = totalsOnSlots(found.totals, started ?? mapping, active);
           if (totals.length) {
             unread = undefined;
             if (jobNo === forJob) job = { ...job, totals, unread: undefined };
           } else unread = { reason: "unplaced" };
-          break;
         }
       } catch (e) {
-        unread = {
-          reason:
-            e instanceof IntegrationError && e.code === "auth_required" ? "refused" : "unreachable",
-        };
+        unread = { reason: whyOf(e) };
       }
       reading = false;
       if (jobNo !== forJob) return;
@@ -321,6 +367,67 @@ function link(
       if (held) readFile();
       else signal();
     })();
+  }
+
+  /**
+   * The file of a job the printer no longer shows (Step 15d), read once. It may be another job's by
+   * now (the same name printed again), so its totals count only when the note beside it still
+   * carries that job's id; the note also says the slots.
+   */
+  function readEarlier({ id, title, file }: OpenJob & { id: string }) {
+    earlier = { id, reading: true };
+    const at = host;
+    const name = file ?? (title ? `${title}.3mf` : undefined);
+    const paths = name ? pathsOf(name) : [];
+    void (async () => {
+      let result: EarlierJob = { id, fileUnread: { reason: "not_found", paths } };
+      try {
+        const found = at && title ? await jobFile(at, paths) : undefined;
+        const mapping = at && title && found ? await noteOf(at, found.bytes, title, id) : undefined;
+        if (found && mapping) {
+          const totals = totalsOnSlots(found.totals, mapping);
+          result = totals.length
+            ? { id, slots: mapping.filter(used), totals }
+            : { id, fileUnread: { reason: "unplaced" } };
+        }
+      } catch (e) {
+        result = { id, fileUnread: { reason: whyOf(e) } };
+      }
+      if (earlier?.id !== id) return;
+      earlier = result;
+      if (result.fileUnread) sayUnread(result.fileUnread);
+      signal();
+    })();
+  }
+
+  /** The snapshot, with the read of a job the caller follows and this one no longer shows. */
+  function withEarlier(snap: PrinterSnapshot): PrinterSnapshot {
+    if (snap.state === "offline") return snap;
+    const open = following().filter((j) => j.printerExternalId === snap.printerExternalId);
+    if (earlier && !open.some((j) => j.id === earlier?.id)) earlier = undefined;
+    if (!earlier) {
+      // As the tracker decides that a job is gone.
+      const lost = open.find((j) => j.id && (snap.state === "idle" || !sameJob(j, snap.job)));
+      if (lost?.id) readEarlier({ ...lost, id: lost.id });
+    }
+    return earlier ? { ...snap, earlier } : snap;
+  }
+
+  /** What the printer shows now, using up a pending end. */
+  function current(): PrinterSnapshot | undefined {
+    if (authFailed) throw new IntegrationError("auth_required");
+    if (!serial) return;
+    const at = new Date().toISOString();
+    if (pendingEnd) {
+      // When it ended, not when it was read: a held end waits for the job file (Step 8h).
+      const end = pendingEnd;
+      pendingEnd = undefined;
+      return end;
+    }
+    if (held) return { ...held.before, at };
+    if (!connected || typeof report.gcode_state !== "string")
+      return { printerExternalId: serial, at, state: "offline", slots: [] };
+    return toSnapshot(serial, report, at, job, model, modules);
   }
 
   function onMessage(payload: Buffer) {
@@ -473,19 +580,8 @@ function link(
         throw new IntegrationError("unreachable");
     },
     snapshot(): PrinterSnapshot | undefined {
-      if (authFailed) throw new IntegrationError("auth_required");
-      if (!serial) return;
-      const at = new Date().toISOString();
-      if (pendingEnd) {
-        // When it ended, not when it was read: a held end waits for the job file (Step 8h).
-        const end = pendingEnd;
-        pendingEnd = undefined;
-        return end;
-      }
-      if (held) return { ...held.before, at };
-      if (!connected || typeof report.gcode_state !== "string")
-        return { printerExternalId: serial, at, state: "offline", slots: [] };
-      return toSnapshot(serial, report, at, job, model, modules);
+      const snap = current();
+      return snap && withEarlier(snap);
     },
     close() {
       abort.abort();

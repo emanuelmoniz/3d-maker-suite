@@ -723,9 +723,11 @@ describe("Bambu LAN, a print that ended while the app was down (6.4.0 Step 15b)"
     expect(s.downloads).toEqual([]);
   });
 
-  it("reads nothing for another job than the one that ended, or one that has its grams", async () => {
+  it("takes nothing from another job's note, and reads nothing for a job that has its grams", async () => {
+    // Another job than the one that ended: gone, and the file of its name has no note of its own.
     const other = await resume({}, { id: "100000009" });
-    expect(other.downloads).toEqual([]);
+    expect(other.prints[0]?.print.outcome).toBe("unknown");
+    expect(other.prints[0]?.job.totals).toBeUndefined();
     const known = await resume({}, { totals: [{ slot: 0, grams: 5 }] });
     expect(known.downloads).toEqual([]);
     expect(known.prints[0]?.job.totals).toEqual([{ slot: 0, grams: 5 }]);
@@ -752,6 +754,144 @@ describe("Bambu LAN, a print that ended while the app was down (6.4.0 Step 15b)"
         { slot: 2, grams: 0.12 },
       ]);
     });
+  });
+});
+
+describe("Bambu LAN, a job gone with the next one on the printer (6.4.0 Step 15d)", () => {
+  const BBL = fixture("job.bbl");
+  const cache = (files: Record<string, Buffer>) => async (path: string) =>
+    files[path.replace("/cache/", "")];
+  const bbl = (text: string) => Buffer.from(text);
+  const ITS_FILES = { "test-print.3mf": JOB_3MF, "1_test-print.bbl": bbl(BBL) };
+  const NEXT = {
+    task_id: "100000002",
+    subtask_id: "100000002",
+    subtask_name: "next",
+    gcode_file: "next.3mf",
+  };
+  /** A full report of the next job, in `state`. */
+  const showing = (state: string) => (x: FakeLink) => {
+    x.emit("connect");
+    x.send(json("version.json"));
+    const { print } = json("pushall-finish.json");
+    x.send({ print: { ...print, ...NEXT, gcode_state: state } });
+  };
+  const at = "2026-11-14T11:25:04.000Z";
+  const stored = (job: Partial<TrackedJob> = {}): TrackerState => ({
+    phase: "active",
+    job: {
+      id: "100000001",
+      title: "test-print",
+      file: "test-print.3mf",
+      startedAt: at,
+      lastAt: at,
+      partial: false,
+      slots: [],
+      ...job,
+    },
+  });
+  function follow(s: ReturnType<typeof setup>, from: TrackerState) {
+    const out = { state: from, prints: [] as TrackedPrint[] };
+    const read = async () => {
+      const open = openJobs(new Map([[`it:${SERIAL}`, out.state]]), "it");
+      for (const snap of (await s.src.status?.readStatus(open)) ?? []) {
+        const next = track(out.state, printerSnapshotSchema.parse(snap));
+        out.state = next.state;
+        out.prints.push(...next.prints);
+      }
+    };
+    /** Reads until a print comes. */
+    const recorded = async () => {
+      for (let i = 0; i < 100 && !out.prints.length; i++) {
+        await read();
+        await new Promise((r) => setTimeout(r, 5));
+      }
+      return out.prints[0] as TrackedPrint;
+    };
+    return { out, read, recorded };
+  }
+
+  it.each(["RUNNING", "FINISH"])(
+    "records it with its own file's grams when the next one is %s",
+    async (state) => {
+      const s = setup({ onConnect: showing(state), download: cache(ITS_FILES) });
+      const f = follow(s, stored());
+      const p = await f.recorded();
+      expect(p.print).toMatchObject({ externalId: "100000001", outcome: "unknown" });
+      expect(p.job.totals).toEqual([{ slot: 0, grams: 18.73 }]);
+      expect(s.downloads).toContain("/cache/1_test-print.bbl");
+      expect(f.out.prints).toHaveLength(1);
+    },
+  );
+
+  it("tracks the next job at once, one file read at a time", async () => {
+    let done = (_: Buffer | undefined) => {};
+    const s = setup({
+      onConnect: showing("RUNNING"),
+      download: () => new Promise<Buffer | undefined>((r) => (done = r)),
+    });
+    const f = follow(s, stored());
+    await f.read();
+    expect(f.out.state).toMatchObject({
+      phase: "active",
+      job: { id: "100000002" },
+      earlier: { id: "100000001" },
+    });
+    expect(f.out.prints).toEqual([]);
+    expect(s.downloads).toHaveLength(1);
+    done(undefined);
+    await vi.waitFor(() => expect(s.downloads.length).toBeGreaterThan(1));
+  });
+
+  it.each([
+    ["there is no note", undefined],
+    ["the note is now another job's", BBL.replace('"100000001"', '"100000009"')],
+  ])("takes no grams from a file it can't prove is its own: %s", async (_why, note) => {
+    const s = setup({
+      onConnect: showing("RUNNING"),
+      download: cache({
+        "test-print.3mf": JOB_3MF,
+        ...(note && { "1_test-print.bbl": bbl(note) }),
+      }),
+    });
+    const p = await follow(s, stored()).recorded();
+    expect(p.job.totals).toBeUndefined();
+    expect(p.job.fileUnread?.reason).toBe("not_found");
+  });
+
+  it("never reads for a job the printer gave no id", async () => {
+    const s = setup({ onConnect: showing("RUNNING"), download: cache(ITS_FILES) });
+    const p = await follow(s, stored({ id: undefined })).recorded();
+    expect(p.print.outcome).toBe("unknown");
+    expect(p.job.totals).toBeUndefined();
+    expect(s.downloads).not.toContain("/cache/test-print.3mf");
+  });
+
+  it("a job that changed while the connection was down doesn't inherit the one before", async () => {
+    const running = (x: FakeLink) => {
+      x.emit("connect");
+      const { print } = json("pushall-finish.json");
+      x.send({ print: { ...print, gcode_state: "RUNNING", gcode_file: "test-print.3mf" } });
+    };
+    const s = setup({ onConnect: running, download: cache(ITS_FILES) });
+    const read = async () => (await s.src.status?.readStatus())?.[0];
+    await vi.waitFor(async () => expect((await read())?.job?.totals).toHaveLength(1));
+    s.links[0]?.send({ print: NEXT });
+    const snap = await read();
+    expect(snap?.job?.id).toBe("100000002");
+    expect(snap?.job?.totals).toBeUndefined();
+    expect(snap?.job?.slots).toBeUndefined();
+  });
+
+  it("keeps the start command when the report takes the new job's id after it", async () => {
+    const s = setup({ onConnect: showing("FINISH") });
+    await s.src.status?.readStatus();
+    s.links[0]?.send({
+      print: { command: "project_file", task_id: "100000003", plate_idx: "2", ams_mapping: [1] },
+    });
+    s.links[0]?.send({ print: { gcode_state: "PREPARE", task_id: "100000003" } });
+    const [snap] = (await s.src.status?.readStatus()) ?? [];
+    expect(snap?.job).toMatchObject({ id: "100000003", plate: 2, slots: [1] });
   });
 });
 

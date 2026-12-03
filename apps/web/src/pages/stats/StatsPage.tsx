@@ -43,6 +43,7 @@ const OUTCOMES = {
   success: "prints:outcomes.success",
   failed: "prints:outcomes.failed",
   cancelled: "prints:outcomes.cancelled",
+  unknown: "prints:outcomes.unknown",
 } as const;
 type Group = Stats["breakdowns"]["printer"][number];
 
@@ -133,8 +134,11 @@ export function StatsPage() {
   };
 
   const tot = data?.totals;
-  const rate = (m: StatsMetrics) =>
-    m.prints ? `${Math.round((m.successes / m.prints) * 100)}%` : "–";
+  // Of the prints whose end is known.
+  const rate = (m: StatsMetrics) => {
+    const known = m.prints - m.unknownOutcomes;
+    return known ? `${Math.round((m.successes / known) * 100)}%` : "–";
+  };
   const costColumns = <R extends Group>(
     name: string,
     label: (r: R) => string,

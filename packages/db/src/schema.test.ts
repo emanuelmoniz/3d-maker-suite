@@ -890,8 +890,8 @@ describe("migration 0088", () => {
     });
     // The 15 kinds of 0088, the two preset kinds 0090 adds and 0101's, 0127's three printer kinds,
     // 0130's filament_review, 0134's printer_unreachable, 0147's slicer_reinstall_failed,
-    // 0152's accessory_found and 0153's print_cancelled.
-    expect(Object.keys(off.admin ?? {})).toHaveLength(26);
+    // 0152's accessory_found, 0153's print_cancelled and 0155's print_unknown.
+    expect(Object.keys(off.admin ?? {})).toHaveLength(27);
     expect([off.editor, off.viewer, off.nf]).toEqual([{}, {}, {}]);
 
     const on = kinds({ price: true, openDate: true });
@@ -2854,5 +2854,31 @@ describe("migration 0151", () => {
       same: undefined,
       adm: undefined,
     });
+  });
+});
+
+describe("migration 0155", () => {
+  it("rebuilds prints for the outcome Unknown without losing a usage or a tag (6.4.0 Step 15d)", () => {
+    const now = migrateAcross(154, (sqlite) => {
+      sqlite.exec(`
+        insert into printers (id, name, created_at, updated_at) values ('p', 'P', 'x', 'x');
+        insert into filament_materials (id, name, created_at, updated_at) values ('m', 'PLA', 'x', 'x');
+        insert into spools (id, number, material_id, remaining_grams, created_at, updated_at) values ('s', 1, 'm', 900, 'x', 'x');
+        insert into prints (id, number, printer_id, title, started_at, outcome, origin, created_at, updated_at) values ('r', 1, 'p', 'T', 'x', 'success', 'manual', 'x', 'x');
+        insert into print_filament_usages (id, print_id, spool_id, grams, dismissed) values ('u', 'r', 's', 12, 0);
+        insert into tags (id, name, color, created_at, updated_at) values ('t', 'T', '#ff0000', 'x', 'x');
+        insert into taggings (tag_id, entity_type, entity_id) values ('t', 'print', 'r');
+      `);
+    });
+    expect(now.select().from(s.printFilamentUsages).all()).toMatchObject([
+      { id: "u", printId: "r", spoolId: "s", grams: 12 },
+    ]);
+    expect(now.select().from(s.taggings).all()).toHaveLength(1);
+    expect(now.$client.pragma("foreign_key_check")).toEqual([]);
+    now.$client.prepare("update prints set outcome = 'unknown'").run();
+    // The trigger on prints is back.
+    now.$client.prepare("delete from prints").run();
+    expect(now.select().from(s.taggings).all()).toEqual([]);
+    expect(now.select().from(s.printFilamentUsages).all()).toEqual([]);
   });
 });

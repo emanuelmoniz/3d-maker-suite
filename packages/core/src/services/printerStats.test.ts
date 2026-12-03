@@ -6,14 +6,16 @@ describe("summarizePrints", () => {
     { durationSec: 3600, outcome: "success", energyWh: 100 },
     { durationSec: 7200, outcome: "failed", energyWh: null },
     { durationSec: null, outcome: "cancelled", energyWh: null },
+    { durationSec: null, outcome: "unknown", energyWh: null },
   ] as const;
 
   it("counts outcomes, sums time, estimates missing energy from powerW", () => {
     expect(summarizePrints(prints, 150)).toEqual({
-      printCount: 3,
+      printCount: 4,
       successCount: 1,
       failedCount: 1,
       cancelledCount: 1,
+      unknownCount: 1,
       totalSec: 10800,
       energyWh: 400,
     });

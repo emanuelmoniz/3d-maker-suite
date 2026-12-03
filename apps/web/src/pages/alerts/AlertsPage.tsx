@@ -254,6 +254,7 @@ export function Title({ a, inList }: { a: Alert; inList?: boolean }) {
     print_failed: () => t("alerts:kinds.print_failed", { title: c.title, printer: c.printer }),
     print_cancelled: () =>
       t("alerts:kinds.print_cancelled", { title: c.title, printer: c.printer }),
+    print_unknown: () => t("alerts:kinds.print_unknown", { title: c.title, printer: c.printer }),
     printer_offline: () => t("alerts:kinds.printer_offline", { name: c.name }),
     printer_unreachable: () =>
       t("alerts:kinds.printer_unreachable", { name: c.name, device: c.device }),
@@ -301,6 +302,7 @@ export function Title({ a, inList }: { a: Alert; inList?: boolean }) {
     case "print_finished":
     case "print_failed":
     case "print_cancelled":
+    case "print_unknown":
       return (
         <Link to="/prints/$id" params={{ id: a.entityId }} className={textLink}>
           {text}
@@ -572,6 +574,7 @@ const KIND_NAMES: Record<AlertKind, string> = {
   print_finished: "alerts:kindNames.print_finished",
   print_failed: "alerts:kindNames.print_failed",
   print_cancelled: "alerts:kindNames.print_cancelled",
+  print_unknown: "alerts:kindNames.print_unknown",
   accessory_found: "alerts:kindNames.accessory_found",
   printer_offline: "alerts:kindNames.printer_offline",
   printer_unreachable: "alerts:kindNames.printer_unreachable",
