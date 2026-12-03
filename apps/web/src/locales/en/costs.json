@@ -28,6 +28,9 @@
     "total_other": "Total for {{count}} prints",
     "price_one": "Price for {{count}} print",
     "price_other": "Price for {{count}} prints",
+    "beforeDiscount_one": "Price before discount",
+    "beforeDiscount_other": "Price for {{count}} prints before discount",
+    "discountPercent": "{{label}} ({{percent}})",
     "net": "Net",
     "taxLine": "{{name}} ({{percent}})",
     "totalWithTax": "Total with tax"
@@ -65,6 +68,18 @@
     "failureMargin": "Failure margin (%)",
     "markup": "Markup on production cost (%)",
     "quantity": "Prints",
+    "discount": "Discount",
+    "discountProduction": "Discount on production",
+    "discountLabour": "Discount on labor",
+    "discountType": "Discount type",
+    "discountTypes": {
+      "percent": "Percentage",
+      "amount": "Amount"
+    },
+    "discountValues": {
+      "percent": "Percentage (%)",
+      "amount": "Amount"
+    },
     "taxes": "Taxes",
     "taxProduction": "Tax on production",
     "taxLabour": "Tax on labor",

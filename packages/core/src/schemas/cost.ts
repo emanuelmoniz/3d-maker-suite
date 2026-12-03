@@ -33,10 +33,30 @@ export const costRatesSchema = z.object({
 });
 
 /**
- * What a quote charges tax on (6.4.0 Step 21): `production` is the price less labour (production
- * cost, failure margin and markup), `labour` is hours × rate.
+ * What a quote discounts and charges tax on (6.4.0 Steps 21 and 21b): `production` is the price
+ * less labour (production cost, failure margin and markup), `labour` is hours × rate.
  */
-export const QUOTE_TAX_TARGETS = ["production", "labour"] as const;
+export const QUOTE_TARGETS = ["production", "labour"] as const;
+
+export const DISCOUNT_TYPES = ["percent", "amount"] as const;
+
+const discountFields = {
+  type: z.enum(DISCOUNT_TYPES),
+  /** A percent (0 to 100), or an amount in minor units. */
+  value: z.number().nonnegative(),
+};
+const percentInRange = (d: { type: string; value: number }) =>
+  d.type !== "percent" || d.value <= 100;
+
+/**
+ * One target's discount (6.4.0 Step 21b). An amount comes off the whole quote, not each print, and
+ * never more than its target.
+ */
+export const discountSchema = z
+  .object({ on: z.boolean(), ...discountFields })
+  .refine(percentInRange, { path: ["value"], message: "A percentage is at most 100" });
+
+export const NO_DISCOUNT: Discount = { on: false, type: "percent", value: 0 };
 
 /**
  * One target's tax on a quote. `tax` is a copy of the picked one, so editing or removing it in the
@@ -57,12 +77,19 @@ export const quoteSettingsSchema = z.object({
   markupPct: z.number().nonnegative(),
   quantity: z.number().int().positive(),
   /** Absent: no tax. */
-  taxes: z.partialRecord(z.enum(QUOTE_TAX_TARGETS), quoteTaxChoiceSchema).optional(),
+  taxes: z.partialRecord(z.enum(QUOTE_TARGETS), quoteTaxChoiceSchema).optional(),
+  /** Absent: no discount. */
+  discounts: z.partialRecord(z.enum(QUOTE_TARGETS), discountSchema).optional(),
 });
+
+/** The discount given on one target: what was asked, and the minor units it took off. */
+export const quoteDiscountLineSchema = z
+  .object({ target: z.enum(QUOTE_TARGETS), ...discountFields, amount: minor })
+  .refine(percentInRange, { path: ["value"], message: "A percentage is at most 100" });
 
 /** The tax charged on one target over all prints, with the name and percent it had. */
 export const quoteTaxLineSchema = taxSchema.extend({
-  target: z.enum(QUOTE_TAX_TARGETS),
+  target: z.enum(QUOTE_TARGETS),
   included: z.boolean(),
   amount: minor,
 });
@@ -77,8 +104,10 @@ export const quoteBreakdownSchema = z.object({
   unitPrice: minor,
   /** Prints (called "pieces" before Step 18; the key stays for saved quotes). */
   quantity: z.number().int().positive(),
-  /** What the client pays for all prints, tax included. */
+  /** What the client pays for all prints, after discounts, tax included. */
   total: minor,
+  /** Discounts (6.4.0 Step 21b), off the price of all prints (`unitPrice` × `quantity`). */
+  discounts: z.array(quoteDiscountLineSchema).min(1).optional(),
   /** Taxes (6.4.0 Step 21): `net` plus the lines' amounts is `total`. Absent without any. */
   tax: z.object({ net: minor, lines: z.array(quoteTaxLineSchema).min(1) }).optional(),
   /**
@@ -208,7 +237,9 @@ export const quoteSliceSchema = z.object({
 export type CostBreakdown = z.infer<typeof costBreakdownSchema>;
 export type CostRates = z.infer<typeof costRatesSchema>;
 export type QuoteSettings = z.infer<typeof quoteSettingsSchema>;
-export type QuoteTaxTarget = (typeof QUOTE_TAX_TARGETS)[number];
+export type QuoteTarget = (typeof QUOTE_TARGETS)[number];
+export type Discount = z.infer<typeof discountSchema>;
+export type QuoteDiscountLine = z.infer<typeof quoteDiscountLineSchema>;
 export type QuoteTaxChoice = z.infer<typeof quoteTaxChoiceSchema>;
 export type QuoteTaxLine = z.infer<typeof quoteTaxLineSchema>;
 export type QuoteBreakdown = z.infer<typeof quoteBreakdownSchema>;

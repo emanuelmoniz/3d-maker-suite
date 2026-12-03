@@ -262,6 +262,41 @@ describe("costs", () => {
     expect(old.json().quote.production).toEqual([]);
   });
 
+  it("keeps a quote's discounts, saved and reopened (6.4.0 Step 21b)", async () => {
+    const settings = {
+      laborHours: 1,
+      laborRatePerHour: 500,
+      failureMarginPct: 0,
+      markupPct: 0,
+      quantity: 1,
+    };
+    const cost = { material: 1000, energy: 0, wear: 0, maintenance: 0, total: 1000 };
+    const production = { on: true, type: "percent" as const, value: 10 };
+    const labour = { on: true, type: "amount" as const, value: 200 };
+    const quote = computeQuote(1000, { ...settings, discounts: { production, labour } });
+    const body = {
+      name: "Cheaper",
+      form: { discounts: { production, labour } },
+      cost: { ...cost, unpricedGrams: 0 },
+      quote,
+    };
+    const saved = (await send("POST", "/api/costs/quotes", body)).json();
+    const read = (await app.inject(`/api/costs/quotes/${saved.id}`)).json();
+    expect(read.form).toEqual(body.form);
+    expect(read.quote).toEqual(quote);
+    expect(read.quote).toMatchObject({
+      total: 1200,
+      discounts: [
+        { target: "production", type: "percent", value: 10, amount: 100 },
+        { target: "labour", type: "amount", value: 200, amount: 200 },
+      ],
+    });
+    const tooMuch = { ...quote, discounts: [{ ...quote.discounts?.[0], value: 120 }] };
+    expect((await send("POST", "/api/costs/quotes", { ...body, quote: tooMuch })).statusCode).toBe(
+      400,
+    );
+  });
+
   it("keeps the tax a quote was saved with, and sorts the list by the total with tax (6.4.0 Step 21)", async () => {
     const vat = { id: "vat", name: "VAT", percent: 23 };
     await send("PATCH", "/api/preferences", {

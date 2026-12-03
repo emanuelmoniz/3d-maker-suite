@@ -39,3 +39,10 @@ Quotes, orders and clients are always in the menu, also for someone who only pri
 - **Include tax in price** per target. Included: tax = price × rate ÷ (100 + rate), and the total stays the price. Not included: tax = price × rate ÷ 100, added to the total. Each target is rounded on its own to minor units, in integers. The preferences `taxProductionIncluded` and `taxLabourIncluded` (off, Quotes Manage) are what a new quote starts with.
 - The quote keeps its choice in `form.taxes` (a copy of the tax per target) and the result in `quote.tax`: `net` and one line per taxed target (`target`, `id`, `name`, `percent`, `included`, `amount`). `quote.total` is what the client pays, so the list's sort, an order's price and later the document and email use it as is. Without a tax there is no `quote.tax`, which is also every older quote; no migration.
 - Quote import and export don't carry taxes. A file that changes a saved quote's pricing works its kept taxes out again.
+
+### Discounts on a quote (amended, Step 21b)
+- One discount per target, the two of the taxes: `production` and `labour`, each `{ on, type, value }`. `percent` is 0 to 100; `amount` is minor units, taken once from the whole quote, not each print.
+- `computeQuote` takes each off its target's price over all prints, never more than the target, rounded to minor units. Taxes are worked out on what is left. The production cost doesn't change.
+- The quote keeps its choice in `form.discounts` and the result in `quote.discounts`: one line per target with a discount switched on and a value (`target`, `type`, `value`, `amount`). `quote.total` is after discount. Without one there is no `quote.discounts`, which is also every older quote; no migration.
+- Quote import and export don't carry discounts. A file that changes a saved quote's pricing works its kept ones out again.
+- `discountSchema` (core) and `DiscountFields` (web) are also what a client's default discount uses (Step 21c).

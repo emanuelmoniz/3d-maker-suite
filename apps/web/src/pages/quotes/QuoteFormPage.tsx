@@ -2,13 +2,15 @@ import {
   type CostContext,
   computeCost,
   computeQuote,
+  type Discount,
   estimateEnergyWh,
+  NO_DISCOUNT,
   type PlateSetupInput,
   type ProjectSlicing,
   QUOTE_UPLOAD_PREFIX,
   type Quote,
+  type QuoteTarget,
   type QuoteTaxChoice,
-  type QuoteTaxTarget,
   type QuoteUpload,
   toMinor,
 } from "@3d-maker-suite/core";
@@ -27,6 +29,7 @@ import {
   ProductionParts,
   QuoteBreakdownView,
 } from "../../components/CostBreakdown.tsx";
+import { DiscountFields } from "../../components/DiscountFields.tsx";
 import { FormField, inputClass } from "../../components/FormField.tsx";
 import { ItemMissing } from "../../components/ItemMissing.tsx";
 import { PageHeader } from "../../components/PageHeader.tsx";
@@ -96,8 +99,10 @@ type Form = {
   laborRate: number;
   failureMarginPct: number;
   markupPct: number;
+  /** Per target; an amount in minor units (6.4.0 Step 21b). */
+  discounts: Record<QuoteTarget, Discount>;
   /** Per target, with a copy of the picked tax (6.4.0 Step 21). */
-  taxes: Record<QuoteTaxTarget, QuoteTaxChoice>;
+  taxes: Record<QuoteTarget, QuoteTaxChoice>;
 };
 
 const emptyRow = (): Row => ({ label: "", grams: 0, price: null });
@@ -119,6 +124,7 @@ const initial = (ctx: CostContext): Form => ({
   laborRate: ctx.quoteDefaults.laborRatePerHour / 100,
   failureMarginPct: ctx.quoteDefaults.failureMarginPct,
   markupPct: ctx.quoteDefaults.markupPct,
+  discounts: { production: NO_DISCOUNT, labour: NO_DISCOUNT },
   taxes: {
     production: { on: false, tax: null, included: ctx.quoteDefaults.taxProductionIncluded },
     labour: { on: false, tax: null, included: ctx.quoteDefaults.taxLabourIncluded },
@@ -556,6 +562,7 @@ function QuoteForm({ ctx, editing }: { ctx: CostContext; editing?: Quote }) {
       failureMarginPct: f.failureMarginPct,
       markupPct: f.markupPct,
       quantity: Math.max(1, Math.round(f.quantity)),
+      discounts: f.discounts,
       taxes: f.taxes,
     },
     production,
@@ -749,6 +756,10 @@ function QuoteForm({ ctx, editing }: { ctx: CostContext; editing?: Quote }) {
               value={f.markupPct}
               onChange={(n) => set({ markupPct: n ?? 0 })}
             />
+          </div>
+          <div className="grid gap-2 border-t border-border pt-4">
+            <h3 className="font-medium">{t("costs:form.discount")}</h3>
+            <DiscountFields value={f.discounts} onChange={(discounts) => set({ discounts })} />
           </div>
         </section>
         {showTaxes && (

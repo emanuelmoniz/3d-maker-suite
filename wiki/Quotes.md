@@ -4,7 +4,7 @@ Prices for clients: the list of saved quotes, and the quote form, where a print 
 
 ![The quotes list](../docs/images/quotes.png)
 
-A quote works out what one print costs you, adds labor, a margin for failed prints and a markup, multiplies that by the number of prints, and charges your taxes on it. You save it with a name and a client, and later turn it into an order. A quote never changes a project, a printer or a spool.
+A quote works out what one print costs you, adds labor, a margin for failed prints and a markup, multiplies that by the number of prints, takes off any discount, and charges your taxes on it. You save it with a name and a client, and later turn it into an order. A quote never changes a project, a printer or a spool.
 
 Quotes are part of the Accounting module. An admin can hide it with the [Accounting switch](Settings-General.md#accounting); the data is kept.
 
@@ -39,7 +39,7 @@ The table is called **Saved quotes**:
 | **Projects** | Every project of the quote, linked. Sorts by the first, and filters by project |
 | **Created** | The date. Filters by date |
 | **Prints** | How many prints the quote is for |
-| **Total** | What the client pays for all the prints, tax included, in your currency. A quote with tax shows **Net** under it |
+| **Total** | What the client pays for all the prints, after discounts and with tax included, in your currency. A quote with tax shows **Net** under it |
 
 The list starts sorted by name, from Z to A. Click a heading to sort. **Show archived**, archive, restore and delete work as on every list; see [Archive and delete](Archive-and-Delete.md). A quote can't be deleted while an order uses it. Archive it instead.
 
@@ -96,6 +96,25 @@ With no project plates and no files, the card shows **Print typed in by hand**: 
 | **Failure margin (%)** | Covers failed prints. Added on production cost plus labor | No | `5` |
 | **Markup on production cost (%)** | Your profit. Added on production cost only | No | `30` |
 
+#### Discount
+
+Under **Discount**, at the bottom of the **Pricing** card, a discount has two parts, each with its own switch. Both start off. They work with taxes off too.
+
+| Part | What the discount comes off |
+|---|---|
+| **Discount on production** | The production cost, the failure margin and the markup, over all the prints |
+| **Discount on labor** | The labor hours times the labor rate, over all the prints |
+
+With a part on:
+
+| Field | What it means | Required | Example |
+|---|---|---|---|
+| **Discount type** | **Percentage** of the part, or an **Amount** of money. Changing it keeps the number you typed | Yes | **Percentage** |
+| **Percentage (%)** | From `0` to `100`. Shown with **Percentage** | Yes | `10` |
+| **Amount** | Money in your currency, taken once from the whole quote, however many prints. It never takes more than its part, so no part goes below zero. Shown with **Amount** | Yes | `15.00` |
+
+A discount lowers the price, not your production cost. The quote keeps its discounts.
+
 ### Taxes
 
 The card shows while **Use taxes** is on in [Accounting settings](Accounting-Settings.md#taxes), and on a quote saved with a tax. It has two parts, each with its own switch. Both start off.
@@ -147,14 +166,25 @@ The card is called **Price**:
 | **Price per print** | The four lines added. With one print this is the total |
 | **Total for 3 prints** | The price per print times the number of prints |
 
+With a discount, the lines after **Price per print** are these instead:
+
+| Line | How |
+|---|---|
+| **Price for 3 prints before discount** | The price per print times the number of prints. With one print: **Price before discount** |
+| **Discount on production (10%)** | What the discount takes off, as a negative number. A percentage shows after the name |
+| **Discount on labor** | The same for labor |
+| **Total for 3 prints** | The price less the discounts. With a tax on, the tax lines below take its place |
+
 With a tax on, the lines end like this instead:
 
 | Line | How |
 |---|---|
-| **Price for 3 prints** | The price per print times the number of prints. Left out with one print |
-| **Net** | The price without any tax |
+| **Price for 3 prints** | The price per print times the number of prints. Left out with one print. With a discount, the discount lines above show instead |
+| **Net** | The price after discounts, without any tax |
 | **VAT (23%)** | One line per tax. Production and labor with the same tax are added up |
 | **Total with tax** | **Net** plus the taxes: what the client pays |
+
+Taxes are worked out on the discounted prices.
 
 A tax added on top is the price times the percent ÷ 100. An included one is the price times the percent ÷ (100 + the percent), taken out of the price: at 23 %, `100.00` holds `18.70` of tax and `81.30` net. The failure margin and the markup count as production.
 
@@ -204,6 +234,17 @@ With a `23` percent tax added on both production and labor, labor is 3 × 6.00 =
 | **VAT (23%)** | 23 % of 6.21 = 1.43, and of 18.00 = 4.14 | 5.57 |
 | **Total with tax** | 24.21 + 5.57 | 29.78 |
 
+With also a `10` percent discount on production and a discount of `3.00` on labor, production is 6.21 − 0.62 = 5.59 and labor is 18.00 − 3.00 = 15.00:
+
+| Line | Working | Result |
+|---|---|---|
+| **Price for 3 prints before discount** | 8.07 × 3 | 24.21 |
+| **Discount on production (10%)** | 10 % of 6.21 = 0.621 | −0.62 |
+| **Discount on labor** | The amount, once | −3.00 |
+| **Net** | 24.21 − 0.62 − 3.00 | 20.59 |
+| **VAT (23%)** | 23 % of 5.59 = 1.29, and of 15.00 = 3.45 | 4.74 |
+| **Total with tax** | 20.59 + 4.74 | 25.33 |
+
 ## Common tasks
 
 ### Price a project
@@ -239,6 +280,13 @@ With a `23` percent tax added on both production and labor, labor is 3 × 6.00 =
 1. Open the quote and press **Create order**.
 2. Check the order, which has the quote's client, projects and total, and save it.
 
+### Give a client a lower price
+
+1. Open the quote, or fill in a new one.
+2. Under **Discount** in the **Pricing** card, switch on **Discount on production**, **Discount on labor** or both.
+3. Pick the **Discount type** and type the percentage or the amount.
+4. Save. The **Price** card shows the price before the discount, each discount and the total.
+
 ### Offer another amount of prints
 
 1. Open the quote and change **Prints**.
@@ -255,7 +303,7 @@ With a `23` percent tax added on both production and labor, labor is 3 × 6.00 =
 
 - Only plates that are sliced count. With some plates unsliced, the cost is too low, so slice them all first.
 - A spool or material with no price counts as free, and the cost shows the warning. Set the price for a true total.
-- A quote made by [importing a file](Import-and-Export.md) has no tax. A file that changes the pricing of a saved quote works its taxes out again, with the same name and percent.
+- A quote made by [importing a file](Import-and-Export.md) has no discount and no tax. A file that changes the pricing of a saved quote works both out again: the same discounts, and taxes with the same name and percent.
 - The failure margin covers labor too, but the markup doesn't. Use the markup for your profit on the production cost.
 - Files you add are kept only with the quote. They don't become a project.
 - Money is shown in the currency of the settings. Changing the currency later changes the symbol only, not the amounts.

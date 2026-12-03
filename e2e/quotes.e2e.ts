@@ -178,3 +178,63 @@ test("quotes: tax on production and labour, kept after the tax is edited", async
   await expect(page.getByRole("heading", { name: "Pricing" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Taxes" })).toHaveCount(0);
 });
+
+test("quotes: discount on production and labour, saved with the quote", async ({ page, app }) => {
+  await app.api("PATCH", "/api/preferences", {
+    currency: "EUR",
+    taxesEnabled: true,
+    taxes: [{ id: "vat", name: "VAT", percent: 23 }],
+    markupPct: 0,
+    failureMarginPct: 0,
+  });
+
+  // A print typed in by hand: 1 kg at 100.00 and an hour of labour at 50.00, printed twice.
+  await page.goto("/quotes/new");
+  await page.getByLabel("Grams").fill("1000");
+  await page.getByLabel("Price per kg").fill("100");
+  await page.getByLabel("Labor (hours per print)").fill("1");
+  await page.getByLabel("Labor rate per hour").fill("50");
+  await page.getByLabel("Prints").fill("2");
+  const price = page.getByRole("region", { name: "Price", exact: true });
+  await expect(price).toContainText("Total for 2 prints€300.00");
+  await expect(price).not.toContainText("before discount");
+
+  // 10 % off production, and 15.00 off labour once for both prints. Taxes off.
+  const production = page.getByRole("group", { name: "Discount on production" });
+  const labour = page.getByRole("group", { name: "Discount on labor" });
+  await production.getByRole("switch", { name: "Discount on production" }).click({ force: true });
+  await production.getByLabel("Percentage (%)").fill("150");
+  await expect(production.getByLabel("Percentage (%)")).toHaveValue("100");
+  await production.getByLabel("Percentage (%)").fill("10");
+  await labour.getByRole("switch", { name: "Discount on labor" }).click({ force: true });
+  await pick(labour.getByRole("combobox", { name: "Discount type" }), "Amount");
+  await labour.getByLabel("Amount", { exact: true }).fill("15");
+  await expect(price).toContainText("Price for 2 prints before discount€300.00");
+  await expect(price).toContainText("Discount on production (10%)-€20.00");
+  await expect(price).toContainText("Discount on labor-€15.00");
+  await expect(price).toContainText("Total for 2 prints€265.00");
+
+  // A tax added on production is worked out on the discounted 180.00.
+  const taxOnProduction = page.getByRole("group", { name: "Tax on production" });
+  await taxOnProduction.getByRole("switch", { name: "Tax on production" }).click({ force: true });
+  const totals = async () => {
+    await expect(price).toContainText("Price for 2 prints before discount€300.00");
+    await expect(price).toContainText("Discount on production (10%)-€20.00");
+    await expect(price).toContainText("Discount on labor-€15.00");
+    await expect(price).toContainText("Net€265.00");
+    await expect(price).toContainText("VAT (23%)€41.40");
+    await expect(price).toContainText("Total with tax€306.40");
+  };
+  await totals();
+  await page.getByLabel("Quote name").fill("Cheaper");
+  await page.getByRole("button", { name: "Save quote" }).click();
+  await expect(page.getByRole("heading", { name: "001-Cheaper", level: 1 })).toBeVisible();
+
+  await page.reload();
+  await expect(production.getByLabel("Percentage (%)")).toHaveValue("10");
+  await expect(labour.getByRole("combobox", { name: "Discount type" })).toHaveValue("Amount");
+  await expect(labour.getByLabel("Amount", { exact: true })).toHaveValue("15");
+  await totals();
+  await page.goto("/quotes");
+  await expect(page.getByRole("row").filter({ hasText: "001-Cheaper" })).toContainText("€306.40");
+});

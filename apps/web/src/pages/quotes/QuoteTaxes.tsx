@@ -1,7 +1,7 @@
 import {
-  QUOTE_TAX_TARGETS,
+  QUOTE_TARGETS,
+  type QuoteTarget,
   type QuoteTaxChoice,
-  type QuoteTaxTarget,
   type Tax,
 } from "@3d-maker-suite/core";
 import { Link } from "@tanstack/react-router";
@@ -13,7 +13,7 @@ import { useCan } from "../../lib/auth.ts";
 import { textLink } from "../../lib/cx.ts";
 import { formatPercent } from "../../lib/format.ts";
 
-type Choices = Record<QuoteTaxTarget, QuoteTaxChoice>;
+type Choices = Record<QuoteTarget, QuoteTaxChoice>;
 
 const LABELS = { production: "costs:form.taxProduction", labour: "costs:form.taxLabour" } as const;
 
@@ -53,7 +53,7 @@ export function QuoteTaxes({
         </p>
       )}
       <div className="grid items-start gap-4 sm:grid-cols-2">
-        {QUOTE_TAX_TARGETS.map((target) => {
+        {QUOTE_TARGETS.map((target) => {
           const c = value[target];
           const set = (patch: Partial<QuoteTaxChoice>) =>
             onChange({ ...value, [target]: { ...c, ...patch } });

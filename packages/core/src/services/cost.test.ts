@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
+import { type Discount, quoteBreakdownSchema, quoteSettingsSchema } from "../schemas/cost.ts";
 import {
   computeCost,
   computeQuote,
+  discountOf,
   estimateEnergyWh,
   maintenancePerHour,
   spoolPricePerKg,
@@ -179,6 +181,105 @@ describe("computeQuote", () => {
       expect(taxOf(1000, 0.35, false)).toBe(4);
       expect(taxOf(1000, 13.125, false)).toBe(131);
       expect(taxOf(500, 0, true)).toBe(0);
+    });
+  });
+
+  describe("discounts (6.4.0 Step 21b)", () => {
+    // As for taxes: over 3 prints the production price is 1710 and labour 1500.
+    const settings = {
+      laborHours: 0.5,
+      laborRatePerHour: 1000,
+      failureMarginPct: 10,
+      markupPct: 20,
+      quantity: 3,
+    };
+    const percent = (value: number): Discount => ({ on: true, type: "percent", value });
+    const amount = (value: number): Discount => ({ on: true, type: "amount", value });
+    const quote = (production = percent(0), labour = percent(0)) =>
+      computeQuote(400, { ...settings, discounts: { production, labour } });
+    const taken = (q: ReturnType<typeof quote>) => q.discounts?.map((d) => [d.target, d.amount]);
+
+    it("has none with the switches off or nothing typed", () => {
+      for (const q of [quote(), quote({ ...percent(10), on: false }, amount(0))]) {
+        expect(q.discounts).toBeUndefined();
+        expect(q.total).toBe(3210);
+      }
+    });
+
+    it("takes a percentage off its target, over all the prints", () => {
+      const production = quote(percent(10));
+      expect(production.discounts).toEqual([
+        { target: "production", type: "percent", value: 10, amount: 171 },
+      ]);
+      expect(production).toMatchObject({ unitPrice: 1070, total: 3210 - 171 });
+      expect(taken(quote(percent(0), percent(10)))).toEqual([["labour", 150]]);
+      const both = quote(percent(10), percent(50));
+      expect(taken(both)).toEqual([
+        ["production", 171],
+        ["labour", 750],
+      ]);
+      expect(both.total).toBe(3210 - 171 - 750);
+    });
+
+    it("takes an amount once, however many prints", () => {
+      const both = quote(amount(100), amount(200));
+      expect(taken(both)).toEqual([
+        ["production", 100],
+        ["labour", 200],
+      ]);
+      expect(both.total).toBe(2910);
+    });
+
+    it("never takes more than the target", () => {
+      const q = quote(amount(5000), percent(0));
+      expect(q.discounts).toEqual([
+        { target: "production", type: "amount", value: 5000, amount: 1710 },
+      ]);
+      expect(q.total).toBe(1500);
+      expect(quote(percent(100), amount(9999)).total).toBe(0);
+      expect(quote(percent(100), percent(100)).total).toBe(0);
+    });
+
+    it("rounds to minor units", () => {
+      expect(discountOf(1710, percent(12.5))).toBe(214); // 213.75
+      expect(discountOf(100, percent(14.5))).toBe(15);
+      expect(discountOf(1000, percent(0.35))).toBe(4);
+    });
+
+    it("works the taxes out on the discounted prices, with one rate and two", () => {
+      const vat = { id: "vat", name: "VAT", percent: 23 };
+      const low = { id: "low", name: "Reduced", percent: 6 };
+      const on = (tax: typeof vat, included: boolean) => ({ on: true, tax, included });
+      const off = on(low, false);
+      const discounts = { production: percent(10), labour: amount(500) };
+      // Production 1710 − 171 = 1539; labour 1500 − 500 = 1000.
+      const one = computeQuote(400, {
+        ...settings,
+        discounts,
+        taxes: { production: on(vat, false), labour: { ...off, on: false } },
+      });
+      expect(one.tax).toMatchObject({ net: 2539, lines: [{ amount: 354 }] });
+      expect(one.total).toBe(2539 + 354);
+      const two = computeQuote(400, {
+        ...settings,
+        discounts,
+        taxes: { production: on(vat, true), labour: off },
+      });
+      // 1539 × 23 / 123 = 287.78, held in the price; 1000 × 6 % = 60 on top.
+      expect(two.tax?.lines.map((l) => l.amount)).toEqual([288, 60]);
+      expect(two.total).toBe(2539 + 60);
+      expect(two.tax?.net).toBe(2539 - 288);
+    });
+
+    it("takes no percentage over 100", () => {
+      expect(
+        quoteSettingsSchema.safeParse({ ...settings, discounts: { labour: percent(101) } }).success,
+      ).toBe(false);
+      expect(
+        quoteSettingsSchema.safeParse({ ...settings, discounts: { labour: amount(101) } }).success,
+      ).toBe(true);
+      const q = quote(percent(10));
+      expect(quoteBreakdownSchema.parse(q)).toEqual(q);
     });
   });
 

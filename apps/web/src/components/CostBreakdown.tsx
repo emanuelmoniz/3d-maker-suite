@@ -137,10 +137,20 @@ export function CostBreakdown({ cost }: { cost: Cost }) {
   );
 }
 
+const DISCOUNT_LABELS = {
+  production: "costs:form.discountProduction",
+  labour: "costs:form.discountLabour",
+} as const;
+
 export function QuoteBreakdownView({ quote }: { quote: QuoteBreakdown }) {
   const { t } = useTranslation();
-  const { tax, quantity } = quote;
+  const { tax, discounts, quantity } = quote;
   const price = quote.unitPrice * quantity;
+  const total = {
+    label: t("costs:quote.total", { count: quantity }),
+    value: quote.total,
+    strong: true,
+  };
   return (
     <Rows
       rows={[
@@ -151,19 +161,28 @@ export function QuoteBreakdownView({ quote }: { quote: QuoteBreakdown }) {
         {
           label: t("costs:quote.unitPrice"),
           value: quote.unitPrice,
-          strong: quantity === 1 && !tax,
+          strong: quantity === 1 && !tax && !discounts,
         },
-        ...(quantity > 1
+        // With discounts: the price before them, then one row each (6.4.0 Step 21b).
+        ...(discounts
           ? [
-              tax
-                ? { label: t("costs:quote.price", { count: quantity }), value: price }
-                : {
-                    label: t("costs:quote.total", { count: quantity }),
-                    value: price,
-                    strong: true,
-                  },
+              { label: t("costs:quote.beforeDiscount", { count: quantity }), value: price },
+              ...discounts.map((d) => {
+                const label = t(DISCOUNT_LABELS[d.target]);
+                return {
+                  label:
+                    d.type === "percent"
+                      ? t("costs:quote.discountPercent", { label, percent: formatPercent(d.value) })
+                      : label,
+                  // Not `-amount`: a discount of nothing would read "-0.00".
+                  value: 0 - d.amount,
+                };
+              }),
+              ...(tax ? [] : [total]),
             ]
-          : []),
+          : quantity > 1
+            ? [tax ? { label: t("costs:quote.price", { count: quantity }), value: price } : total]
+            : []),
         // With taxes: the net, one row per rate, then what the client pays.
         ...(tax
           ? [

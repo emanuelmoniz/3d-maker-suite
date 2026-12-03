@@ -1,0 +1,95 @@
+import {
+  DISCOUNT_TYPES,
+  type Discount,
+  QUOTE_TARGETS,
+  type QuoteTarget,
+  toMinor,
+} from "@3d-maker-suite/core";
+import { useTranslation } from "react-i18next";
+import { Combobox } from "./Combobox.tsx";
+import { FormField, inputClass } from "./FormField.tsx";
+import { Switch } from "./Switch.tsx";
+
+type Discounts = Record<QuoteTarget, Discount>;
+
+const LABELS = {
+  production: "costs:form.discountProduction",
+  labour: "costs:form.discountLabour",
+} as const;
+
+const TYPES = {
+  percent: { name: "costs:form.discountTypes.percent", value: "costs:form.discountValues.percent" },
+  amount: { name: "costs:form.discountTypes.amount", value: "costs:form.discountValues.amount" },
+} as const;
+
+/** What the field shows: the percent, or the amount in major units. */
+const shown = (d: Discount) => (d.type === "amount" ? d.value / 100 : d.value);
+
+/** A discount of `type` from what the field shows, kept in range. */
+function withShown(type: Discount["type"], n: number): Pick<Discount, "type" | "value"> {
+  const typed = Math.max(0, n);
+  return { type, value: type === "amount" ? toMinor(typed) : Math.min(100, typed) };
+}
+
+/** "Discount on production" and "Discount on labor": each a switch, a type and a value. */
+export function DiscountFields({
+  value,
+  onChange,
+}: {
+  value: Discounts;
+  onChange: (next: Discounts) => void;
+}) {
+  const { t } = useTranslation();
+  return (
+    <div className="grid items-start gap-4 sm:grid-cols-2">
+      {QUOTE_TARGETS.map((target) => {
+        const d = value[target];
+        const set = (patch: Partial<Discount>) =>
+          onChange({ ...value, [target]: { ...d, ...patch } });
+        return (
+          <fieldset key={target} className="grid content-start gap-2">
+            <legend className="sr-only">{t(LABELS[target])}</legend>
+            <Switch
+              label={t(LABELS[target])}
+              labelClassName="font-medium"
+              checked={d.on}
+              onChange={(e) => set({ on: e.target.checked })}
+            />
+            {d.on && (
+              <>
+                <FormField label={t("costs:form.discountType")}>
+                  {(p) => (
+                    <Combobox
+                      {...p}
+                      value={d.type}
+                      // The number typed stays: 10 % becomes an amount of 10.
+                      onChange={(type) => set(withShown(type as Discount["type"], shown(d)))}
+                      options={DISCOUNT_TYPES.map((x) => ({
+                        value: x,
+                        label: t(TYPES[x].name),
+                      }))}
+                    />
+                  )}
+                </FormField>
+                <FormField label={t(TYPES[d.type].value)}>
+                  {(p) => (
+                    <input
+                      {...p}
+                      type="number"
+                      min={0}
+                      max={d.type === "percent" ? 100 : undefined}
+                      step={d.type === "percent" ? 1 : 0.5}
+                      className={inputClass}
+                      value={shown(d)}
+                      onChange={(e) => set(withShown(d.type, e.target.valueAsNumber || 0))}
+                    />
+                  )}
+                </FormField>
+              </>
+            )}
+          </fieldset>
+        );
+      })}
+    </div>
+  );
+}

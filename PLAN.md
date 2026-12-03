@@ -6021,7 +6021,7 @@ Do Step 20 of the 6.4.0 plan in PLAN.md.
 Do Step 21 of the 6.4.0 plan in PLAN.md.
 ```
 
-### [ ] Step 21b - Discount on a quote
+### [x] Step 21b - Discount on a quote
 **Model:** Sonnet · **Effort:** High
 **Why:** a lower price for a client can only be faked by lowering the markup or the labour, and the client never sees that a discount was given.
 **Scope (decided with the user: one discount per target; the production discount comes off the production price; an amount comes off the whole quote):**

@@ -1,8 +1,10 @@
 import {
   type CostBreakdown,
   type CostRates,
-  QUOTE_TAX_TARGETS,
+  type Discount,
+  QUOTE_TARGETS,
   type QuoteBreakdown,
+  type QuoteDiscountLine,
   type QuoteSettings,
   type QuoteTaxLine,
 } from "../schemas/cost.ts";
@@ -103,6 +105,13 @@ export function taxOf(price: number, percent: number, included: boolean): number
   return Math.round((price * milli) / (included ? 100_000 + milli : 100_000));
 }
 
+/** What a discount takes off a price in minor units: never more than the price. */
+export function discountOf(price: number, { type, value }: Pick<Discount, "type" | "value">) {
+  if (type === "amount") return Math.min(Math.round(value), price);
+  // Integers, as in `taxOf`: a percent has up to three decimals.
+  return Math.round((price * Math.round(Math.min(value, 100) * 1000)) / 100_000);
+}
+
 /** One row per rate: targets charging the same tax (name and percent) are added up. */
 export function taxByRate(lines: QuoteTaxLine[]) {
   const rates = new Map<string, { name: string; percent: number; amount: number }>();
@@ -118,8 +127,9 @@ export function taxByRate(lines: QuoteTaxLine[]) {
  * the failure margin on those two, plus the markup on the production cost only. The total is that
  * times the prints. `production` is `unitCost` by project (and uploaded files), kept as given.
  *
- * Taxes are per target over all prints (`QUOTE_TAX_TARGETS`). An included tax leaves the total as
- * the price; the others are added to it.
+ * Discounts and taxes are per target over all prints (`QUOTE_TARGETS`). Discounts come off the
+ * price first, and taxes are worked out on what is left. An included tax leaves the total at that;
+ * the others are added to it.
  */
 export function computeQuote(
   unitCost: number,
@@ -133,14 +143,21 @@ export function computeQuote(
   const unitPrice = subtotal + markup;
   const price = unitPrice * s.quantity;
   const prices = { production: price - labor * s.quantity, labour: labor * s.quantity };
-  const lines = QUOTE_TAX_TARGETS.flatMap((target): QuoteTaxLine[] => {
+  const discounts = QUOTE_TARGETS.flatMap((target): QuoteDiscountLine[] => {
+    const d = s.discounts?.[target];
+    if (!d?.on || !d.value) return [];
+    const amount = discountOf(prices[target], d);
+    prices[target] -= amount;
+    return [{ target, type: d.type, value: d.value, amount }];
+  });
+  const lines = QUOTE_TARGETS.flatMap((target): QuoteTaxLine[] => {
     const c = s.taxes?.[target];
     if (!c?.on || !c.tax) return [];
     const amount = taxOf(prices[target], c.tax.percent, c.included);
     return [{ ...c.tax, target, included: c.included, amount }];
   });
   const sum = (list: QuoteTaxLine[]) => list.reduce((n, l) => n + l.amount, 0);
-  const total = price + sum(lines.filter((l) => !l.included));
+  const total = prices.production + prices.labour + sum(lines.filter((l) => !l.included));
   return {
     unitCost,
     labor,
@@ -151,6 +168,7 @@ export function computeQuote(
     quantity: s.quantity,
     total,
     production,
+    ...(discounts.length && { discounts }),
     ...(lines.length && { tax: { net: total - sum(lines), lines } }),
   };
 }

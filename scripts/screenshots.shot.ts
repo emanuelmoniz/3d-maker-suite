@@ -148,6 +148,7 @@ test("README screenshots", async ({ page, app }) => {
   await app.api("PATCH", "/api/preferences", { taxesEnabled: true, taxes: [vat] });
   const taxed = { on: true, tax: vat, included: false };
   const taxLine = { ...vat, included: false };
+  const discount = { type: "percent", value: 10 };
   const quote = await app.api<{ id: string }>("POST", "/api/costs/quotes", {
     name: "Dragon",
     projectIds: [dragon.id],
@@ -161,6 +162,7 @@ test("README screenshots", async ({ page, app }) => {
       laborRate: 8,
       failureMarginPct: 10,
       markupPct: 66.67,
+      discounts: { production: { on: true, ...discount }, labour: { ...discount, on: false } },
       taxes: { production: taxed, labour: taxed },
     },
     cost: { material: 300, energy: 100, wear: 100, maintenance: 100, total: 600, unpricedGrams: 0 },
@@ -172,11 +174,12 @@ test("README screenshots", async ({ page, app }) => {
       markup: 400,
       unitPrice: 1500,
       quantity: 1,
-      total: 1845,
+      total: 1710,
+      discounts: [{ target: "production", ...discount, amount: 110 }],
       tax: {
-        net: 1500,
+        net: 1390,
         lines: [
-          { ...taxLine, target: "production", amount: 253 },
+          { ...taxLine, target: "production", amount: 228 },
           { ...taxLine, target: "labour", amount: 92 },
         ],
       },
