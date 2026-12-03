@@ -16,7 +16,12 @@ import {
 } from "@3d-maker-suite/adapter-mock";
 import { spoolmanAdapter } from "@3d-maker-suite/adapter-spoolman";
 import { type FakeSpoolman, fakeSpoolman } from "@3d-maker-suite/adapter-spoolman/src/fake.ts";
-import { BUILT_IN_ROLE_IDS, hubEventSchema, type PrinterSnapshot } from "@3d-maker-suite/core";
+import {
+  BUILT_IN_ROLE_IDS,
+  hubEventSchema,
+  type OpenJob,
+  type PrinterSnapshot,
+} from "@3d-maker-suite/core";
 import { openDb, schema } from "@3d-maker-suite/db";
 import { buildApp } from "@3d-maker-suite/server/src/app.ts";
 import { hashPassword } from "@3d-maker-suite/server/src/lib/password.ts";
@@ -282,8 +287,10 @@ describe("printers through a connector", {
     await until(() => h.app.printerStatus.all()[0]?.snapshot.state === "printing");
     await h.close();
     c.link.close();
+    state.open = undefined;
     const again = connector(state, devDir);
-    await until(() => again.link.sources?.watching() === 1);
+    // It tells the source which job it still follows (6.4.0 Step 15b).
+    await until(() => (state.open as OpenJob[] | undefined)?.[0]?.id === "job-x");
     state.status = [snap("cancelled", 40)];
     await until(() => again.link.sources?.held() === 1);
     const back = await hub(state, hubDir, h.port);

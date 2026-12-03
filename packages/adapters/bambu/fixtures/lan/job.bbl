@@ -1,0 +1,17 @@
+{
+	"file path":	"/sdcard/cache/test-print.3mf",
+	"subtask_name":	"test-print",
+	"subtask id":	"100000001",
+	"file_size":	"368677",
+	"md5":	"00000000000000000000000000000000",
+	"timelapse":	false,
+	"bed_leveling":	true,
+	"flow_cali":	true,
+	"vibration_cali":	false,
+	"layer_inspect":	true,
+	"use ams":	true,
+	"xy_mech_mode_sweep":	false,
+	"auto_recovery":	true,
+	"manual_color_change":	false,
+	"ams mapping":	[0]
+}

@@ -1,4 +1,4 @@
-import type { PrinterSnapshot } from "@3d-maker-suite/core";
+import type { OpenJob, PrinterSnapshot } from "@3d-maker-suite/core";
 import { z } from "zod";
 
 // What a Bambu printer reports on its local MQTT feed (ADR-0015, fixtures/lan/SOURCE.md), as a
@@ -200,9 +200,47 @@ export function unitsOf(r: Report): NonNullable<PrinterSnapshot["units"]> {
   });
 }
 
+const noteSchema = z.object({
+  "subtask id": z.coerce.string(),
+  "use ams": z.boolean().optional(),
+  "ams mapping": z.array(z.number()).optional(),
+});
+
+/**
+ * The AMS mapping in the `.bbl` the printer keeps beside a job file, only when it is this job's:
+ * the start command's mapping, for a job whose start wasn't seen (fixtures/lan/SOURCE.md). Its
+ * `file_size` and `md5` aren't read: they can be another file's.
+ */
+export function notedMapping(bytes: Buffer, subtaskId: string): number[] | undefined {
+  let json: unknown;
+  try {
+    json = JSON.parse(bytes.toString("utf8"));
+  } catch {
+    return;
+  }
+  const note = noteSchema.safeParse(json);
+  if (!note.success || note.data["subtask id"] !== subtaskId) return;
+  return note.data["use ams"] === false ? [EXTERNAL] : note.data["ams mapping"];
+}
+
+/**
+ * The job of the caller's open ones that a report shows: by the task id, else (a print with none)
+ * by its name.
+ */
+export function openJobOf(open: OpenJob[], serial: string, r: Report): OpenJob | undefined {
+  const task = text(r.task_id);
+  const name = text(r.subtask_name);
+  return open.find(
+    (j) =>
+      j.printerExternalId === serial && (task && j.id ? j.id === task : !!name && j.title === name),
+  );
+}
+
 /** What the adapter knows of the job the report shows, beyond the report itself. */
 export interface Job {
   start?: Start;
+  /** The printer's own note of the mapping, read when the start command wasn't seen. */
+  mapping?: number[];
   /** The file's totals on the printer's slots, once the file was read. */
   totals?: { slot: number; grams: number }[];
   /** The job's file, kept: the message that ends the job clears `gcode_file`. */
@@ -277,6 +315,7 @@ export function toSnapshot(
   const raw = String(r.gcode_state ?? "");
   const state = raw === "FAILED" ? (job.end?.state ?? endOf(r).state) : (STATES[raw] ?? "idle");
   const start = job.start;
+  const mapping = start?.mapping ?? job.mapping;
   const task = text(r.task_id);
   // P1 and X1 send their own start in seconds; the A1 sends none, so only the start command has it.
   const own = num(r.gcode_start_time);
@@ -307,7 +346,7 @@ export function toSnapshot(
         ...(remaining != null && { etaSec: remaining * 60 }),
         ...(nonNegative(r.layer_num) != null && { layer: nonNegative(r.layer_num) }),
         ...(total && { totalLayers: total }),
-        ...(start?.mapping && { slots: start.mapping.filter(used) }),
+        ...(mapping && { slots: mapping.filter(used) }),
         ...(failureReason && { failureReason }),
         ...(job.totals?.length && { totals: job.totals }),
         ...(!job.totals?.length && job.end && job.unread && { fileUnread: job.unread }),

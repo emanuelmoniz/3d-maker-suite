@@ -1,8 +1,9 @@
-import { readJobTotals } from "@3d-maker-suite/3mf";
+import { readJobPlate, readJobTotals } from "@3d-maker-suite/3mf";
 import {
   type IntegrationAdapter,
   type IntegrationContext,
   IntegrationError,
+  type OpenJob,
   type PrinterSnapshot,
 } from "@3d-maker-suite/core";
 import mqtt from "mqtt";
@@ -15,6 +16,8 @@ import {
   type Job,
   mergeReport,
   modulesOf,
+  notedMapping,
+  openJobOf,
   type Report,
   startOf,
   toSnapshot,
@@ -114,6 +117,8 @@ function link(
   code: string,
   /** Told when what a read would return changed (not for the read time alone). */
   onChange: () => void = () => {},
+  /** The jobs the caller's tracker still follows (`readStatus`). */
+  following: () => OpenJob[] = () => [],
 ) {
   const config = ctx.config as Config;
   const { log } = ctx;
@@ -190,8 +195,26 @@ function link(
       job = { ...job, file };
     if (isEnd(report) && before.gcode_state !== report.gcode_state && !job.end) {
       const at = new Date().toISOString();
+      // First seen already ended (the app was down): when the tracker still follows this job, its
+      // file is read now, by the name it kept, else the job's own (Step 15b). Any other end seen
+      // this way is old news, and nothing is downloaded.
+      const missed =
+        serial && before.gcode_state === undefined
+          ? openJobOf(following(), serial, report)
+          : undefined;
+      if (missed) {
+        const name = report.subtask_name;
+        job = { ...job, file: missed.file ?? (name ? `${name}.3mf` : undefined) };
+      }
       if (serial)
-        held = { before: toSnapshot(serial, before, at, job, model, modules), end: report, at };
+        held = {
+          // `offline` keeps the tracker's job open until the end is let go.
+          before: missed
+            ? { printerExternalId: serial, at, state: "offline", slots: [] }
+            : toSnapshot(serial, before, at, job, model, modules),
+          end: report,
+          at,
+        };
       job = { ...job, end: endOf(report) };
       endTried = false;
     }
@@ -236,7 +259,16 @@ function link(
     if (!file || !at) return release();
     reading = true;
     const forJob = jobNo;
-    const mapping = job.start?.mapping;
+    const started = job.start?.mapping;
+    const { subtask_id: id, subtask_name: name } = report;
+    /** Without the start command, the slots are in the printer's own note beside the file. */
+    const noted = async (bytes: Buffer) => {
+      if (started || !isZip(bytes) || !id || id === "0" || !name) return;
+      const plate = await readJobPlate(bytes).catch(() => undefined);
+      if (!plate) return;
+      const note = await deps.download(at, code, `/cache/${plate}_${name}.bbl`, abort.signal);
+      return note && notedMapping(note, String(id));
+    };
     const active = Number((report.ams as { tray_now?: unknown } | undefined)?.tray_now);
     // /cache is where a print sent to the printer lands (A1, Steps 1 and 8h); the others are
     // guesses for a print started from the SD card.
@@ -256,7 +288,9 @@ function link(
           if (!bytes || (/\.3mf$/i.test(path) && !isZip(bytes))) continue;
           const read = await readJobTotals(bytes).catch(() => undefined);
           if (!read) continue;
-          const totals = totalsOnSlots(read, mapping, active);
+          const mapping = await noted(bytes);
+          if (mapping && jobNo === forJob) job = { ...job, mapping };
+          const totals = totalsOnSlots(read, started ?? mapping, active);
           if (totals.length) {
             unread = undefined;
             if (jobNo === forJob) job = { ...job, totals, unread: undefined };
@@ -451,6 +485,8 @@ export function bambuLanAdapter(deps: Partial<LanDeps> = {}): IntegrationAdapter
       const code = () => ctx.secrets.get("accessCode");
       /** The live feed, kept for status reads until the source stops. */
       let live: ReturnType<typeof link> | undefined;
+      /** The jobs the caller still follows, as its last status read said. */
+      let open: OpenJob[] = [];
       const listeners = new Set<() => void>();
       ctx.signal.addEventListener("abort", () => live?.close(), { once: true });
 
@@ -497,9 +533,15 @@ export function bambuLanAdapter(deps: Partial<LanDeps> = {}): IntegrationAdapter
         if (!key) throw new IntegrationError("auth_required");
         // Opened meanwhile by another call: one feed only.
         if (live) return live;
-        const l = link(ctx, use, key, () => {
-          for (const listener of listeners) listener();
-        });
+        const l = link(
+          ctx,
+          use,
+          key,
+          () => {
+            for (const listener of listeners) listener();
+          },
+          () => open,
+        );
         live = l;
         feeds.add(l);
         ctx.signal.addEventListener("abort", () => feeds.delete(l), { once: true });
@@ -523,7 +565,8 @@ export function bambuLanAdapter(deps: Partial<LanDeps> = {}): IntegrationAdapter
         profile: () => once((l) => ({ name: printer(l).name })),
         printers: { listPrinters: () => once((l) => [printer(l)]) },
         status: {
-          readStatus: async () => {
+          readStatus: async (jobs) => {
+            open = jobs ?? [];
             const snap = (await watching()).snapshot();
             return snap ? [snap] : [];
           },

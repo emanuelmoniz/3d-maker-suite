@@ -1,3 +1,4 @@
+import type { OpenJob } from "../integrations/index.ts";
 import type { PrintOutcome } from "../schemas/enums.ts";
 import type { ExternalPrint, PrinterSnapshot } from "../schemas/integrations.ts";
 
@@ -185,6 +186,19 @@ const gone = (printerExternalId: string, job: TrackedJob) =>
     outcome: (job.progress ?? 0) >= 100 ? "success" : "failed",
     seen: false,
   });
+
+/** The jobs a source's tracker still follows that have no grams yet, for its next read. */
+export function openJobs(
+  trackers: ReadonlyMap<string, TrackerState>,
+  integrationId: string,
+): OpenJob[] {
+  const prefix = `${integrationId}:`;
+  return [...trackers].flatMap(([key, s]) => {
+    if (!key.startsWith(prefix) || s.phase !== "active" || s.job.totals) return [];
+    const { id, title, file } = s.job;
+    return [{ printerExternalId: key.slice(prefix.length), id, title, file }];
+  });
+}
 
 export function track(
   state: TrackerState,

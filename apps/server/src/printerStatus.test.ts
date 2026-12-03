@@ -286,6 +286,21 @@ describe("prints from the job tracker", () => {
     const [print] = tracked();
     expect(usagesOf(print?.id ?? "")).toMatchObject([{ slot: 0, grams: 22.19 }]);
   });
+
+  // 6.4.0 Step 15b: a source that reads a job's grams only around the print (Bambu LAN) is told
+  // which jobs ended unseen could still be waiting for them.
+  it("each read says which jobs are still followed and have no grams, also after a restart", async () => {
+    const job = { id: "j1", file: "benchy.3mf", title: "benchy" };
+    await reads([snap(0, { state: "idle", job: undefined })], [snap(10, { job })]);
+    await app.close();
+    app = await build();
+    app.printerStatus.refresh();
+    await reads([snap(600, { state: "offline", job: undefined, slots: [] })]);
+    expect(state.open).toEqual([{ printerExternalId: "mock-1", ...job }]);
+    await reads([snap(610, { job: { ...job, totals: [{ slot: 0, grams: 22.19 }] } })]);
+    await reads([snap(620, { job })]);
+    expect(state.open).toEqual([]);
+  });
 });
 
 describe("the spool loaded in a slot", () => {

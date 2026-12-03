@@ -15,6 +15,9 @@ Captured 2026-11-14 for ADR-0015 (Plan 6.0.0 Step 1) with `spike/printers/bambu.
 | `pushall-idle.json` | a full status while idle (4.9 KB) |
 | `print-1-finish.json` | the finished print, from the cloud's `project_file` command to the first messages after `FINISH`, with the time each arrived |
 | `print-2-failed.json` | the cancelled print, the same way |
+| `pushall-finish.json` | a full status about 45 min after a finished print, with an AMS 2 Pro (2026-12-03); its job is renamed to the one of `print-1-finish.json` |
+| `job.bbl` | the note beside that job's file, renamed the same way, its size and MD5 not real |
+| `two-filaments.3mf` | only a `slice_info.config`, cut by hand to plate 3's two filaments of the job from 26 November |
 
 The two print files keep what a job tracker reads (state, percent, layer, remaining time, ids, AMS, errors); messages that only changed a temperature, a fan or the Wi-Fi signal are dropped.
 
@@ -55,3 +58,16 @@ Checked on 2026-11-30 on the same A1, read-only, during a print sent from Bambu 
 - **When it is complete.** In `print-2-failed.json` the first `PREPARE` report says `gcode_file_prepare_percent: "0"`, and it is `"100"` once the printer runs (16 s later). In `print-1-finish.json` `RUNNING` came 15 s after `PREPARE`. A file read in the first `PREPARE` reports may still be downloading.
 - **How fast it reads.** While the A1 prints, FTPS sends about 180 KB/s: the 6.3 MB file took 36 s, an 11 MB one (26 November, the day of #623) took 52 s and 67 s, and the first reply took 1 to 6 s. The old client gave up after 60 s for the whole download, and the destroyed sockets left its read pending for good, so no later job file was read on that connection. It now gives up only after 30 s with nothing received.
 - Both `.3mf` files open as zips and give their totals (244.37 g and 87.58 g, one filament each). A name that isn't there answers `550`.
+
+## After a print ended (6.4.0 Step 15b)
+
+Checked on 2026-12-03 on the same A1, read-only, about 45 min after a one-filament print sent through the cloud finished, with nothing printed since: `get_version`, `pushall`, an FTPS `LIST` of `/cache` and `/`, and `RETR` of two `.3mf` and three `.bbl` files.
+
+- **The full report no longer names the file.** `gcode_state: "FINISH"`, `gcode_file: ""`, `print_type: "idle"`.
+- **It keeps the job.** `task_id` and `subtask_id` (the same value), `subtask_name`, `layer_num` = `total_layer_num`, `mc_percent: 100`, `gcode_file_prepare_percent: "100"`.
+- **It says no tray.** `ams.tray_now`, `tray_tar` and `tray_pre` are `"255"`, and there is no `mapping` field.
+- **The files stay.** The job is `/cache/<subtask_name>.3mf` (368 KB, 2.7 s, 22.19 g on the file's filament 1). Beside it, `/cache/<plate>_<subtask_name>.bbl` (446 B, 1 s) is JSON with `"file path": "/sdcard/cache/<name>.3mf"`, `"subtask_name"`, `"subtask id"` (the report's `subtask_id`), `"use ams"` and `"ams mapping"`.
+- **`"ams mapping"` is the start command's:** one slot per file filament, in filament order. A two-filament job from 26 November has `[0, 2]` for the file's filaments 1 and 2 (1.66 g and 0.12 g).
+- **The plate** in the `.bbl` name is `Metadata/slice_info.config`'s `index` in the 3MF (1 and 3 in the two files read).
+- **`file_size` and `md5` in a `.bbl` can't be trusted:** two of the three named a size that wasn't their own job's file.
+- `LIST /cache` (425 lines, 37 KB) took 13 s.

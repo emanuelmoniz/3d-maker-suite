@@ -164,7 +164,9 @@ interface PrintHistorySource {
 }
 
 interface PrinterStatusSource {  // the `printerStatus` capability; read-only, no printer control
-  readStatus(): Promise<PrinterSnapshot[]>;  // one per printer; one that doesn't answer is `offline`
+  // One snapshot per printer; one that doesn't answer is `offline`. `open`: the jobs the caller's
+  // tracker still follows without grams, for a source that finds one already ended (Bambu LAN).
+  readStatus(open?: OpenJob[]): Promise<PrinterSnapshot[]>;
 }
 
 interface SpoolInventorySource {

@@ -4,12 +4,15 @@ import {
   fillGrams,
   IntegrationError,
   type IntegrationInstance,
+  openJobs,
   printerSnapshotSchema,
+  type TrackedJob,
   type TrackedPrint,
   type TrackerState,
   track,
 } from "@3d-maker-suite/core";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { download } from "./ftps.ts";
 import { bambuLanAdapter, type LanDeps, type MqttLink } from "./index.ts";
 import { modulesOf, toSnapshot, totalsOnSlots, versionSchema } from "./map.ts";
 import { type Announce, parseNotify } from "./ssdp.ts";
@@ -531,6 +534,173 @@ describe("totalsOnSlots", () => {
     ).toEqual([]);
     expect(totalsOnSlots([{ grams: 4 }], undefined, 255)).toEqual([]);
   });
+});
+
+describe("Bambu LAN, a print that ended while the app was down (6.4.0 Step 15b)", () => {
+  // The A1 about 45 min after a finished print (fixtures/lan/SOURCE.md, "After a print ended"):
+  // the report names no file and no tray, and keeps the job's id and name.
+  const finished = (x: FakeLink) => {
+    x.emit("connect");
+    x.send(json("version.json"));
+    x.send(json("pushall-finish.json"));
+  };
+  const BBL = fixture("job.bbl");
+  const TWO = readFileSync(new URL("../../fixtures/lan/two-filaments.3mf", import.meta.url));
+  /** The files in the printer's /cache; a name that isn't there gives nothing. */
+  const cache = (files: Record<string, Buffer>) => async (path: string) =>
+    files[path.replace("/cache/", "")];
+  const bbl = (text: string) => Buffer.from(text);
+
+  /** A tracker that still follows the job, as stored before the restart, read until a print comes. */
+  async function resume(opts: Parameters<typeof setup>[0], job: Partial<TrackedJob> = {}) {
+    const s = setup({ onConnect: finished, ...opts });
+    const at = "2026-11-14T11:25:04.000Z";
+    let state: TrackerState = {
+      phase: "active",
+      job: {
+        id: "100000001",
+        title: "test-print",
+        file: "test-print.3mf",
+        startedAt: at,
+        lastAt: at,
+        partial: false,
+        slots: [],
+        ...job,
+      },
+    };
+    const prints: TrackedPrint[] = [];
+    // The reads of a zip take a few turns of the event loop.
+    for (let i = 0; i < 100 && !prints.length; i++) {
+      const open = openJobs(new Map([[`it:${SERIAL}`, state]]), "it");
+      for (const snap of (await s.src.status?.readStatus(open)) ?? []) {
+        const out = track(state, printerSnapshotSchema.parse(snap));
+        state = out.state;
+        prints.push(...out.prints);
+      }
+      await new Promise((r) => setTimeout(r, 5));
+    }
+    return { ...s, prints, state };
+  }
+
+  it("reads the job file for the open job and places its grams by the .bbl's mapping", async () => {
+    const s = await resume({
+      download: cache({ "test-print.3mf": JOB_3MF, "1_test-print.bbl": bbl(BBL) }),
+    });
+    expect(s.downloads).toEqual(["/cache/test-print.3mf", "/cache/1_test-print.bbl"]);
+    expect(s.prints).toHaveLength(1);
+    const p = s.prints[0] as TrackedPrint;
+    expect(p.print.outcome).toBe("success");
+    expect(p.job.totals).toEqual([{ slot: 0, grams: 18.73 }]);
+    expect(fillGrams(p.print, p.job, { file: p.job.totals }).filaments).toEqual([
+      expect.objectContaining({ slot: 0, material: "PLA", grams: 18.73 }),
+    ]);
+  });
+
+  it("names the file after the job when the tracker kept no name", async () => {
+    const s = await resume(
+      { download: cache({ "test-print.3mf": JOB_3MF, "1_test-print.bbl": bbl(BBL) }) },
+      { file: undefined },
+    );
+    expect(s.prints[0]?.job.totals).toEqual([{ slot: 0, grams: 18.73 }]);
+  });
+
+  it("charges every slot of a multicolour job, though the tracker saw only one", async () => {
+    const s = await resume(
+      {
+        download: cache({
+          "test-print.3mf": TWO,
+          "3_test-print.bbl": bbl(BBL.replace("[0]", "[0, 2]")),
+        }),
+      },
+      { slots: [{ slot: 0, material: "PLA" }] },
+    );
+    const p = s.prints[0] as TrackedPrint;
+    expect(fillGrams(p.print, p.job, { file: p.job.totals }).filaments).toEqual([
+      expect.objectContaining({ slot: 0, grams: 1.66 }),
+      expect.objectContaining({ slot: 2, grams: 0.12 }),
+    ]);
+  });
+
+  it.each([
+    ["there is none", undefined],
+    ["it is another job's", fixture("job.bbl").replace('"100000001"', '"100000009"')],
+  ])("places nothing it can't: no .bbl, as %s", async (_why, other) => {
+    const s = await resume({
+      download: cache({
+        "test-print.3mf": TWO,
+        ...(other && { "3_test-print.bbl": bbl(other) }),
+      }),
+    });
+    expect(s.prints).toHaveLength(1);
+    expect(s.prints[0]?.job.totals).toBeUndefined();
+    expect(s.prints[0]?.job.fileUnread).toEqual({ reason: "unplaced" });
+  });
+
+  it("records the print without grams when the file can't be read", async () => {
+    const s = await resume({ download: async () => undefined });
+    expect(s.prints).toHaveLength(1);
+    expect(s.prints[0]?.print.outcome).toBe("success");
+    expect(s.prints[0]?.job.fileUnread?.reason).toBe("not_found");
+  });
+
+  it("keeps the job open while the file reads", async () => {
+    let done = (_: Buffer | undefined) => {};
+    const s = await resume({
+      download: () => new Promise<Buffer | undefined>((r) => (done = r)),
+    });
+    expect(s.prints).toEqual([]);
+    expect(s.state.phase).toBe("active");
+    expect((await s.src.status?.readStatus([]))?.[0]?.state).toBe("offline");
+    done(undefined);
+  });
+
+  it("reads nothing for a printer that sits finished with no open job", async () => {
+    const s = setup({ onConnect: finished });
+    for (let i = 0; i < 3; i++)
+      await s.src.status?.readStatus(
+        openJobs(new Map([[`it:${SERIAL}`, { phase: "idle" }]]), "it"),
+      );
+    expect(s.downloads).toEqual([]);
+  });
+
+  it("reads nothing for another job than the one that ended, or one that has its grams", async () => {
+    const other = await resume({}, { id: "100000009" });
+    expect(other.downloads).toEqual([]);
+    const known = await resume({}, { totals: [{ slot: 0, grams: 5 }] });
+    expect(known.downloads).toEqual([]);
+    expect(known.prints[0]?.job.totals).toEqual([{ slot: 0, grams: 5 }]);
+  });
+
+  it("takes the mapping from the .bbl for a job first seen while printing", async () => {
+    const running = (x: FakeLink) => {
+      x.emit("connect");
+      const { print } = json("pushall-finish.json");
+      x.send({ print: { ...print, gcode_state: "RUNNING", gcode_file: "test-print.3mf" } });
+    };
+    const s = setup({
+      onConnect: running,
+      download: cache({
+        "test-print.3mf": TWO,
+        "3_test-print.bbl": bbl(BBL.replace("[0]", "[0, 2]")),
+      }),
+    });
+    await vi.waitFor(async () => {
+      const [snap] = (await s.src.status?.readStatus()) ?? [];
+      expect(snap?.job?.slots).toEqual([0, 2]);
+      expect(snap?.job?.totals).toEqual([
+        { slot: 0, grams: 1.66 },
+        { slot: 2, grams: 0.12 },
+      ]);
+    });
+  });
+});
+
+// The name comes from the report, a model's title included: never a second FTP command.
+it("asks the printer for no file whose name breaks the line", async () => {
+  const path = "/cache/1_x\r\nDELE y.bbl";
+  await expect(download("127.0.0.1", CODE, path, new AbortController().signal)).resolves.toBe(
+    undefined,
+  );
 });
 
 it("parses the printer's broadcast", () => {

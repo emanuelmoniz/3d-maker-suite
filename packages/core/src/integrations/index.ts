@@ -179,6 +179,14 @@ export interface PrintHistorySource {
   }): Promise<{ items: ExternalPrint[]; nextCursor?: string }>;
 }
 
+/** A job a tracker still follows, as `PrinterStatusSource.readStatus` is told of it. */
+export interface OpenJob {
+  printerExternalId: string;
+  id?: string;
+  title?: string;
+  file?: string;
+}
+
 /**
  * What each printer is doing now (ADR-0015). The server asks every few seconds (at once when the
  * source says it changed, `onChange`) and the job tracker turns what it sees into prints; needs the `printerStatus` capability. Read-only: nothing here
@@ -190,8 +198,12 @@ export interface PrinterStatusSource {
    * when the source itself fails (a wrong key). A source the printer pushes to keeps its connection
    * and returns the latest; an end state (`finished`, `cancelled`, `error`) must be returned at
    * least once, also when the printer is idle again before the next read.
+   *
+   * `open`: the jobs the caller's tracker still follows and has no grams for. A source that reads a
+   * job's grams only around the print can use it when it finds one of them already ended (the app
+   * was down), and returns `offline` for that printer until it has.
    */
-  readStatus(): Promise<PrinterSnapshot[]>;
+  readStatus(open?: OpenJob[]): Promise<PrinterSnapshot[]>;
   /**
    * Optional, for a source the printer pushes to: calls `listener` when what `readStatus` would
    * return changed (a slot, a state, a connection; not the read time alone), so the caller reads at

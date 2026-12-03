@@ -5797,7 +5797,7 @@ Not done, for a plan step: **Test** before saving a move to another machine can 
 
 ## Phase 73b - Fixes from the A1 test
 
-### [ ] Step 15b - Job file grams when the print ended during a restart  **[plan mode]**
+### [x] Step 15b - Job file grams when the print ended during a restart  **[plan mode]**
 **Model:** Sonnet · **Effort:** High
 **Why:** found in Step 15 (print #644). The Bambu LAN adapter takes the job's file name (`gcode_file`) only while the printer prints. When the app starts again after a print ended while it was down, or in its last seconds before any read, the first report is already `FINISH`. Nothing is read, and the print the hub's tracker resumes is recorded with grams unknown. Bambu Cloud fills them on its next sync. A LAN-only printer waits in Filament to review. Step 15 already saves the trackers when a file's grams arrive, so a restart after the read is covered.
 **Scope:**
@@ -5813,6 +5813,8 @@ Not done, for a plan step: **Test** before saving a move to another machine can 
 Do Step 15b of the 6.4.0 plan in PLAN.md. Show me what the A1 reports after a print ends before you build on it.
 ```
 
+**Done (2026-12-03).** After an end the A1 names no file and no tray, but keeps the job's id and name (`fixtures/lan/SOURCE.md`). `readStatus(open?)` now says which jobs the tracker still follows without grams, from the server and the connector. Bambu LAN reads the file of one it finds already ended, and takes a missed start command's slots from the printer's `<plate>_<name>.bbl`, matched by `subtask id` (ADR-0015, 6.4.0 Step 15b). Checked on the A1, read-only, with the new adapter and a tracker in memory: with #644 open it read two files and gave 22.19 g on slot 0; with no open job it downloaded nothing. A hub really restarted during a print was skipped by the user: **R11**. A print already followed by the next one when the app is back is Step 15d.
+
 ### [ ] Step 15c - A printer at its connection limit  **[plan mode]**
 **Model:** Sonnet · **Effort:** High
 **Why:** found in Step 15. A Bambu printer takes only a few connections at once. The A1, read by the production connector and the dev hub, accepted the TCP connection on 8883 but never finished the TLS handshake of another one. Step 15 made a saved source's **Test** use its live connection. Still left: **Test** in the Add or Edit form before saving a move to another machine (`POST /api/integrations/test`, through the new machine's connector), and saving that move. Save checks the printer (`foundPrinter`, 422 when it doesn't answer) while the old place still holds its connection. Both say **The vendor service can't be reached**, and the move can't be saved.
@@ -5826,6 +5828,22 @@ Do Step 15b of the 6.4.0 plan in PLAN.md. Show me what the A1 reports after a pr
 **Prompt:**
 ```
 Do Step 15c of the 6.4.0 plan in PLAN.md.
+```
+
+### [ ] Step 15d - A print that ended while down, with the next one already running  **[plan mode]**
+**Model:** Sonnet · **Effort:** High
+**Why:** found in Step 15b. When the app is back only after the next print has started, the first report shows the new job. The tracker closes the earlier one as gone (`gone` in `jobTracker.ts`): its outcome is a guess from the last progress seen, so a finished print can be recorded as **failed**, and its job file isn't read, so its grams are unknown. Bambu Cloud corrects both on a sync; a LAN-only printer keeps them.
+**Scope:**
+- **Grams:** the adapter reads the earlier job's file too. The tracker's open job names it, and it stays in `/cache` with its `.bbl` (Step 15b). Plan mode decides how totals reach a job the report no longer shows, without holding up the new job's tracking, and only after checking that the `.bbl` is still that job's (`subtask id`).
+- **Outcome:** check on the A1, read-only, with the user, whether anything says how the earlier job ended (the report, the files in `/cache`). If nothing does, plan mode decides what a LAN-only user sees instead of a silent **failed**, and how they correct it. Never a guess shown as fact.
+- Other adapters with a history (Moonraker) already get the earlier print from their backfill: check that the tracker's guess doesn't win over it.
+- Tests: the tracker with a job replaced while nobody watched, the adapter with the next job already running, a connector the same way.
+- Docs: wiki `Bambu-LAN` (After a restart), ADR-0015 (amend saying this step).
+
+**Done when:** a print that ended while the app was down, with the next one already running, is recorded with its job file's grams and no outcome it can't know shown as certain; tests, lint, `pnpm typecheck` and `pnpm i18n:check` pass; `pnpm wiki:check` passes.
+**Prompt:**
+```
+Do Step 15d of the 6.4.0 plan in PLAN.md. Show me what the A1 says about the earlier job before you build on it.
 ```
 
 ## Phase 74 - Accounting settings
@@ -6378,6 +6396,7 @@ How to use this section:
 | [ ] | **R8** Older "not tested on real hardware" items | Two PCs, a VPS | Confirm, then strike or run (5.x) |
 | [ ] | **R9** Uninstall… and Undo restore on macOS and Linux | A Mac, a Linux desktop | Open (6.3.0 Step 8f) |
 | [ ] | **R10** Grams of a Bambu LAN print: the job file, then the Cloud twin | The A1, a Bambu LAN source (here or on a connector) and a Bambu Cloud source | Open (6.3.0 Step 8h) |
+| [ ] | **R11** Grams of a Bambu LAN print that ended while the app restarted | The A1 and a Bambu LAN source (here or on a connector) | Open (6.4.0 Step 15b) |
 
 The Phase 67b and Hub scenarios of 6.3.0 Step 9 (backups before migrations, restore on a new install, **Uninstall…**, the first admin from another device, the hub moved to a new address, a connector replaced or removed) stay in Step 9: they depend on steps not built yet, and Step 9 lists them. Two additions to Step 9 from this section: the first-admin check in Docker (R5, step 9) and the `PUID` check on a real NAS (R5).
 
@@ -6575,3 +6594,13 @@ docker run --rm --network host -v "$PWD/listen.mjs:/listen.mjs:ro" node:22-trixi
 - [ ] **#623.** On the VPS hub, run a Bambu Cloud sync with a date range over 2026-11-26. Pass: print #623 shows the grams **from the cloud** and is charged or waits.
 
 **Write down:** a line in the CHANGELOG's next entry ("Tested by hand: grams of a Bambu LAN print"), and the read times in `packages/adapters/bambu/fixtures/lan/SOURCE.md` if they differ. A failure becomes a fix or a plan step.
+
+## R11 - Grams of a Bambu LAN print that ended while the app restarted
+**Why open:** Step 15b was checked on the A1 with the new adapter and a tracker in memory, on a print that had already ended. A hub or connector really stopped during a print and started after it wasn't run.
+
+**Have ready:** the A1, a Bambu LAN source on the hub or on a connector, and a short print, if possible in two colours. Don't run a Bambu Cloud sync until the checks are done.
+
+- [ ] **Ended while down.** Start the print. Once it prints, stop the hub (or the connector that reads it). Start it again after the print has ended and before the next one starts. Pass: the print is recorded as finished with grams **from the job file** on each slot used, and no **bambu job file not read** line.
+- [ ] **Not read again.** Restart it once more while the printer still shows that print finished. Pass: no second print, and no new grams or log line for it.
+
+**Write down:** a line in the CHANGELOG's next entry ("Tested by hand: grams of a Bambu LAN print that ended during a restart"), or the failure as a fix or plan step.

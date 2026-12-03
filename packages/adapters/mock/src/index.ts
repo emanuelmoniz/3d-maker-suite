@@ -5,6 +5,7 @@ import {
   IntegrationError,
   type IntegrationErrorCode,
   type LibrarySpool,
+  type OpenJob,
   type PrinterSnapshot,
   type SliceRequest,
   type SliceResult,
@@ -25,6 +26,8 @@ export type MockState = {
    * `pushChange(state)` calls what listens, as a printer that reports a change does.
    */
   push?: Set<() => void>;
+  /** The jobs the caller said it still follows, on the last status read. */
+  open?: OpenJob[];
   /** The fake printer was asked to report everything again (`readNow`). */
   onRead?: () => void;
   /** Every call throws this code. */
@@ -246,8 +249,9 @@ export function mockAdapter(state: MockState = fixture()): IntegrationAdapter {
           },
         },
         status: {
-          readStatus: async () => {
+          readStatus: async (open) => {
             await check();
+            state.open = open;
             return state.status ?? [{ ...live(), ...(modules && { modules }) }];
           },
           readNow: async () => {

@@ -38,23 +38,37 @@ export async function readJobTotals(bytes: Uint8Array): Promise<JobTotal[]> {
   return used?.filter(Number.isFinite).map((grams) => ({ grams })) ?? [];
 }
 
-async function fromSliceInfo(bytes: Uint8Array): Promise<JobTotal[]> {
+/** The one plate of a `.gcode.3mf`'s `slice_info.config`. */
+async function slicedPlate(bytes: Uint8Array) {
   const zip = await openZip(bytes);
   try {
     const xml = await zip.read("Metadata/slice_info.config");
-    if (!xml) return [];
+    if (!xml) return;
     const doc = new XMLParser({ ignoreAttributes: false, attributeNamePrefix: "" }).parse(
       xml.toString("utf8"),
     );
     // A .gcode.3mf holds one plate.
-    const plate = [doc.config?.plate].flat()[0];
-    // ponytail: the file's filament id minus 1 is the slot; right until the AMS mapping moves it.
-    return [plate?.filament ?? []].flat().flatMap((f: Record<string, string>) => {
-      const grams = Number(f.used_g);
-      const slot = Number(f.id) - 1;
-      return Number.isFinite(grams) && Number.isInteger(slot) && slot >= 0 ? [{ slot, grams }] : [];
-    });
+    return [doc.config?.plate].flat()[0];
   } finally {
     zip.close();
   }
+}
+
+async function fromSliceInfo(bytes: Uint8Array): Promise<JobTotal[]> {
+  const plate = await slicedPlate(bytes);
+  // ponytail: the file's filament id minus 1 is the slot; right until the AMS mapping moves it.
+  return [plate?.filament ?? []].flat().flatMap((f: Record<string, string>) => {
+    const grams = Number(f.used_g);
+    const slot = Number(f.id) - 1;
+    return Number.isFinite(grams) && Number.isInteger(slot) && slot >= 0 ? [{ slot, grams }] : [];
+  });
+}
+
+/** Which plate of its project a `.gcode.3mf` holds. */
+export async function readJobPlate(bytes: Uint8Array): Promise<number | undefined> {
+  const plate = await slicedPlate(bytes);
+  const index = [plate?.metadata ?? []]
+    .flat()
+    .find((m: Record<string, string>) => m.key === "index")?.value;
+  return Number(index) || undefined;
 }

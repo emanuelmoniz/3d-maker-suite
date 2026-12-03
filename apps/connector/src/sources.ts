@@ -11,6 +11,7 @@ import {
   type IntegrationInstance,
   isRefused,
   type Logger,
+  openJobs,
   PRINTER_BUSY_STATES,
   PRINTER_POLL_MS,
   type PrinterSnapshot,
@@ -198,7 +199,7 @@ export function createSourceBridge({
     const at = new Date().toISOString();
     let read: PrinterSnapshot[] = [];
     try {
-      for (const raw of await run.instance.status.readStatus()) {
+      for (const raw of await run.instance.status.readStatus(openJobs(trackers, id))) {
         const s = printerSnapshotSchema.safeParse(raw);
         if (s.success) read.push(s.data);
       }

@@ -3,6 +3,7 @@ import {
   type DevicePrinterStatus,
   type IntegrationAdapter,
   isRefused,
+  openJobs,
   PRINTER_BUSY_STATES,
   PRINTER_POLL_MS,
   type PrinterSnapshot,
@@ -368,7 +369,7 @@ export function createPrinterStatus(
     const at = new Date().toISOString();
     let read: PrinterSnapshot[] = [];
     try {
-      for (const raw of await src.status.readStatus()) {
+      for (const raw of await src.status.readStatus(openJobs(trackers, id))) {
         const s = printerSnapshotSchema.safeParse(raw);
         if (s.success) read.push(s.data);
         else log.warn({ integrationId: id, issues: s.error.issues }, "invalid printer status");

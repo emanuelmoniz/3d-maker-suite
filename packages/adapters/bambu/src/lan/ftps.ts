@@ -61,6 +61,8 @@ export async function download(
   path: string,
   signal: AbortSignal,
 ): Promise<Buffer | undefined> {
+  // A line break would start another command. No file has such a name.
+  if (/[\r\n]/.test(path)) return undefined;
   // The printer's certificate is signed by Bambu's own CA, not one Node knows.
   const control = connect({ host, port: PORT, rejectUnauthorized: false });
   let data: TLSSocket | undefined;
