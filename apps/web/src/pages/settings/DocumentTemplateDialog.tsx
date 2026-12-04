@@ -127,7 +127,11 @@ export function DocumentTemplateDialog({
   const sample: DocumentPreviewInput["sample"] = {
     client: {
       name: t("settings:accounting.templates.sample.clientName"),
-      address: t("settings:accounting.templates.sample.clientAddress"),
+      addressLine1: t("settings:accounting.templates.sample.clientAddressLine1"),
+      addressLine2: t("settings:accounting.templates.sample.clientAddressLine2"),
+      postalCode: t("settings:accounting.templates.sample.clientPostalCode"),
+      city: t("settings:accounting.templates.sample.clientCity"),
+      country: t("settings:accounting.templates.sample.clientCountry"),
       vat: t("settings:accounting.templates.sample.clientVat"),
       email: t("settings:accounting.templates.sample.clientEmail"),
       phone: t("settings:accounting.templates.sample.clientPhone"),

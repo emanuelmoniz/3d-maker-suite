@@ -14,8 +14,8 @@ const create = (payload: Record<string, unknown> = {}) =>
 
 describe("clients", () => {
   it("CRUD; blank optional fields are stored as null", async () => {
-    const c = (await create({ vat: "  ", email: "", address: "Rua 1" })).json();
-    expect(c).toMatchObject({ name: "Ana", vat: null, email: null, address: "Rua 1" });
+    const c = (await create({ vat: "  ", email: "", addressLine1: "Rua 1" })).json();
+    expect(c).toMatchObject({ name: "Ana", vat: null, email: null, addressLine1: "Rua 1" });
     expect((await req("PATCH", `/api/clients/${c.id}`, { notes: "VIP" })).json().notes).toBe("VIP");
     expect((await req("GET", "/api/clients?name=an")).json().total).toBe(1);
     expect((await create({ name: "" })).statusCode).toBe(400);

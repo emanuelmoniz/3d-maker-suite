@@ -4,7 +4,10 @@ import { mkdir, rename, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
+  type Address,
   addDays,
+  addressVars,
+  companyAddressVars,
   type DateFormat,
   type DocumentFormat,
   type DocumentLayout,
@@ -79,9 +82,8 @@ export interface QuoteDocumentModel {
   notes: string | null;
 }
 
-interface Party {
+interface Party extends Address {
   name: string;
-  address: string | null;
   vat: string | null;
   email: string | null;
   phone: string;
@@ -119,20 +121,15 @@ function documentModel(
   },
 ): QuoteDocumentModel {
   const day = (x: string) => formatDayIn(p.language, p.dateFormat, x);
-  const place = [`${p.companyPostalCode} ${p.companyCity}`.trim(), p.companyCountry]
-    .filter(Boolean)
-    .join(", ");
   const vars: Record<string, string> = {
     "company.name": p.companyName,
-    "company.address": [p.companyAddressLine1, p.companyAddressLine2, place]
-      .filter(Boolean)
-      .join("\n"),
+    ...companyAddressVars(p),
     "company.vat": p.companyVat,
     "company.email": p.companyEmail,
     "company.phone": p.companyPhone,
     "company.website": p.companyWebsite,
     "client.name": d.client?.name ?? t.genericClient,
-    "client.address": d.client?.address ?? "",
+    ...addressVars("client", d.client ?? {}),
     "client.vat": d.client?.vat ?? "",
     "client.email": d.client?.email ?? "",
     "client.phone": d.client?.phone ?? "",
@@ -206,7 +203,11 @@ export function quoteDocumentModel(
     client: client
       ? {
           name: client.name,
-          address: client.address,
+          addressLine1: client.addressLine1,
+          addressLine2: client.addressLine2,
+          postalCode: client.postalCode,
+          city: client.city,
+          country: client.country,
           vat: client.vat,
           email: client.email,
           phone: client.mobile,
@@ -268,7 +269,7 @@ export function sampleDocumentModel(
     number: `${today.slice(0, 4)}/001`,
     date: today,
     validUntil: addDays(today, p.quoteValidityDays),
-    client: { name: s.name, address: s.address, vat: s.vat, email: s.email, phone: s.phone },
+    client: s,
     lines,
     totals: {
       subtotal,

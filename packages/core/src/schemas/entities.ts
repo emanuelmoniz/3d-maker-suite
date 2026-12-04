@@ -655,7 +655,11 @@ export const clientSchema = z.object({
   /** VAT, mobile and email are unique when filled (email ignoring case). */
   vat: z.string().nullable(),
   email: z.string().nullable(),
-  address: z.string().nullable(),
+  addressLine1: z.string().nullable(),
+  addressLine2: z.string().nullable(),
+  postalCode: z.string().nullable(),
+  city: z.string().nullable(),
+  country: z.string().nullable(),
   notes: z.string().nullable(),
   /** The default discount a quote takes when this client is picked (6.4.0 Step 21c). */
   discounts: discountsSchema.nullable(),

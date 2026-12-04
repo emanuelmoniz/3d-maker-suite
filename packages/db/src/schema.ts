@@ -1179,7 +1179,11 @@ export const clients = sqliteTable(
     mobile: text().notNull(),
     vat: text(),
     email: text(),
-    address: text(),
+    addressLine1: text(),
+    addressLine2: text(),
+    postalCode: text(),
+    city: text(),
+    country: text(),
     notes: text(),
     // The default discount of a quote for this client (core `discountsSchema`).
     discounts: text({ mode: "json" }).$type<Discounts>(),

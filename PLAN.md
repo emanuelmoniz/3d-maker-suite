@@ -6141,6 +6141,7 @@ Do Step 22 of the 6.4.0 plan in PLAN.md.
   - A template has a **Layout**: **Branding on the left** (the default: logo and company on the left, the client in the right window of a European DL envelope) or **Branding on the right** (logo and company on the right, the client in the left window of a US #10 envelope), with a hint explaining the difference.
   - **Logo size**: Automatic, or Width or Height with a size in mm or inches after the units in Settings → General; the other side follows the logo's shape.
   - Markdown in a quote's own notes isn't needed.
+  - One variable per address field instead of `{{company.address}}` and `{{client.address}}`, in document and email templates. Clients get the five address fields the company has.
 
 **Done when:** document templates with a type and an A4 or Letter format are made, edited and previewed in Settings → Accounting, and a quote's document follows the default one; tests, lint, `pnpm typecheck` and `pnpm i18n:check` pass; `pnpm wiki:check` passes.
 **Prompt:**

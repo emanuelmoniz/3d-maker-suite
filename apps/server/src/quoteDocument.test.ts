@@ -98,7 +98,9 @@ async function fullQuote() {
       mobile: "+351 900 000 000",
       vat: "123456789",
       email: "zoe@example.com",
-      address: "Rua da Graça 1\n1170-165 Lisboa",
+      addressLine1: "Rua da Graça 1",
+      postalCode: "1170-165",
+      city: "Lisboa",
     })
   ).json();
   const settings = {
@@ -162,8 +164,8 @@ describe("quote document", () => {
     const [page] = await pagesOf(res.rawPayload);
     for (const text of [
       "Impressões Łódź",
-      // The country after the city, the VAT number under them (6.4.0 Step 22).
-      "1000-001 Lisboa, Portugal VAT: PT501234567",
+      // A line per address variable, the VAT number under them (6.4.0 Step 22a).
+      "1000-001 Lisboa Portugal VAT: PT501234567",
       `Number ${new Date().getFullYear()}/001`,
       "02/01/2027",
       "Zoë Brontë",
@@ -386,7 +388,11 @@ describe("document templates (6.4.0 Step 22a)", () => {
   const SAMPLE = {
     client: {
       name: "Sample Client",
-      address: "1 Sample Street\nSampletown",
+      addressLine1: "1 Sample Street",
+      addressLine2: "",
+      postalCode: "",
+      city: "Sampletown",
+      country: "",
       vat: "999999999",
       email: "client@example.com",
       phone: "+1 555 0100",

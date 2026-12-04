@@ -52,7 +52,11 @@ Click a heading to sort. **Show archived**, archive, restore and delete work as 
 | **Mobile** | The phone number | Yes | `+351 912 345 678` |
 | **VAT** | The VAT or tax number | No | `PT123456789` |
 | **Email** | The email address. It must look like one | No | `ana@example.com` |
-| **Address** | Where to send or bill. Several lines work | No | `Rua das Flores 1, Porto` |
+| **Address line 1** | Street and number | No | `Rua das Flores 1` |
+| **Address line 2** | The rest of the address | No | `2nd floor` |
+| **Postal code** | The postal or ZIP code | No | `4000-000` |
+| **City** | The city or town | No | `Porto` |
+| **Country** | The country | No | `Portugal` |
 | **Notes** | Anything you want to remember | No | `Prefers pickup` |
 
 ### Default discount
@@ -84,7 +88,7 @@ Picking the client on a quote copies these into its [discount](Quotes.md#a-clien
 
 Open a client from the list. The title is their name, with an **Archived** badge when archived. The header has **Edit**, and **Archive** and **Delete**, with **Write**.
 
-The **Details** card shows **Mobile**, **VAT**, **Email**, **Address**, **Discount on production**, **Discount on labor** and **Notes**. A missing value, or a discount switched off, shows `-`.
+The **Details** card shows **Mobile**, **VAT**, **Email**, **Address** (the two lines, postal code and city, and country), **Discount on production**, **Discount on labor** and **Notes**. A missing value, or a discount switched off, shows `-`.
 
 Under it are two tables:
 

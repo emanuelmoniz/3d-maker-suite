@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { addressVarNames, addressVars } from "../services/address.ts";
 import type { LANGUAGES, Preferences } from "./preferences.ts";
 import { oneDefaultPerType, uniqueIds, withBuiltInsFrom } from "./templates.ts";
 
@@ -26,7 +27,7 @@ export const emailTemplatesSchema = z
 const COMMON = [
   "appName",
   "company.name",
-  "company.address",
+  ...addressVarNames("company"),
   "company.email",
   "company.phone",
   "company.website",
@@ -113,18 +114,21 @@ type Company = Pick<
   | "companyVat"
 >;
 
+/** `company.addressLine1` and so on, from the five preferences. */
+export const companyAddressVars = (p: Company) =>
+  addressVars("company", {
+    addressLine1: p.companyAddressLine1,
+    addressLine2: p.companyAddressLine2,
+    postalCode: p.companyPostalCode,
+    city: p.companyCity,
+    country: p.companyCountry,
+  });
+
 /** The variables every type has. `appName` empty = the default name, which the caller translates. */
 export const companyVars = (p: Company, defaultAppName: string): Record<string, string> => ({
   appName: p.appName || defaultAppName,
   "company.name": p.companyName,
-  "company.address": [
-    p.companyAddressLine1,
-    p.companyAddressLine2,
-    `${p.companyPostalCode} ${p.companyCity}`.trim(),
-    p.companyCountry,
-  ]
-    .filter(Boolean)
-    .join("\n"),
+  ...companyAddressVars(p),
   "company.email": p.companyEmail,
   "company.phone": p.companyPhone,
   "company.website": p.companyWebsite,

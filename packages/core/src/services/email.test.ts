@@ -41,6 +41,16 @@ describe("renderEmail", () => {
     expect(r.unknown).toEqual([]);
   });
 
+  it("leaves out a line of empty variables and keeps variable lines apart", () => {
+    const r = renderEmail(
+      { subject: "From {{none}}", body: "{{a}}\n{{none}}\n{{b}} {{c}}\n{{none}} {{none}}" },
+      { a: "Street 1", b: "1000", c: "Porto", none: "" },
+    );
+    expect(r.subject).toBe("From");
+    expect(r.text).toBe("Street 1\n1000 Porto");
+    expect(r.html).toBe("<p>Street 1<br />\n1000 Porto</p>");
+  });
+
   it("keeps a line break inside a value", () => {
     expect(renderEmail({ subject: "", body: "{{a}}" }, { a: "one\ntwo" }).html).toBe(
       "<p>one<br />\ntwo</p>",

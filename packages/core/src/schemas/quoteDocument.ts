@@ -61,7 +61,11 @@ export const documentPreviewInputSchema = z.object({
   sample: z.object({
     client: z.object({
       name: sample,
-      address: z.string().max(500),
+      addressLine1: sample,
+      addressLine2: sample,
+      postalCode: sample,
+      city: sample,
+      country: sample,
       vat: sample,
       email: sample,
       phone: sample,

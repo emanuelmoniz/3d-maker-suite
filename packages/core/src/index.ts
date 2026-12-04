@@ -39,6 +39,7 @@ export * from "./schemas/tags.ts";
 export * from "./schemas/templates.ts";
 export * from "./schemas/updates.ts";
 export * from "./schemas/users.ts";
+export * from "./services/address.ts";
 export * from "./services/cost.ts";
 export * from "./services/discounts.ts";
 export * from "./services/documentText.ts";

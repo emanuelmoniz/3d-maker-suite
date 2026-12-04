@@ -1,4 +1,4 @@
-import { type Client, type Discounts, NO_DISCOUNTS } from "@3d-maker-suite/core";
+import { type AddressField, type Client, type Discounts, NO_DISCOUNTS } from "@3d-maker-suite/core";
 import { useNavigate, useParams } from "@tanstack/react-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -58,7 +58,7 @@ export function ClientForm({
   };
 
   const input = (
-    name: "name" | "mobile" | "vat" | "email",
+    name: "name" | "mobile" | "vat" | "email" | AddressField,
     label: string,
     props: React.ComponentProps<"input"> = {},
   ) => (
@@ -81,16 +81,13 @@ export function ClientForm({
       {input("mobile", t("clients:form.mobile"), { required: true, type: "tel" })}
       {input("vat", t("clients:form.vat"))}
       {input("email", t("clients:form.email"), { type: "email" })}
-      <FormField label={t("clients:form.address")}>
-        {(p) => (
-          <textarea
-            {...p}
-            name="address"
-            className={`${inputClass} h-20 py-2`}
-            defaultValue={client?.address ?? ""}
-          />
-        )}
-      </FormField>
+      {input("addressLine1", t("clients:form.addressLine1"))}
+      {input("addressLine2", t("clients:form.addressLine2"))}
+      <div className="grid gap-4 sm:grid-cols-2">
+        {input("postalCode", t("clients:form.postalCode"))}
+        {input("city", t("clients:form.city"))}
+      </div>
+      {input("country", t("clients:form.country"))}
       <FormField label={t("clients:form.notes")}>
         {(p) => (
           <textarea

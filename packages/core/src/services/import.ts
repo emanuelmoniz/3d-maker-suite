@@ -58,8 +58,10 @@ export const headerKeys = (
 ) =>
   headers.map(
     (h) =>
-      columns.find((c) => norm(h) && [c.key, labels[c.key]].some((n) => norm(n) === norm(h)))
-        ?.key ?? null,
+      columns.find(
+        (c) =>
+          norm(h) && [c.key, labels[c.key], ...(c.aliases ?? [])].some((n) => norm(n) === norm(h)),
+      )?.key ?? null,
   );
 
 // The last separator is the decimal one ("1.234,56", "1,234.56"); a lone comma is a decimal comma.

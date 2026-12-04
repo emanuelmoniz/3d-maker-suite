@@ -2991,6 +2991,51 @@ describe("migration 0157", () => {
   });
 });
 
+describe("migration 0163", () => {
+  it("splits a client's address and rewrites saved templates (6.4.0 Step 22a)", () => {
+    const now = migrateAcross(162, (sqlite) => {
+      sqlite.exec(`
+        insert into clients (id, name, mobile, address, created_at, updated_at) values
+          ('a', 'A', '1', 'Rua 1' || char(13) || char(10) || char(10) || '2nd floor' || char(10) || '1000 Porto', 'x', 'x'),
+          ('b', 'B', '2', 'Rua 2', 'x', 'x'),
+          ('c', 'C', '3', null, 'x', 'x');
+        insert into settings (key, value) values
+          ('emailTemplates', '[{"body":"{{company.address}}"}]'),
+          ('documentTemplates', '[{"client":"{{client.address}}"}]');
+      `);
+    });
+    expect(
+      now
+        .select({ one: s.clients.addressLine1, two: s.clients.addressLine2 })
+        .from(s.clients)
+        .all(),
+    ).toEqual([
+      { one: "Rua 1", two: "2nd floor, 1000 Porto" },
+      { one: "Rua 2", two: null },
+      { one: null, two: null },
+    ]);
+    expect(
+      now.select({ v: s.settings.value }).from(s.settings).orderBy(s.settings.key).all(),
+    ).toEqual([
+      {
+        v: [
+          {
+            client:
+              "{{client.addressLine1}}\n{{client.addressLine2}}\n{{client.postalCode}} {{client.city}}\n{{client.country}}",
+          },
+        ],
+      },
+      {
+        v: [
+          {
+            body: "{{company.addressLine1}}\n{{company.addressLine2}}\n{{company.postalCode}} {{company.city}}\n{{company.country}}",
+          },
+        ],
+      },
+    ]);
+  });
+});
+
 describe("migration 0162", () => {
   it("adds a quote's document template and drops the moved settings (6.4.0 Step 22a)", () => {
     const now = migrateAcross(161, (sqlite) => {

@@ -42,6 +42,13 @@ describe("parseCsv", () => {
 });
 
 describe("headerKeys", () => {
+  it("takes a column's former header", () => {
+    expect(headerKeys(IMPORT_COLUMNS.clients, ["Address", "City"])).toEqual([
+      "addressLine1",
+      "city",
+    ]);
+  });
+
   it("matches the key or the translated label, ignoring case and punctuation", () => {
     expect(
       headerKeys(columns, ["Material *", "initialgrams", "Peso vazio (g)", "Notes", ""], {

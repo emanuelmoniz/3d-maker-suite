@@ -59,6 +59,8 @@ export const IMPORT_COLUMN_TYPES = [
 export type ImportColumn = {
   /** Stable id: key in `row.values`, accepted as a file header in any language. */
   key: string;
+  /** Other file headers that mean this column, such as one it replaced. */
+  aliases?: readonly string[];
   /**
    * `money` is typed in major units and kept in minor units; `date` is kept as `YYYY-MM-DD` and
    * `datetime` as UTC `YYYY-MM-DDTHH:mm:ssZ`.
@@ -328,7 +330,17 @@ export const IMPORT_COLUMNS = {
     },
     { key: "vat", type: "text", perRow: true, label: "import:clients.columns.vat" },
     { key: "email", type: "text", perRow: true, label: "import:clients.columns.email" },
-    { key: "address", type: "text", label: "import:clients.columns.address" },
+    // A file from before the five address fields (6.4.0 Step 22a) has one "address" column.
+    {
+      key: "addressLine1",
+      type: "text",
+      aliases: ["address"],
+      label: "import:clients.columns.addressLine1",
+    },
+    { key: "addressLine2", type: "text", label: "import:clients.columns.addressLine2" },
+    { key: "postalCode", type: "text", label: "import:clients.columns.postalCode" },
+    { key: "city", type: "text", label: "import:clients.columns.city" },
+    { key: "country", type: "text", label: "import:clients.columns.country" },
     // The default discount (6.4.0 Step 21c). A value needs its type; 0 switches it off.
     {
       key: "discountProductionType",

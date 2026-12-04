@@ -755,7 +755,11 @@
       "previewLabel": "Preview of {{name}}",
       "sample": {
         "clientName": "Sample Client Ltd",
-        "clientAddress": "1 Sample Street\n1000-001 Sampletown",
+        "clientAddressLine1": "1 Sample Street",
+        "clientAddressLine2": "Unit 4",
+        "clientPostalCode": "1000-001",
+        "clientCity": "Sampletown",
+        "clientCountry": "Samplestan",
         "clientVat": "123456789",
         "clientEmail": "client@example.com",
         "clientPhone": "+1 555 0100",

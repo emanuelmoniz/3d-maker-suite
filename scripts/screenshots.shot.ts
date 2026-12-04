@@ -145,7 +145,9 @@ test("README screenshots", async ({ page, app }) => {
     mobile: "911222333",
     email: "ana@example.com",
     vat: "PT123456789",
-    address: "Rua das Flores 10\n4050-262 Porto",
+    addressLine1: "Rua das Flores 10",
+    postalCode: "4050-262",
+    city: "Porto",
     discounts: {
       production: { on: true, type: "percent", value: 10 },
       labour: { on: false, type: "percent", value: 0 },

@@ -10,8 +10,15 @@ test("clients: create, edit, duplicates show an error on their field", async ({ 
     await page.getByRole("button", { name: "Save" }).click();
   };
 
-  await add("Ana Silva", "911", { VAT: "PT123", Email: "ana@example.com" });
+  await add("Ana Silva", "911", {
+    VAT: "PT123",
+    Email: "ana@example.com",
+    "Address line 1": "Rua 1",
+    "Postal code": "4000-000",
+    City: "Porto",
+  });
   await expect(page.getByRole("heading", { name: "Ana Silva" })).toBeVisible();
+  await expect(page.locator("dl")).toContainText("Rua 1 4000-000 Porto");
 
   await add("Rui", "911");
   await expect(page.getByText("Another client has this mobile.")).toBeVisible();

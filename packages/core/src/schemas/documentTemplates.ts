@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { addressVarNames } from "../services/address.ts";
 import type { LANGUAGES } from "./preferences.ts";
 import { oneDefaultPerType, uniqueIds, withBuiltInsFrom } from "./templates.ts";
 
@@ -73,13 +74,13 @@ export const documentTemplatesSchema = z
 export const DOCUMENT_VARIABLES: Record<DocumentTemplateType, readonly string[]> = {
   quote: [
     "company.name",
-    "company.address",
+    ...addressVarNames("company"),
     "company.vat",
     "company.email",
     "company.phone",
     "company.website",
     "client.name",
-    "client.address",
+    ...addressVarNames("client"),
     "client.vat",
     "client.email",
     "client.phone",
@@ -111,13 +112,22 @@ export const BUILT_IN_DOCUMENT_TEMPLATES: Record<(typeof LANGUAGES)[number], Doc
       genericClient: "Final consumer",
       company: [
         "**{{company.name}}**",
-        "{{company.address}}",
+        "{{company.addressLine1}}",
+        "{{company.addressLine2}}",
+        "{{company.postalCode}} {{company.city}}",
+        "{{company.country}}",
         "VAT: {{company.vat}}",
         "{{company.email}}",
         "{{company.phone}}",
         "{{company.website}}",
       ].join("\n"),
-      client: "**{{client.name}}**\n{{client.address}}",
+      client: [
+        "**{{client.name}}**",
+        "{{client.addressLine1}}",
+        "{{client.addressLine2}}",
+        "{{client.postalCode}} {{client.city}}",
+        "{{client.country}}",
+      ].join("\n"),
       intro: "",
       footer: "This document is not an invoice.",
     },

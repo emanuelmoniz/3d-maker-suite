@@ -17,7 +17,11 @@ export const clientInputSchema = z.object({
   mobile: required,
   vat: optional,
   email: optional.pipe(z.email().nullable()),
-  address: optional,
+  addressLine1: optional,
+  addressLine2: optional,
+  postalCode: optional,
+  city: optional,
+  country: optional,
   notes: optional,
   /** Left out of a patch: unchanged. `null`: none. */
   discounts: discountsSchema.nullable().optional(),

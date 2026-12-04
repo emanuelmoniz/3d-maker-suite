@@ -90,14 +90,27 @@ The built-in **Company block** is:
 
 ```
 **{{company.name}}**
-{{company.address}}
+{{company.addressLine1}}
+{{company.addressLine2}}
+{{company.postalCode}} {{company.city}}
+{{company.country}}
 VAT: {{company.vat}}
 {{company.email}}
 {{company.phone}}
 {{company.website}}
 ```
 
-and its **Client block** is `**{{client.name}}**` and `{{client.address}}` on two lines. Remove a line you don't want, or add your own.
+and its **Client block** is:
+
+```
+**{{client.name}}**
+{{client.addressLine1}}
+{{client.addressLine2}}
+{{client.postalCode}} {{client.city}}
+{{client.country}}
+```
+
+Remove a line you don't want, move a variable, or add your own.
 
 #### Variables
 
@@ -105,8 +118,10 @@ Click a variable to put it where the cursor is, in the last text box you were in
 
 | Variable | What it gives |
 |---|---|
-| `{{company.name}}`, `{{company.address}}`, `{{company.vat}}`, `{{company.email}}`, `{{company.phone}}`, `{{company.website}}` | Your [company details](Settings-General.md#company-branding). The address has a line each for its street lines and one for postal code, city and country |
-| `{{client.name}}`, `{{client.address}}`, `{{client.vat}}`, `{{client.email}}`, `{{client.phone}}` | The quote's client. With no client, the name is the **Generic client name** and the rest is empty |
+| `{{company.name}}`, `{{company.vat}}`, `{{company.email}}`, `{{company.phone}}`, `{{company.website}}` | Your [company details](Settings-General.md#company-branding) |
+| `{{company.addressLine1}}`, `{{company.addressLine2}}`, `{{company.postalCode}}`, `{{company.city}}`, `{{company.country}}` | Your company's address, one variable per field |
+| `{{client.name}}`, `{{client.vat}}`, `{{client.email}}`, `{{client.phone}}` | The quote's [client](Clients.md#add-or-edit-a-client). With no client, the name is the **Generic client name** and the rest is empty |
+| `{{client.addressLine1}}`, `{{client.addressLine2}}`, `{{client.postalCode}}`, `{{client.city}}`, `{{client.country}}` | The client's address, one variable per field |
 | `{{quote.number}}` | The quote's number, `2026/001` |
 | `{{quote.date}}`, `{{quote.validUntil}}` | The day the document is made and its **Valid until**, in your date format |
 | `{{quote.total}}` | The quote's total, in your currency |

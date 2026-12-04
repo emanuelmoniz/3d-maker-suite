@@ -80,7 +80,7 @@ The message is written in Markdown: `**bold**`, `*italic*`, `[text](link)` and l
 |---|---|---|
 | `{{appName}}` | All | The app name from [App branding](Settings-General.md#app-branding), or **3D Maker Suite** |
 | `{{company.name}}` | All | The company name |
-| `{{company.address}}` | All | The address lines, postal code and city, and country, one per line |
+| `{{company.addressLine1}}`, `{{company.addressLine2}}`, `{{company.postalCode}}`, `{{company.city}}`, `{{company.country}}` | All | The company's address, one variable per field |
 | `{{company.email}}`, `{{company.phone}}`, `{{company.website}}`, `{{company.vat}}` | All | The company's email, phone, website and VAT number |
 | `{{alert.title}}` | Alert | The alert's title, such as `Spool running low` |
 | `{{alert.message}}` | Alert | What happened, with a sync's list of changes below |
@@ -90,7 +90,16 @@ The message is written in Markdown: `**bold**`, `*italic*`, `[text](link)` and l
 | `{{quote.number}}`, `{{quote.total}}`, `{{quote.validUntil}}` | Quote | The quote's number (`2026/001`), total and end date |
 | `{{client.name}}`, `{{project.names}}`, `{{user.name}}` | Quote | The client, the quote's projects and who sends it |
 
-A company field that is empty fills in as nothing. Values can't add formatting of their own: a spool called `*Galaxy*` shows the stars.
+An empty field fills in as nothing, and a line of the message whose variables are all empty is left out, so an empty **Address line 2** leaves no gap. A line made only of variables (and commas) keeps its line break in the formatted message, so an address written one variable per line stays that way:
+
+```
+{{company.addressLine1}}
+{{company.addressLine2}}
+{{company.postalCode}} {{company.city}}
+{{company.country}}
+```
+
+Values can't add formatting of their own: a spool called `*Galaxy*` shows the stars.
 
 ## Common tasks
 

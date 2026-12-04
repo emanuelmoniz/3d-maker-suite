@@ -1,4 +1,4 @@
-import { type Discount, QUOTE_TARGETS } from "@3d-maker-suite/core";
+import { addressLines, type Discount, QUOTE_TARGETS } from "@3d-maker-suite/core";
 import { Link, useNavigate, useParams } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { ArchiveActions, ArchivedBadge } from "../../components/ArchiveActions.tsx";
@@ -51,7 +51,7 @@ export function ClientDetailPage() {
           <Info label={t("clients:form.vat")}>{client.vat ?? none}</Info>
           <Info label={t("clients:form.email")}>{client.email ?? none}</Info>
           <Info label={t("clients:form.address")}>
-            <span className="whitespace-pre-line">{client.address ?? none}</span>
+            <span className="whitespace-pre-line">{addressLines(client).join("\n") || none}</span>
           </Info>
           {QUOTE_TARGETS.map((target) => (
             <Info key={target} label={t(DISCOUNT_LABELS[target])}>
