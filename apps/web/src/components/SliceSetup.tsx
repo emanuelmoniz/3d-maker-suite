@@ -13,6 +13,7 @@ import {
   spoolPresets,
 } from "@3d-maker-suite/core";
 import type { TFunction } from "i18next";
+import { ArrowRight, TriangleAlert } from "lucide-react";
 import { type ReactNode, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useCatalogWithArchived, useModelInfo } from "../lib/catalog.ts";
@@ -23,6 +24,8 @@ import { useSlicers } from "../lib/integrations.ts";
 import { printerName, usePrinters } from "../lib/printers.ts";
 import { Button } from "./Button.tsx";
 import { Combobox, type ComboOption } from "./Combobox.tsx";
+import { FoldHeader } from "./FoldHeader.tsx";
+import { Swatch } from "./Swatch.tsx";
 
 type Plate = ProjectModel["plates"][number];
 
@@ -55,6 +58,8 @@ export type SliceSetupProps = {
   plateInfo?: (key: string) => ReactNode;
   /** The project's slicer, for plates without their own; else they use the default slicer. */
   projectSlicerId?: string | null;
+  /** The heading level of the files; the plates are one below. A quote nests them deeper. */
+  headingLevel?: "h3" | "h5";
 };
 
 export const plateKey = (p: { file: string; plate: number }) => `${p.file}#${p.plate}`;
@@ -220,10 +225,44 @@ const ReadOnly = ({ children }: { children: ReactNode }) => (
   <p className="py-2 wrap-anywhere">{children}</p>
 );
 
+/** The checkbox of a file or plate card, with its own tap target: only it picks. */
+function PickBox({
+  label,
+  checked,
+  indeterminate = false,
+  disabled,
+  onChange,
+}: {
+  label: string;
+  checked: boolean;
+  indeterminate?: boolean;
+  disabled?: boolean;
+  onChange: (on: boolean) => void;
+}) {
+  const id = useId();
+  return (
+    <label htmlFor={id} className="ml-1 flex size-10 shrink-0 items-center justify-center">
+      <input
+        id={id}
+        type="checkbox"
+        aria-label={label}
+        className="size-4"
+        checked={checked}
+        ref={(el) => {
+          if (el) el.indeterminate = indeterminate;
+        }}
+        disabled={disabled}
+        onChange={(e) => onChange(e.target.checked)}
+      />
+    </label>
+  );
+}
+
 /**
  * Pick the 3MF files and plates to print, and per plate its slicer, printer, machine preset,
  * process preset and per slot its filament preset and spool; above them, defaults to set on all
- * picked plates at once. Controlled; saving is up to the parent.
+ * picked plates at once. Files and plates are folding cards (6.4.0 Step 23b): closed at first,
+ * except those with an outdated or missing plate. Controlled; saving is up to the parent.
  */
 export function SliceSetup({
   files,
@@ -234,6 +273,7 @@ export function SliceSetup({
   disabled,
   plateInfo,
   projectSlicerId,
+  headingLevel: FileHeading = "h3",
 }: SliceSetupProps) {
   const { t } = useTranslation();
   const uid = useId();
@@ -244,6 +284,31 @@ export function SliceSetup({
   const { printers, prints, fileInfo, libraryOf, resolve, misfit, foreign } =
     usePlateFit(defaultPrinterId);
   const byKey = new Map(value.map((v) => [plateKey(v), v]));
+  /** The state of a picked plate that wants a look: its file changed, or it left the file. */
+  const attention = (key: string) => {
+    const state = states[key];
+    return byKey.has(key) && state !== "ok" ? state : undefined;
+  };
+  const keysOf = (f: SliceSetupFile) =>
+    f.plates.map((p) => plateKey({ file: f.path, plate: p.index }));
+  // The open cards, files by path and plates by `plateKey`. Ticking never folds or unfolds one.
+  const [open, setOpen] = useState<ReadonlySet<string>>(
+    () =>
+      new Set(
+        files.flatMap((f) => {
+          const look = keysOf(f).filter(attention);
+          return look.length ? [f.path, ...look] : [];
+        }),
+      ),
+  );
+  const toggle = (key: string) => {
+    const next = new Set(open);
+    if (!next.delete(key)) next.add(key);
+    setOpen(next);
+  };
+  const cards = files.flatMap((f) => [f.path, ...keysOf(f)]);
+  const allOpen = cards.every((k) => open.has(k));
+  const PlateHeading = FileHeading === "h3" ? "h4" : "h6";
   const slicerOf = (v: Pick<PlateSetupInput, "slicerIntegrationId">) =>
     slicers.resolve([v.slicerIntegrationId, projectSlicerId]);
   const resolved = (f: FileInfo, v: PlateSetupInput) => resolve(f, v, slicerOf(v));
@@ -473,6 +538,7 @@ export function SliceSetup({
           name: spoolName(t, s),
           weight: formatWeight(s.remainingGrams),
         }),
+        color: s.colorHex,
       })),
   ];
   const slotSet = (list: (string | null)[], slot: number, id: string | null) => {
@@ -597,9 +663,9 @@ export function SliceSetup({
           aria-labelledby={`${uid}-defaults`}
           className="rounded-lg border border-border bg-surface p-3"
         >
-          <h3 id={`${uid}-defaults`} className="font-medium">
+          <FileHeading id={`${uid}-defaults`} className="font-medium">
             {t("projects:slicing.defaults.title")}
-          </h3>
+          </FileHeading>
           <p className="mb-3 text-sm text-muted">{t("projects:slicing.defaults.hint")}</p>
           <SetupRail>
             {slicers.slicers.length > 0 && (
@@ -666,82 +732,127 @@ export function SliceSetup({
           </Button>
         </section>
       )}
+      {files.length > 0 && (
+        <div className="flex justify-end">
+          <Button variant="ghost" onClick={() => setOpen(new Set(allOpen ? [] : cards))}>
+            {t(allOpen ? "projects:slicing.collapseAll" : "projects:slicing.expandAll")}
+          </Button>
+        </div>
+      )}
       {files.map((f) => {
         const picked = value.filter((v) => v.file === f.path).length;
         const fileId = `${uid}-${f.path}`;
         return (
-          <fieldset key={f.path} className="rounded-lg border border-border bg-surface p-3">
+          <fieldset key={f.path} className="min-w-0 rounded-lg border border-border bg-surface">
             <legend className="sr-only">{f.label}</legend>
-            <label htmlFor={fileId} className="flex items-center gap-2 font-medium">
-              <input
-                id={fileId}
-                type="checkbox"
-                checked={picked > 0}
-                ref={(el) => {
-                  if (el) el.indeterminate = picked > 0 && picked < f.plates.length;
-                }}
-                disabled={disabled || !f.plates.length}
-                onChange={(e) => setFile(f, e.target.checked)}
-              />
-              <span className="min-w-0 break-all">{f.label}</span>
-              <span className="text-muted text-sm font-normal">
-                {t("projects:slicing.platesPicked", { count: picked, total: f.plates.length })}
-              </span>
-            </label>
-            {picked > 0 && (
-              <ul className="mt-3 space-y-3">
-                {f.plates.map((p) => {
-                  const key = plateKey({ file: f.path, plate: p.index });
-                  const setup = byKey.get(key);
-                  const state = states[key];
-                  const name = p.name ?? t("projects:detail.plate", { index: p.index });
-                  const plateId = `${uid}-${key}`;
-                  const r = setup && resolved(f, setup);
-                  const warning = setup && r && warningOf(f, setup, r);
-                  const note = setup && foreignOf(setup);
-                  const machines =
-                    setup &&
-                    r &&
-                    machineOptions(
-                      r,
-                      resolved(f, { ...setup, machinePresetId: null }).machine,
-                      fromFileLabel(f.machinePreset),
-                    );
-                  return (
-                    <li key={key} className="flex flex-wrap gap-3 border-t border-border pt-3">
-                      <label htmlFor={plateId} className="flex min-w-48 items-start gap-2">
-                        <input
-                          id={plateId}
-                          type="checkbox"
-                          className="mt-1"
+            <FoldHeader
+              as={FileHeading}
+              headingId={`${fileId}-title`}
+              bodyId={`${fileId}-body`}
+              open={open.has(f.path)}
+              onToggle={() => toggle(f.path)}
+              title={f.label}
+              subtitle={t("projects:slicing.platesPicked", { picked, count: f.plates.length })}
+              start={
+                <PickBox
+                  label={t("projects:slicing.useFile", { file: f.label })}
+                  checked={picked > 0 && picked >= f.plates.length}
+                  indeterminate={picked > 0 && picked < f.plates.length}
+                  disabled={disabled || !f.plates.length}
+                  onChange={(on) => setFile(f, on)}
+                />
+              }
+              meta={
+                keysOf(f).some(attention) && (
+                  <span className="ml-auto flex shrink-0 text-warn">
+                    <TriangleAlert aria-hidden className="size-5" />
+                    <span className="sr-only">{t("projects:slicing.fileAttention")}</span>
+                  </span>
+                )
+              }
+            />
+            <ul
+              id={`${fileId}-body`}
+              hidden={!open.has(f.path)}
+              className="space-y-3 border-t border-border p-2 sm:p-3"
+            >
+              {f.plates.map((p) => {
+                const key = plateKey({ file: f.path, plate: p.index });
+                const setup = byKey.get(key);
+                const state = attention(key);
+                const name = p.name ?? t("projects:detail.plate", { index: p.index });
+                const plateId = `${uid}-${key}`;
+                const r = setup && resolved(f, setup);
+                const warning = setup && r && warningOf(f, setup, r);
+                const note = setup && foreignOf(setup);
+                const machines =
+                  setup &&
+                  r &&
+                  machineOptions(
+                    r,
+                    resolved(f, { ...setup, machinePresetId: null }).machine,
+                    fromFileLabel(f.machinePreset),
+                  );
+                return (
+                  <li key={key} className="rounded-lg border border-border">
+                    <FoldHeader
+                      as={PlateHeading}
+                      small
+                      headingId={`${plateId}-title`}
+                      bodyId={`${plateId}-body`}
+                      open={open.has(key)}
+                      onToggle={() => toggle(key)}
+                      title={name}
+                      start={
+                        <PickBox
+                          label={t("projects:slicing.usePlate", { plate: name })}
                           checked={!!setup}
                           disabled={disabled}
-                          onChange={(e) => setPlate(f, p, e.target.checked)}
+                          onChange={(on) => setPlate(f, p, on)}
                         />
-                        {p.thumbnail && f.thumbnailUrl ? (
+                      }
+                      icon={
+                        p.thumbnail && f.thumbnailUrl ? (
                           <img
                             src={f.thumbnailUrl(p.thumbnail)}
                             alt=""
                             loading="lazy"
-                            className="size-12 shrink-0 rounded bg-surface-2 object-contain"
+                            className="size-16 shrink-0 rounded bg-surface-2 object-contain"
                           />
                         ) : (
-                          <span className="size-12 shrink-0 rounded bg-surface-2" />
-                        )}
-                        <span>
-                          <span className="block">{name}</span>
-                          {setup && state && state !== "ok" && (
-                            <span className="block text-sm text-warn">
-                              {state === "outdated"
-                                ? t("projects:slicing.state.outdated")
-                                : t("projects:slicing.state.missing")}
+                          <span className="size-16 shrink-0 rounded bg-surface-2" />
+                        )
+                      }
+                      subtitle={
+                        setup && (
+                          <>
+                            {state && (
+                              <span className="block text-warn">
+                                {state === "outdated"
+                                  ? t("projects:slicing.state.outdated")
+                                  : t("projects:slicing.state.missing")}
+                              </span>
+                            )}
+                            {plateInfo?.(key)}
+                            <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                              {r?.printer && <span>{printerName(t, r.printer)}</span>}
+                              <span aria-hidden className="flex flex-wrap gap-1">
+                                {p.filaments.map((x) => (
+                                  <Swatch key={x.slot} hex={x.color?.slice(0, 7)} />
+                                ))}
+                              </span>
                             </span>
-                          )}
-                          {setup && plateInfo?.(key)}
-                        </span>
-                      </label>
-                      {setup && r && machines && (
-                        <div className="min-w-0 flex-1 basis-80 space-y-3">
+                          </>
+                        )
+                      }
+                    />
+                    <div
+                      id={`${plateId}-body`}
+                      hidden={!open.has(key)}
+                      className="space-y-3 border-t border-border p-3"
+                    >
+                      {setup && r && machines ? (
+                        <>
                           <SetupRail>
                             {slicers.slicers.length > 0 && (
                               <SetupRow
@@ -812,9 +923,10 @@ export function SliceSetup({
                               )}
                             </SetupRow>
                           </SetupRail>
-                          <div className="grid gap-2 sm:grid-cols-2">
+                          <div className="grid gap-4 sm:grid-cols-2">
                             {p.filaments.map((slot) => {
                               const advice = adviceOf(key, setup, slot);
+                              const spool = spoolOf(setup, slot.slot);
                               const adviceId = `${plateId}-slot${slot.slot}`;
                               return (
                                 <div
@@ -823,15 +935,16 @@ export function SliceSetup({
                                 >
                                   <span
                                     aria-hidden
-                                    className="flex items-center gap-1 text-sm text-muted sm:col-span-2"
+                                    data-slot-colors
+                                    className="flex items-center gap-2 text-sm text-muted sm:col-span-2"
                                   >
-                                    <span
-                                      aria-hidden
-                                      className="size-3 rounded-full border border-border"
-                                      style={{
-                                        backgroundColor: slot.color?.slice(0, 7) ?? "transparent",
-                                      }}
-                                    />
+                                    <Swatch size="lg" hex={slot.color?.slice(0, 7)} />
+                                    {spool && (
+                                      <>
+                                        <ArrowRight className="size-4 shrink-0" />
+                                        <Swatch size="lg" hex={spool.colorHex} />
+                                      </>
+                                    )}
                                     {t("projects:slicing.slot", {
                                       slot: slot.slot,
                                       material: slot.type ?? t("projects:detail.unknownMaterial"),
@@ -889,13 +1002,15 @@ export function SliceSetup({
                           </div>
                           {warning && <p className="text-sm text-warn">{warning}</p>}
                           {note && <p className="text-sm text-muted">{note}</p>}
-                        </div>
+                        </>
+                      ) : (
+                        <p className="text-sm text-muted">{t("projects:slicing.tickPlate")}</p>
                       )}
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
           </fieldset>
         );
       })}

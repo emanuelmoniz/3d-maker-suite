@@ -361,6 +361,7 @@ function PlateGroup({
           defaultPrinterId={defaultPrinterId}
           projectSlicerId={projectSlicerId}
           plateInfo={plateInfo}
+          headingLevel="h5"
         />
       )}
     </section>

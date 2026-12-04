@@ -252,6 +252,7 @@ export function PrintReviewPage() {
             { value: "", label: "" },
             ...optionsWithSuggestion(i).map(({ spool }) => ({
               value: spool.id,
+              color: spool.colorHex,
               label: t("prints:form.spoolOption", {
                 name: spoolName(t, spool),
                 weight: formatWeight(spool.remainingGrams),
@@ -339,6 +340,7 @@ export function PrintReviewPage() {
                   {...s}
                   spools={spools.map((sp) => ({
                     value: sp.id,
+                    color: sp.colorHex,
                     label: t("prints:form.spoolOption", {
                       name: spoolName(t, sp),
                       weight: formatWeight(sp.remainingGrams),

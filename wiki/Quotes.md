@@ -67,7 +67,7 @@ Under **Files and plates** the hint says **Add one or more projects, or .3mf fil
 
 - Each project has its own box, with its name and its files. The bin button, **Remove Dragon**, takes the project and its plates off the quote.
 - **Add .3mf files** uploads files from your computer for this quote only. They show in a box called **Uploaded files**, each with a remove button. A file that isn't a `.3mf` gives **Couldn't read that file. Only .3mf files can be added.**
-- Each file has its plates. Tick the plates one print takes, and set the slicer, printer, printer preset, process preset and filaments for each. The lines work as in [Print setup of a project](Projects.md#print-setup), including **Defaults for all plates**. Each project starts with its own setup. Changing it here changes only this quote.
+- Each file is a folding card with its plates inside, closed at first. Open it (or press **Expand all**), tick the plates one print takes, and open a plate to set the slicer, printer, printer preset, process preset and filaments for each. The lines work as in [Print setup of a project](Projects.md#print-setup), including **Defaults for all plates**. As in a project, only a checkbox picks plates, a file's checkbox picks all of them, and each slot shows the file's color and the picked spool's. Each project starts with its own setup. Changing it here changes only this quote.
 - A plate you untick and tick again gets its setup, and its slice, back.
 - **Slice** slices the plates that have no time and weight yet, of every project and file. The line next to it says **Slicing… 2 plates left.**, **Every plate is sliced and up to date.**, or what is wrong, for example **Set up a slicer in Settings → Integrations to slice.** The slicing is the one of the project: see [Slice](Projects.md#slice). A plate marked **Needs slicing** adds nothing to the cost until it is sliced.
 
@@ -302,7 +302,7 @@ With also a `10` percent discount on production and a discount of `3.00` on labo
 
 1. Open **Quotes**, then **New quote**.
 2. Pick the **Project** and press **Add project**. Its plates appear with its saved setup.
-3. Tick the plates one print takes, and check the printer and spools.
+3. Open the file, tick the plates one print takes, and check each plate's printer and spools.
 4. Press **Slice**, and wait for **Every plate is sliced and up to date.**
 5. Set **Prints**, and the **Pricing** fields.
 6. Name the quote, pick the client and press **Save quote**.
@@ -311,7 +311,7 @@ With also a `10` percent discount on production and a discount of `3.00` on labo
 
 1. Press **New quote**.
 2. Pick a project and press **Add project**. Do the same for each other project. Add `.3mf` files too if you need them.
-3. Tick the plates of each project, press **Slice**, and set the **Pricing** fields.
+3. Tick the plates of each project (a file's checkbox ticks them all), press **Slice**, and set the **Pricing** fields.
 4. Name the quote and save it. **Cost per project** shows what each project adds to one print.
 
 ### Price a file you only have on your computer

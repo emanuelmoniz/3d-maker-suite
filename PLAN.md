@@ -6191,7 +6191,7 @@ Do Step 23 of the 6.4.0 plan in PLAN.md.
 
 ## Phase 76b - Print setup
 
-### [ ] Step 23b - Files and plates as folding cards, full width, and colors you can see
+### [x] Step 23b - Files and plates as folding cards, full width, and colors you can see
 **Model:** Sonnet · **Effort:** High
 **Why:** in **Print setup** (project) and on a quote (both use `SliceSetup.tsx`):
 - Every file and plate is open, so a project with many plates scrolls a long way.

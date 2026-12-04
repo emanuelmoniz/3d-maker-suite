@@ -1,7 +1,7 @@
 import { copyFileSync, mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "./fixtures.ts";
-import { addRoots, insertPreset, pick } from "./helpers.ts";
+import { addRoots, expandPlates, insertPreset, pick } from "./helpers.ts";
 
 const fixture = join(import.meta.dirname, "../packages/3mf/fixtures/multi_color.3mf");
 const Y = new Date().getFullYear();
@@ -75,6 +75,7 @@ test("quote from a project: filled, preset changed, sliced, file added, saved, r
   await pick(page.getByRole("combobox", { name: "Project", exact: true }), "001-Benchy");
   await page.getByRole("button", { name: "Add project" }).click();
   await expect(file).toBeChecked();
+  await expandPlates(page);
   await expect(page.getByText(/^1h · \d+ g$/).first()).toBeVisible();
   await expect(energy).toHaveText(/1[.,]00/);
   await expect(block("Material usage")).toHaveText(projectUsage ?? "");
@@ -105,6 +106,7 @@ test("quote from a project: filled, preset changed, sliced, file added, saved, r
     buffer: readFileSync(fixture),
   });
   await page.getByRole("checkbox", { name: /Second\.3mf/ }).check();
+  await expandPlates(page);
   await page.getByRole("button", { name: "Slice" }).click();
   await expect(page.getByText("Every plate is sliced and up to date.")).toBeVisible();
   await expect(energy).toHaveText(/2[.,]50/);

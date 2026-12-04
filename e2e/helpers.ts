@@ -261,6 +261,10 @@ export const openSections = async (page: Page, ...names: string[]) => {
   for (const name of names) await page.getByRole("heading", { name, exact: true }).click();
 };
 
+/** Opens every file and plate card of a print setup (they start closed). */
+export const expandPlates = (within: Page | Locator) =>
+  within.getByRole("button", { name: "Expand all" }).click();
+
 /** A w×h gradient PNG, so the gallery has something to show. */
 export const png = (hue: number) => {
   const [w, h] = [320, 240];

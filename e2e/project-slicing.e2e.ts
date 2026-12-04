@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { expect, test } from "./fixtures.ts";
 import {
   addRoots,
+  expandPlates,
   hasHorizontalScroll,
   insertPreset,
   openSections,
@@ -50,6 +51,7 @@ test("project slicing setup: defaults from the default printer, saves, reloads, 
   await openSections(page, "Print setup");
   const section = page.getByRole("region", { name: "Print setup" });
   await section.getByRole("checkbox", { name: /benchy\.3mf/ }).check();
+  await expandPlates(section);
   const processPreset = section.getByRole("combobox", { name: `Process preset for ${plateName}` });
   // "Acme X1" isn't the A1 the file was made for: its default preset, and only its presets.
   await expect(section.getByRole("combobox", { name: `Printer for ${plateName}` })).toHaveValue(
@@ -65,6 +67,7 @@ test("project slicing setup: defaults from the default printer, saves, reloads, 
 
   await page.goto(`/projects/${project.id}/edit`);
   await openSections(page, "Print setup");
+  await expandPlates(section);
   await expect(processPreset).toHaveValue("0.12mm Fine");
   await expect(slot1).toHaveValue("Basic");
   await expect(section.getByText("The file changed since this setup was saved")).toHaveCount(0);
@@ -72,9 +75,12 @@ test("project slicing setup: defaults from the default printer, saves, reloads, 
   appendFileSync(file, "changed");
   await page.reload();
   await openSections(page, "Print setup");
+  // An outdated plate's file and card start open, with a mark on the file.
   await expect(
     section.getByText("The file changed since this setup was saved").first(),
   ).toBeVisible();
+  await expect(section.getByText("A plate is outdated or missing")).toHaveCount(1);
+  await expect(processPreset).toBeVisible();
 
   // Deep link: the project page opens the edit page at Print setup, already open; the rest is closed.
   await page.goto(`/projects/${project.id}`);
@@ -109,6 +115,7 @@ test("slicing a project with the mock slicer: results, estimate, list filter, re
   await openSections(page, "Print setup");
   const section = page.getByRole("region", { name: "Print setup" });
   await section.getByRole("checkbox", { name: /benchy\.3mf/ }).check();
+  await expandPlates(section);
   // No printer: the file's own process preset, named after the 3MF's preset.
   await expect(section.getByRole("combobox", { name: /^Process preset for/ })).toHaveValue(
     "As saved in the file (0.20mm Standard @BBL A1)",
@@ -199,6 +206,7 @@ test("plate pickers list the slicer's presets, slots default to the file's, misf
   await openSections(page, "Print setup");
   const section = page.getByRole("region", { name: "Print setup" });
   await section.getByRole("checkbox", { name: /benchy\.3mf/ }).check();
+  await expandPlates(section);
   await expect(section.getByRole("combobox", { name: /^Preset for .*, slot 1$/ })).toHaveValue(
     /^As saved in the file \(.+\)$/,
   );
@@ -263,6 +271,7 @@ for (const width of [412, 1280])
     await openSections(page, "Print setup");
     const section = page.getByRole("region", { name: "Print setup" });
     await section.getByRole("checkbox", { name: /benchy\.3mf/ }).check();
+    await expandPlates(section);
     // Slot 2 of the file is "Bambu PLA Matte @BBL A1", a PLA.
     const preset = section.getByRole("combobox", { name: /^Preset for .*, slot 2$/ });
     const spool = section.getByRole("combobox", { name: /^Spool for .*, slot 2$/ });
@@ -288,6 +297,7 @@ for (const width of [412, 1280])
     await expect(page).toHaveURL(new RegExp(`/projects/${project.id}$`));
     await page.goto(`/projects/${project.id}/edit`);
     await openSections(page, "Print setup");
+    await expandPlates(section);
     await expect(spool).toHaveValue(/PETG Basic/);
     await expect(preset).toHaveValue(fromFile);
     await expect(warning).toHaveCount(0);
@@ -347,6 +357,7 @@ for (const width of [412, 1280])
     const section = page.getByRole("region", { name: "Print setup" });
     await section.getByRole("checkbox", { name: /multi_color\.3mf/ }).check();
     await section.getByRole("checkbox", { name: /single_color\.3mf/ }).check();
+    await expandPlates(section);
     const printers = section.getByRole("combobox", { name: /^Printer for/ });
     const presets = section.getByRole("combobox", { name: /^Process preset for/ });
     const spool = section.getByRole("combobox", { name: /^Spool for .*, slot 1$/ }).first();
@@ -374,3 +385,89 @@ for (const width of [412, 1280])
     await expect(presets.nth(1)).toHaveValue("0.12mm Fine");
     await expect(spool).toHaveValue(picked);
   });
+
+test("files and plates fold; only a checkbox picks, and a picked spool shows its color", async ({
+  page,
+  app,
+}) => {
+  const root = join(app.dataDir, "models");
+  mkdirSync(join(root, "Two"), { recursive: true });
+  // Two plates.
+  copyFileSync(
+    join(import.meta.dirname, "../packages/3mf/fixtures/empty_plate.3mf"),
+    join(root, "Two", "two.3mf"),
+  );
+  await addRoots(app.api, { path: root, autoSlice: false });
+  const project = await app.api<{ id: string }>("POST", "/api/projects", {
+    name: "Two",
+    folderPath: join(root, "Two"),
+  });
+  await seedSpool(app.api);
+  const model = await seedModel(app.api);
+  await app.api("POST", "/api/printers", { name: "Main", modelId: model.id, state: "working" });
+
+  await page.setViewportSize({ width: 412, height: 900 });
+  await page.goto(`/projects/${project.id}/edit`);
+  await openSections(page, "Print setup");
+  const section = page.getByRole("region", { name: "Print setup" });
+  const file = section.getByRole("checkbox", { name: "Use all plates of two.3mf" });
+  const plates = section.getByRole("checkbox", { name: /^Use (?!all)/ });
+  const fileHeader = section.getByRole("button", { name: /^two\.3mf/ });
+  // Closed at first.
+  await expect(fileHeader).toHaveAttribute("aria-expanded", "false");
+  await expect(plates).toHaveCount(0);
+
+  // The file checkbox from none ticks every plate, without opening the card.
+  await file.click();
+  await expect(file).toBeChecked();
+  await expect(fileHeader).toHaveAttribute("aria-expanded", "false");
+  await expect(fileHeader).toContainText("2 of 2 plates");
+  // A click on its name or count folds and unfolds it, and picks nothing.
+  await fileHeader.getByText("two.3mf").click();
+  await expect(fileHeader).toHaveAttribute("aria-expanded", "true");
+  await expect(plates).toHaveCount(2);
+  await expect(file).toBeChecked();
+
+  // A plate's name, thumbnail and info fold it and keep it ticked.
+  const first = section
+    .locator("li")
+    .filter({ has: page.getByRole("checkbox") })
+    .first();
+  const header = first.locator("button[aria-expanded]").first();
+  // The thumbnail, the name and the info (its printer).
+  const targets = [
+    header.locator("img, span.size-16").first(),
+    header.getByText("Plate 1", { exact: true }),
+    header.getByText(/Main/),
+  ];
+  for (const target of targets) {
+    const was = await header.getAttribute("aria-expanded");
+    await target.click();
+    await expect(header).not.toHaveAttribute("aria-expanded", was ?? "");
+    await expect(plates.first()).toBeChecked();
+  }
+
+  // From some: a click ticks them all again.
+  await plates.first().uncheck();
+  await expect(file).toBeChecked({ indeterminate: true });
+  await file.click();
+  await expect(plates.first()).toBeChecked();
+  await expect(plates.nth(1)).toBeChecked();
+  // From all: none.
+  await file.click();
+  await expect(file).not.toBeChecked();
+  await expect(plates.first()).not.toBeChecked();
+  await expect(plates.nth(1)).not.toBeChecked();
+  await file.click();
+
+  await section.getByRole("button", { name: "Expand all" }).click();
+  const slot = section.locator("[data-slot-colors]").first();
+  await expect(slot.locator("span")).toHaveCount(1);
+  await pick(section.getByRole("combobox", { name: /^Spool for .*, slot \d+$/ }).first(), 1);
+  // File color, then the picked spool's (red).
+  await expect(slot.locator("span")).toHaveCount(2);
+  await expect(slot.locator("span").nth(1)).toHaveCSS("background-color", "rgb(255, 0, 0)");
+  expect(await hasHorizontalScroll(page)).toBe(false);
+  await section.getByRole("button", { name: "Collapse all" }).click();
+  await expect(fileHeader).toHaveAttribute("aria-expanded", "false");
+});

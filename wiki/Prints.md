@@ -68,7 +68,7 @@ Press a column header to sort. The list is sorted by **Print**, highest first. *
 | **Started** | The date and time it began | Yes | `2026-06-01 14:30` |
 | **Outcome** | **Success**, **Failed**, **Cancelled** or **Unknown** | Yes | **Success** |
 | **Failure reason** | Only when the outcome is **Failed** or **Cancelled**. Pick one of your reasons, or **No reason**. The reasons are in [Prints settings](Prints-Settings.md#prints) | No | `Spaghetti` |
-| **Filament used** | One line per spool, see below | No | `PLA Red`, `42` |
+| **Filament used** | One line per spool, picked from a list that shows each spool's color, see below | No | `PLA Red`, `42` |
 | **Hours** and **Minutes** | The duration. **Minutes** goes up to 59 | No | `1` and `20` |
 | **Energy (Wh)** | The energy used. Leave it empty to estimate it from the printer's power and the duration | No | `180` |
 | **Tags** | Your own labels, when tags are on | No | `gift` |

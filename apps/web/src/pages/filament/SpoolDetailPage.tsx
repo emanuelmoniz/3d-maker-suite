@@ -7,6 +7,7 @@ import { Button } from "../../components/Button.tsx";
 import { ConfirmDialog } from "../../components/ConfirmDialog.tsx";
 import { ItemMissing } from "../../components/ItemMissing.tsx";
 import { PageHeader } from "../../components/PageHeader.tsx";
+import { Swatch } from "../../components/Swatch.tsx";
 import { TagList } from "../../components/TagList.tsx";
 import { Write } from "../../components/Write.tsx";
 import { textLink } from "../../lib/cx.ts";
@@ -28,7 +29,7 @@ import { useTagsEnabled, useTagsOf } from "../../lib/tags.ts";
 import { PrintsTable } from "../prints/PrintsPage.tsx";
 import { ProjectsTable } from "../projects/ProjectsPage.tsx";
 import { AdjustDialog } from "./AdjustDialog.tsx";
-import { STATUS, Swatch } from "./FilamentPage.tsx";
+import { STATUS } from "./FilamentPage.tsx";
 
 export function Info({ label, children }: { label: string; children: ReactNode }) {
   return (

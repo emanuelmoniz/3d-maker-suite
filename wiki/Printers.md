@@ -140,7 +140,7 @@ The numbers for the printer: **Prints**, **Print time**, **Energy** and **Succes
 
 For each filament slot, the spool loaded in it. A new print on a slot uses up the spool loaded in it. If the printer reports another material for the slot, the print waits in **Filament to review**.
 
-- Pick a spool in a slot, **Clear** it, or add **Another slot** for a printer with no slot list.
+- Pick a spool in a slot (the list shows each spool's color), **Clear** it, or add **Another slot** for a printer with no slot list.
 - A printer that reads its slots loads the matching spool itself. The slot then says **Loaded by the printer**.
 - When several spools fit, the slot says **Probably …**, and **Accept** loads it as your choice.
 - A spool you picked stays until the printer reads another spool's tag in that slot.

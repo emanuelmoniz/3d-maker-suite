@@ -256,6 +256,14 @@ test("README screenshots", async ({ page, app }) => {
     await page.screenshot({ path: `${IMAGES}/${name}.png` });
   }
 
+  // A print setup with its cards open (6.4.0 Step 23b): the picked spool's color beside the file's.
+  await page.goto(`/projects/${dragon.id}/edit`);
+  await page.getByRole("heading", { name: "Print setup", exact: true }).click();
+  const setup = page.getByRole("region", { name: "Print setup" });
+  await setup.getByRole("button", { name: "Expand all" }).click();
+  await page.waitForLoadState("networkidle");
+  await setup.screenshot({ path: `${IMAGES}/wiki-print-setup.png` });
+
   // The quote document (6.4.0 Step 22), made from the quote page with company details and a logo,
   // its first page drawn by pdf.js (no PDF viewer in headless Chromium).
   await app.api("PATCH", "/api/preferences", {

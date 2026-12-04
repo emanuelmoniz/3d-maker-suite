@@ -308,9 +308,18 @@ Print setup tells the app how to slice the project, so it can show print time, w
 
 These two save with the project's **Save**, like the rest of the setup. **Slice** saves them first too.
 
+![The print setup, with a file and its plate open](../docs/images/wiki-print-setup.png)
+
 ### Plates
 
-Each `.3mf` file is a block with a checkbox and **2 of 4 plates**. Tick the file for every plate, or tick plates one by one. A plate shows its picture and name, and under it its status:
+Each `.3mf` file is a card with its plates inside, and each plate is a card of its own. Cards start closed, except those of a file or plate that changed or is gone. Press a card's header to open or close it, or use **Expand all** and **Collapse all** above the files.
+
+Only a checkbox picks plates:
+
+- A file's checkbox ticks all its plates, or unticks them all. When only some are ticked it shows a dash, and a click ticks all of them.
+- A plate's checkbox ticks that plate alone.
+
+A file's header says **2 of 4 plates**, and shows a warning mark when one of its plates changed or is gone. A plate's header shows its picture and name. When the plate is ticked, it also shows its printer, the colors of its filament slots and its status:
 
 - **Needs slicing**, **Waiting to slice** or **Slicing…**.
 - The last result, for example `1 h 12 min · 38 g`.
@@ -320,7 +329,7 @@ Each `.3mf` file is a block with a checkbox and **2 of 4 plates**. Tick the file
 
 When you rename or delete a `.3mf`, its saved plates stay until you save (an offline device must not lose its setup). The card says, for example, **2 plates of files no longer in the folder are removed when you save.** **Save** and **Slice** then drop them and keep the rest.
 
-A ticked plate has a column of lines, top to bottom, as in the slicer. Changing one resets the lines below it:
+An open, ticked plate has a column of lines, top to bottom, as in the slicer. Changing one resets the lines below it:
 
 | Line | What it means |
 |---|---|
@@ -328,7 +337,7 @@ A ticked plate has a column of lines, top to bottom, as in the slicer. Changing 
 | **Printer** | Which of your printers the plate is sliced for. Printers made for the file are listed first, under **Made for this file**, then **Your other printers** |
 | **Printer preset** | The slicer's preset for the printer. **As saved in the file** when the file's printer matches |
 | **Process preset** | The print settings. **As saved in the file**, **Default** (the printer's default), or a preset. The file's own changes, such as supports, still go on top |
-| **Slot 1 · PLA** | One line per filament slot. A filament **Preset**, and the **Spool** to take it from, or **No spool**. The presets that fit the spool are listed first, under **For this spool**: the spool's own [Filament preset](Filament.md#fields) when it has one of this slicer, else those of its brand, material and name. A spool whose own preset isn't on the slot shows a hint to switch to it. A spool of another material shows a hint, with **Use** to switch to the best match, and **Keep** to leave it |
+| **Slot 1 · PLA** | One line per filament slot, with the file's color in a square. When a spool is picked, its color shows beside it (file → spool), so a wrong pick shows at once. A filament **Preset**, and the **Spool** to take it from, or **No spool**. Each spool in the list shows its color. The presets that fit the spool are listed first, under **For this spool**: the spool's own [Filament preset](Filament.md#fields) when it has one of this slicer, else those of its brand, material and name. A spool whose own preset isn't on the slot shows a hint to switch to it. A spool of another material shows a hint, with **Use** to switch to the best match, and **Keep** to leave it |
 
 A filament that isn't a preset of the slicer slices as the file's own filament. Its price still counts.
 
@@ -385,7 +394,7 @@ If you leave the page without pressing **Save**, it asks **Leave without saving?
 ### See what a print costs before you print
 
 1. On the edit page, open **Print setup**, and tick the plates one print takes.
-2. Pick the printer, and the spool for each filament slot.
+2. Open each plate, and pick the printer and the spool for each filament slot.
 3. Press **Slice**.
 4. Go back to the project. **Production cost of one print** has the time, the material and the cost.
 

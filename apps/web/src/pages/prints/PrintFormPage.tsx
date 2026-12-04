@@ -317,7 +317,11 @@ function PrintForm({ print }: { print?: PrintDetail }) {
                         onChange={(v) => setRow(r.key, { spoolId: v })}
                         options={[
                           { value: "", label: "" },
-                          ...spoolsFor(r).map((s) => ({ value: s.id, label: spoolLabel(s) })),
+                          ...spoolsFor(r).map((s) => ({
+                            value: s.id,
+                            label: spoolLabel(s),
+                            color: s.colorHex,
+                          })),
                         ]}
                       />
                     );

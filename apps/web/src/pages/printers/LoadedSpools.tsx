@@ -139,6 +139,7 @@ export function LoadedSpools({ printerId, live }: { printerId: string; live?: Pr
                       { value: "", label: t("printers:loaded.none") },
                       ...options.map((s) => ({
                         value: s.id,
+                        color: s.colorHex,
                         label: t("prints:form.spoolOption", {
                           name: spoolName(t, s),
                           weight: formatWeight(s.remainingGrams),

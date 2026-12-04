@@ -12,8 +12,16 @@ import { useTranslation } from "react-i18next";
 import { cx } from "../lib/cx.ts";
 import { placePopover } from "../lib/placePopover.ts";
 import { inputClass } from "./FormField.tsx";
+import { Swatch } from "./Swatch.tsx";
 
-export type ComboOption = { value: string; label: string; group?: string; disabled?: boolean };
+export type ComboOption = {
+  value: string;
+  label: string;
+  group?: string;
+  disabled?: boolean;
+  /** A filament color, drawn as a swatch before the label. */
+  color?: string;
+};
 
 const filter = (options: ComboOption[], q: string) => {
   const needle = q.trim().toLowerCase();
@@ -249,6 +257,7 @@ export function Combobox({
                   aria-hidden
                   className={cx("size-4 shrink-0", o.value !== current && "invisible")}
                 />
+                {o.color && <Swatch hex={o.color} />}
                 {o.label}
               </div>
             ));

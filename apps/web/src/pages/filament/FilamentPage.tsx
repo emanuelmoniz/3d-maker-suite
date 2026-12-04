@@ -8,6 +8,7 @@ import { DataTable } from "../../components/DataTable.tsx";
 import { EmptyState } from "../../components/EmptyState.tsx";
 import { PageHeader } from "../../components/PageHeader.tsx";
 import { SettingsLink } from "../../components/SettingsLink.tsx";
+import { Swatch } from "../../components/Swatch.tsx";
 import { SyncButton } from "../../components/SyncButton.tsx";
 import { Write } from "../../components/Write.tsx";
 import { useCatalogWithArchived } from "../../lib/catalog.ts";
@@ -34,16 +35,6 @@ const AddLink = ({ to, children }: { to: string; children: string }) => (
     </Link>
   </Write>
 );
-
-export function Swatch({ hex }: { hex: string }) {
-  return (
-    <span
-      aria-hidden="true"
-      className="inline-block size-4 shrink-0 rounded-full border border-border"
-      style={{ backgroundColor: hex }}
-    />
-  );
-}
 
 export function FilamentPage() {
   const { t } = useTranslation();
