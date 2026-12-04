@@ -61,6 +61,7 @@ The mail server moved to [Emails](Emails.md#email-smtp) in 6.4.0, with the templ
 - **Save** at the bottom of the page stores the card with the thresholds, and the bar says **Saved**. If a required field is empty, the card says **Fill in all required fields to turn this on.** and stays unsaved.
 - A token that is stored shows **Saved. Leave empty to keep it.** Leave the box empty to keep it, or type a new one to replace it.
 - **Send test** sends a test message and says **Test sent** or **Test failed. Check the settings.** It is only available once the channel is saved and on, and the test goes to your own topic. While a card has unsaved changes, it is off and says **Save first**.
+- Email and ntfy get only new alerts: turning them on, adding a topic, switching a server on or setting a kind to **Notify** doesn't send the ones already open.
 - An alert is sent once per person and channel. A destination that fails is tried again at a later check.
 
 ## Common tasks

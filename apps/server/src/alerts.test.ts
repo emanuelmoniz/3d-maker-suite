@@ -787,6 +787,29 @@ describe("delivery per user (ADR-0016)", () => {
     expect(topics()).toEqual(["v", "a"]);
   });
 
+  it("email, a channel or a notify kind turned on later sends only the alerts that come after", async () => {
+    const admin = user("admin", "admin"); // no destination yet
+    const viewer = user("viewer", "viewer", { email: true }); // hub conflicts in app only
+    event("update_available", "old");
+    event("hub_conflict", "old");
+    await run(); // the channels are off too
+    channelsOn();
+    await run(later(1));
+    db.update(schema.users)
+      .set({ delivery: { email: true } })
+      .where(eq(schema.users.id, admin.id))
+      .run();
+    db.update(schema.users)
+      .set({ alertKinds: { hub_conflict: "notify" } })
+      .where(eq(schema.users.id, viewer.id))
+      .run();
+    await run(later(2));
+    expect(sendMail).not.toHaveBeenCalled();
+    event("hub_conflict", "new");
+    await run(later(3));
+    expect(mailedTo().sort()).toEqual(["admin@x.io", "viewer@x.io"]);
+  });
+
   it("the global topic and recipient aren't used once there are users", async () => {
     writeChannel(db, key, "ntfy", {
       enabled: true,

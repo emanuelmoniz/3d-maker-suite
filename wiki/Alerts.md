@@ -160,7 +160,8 @@ Click a heading to sort and use its filter to narrow the rows. Open a title to s
 
 ## Limits and tips
 
-- An alert is shown once per person and channel. A destination that fails is tried again later, and a failing one waits 15 minutes so it doesn't slow the others.
+- Email and ntfy get only new alerts: turning them on, adding a topic, switching a server on or setting a kind to **Notify** doesn't send the ones already open.
+- An alert is sent once per person and channel. A destination that fails is tried again later, and a failing one waits 15 minutes so it doesn't slow the others.
 - A disabled user, or one with a disabled role, gets nothing.
 - Without user accounts the page works for one person, and the global email and ntfy settings apply.
 

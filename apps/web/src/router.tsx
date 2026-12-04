@@ -693,7 +693,8 @@ const routes: AnyRoute[] = [
       loader: () =>
         Promise.all(
           // "projects", "filament", "integrations": the slicing setup's labels, spools, slicers.
-          ["costs", "clients", "projects", "filament", "integrations"].map(loadNamespace),
+          // "emails": the Send quote window's Markdown hint and preview.
+          ["costs", "clients", "projects", "filament", "integrations", "emails"].map(loadNamespace),
         ),
       component: component as () => ReactNode,
     }),

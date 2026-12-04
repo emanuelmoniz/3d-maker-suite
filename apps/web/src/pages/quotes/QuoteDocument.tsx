@@ -63,16 +63,6 @@ export function QuoteDocument({ quote, dirty }: { quote: Quote; dirty: boolean }
             {t("costs:document.download")}
           </a>
         )}
-        {mayWrite && state === "fresh" && (
-          <Button
-            disabled={dirty}
-            aria-describedby={dirty ? `${id}-save-first` : undefined}
-            onClick={() => setSending(true)}
-          >
-            <Send className="size-4" aria-hidden />
-            {t("costs:send.open")}
-          </Button>
-        )}
         {mayWrite && (
           <Button
             variant={state === "fresh" ? "secondary" : "primary"}
@@ -87,6 +77,16 @@ export function QuoteDocument({ quote, dirty }: { quote: Quote; dirty: boolean }
             }
           >
             {t(state === "none" ? "costs:document.generate" : "costs:document.generateAgain")}
+          </Button>
+        )}
+        {mayWrite && state === "fresh" && (
+          <Button
+            disabled={dirty}
+            aria-describedby={dirty ? `${id}-save-first` : undefined}
+            onClick={() => setSending(true)}
+          >
+            <Send className="size-4" aria-hidden />
+            {t("costs:send.open")}
           </Button>
         )}
         {mayWrite && dirty && (

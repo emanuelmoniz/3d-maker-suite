@@ -428,6 +428,9 @@ test("quotes: a quote is sent by email with its PDF, and shows when and to whom"
     await expect(dialog.getByLabel("Subject")).toHaveValue(`Quote ${Y}/001 from Acme`);
     await expect(dialog.getByRole("textbox", { name: "Message" })).toHaveValue(/^Hello Ana,/);
     await expect(dialog.getByText(`Attached: ${Y}-001.pdf`)).toBeVisible();
+    // The page was opened directly, so the window's email texts must come with it.
+    await expect(dialog.getByText(/^Format with Markdown:/)).toBeVisible();
+    await expect(dialog.getByRole("heading", { name: "Preview", exact: true })).toBeVisible();
 
     // A wrong address is marked and blocks Send until it is removed.
     const to = dialog.getByLabel("To", { exact: true });

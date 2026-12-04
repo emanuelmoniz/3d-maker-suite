@@ -97,6 +97,7 @@ Only the kinds your role allows are listed. With none, the card says **This role
 
 - Changing your own role, rights or state isn't possible. Another user manager does that.
 - Changing your password signs out every other device, not this one.
+- Email and ntfy get only new alerts: turning them on, adding a topic, switching a server on or setting a kind to **Notify** doesn't send the ones already open.
 - An alert is sent once per person and channel. A destination that fails is tried again at a later check.
 - Read, snooze and dismiss on [Alerts](Alerts.md) are yours alone.
 

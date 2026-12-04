@@ -24,7 +24,7 @@
   "typeBuiltIn": "A built-in template keeps its type.",
   "subject": "Subject",
   "message": "Message",
-  "markdownHint": "Markdown: **bold**, *italic*, [text](link), lists. The email has the formatted message and the plain text.",
+  "markdownHint": "Format with Markdown: <c>**bold**</c>, <c>*italic*</c>, <c>- list item</c>, <c>[link text](https://example.com)</c>. The email is sent formatted, with a plain-text copy.",
   "variables": "Variables",
   "variablesHint": "Click one to insert it where the cursor is.",
   "insert": "Insert {{name}}",

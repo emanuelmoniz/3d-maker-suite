@@ -11,6 +11,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AddDialog } from "../../components/AddDialog.tsx";
 import { EmailListInput, invalidAddresses } from "../../components/EmailListInput.tsx";
+import { EmailMarkdownHint } from "../../components/EmailMarkdownHint.tsx";
 import { FormDialog } from "../../components/FormDialog.tsx";
 import { FormField, inputClass } from "../../components/FormField.tsx";
 import { ApiError } from "../../lib/api.ts";
@@ -238,9 +239,7 @@ function SendForm({
             />
           </section>
         </div>
-        <p id="send-quote-body-hint" className="text-muted">
-          {t("emails:markdownHint")}
-        </p>
+        <EmailMarkdownHint id="send-quote-body-hint" />
       </div>
       <p className="flex items-center gap-2">
         <Paperclip className="size-4 shrink-0" aria-hidden />

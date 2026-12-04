@@ -2,6 +2,45 @@
 
 All notable changes are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [6.4.0-alpha.4] - 2026-12-04
+
+Pre-release, fourth of 6.4.0. Lists everything since 6.4.0-alpha.3. Thirteen migrations (0154 to 0166). Back up before updating. Updating keeps all data. Quote names are gone: a quote's name moves to the top of its notes. Connectors update to the hub's version. This pre-release does not publish the wiki or the documentation site.
+
+### Added
+- **Accounting switch** in **Settings → General**: off hides Quotes, Orders and Clients and keeps their data ([wiki/Settings-General.md](wiki/Settings-General.md))
+- **Taxes** in a new **Settings → Accounting** tab, and on a quote: a tax on production and one on labor, each included in the price or added to it. A quote keeps the taxes it used ([wiki/Accounting-Settings.md](wiki/Accounting-Settings.md), [wiki/Quotes.md](wiki/Quotes.md))
+- **Discounts** on production and on labor, by percentage or amount, and a **client's default discount** that fills in when you pick the client ([wiki/Quotes.md](wiki/Quotes.md), [wiki/Clients.md](wiki/Clients.md))
+- **Several projects in one quote**, plus uploaded `.3mf` files, with the production cost of each
+- **The quote document**: a PDF with your company details and logo, the client, the lines, discounts, taxes and totals, and a **Valid until** date of the quote's own
+- **Document templates** in **Settings → Accounting**: A4 or Letter, branding left or right for the envelope's window, logo size, title, accent color, Markdown texts with variables, and a live PDF preview
+- **Send quote** by email: To, Cc and Bcc, a message from an email template that you can edit, the PDF attached; the quote shows **Sent on**, a history and **Changed since sent**, and the list has a **Sent** column
+- **Settings → Emails**: the mail server (moved from Alerts settings) and email templates for alerts, the test email and quotes, with variables and a preview, under a new **Emails** right ([wiki/Emails.md](wiki/Emails.md))
+- **Company branding**: name, address, email, phone, website, NIF and a logo, for quote documents and emails
+- **Spool selection** for all plates, in a project's Print setup and on a quote: match by color, one spool, or clear ([wiki/Projects.md](wiki/Projects.md))
+- **Production cost options per plate**: printer wear, accessory wear, maintenance and energy on or off, with their lifetime hours; also for a quote's print typed in by hand. They change estimates only, never recorded prints
+- A print outcome **Unknown** for a job that ended unseen, with a **Print ended unseen** alert ([wiki/Bambu-LAN.md](wiki/Bambu-LAN.md))
+
+### Changed
+- **Every form saves with Save**: settings, My account, the hub machine page, Print setup's slicer fields and Dashboard → Customize no longer save as you leave a field. Leaving with unsaved changes asks first
+- **Quotes are numbered by year** (`2026/001`) by the app. The quote name is gone, and a file import only adds quotes
+- **Print setup and quotes**: files and plates are folding cards, only a checkbox picks, a file's checkbox picks all its plates, a plate's setup takes the full width, and each slot shows a larger file color beside the picked spool's
+- **Printer lifetime** and **Accessory lifetime** are edited in **Printers → Settings**, and follow its rights
+- **Branding** is two cards, **App branding** and **Company branding**; a client's address is five fields, as the company's is
+
+### Fixed
+- **Turning on email or ntfy** no longer sends every open alert at once: only new alerts are sent, also after a channel is switched on or a kind is set to **Notify**
+- **A Bambu LAN print that ended while the app restarted** now gets its grams from the job file
+- A print that ended while the app was down, with the next one already running, was recorded with a guessed outcome and no grams
+- A new print could keep the file and totals of the one before after a dropped connection
+- A Bambu printer at its connection limit said **The vendor service can't be reached**; it now says it takes no more connections
+- **Add widget** on the dashboard did nothing when the app was opened by a LAN address over http
+- A user who can't see another user's project could still put it on a quote, order or print, and slice its files, by sending its id
+
+### Not tested on real hardware
+- A Bambu LAN print that ended while the app restarted (R11) or while it was down across two prints (R13), and a printer at its connection limit (R12)
+- A cancelled print raising its warning on the A1, grams of a Bambu LAN print from the job file end to end (R10), the A1 in LAN Only mode with a print started over LAN (R2), the A1 through a container connector (R1)
+- The humidity of a first AMS (a level) and of an AMS HT
+
 ## [6.4.0-alpha.3] - 2026-12-03
 
 Pre-release, third of 6.4.0. Lists everything since 6.4.0-alpha.2. Four migrations (0150 to 0153). Back up before updating. Updating keeps all data. Connectors update to the hub's version. This pre-release does not publish the wiki or the documentation site.

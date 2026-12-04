@@ -602,9 +602,9 @@ export async function evaluateAlerts(
           .where(eq(alerts.id, a.id))
           .run();
     }
-    // A user's own snooze ends the same way, for them only: unread and unsent for them again.
+    // A user's own snooze ends the same way, for them only: unread, and owed to them again.
     tx.update(alertStates)
-      .set({ snoozedUntil: null, readAt: null, notifiedAt: null, updatedAt: stamp })
+      .set({ snoozedUntil: null, readAt: null, notifiedAt: OWED, updatedAt: stamp })
       .where(lte(alertStates.snoozedUntil, stamp))
       .run();
     for (const f of found.values()) tx.insert(alerts).values(f).onConflictDoNothing().run();
@@ -615,7 +615,7 @@ export async function evaluateAlerts(
   );
   const prefs = readPreferences(db);
   if (accountsOn(db)) {
-    if (targets.size) await notifyUsers(db, key, log, targets, now, prefs, baseUrl);
+    await notifyUsers(db, key, log, targets, now, prefs, baseUrl);
     return;
   }
 
@@ -658,12 +658,17 @@ export async function evaluateAlerts(
  * ponytail: in memory, a restart retries at once; store a failedAt per channel if that matters.
  */
 const RETRY_MS = 15 * 60_000;
+/** A user's alert owed again on every channel (an ended snooze). */
+const OWED = Object.fromEntries(channels.map((c) => [c.id, ""]));
 const failing = new Map<string, number>();
 
 /**
- * Each alert to every enabled user who gets it as notify, on their own destinations, once per user
- * and channel (ADR-0016). Stamped after the send: the evaluate queue runs one check at a time
- * (app.ts), so nothing else sends it meanwhile, and a channel that failed stays unstamped and retries.
+ * Each new alert to every enabled user who gets it as notify, on their own destinations, once per
+ * user and channel (ADR-0016). New: no check has handled it yet (`alerts.notifiedAt`), so a
+ * destination, channel or notify kind turned on later gets only what comes after. In a user's state
+ * a channel holds the time it was sent, or "" while still owed (a failed send, an ended snooze).
+ * Stamped after the send: the evaluate queue runs one check at a time (app.ts), so nothing else
+ * sends it meanwhile.
  */
 async function notifyUsers(
   db: Db,
@@ -675,6 +680,15 @@ async function notifyUsers(
   baseUrl?: string,
 ) {
   const stamp = now.toISOString();
+  // Taken before the first send: an alert raised while sending waits for the next check as new.
+  const fresh = new Set(
+    db
+      .select({ id: alerts.id })
+      .from(alerts)
+      .where(and(isNull(alerts.resolvedAt), isNull(alerts.notifiedAt), isNull(alerts.snoozedUntil)))
+      .all()
+      .map((a) => a.id),
+  );
   for (const row of db
     .select({ user: users, role: roles })
     .from(users)
@@ -707,7 +721,10 @@ async function notifyUsers(
       const next = { ...sent };
       for (const d of dests) {
         const k = `${u.id}:${d.channel}`;
-        if (next[d.channel] || (failing.get(k) ?? 0) > now.getTime()) continue;
+        const state = next[d.channel];
+        if (state || (state === undefined && !fresh.has(alert.id))) continue;
+        next[d.channel] = "";
+        if ((failing.get(k) ?? 0) > now.getTime()) continue;
         try {
           await sendVia(db, key, d.channel, messageOf(alert, prefs, baseUrl), d);
           next[d.channel] = stamp;
@@ -717,7 +734,7 @@ async function notifyUsers(
           log.warn({ err: e, channel: d.channel, userId: u.id }, "notification failed");
         }
       }
-      if (Object.keys(next).length > Object.keys(sent ?? {}).length)
+      if (JSON.stringify(next) !== JSON.stringify(sent ?? {}))
         db.transaction((tx) => {
           // A first state row starts from what they see, like their first PATCH (routes/alerts.ts).
           const cur = tx.select(o).from(alerts).where(eq(alerts.id, alert.id)).get();
@@ -731,4 +748,9 @@ async function notifyUsers(
         });
     }
   }
+  if (fresh.size)
+    db.update(alerts)
+      .set({ notifiedAt: stamp })
+      .where(inArray(alerts.id, [...fresh]))
+      .run();
 }

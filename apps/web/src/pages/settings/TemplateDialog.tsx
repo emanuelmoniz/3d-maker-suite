@@ -10,6 +10,7 @@ import {
 } from "@3d-maker-suite/core";
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { EmailMarkdownHint } from "../../components/EmailMarkdownHint.tsx";
 import { FormDialog } from "../../components/FormDialog.tsx";
 import { FormField, inputClass } from "../../components/FormField.tsx";
 import { useVariableInsert, VariableChips } from "../../components/VariableChips.tsx";
@@ -200,9 +201,7 @@ export function TemplateDialog({
             />
           </section>
         </div>
-        <p id="email-template-body-hint" className="text-muted">
-          {t("emails:markdownHint")}
-        </p>
+        <EmailMarkdownHint id="email-template-body-hint" />
       </div>
     </FormDialog>
   );

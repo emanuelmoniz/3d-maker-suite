@@ -6279,7 +6279,7 @@ Do Step 23d of the 6.4.0 plan in PLAN.md.
 
 ## Phase 77 - Release
 
-### [ ] Step 24 - Real test, docs, push & v6.4.0-alpha.4
+### [x] Step 24 - Real test, docs, push & v6.4.0-alpha.4
 **Model:** Sonnet · **Effort:** Medium
 **Scope:**
 - Real test with the user:
@@ -6298,6 +6298,9 @@ Do Step 23d of the 6.4.0 plan in PLAN.md.
 ```
 Do Step 24 of the 6.4.0 plan in PLAN.md. Guide me through each scenario, then fix what we find.
 ```
+
+**Done (2026-12-04).** Run by Claude, asked by the user, on a sterile copy of the dev data (demo slicer, a second printer added, no printer or cloud source on), mail to a local catcher, then one edited alert and one quote (To and Cc) through the user's SMTP, both confirmed arrived. Every scenario passed; folding cards and **Spool selection** were tried in a project's Print setup, not again on a quote (the e2e specs cover it). A database from before alpha.3's test migrated with every row kept.
+Fixed on the way: the **Send quote** window showed `emails:markdownHint` on a quote opened directly; turning email on sent every open alert at once (asked by the user: only new alerts now, ADR-0016); the date and the client's email on the quote document share one start (asked by the user); a wrong public address left **Save** off; the e2e helper that opens Sources and Consumers cards had broken in Step 23b.
 
 ### [ ] Step 25 - Docs, push & v6.4.0 release
 **Model:** Haiku · **Effort:** Low

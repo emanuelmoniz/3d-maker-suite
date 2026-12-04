@@ -244,7 +244,7 @@ The quote uses the default template. When there is more than one quote template,
 - With changes you haven't saved, the button waits and says **Save first**: the document only shows what is saved.
 - **Save changes** after the document was made makes it out of date: the page says the quote changed since, **Download document** goes, and **Generate again** makes a new one. Archiving the quote doesn't.
 - **Generate again** also shows next to **Download document**, for when you changed your company details, logo or the template.
-- **Send quote** shows next to **Download document** once the document is up to date: see [Send a quote](#send-a-quote).
+- **Send quote** shows after **Generate again** once the document is up to date: see [Send a quote](#send-a-quote).
 - **Couldn't make the document.** means the server refused it. Try again.
 
 What the built-in template holds (yours can change the title, colour, logo and texts):

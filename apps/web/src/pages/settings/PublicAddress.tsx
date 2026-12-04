@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "../../components/Button.tsx";
 import { inputClass } from "../../components/FormField.tsx";
+import { useSavePart } from "../../components/SaveBar.tsx";
 import { api } from "../../lib/api.ts";
 import { linkButton } from "../filament/SpoolDetailPage.tsx";
 import { tileClass } from "./IntegrationFormPage.tsx";
@@ -61,7 +62,9 @@ export function PublicAddress({
   // A typed field in Docker (its detected list is empty); otherwise this machine's addresses.
   const typedInternal = docker || ips.length === 0;
 
-  // A wrong address stops the page's Save (the field says why).
+  // A wrong address never reaches the draft, but is unsaved all the same: the page's Save stays on
+  // and stops at the field, which says why (the part itself has nothing to save).
+  useSavePart(invalid, async () => {});
   const type = (input: HTMLInputElement) => {
     const typed = input.value.trim();
     const ok = !typed || HTTP_URL.test(typed);

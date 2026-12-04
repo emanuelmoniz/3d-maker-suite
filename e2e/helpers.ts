@@ -64,7 +64,7 @@ export async function gotoIntegrations(page: Page) {
  */
 export async function openSources(page: Page) {
   await page.locator("li[aria-labelledby]").first().waitFor();
-  const closed = page.locator("li[aria-labelledby] > div > h3 > button[aria-expanded=false]");
+  const closed = page.locator("li[aria-labelledby] > div > div > h3 > button[aria-expanded=false]");
   while (await closed.count()) await closed.first().click();
 }
 

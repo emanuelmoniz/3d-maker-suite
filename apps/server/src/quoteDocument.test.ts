@@ -524,12 +524,22 @@ describe("document templates (6.4.0 Step 22a)", () => {
 
   it("puts the branding left and the client in a DL window, or right and the client in a US #10 window", async () => {
     await send("PATCH", "/api/preferences", { companyName: "Acme" });
-    const client = (await send("POST", "/api/clients", { name: "Zoe", mobile: "1" })).json();
+    const client = (
+      await send("POST", "/api/clients", {
+        name: "Zoe",
+        mobile: "1",
+        email: "zoe@a-long-domain.io",
+      })
+    ).json();
     const q = (
       await send("POST", "/api/costs/quotes", { ...QUOTE_BODY, clientId: client.id })
     ).json();
     await generate(q.id);
     let at = await placesOf((await download(q.id)).rawPayload);
+    // The date, its label and the client's email with its label start together.
+    const email = at.get("zoe@a-long-domain.io")?.x ?? 0;
+    expect(at.get("Date")?.x).toBeCloseTo(email, 1);
+    expect(at.get("Email")?.x).toBeCloseTo(email, 1);
     // Branding on the left (the default): the client 110 mm in, 50 mm down (to its first baseline).
     expect(at.get("Acme")?.x).toBeCloseTo(50, 0);
     expect(at.get("Zoe")?.x).toBeCloseTo(110 * MM, 0);
