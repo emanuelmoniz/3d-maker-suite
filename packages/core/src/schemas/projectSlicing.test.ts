@@ -5,6 +5,7 @@ import {
   presetMisfit,
   resolvePlate,
   slotAdvice,
+  spoolHasProfile,
   spoolPresets,
 } from "./projectSlicing.ts";
 
@@ -212,6 +213,46 @@ describe("a spool's presets", () => {
       expect(slotAdvice(keeps("Bambu PETG Basic", "PETG"), on("Bambu PLA Basic"), presets)).toEqual(
         { kind: "mismatch", preset: petg, presets: [petg] },
       );
+    });
+  });
+
+  describe("whether a spool is of a slot's profile", () => {
+    const fromFile = (name: string | null, material = "PLA") => ({
+      id: null as string | null,
+      name,
+      material,
+    });
+    const matteSlot = fromFile("Bambu PLA Matte @BBL A1");
+    const of = (s: Parameters<typeof spoolHasProfile>[0], slot = matteSlot, list = presets) =>
+      spoolHasProfile(s, slot, list);
+
+    it("takes the profile's brand and name, not another profile of the material", () => {
+      expect(of(spool("Bambu Lab", "PLA", "PLA Matte"))).toBe(true);
+      expect(of(spool("Bambu Lab", "PLA", "PLA Basic"))).toBe(false);
+      expect(of(spool("Acme", "PLA", "PLA Matte"))).toBe(false);
+      expect(of(spool("Bambu Lab", "PETG", "PLA Matte"))).toBe(false);
+      // Without the preset in the catalog, the 3MF's name alone decides.
+      expect(of(spool("Bambu Lab", "PLA", "PLA Matte"), matteSlot, [])).toBe(true);
+      expect(of(spool("Acme", "PLA", "PLA Matte"), matteSlot, [])).toBe(false);
+    });
+
+    it("reads a picked preset over the file's, and Generic as no brand", () => {
+      const picked = { id: "Bambu PLA Basic", name: "Bambu PLA Matte", material: "PLA" };
+      expect(of(spool("Bambu Lab", "PLA", "PLA Basic"), picked)).toBe(true);
+      expect(of(spool("Bambu Lab", "PLA", "PLA Matte"), picked)).toBe(false);
+      const plain = fromFile("Generic PLA @BBL A1");
+      expect(of(spool("", "PLA", null), plain)).toBe(true);
+      expect(of(spool("Bambu Lab", "PLA", null), plain)).toBe(false);
+    });
+
+    it("takes a spool that keeps the profile's preset", () => {
+      const keeps = { ...spool("Acme", "PLA", "Silk"), presetId: "Bambu PLA Matte" };
+      expect(of(keeps)).toBe(true);
+    });
+
+    it("goes by the material when the slot names no preset", () => {
+      expect(of(spool("Acme", "PLA", "Silk"), fromFile(null))).toBe(true);
+      expect(of(spool("Acme", "PETG", null), fromFile(null))).toBe(false);
     });
   });
 

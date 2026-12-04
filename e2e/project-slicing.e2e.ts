@@ -500,7 +500,7 @@ test("defaults for all plates set the spools: matched by color, one spool, clear
   await expect(choice).toHaveValue("Keep as they are");
 
   // Each slot gets the spool of its color: the two swatches match.
-  await pick(choice, "Auto match by color");
+  await pick(choice, "Approximate color and material");
   await apply.click();
   for (let i = 0; i < total; i++) {
     const swatches = slots.nth(i).locator("span");

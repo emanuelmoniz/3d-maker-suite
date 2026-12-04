@@ -5,6 +5,7 @@ import {
   matchPrint,
   matchSpool,
   type SpoolCandidate,
+  type SpoolMatchMode,
   usableOn,
 } from "./spoolMatch.ts";
 
@@ -252,7 +253,9 @@ describe("closestSpool", () => {
     archivedAt: null as string | null,
   });
   const red = { material: "PLA", colorHex: "#FF0000FF" };
-  const pick = (spools: ReturnType<typeof rack>[], want = red) => closestSpool(want, spools)?.id;
+  const ofProfile = (s: SpoolCandidate) => s.id.startsWith("matte");
+  const pick = (spools: ReturnType<typeof rack>[], mode: SpoolMatchMode = "approximate") =>
+    closestSpool(red, spools, mode, ofProfile)?.id;
 
   it("takes the same color, else the one that looks nearest", () => {
     expect(pick([rack("blue", "#0000ff"), rack("red", "#ff0000")])).toBe("red");
@@ -267,6 +270,21 @@ describe("closestSpool", () => {
     expect(pick([petg])).toBe("petg");
   });
 
+  it("takes the slot's profile before another of its material", () => {
+    const spools = [rack("basic", "#ff0000"), rack("matte", "#cc1111")];
+    expect(pick(spools)).toBe("matte");
+    expect(pick(spools, "material")).toBe("matte");
+  });
+
+  it("can keep to the profile, or to the profile and the exact color", () => {
+    const basic = rack("basic", "#ff0000");
+    const near = rack("matte-near", "#cc1111");
+    expect(pick([basic, near], "exact")).toBeUndefined();
+    expect(pick([basic, near, rack("matte", "#FF0000")], "exact")).toBe("matte");
+    expect(pick([basic, rack("matte-blue", "#0000ff")], "material")).toBe("matte-blue");
+    expect(pick([basic], "material")).toBeUndefined();
+  });
+
   it("on a tie takes the spool in use before a new one", () => {
     expect(pick([rack("new", "#ff0000"), rack("used", "#ff0000", { status: "in_use" })])).toBe(
       "used",
@@ -279,7 +297,12 @@ describe("closestSpool", () => {
     expect(pick([empty, archived, rack("blue", "#0000ff")])).toBe("blue");
     expect(pick([empty, archived])).toBeUndefined();
     expect(
-      closestSpool({ material: "PLA", colorHex: null }, [rack("a", "#ff0000")]),
+      closestSpool(
+        { material: "PLA", colorHex: null },
+        [rack("a", "#ff0000")],
+        "approximate",
+        ofProfile,
+      ),
     ).toBeUndefined();
   });
 });

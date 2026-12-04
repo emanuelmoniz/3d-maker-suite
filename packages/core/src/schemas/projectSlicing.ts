@@ -270,6 +270,34 @@ function bareName(name: string, brand: string) {
 const userPreset = (p: Preset) => /^[^:]+:user\//.test(p.sourcePreset ?? "");
 
 /**
+ * Whether a spool is of a slot's filament profile ("PLA Matte" is not "PLA Basic"): the slot's
+ * picked preset (`id`), else the 3MF's preset name, else only its material. Same material, and the
+ * profile's brand and name are the spool's (a spool without a name is its material alone), or those
+ * of the preset kept on the spool. A "Generic" profile takes spools without a brand too.
+ */
+export function spoolHasProfile<P extends SlotPreset>(
+  spool: SlotSpool,
+  slot: { id: string | null; name: string | null; material: string | null },
+  presets: P[],
+): boolean {
+  // The 3MF names its preset for its printer, as in `slotAdvice`.
+  const fileName = slot.name?.split(" @")[0];
+  const picked = slot.id
+    ? presets.find((p) => p.id === slot.id)
+    : presets.find((p) => !!fileName && same(p.name, fileName));
+  const material = picked?.material ?? slot.material;
+  if (!material || !same(spool.material, material)) return false;
+  const profile = picked ? picked.name || picked.material : fileName;
+  if (!profile) return true;
+  const kept = spool.presetId ? presets.find((p) => p.id === spool.presetId) : undefined;
+  if (kept && (kept === picked || same(kept.name, profile))) return true;
+  const brand = spool.brand || "Generic";
+  if (picked && !same(picked.brand || "Generic", brand)) return false;
+  // A 3MF's name of another brand keeps that brand in it, so it is no spool's name here.
+  return same(bareName(profile, brand), spool.name ?? spool.material);
+}
+
+/**
  * The presets for a spool (ADR-0020): the one kept on it when `presets` has it with the spool's
  * material, else its brand, material and name, else its brand and material, else Generic of its
  * material; the first level with any wins, user presets first. `best` only when one leads (the

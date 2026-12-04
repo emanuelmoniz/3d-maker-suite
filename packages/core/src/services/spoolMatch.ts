@@ -209,22 +209,43 @@ function oklab(hex: string): [number, number, number] | undefined {
 }
 
 /**
- * The spool to print a slot with, by color (Step 23c): of the spools you can print from
- * (`usableSpool`), those of the slot's material first, then any; the nearest color; on a tie the
- * one in use, as in `oldest`. Undefined: the slot has no color, or there is no such spool.
+ * How **Apply** picks a slot's spool: only the slot's color on its filament profile, the nearest
+ * color on its profile, or the best of any spool.
+ */
+export type SpoolMatchMode = "exact" | "material" | "approximate";
+
+/**
+ * The spool to print a slot with, by color (Step 23c), of the spools you can print from
+ * (`usableSpool`). `ofProfile` says whether a spool is of the slot's filament profile
+ * (`spoolHasProfile`). `exact`: of the profile and of exactly the slot's color. `material`: of the
+ * profile, the nearest color. `approximate`: those of the profile first, else of the slot's
+ * material, else any; the nearest color. On a tie the one in use, as in `oldest`. Undefined: the
+ * slot has no color, or there is no such spool.
  */
 export function closestSpool<
   S extends Age & { material: string; colorHex: string; archivedAt: string | null },
->(slot: { material?: string | null; colorHex?: string | null }, spools: S[]): S | undefined {
+>(
+  slot: { material?: string | null; colorHex?: string | null },
+  spools: S[],
+  mode: SpoolMatchMode,
+  ofProfile: (spool: S) => boolean,
+): S | undefined {
   const want = slot.colorHex ? oklab(slot.colorHex) : undefined;
   if (!want) return;
   const ranked = spools.filter(usableSpool).flatMap((spool) => {
     const has = oklab(spool.colorHex);
     if (!has) return [];
     const distance = Math.hypot(has[0] - want[0], has[1] - want[1], has[2] - want[2]);
-    const other = !slot.material || !same(spool.material, slot.material);
-    return [{ spool, distance, other: Number(other) }];
+    const tier = ofProfile(spool)
+      ? 0
+      : slot.material && same(spool.material, slot.material)
+        ? 1
+        : 2;
+    if (mode !== "approximate" && tier > 0) return [];
+    // An equal hex is a distance of exactly 0.
+    if (mode === "exact" && distance > 0) return [];
+    return [{ spool, distance, tier }];
   });
-  ranked.sort((a, b) => a.other - b.other || a.distance - b.distance || oldest(a.spool, b.spool));
+  ranked.sort((a, b) => a.tier - b.tier || a.distance - b.distance || oldest(a.spool, b.spool));
   return ranked[0]?.spool;
 }

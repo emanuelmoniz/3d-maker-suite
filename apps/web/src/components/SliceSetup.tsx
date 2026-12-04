@@ -13,6 +13,7 @@ import {
   printerFitsFile,
   resolvePlate,
   slotAdvice,
+  spoolHasProfile,
   spoolPresets,
   usableSpool,
 } from "@3d-maker-suite/core";
@@ -73,7 +74,9 @@ export const plateKey = (p: { file: string; plate: number }) => `${p.file}#${p.p
 // Static keys so `pnpm i18n:check` sees them. What **Apply** does with the spools.
 const SPOOL_CHOICES = {
   keep: "projects:slicing.defaults.spools.keep",
-  auto: "projects:slicing.defaults.spools.auto",
+  exact: "projects:slicing.defaults.spools.exact",
+  material: "projects:slicing.defaults.spools.material",
+  approximate: "projects:slicing.defaults.spools.approximate",
   one: "projects:slicing.defaults.spools.one",
   clear: "projects:slicing.defaults.spools.clear",
 } as const;
@@ -668,11 +671,14 @@ export function SliceSetup({
           next[slot.slot - 1] = oneSpool?.id ?? null;
           continue;
         }
-        // The slot's material is its picked preset's, else the file's.
+        // The slot's profile and material are its picked preset's, else the file's.
         const preset = allPresets.find((p) => p.id === v.filaments[slot.slot - 1]);
+        const profile = { id: preset?.id ?? null, name: slot.preset, material: slot.type };
         const match = closestSpool(
           { material: preset?.material ?? slot.type, colorHex: slot.color },
           spools,
+          spoolChoice,
+          (s) => spoolHasProfile(s, profile, allPresets),
         );
         if (!match) missed++;
         next[slot.slot - 1] = match?.id ?? null;

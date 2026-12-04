@@ -369,9 +369,13 @@ Shown when a plate is ticked. Set the **Slicer**, **Printer**, **Printer preset*
 | Choice | What it does |
 |---|---|
 | **Keep as they are** | The default. The spools stay as they are |
-| **Auto match by color** | Each slot gets the spool whose color is closest to the slot's color. Spools of the slot's material come first (that of its filament preset, else of the file), then any other. Of two spools equally close, the one in use comes before a new one. A slot with no spool to match is left empty, and a line says how many, for example **2 slots have no spool to match and were left empty.** |
+| **Exact color and material** | Each slot gets a spool of exactly the slot's color and of its filament profile |
+| **Approximate color, exact material** | Each slot gets the spool of its filament profile whose color is closest to the slot's color |
+| **Approximate color and material** | Each slot gets the closest spool there is: of its filament profile first, else of its material (for example any PLA), else any; among those, the closest color |
 | **Specific spool** | Every slot gets the spool picked in the list below |
 | **Clear spools** | Every slot is left with **No spool** |
+
+A slot's filament profile is the **Preset** picked for it, else the file's own, so **PLA Matte** and **PLA Basic** are different. A spool is of that profile when its brand and name are the profile's (a spool with no name counts as its material alone), or when the profile is the [Filament preset](Filament.md#fields) kept on the spool. A **Generic** profile also takes spools with no brand. Of two spools equally close, the one in use comes before a new one. With the three match choices, a slot with no spool to match is left empty, and a line says how many, for example **2 slots have no spool to match and were left empty.**
 
 Only spools you can print from take part: in use or new, not empty or archived. The match doesn't look at how many grams are left. A spool sets the price, never the filament preset: the hints under a slot show as when you pick it by hand.
 

@@ -6305,6 +6305,9 @@ Fixed on the way: the **Send quote** window showed `emails:markdownHint` on a qu
 ### [x] Step 24b - Old quotes after the update & v6.4.0-alpha.5
 **Done (2026-12-04).** Reported by the user after updating to alpha.4: the quotes were gone. Quotes saved before Step 20 lack `quote.production`, so the API answered 500 and the page showed nothing. Migration 0167 fills it in. Checked on a 6.3.0 database with a quote (listed, opened, PDF made) and with every read request on an upgraded copy of older dev data.
 
+### [x] Step 24c - Spool match choices & v6.4.0-alpha.6
+**Done (2026-12-04).** Reported by the user testing alpha.5: **Auto match by color** only matches approximately. Replaced, in Print setup and quotes, by **Exact color and material**, **Approximate color, exact material** and **Approximate color and material**. "Material" in the first two is the slot's filament profile (`spoolHasProfile`); the third takes the profile first, then the material, then any. Real test by the user: pending.
+
 ### [ ] Step 25 - Docs, push & v6.4.0 release
 **Model:** Haiku · **Effort:** Low
 **Scope:**

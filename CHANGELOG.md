@@ -2,6 +2,13 @@
 
 All notable changes are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [6.4.0-alpha.6] - 2026-12-04
+
+Pre-release, sixth of 6.4.0. Lists everything since 6.4.0-alpha.5. No migration. Connectors update to the hub's version. This pre-release does not publish the wiki or the documentation site.
+
+### Changed
+- **Spool selection** (a project's Print setup, and a quote): **Auto match by color** is now three choices. **Exact color and material** takes only a spool of the slot's color and filament profile (PLA Matte is not PLA Basic), **Approximate color, exact material** the closest color of that profile, and **Approximate color and material** the closest spool there is, of the profile first, then of the material, then any ([wiki/Projects.md](wiki/Projects.md#defaults-for-all-plates))
+
 ## [6.4.0-alpha.5] - 2026-12-04
 
 Pre-release, fifth of 6.4.0. Lists everything since 6.4.0-alpha.4. One migration (0167). Connectors update to the hub's version. This pre-release does not publish the wiki or the documentation site.
