@@ -1,0 +1,81 @@
+import { z } from "zod";
+import type { Quote } from "./cost.ts";
+import { id, isoDate } from "./entities.ts";
+
+/** One email address, trimmed. */
+export const emailAddressSchema = z.string().trim().pipe(z.email());
+export const isEmailAddress = (s: string) => emailAddressSchema.safeParse(s).success;
+
+/** To, Cc and Bcc of one send together (6.4.0 Step 23). */
+export const MAX_RECIPIENTS = 20;
+
+const addresses = z.array(emailAddressSchema);
+
+/**
+ * A quote sent by email (6.4.0 Step 23): the subject and message as the window shows them, already
+ * filled from a template (Markdown), and the template picked, for the log.
+ */
+export const quoteSendInputSchema = z
+  .object({
+    to: addresses.min(1),
+    cc: addresses.default([]),
+    bcc: addresses.default([]),
+    subject: z.string().trim().min(1).max(300),
+    body: z.string().max(20_000),
+    templateId: z.string().max(64).nullable().default(null),
+  })
+  .refine((s) => s.to.length + s.cc.length + s.bcc.length <= MAX_RECIPIENTS, {
+    message: `At most ${MAX_RECIPIENTS} recipients`,
+    path: ["to"],
+  });
+
+/** A send the SMTP server accepted: one row of a quote's history. */
+export const quoteSendSchema = z.object({
+  id,
+  quoteId: id,
+  sentAt: isoDate,
+  /** Who sent it, as named then; null without users. */
+  userName: z.string().nullable(),
+  to: z.array(z.string()),
+  cc: z.array(z.string()),
+  bcc: z.array(z.string()),
+  subject: z.string(),
+  /** The template it started from, as named then; null when it's gone. */
+  templateName: z.string().nullable(),
+});
+
+/** What the Send quote window opens with. */
+export const quoteSendInfoSchema = z.object({
+  /** Whether the email channel is on and set up. */
+  smtp: z.boolean(),
+  /** The quote's email variables, filled (`EMAIL_VARIABLES.quote`). */
+  vars: z.record(z.string(), z.string()),
+  /** The client's email, when it has one. */
+  to: z.array(z.string()),
+  /** The `quote` email templates, the default first. */
+  templates: z.array(
+    z.object({
+      id: z.string(),
+      name: z.string(),
+      subject: z.string(),
+      body: z.string(),
+      isDefault: z.boolean(),
+    }),
+  ),
+  /** The PDF's file name: "2026-001.pdf". */
+  attachment: z.string(),
+});
+
+/** Quotes list filter values for the Sent column. */
+export const QUOTE_SENT = ["sent", "notSent"] as const;
+
+/** Never sent, sent, or saved again after its last send: the document is stale then. */
+export function quoteSendState(q: Pick<Quote, "sentAt" | "updatedAt">) {
+  if (!q.sentAt) return "never" as const;
+  return q.updatedAt > q.sentAt ? ("changed" as const) : ("sent" as const);
+}
+
+export type QuoteSendInput = z.input<typeof quoteSendInputSchema>;
+export type QuoteSendBody = z.infer<typeof quoteSendInputSchema>;
+export type QuoteSend = z.infer<typeof quoteSendSchema>;
+export type QuoteSendInfo = z.infer<typeof quoteSendInfoSchema>;

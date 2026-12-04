@@ -18,7 +18,7 @@ import {
   type QuoteTarget,
 } from "@3d-maker-suite/core";
 import { type Db, schema } from "@3d-maker-suite/db";
-import { eq } from "drizzle-orm";
+import { asc, eq } from "drizzle-orm";
 import { z } from "zod";
 import { unique } from "../lib/clients.ts";
 import {
@@ -40,7 +40,7 @@ import {
 } from "../lib/quotes.ts";
 import { find, printImport, projectRef, type Ref, refOf } from "./prints.ts";
 
-const { clients, orderProjects, orders, quotes } = schema;
+const { clients, orderProjects, orders, quoteSends, quotes } = schema;
 
 /** Project labels `;` apart, sorted, as a cell shows them ("1-Box; 2-Lid"). */
 const projectLabels = (labels: Map<string, string>, ids: string[]) =>
@@ -274,7 +274,17 @@ export const quoteImport = {
       db,
       rows.map((q) => q.id),
     );
+    // The last send of each (6.4.0 Step 23): export-only columns, for reference.
+    const lastSend = new Map(
+      db
+        .select({ quoteId: quoteSends.quoteId, sentAt: quoteSends.sentAt, to: quoteSends.to })
+        .from(quoteSends)
+        .orderBy(asc(quoteSends.sentAt))
+        .all()
+        .map((s) => [s.quoteId, s]),
+    );
     return rows.map((q) => {
+      const sent = lastSend.get(q.id);
       const form = q.form as Record<string, unknown>;
       const n = (k: string) => (typeof form[k] === "number" ? (form[k] as number) : null);
       const b = q.quote as QuoteBreakdown;
@@ -292,6 +302,8 @@ export const quoteImport = {
           markupPct: n("markupPct"),
           validUntil: q.validUntil,
           notes: q.notes,
+          sentAt: sent?.sentAt ?? null,
+          sentTo: sent?.to.join(", ") || null,
         },
       };
     });

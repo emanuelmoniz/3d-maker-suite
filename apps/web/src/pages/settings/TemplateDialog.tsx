@@ -1,4 +1,5 @@
 import {
+  addressVars,
   companyVars,
   EMAIL_TEMPLATE_TYPES,
   EMAIL_VARIABLES,
@@ -42,6 +43,15 @@ function useSampleVars(): Record<string, string> {
     "quote.total": formatCurrency(123.45, p.currency),
     "quote.validUntil": formatDate(Date.now() + p.quoteValidityDays * 86_400_000),
     "client.name": t("emails:sample.clientName"),
+    // The document templates' sample client (6.4.0 Step 23 added these to quote emails).
+    "client.email": t("settings:accounting.templates.sample.clientEmail"),
+    ...addressVars("client", {
+      addressLine1: t("settings:accounting.templates.sample.clientAddressLine1"),
+      addressLine2: t("settings:accounting.templates.sample.clientAddressLine2"),
+      postalCode: t("settings:accounting.templates.sample.clientPostalCode"),
+      city: t("settings:accounting.templates.sample.clientCity"),
+      country: t("settings:accounting.templates.sample.clientCountry"),
+    }),
     "project.names": t("emails:sample.projectNames"),
     "user.name": t("emails:sample.userName"),
   };

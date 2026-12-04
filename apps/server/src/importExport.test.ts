@@ -2,6 +2,7 @@ import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
+  EXPORT_COLUMNS,
   IMPORT_COLUMNS,
   IMPORT_ENTITIES,
   type ImportEntity,
@@ -693,7 +694,7 @@ it("maintenance types, maintenance and order projects: updates, and wrong target
   expect(box.id).not.toBe(lid.id);
 });
 
-it("writes the template as the export's headers without the id", async () => {
+it("writes the template as the export's headers without the id and the export's own columns", async () => {
   await seedAll();
   const head = (csv: string) =>
     csv
@@ -703,10 +704,14 @@ it("writes the template as the export's headers without the id", async () => {
   for (const entity of IMPORT_ENTITIES) {
     const exportHead = head(await download(entity, "export", "csv")) ?? [];
     expect(exportHead[0]).toBe("id");
-    expect(head(await download(entity, "template", "csv"))).toEqual(exportHead.slice(1));
+    // Quotes: the last send (6.4.0 Step 23), after the import columns, unlabelled here.
+    const own = (EXPORT_COLUMNS[entity] ?? []).map((c) => c.key);
+    expect(exportHead.slice(exportHead.length - own.length)).toEqual(own);
+    const templateHead = exportHead.slice(1, exportHead.length - own.length);
+    expect(head(await download(entity, "template", "csv"))).toEqual(templateHead);
     expect(await download(entity, "template", "json")).toEqual([]);
     const [xlsxHead] = await readXlsx(await download(entity, "template", "xlsx"));
-    expect(xlsxHead?.cells).toEqual(exportHead.slice(1));
+    expect(xlsxHead?.cells).toEqual(templateHead);
   }
   // Text that reads like a formula is quoted in a CSV, and comes back as it was.
   expect(await download("projects", "export", "csv")).toContain(",'=not a formula,");

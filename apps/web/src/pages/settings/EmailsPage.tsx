@@ -5,8 +5,9 @@ import {
   isBuiltInTemplate,
   withBuiltIns,
 } from "@3d-maker-suite/core";
+import { useSearch } from "@tanstack/react-router";
 import { Copy, Pencil, Plus, RotateCcw, Star, Trash2 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "../../components/Button.tsx";
 import { ConfirmDialog } from "../../components/ConfirmDialog.tsx";
@@ -28,6 +29,16 @@ export function EmailsPage() {
   const prefs = usePrefsDraft();
   const [editing, setEditing] = useState<EmailTemplate | "new" | null>(null);
   const [removing, setRemoving] = useState<EmailTemplate | null>(null);
+  // `?edit=<id>`: Edit template in a quote's Send window opens that template (6.4.0 Step 23), once.
+  const { edit } = useSearch({ strict: false }) as { edit?: string };
+  const opened = useRef(false);
+  const loaded = prefs.values?.emailTemplates;
+  useEffect(() => {
+    if (opened.current || !edit || !loaded) return;
+    opened.current = true;
+    const x = withBuiltIns(loaded).find((y) => y.id === edit);
+    if (x) setEditing(x);
+  }, [edit, loaded]);
 
   if (prefs.query.isError)
     return (

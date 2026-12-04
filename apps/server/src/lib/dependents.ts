@@ -56,6 +56,7 @@ const {
   projectSlicePlates: plates,
   projects,
   quoteProjects,
+  quoteSends,
   quotes,
   settings,
   spools,
@@ -316,7 +317,7 @@ export const ITEMS = {
   quotes: {
     table: quotes,
     uses: [on(ORDER, orders.quoteId)],
-    goes: [quoteProjects.quoteId],
+    goes: [quoteProjects.quoteId, quoteSends.quoteId],
     file: quoteDocPath,
   },
   clients: {

@@ -1,0 +1,251 @@
+import {
+  fillEmail,
+  MAX_RECIPIENTS,
+  type Quote,
+  type QuoteSendInfo,
+  renderEmail,
+} from "@3d-maker-suite/core";
+import { Link } from "@tanstack/react-router";
+import { Paperclip } from "lucide-react";
+import { useState } from "react";
+import { useTranslation } from "react-i18next";
+import { AddDialog } from "../../components/AddDialog.tsx";
+import { EmailListInput, invalidAddresses } from "../../components/EmailListInput.tsx";
+import { FormDialog } from "../../components/FormDialog.tsx";
+import { FormField, inputClass } from "../../components/FormField.tsx";
+import { ApiError } from "../../lib/api.ts";
+import { useCan } from "../../lib/auth.ts";
+import { useQuoteSendInfo, useSendQuote } from "../../lib/cost.ts";
+import { cx, textLink } from "../../lib/cx.ts";
+
+const tab =
+  "h-8 rounded-md border border-border px-3 aria-pressed:bg-surface-2 aria-pressed:font-medium";
+
+/**
+ * Send quote (6.4.0 Step 23): the quote's PDF by email to To, Cc and Bcc, with a subject and message
+ * filled from a `quote` email template and edited here. Opened only while the document is up to date.
+ */
+export function SendQuoteDialog({ quote, onClose }: { quote: Quote; onClose: () => void }) {
+  const { t } = useTranslation();
+  const info = useQuoteSendInfo(quote.id, true);
+  if (info.data) return <SendForm quote={quote} info={info.data} onClose={onClose} />;
+  return (
+    <AddDialog open title={t("costs:send.title")} onClose={onClose}>
+      <p
+        role={info.isError ? "alert" : "status"}
+        className={info.isError ? "text-bad" : "text-muted"}
+      >
+        {t(info.isError ? "costs:send.loadError" : "costs:send.loading")}
+      </p>
+    </AddDialog>
+  );
+}
+
+function SendForm({
+  quote,
+  info,
+  onClose,
+}: {
+  quote: Quote;
+  info: QuoteSendInfo;
+  onClose: () => void;
+}) {
+  const { t } = useTranslation();
+  const mayEditTemplates = useCan("settings.emails");
+  const send = useSendQuote();
+  const first = info.templates[0];
+  const filled = first ? fillEmail(first, info.vars) : { subject: "", body: "" };
+  const [to, setTo] = useState(info.to);
+  const [cc, setCc] = useState<string[]>([]);
+  const [bcc, setBcc] = useState<string[]>([]);
+  const [copies, setCopies] = useState(false);
+  const [templateId, setTemplateId] = useState(first?.id ?? "");
+  const [subject, setSubject] = useState(filled.subject);
+  const [body, setBody] = useState(filled.body);
+  const [view, setView] = useState<"write" | "preview">("write");
+  const [tried, setTried] = useState(false);
+
+  const pick = (id: string) => {
+    const x = info.templates.find((y) => y.id === id);
+    if (!x) return;
+    setTemplateId(id);
+    const f = fillEmail(x, info.vars);
+    setSubject(f.subject);
+    setBody(f.body);
+  };
+  const out = renderEmail({ subject, body }, {});
+  const count = to.length + cc.length + bcc.length;
+  const wrong = (list: string[]) => {
+    const bad = invalidAddresses(list);
+    return bad.length
+      ? t("common:email.invalid", { count: bad.length, addresses: bad.join(", ") })
+      : undefined;
+  };
+  const toError =
+    wrong(to) ??
+    (tried && !to.length ? t("costs:send.noTo") : undefined) ??
+    (count > MAX_RECIPIENTS ? t("costs:send.tooMany", { max: MAX_RECIPIENTS }) : undefined);
+  const blocked =
+    !info.smtp ||
+    !!invalidAddresses(to, cc, bcc).length ||
+    count > MAX_RECIPIENTS ||
+    !subject.trim();
+
+  const error = (() => {
+    if (!send.error) return undefined;
+    const e = send.error;
+    if (e instanceof ApiError && e.code === "send_failed")
+      return t("costs:send.failed", { reason: e.detail });
+    if (e instanceof ApiError && e.code === "document_stale") return t("costs:send.stale");
+    if (e instanceof ApiError && e.code === "smtp_missing") return t("costs:send.noSmtp");
+    return t("costs:send.error");
+  })();
+
+  return (
+    <FormDialog
+      open
+      wide
+      title={t("costs:send.title")}
+      submitLabel={t("costs:send.send")}
+      submitDisabled={blocked}
+      busy={send.isPending}
+      error={error}
+      onCancel={onClose}
+      onSubmit={() => {
+        setTried(true);
+        if (!to.length || blocked) return;
+        send.mutate(
+          { id: quote.id, to, cc, bcc, subject, body, templateId: templateId || null },
+          { onSuccess: onClose },
+        );
+      }}
+    >
+      {!info.smtp && (
+        <p role="status" className="rounded-md border border-warn p-3">
+          {t("costs:send.noSmtp")}{" "}
+          <Link to="/settings/emails" className={textLink}>
+            {t("costs:send.openEmails")}
+          </Link>
+        </p>
+      )}
+      <FormField label={t("costs:send.to")} error={toError}>
+        {(p) => <EmailListInput value={to} onChange={setTo} control={p} />}
+      </FormField>
+      {copies || cc.length || bcc.length ? (
+        <div className="grid gap-4 sm:grid-cols-2">
+          <FormField label={t("costs:send.cc")} error={wrong(cc)}>
+            {(p) => <EmailListInput value={cc} onChange={setCc} control={p} />}
+          </FormField>
+          <FormField label={t("costs:send.bcc")} error={wrong(bcc)}>
+            {(p) => <EmailListInput value={bcc} onChange={setBcc} control={p} />}
+          </FormField>
+        </div>
+      ) : (
+        <button type="button" className={cx(textLink, "w-fit")} onClick={() => setCopies(true)}>
+          {t("costs:send.copies")}
+        </button>
+      )}
+      <div className="flex flex-wrap items-end gap-2">
+        <div className="min-w-48 flex-1">
+          <FormField label={t("costs:send.template")} hint={t("costs:send.templateHint")}>
+            {(p) => (
+              <select
+                {...p}
+                className={inputClass}
+                value={templateId}
+                onChange={(e) => pick(e.target.value)}
+              >
+                {info.templates.map((x) => (
+                  <option key={x.id} value={x.id}>
+                    {x.isDefault ? t("costs:send.defaultTemplate", { name: x.name }) : x.name}
+                  </option>
+                ))}
+              </select>
+            )}
+          </FormField>
+        </div>
+        {mayEditTemplates && templateId && (
+          <Link
+            to={`/settings/emails?${new URLSearchParams({ edit: templateId })}`}
+            className={cx(textLink, "mb-8")}
+          >
+            {t("costs:send.editTemplate")}
+          </Link>
+        )}
+      </div>
+      <FormField label={t("costs:send.subject")}>
+        {(p) => (
+          <input
+            {...p}
+            className={inputClass}
+            value={subject}
+            maxLength={300}
+            required
+            onChange={(e) => setSubject(e.target.value)}
+          />
+        )}
+      </FormField>
+      <div className="grid gap-1">
+        {/* Side by side from lg up; tabs below that, as in the template editor. */}
+        <div className="flex gap-1 lg:hidden">
+          <button
+            type="button"
+            className={tab}
+            aria-pressed={view === "write"}
+            onClick={() => setView("write")}
+          >
+            {t("emails:write")}
+          </button>
+          <button
+            type="button"
+            className={tab}
+            aria-pressed={view === "preview"}
+            onClick={() => setView("preview")}
+          >
+            {t("emails:preview")}
+          </button>
+        </div>
+        <div className="grid gap-x-3 lg:grid-cols-2">
+          <label htmlFor="send-quote-body" className="hidden font-medium lg:block">
+            {t("costs:send.message")}
+          </label>
+          <h3 className="hidden font-medium lg:block">{t("emails:preview")}</h3>
+          <textarea
+            id="send-quote-body"
+            aria-label={t("costs:send.message")}
+            aria-describedby="send-quote-body-hint"
+            className={cx(
+              inputClass,
+              "mt-1 h-64 resize-y py-2",
+              view === "preview" && "hidden lg:block",
+            )}
+            value={body}
+            maxLength={20_000}
+            onChange={(e) => setBody(e.target.value)}
+          />
+          <section
+            aria-label={t("emails:preview")}
+            className={cx(
+              "mt-1 grid h-64 content-start gap-2 overflow-auto rounded-md border border-border p-3",
+              view === "write" && "hidden lg:grid",
+            )}
+          >
+            <p className="font-semibold wrap-anywhere">{out.subject}</p>
+            <div
+              className="grid gap-2 wrap-anywhere [&_a]:text-accent [&_a]:underline [&_ol]:list-decimal [&_ol]:pl-6 [&_ul]:list-disc [&_ul]:pl-6"
+              // micromark's output escapes raw HTML and drops unsafe links; the email sends the same HTML
+              dangerouslySetInnerHTML={{ __html: out.html }}
+            />
+          </section>
+        </div>
+        <p id="send-quote-body-hint" className="text-muted">
+          {t("emails:markdownHint")}
+        </p>
+      </div>
+      <p className="flex items-center gap-2">
+        <Paperclip className="size-4 shrink-0" aria-hidden />
+        <span className="wrap-anywhere">{t("costs:send.attached", { name: info.attachment })}</span>
+      </p>
+    </FormDialog>
+  );
+}

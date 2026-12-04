@@ -4,7 +4,7 @@ Prices for clients: the list of saved quotes, and the quote form, where a print 
 
 ![The quotes list](../docs/images/quotes.png)
 
-A quote works out what one print costs you, adds labor, a margin for failed prints and a markup, multiplies that by the number of prints, takes off any discount, and charges your taxes on it. You save it with a name, a client and a date it is valid until, make a PDF to hand to the client, and later turn it into an order. A quote never changes a project, a printer or a spool.
+A quote works out what one print costs you, adds labor, a margin for failed prints and a markup, multiplies that by the number of prints, takes off any discount, and charges your taxes on it. You save it with a client and a date it is valid until, make a PDF, email it to the client from the app, and later turn it into an order. A quote never changes a project, a printer or a spool.
 
 Quotes are part of the Accounting module. An admin can hide it with the [Accounting switch](Settings-General.md#accounting); the data is kept.
 
@@ -15,8 +15,9 @@ The right is **Quotes, orders and clients** (it covers orders and clients too).
 | You can | You need |
 |---|---|
 | See the list and open a quote: with **Read** it has no save, upload, slice or **Create order** buttons | **Read** |
-| Download a quote's document | **Read** |
-| Make a quote, change it, make its document, archive, restore or delete it | **Write** |
+| Download a quote's document, and see when and to whom it was sent | **Read** |
+| Make a quote, change it, make its document, send it by email, archive, restore or delete it | **Write** |
+| **Edit template** in the **Send quote** window | **Settings → Emails** (see [Emails](Emails.md#who-can-use-it)) |
 | Open the Quotes settings | **Manage** |
 
 Works the same with or without a hub.
@@ -26,6 +27,7 @@ Works the same with or without a hub.
 - Set your currency, energy price and pricing defaults in [Quotes settings](Quotes-Settings.md). The form starts from them.
 - For a price from a real file you need one or more projects or `.3mf` files, and a slicer connected under **Settings → Integrations**. Without a file you type the print in by hand.
 - Add your printers, and a price on your spools or materials, to get wear and material in the cost. See [Printers](Printers.md) and [Filament](Filament.md).
+- To email quotes from the app, set up the mail server in [Emails](Emails.md#email-smtp). The message comes from a **Quote** [email template](Emails.md#email-templates).
 
 ## Quotes list
 
@@ -41,6 +43,7 @@ The table is called **Saved quotes**:
 | **Created** | The date. Filters by date |
 | **Prints** | How many prints the quote is for |
 | **Total** | What the client pays for all the prints, after discounts and with tax included, in your currency. A quote with tax shows **Net** under it |
+| **Sent** | The date it was last [sent by email](#send-a-quote), empty when never sent. Sorts by that date, and filters by **Sent** or **Not sent** |
 
 The list starts with the newest number first. Click a heading to sort. **Show archived**, archive, restore and delete work as on every list; see [Archive and delete](Archive-and-Delete.md). A quote can't be deleted while an order uses it. Archive it instead.
 
@@ -50,7 +53,7 @@ The same table, with its own filter, also shows on a client's page and a [projec
 
 ![A quote](../docs/images/quote.png)
 
-**New quote** opens the form. An opened quote has the same form, filled with what you saved, and its name as the title. On a wide screen it has two columns: what you enter on the left, what it comes to on the right. On a phone they stack.
+**New quote** opens the form. An opened quote has the same form, filled with what you saved, and its number as the title. On a wide screen it has two columns: what you enter on the left, what it comes to on the right. On a phone they stack.
 
 Everything you enter works out the result at once. Nothing is saved until you press **Save quote**.
 
@@ -241,6 +244,7 @@ The quote uses the default template. When there is more than one quote template,
 - With changes you haven't saved, the button waits and says **Save first**: the document only shows what is saved.
 - **Save changes** after the document was made makes it out of date: the page says the quote changed since, **Download document** goes, and **Generate again** makes a new one. Archiving the quote doesn't.
 - **Generate again** also shows next to **Download document**, for when you changed your company details, logo or the template.
+- **Send quote** shows next to **Download document** once the document is up to date: see [Send a quote](#send-a-quote).
 - **Couldn't make the document.** means the server refused it. Try again.
 
 What the built-in template holds (yours can change the title, colour, logo and texts):
@@ -262,6 +266,32 @@ A production line is the project's share of the production price of one print: i
 The downloaded file is named after the quote, with a dash for the slash: `2026-001.pdf`.
 
 The PDF is kept with the quote in the data folder (`quote-docs`), so [backups](Backups-and-Restore.md) carry it, and it goes when the quote is deleted. Only the last one is kept.
+
+### Send a quote
+
+**Send quote**, under **Quote document**, emails the document to the client from the app. It shows once the document is up to date, and waits with **Save first** while you have unsaved changes. It opens a window:
+
+| Field | What it means | Required | Example |
+|---|---|---|---|
+| **To** | One or more addresses. Starts with the client's email, when the client has one | Yes | `ana@example.com` |
+| **Cc**, **Bcc** | More addresses each. Press **Cc/Bcc** to show them. **Bcc** addresses get the email but aren't shown to the others | No | `sales@example.com` |
+| **Template** | A **Quote** [email template](Emails.md#email-templates): the default first, marked **(default)**. Picking another one fills **Subject** and **Message** again | Yes | `Quote (default)` |
+| **Subject** | Filled from the template, with the quote's values. You can change it | Yes | `Quote 2026/001 from Acme` |
+| **Message** | Filled the same way, in Markdown. You can change it here, for this email only | No | `Hello Ana, …` |
+
+- Type an address and press Enter, a comma or a semicolon, or leave the field, and it becomes a chip with a remove button. Pasting several addresses at once adds them all. Backspace in the empty field takes the last one back to edit.
+- An address that isn't valid stays red, with **Not a valid address: …** under the field, and **Send** waits until you fix or remove it. All three fields together take at most 20 addresses.
+- The **Preview** shows the email as it goes out, and the line under it names the PDF: **Attached: 2026-001.pdf**.
+- **Edit template** opens the template in [Settings → Emails](Emails.md#the-editor). It shows for whoever has that right. A change there is used from the next time you open the window.
+- **Send** sends one email to everyone, with the PDF attached, through the mail server of [Emails](Emails.md#email-smtp), from its **From address**.
+- With no mail server set up, the window says **Email isn't set up, so the quote can't be sent.**, with a link to set it up, and **Send** is greyed out.
+- When the mail server refuses the email, the window says **The email wasn't sent:** and its reason. Nothing is recorded, so you can fix it and press **Send** again.
+
+Once sent, the quote's page says **Sent on** the date and time **to** the addresses of **To**. A quote sent more than once also has a **History** list: each send with who sent it, its **To**, **Cc** and **Bcc**, the subject and the template.
+
+A quote you change and save after it was sent says **Changed since it was sent: generate the document again before sending it.** Its document is then out of date, so **Send quote** goes until you press **Generate again**, and the client gets the new one.
+
+The sends are kept with the quote, carried by [backups](Backups-and-Restore.md), and go when the quote is deleted. A [quotes export](Import-and-Export.md) has two columns more, **Last sent** and **Last sent to**, which an import leaves out.
 
 ## Worked example
 
@@ -309,32 +339,36 @@ With also a `10` percent discount on production and a discount of `3.00` on labo
 3. Open the file, tick the plates one print takes, and check each plate's printer and spools.
 4. Press **Slice**, and wait for **Every plate is sliced and up to date.**
 5. Set **Prints**, and the **Pricing** fields.
-6. Name the quote, pick the client and press **Save quote**.
+6. Pick the client and press **Save quote**. It gets the next number of the year.
 
 ### Price several projects together
 
 1. Press **New quote**.
 2. Pick a project and press **Add project**. Do the same for each other project. Add `.3mf` files too if you need them.
 3. Tick the plates of each project (a file's checkbox ticks them all), press **Slice**, and set the **Pricing** fields.
-4. Name the quote and save it. **Cost per project** shows what each project adds to one print.
+4. Save the quote. **Cost per project** shows what each project adds to one print.
 
 ### Price a file you only have on your computer
 
 1. Press **New quote**, then **Add .3mf files**.
 2. Tick the plates, choose the printer and filament, and press **Slice**.
-3. Fill in **Pricing**, name the quote and save it.
+3. Fill in **Pricing** and save the quote.
 
 ### Price a print with no file
 
 1. Press **New quote** and add no project.
 2. Under **Print typed in by hand** pick the printer, and enter the time, the grams and the price per kg.
-3. Fill in **Pricing**, name the quote and save it.
+3. Fill in **Pricing** and save the quote.
 
 ### Hand a quote to a client
 
 1. Open the saved quote. Check **Valid until** and the notes, and press **Save changes** if you changed anything.
 2. Under **Quote document**, press **Generate document**. The PDF downloads.
-3. Send it to the client. After any later change, press **Save changes**, then **Generate again**.
+3. Press **Send quote**. Check **To** (the client's email), add **Cc** or **Bcc** if you want, pick a **Template**, and read the **Preview**.
+4. Press **Send**. The page says **Sent on** the date **to** the client.
+5. After any later change, press **Save changes**, then **Generate again**, and send it again.
+
+Without a mail server, download the PDF and send it from your own mail program.
 
 ### Turn a quote into an order
 
@@ -373,7 +407,9 @@ For a client who always gets one, set it on the client instead: see [Give a clie
 - Money is shown in the currency of the settings. Changing the currency later changes the symbol only, not the amounts.
 - A template changes the paper, the layout, the logo's size, the title, the colour and the texts. The order of the parts, the lines and the totals stay as above.
 - Quotes from an [imported file](Import-and-Export.md) use the default template.
-- The document is made in the language and date format of whoever presses **Generate document**.
+- The document is made in the language and date format of whoever presses **Generate document**. The email's values are in those of whoever presses **Send quote**.
+- An email to many people goes as one message: everyone in **To** and **Cc** sees the others. Put addresses in **Bcc** to keep them apart.
+- The PDF must get through the mail server's size limit. A quote's document is small, but a large logo makes it bigger.
 
 ## Problems and fixes
 
@@ -390,11 +426,16 @@ For a client who always gets one, set it on the client instead: see [Give a clie
 | **Generate document** is greyed out with **Save first** | Press **Save changes**, then make the document |
 | The logo is missing from the document | The template has **Show the company logo** off, or the logo file couldn't be read. Upload it again in [Company branding](Settings-General.md#company-branding), as PNG, JPEG or SVG |
 | No **New quote** button | Your role has no **Write** on **Quotes, orders and clients** |
+| No **Send quote** button | The quote has no up-to-date document: press **Generate document** or **Generate again**. Or your role has no **Write** |
+| **Email isn't set up, so the quote can't be sent.** | Set up the mail server and tick **Send alerts here** in [Emails](Emails.md#email-smtp), or ask someone with the **Emails** right |
+| **The email wasn't sent:** and a reason | The mail server refused it. Check the reason (a wrong address, a login, a size limit) and the settings in [Emails](Emails.md#email-smtp), then send again |
+| **Send** is greyed out | An address is red (fix or remove it), there are more than 20 addresses, or the subject is empty |
 
 ## Related pages
 
 - [Quotes settings](Quotes-Settings.md)
 - [Accounting settings](Accounting-Settings.md)
+- [Emails](Emails.md): the mail server and the quote email templates
 - [Projects](Projects.md)
 - [Printers](Printers.md)
 - [Filament](Filament.md)

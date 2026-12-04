@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "./fixtures.ts";
 import { pick, seedProject } from "./helpers.ts";
+import { smtpSink } from "./smtpSink.ts";
 
 const fixture = join(import.meta.dirname, "../packages/3mf/fixtures/single_color.3mf");
 const Y = new Date().getFullYear();
@@ -353,4 +354,172 @@ test("quotes: the quote document is made from the saved quote and downloaded", a
   await generate.click();
   expect((await third).suggestedFilename()).toBe(`${Y}-001.pdf`);
   await expect(doc.getByRole("link", { name: "Download document" })).toBeVisible();
+});
+
+test("quotes: a quote is sent by email with its PDF, and shows when and to whom", async ({
+  page,
+  app,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  const sink = await smtpSink();
+  try {
+    await app.api("PATCH", "/api/preferences", {
+      companyName: "Acme",
+      emailTemplates: [
+        {
+          id: "short",
+          name: "Short",
+          type: "quote",
+          subject: "{{quote.number}} attached",
+          body: "See **{{quote.number}}**, {{client.name}}.",
+          isDefault: false,
+        },
+      ],
+    });
+    const ana = await app.api<{ id: string }>("POST", "/api/clients", {
+      name: "Ana",
+      mobile: "911",
+      email: "ana@client.test",
+    });
+    const quote = {
+      form: {},
+      cost: { material: 1, energy: 1, wear: 0, maintenance: 0, total: 2, unpricedGrams: 0 },
+      quote: {
+        unitCost: 2,
+        labor: 0,
+        failureMargin: 0,
+        subtotal: 2,
+        markup: 0,
+        unitPrice: 2,
+        quantity: 1,
+        total: 2,
+      },
+    };
+    const q = await app.api<{ id: string }>("POST", "/api/costs/quotes", {
+      ...quote,
+      clientId: ana.id,
+    });
+    const other = await app.api<{ id: string }>("POST", "/api/costs/quotes", quote);
+    await page.goto(`/quotes/${q.id}`);
+    const doc = page.getByRole("region", { name: "Quote document" });
+    // Nothing to send before the document is made.
+    await expect(doc.getByRole("button", { name: "Send quote" })).toHaveCount(0);
+    const made = page.waitForEvent("download");
+    await doc.getByRole("button", { name: "Generate document" }).click();
+    await made;
+
+    // No mail server yet: the window says so and can't send.
+    await doc.getByRole("button", { name: "Send quote" }).click();
+    const dialog = page.getByRole("dialog", { name: "Send quote" });
+    await expect(dialog.getByText("Email isn't set up")).toBeVisible();
+    await expect(dialog.getByRole("link", { name: "Set it up in Settings, Emails" })).toBeVisible();
+    await expect(dialog.getByRole("button", { name: "Send" })).toBeDisabled();
+    await dialog.getByRole("button", { name: "Cancel" }).click();
+    await expect(dialog).toHaveCount(0);
+
+    await app.api("PUT", "/api/alerts/channels/email", {
+      enabled: true,
+      config: { host: "127.0.0.1", port: String(sink.port), from: "quotes@acme.test" },
+      secrets: {},
+    });
+    await doc.getByRole("button", { name: "Send quote" }).click();
+    // Filled from the client and the default template.
+    await expect(dialog.getByText("ana@client.test")).toBeVisible();
+    await expect(dialog.getByLabel("Subject")).toHaveValue(`Quote ${Y}/001 from Acme`);
+    await expect(dialog.getByRole("textbox", { name: "Message" })).toHaveValue(/^Hello Ana,/);
+    await expect(dialog.getByText(`Attached: ${Y}-001.pdf`)).toBeVisible();
+
+    // A wrong address is marked and blocks Send until it is removed.
+    const to = dialog.getByLabel("To", { exact: true });
+    await to.fill("nope");
+    await to.press("Enter");
+    await expect(dialog.getByText("Not a valid address: nope")).toBeVisible();
+    await expect(dialog.getByRole("button", { name: "Send" })).toBeDisabled();
+    await dialog.getByRole("button", { name: "Remove nope" }).click();
+    await expect(dialog.getByRole("button", { name: "Send" })).toBeEnabled();
+    // Two more by paste, then Cc and Bcc.
+    await to.focus();
+    await page.evaluate(() => {
+      const el = document.activeElement as HTMLInputElement;
+      const data = new DataTransfer();
+      data.setData("text", "bo@client.test; cy@client.test");
+      el.dispatchEvent(new ClipboardEvent("paste", { clipboardData: data, bubbles: true }));
+    });
+    await expect(dialog.getByRole("button", { name: "Remove cy@client.test" })).toBeVisible();
+    await dialog.getByRole("button", { name: "Cc/Bcc" }).click();
+    await dialog.getByLabel("Cc", { exact: true }).fill("boss@acme.test,");
+    await dialog.getByLabel("Bcc", { exact: true }).fill("archive@acme.test");
+    await dialog.getByLabel("Bcc", { exact: true }).press("Tab");
+    await expect(dialog.getByRole("button", { name: "Remove archive@acme.test" })).toBeVisible();
+
+    // Another template fills the subject and message again; Edit template opens it in Settings.
+    await dialog.getByLabel("Template").selectOption({ label: "Short" });
+    await expect(dialog.getByLabel("Subject")).toHaveValue(`${Y}/001 attached`);
+    await expect(dialog.getByRole("textbox", { name: "Message" })).toHaveValue(
+      `See **${Y}/001**, Ana.`,
+    );
+    await expect(dialog.getByRole("region", { name: "Preview" }).locator("strong")).toHaveText(
+      `${Y}/001`,
+    );
+    await expect(dialog.getByRole("link", { name: "Edit template" })).toHaveAttribute(
+      "href",
+      "/settings/emails?edit=short",
+    );
+
+    await dialog.getByRole("button", { name: "Send" }).click();
+    await expect(dialog).toHaveCount(0);
+    expect(sink.messages).toHaveLength(1);
+    const mail = sink.messages[0];
+    expect(mail?.from).toBe("quotes@acme.test");
+    expect(mail?.to.sort()).toEqual(
+      [
+        "ana@client.test",
+        "bo@client.test",
+        "cy@client.test",
+        "boss@acme.test",
+        "archive@acme.test",
+      ].sort(),
+    );
+    expect(mail?.data).toContain(`Subject: ${Y}/001 attached`);
+    expect(mail?.data).toContain(`filename=${Y}-001.pdf`);
+    expect(mail?.data).toContain("Content-Type: application/pdf");
+    expect(mail?.data).not.toContain("archive@acme.test"); // Bcc stays out of the headers
+    await expect(doc).toContainText(
+      /Sent on .+ to ana@client\.test, bo@client\.test, and cy@client\.test\./,
+    );
+
+    // A send the server refuses shows why and isn't logged.
+    await sink.close();
+    await doc.getByRole("button", { name: "Send quote" }).click();
+    await dialog.getByRole("button", { name: "Send" }).click();
+    await expect(dialog.getByText("The email wasn't sent:")).toBeVisible();
+    await dialog.getByRole("button", { name: "Cancel" }).click();
+    await expect(doc.getByText(/History/)).toHaveCount(0);
+
+    // The list: when each was last sent, and a filter.
+    await page.goto("/quotes");
+    const table = page.getByRole("table");
+    await expect(table.getByRole("columnheader", { name: /Sent/ })).toBeVisible();
+    await page.getByRole("button", { name: "Filter by Sent" }).click();
+    await page.getByRole("checkbox", { name: "Not sent" }).check();
+    await page.getByRole("button", { name: "Apply" }).click();
+    await expect(table.getByRole("link", { name: `${Y}/002` })).toBeVisible();
+    await expect(table.getByRole("link", { name: `${Y}/001` })).toHaveCount(0);
+    expect(other.id).toBeTruthy();
+
+    // Changed after it was sent: the document is made again before the next send.
+    await app.api("PATCH", `/api/costs/quotes/${q.id}`, { notes: "Matte" });
+    await page.goto(`/quotes/${q.id}`);
+    await expect(doc).toContainText("Changed since it was sent");
+    await expect(doc.getByRole("button", { name: "Send quote" })).toHaveCount(0);
+
+    // Edit template opens that template's editor in Settings → Emails.
+    await page.goto("/settings/emails?edit=short");
+    await expect(page.getByRole("dialog", { name: "Edit template" })).toBeVisible();
+    await expect(
+      page.getByRole("dialog").getByRole("textbox", { name: "Name", exact: true }),
+    ).toHaveValue("Short");
+  } finally {
+    await sink.close().catch(() => {});
+  }
 });

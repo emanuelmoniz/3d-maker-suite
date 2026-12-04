@@ -5,7 +5,7 @@ import {
   emailTemplatesSchema,
   withBuiltIns,
 } from "../schemas/emails.ts";
-import { fillTemplate, renderEmail } from "./email.ts";
+import { fillEmail, fillTemplate, renderEmail } from "./email.ts";
 
 describe("fillTemplate", () => {
   it("fills known variables and reports unknown ones as written", () => {
@@ -55,6 +55,44 @@ describe("renderEmail", () => {
     expect(renderEmail({ subject: "", body: "{{a}}" }, { a: "one\ntwo" }).html).toBe(
       "<p>one<br />\ntwo</p>",
     );
+  });
+});
+
+describe("fillEmail (6.4.0 Step 23)", () => {
+  it("fills the quote template as plain text to edit, which renders as the template would", () => {
+    const quote = BUILT_IN_EMAIL_TEMPLATES.en.find((x) => x.type === "quote");
+    if (!quote) throw new Error("no quote template");
+    const vars = {
+      "quote.number": "2026/001",
+      "quote.total": "€12.30",
+      "quote.validUntil": "31/12/2026",
+      "client.name": "Zoë *VIP*",
+      "project.names": "Lamp and Vase",
+      "user.name": "Sam",
+      "company.name": "Acme",
+    };
+    const f = fillEmail(quote, vars);
+    expect(f.subject).toBe("Quote 2026/001 from Acme");
+    // Values as they are: the person sees and edits the text itself.
+    expect(f.body).toBe(
+      "Hello Zoë *VIP*,\n\nHere is quote **2026/001** for Lamp and Vase: €12.30, valid until 31/12/2026.\n\nBest regards,\n\nSam  \nAcme",
+    );
+    // Sent as written, the name and the company stay on two lines, as from the template.
+    const sent = renderEmail({ subject: f.subject, body: f.body }, {});
+    expect(sent.html).toContain("<p>Sam<br />\nAcme</p>");
+    expect(renderEmail(quote, vars).html).toContain("<p>Sam<br />\nAcme</p>");
+  });
+
+  it("leaves out a line whose variables are all empty", () => {
+    expect(
+      fillEmail(
+        { subject: "Hi", body: "{{user.name}}\n{{company.name}}" },
+        {
+          "user.name": "",
+          "company.name": "Acme",
+        },
+      ).body,
+    ).toBe("Acme");
   });
 });
 

@@ -12,6 +12,7 @@ Open **Settings**, then the **Emails** tab.
 |---|---|
 | Open the tab, set up the mail server and edit the templates | **Emails** |
 | Choose to get alerts by email | Any account, in [My account](My-Account.md#my-delivery) |
+| Send a quote with a **Quote** template | **Write** on **Quotes, orders and clients**, see [Send a quote](Quotes.md#send-a-quote) |
 
 **Emails** is a switch on a role, with the hint **The mail server (SMTP) and the email templates.** Updating to 6.4.0 gives it to every role and user that had **Alert settings**. Everything on the tab is shared by everyone who uses this server. Works the same with or without a hub.
 
@@ -27,7 +28,7 @@ The tab has two cards: **Email (SMTP)** and **Email templates**. Every change wa
 
 | Field | What it means | Required | Example |
 |---|---|---|---|
-| **Send alerts here** | Turns email on | No | On |
+| **Send alerts here** | Turns email on, for alerts and for [sending quotes](Quotes.md#send-a-quote). Quotes can't be sent while it is off | No | On |
 | **SMTP server** | The mail server's address | Yes, to turn it on | `smtp.example.com` |
 | **Port** | The mail server's port. `465` uses TLS from the start | Yes, to turn it on | `587` |
 | **Username (optional)** | The login, if the server asks for one | No | `alerts@example.com` |
@@ -45,7 +46,7 @@ Each email is built from a template: a **Subject** and a **Message** with variab
 |---|---|
 | **Alert** | Every alert sent by email |
 | **Test email** | **Send test**, here and in [My account](My-Account.md#my-delivery) |
-| **Quote** | Sending a quote (coming in a later version) |
+| **Quote** | **Send quote** on a quote's page: the window starts with the default and offers the others. See [Send a quote](Quotes.md#send-a-quote) |
 
 Each type has a **Built-in** template. You can edit it, but not remove it: **Reset to default** brings back its shipped text. The buttons on each row:
 
@@ -57,7 +58,7 @@ Each type has a **Built-in** template. You can edit it, but not remove it: **Res
 | Bin | Removes a template you added. If it was the default, the built-in one takes over |
 | Arrow | Resets a built-in template to its shipped text |
 
-**Add template** opens an empty editor.
+**Add template** opens an empty editor. **Edit template** in a quote's **Send quote** window opens this tab with that template's editor open.
 
 ### The editor
 
@@ -87,8 +88,10 @@ The message is written in Markdown: `**bold**`, `*italic*`, `[text](link)` and l
 | `{{alert.severity}}` | Alert | `Error`, `Warning` or `Success` |
 | `{{alert.module}}` | Alert | The part of the app, such as `Filament` |
 | `{{alert.link}}` | Alert | The alert's address in the app |
-| `{{quote.number}}`, `{{quote.total}}`, `{{quote.validUntil}}` | Quote | The quote's number (`2026/001`), total and end date |
-| `{{client.name}}`, `{{project.names}}`, `{{user.name}}` | Quote | The client, the quote's projects and who sends it |
+| `{{quote.number}}`, `{{quote.total}}`, `{{quote.validUntil}}` | Quote | The quote's number (`2026/001`), total and **Valid until**, as its document shows them |
+| `{{client.name}}`, `{{client.email}}` | Quote | The client's name (or the document template's generic client) and email |
+| `{{client.addressLine1}}`, `{{client.addressLine2}}`, `{{client.postalCode}}`, `{{client.city}}`, `{{client.country}}` | Quote | The client's address, one variable per field |
+| `{{project.names}}`, `{{user.name}}` | Quote | The quote's projects (`Lamp and Vase`), and who sends it (empty without accounts) |
 
 An empty field fills in as nothing, and a line of the message whose variables are all empty is left out, so an empty **Address line 2** leaves no gap. A line made only of variables (and commas) keeps its line break in the formatted message, so an address written one variable per line stays that way:
 
@@ -117,6 +120,14 @@ Values can't add formatting of their own: a spool called `*Galaxy*` shows the st
 2. Change the **Subject** or **Message**, using the variables, and check the **Preview**.
 3. Press **Save** in the dialog, then **Save** at the bottom of the page.
 
+### Change what quote emails say
+
+1. In **Email templates**, press the pencil on **Quote**, or **Edit template** in a quote's **Send quote** window.
+2. Change the **Subject** or **Message**, using the quote variables, and check the **Preview**.
+3. Press **Save** in the dialog, then **Save** at the bottom of the page. The next **Send quote** window uses it.
+
+A change typed in the **Send quote** window goes into that one email only.
+
 ### Keep two versions and switch between them
 
 1. Press the copy button on a template, and edit the copy.
@@ -144,6 +155,7 @@ Values can't add formatting of their own: a spool called `*Galaxy*` shows the st
 
 - [Alerts settings](Alerts-Settings.md): thresholds and ntfy
 - [Alerts](Alerts.md)
+- [Quotes](Quotes.md#send-a-quote): sending a quote by email
 - [My account](My-Account.md#my-delivery)
 - [Settings](Settings-General.md#company-branding): the company details the variables use
 - [Roles](Roles.md)

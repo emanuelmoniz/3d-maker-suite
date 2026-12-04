@@ -56,27 +56,32 @@ const ntfy: NotificationChannel = {
   },
 };
 
+const emailConfigSchema = z.object({
+  host: z.string().min(1),
+  port: z.string().regex(/^\d+$/),
+  user: z.string().optional(),
+  from: z.string().min(1),
+  to: z.string().optional(),
+});
+
+/** The SMTP connection of the email channel's settings. */
+const mailTransport = (c: z.infer<typeof emailConfigSchema>, secrets: Secrets) =>
+  nodemailer.createTransport({
+    host: c.host,
+    port: Number(c.port),
+    secure: c.port === "465",
+    auth: c.user ? { user: c.user, pass: secrets.password } : undefined,
+    connectionTimeout: 10_000,
+  });
+
 const email: NotificationChannel = {
   id: "email",
-  configSchema: z.object({
-    host: z.string().min(1),
-    port: z.string().regex(/^\d+$/),
-    user: z.string().optional(),
-    from: z.string().min(1),
-    to: z.string().optional(),
-  }),
+  configSchema: emailConfigSchema,
   secretsSchema: z.object({ password: z.string().optional() }),
   async send({ config, secrets }, n) {
-    const c = email.configSchema.parse(config) as Record<string, string | undefined>;
+    const c = emailConfigSchema.parse(config);
     if (!c.to) throw new Error("email has no recipient");
-    const transport = nodemailer.createTransport({
-      host: c.host,
-      port: Number(c.port),
-      secure: c.port === "465",
-      auth: c.user ? { user: c.user, pass: secrets.password } : undefined,
-      connectionTimeout: 10_000,
-    });
-    await transport.sendMail({
+    await mailTransport(c, secrets as Secrets).sendMail({
       from: c.from,
       to: c.to,
       ...(n.mail ?? {
@@ -131,6 +136,43 @@ export function writeChannel(
     .values({ key: rowKey(id), value })
     .onConflictDoUpdate({ target: schema.settings.key, set: { value } })
     .run();
+}
+
+/** Whether email can be sent: the channel is on and its settings are complete. */
+export function emailReady(db: Db, key: Buffer) {
+  const c = readChannel(db, key, "email");
+  return c.enabled && emailConfigSchema.safeParse(c.config).success;
+}
+
+/** An email of the app's own, not an alert (6.4.0 Step 23: a quote with its PDF). */
+export interface OutgoingMail {
+  to: string[];
+  cc: string[];
+  bcc: string[];
+  subject: string;
+  text: string;
+  html: string;
+  attachments: { filename: string; content: Buffer; contentType: string }[];
+}
+
+/**
+ * Sends one email through the email channel's server, from its address; the channel's own
+ * recipient doesn't apply. Throws when SMTP isn't set up or refuses the message.
+ */
+export async function sendEmail(db: Db, key: Buffer, mail: OutgoingMail) {
+  const { enabled, config, secrets } = readChannel(db, key, "email");
+  if (!enabled) throw new Error("email is off");
+  const c = emailConfigSchema.parse(config);
+  await mailTransport(c, secrets).sendMail({
+    from: c.from,
+    to: mail.to,
+    ...(mail.cc.length && { cc: mail.cc }),
+    ...(mail.bcc.length && { bcc: mail.bcc }),
+    subject: mail.subject,
+    text: mail.text,
+    html: mail.html,
+    attachments: mail.attachments,
+  });
 }
 
 /** A user's own end of a channel: what replaces the global destination (and, if set, secrets). */

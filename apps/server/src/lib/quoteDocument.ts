@@ -82,7 +82,7 @@ export interface QuoteDocumentModel {
   notes: string | null;
 }
 
-interface Party extends Address {
+export interface Party extends Address {
   name: string;
   vat: string | null;
   email: string | null;
@@ -173,6 +173,34 @@ function documentModel(
  * its client, the company details and logo, in the language and date format of `userId`, laid out
  * by the template the quote picked, or the default one (6.4.0 Step 22a).
  */
+/** A quote's projects in its order (names only, no numbers) and its client, as its documents name them. */
+export function quoteParties(db: Db, q: Pick<Quote, "projectIds" | "clientId">) {
+  const names = q.projectIds.length
+    ? db
+        .select({ id: projects.id, name: projects.name })
+        .from(projects)
+        .where(inArray(projects.id, q.projectIds))
+        .all()
+    : [];
+  const row = q.clientId
+    ? db.select().from(clients).where(eq(clients.id, q.clientId)).get()
+    : undefined;
+  const client: Party | null = row
+    ? {
+        name: row.name,
+        addressLine1: row.addressLine1,
+        addressLine2: row.addressLine2,
+        postalCode: row.postalCode,
+        city: row.city,
+        country: row.country,
+        vat: row.vat,
+        email: row.email,
+        phone: row.mobile,
+      }
+    : null;
+  return { projects: q.projectIds.flatMap((id) => names.filter((n) => n.id === id)), client };
+}
+
 export function quoteDocumentModel(
   db: Db,
   dataDir: string,
@@ -182,17 +210,7 @@ export function quoteDocumentModel(
   today = localDay(new Date().toISOString()),
 ): QuoteDocumentModel {
   const p = readPreferences(db, userId);
-  const names = q.projectIds.length
-    ? db
-        .select({ id: projects.id, name: projects.name })
-        .from(projects)
-        .where(inArray(projects.id, q.projectIds))
-        .all()
-    : [];
-  const ordered = q.projectIds.flatMap((id) => names.filter((n) => n.id === id));
-  const client = q.clientId
-    ? db.select().from(clients).where(eq(clients.id, q.clientId)).get()
-    : undefined;
+  const { projects: ordered, client } = quoteParties(db, q);
   const hours = num(q.form.laborHours);
   const rate = num(q.form.laborRate);
   const template = documentTemplateFor(p.documentTemplates, "quote", q.documentTemplateId);
@@ -200,19 +218,7 @@ export function quoteDocumentModel(
     number: quoteTitle(q),
     date: today,
     validUntil: q.validUntil ?? addDays(today, p.quoteValidityDays),
-    client: client
-      ? {
-          name: client.name,
-          addressLine1: client.addressLine1,
-          addressLine2: client.addressLine2,
-          postalCode: client.postalCode,
-          city: client.city,
-          country: client.country,
-          vat: client.vat,
-          email: client.email,
-          phone: client.mobile,
-        }
-      : null,
+    client,
     lines: quoteDocumentLines(q.quote, {
       projects: ordered,
       ...(hours != null && rate != null && { labor: { hours, ratePerHour: toMinor(rate) } }),

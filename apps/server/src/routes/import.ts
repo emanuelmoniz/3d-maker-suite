@@ -1,6 +1,7 @@
 import { basename } from "node:path";
 import {
   apiErrorSchema,
+  EXPORT_COLUMNS,
   headerKeys,
   IMPORT_COLUMNS,
   IMPORT_ENTITIES,
@@ -97,7 +98,10 @@ export const importRoutes =
           const { entity } = req.params;
           const { format } = req.query;
           const handler = review.handlers[entity];
-          const columns = IMPORT_COLUMNS[entity];
+          const columns =
+            kind === "export"
+              ? [...IMPORT_COLUMNS[entity], ...(EXPORT_COLUMNS[entity] ?? [])]
+              : IMPORT_COLUMNS[entity];
           const rows =
             kind === "export"
               ? handler.targets(db).map((t) => ({ id: t.id, values: t.values }))
@@ -152,6 +156,12 @@ export const importRoutes =
         const [head, ...lines] = grid;
         const headers = head?.cells ?? [];
         const keys = headerKeys(IMPORT_COLUMNS[entity], headers, req.query.labels);
+        // An export's own columns (6.4.0 Step 23) are known but left out: not data, not ignored.
+        const exportOnly = new Set(
+          headerKeys(EXPORT_COLUMNS[entity] ?? [], headers, req.query.labels).flatMap((k, i) =>
+            k ? [i] : [],
+          ),
+        );
         const idAt = headers.findIndex((h) => String(h).trim().toLowerCase() === "id");
         if (idAt >= 0) keys[idAt] = "id";
         if (!keys.some(Boolean))
@@ -168,7 +178,9 @@ export const importRoutes =
         const stored: Stored = {
           entity,
           fileName: req.query.fileName,
-          ignoredHeaders: headers.filter((h, i) => !keys[i] && filled(h)).map(String),
+          ignoredHeaders: headers
+            .filter((h, i) => !keys[i] && !exportOnly.has(i) && filled(h))
+            .map(String),
           rows,
           columns: [...new Set(keys.filter((k) => k !== null))],
         };

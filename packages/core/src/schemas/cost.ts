@@ -5,6 +5,7 @@ import type { ColumnFilter } from "./list.ts";
 import { taxSchema } from "./preferences.ts";
 import { plateSetupInputSchema, SLICE_JOB_STATES, sliceResultSchema } from "./projectSlicing.ts";
 import { projectModelSchema } from "./projects.ts";
+import { QUOTE_SENT } from "./quoteSend.ts";
 
 const minor = z.number().int(); // minor currency units
 
@@ -115,6 +116,8 @@ export const quoteSchema = z.object({
   documentAt: isoDate.nullable(),
   /** The document template it picked (6.4.0 Step 22a); null, or one since removed: the default. */
   documentTemplateId: z.string().max(64).nullable(),
+  /** Its last send by email (6.4.0 Step 23, `quote_sends`); null when never sent. Read only. */
+  sentAt: isoDate.nullable(),
   archivedAt: isoDate.nullable(),
   createdAt: isoDate,
   updatedAt: isoDate,
@@ -150,6 +153,7 @@ export const quoteSortFields = [
   "quantity",
   "total",
   "createdAt",
+  "sent",
 ] as const;
 
 /** Quotes table column filters (see `listQuery`). */
@@ -158,6 +162,7 @@ export const quoteFilters = {
   clientId: { kind: "select" },
   projectId: { kind: "select" },
   createdAt: { kind: "date" },
+  sent: { kind: "select", options: QUOTE_SENT },
 } as const satisfies Record<string, ColumnFilter>;
 
 /**

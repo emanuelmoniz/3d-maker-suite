@@ -1,4 +1,5 @@
 import {
+  EXPORT_COLUMNS,
   IMPORT_COLUMNS,
   type ImportColumn,
   type ImportEntity,
@@ -100,7 +101,10 @@ const NOTES: Partial<Record<ImportEntity, string[][]>> = {
 /** The translated headers and instruction sheet the server puts in a template, export or review. */
 export function templateBody(entity: ImportEntity, t: TFunction): ImportTemplate {
   const columns: readonly ImportColumn[] = IMPORT_COLUMNS[entity];
-  const labels = Object.fromEntries(columns.map((c) => [c.key, t(c.label, c.labelArgs)]));
+  const exported: readonly ImportColumn[] = EXPORT_COLUMNS[entity] ?? [];
+  const labels = Object.fromEntries(
+    [...columns, ...exported].map((c) => [c.key, t(c.label, c.labelArgs)]),
+  );
   return {
     labels,
     sheets: {
@@ -118,6 +122,7 @@ export function templateBody(entity: ImportEntity, t: TFunction): ImportTemplate
         `${labels[c.key]}${c.required ? " *" : ""}`,
         t(HINTS[c.type], { options: c.options ?? [] }),
       ]),
+      ...exported.map((c) => [labels[c.key] as string, t("import:hints.exportOnly")]),
     ],
   };
 }

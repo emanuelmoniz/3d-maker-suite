@@ -1,0 +1,108 @@
+import { isEmailAddress } from "@3d-maker-suite/core";
+import { X } from "lucide-react";
+import { type ClipboardEvent, type KeyboardEvent, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { cx } from "../lib/cx.ts";
+import type { ControlProps } from "./FormField.tsx";
+
+/** Addresses in a typed or pasted text: apart by commas, semicolons or spaces. */
+const split = (s: string) =>
+  s
+    .split(/[\s,;]+/)
+    .map((x) => x.trim())
+    .filter(Boolean);
+
+/** `list` plus `more`, each address once whatever its case. */
+const merged = (list: string[], more: string[]) => {
+  const out = [...list];
+  for (const a of more) if (!out.some((x) => x.toLowerCase() === a.toLowerCase())) out.push(a);
+  return out;
+};
+
+/**
+ * Email addresses as removable chips (6.4.0 Step 23): Enter, a comma, a semicolon, leaving the field
+ * or a paste turns the text into chips, and Backspace in the empty field takes the last one back
+ * to edit. A wrong address stays, marked, so it can be fixed; the form checks `isEmailAddress`.
+ */
+export function EmailListInput({
+  value,
+  onChange,
+  control,
+}: {
+  value: string[];
+  onChange: (v: string[]) => void;
+  control: ControlProps;
+}) {
+  const { t } = useTranslation();
+  const [draft, setDraft] = useState("");
+  const commit = (text = draft) => {
+    const more = split(text);
+    if (more.length) onChange(merged(value, more));
+    setDraft("");
+  };
+  const onKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === "Enter" || e.key === "," || e.key === ";") {
+      // Enter adds the address, never sends the form.
+      e.preventDefault();
+      commit();
+    } else if (e.key === "Backspace" && !draft && value.length) {
+      e.preventDefault();
+      setDraft(value[value.length - 1] as string);
+      onChange(value.slice(0, -1));
+    }
+  };
+  const onPaste = (e: ClipboardEvent<HTMLInputElement>) => {
+    const text = e.clipboardData.getData("text");
+    if (!/[\s,;]/.test(text.trim())) return;
+    e.preventDefault();
+    commit(`${draft} ${text}`);
+  };
+  return (
+    <div
+      className={cx(
+        "flex min-h-9 w-full flex-wrap items-center gap-1 rounded-md border border-border bg-surface p-1 focus-within:outline-2",
+        control["aria-invalid"] && "border-bad",
+      )}
+    >
+      {value.map((a) => {
+        const ok = isEmailAddress(a);
+        return (
+          <span
+            key={a}
+            className={cx(
+              "inline-flex max-w-full items-center gap-1 rounded-full border py-0.5 pr-1 pl-2.5",
+              ok ? "border-border bg-surface-2" : "border-bad text-bad",
+            )}
+          >
+            <span className="wrap-anywhere">{a}</span>
+            {!ok && <span className="sr-only">{t("common:email.invalidChip")}</span>}
+            <button
+              type="button"
+              className="grid size-6 shrink-0 place-items-center rounded-full hover:bg-surface"
+              aria-label={t("common:email.remove", { address: a })}
+              onClick={() => onChange(value.filter((x) => x !== a))}
+            >
+              <X className="size-3.5" aria-hidden />
+            </button>
+          </span>
+        );
+      })}
+      <input
+        {...control}
+        type="text"
+        inputMode="email"
+        autoComplete="off"
+        className="h-7 min-w-40 flex-1 bg-transparent px-2 outline-none"
+        value={draft}
+        onChange={(e) => setDraft(e.target.value)}
+        onKeyDown={onKeyDown}
+        onPaste={onPaste}
+        onBlur={() => commit()}
+      />
+    </div>
+  );
+}
+
+/** The addresses of `lists` that aren't valid. */
+export const invalidAddresses = (...lists: string[][]) =>
+  lists.flat().filter((a) => !isEmailAddress(a));

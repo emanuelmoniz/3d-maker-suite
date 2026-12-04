@@ -1,11 +1,17 @@
-import { type Quote, quoteDocumentState } from "@3d-maker-suite/core";
-import { Download, FileText } from "lucide-react";
-import { useId } from "react";
+import { type Quote, quoteDocumentState, quoteSendState } from "@3d-maker-suite/core";
+import { Download, FileText, Send } from "lucide-react";
+import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "../../components/Button.tsx";
 import { useCan } from "../../lib/auth.ts";
-import { documentLabels, quoteDocumentUrl, useGenerateQuoteDocument } from "../../lib/cost.ts";
+import {
+  documentLabels,
+  quoteDocumentUrl,
+  useGenerateQuoteDocument,
+  useQuoteSends,
+} from "../../lib/cost.ts";
 import { formatDateTime } from "../../lib/format.ts";
+import { SendQuoteDialog } from "./SendQuoteDialog.tsx";
 
 const download = (href: string) => {
   const a = document.createElement("a");
@@ -16,14 +22,19 @@ const download = (href: string) => {
 
 /**
  * The saved quote's PDF (6.4.0 Step 22): made from what is saved, so only without unsaved changes.
- * Downloaded at once when made; a save after it asks to make it again.
+ * Downloaded at once when made; a save after it asks to make it again. Once up to date it can be
+ * sent by email, and the quote says when and to whom it last went (Step 23).
  */
 export function QuoteDocument({ quote, dirty }: { quote: Quote; dirty: boolean }) {
   const { t } = useTranslation();
   const id = useId();
   const mayWrite = useCan("costs");
   const generate = useGenerateQuoteDocument();
+  const [sending, setSending] = useState(false);
   const state = quoteDocumentState(quote);
+  const sendState = quoteSendState(quote);
+  const sends = useQuoteSends(quote.id, sendState !== "never").data ?? [];
+  const last = sends[0];
   const url = quoteDocumentUrl(quote.id);
   const date = quote.documentAt ? formatDateTime(quote.documentAt) : "";
   return (
@@ -39,6 +50,8 @@ export function QuoteDocument({ quote, dirty }: { quote: Quote; dirty: boolean }
             ? t("costs:document.stale", { date })
             : t("costs:document.fresh", { date })}
       </p>
+      {last && <p>{t("costs:send.sentOn", { date: formatDateTime(last.sentAt), to: last.to })}</p>}
+      {sendState === "changed" && <p className="text-warn">{t("costs:send.changed")}</p>}
       <div className="flex flex-wrap items-center gap-2">
         {state === "fresh" && (
           <a
@@ -49,6 +62,16 @@ export function QuoteDocument({ quote, dirty }: { quote: Quote; dirty: boolean }
             <Download className="size-4" aria-hidden />
             {t("costs:document.download")}
           </a>
+        )}
+        {mayWrite && state === "fresh" && (
+          <Button
+            disabled={dirty}
+            aria-describedby={dirty ? `${id}-save-first` : undefined}
+            onClick={() => setSending(true)}
+          >
+            <Send className="size-4" aria-hidden />
+            {t("costs:send.open")}
+          </Button>
         )}
         {mayWrite && (
           <Button
@@ -77,6 +100,43 @@ export function QuoteDocument({ quote, dirty }: { quote: Quote; dirty: boolean }
           {t("costs:document.error")}
         </p>
       )}
+      {sends.length > 1 && (
+        <details>
+          <summary className="w-fit cursor-pointer font-medium">
+            {t("costs:send.history", { count: sends.length })}
+          </summary>
+          <ul className="mt-2 grid gap-2">
+            {sends.map((s) => (
+              <li key={s.id} className="grid rounded-md border border-border p-2">
+                <span className="font-medium">
+                  {s.userName
+                    ? t("costs:send.historyBy", {
+                        date: formatDateTime(s.sentAt),
+                        name: s.userName,
+                      })
+                    : formatDateTime(s.sentAt)}
+                </span>
+                <span className="wrap-anywhere">{t("costs:send.historyTo", { to: s.to })}</span>
+                {s.cc.length > 0 && (
+                  <span className="wrap-anywhere">{t("costs:send.historyCc", { to: s.cc })}</span>
+                )}
+                {s.bcc.length > 0 && (
+                  <span className="wrap-anywhere">{t("costs:send.historyBcc", { to: s.bcc })}</span>
+                )}
+                <span className="text-muted wrap-anywhere">
+                  {s.templateName
+                    ? t("costs:send.historySubjectTemplate", {
+                        subject: s.subject,
+                        template: s.templateName,
+                      })
+                    : s.subject}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+      {sending && <SendQuoteDialog quote={quote} onClose={() => setSending(false)} />}
     </section>
   );
 }

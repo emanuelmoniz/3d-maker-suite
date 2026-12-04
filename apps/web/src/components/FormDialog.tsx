@@ -10,6 +10,7 @@ export function FormDialog({
   error,
   busy,
   submitLabel,
+  submitDisabled,
   wide,
   onSubmit,
   onCancel,
@@ -21,6 +22,8 @@ export function FormDialog({
   busy?: boolean;
   /** Default: Save. */
   submitLabel?: string;
+  /** While what is filled in can't be sent; say why in the form. */
+  submitDisabled?: boolean;
   /** Room for an editor beside its preview. */
   wide?: boolean;
   onSubmit: (f: FormData) => void;
@@ -45,7 +48,7 @@ export function FormDialog({
         )}
         {/* Always in reach on a form longer than the dialog. */}
         <div className="sticky -bottom-5 -mb-5 flex gap-2 bg-surface pt-1 pb-5">
-          <Button type="submit" variant="primary" busy={busy}>
+          <Button type="submit" variant="primary" busy={busy} disabled={submitDisabled}>
             {submitLabel ?? t("common:actions.save")}
           </Button>
           <Button onClick={onCancel}>{t("common:actions.cancel")}</Button>

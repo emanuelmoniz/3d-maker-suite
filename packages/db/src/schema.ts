@@ -1258,6 +1258,27 @@ export const quoteProjects = sqliteTable(
   ],
 );
 
+// A quote sent by email (6.4.0 Step 23): one row per send the SMTP server accepted, so the quote
+// shows when and to whom. Names are kept as they were, so the log outlives the user or template.
+export const quoteSends = sqliteTable(
+  "quote_sends",
+  {
+    id: id(),
+    quoteId: text()
+      .notNull()
+      .references(() => quotes.id, { onDelete: "cascade" }),
+    sentAt: text().notNull(),
+    userId: text().references((): AnySQLiteColumn => users.id, { onDelete: "set null" }),
+    userName: text(),
+    to: text({ mode: "json" }).$type<string[]>().notNull(),
+    cc: text({ mode: "json" }).$type<string[]>().notNull().default([]),
+    bcc: text({ mode: "json" }).$type<string[]>().notNull().default([]),
+    subject: text().notNull(),
+    templateName: text(),
+  },
+  (t) => [index("quote_sends_quote_idx").on(t.quoteId, t.sentAt)],
+);
+
 /** App log lines, fed from pino (apps/server/src/lib/logSink.ts) and pruned hourly. */
 export const logs = sqliteTable(
   "logs",

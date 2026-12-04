@@ -91,6 +91,7 @@ import { printsRoutes } from "./routes/prints.ts";
 import { projectFilesRoutes } from "./routes/projectFiles.ts";
 import { projectSlicingRoutes } from "./routes/projectSlicing.ts";
 import { projectsRoutes } from "./routes/projects.ts";
+import { quoteSendRoutes } from "./routes/quoteSends.ts";
 import { rolesRoutes } from "./routes/roles.ts";
 import { rootsRoutes } from "./routes/roots.ts";
 import { type Removal, serverConfigRoutes } from "./routes/serverConfig.ts";
@@ -524,6 +525,7 @@ export async function buildApp(
   await app.register(costsRoutes(db, dataDir, syncer.adapters, sliceQueue), {
     prefix: "/api/costs",
   });
+  await app.register(quoteSendRoutes(db, dataDir, key), { prefix: "/api/costs" });
   await app.register(statsRoutes(db), { prefix: "/api/stats" });
   // Devices pull the changes when told; one nudge for a burst of them.
   let nudge: NodeJS.Timeout | undefined;

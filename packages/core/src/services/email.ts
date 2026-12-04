@@ -34,16 +34,35 @@ const ONLY_VARIABLES = /^\s*(?:\{\{\s*[\w.]+\s*\}\}[\s,]*)+$/;
  * A message's lines before filling: one whose variables are all empty is left out, as in a document
  * template, and with `breaks` a line of only variables keeps its line break in the HTML.
  */
-function bodyLines(body: string, vars: Record<string, string>, breaks = false) {
+function bodyLines(body: string, vars: Record<string, string>, breaks: "" | "\\" | "  " = "") {
   const lines = body.split(/\r?\n/).filter((line) => {
     const names = [...line.matchAll(VARIABLE)].map((m) => m[1] as string);
     return !names.length || !names.every((n) => Object.hasOwn(vars, n) && !vars[n]?.trim());
   });
   return lines
     .map((line, i) =>
-      breaks && ONLY_VARIABLES.test(line) && lines[i + 1]?.trim() ? `${line.trimEnd()}\\` : line,
+      breaks && ONLY_VARIABLES.test(line) && lines[i + 1]?.trim()
+        ? `${line.trimEnd()}${breaks}`
+        : line,
     )
     .join("\n");
+}
+
+/**
+ * A template filled for a person to edit before sending (6.4.0 Step 23): plain Markdown text with
+ * the values as they are. A line of only variables ends in two spaces, Markdown's invisible line
+ * break, so a name over a company name stays on its own line in the HTML (`renderEmail(…, {})`).
+ */
+export function fillEmail(
+  t: Pick<EmailTemplate, "subject" | "body">,
+  vars: Record<string, string>,
+) {
+  return {
+    subject: fillTemplate(t.subject, vars)
+      .text.replace(/\s*\r?\n\s*/g, " ")
+      .trim(),
+    body: fillTemplate(bodyLines(t.body, vars, "  "), vars).text,
+  };
 }
 
 /**
@@ -59,7 +78,7 @@ export function renderEmail(
   return {
     subject: subject.text.replace(/\s*\r?\n\s*/g, " ").trim(),
     text: text.text,
-    html: micromark(fillTemplate(bodyLines(t.body, vars, true), vars, { markdown: true }).text),
+    html: micromark(fillTemplate(bodyLines(t.body, vars, "\\"), vars, { markdown: true }).text),
     unknown: [...new Set([...subject.unknown, ...text.unknown])],
   };
 }

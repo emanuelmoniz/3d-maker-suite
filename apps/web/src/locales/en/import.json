@@ -96,7 +96,8 @@
     "date": "A date, as YYYY-MM-DD.",
     "color": "A colour as a hex code, e.g. #ff8800.",
     "enum": "One of: {{options, list(type: disjunction)}}.",
-    "datetime": "A date and time, as YYYY-MM-DD HH:MM (UTC unless you add an offset like +01:00)."
+    "datetime": "A date and time, as YYYY-MM-DD HH:MM (UTC unless you add an offset like +01:00).",
+    "exportOnly": "Export only, for reference: an import leaves this column out."
   },
   "upload": {
     "choose": "Upload a file",
@@ -292,7 +293,9 @@
       "failureMarginPct": "Failure margin (%)",
       "markupPct": "Markup (%)",
       "validUntil": "Valid until",
-      "notes": "Notes"
+      "notes": "Notes",
+      "sentAt": "Last sent",
+      "sentTo": "Last sent to"
     }
   },
   "orders": {

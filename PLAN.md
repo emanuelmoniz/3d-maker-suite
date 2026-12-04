@@ -6150,7 +6150,7 @@ Do Step 22 of the 6.4.0 plan in PLAN.md.
 Do Step 22a of the 6.4.0 plan in PLAN.md.
 ```
 
-### [ ] Step 23 - Send a quote  **[plan mode]**
+### [x] Step 23 - Send a quote  **[plan mode]**
 **Model:** Opus · **Effort:** High
 **Why:** the PDF still has to be downloaded and emailed by hand.
 **Scope (decided with the user: Change template and Edit template):**
@@ -6183,6 +6183,7 @@ Do Step 22a of the 6.4.0 plan in PLAN.md.
   - rights
   - the quotes e2e spec
 - Docs: wiki `Quotes` (sending, Sent on, the column), `Emails`; ADR-0025 amendment (the send log).
+- **Decided with the user in plan mode (2026-12-04):** the Subject and Message boxes hold the template already filled (plain text to edit), and the server sends them as written; the quotes file export gets two read-only columns, **Last sent** and **Last sent to**, which an import leaves out (the backup carries the whole log).
 
 **Done when:** a quote's PDF is emailed to one or more recipients (with Cc and Bcc) from the app with an editable, templated message, and the quote shows when and to whom it was sent; tests, lint, `pnpm typecheck` and `pnpm i18n:check` pass; `pnpm wiki:check` passes.
 **Prompt:**

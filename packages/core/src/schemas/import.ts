@@ -647,6 +647,17 @@ export const IMPORT_COLUMNS = {
 } as const satisfies Record<ReviewEntity, readonly ImportColumn[]>;
 
 /**
+ * Columns an export adds after the import columns: what a file can't set, shown for reference. An
+ * import leaves them out as unknown headers. Quotes: the last send by email (6.4.0 Step 23).
+ */
+export const EXPORT_COLUMNS: Partial<Record<ImportEntity, readonly ImportColumn[]>> = {
+  quotes: [
+    { key: "sentAt", type: "datetime", label: "import:quotes.columns.sentAt" },
+    { key: "sentTo", type: "text", label: "import:quotes.columns.sentTo" },
+  ],
+};
+
+/**
  * `new`: nothing you have fits; `identical` / `changed`: exactly one row fits; `ambiguous`: several
  * fit, so a person picks; `invalid`: the row failed validation and can't be imported.
  */

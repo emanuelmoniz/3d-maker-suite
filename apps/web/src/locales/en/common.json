@@ -16,6 +16,12 @@
     "more": "More",
     "moduleSettings": "{{module}} settings"
   },
+  "email": {
+    "remove": "Remove {{address}}",
+    "invalidChip": "(not a valid address)",
+    "invalid_one": "Not a valid address: {{addresses}}",
+    "invalid_other": "Not valid addresses: {{addresses}}"
+  },
   "saveBar": {
     "unsaved": "Unsaved changes",
     "noChanges": "No changes",

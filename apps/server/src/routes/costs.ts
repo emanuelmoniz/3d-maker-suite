@@ -49,10 +49,13 @@ import {
   saveQuoteDoc,
 } from "../lib/quoteDocument.ts";
 import {
+  loadQuote,
   nextQuoteNumber,
+  quoteColumns,
   quoteDocPath,
+  quoteFileName,
   quoteProjectIdsOf,
-  quoteTitle,
+  quoteSentAt,
   quoteYear,
   setQuoteProjects,
 } from "../lib/quotes.ts";
@@ -102,9 +105,9 @@ export const costsRoutes =
     };
     const sliced = new Map<string, { result: SliceResultInfo | null; error: string | null }>();
     const get = (id: string) => {
-      const row = db.select().from(quotes).where(eq(quotes.id, id)).get();
-      if (!row) throw new HttpError(404, "not_found", "Quote not found");
-      return { ...row, projectIds: quoteProjectIdsOf(db, [id])(id) } as Quote;
+      const q = loadQuote(db, id);
+      if (!q) throw new HttpError(404, "not_found", "Quote not found");
+      return q;
     };
     /** A project the quote already has stays allowed, even if archived or hidden since. */
     const checkProjects = (user: Rights | undefined, ids?: string[], was: string[] = []) => {
@@ -333,12 +336,15 @@ export const costsRoutes =
             quantity: sql`json_extract(${quotes.quote}, '$.quantity')`,
             total: sql`json_extract(${quotes.quote}, '$.total')`,
             createdAt: quotes.createdAt,
+            sent: quoteSentAt,
           },
           defaultSort: "-name",
+          select: quoteColumns,
           filters: {
             name: quoteLabel,
             clientId: quotes.clientId,
             createdAt: quotes.createdAt,
+            sent: sql`CASE WHEN ${quoteSentAt} IS NULL THEN 'notSent' ELSE 'sent' END`,
           },
           where: [
             archivedWhere(quotes.archivedAt, req.query.archived),
@@ -472,10 +478,7 @@ export const costsRoutes =
         const file = quoteDocPath(dataDir, q.id);
         if (!q.documentAt || !existsSync(file))
           throw new HttpError(404, "document_missing", "The quote has no document");
-        // "2026/001" can't be a file name: "2026-001.pdf".
-        return pdfReply(reply, `${quoteTitle(q).replace("/", "-")}.pdf`).send(
-          createReadStream(file),
-        );
+        return pdfReply(reply, quoteFileName(q)).send(createReadStream(file));
       },
     );
 
