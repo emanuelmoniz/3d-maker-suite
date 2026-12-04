@@ -6224,7 +6224,7 @@ Do Step 23 of the 6.4.0 plan in PLAN.md.
 Do Step 23b of the 6.4.0 plan in PLAN.md.
 ```
 
-### [ ] Step 23c - Spool selection for all plates
+### [x] Step 23c - Spool selection for all plates
 **Model:** Sonnet · **Effort:** High
 **Why:** a spool has to be picked slot by slot on every plate. **Defaults for all plates** sets the slicer, printer and presets, but not the spools.
 **Scope:**

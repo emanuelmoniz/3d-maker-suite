@@ -4,10 +4,12 @@ import { expect, test } from "./fixtures.ts";
 import {
   addRoots,
   expandPlates,
+  filamentOf,
   hasHorizontalScroll,
   insertPreset,
   openSections,
   pick,
+  seedFilament,
   seedModel,
   seedPreset,
   seedSpool,
@@ -385,6 +387,73 @@ for (const width of [412, 1280])
     await expect(presets.nth(1)).toHaveValue("0.12mm Fine");
     await expect(spool).toHaveValue(picked);
   });
+
+test("defaults for all plates set the spools: matched by color, one spool, cleared", async ({
+  page,
+  app,
+}) => {
+  const root = join(app.dataDir, "models");
+  mkdirSync(join(root, "Benchy"), { recursive: true });
+  copyFileSync(
+    join(import.meta.dirname, "../packages/3mf/fixtures/multi_color.3mf"),
+    join(root, "Benchy", "benchy.3mf"),
+  );
+  await addRoots(app.api, { path: root, autoSlice: false });
+  const project = await app.api<{
+    id: string;
+    meta: { models: { plates: { filaments: { color: string }[] }[] }[] };
+  }>("POST", "/api/projects", { name: "Benchy", folderPath: join(root, "Benchy") });
+  // A spool of each color the file uses, and one of a color it doesn't.
+  const colors = project.meta.models[0]?.plates.flatMap((p) =>
+    p.filaments.map((f) => f.color.slice(0, 7).toLowerCase()),
+  );
+  const filament = filamentOf({ ...(await seedFilament(app.api)) });
+  for (const colorHex of new Set(["#7f007f", ...(colors ?? [])]))
+    await app.api("POST", "/api/filament/spools", { ...filament, colorHex, initialGrams: 1000 });
+
+  await page.setViewportSize({ width: 412, height: 900 });
+  await page.goto(`/projects/${project.id}/edit`);
+  await openSections(page, "Print setup");
+  const section = page.getByRole("region", { name: "Print setup" });
+  await section.getByRole("checkbox", { name: /benchy\.3mf/ }).check();
+  await expandPlates(section);
+  const spools = section.getByRole("combobox", { name: /^Spool for .*, slot \d+$/ });
+  const slots = section.locator("[data-slot-colors]");
+  const total = await spools.count();
+  expect(total).toBeGreaterThan(1);
+
+  const defaults = section.getByRole("region", { name: "Defaults for all plates" });
+  const choice = defaults.getByRole("combobox", { name: "Spool selection" });
+  const apply = defaults.getByRole("button", { name: /^Apply to/ });
+  await expect(choice).toHaveValue("Keep as they are");
+
+  // Each slot gets the spool of its color: the two swatches match.
+  await pick(choice, "Auto match by color");
+  await apply.click();
+  for (let i = 0; i < total; i++) {
+    const swatches = slots.nth(i).locator("span");
+    await expect(swatches).toHaveCount(2);
+    const file = await swatches.first().evaluate((e) => getComputedStyle(e).backgroundColor);
+    await expect(swatches.nth(1)).toHaveCSS("background-color", file);
+  }
+
+  // Keep leaves them.
+  const matched = await spools.first().inputValue();
+  await pick(choice, "Keep as they are");
+  await apply.click();
+  await expect(spools.first()).toHaveValue(matched);
+
+  await pick(choice, "Specific spool");
+  await defaults.getByRole("combobox", { name: "Spool for all plates" }).click();
+  await page.getByRole("listbox").getByRole("option").filter({ hasText: "#7f007f" }).click();
+  expect(await hasHorizontalScroll(page)).toBe(false);
+  await apply.click();
+  for (let i = 0; i < total; i++) await expect(spools.nth(i)).toHaveValue(/#7f007f/);
+
+  await pick(choice, "Clear spools");
+  await apply.click();
+  for (let i = 0; i < total; i++) await expect(spools.nth(i)).toHaveValue("No spool");
+});
 
 test("files and plates fold; only a checkbox picks, and a picked spool shows its color", async ({
   page,

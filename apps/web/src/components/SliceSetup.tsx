@@ -1,4 +1,5 @@
 import {
+  closestSpool,
   defaultSlicePrinter,
   fitsMachine,
   foreignFilaments,
@@ -11,6 +12,7 @@ import {
   resolvePlate,
   slotAdvice,
   spoolPresets,
+  usableSpool,
 } from "@3d-maker-suite/core";
 import type { TFunction } from "i18next";
 import { ArrowRight, TriangleAlert } from "lucide-react";
@@ -63,6 +65,15 @@ export type SliceSetupProps = {
 };
 
 export const plateKey = (p: { file: string; plate: number }) => `${p.file}#${p.plate}`;
+
+// Static keys so `pnpm i18n:check` sees them. What **Apply** does with the spools.
+const SPOOL_CHOICES = {
+  keep: "projects:slicing.defaults.spools.keep",
+  auto: "projects:slicing.defaults.spools.auto",
+  one: "projects:slicing.defaults.spools.one",
+  clear: "projects:slicing.defaults.spools.clear",
+} as const;
+type SpoolChoice = keyof typeof SPOOL_CHOICES;
 
 // Static keys so `pnpm i18n:check` sees them. Stored as `code` or `code: <the slicer's text>`.
 const SLICE_ERRORS: Record<string, string> = {
@@ -527,19 +538,19 @@ export function SliceSetup({
       })),
     ];
   };
+  const spoolOption = (s: (typeof spools)[number]): ComboOption => ({
+    value: s.id,
+    label: t("projects:slicing.spoolOption", {
+      name: spoolName(t, s),
+      weight: formatWeight(s.remainingGrams),
+    }),
+    color: s.colorHex,
+  });
+  const usableSpools = spools.filter(usableSpool);
   // Spools you can print from, and the one picked, whatever its state.
   const spoolOptions = (v: PlateSetupInput): ComboOption[] => [
     { value: "", label: t("projects:slicing.noSpool") },
-    ...spools
-      .filter((s) => (!s.archivedAt && s.status !== "empty") || v.spools.includes(s.id))
-      .map((s) => ({
-        value: s.id,
-        label: t("projects:slicing.spoolOption", {
-          name: spoolName(t, s),
-          weight: formatWeight(s.remainingGrams),
-        }),
-        color: s.colorHex,
-      })),
+    ...spools.filter((s) => usableSpool(s) || v.spools.includes(s.id)).map(spoolOption),
   ];
   const slotSet = (list: (string | null)[], slot: number, id: string | null) => {
     const next = [...list];
@@ -624,19 +635,52 @@ export function SliceSetup({
       useDefaultProcessPreset: false,
       ...change,
     }));
-  const applyDefaults = () =>
+  const [spoolChoice, setSpoolChoice] = useState<SpoolChoice>("keep");
+  const [oneSpoolId, setOneSpoolId] = useState("");
+  const oneSpool = usableSpools.find((s) => s.id === oneSpoolId) ?? usableSpools[0];
+  /** How many slots the last Apply found no spool for. */
+  const [unmatched, setUnmatched] = useState(0);
+  const applyDefaults = () => {
+    let missed = 0;
+    /** The plate's spools as chosen above, for every slot it has in the file. */
+    const spoolsFor = (f: SliceSetupFile, v: PlateSetupInput) => {
+      const slots = f.plates.find((p) => p.index === v.plate)?.filaments;
+      if (spoolChoice === "keep" || !slots || (spoolChoice === "one" && !oneSpool)) return v.spools;
+      if (spoolChoice === "clear") return [];
+      const next: (string | null)[] = Array.from(
+        { length: Math.max(0, ...slots.map((x) => x.slot)) },
+        () => null,
+      );
+      for (const slot of slots) {
+        if (spoolChoice === "one") {
+          next[slot.slot - 1] = oneSpool?.id ?? null;
+          continue;
+        }
+        // The slot's material is its picked preset's, else the file's.
+        const preset = allPresets.find((p) => p.id === v.filaments[slot.slot - 1]);
+        const match = closestSpool(
+          { material: preset?.material ?? slot.type, colorHex: slot.color },
+          spools,
+        );
+        if (!match) missed++;
+        next[slot.slot - 1] = match?.id ?? null;
+      }
+      return next;
+    };
     onChange(
       value.map((v) => {
         const f = files.find((x) => x.path === v.file);
-        return f
-          ? settle(f, {
-              ...v,
-              ...defaultsChoice,
-              filaments: ownFilaments(v.filaments, libraryOf(defaultsSlicer)),
-            })
-          : v;
+        if (!f) return v;
+        const next = settle(f, {
+          ...v,
+          ...defaultsChoice,
+          filaments: ownFilaments(v.filaments, libraryOf(defaultsSlicer)),
+        });
+        return { ...next, spools: spoolsFor(f, next) };
       }),
     );
+    setUnmatched(missed);
+  };
 
   if (!files.length) return <p className="text-muted">{t("projects:slicing.noFiles")}</p>;
   const slicerLine = (
@@ -712,7 +756,7 @@ export function SliceSetup({
                 <ReadOnly>{defaultMachines[0]?.label}</ReadOnly>
               )}
             </SetupRow>
-            <SetupRow last label={t("projects:slicing.processPreset")}>
+            <SetupRow label={t("projects:slicing.processPreset")}>
               <Combobox
                 aria-label={t("projects:slicing.processPreset")}
                 options={printOptions(
@@ -726,10 +770,38 @@ export function SliceSetup({
                 onChange={(v) => setDefaults((d) => ({ ...d, ...printPick(v) }))}
               />
             </SetupRow>
+            <SetupRow last label={t("projects:slicing.defaults.spools.label")}>
+              <div className="grid gap-2">
+                <Combobox
+                  aria-label={t("projects:slicing.defaults.spools.label")}
+                  options={Object.entries(SPOOL_CHOICES)
+                    .filter(([choice]) => choice !== "one" || usableSpools.length > 0)
+                    .map(([choice, key]) => ({ value: choice, label: t(key) }))}
+                  value={spoolChoice}
+                  disabled={disabled}
+                  onChange={(v) => {
+                    setSpoolChoice(v as SpoolChoice);
+                    setUnmatched(0);
+                  }}
+                />
+                {spoolChoice === "one" && oneSpool && (
+                  <Combobox
+                    aria-label={t("projects:slicing.defaults.spools.spool")}
+                    options={usableSpools.map(spoolOption)}
+                    value={oneSpool.id}
+                    disabled={disabled}
+                    onChange={setOneSpoolId}
+                  />
+                )}
+              </div>
+            </SetupRow>
           </SetupRail>
           <Button className="mt-1" disabled={disabled} onClick={applyDefaults}>
             {t("projects:slicing.defaults.apply", { count: value.length })}
           </Button>
+          <p role="status" className="text-sm text-warn">
+            {unmatched > 0 && t("projects:slicing.defaults.spools.unmatched", { count: unmatched })}
+          </p>
         </section>
       )}
       {files.length > 0 && (

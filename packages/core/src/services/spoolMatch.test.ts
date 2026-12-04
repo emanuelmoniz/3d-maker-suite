@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  closestSpool,
   matchLoaded,
   matchPrint,
   matchSpool,
@@ -242,5 +243,43 @@ describe("usableOn", () => {
     // The same goes for the purchase day when matching.
     const bought = spool("a", { purchasedAt: "2026-09-05T12:00:00.000Z" });
     expect(matchSpool({ ...slot, startedAt: early }, [bought]).id).toBe("a");
+  });
+});
+
+describe("closestSpool", () => {
+  const rack = (id: string, colorHex: string, over: Partial<SpoolCandidate> = {}) => ({
+    ...spool(id, { colorHex, ...over }),
+    archivedAt: null as string | null,
+  });
+  const red = { material: "PLA", colorHex: "#FF0000FF" };
+  const pick = (spools: ReturnType<typeof rack>[], want = red) => closestSpool(want, spools)?.id;
+
+  it("takes the same color, else the one that looks nearest", () => {
+    expect(pick([rack("blue", "#0000ff"), rack("red", "#ff0000")])).toBe("red");
+    expect(pick([rack("blue", "#0000ff"), rack("dark", "#cc1111"), rack("green", "#00ff00")])).toBe(
+      "dark",
+    );
+  });
+
+  it("takes the slot's material first, then any", () => {
+    const petg = rack("petg", "#ff0000", { material: "PETG" });
+    expect(pick([petg, rack("pla", "#0000ff", { material: "pla" })])).toBe("pla");
+    expect(pick([petg])).toBe("petg");
+  });
+
+  it("on a tie takes the spool in use before a new one", () => {
+    expect(pick([rack("new", "#ff0000"), rack("used", "#ff0000", { status: "in_use" })])).toBe(
+      "used",
+    );
+  });
+
+  it("leaves empty and archived spools out, and finds nothing without a spool or a color", () => {
+    const empty = rack("empty", "#ff0000", { status: "empty" });
+    const archived = { ...rack("old", "#ff0000"), archivedAt: "2026-01-01T00:00:00.000Z" };
+    expect(pick([empty, archived, rack("blue", "#0000ff")])).toBe("blue");
+    expect(pick([empty, archived])).toBeUndefined();
+    expect(
+      closestSpool({ material: "PLA", colorHex: null }, [rack("a", "#ff0000")]),
+    ).toBeUndefined();
   });
 });

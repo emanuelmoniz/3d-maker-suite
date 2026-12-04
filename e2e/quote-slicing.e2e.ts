@@ -1,7 +1,7 @@
 import { copyFileSync, mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "./fixtures.ts";
-import { addRoots, expandPlates, insertPreset, pick } from "./helpers.ts";
+import { addRoots, expandPlates, insertPreset, pick, seedSpool } from "./helpers.ts";
 
 const fixture = join(import.meta.dirname, "../packages/3mf/fixtures/multi_color.3mf");
 const Y = new Date().getFullYear();
@@ -129,6 +129,37 @@ test("quote from a project: filled, preset changed, sliced, file added, saved, r
   await expect(cost).toHaveText(saved.cost ?? "");
   await expect(price).toHaveText(saved.price ?? "");
   await expect(page.getByRole("checkbox", { name: /Second\.3mf/ })).toBeChecked();
+});
+
+test("a quote's defaults set one spool on every slot, saved with the quote", async ({
+  page,
+  app,
+}) => {
+  await seedSpool(app.api);
+  await page.goto("/quotes/new");
+  await page.getByLabel("Add .3mf files").setInputFiles({
+    name: "Benchy.3mf",
+    mimeType: "application/octet-stream",
+    buffer: readFileSync(fixture),
+  });
+  await page.getByRole("checkbox", { name: /Benchy\.3mf/ }).check();
+  await expandPlates(page);
+  const spools = page.getByRole("combobox", { name: /^Spool for .*, slot \d+$/ });
+  const defaults = page.getByRole("region", { name: "Defaults for all plates" });
+  await pick(defaults.getByRole("combobox", { name: "Spool selection" }), "Specific spool");
+  await defaults.getByRole("button", { name: /^Apply to/ }).click();
+  await expect(spools.first()).toHaveValue(/#ff0000/);
+
+  await page.getByRole("button", { name: "Save quote" }).click();
+  await expect(page.getByRole("heading", { name: `${Y}/001`, level: 1 })).toBeVisible();
+  await page.reload();
+  await expandPlates(page);
+  await expect(spools.first()).toHaveValue(/#ff0000/);
+  for (const spool of await spools.all()) await expect(spool).toHaveValue(/#ff0000/);
+
+  await pick(defaults.getByRole("combobox", { name: "Spool selection" }), "Clear spools");
+  await defaults.getByRole("button", { name: /^Apply to/ }).click();
+  await expect(spools.first()).toHaveValue("No spool");
 });
 
 test("quote with nothing picked: saves and reopens", async ({ page }) => {

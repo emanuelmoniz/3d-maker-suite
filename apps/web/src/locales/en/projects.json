@@ -236,7 +236,17 @@
       "hint": "Set these on every picked plate at once. Each plate can still be changed after.",
       "fromFile": "As saved in the file, where the printer matches",
       "apply_one": "Apply to {{count}} plate",
-      "apply_other": "Apply to {{count}} plates"
+      "apply_other": "Apply to {{count}} plates",
+      "spools": {
+        "label": "Spool selection",
+        "spool": "Spool for all plates",
+        "keep": "Keep as they are",
+        "auto": "Auto match by color",
+        "one": "Specific spool",
+        "clear": "Clear spools",
+        "unmatched_one": "{{count}} slot has no spool to match and was left empty.",
+        "unmatched_other": "{{count}} slots have no spool to match and were left empty."
+      }
     },
     "slot": "Slot {{slot}} · {{material}}",
     "presetOf": "Preset for {{plate}}, slot {{slot}}",

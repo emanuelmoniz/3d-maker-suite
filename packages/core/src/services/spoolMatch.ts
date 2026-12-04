@@ -56,14 +56,18 @@ export const localDay = (iso: string) => {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 };
 
-const opened = (s: SpoolCandidate) =>
+type Age = Pick<
+  SpoolCandidate,
+  "number" | "status" | "purchasedAt" | "openedAt" | "initialGrams" | "remainingGrams"
+>;
+const opened = (s: Age) =>
   s.status === "in_use" ||
   (s.remainingGrams != null && s.initialGrams != null && s.remainingGrams < s.initialGrams);
 /** Missing dates last. */
 const byDate = (a: string | null, b: string | null) =>
   a === b ? 0 : !a ? 1 : !b ? -1 : a.localeCompare(b);
 /** The oldest first: opened before new, then by opening date, purchase date and number. */
-const oldest = (a: SpoolCandidate, b: SpoolCandidate) =>
+const oldest = (a: Age, b: Age) =>
   Number(opened(b)) - Number(opened(a)) ||
   byDate(a.openedAt, b.openedAt) ||
   byDate(a.purchasedAt, b.purchasedAt) ||
@@ -180,4 +184,47 @@ export function matchPrint(
     const twin = slots.some((o, j) => j !== i && key(o) === key(s));
     return twin ? { ...m, sure: false } : m;
   });
+}
+
+/** A spool you can print from: not archived and not empty. */
+export const usableSpool = (s: { archivedAt: string | null; status: SpoolCandidate["status"] }) =>
+  !s.archivedAt && s.status !== "empty";
+
+/** `#rrggbb` (an alpha after it is ignored) in OKLab, where distances follow what the eye sees. */
+function oklab(hex: string): [number, number, number] | undefined {
+  const rgb = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})/i.exec(hex);
+  if (!rgb) return;
+  const [r = 0, g = 0, b = 0] = rgb.slice(1).map((x) => {
+    const c = Number.parseInt(x, 16) / 255;
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+  const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+  const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+  return [
+    0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s,
+    1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s,
+    0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s,
+  ];
+}
+
+/**
+ * The spool to print a slot with, by color (Step 23c): of the spools you can print from
+ * (`usableSpool`), those of the slot's material first, then any; the nearest color; on a tie the
+ * one in use, as in `oldest`. Undefined: the slot has no color, or there is no such spool.
+ */
+export function closestSpool<
+  S extends Age & { material: string; colorHex: string; archivedAt: string | null },
+>(slot: { material?: string | null; colorHex?: string | null }, spools: S[]): S | undefined {
+  const want = slot.colorHex ? oklab(slot.colorHex) : undefined;
+  if (!want) return;
+  const ranked = spools.filter(usableSpool).flatMap((spool) => {
+    const has = oklab(spool.colorHex);
+    if (!has) return [];
+    const distance = Math.hypot(has[0] - want[0], has[1] - want[1], has[2] - want[2]);
+    const other = !slot.material || !same(spool.material, slot.material);
+    return [{ spool, distance, other: Number(other) }];
+  });
+  ranked.sort((a, b) => a.other - b.other || a.distance - b.distance || oldest(a.spool, b.spool));
+  return ranked[0]?.spool;
 }

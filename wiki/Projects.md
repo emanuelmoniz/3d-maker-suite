@@ -343,7 +343,18 @@ A filament that isn't a preset of the slicer slices as the file's own filament. 
 
 ### Defaults for all plates
 
-Shown when a plate is ticked. Set the **Slicer**, **Printer**, **Printer preset** and **Process preset** once, then press **Apply to 4 plates**. Each plate can still be changed after.
+Shown when a plate is ticked. Set the **Slicer**, **Printer**, **Printer preset**, **Process preset** and **Spool selection** once, then press **Apply to 4 plates**. Each plate can still be changed after.
+
+**Spool selection** says what **Apply** does with the spool of every slot on every ticked plate:
+
+| Choice | What it does |
+|---|---|
+| **Keep as they are** | The default. The spools stay as they are |
+| **Auto match by color** | Each slot gets the spool whose color is closest to the slot's color. Spools of the slot's material come first (that of its filament preset, else of the file), then any other. Of two spools equally close, the one in use comes before a new one. A slot with no spool to match is left empty, and a line says how many, for example **2 slots have no spool to match and were left empty.** |
+| **Specific spool** | Every slot gets the spool picked in the list below |
+| **Clear spools** | Every slot is left with **No spool** |
+
+Only spools you can print from take part: in use or new, not empty or archived. The match doesn't look at how many grams are left. A spool sets the price, never the filament preset: the hints under a slot show as when you pick it by hand.
 
 ### Slice
 
@@ -394,7 +405,7 @@ If you leave the page without pressing **Save**, it asks **Leave without saving?
 ### See what a print costs before you print
 
 1. On the edit page, open **Print setup**, and tick the plates one print takes.
-2. Open each plate, and pick the printer and the spool for each filament slot.
+2. Open each plate, and pick the printer and the spool for each filament slot. To fill every slot at once, use **Spool selection** under [Defaults for all plates](#defaults-for-all-plates).
 3. Press **Slice**.
 4. Go back to the project. **Production cost of one print** has the time, the material and the cost.
 
