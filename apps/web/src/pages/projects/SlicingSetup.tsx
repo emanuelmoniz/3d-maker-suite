@@ -43,6 +43,7 @@ export function useSlicingDraft(project?: Pick<Project, "id" | "meta"> & Project
     spools: p.spools,
     kept: p.kept,
     slicerIntegrationId: p.slicerIntegrationId,
+    cost: p.cost ?? {},
   }));
   const value = draft ?? stored;
   // Plates of files the project no longer lists leave with the next save, which is then due even

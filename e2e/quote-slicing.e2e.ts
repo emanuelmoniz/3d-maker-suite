@@ -111,6 +111,13 @@ test("quote from a project: filled, preset changed, sliced, file added, saved, r
   await expect(page.getByText("Every plate is sliced and up to date.")).toBeVisible();
   await expect(energy).toHaveText(/2[.,]50/);
 
+  // That file's plates leave energy out (Step 23d): back to the project's 1.50, and said so.
+  const second = page.getByRole("group", { name: "Second.3mf" });
+  for (const plate of await second.getByRole("region", { name: /^Production cost of / }).all())
+    await plate.getByRole("switch", { name: "Energy" }).click({ force: true });
+  await expect(energy).toHaveText(/1[.,]50/);
+  await expect(cost.getByText("Left out on some plates: energy.")).toBeVisible();
+
   await page.getByLabel("Prints").fill("2");
   await page.getByRole("button", { name: "Save quote" }).click();
   const heading = page.getByRole("heading", { name: `${Y}/001`, level: 1 });

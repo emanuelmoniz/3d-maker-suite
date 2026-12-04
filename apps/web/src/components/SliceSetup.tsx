@@ -3,6 +3,7 @@ import {
   defaultSlicePrinter,
   fitsMachine,
   foreignFilaments,
+  type PlateCost,
   type PlateSetup,
   type PlateSetupInput,
   type PlateState,
@@ -19,6 +20,7 @@ import { ArrowRight, TriangleAlert } from "lucide-react";
 import { type ReactNode, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useCatalogWithArchived, useModelInfo } from "../lib/catalog.ts";
+import { useCostContext } from "../lib/cost.ts";
 import { cx } from "../lib/cx.ts";
 import { spoolName, useFilamentPresets, useSpools } from "../lib/filament.ts";
 import { formatDuration, formatList, formatWeight } from "../lib/format.ts";
@@ -27,6 +29,7 @@ import { printerName, usePrinters } from "../lib/printers.ts";
 import { Button } from "./Button.tsx";
 import { Combobox, type ComboOption } from "./Combobox.tsx";
 import { FoldHeader } from "./FoldHeader.tsx";
+import { PlateCostFields } from "./PlateCostFields.tsx";
 import { Swatch } from "./Swatch.tsx";
 
 type Plate = ProjectModel["plates"][number];
@@ -320,6 +323,18 @@ export function SliceSetup({
   const cards = files.flatMap((f) => [f.path, ...keysOf(f)]);
   const allOpen = cards.every((k) => open.has(k));
   const PlateHeading = FileHeading === "h3" ? "h4" : "h6";
+  const CostHeading = FileHeading === "h3" ? "h5" : "h6";
+  // A printer's cost parts; none without the costs right, and then no Production cost either.
+  const costContext = useCostContext().data;
+  const costPrinter = (id: string | undefined) => costContext?.printers.find((p) => p.id === id);
+  /** On another printer, hours edited for accessories it doesn't have go; the rest stays. */
+  const costOnPrinter = (cost: PlateCost | undefined, printerId: string) => {
+    if (!cost?.accessoryHours) return cost;
+    const on = new Set(costPrinter(printerId)?.accessories.map((a) => a.id));
+    const { accessoryHours, ...rest } = cost;
+    const kept = Object.entries(accessoryHours).filter(([id]) => on.has(id));
+    return kept.length ? { ...rest, accessoryHours: Object.fromEntries(kept) } : rest;
+  };
   const slicerOf = (v: Pick<PlateSetupInput, "slicerIntegrationId">) =>
     slicers.resolve([v.slicerIntegrationId, projectSlicerId]);
   const resolved = (f: FileInfo, v: PlateSetupInput) => resolve(f, v, slicerOf(v));
@@ -635,6 +650,8 @@ export function SliceSetup({
       useDefaultProcessPreset: false,
       ...change,
     }));
+  // Production cost options for all plates (6.4.0 Step 23d): what Apply sets, as on a plate.
+  const [defaultsCost, setDefaultsCost] = useState<PlateCost>({});
   const [spoolChoice, setSpoolChoice] = useState<SpoolChoice>("keep");
   const [oneSpoolId, setOneSpoolId] = useState("");
   const oneSpool = usableSpools.find((s) => s.id === oneSpoolId) ?? usableSpools[0];
@@ -676,7 +693,8 @@ export function SliceSetup({
           ...defaultsChoice,
           filaments: ownFilaments(v.filaments, libraryOf(defaultsSlicer)),
         });
-        return { ...next, spools: spoolsFor(f, next) };
+        // Every plate is now on the defaults' printer: its production cost options too.
+        return { ...next, spools: spoolsFor(f, next), cost: defaultsCost };
       }),
     );
     setUnmatched(missed);
@@ -737,7 +755,10 @@ export function SliceSetup({
                 )}
                 value={defaultsPrinter?.id ?? ""}
                 disabled={disabled || !printers.length}
-                onChange={(id) => setDefault({ printerId: id, machinePresetId: null })}
+                onChange={(id) => {
+                  setDefault({ printerId: id, machinePresetId: null });
+                  setDefaultsCost((c) => costOnPrinter(c, id) ?? {});
+                }}
               />
             </SetupRow>
             <SetupRow
@@ -796,6 +817,15 @@ export function SliceSetup({
               </div>
             </SetupRow>
           </SetupRail>
+          <div className="mb-3 border-t border-border pt-3">
+            <PlateCostFields
+              as={PlateHeading}
+              printer={costPrinter(defaultsPrinter?.id)}
+              value={defaultsCost}
+              disabled={disabled}
+              onChange={setDefaultsCost}
+            />
+          </div>
           <Button className="mt-1" disabled={disabled} onClick={applyDefaults}>
             {t("projects:slicing.defaults.apply", { count: value.length })}
           </Button>
@@ -950,7 +980,11 @@ export function SliceSetup({
                                 value={r.printer?.id ?? ""}
                                 disabled={disabled || !printers.length}
                                 onChange={(id) =>
-                                  setOf(f, key, setup, { printerId: id, machinePresetId: null })
+                                  setOf(f, key, setup, {
+                                    printerId: id,
+                                    machinePresetId: null,
+                                    cost: costOnPrinter(setup.cost, id),
+                                  })
                                 }
                               />
                             </SetupRow>
@@ -1074,6 +1108,16 @@ export function SliceSetup({
                           </div>
                           {warning && <p className="text-sm text-warn">{warning}</p>}
                           {note && <p className="text-sm text-muted">{note}</p>}
+                          <div className="border-t border-border pt-3">
+                            <PlateCostFields
+                              as={CostHeading}
+                              of={name}
+                              printer={costPrinter(r.printer?.id)}
+                              value={setup.cost}
+                              disabled={disabled}
+                              onChange={(cost) => patch(key, { cost })}
+                            />
+                          </div>
                         </>
                       ) : (
                         <p className="text-sm text-muted">{t("projects:slicing.tickPlate")}</p>

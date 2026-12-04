@@ -67,11 +67,11 @@ Under **Files and plates** the hint says **Add one or more projects, or .3mf fil
 
 - Each project has its own box, with its name and its files. The bin button, **Remove Dragon**, takes the project and its plates off the quote.
 - **Add .3mf files** uploads files from your computer for this quote only. They show in a box called **Uploaded files**, each with a remove button. A file that isn't a `.3mf` gives **Couldn't read that file. Only .3mf files can be added.**
-- Each file is a folding card with its plates inside, closed at first. Open it (or press **Expand all**), tick the plates one print takes, and open a plate to set the slicer, printer, printer preset, process preset and filaments for each. The lines work as in [Print setup of a project](Projects.md#print-setup), including [Defaults for all plates](Projects.md#defaults-for-all-plates), which can also match, set or clear the spools of every slot. As in a project, only a checkbox picks plates, a file's checkbox picks all of them, and each slot shows the file's color and the picked spool's. Each project starts with its own setup. Changing it here changes only this quote.
+- Each file is a folding card with its plates inside, closed at first. Open it (or press **Expand all**), tick the plates one print takes, and open a plate to set the slicer, printer, printer preset, process preset and filaments for each. The lines work as in [Print setup of a project](Projects.md#print-setup), including [Defaults for all plates](Projects.md#defaults-for-all-plates), which can also match, set or clear the spools of every slot, and each plate's [Production cost](Projects.md#production-cost) (printer wear, accessory wear, maintenance and energy, with the lifetime hours). As in a project, only a checkbox picks plates, a file's checkbox picks all of them, and each slot shows the file's color and the picked spool's. Each project starts with its own setup. Changing it here changes only this quote.
 - A plate you untick and tick again gets its setup, and its slice, back.
 - **Slice** slices the plates that have no time and weight yet, of every project and file. The line next to it says **Slicing… 2 plates left.**, **Every plate is sliced and up to date.**, or what is wrong, for example **Set up a slicer in Settings → Integrations to slice.** The slicing is the one of the project: see [Slice](Projects.md#slice). A plate marked **Needs slicing** adds nothing to the cost until it is sliced.
 
-One print is every ticked plate once, of all the projects and files together. A plate's cost uses its own printer. A plate with no printer uses your default printer, or else the first one.
+One print is every ticked plate once, of all the projects and files together. A plate's cost uses its own printer and its own **Production cost** switches and hours. A plate with no printer uses your default printer, or else the first one. A project's plates bring the production cost options of its setup, and the quote keeps them as you change them here.
 
 ### A print typed in by hand
 
@@ -153,7 +153,7 @@ With no taxes in the list the switches can't be turned on: **There are no taxes 
 Shows on the right. It says which printer it used (**According to print setup settings, using Workshop X1.**), or **using multiple printers**. With no printer: **From the sliced plates, with the chosen spools' or filaments' prices (else the average per material). Add a printer to include energy and wear.**
 
 - **Material usage**: the grams per spool, then the total per material.
-- **Aggregated cost**: **Material**, **Energy**, then **Printer wear** and **Maintenance** when they are on, and **Total cost**. The hint says **Material cost calculated from spools or filaments selected in Print setup or an average if no selection made.**
+- **Aggregated cost**: **Material**, **Energy**, then **Printer wear** and **Maintenance** when they are on, and **Total cost**. The hint says **Material cost calculated from spools or filaments selected in Print setup or an average if no selection made.** When a plate switched an item off in its [Production cost](Projects.md#production-cost), a line names it, for example **Left out on some plates: energy.**
 - **Cost per project**: with more than one project, or a project and uploaded files, the total cost of one print split by project, and **Uploaded files** for the files you added. The lines add up to **Total cost**.
 - A warning, for example **40 g of filament has no price, so the material cost is too low. Set a price on the spool or filament preset.**
 
@@ -162,9 +162,11 @@ How each line is worked out:
 | Line | How |
 |---|---|
 | **Material** | Grams of each filament times its price per kg. A picked spool uses its own price (what you paid over its starting weight). Otherwise the material's average, from your spools, or the price on the material |
-| **Energy** | The printer's power times the print time, times your energy price per kWh |
-| **Printer wear** | The print time times the printer's wear per hour: its purchase price over its lifetime, with the accessories on it now |
-| **Maintenance** | The print time times the printer's maintenance cost per hour, when that is on |
+| **Energy** | The printer's power times the print time, times your energy price per kWh. `0` on a plate with **Energy** off |
+| **Printer wear** | The print time times the wear per hour: the printer's purchase price over its lifetime hours, plus each accessory on it now, its price over its own hours. Each plate's **Printer wear** and **Accessory wear** switches and hours decide what counts |
+| **Maintenance** | The print time times the maintenance cost per hour of the printer and its accessories, when the plate's **Maintenance cost** is on |
+
+The plates' options change only the estimate: the quote, its **Price** and the lines of its [document](#the-quote-document) follow them. The cost of prints you recorded doesn't change.
 
 ### Price
 
@@ -353,7 +355,7 @@ For a client who always gets one, set it on the client instead: see [Give a clie
 
 ## Related settings
 
-- [Quotes settings](Quotes-Settings.md) has the currency, the energy price, the pricing defaults and what counts as wear and maintenance.
+- [Quotes settings](Quotes-Settings.md) has the currency, the energy price, the pricing defaults and what counts as wear and maintenance, which each plate's **Production cost** starts from.
 - [Accounting settings](Accounting-Settings.md#taxes) has your taxes and what **Include tax in price** starts with, the [validity](Accounting-Settings.md#quotes), and the [document templates](Accounting-Settings.md#document-templates) that lay out the quote document.
 - Your company's details and logo for the document are in [Company branding](Settings-General.md#company-branding).
 - A printer's own **Count in costs**, **Lifetime (hours)** and maintenance switches are on [Printers](Printers.md). An accessory's are on [Accessories](Accessories.md).
@@ -380,7 +382,8 @@ For a client who always gets one, set it on the client instead: see [Give a clie
 | **Set up a slicer in Settings → Integrations to slice.** | Connect a slicer, or type the print in by hand |
 | **Could not start slicing.** | Try again. The server log has the reason |
 | The material cost is too low | Set a price on the spool, or on the material or filament preset |
-| Wear and maintenance are `0` | The printer has no purchase price or no lifetime ([Printers settings](Printers-Settings.md#general)), or **Count in costs** is off. See [Quotes settings](Quotes-Settings.md#printers) |
+| Wear and maintenance are `0` | The printer has no purchase price or no lifetime ([Printers settings](Printers-Settings.md#general)), **Count in costs** is off (see [Quotes settings](Quotes-Settings.md#printers)), or the plate's [Production cost](Projects.md#production-cost) switches them off |
+| Energy is `0` on some plates | Their **Energy** switch is off, or their printer has no power draw. The cost card says **Left out on some plates: energy.** for the first |
 | A quote can't be deleted | An order uses it. Archive it, or change the order first. See [Archive and delete](Archive-and-Delete.md) |
 | **Generate document** is greyed out with **Save first** | Press **Save changes**, then make the document |
 | The logo is missing from the document | The template has **Show the company logo** off, or the logo file couldn't be read. Upload it again in [Company branding](Settings-General.md#company-branding), as PNG, JPEG or SVG |

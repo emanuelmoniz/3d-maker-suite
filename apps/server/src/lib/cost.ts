@@ -1,6 +1,8 @@
 import {
+  type CostAccessory,
   type CostBreakdown,
   type CostContext,
+  type CostDevice,
   type CostRates,
   computeCost,
   estimateEnergyWh,
@@ -19,13 +21,14 @@ const { accessoryInstalls, usageCorrections } = schema;
 
 export type Rate = { wearPerHour: number; maintenancePerHour: number };
 export type DeviceRates = ReturnType<typeof deviceRates>;
+type Install = typeof accessoryInstalls.$inferSelect;
 
 /**
- * Wear and maintenance per hour of every printer and of every counted accessory, from today's
- * prices, settings (device value, else the Costs default) and maintenance history. Which
- * accessories a print pays for depends on its date: see `rateAt`.
+ * Every printer and accessory as its costs are worked out: price, lifetime and switches (the
+ * device's own, else the Costs default) and the maintenance logged per hour of runtime, counted or
+ * not (6.4.0 Step 23d: a plate can switch them).
  */
-export function deviceRates(db: Db) {
+function costDevices(db: Db) {
   const prefs = readPreferences(db);
   const sumBy = (rows: { id: string | null; n: string | null }[]) =>
     new Map(rows.map((r) => [r.id, Number(r.n ?? 0)]));
@@ -58,54 +61,83 @@ export function deviceRates(db: Db) {
       .all(),
   );
 
-  // Every printer has a row, zero when it doesn't count: the stats SQL joins on it.
-  const printerRates = new Map<string, Rate>(
+  const printerDevices = new Map<string, CostDevice>(
     db
       .select()
       .from(printers)
       .all()
       .map((p) => [
         p.id,
-        (p.countInCosts ?? prefs.printerCountInCosts)
-          ? {
-              wearPerHour: wearPerHour(
-                p.purchasePrice,
-                p.lifetimeHours ?? prefs.printerLifetimeHours,
-              ),
-              maintenancePerHour:
-                (p.includeMaintenanceCost ?? prefs.includeMaintenanceCost)
-                  ? maintenancePerHour(
-                      spent.get(p.id) ?? 0,
-                      (corrections.get(p.id) ?? 0) + (runtime.get(p.id) ?? 0),
-                    )
-                  : 0,
-            }
-          : { wearPerHour: 0, maintenancePerHour: 0 },
+        {
+          purchasePrice: p.purchasePrice,
+          lifetimeHours: p.lifetimeHours ?? prefs.printerLifetimeHours,
+          counts: p.countInCosts ?? prefs.printerCountInCosts,
+          includesMaintenance: p.includeMaintenanceCost ?? prefs.includeMaintenanceCost,
+          maintenancePerHour: maintenancePerHour(
+            spent.get(p.id) ?? 0,
+            (corrections.get(p.id) ?? 0) + (runtime.get(p.id) ?? 0),
+          ),
+        },
       ]),
   );
+  const accessoryDevices = new Map<string, CostAccessory>(
+    db
+      .select({
+        id: accessories.id,
+        name: accessories.name,
+        purchasePrice: accessories.purchasePrice,
+        lifetimeHours: accessories.lifetimeHours,
+        includeMaintenanceCost: accessories.includeMaintenanceCost,
+        countInCosts: accessories.countInCosts,
+        // Qualified: a bare "id" inside the subquery would be the print's.
+        runtimeSec: accessoryUsageColumns(sql`${accessories}.${sql.identifier("id")}`).runtimeSec,
+      })
+      .from(accessories)
+      .all()
+      .map((a) => [
+        a.id,
+        {
+          id: a.id,
+          name: a.name,
+          purchasePrice: a.purchasePrice,
+          lifetimeHours: a.lifetimeHours ?? prefs.accessoryLifetimeHours,
+          counts: a.countInCosts ?? prefs.accessoryCountInCosts,
+          includesMaintenance: a.includeMaintenanceCost ?? prefs.accessoryIncludeMaintenanceCost,
+          maintenancePerHour: maintenancePerHour(
+            spentOnAccessories.get(a.id) ?? 0,
+            Number(a.runtimeSec),
+          ),
+          countInCosts: a.countInCosts,
+          includeMaintenanceCost: a.includeMaintenanceCost,
+        },
+      ]),
+  );
+  return { printers: printerDevices, accessories: accessoryDevices };
+}
 
+/** What a device costs per hour as the settings say: nothing when it doesn't count. */
+const settingsRate = (d: CostDevice): Rate =>
+  d.counts
+    ? {
+        wearPerHour: wearPerHour(d.purchasePrice, d.lifetimeHours),
+        maintenancePerHour: d.includesMaintenance ? d.maintenancePerHour : 0,
+      }
+    : { wearPerHour: 0, maintenancePerHour: 0 };
+
+/**
+ * Wear and maintenance per hour of every printer and of every counted accessory, from today's
+ * prices, settings (device value, else the Costs default) and maintenance history. Which
+ * accessories a print pays for depends on its date: see `rateAt`.
+ */
+export function deviceRates(db: Db, devices = costDevices(db)) {
+  // Every printer has a row, zero when it doesn't count: the stats SQL joins on it.
+  const printerRates = new Map<string, Rate>(
+    [...devices.printers].map(([id, d]) => [id, settingsRate(d)]),
+  );
   const accessoryRates = new Map<string, Rate>();
-  for (const a of db
-    .select({
-      id: accessories.id,
-      purchasePrice: accessories.purchasePrice,
-      lifetimeHours: accessories.lifetimeHours,
-      includeMaintenanceCost: accessories.includeMaintenanceCost,
-      countInCosts: accessories.countInCosts,
-      // Qualified: a bare "id" inside the subquery would be the print's.
-      runtimeSec: accessoryUsageColumns(sql`${accessories}.${sql.identifier("id")}`).runtimeSec,
-    })
-    .from(accessories)
-    .all()) {
-    if (!(a.countInCosts ?? prefs.accessoryCountInCosts)) continue;
-    const r = {
-      wearPerHour: wearPerHour(a.purchasePrice, a.lifetimeHours ?? prefs.accessoryLifetimeHours),
-      maintenancePerHour:
-        (a.includeMaintenanceCost ?? prefs.accessoryIncludeMaintenanceCost)
-          ? maintenancePerHour(spentOnAccessories.get(a.id) ?? 0, Number(a.runtimeSec))
-          : 0,
-    };
-    if (r.wearPerHour || r.maintenancePerHour) accessoryRates.set(a.id, r);
+  for (const [id, a] of devices.accessories) {
+    const r = settingsRate(a);
+    if (r.wearPerHour || r.maintenancePerHour) accessoryRates.set(id, r);
   }
   const installs = accessoryRates.size
     ? db
@@ -118,6 +150,10 @@ export function deviceRates(db: Db) {
   return { printers: printerRates, accessories: accessoryRates, installs };
 }
 
+/** The install puts its accessory on the printer at `at`: `[installedAt, removedAt)`. */
+const installedAt = (i: Install, printerId: string, at: string) =>
+  i.printerId === printerId && at >= i.installedAt && (i.removedAt == null || at < i.removedAt);
+
 /**
  * Rates of a print started at `startedAt` on a printer: the printer's plus those of the counted
  * accessories on it then (`[installedAt, removedAt)`, as `accessoryPrints` in maintenance.ts).
@@ -127,8 +163,7 @@ export function rateAt(r: DeviceRates, printerId: string, startedAt: string): Ra
   let wear = 0;
   let maint = 0;
   for (const i of r.installs) {
-    if (i.printerId !== printerId || startedAt < i.installedAt) continue;
-    if (i.removedAt != null && startedAt >= i.removedAt) continue;
+    if (!installedAt(i, printerId, startedAt)) continue;
     wear += r.accessories.get(i.accessoryId)?.wearPerHour ?? 0;
     maint += r.accessories.get(i.accessoryId)?.maintenancePerHour ?? 0;
   }
@@ -143,8 +178,22 @@ export function rateAt(r: DeviceRates, printerId: string, startedAt: string): Ra
 export function costContext(db: Db): CostContext {
   const prefs = readPreferences(db);
   const list = db.select().from(printers).where(isNull(printers.archivedAt)).all();
-  const rates = deviceRates(db);
+  const devices = costDevices(db);
+  const rates = deviceRates(db, devices);
   const now = new Date().toISOString();
+  // The accessories on each printer now, counted ones first in `rateAt`'s order, so a plate with
+  // no options adds up the same floats (`plateRates`).
+  const order = new Map(rates.installs.map((i, n) => [i.id, n]));
+  const installs = db
+    .select()
+    .from(accessoryInstalls)
+    .all()
+    .sort((a, b) => (order.get(a.id) ?? order.size) - (order.get(b.id) ?? order.size));
+  const accessoriesOn = (printerId: string) =>
+    installs.flatMap((i) => {
+      const a = installedAt(i, printerId, now) && devices.accessories.get(i.accessoryId);
+      return a ? [a] : [];
+    });
   // What your spools of each material cost per kg on average, else its default price.
   const materials = db.select().from(filamentMaterials).all();
   const byMaterial = new Map<string, number[]>();
@@ -174,6 +223,8 @@ export function costContext(db: Db): CostContext {
       powerW: p.powerW,
       // With the accessories on it now.
       ...rateAt(rates, p.id, now),
+      device: devices.printers.get(p.id) as CostDevice,
+      accessories: accessoriesOn(p.id),
     })),
     materialPrices: Object.fromEntries(
       [...byMaterial].map(([m, v]) => [m, Math.round(v.reduce((a, b) => a + b, 0) / v.length)]),

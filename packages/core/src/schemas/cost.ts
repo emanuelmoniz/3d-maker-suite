@@ -160,6 +160,30 @@ export const quoteFilters = {
   createdAt: { kind: "date" },
 } as const satisfies Record<string, ColumnFilter>;
 
+/**
+ * A printer or accessory as its wear and maintenance are worked out (6.4.0 Step 23d), so a plate
+ * can switch them and change the hours (`plateRates`). `counts` and `includesMaintenance` are what
+ * the settings say (the device's own, else the Costs default).
+ */
+export const costDeviceSchema = z.object({
+  /** Minor units; null: none, so no wear. */
+  purchasePrice: z.number().nullable(),
+  /** Its own lifetime, else the default; 0: no wear. */
+  lifetimeHours: z.number().nonnegative(),
+  counts: z.boolean(),
+  includesMaintenance: z.boolean(),
+  /** What was logged on its maintenance over its runtime, counted or not. */
+  maintenancePerHour: z.number().nonnegative(),
+});
+export const costAccessorySchema = costDeviceSchema.extend({
+  id,
+  name: z.string(),
+  /** Its own Count in costs; null: the default. Off wins over a plate's Accessory wear. */
+  countInCosts: z.boolean().nullable(),
+  /** Its own maintenance switch; null: the default. Off wins over a plate's Maintenance. */
+  includeMaintenanceCost: z.boolean().nullable(),
+});
+
 /** Everything the calculator needs from the server. Prices are per kg, minor units. */
 export const costContextSchema = z.object({
   rates: z.object({ energyPerKwh: z.number() }),
@@ -176,11 +200,15 @@ export const costContextSchema = z.object({
       number: z.number().int(),
       name: z.string(),
       powerW: z.number().nullable(),
+      /** As the settings say: the printer's plus those of the accessories on it now. */
       wearPerHour: z.number(),
       maintenancePerHour: z.number(),
+      /** The printer alone, and each accessory on it now, for a plate's options (Step 23d). */
+      device: costDeviceSchema,
+      accessories: z.array(costAccessorySchema),
     }),
   ),
-  /** Average price per kg of the (non-archived) presets of each material, upper-case key. */
+  /** Average price per kg of each material: your (non-archived) spools', else its default. */
   materialPrices: z.record(z.string(), z.number()),
 });
 
@@ -231,6 +259,9 @@ export type Quote = z.infer<typeof quoteSchema>;
 export type QuoteInput = z.input<typeof quoteInputSchema>;
 export type QuotePatch = z.input<typeof quotePatchSchema>;
 export type CostContext = z.infer<typeof costContextSchema>;
+export type CostContextPrinter = CostContext["printers"][number];
+export type CostDevice = z.infer<typeof costDeviceSchema>;
+export type CostAccessory = z.infer<typeof costAccessorySchema>;
 export type QuoteUpload = z.infer<typeof quoteUploadSchema>;
 export type QuotePlateInput = z.infer<typeof quotePlateInputSchema>;
 export type QuoteSliceInput = z.input<typeof quoteSliceInputSchema>;

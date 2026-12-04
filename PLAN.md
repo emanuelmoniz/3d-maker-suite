@@ -5528,6 +5528,7 @@ How this plan works:
   - Footer text and Generic client name move into the template; Validity (days) stays in Accounting.
   - A quote can pick another quote template (`quotes.documentTemplateId`); a made PDF stays as it was until Generate again.
   - The preview is drawn with pdf.js; templates are one preference list (`documentTemplates`), edited with Quotes Manage; the built-ins are English data in core per language.
+- **Decided with the user in Step 23d's plan mode (2026-12-04):** one lifetime-hours field per accessory on the plate's printer; on a phone the hours go under their switch; the project's and the quote's production cost say which items some plates leave out.
 - **Proposed in planning, open to change (2026-12-03):**
   - Picking a client with a discount replaces the quote's; leaving that client clears it only if it wasn't changed by hand (Step 21c).
   - The document keeps its lines at full price and shows the discounts in the totals (Step 22).
@@ -6248,7 +6249,7 @@ Do Step 23b of the 6.4.0 plan in PLAN.md.
 Do Step 23c of the 6.4.0 plan in PLAN.md.
 ```
 
-### [ ] Step 23d - Production cost options per plate  **[plan mode]**
+### [x] Step 23d - Production cost options per plate  **[plan mode]**
 **Model:** Opus · **Effort:** High
 **Why:** what a plate's production cost counts (printer wear, accessory wear, maintenance, energy) comes only from global settings and each printer. A quote or a project can't leave one out or use other lifetime hours, and plates on different printers can't differ.
 **Scope:**

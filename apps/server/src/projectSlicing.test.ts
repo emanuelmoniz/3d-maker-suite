@@ -115,6 +115,8 @@ describe("project slicing setup", () => {
         spools: [],
         kept: [],
         slicerIntegrationId: null,
+        // A setup saved without production cost options costs as the settings say (Step 23d).
+        cost: {},
         state: "ok",
         result: null,
         error: null,
@@ -577,6 +579,11 @@ describe("slicing a project (mock slicer)", () => {
     // Another spool: only the price changes, so no new slice.
     await put([{ ...plate, spools: [blue.id] }]);
     expect((await settled()).plates[0]).toMatchObject({ needsSlicing: false, spools: [blue.id] });
+    // Production cost options (Step 23d): stored with the plate, and only the price changes too.
+    const cost = { energy: false, printerHours: 1200, accessoryHours: { [red.id]: 300 } };
+    expect((await put([{ ...plate, spools: [blue.id], cost }])).statusCode).toBe(200);
+    expect((await settled()).plates[0]).toMatchObject({ needsSlicing: false, cost });
+    expect((await put([{ ...plate, cost: { printerHours: 0 } }])).statusCode).toBe(400);
 
     // A plate saved before 5.4 kept its spool's preset as the preset: saved again, it stays.
     const filament = insertPreset(db, "filamentPresets", {

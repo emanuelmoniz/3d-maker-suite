@@ -26,6 +26,7 @@ import {
   PAIRING_CODE_KINDS,
   type Permissions,
   PICK_LEVELS,
+  type PlateCost,
   PRESET_HOLD_REASONS,
   PRINT_OUTCOMES,
   type PROJECT_EDITABLE_FIELDS,
@@ -901,6 +902,8 @@ export const projectSlicePlates = sqliteTable(
     kept: text({ mode: "json" }).$type<(string | null)[]>().notNull().default([]),
     /** Its slicer; null (or one that can't slice) = the project's, then the default (`pickSlicer`). */
     slicerIntegrationId: text().references(() => integrations.id, { onDelete: "set null" }),
+    /** Production cost options (6.4.0 Step 23d); `{}` = all as the settings say. Estimates only. */
+    costOptions: text({ mode: "json" }).$type<PlateCost>().notNull().default({}),
     fileSize: integer().notNull(),
     fileMtimeMs: real().notNull(),
     fileSha256: text().notNull(),

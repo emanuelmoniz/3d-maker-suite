@@ -15,7 +15,30 @@
   },
   "aggregated": {
     "title": "Aggregated cost",
-    "hint": "Material cost calculated from spools or filaments selected in Print setup or an average if no selection made."
+    "hint": "Material cost calculated from spools or filaments selected in Print setup or an average if no selection made.",
+    "leftOut": "Left out on some plates: {{items}}."
+  },
+  "options": {
+    "title": "Production cost",
+    "titleOf": "Production cost of {{name}}",
+    "hint": "Each switch starts as the Quotes settings say, and the hours from the printer and its accessories.",
+    "printerWear": "Printer wear",
+    "accessoryWear": "Accessory wear",
+    "maintenance": "Maintenance cost",
+    "energy": "Energy",
+    "lifetime": "Lifetime",
+    "hoursUnit": "h",
+    "lifetimeOf": "{{name}}: lifetime in hours",
+    "noPrice": "No purchase price, so no wear.",
+    "noLifetime": "No lifetime set, so no wear.",
+    "noAccessories": "No accessories on this printer.",
+    "noneCount": "No accessory on this printer counts in costs.",
+    "leftOutItems": {
+      "printerWear": "printer wear",
+      "accessoryWear": "accessory wear",
+      "maintenance": "maintenance cost",
+      "energy": "energy"
+    }
   },
   "quote": {
     "title": "Price",

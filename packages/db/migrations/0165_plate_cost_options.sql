@@ -1,0 +1,1 @@
+ALTER TABLE `project_slice_plates` ADD `cost_options` text DEFAULT '{}' NOT NULL;

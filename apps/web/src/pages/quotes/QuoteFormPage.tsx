@@ -173,6 +173,8 @@ const fromProject = (s: ProjectSlicing): SlicedPlate[] =>
     spools: p.spools,
     kept: p.kept,
     slicerIntegrationId: p.slicerIntegrationId,
+    // Production cost options come along (Step 23d); the quote then keeps its own.
+    cost: p.cost ?? {},
     result: p.needsSlicing ? null : p.result,
   }));
 
@@ -833,7 +835,7 @@ function QuoteForm({ ctx, editing }: { ctx: CostContext; editing?: Quote }) {
           </div>
           <div className="grid gap-3">
             <MaterialUsage estimate={usage} />
-            <ProductionCost cost={cost} />
+            <ProductionCost cost={cost} leftOut={byHand ? [] : sliced.leftOut} />
             {production.length > 1 && (
               <ProductionParts
                 parts={production.map((p) => ({ label: partName(p.projectId), value: p.unitCost }))}

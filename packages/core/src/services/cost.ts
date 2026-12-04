@@ -1,5 +1,7 @@
 import type {
+  CostAccessory,
   CostBreakdown,
+  CostContextPrinter,
   CostRates,
   QuoteBreakdown,
   QuoteDiscountLine,
@@ -7,6 +9,7 @@ import type {
   QuoteTaxLine,
 } from "../schemas/cost.ts";
 import { type Discount, QUOTE_TARGETS } from "../schemas/discounts.ts";
+import type { PlateCost } from "../schemas/projectSlicing.ts";
 
 /** Money in preferences is in major units (0.25 EUR); everything computed is minor units. */
 // "e2" shifts the decimal point as text: 0.285 * 100 is 28.499999... in floats.
@@ -36,6 +39,75 @@ export const wearPerHour = (purchasePrice: number | null, lifetimeHours: number)
 /** Maintenance spend so far over the runtime so far. */
 export const maintenancePerHour = (totalCost: number, runtimeSec: number) =>
   runtimeSec > 0 ? totalCost / (runtimeSec / 3600) : 0;
+
+/** The production cost items a plate can switch (6.4.0 Step 23d), in the order shown. */
+export const PLATE_COST_ITEMS = ["printerWear", "accessoryWear", "maintenance", "energy"] as const;
+export type PlateCostItem = (typeof PLATE_COST_ITEMS)[number];
+
+/**
+ * Whether an accessory's wear, or its maintenance, counts on a plate. Untouched: as the settings
+ * say. Off on the plate wins; so does the accessory's own Off (Count in costs leaves both out).
+ */
+const accessoryCounts = (a: CostAccessory, cost: PlateCost) =>
+  cost.accessoryWear === undefined ? a.counts : cost.accessoryWear && a.countInCosts !== false;
+const accessoryMaintenance = (a: CostAccessory, cost: PlateCost) =>
+  cost.maintenance === undefined
+    ? a.counts && a.includesMaintenance
+    : cost.maintenance && a.countInCosts !== false && a.includeMaintenanceCost !== false;
+
+/**
+ * A plate's production cost options as they apply on a printer: each switch and hours field, the
+ * plate's where it set one, else what the settings say. `accessories` are those on the printer
+ * now, each with its hours and whether its wear counts.
+ */
+export function plateCostView(printer: CostContextPrinter, cost: PlateCost = {}) {
+  const d = printer.device;
+  return {
+    printerWear: cost.printerWear ?? d.counts,
+    printerHours: cost.printerHours ?? d.lifetimeHours,
+    accessoryWear: cost.accessoryWear ?? printer.accessories.some((a) => accessoryCounts(a, cost)),
+    accessories: printer.accessories.map((a) => ({
+      ...a,
+      hours: cost.accessoryHours?.[a.id] ?? a.lifetimeHours,
+      counts: accessoryCounts(a, cost),
+    })),
+    maintenance:
+      cost.maintenance ??
+      ((d.counts && d.includesMaintenance) ||
+        printer.accessories.some((a) => accessoryMaintenance(a, cost))),
+    energy: cost.energy ?? true,
+  };
+}
+
+/**
+ * The rates of a plate on a printer with its options (6.4.0 Step 23d). Without options it gives
+ * what the settings give (`printer.wearPerHour`, `maintenancePerHour`): accessories are added
+ * before the printer, as the server does. No printer: energy only.
+ */
+export function plateRates(
+  printer: CostContextPrinter | undefined,
+  energyPerKwh: number,
+  cost: PlateCost = {},
+): CostRates {
+  const rates = { energyPerKwh: cost.energy === false ? 0 : energyPerKwh };
+  if (!printer) return { ...rates, wearPerHour: 0, maintenancePerHour: 0 };
+  let wear = 0;
+  let maintenance = 0;
+  for (const a of printer.accessories) {
+    if (accessoryCounts(a, cost))
+      wear += wearPerHour(a.purchasePrice, cost.accessoryHours?.[a.id] ?? a.lifetimeHours);
+    if (accessoryMaintenance(a, cost)) maintenance += a.maintenancePerHour;
+  }
+  const d = printer.device;
+  if (cost.printerWear ?? d.counts)
+    wear += wearPerHour(d.purchasePrice, cost.printerHours ?? d.lifetimeHours);
+  if (cost.maintenance ?? (d.counts && d.includesMaintenance)) maintenance += d.maintenancePerHour;
+  return { ...rates, wearPerHour: wear, maintenancePerHour: maintenance };
+}
+
+/** The items a plate switched off itself, in `PLATE_COST_ITEMS` order. */
+export const plateCostLeftOut = (cost: PlateCost | undefined): PlateCostItem[] =>
+  PLATE_COST_ITEMS.filter((item) => cost?.[item] === false);
 
 /** What a spool really cost per kg: its own price when known, else its material's default. */
 export function spoolPricePerKg(

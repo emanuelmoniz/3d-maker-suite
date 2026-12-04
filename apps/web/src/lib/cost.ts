@@ -6,9 +6,14 @@ import {
   type DocumentPreviewInput,
   estimateEnergyWh,
   type FilamentPreset,
+  PLATE_COST_ITEMS,
+  type PlateCost,
+  type PlateCostItem,
   type PlateSetup,
   type PlateSetupInput,
   type ProjectModel,
+  plateCostLeftOut,
+  plateRates,
   type Quote,
   type QuoteBreakdown,
   type QuoteDocumentLabels,
@@ -189,13 +194,10 @@ export type Plate = ProjectModel["plates"][number];
 export const materialPrice = (ctx: CostContext, type: string | null) =>
   (type && ctx.materialPrices[type.toUpperCase()]) || null;
 
-function printerRates(printerId: string | undefined, ctx: CostContext) {
+/** A printer's rates on a plate: as the settings say, or as its cost options set them. */
+function printerRates(printerId: string | undefined, ctx: CostContext, cost?: PlateCost) {
   const printer = ctx.printers.find((p) => p.id === printerId);
-  const rates: CostRates = {
-    energyPerKwh: ctx.rates.energyPerKwh,
-    wearPerHour: printer?.wearPerHour ?? 0,
-    maintenancePerHour: printer?.maintenancePerHour ?? 0,
-  };
+  const rates: CostRates = plateRates(printer, ctx.rates.energyPerKwh, cost);
   return { printer, rates };
 }
 
@@ -269,6 +271,8 @@ export type SlicedEstimate = {
   spools: { spool: Spool; grams: number }[];
   /** Grams per material (upper case), spools or not. */
   materials: { material: string; grams: number }[];
+  /** The production cost items some sliced plate switched off (6.4.0 Step 23d). */
+  leftOut: PlateCostItem[];
 };
 
 /**
@@ -281,17 +285,21 @@ export function currentPlates<T extends { state: PlateSetup["state"] }>(plates: 
   return plates.filter((p) => p.state !== "missing");
 }
 
+type EstimatedPlate = Pick<PlateSetup, "printerId" | "result" | "spools" | "filaments" | "cost">;
+
 export function estimateSlicedPlates(
-  plates: Pick<PlateSetup, "printerId" | "result" | "spools" | "filaments">[],
+  plates: EstimatedPlate[],
   ctx: CostContext,
   catalog: { spools: Spool[]; presets: FilamentPreset[]; fallbackPrinterId?: string },
 ): SlicedEstimate {
   const spools = new Map<string, { spool: Spool; grams: number }>();
   const materials = new Map<string, number>();
+  const leftOut = new Set<PlateCostItem>();
   let printTimeSeconds = 0;
   const costs = plates.flatMap((p) => {
     if (!p.result) return [];
-    const { printer, rates } = printerRates(p.printerId ?? catalog.fallbackPrinterId, ctx);
+    for (const item of plateCostLeftOut(p.cost)) leftOut.add(item);
+    const { printer, rates } = printerRates(p.printerId ?? catalog.fallbackPrinterId, ctx, p.cost);
     const seconds = p.result.printTimeSeconds;
     printTimeSeconds += seconds;
     const filaments = p.result.filaments.map((f) => {
@@ -322,6 +330,7 @@ export function estimateSlicedPlates(
     printTimeSeconds,
     spools: [...spools.values()],
     materials: [...materials].map(([material, grams]) => ({ material, grams })),
+    leftOut: PLATE_COST_ITEMS.filter((item) => leftOut.has(item)),
   };
 }
 
@@ -330,9 +339,7 @@ export function estimateSlicedPlates(
  * for the uploaded files, in the order given. The parts add up to the whole print's cost.
  */
 export function estimateByProject(
-  plates: (Pick<PlateSetup, "printerId" | "result" | "spools" | "filaments"> & {
-    projectId: string | null;
-  })[],
+  plates: (EstimatedPlate & { projectId: string | null })[],
   parts: (string | null)[],
   ctx: CostContext,
   catalog: { spools: Spool[]; presets: FilamentPreset[]; fallbackPrinterId?: string },

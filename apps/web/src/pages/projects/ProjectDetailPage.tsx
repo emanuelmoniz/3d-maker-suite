@@ -331,7 +331,7 @@ function SlicedEstimate({ project }: { project: ProjectDetail }) {
           {formatDuration(estimate.printTimeSeconds)}
         </p>
         <MaterialUsage estimate={estimate} />
-        <ProductionCost cost={estimate.cost} />
+        <ProductionCost cost={estimate.cost} leftOut={estimate.leftOut} />
       </div>
       <div className="mt-3">{setUp}</div>
     </div>

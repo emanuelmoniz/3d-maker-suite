@@ -145,6 +145,22 @@ test("slicing a project with the mock slicer: results, estimate, list filter, re
     page.getByRole("term").filter({ hasText: /^001-Acme PLA Basic #ff0000$/ }),
   ).toBeVisible();
   await expect(page.getByRole("term").filter({ hasText: /^Total PLA$/ })).toBeVisible();
+  await expect(page.getByText(/^Left out on some plates/)).toHaveCount(0);
+
+  // A plate that leaves energy out (Step 23d): the slice stays, and the estimate says so.
+  const setup = await app.api<{ plates: Record<string, unknown>[] }>(
+    "GET",
+    `/api/projects/${project.id}/slicing`,
+  );
+  await app.api("PUT", `/api/projects/${project.id}/slicing`, {
+    plates: setup.plates.map(({ state, result, error, needsSlicing, job, ...p }) => ({
+      ...p,
+      cost: { energy: false },
+    })),
+  });
+  await page.reload();
+  await expect(page.getByText("Left out on some plates: energy.")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Aggregated cost" })).toBeVisible();
 
   await page.goto("/projects?slicing=done");
   await expect(page.getByRole("link", { name: /Benchy/ }).first()).toBeVisible();
@@ -344,13 +360,31 @@ for (const width of [412, 1280])
       printerModelId: model.id,
     });
     insertPreset(app, "process_presets", { name: "0.12mm Fine", printerModelId: model.id });
+    const ids: string[] = [];
     for (const name of ["Main", "Second"])
-      await app.api("POST", "/api/printers", {
-        name,
-        modelId: model.id,
-        state: "working",
-        ...(name === "Main" && { processPresetId: standard.id }),
-      });
+      ids.push(
+        (
+          await app.api<{ id: string }>("POST", "/api/printers", {
+            name,
+            modelId: model.id,
+            state: "working",
+            purchasePrice: 60000,
+            lifetimeHours: name === "Main" ? 3000 : 2000,
+            ...(name === "Main" && { processPresetId: standard.id }),
+          })
+        ).id,
+      );
+    // An AMS on the second printer, with its own lifetime.
+    const ams = await app.api<{ id: string }>("POST", "/api/accessories", {
+      type: "AMS",
+      name: "AMS",
+      purchasePrice: 30000,
+      lifetimeHours: 500,
+    });
+    await app.api("POST", `/api/accessories/${ams.id}/installs`, {
+      printerId: ids[1],
+      installedAt: "2026-01-01T00:00:00.000Z",
+    });
     await seedSpool(app.api);
 
     await page.setViewportSize({ width, height: 900 });
@@ -386,6 +420,44 @@ for (const width of [412, 1280])
     await expect(presets.first()).toHaveValue("Default (0.20mm Standard)");
     await expect(presets.nth(1)).toHaveValue("0.12mm Fine");
     await expect(spool).toHaveValue(picked);
+
+    // Production cost (Step 23d): the defaults start from their printer (Second and its AMS).
+    const defaultsCost = defaults.getByRole("region", { name: "Production cost" });
+    const hours = (where: typeof defaults, name: string) =>
+      where.getByRole("spinbutton", { name: `${name}: lifetime in hours` });
+    const energy = (where: typeof defaults) => where.getByRole("switch", { name: "Energy" });
+    await expect(hours(defaultsCost, "Second")).toHaveValue("2000");
+    await expect(hours(defaultsCost, "AMS")).toHaveValue("500");
+    await expect(energy(defaultsCost)).toBeChecked();
+    // Other hours and no energy, for every plate.
+    await hours(defaultsCost, "Second").fill("4000");
+    await energy(defaultsCost).click({ force: true });
+    await defaults.getByRole("button", { name: "Apply to 2 plates" }).click();
+    const plateCost = section.getByRole("region", { name: /^Production cost of / });
+    await expect(plateCost).toHaveCount(2);
+    for (const i of [0, 1]) {
+      await expect(energy(plateCost.nth(i))).not.toBeChecked();
+      await expect(hours(plateCost.nth(i), "Second")).toHaveValue("4000");
+      await expect(hours(plateCost.nth(i), "AMS")).toHaveValue("500");
+    }
+    // One plate on Main: the hours edited stay, the AMS isn't there; the other plate is untouched.
+    await pickPrinter(printers.first(), /Main/);
+    await expect(hours(plateCost.first(), "Main")).toHaveValue("4000");
+    await expect(plateCost.first().getByText("No accessories on this printer.")).toBeVisible();
+    await hours(plateCost.nth(1), "AMS").fill("800");
+    await plateCost.nth(1).getByRole("switch", { name: "Maintenance cost" }).click({ force: true });
+    expect(await hasHorizontalScroll(page)).toBe(false);
+
+    // Saved with the setup.
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(page).toHaveURL(new RegExp(`/projects/${project.id}$`));
+    await page.goto(`/projects/${project.id}/edit`);
+    await openSections(page, "Print setup");
+    await expandPlates(section);
+    await expect(hours(plateCost.first(), "Main")).toHaveValue("4000");
+    await expect(hours(plateCost.nth(1), "AMS")).toHaveValue("800");
+    await expect(energy(plateCost.nth(1))).not.toBeChecked();
+    await expect(plateCost.nth(1).getByRole("switch", { name: "Maintenance cost" })).toBeChecked();
   });
 
 test("defaults for all plates set the spools: matched by color, one spool, cleared", async ({

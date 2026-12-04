@@ -1,4 +1,4 @@
-import { computeQuote } from "@3d-maker-suite/core";
+import { type CostContextPrinter, computeQuote, plateRates } from "@3d-maker-suite/core";
 import { openDb, schema } from "@3d-maker-suite/db";
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
@@ -122,8 +122,27 @@ describe("costs", () => {
     expect(await wear("2026-02-15T00:00:00.000Z")).toBe(200); // + AMS
     expect(await wear("2026-03-01T00:00:00.000Z")).toBe(120); // AMS off that day, hotend on
 
-    const ctx = async () => (await app.inject("/api/costs/context")).json().printers[0];
+    const ctx = async (): Promise<CostContextPrinter> =>
+      (await app.inject("/api/costs/context")).json().printers[0];
     expect(await ctx()).toMatchObject({ wearPerHour: 120 });
+    // The parts a plate can switch (Step 23d): the printer alone, and each accessory on it now,
+    // counted ones first; untouched, they add up to the same rate.
+    const now = await ctx();
+    expect(now.device).toMatchObject({ purchasePrice: 50000, lifetimeHours: 500, counts: true });
+    expect(now.accessories.map((a) => [a.name, a.counts, a.lifetimeHours])).toEqual([
+      ["Hotend", true, 1000],
+      ["Lid", false, 100],
+    ]);
+    const wearWith = (cost: object) => plateRates(now, 0, cost).wearPerHour;
+    expect(wearWith({})).toBe(now.wearPerHour);
+    expect(wearWith({ accessoryWear: false })).toBe(100);
+    expect(wearWith({ accessoryWear: true })).toBe(120); // the lid's own Off still wins
+    expect(wearWith({ printerWear: false, accessoryHours: { [hotend.id]: 2000 } })).toBe(10);
+    // Recorded prints keep the settings' cost.
+    const printed = (await app.inject("/api/prints")).json().items;
+    expect(printed.map((p: { cost: { wear: number } }) => p.cost.wear).sort()).toEqual([
+      100, 120, 200,
+    ]);
     // Back to the defaults: printer 50/h, and the lid counts (100/h).
     await send("PATCH", `/api/printers/${printer.id}`, { lifetimeHours: null });
     await send("PATCH", `/api/accessories/${lid.id}`, { countInCosts: null });

@@ -146,6 +146,7 @@ export const projectSlicingRoutes =
               spools: r.spools,
               kept: r.kept,
               slicerIntegrationId: r.slicerIntegrationId,
+              cost: r.costOptions,
               state,
               result,
               error: r.sliceError,
@@ -276,12 +277,14 @@ export const projectSlicingRoutes =
         // sets a slot's preset (ADR-0020).
         const resolve = plateResolver(db);
         const slicerOf = slicerResolver(db, adapters);
-        const stored = plates.map((p) => {
+        const stored = plates.map(({ cost, ...p }) => {
           const model = meta.models.find((m) => m.file === p.file);
           const found = slicerOf([p.slicerIntegrationId, slicerIntegrationId]);
           const { printer, fromFile } = resolve(p, model, found && presetLibrary(found.adapter));
           return {
             ...p,
+            // Prices only: a slice doesn't depend on it.
+            costOptions: cost ?? {},
             printerId: printer?.id ?? null,
             useDefaultProcessPreset: !p.processPresetId && (p.useDefaultProcessPreset || !fromFile),
           };

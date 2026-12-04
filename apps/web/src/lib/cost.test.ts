@@ -18,6 +18,7 @@ const ctx: CostContext = {
     taxLabourIncluded: false,
   },
   printers: [
+    // 100 000 over 1000 h: 100 per hour.
     {
       id: "cheap",
       number: 1,
@@ -25,11 +26,40 @@ const ctx: CostContext = {
       powerW: null,
       wearPerHour: 100,
       maintenancePerHour: 0,
+      device: device(100000),
+      accessories: [],
     },
-    { id: "dear", number: 2, name: "Dear", powerW: null, wearPerHour: 300, maintenancePerHour: 0 },
+    // 200 per hour, plus an AMS at 50 000 over 500 h: 300 per hour.
+    {
+      id: "dear",
+      number: 2,
+      name: "Dear",
+      powerW: null,
+      wearPerHour: 300,
+      maintenancePerHour: 0,
+      device: device(200000),
+      accessories: [
+        {
+          ...device(50000, 500),
+          id: "ams",
+          name: "AMS",
+          countInCosts: null,
+          includeMaintenanceCost: null,
+        },
+      ],
+    },
   ],
   materialPrices: { PLA: 2000, PETG: 3000 },
 };
+function device(purchasePrice: number, lifetimeHours = 1000) {
+  return {
+    purchasePrice,
+    lifetimeHours,
+    counts: true,
+    includesMaintenance: false,
+    maintenancePerHour: 0,
+  };
+}
 const preset = (id: string, material: string) => ({ id, material }) as FilamentPreset;
 const spool = (id: string, material: string, pricePaid: number | null) =>
   ({ id, material, pricePaid, initialGrams: 1000 }) as Spool;
@@ -161,4 +191,41 @@ test("keeps one print's cost per project and for the uploaded files, adding up t
   ]);
   const whole = estimateSlicedPlates(plates, ctx, catalog).cost.total;
   expect(parts.reduce((n, p) => n + p.unitCost, 0)).toBe(whole);
+});
+
+test("each plate costs with its own production cost options, on its own printer (Step 23d)", () => {
+  // 1 kW for an hour at 30 per kWh: 30 of energy per plate.
+  const withEnergy: CostContext = {
+    ...ctx,
+    rates: { energyPerKwh: 30 },
+    printers: ctx.printers.map((p) => ({ ...p, powerW: 1000 })),
+  };
+  const catalog = { spools: [], presets: [], fallbackPrinterId: "cheap" };
+  const plates = [
+    // Dear without its AMS and over 2000 h: 100 wear, 30 energy.
+    {
+      ...plate({ printerId: "dear", cost: { accessoryWear: false, printerHours: 2000 } }, []),
+      projectId: "a",
+    },
+    // Cheap with neither wear nor energy: nothing.
+    {
+      ...plate({ printerId: "cheap", cost: { printerWear: false, energy: false } }, []),
+      projectId: "a",
+    },
+    // No options (older setups and quotes): as the settings say, 100 wear and 30 energy.
+    { ...plate({}, []), projectId: "b" },
+  ];
+  const out = estimateSlicedPlates(plates, withEnergy, catalog);
+  expect(out.cost).toMatchObject({ wear: 100 + 0 + 100, energy: 30 + 0 + 30, total: 260 });
+  expect(out.leftOut).toEqual(["printerWear", "accessoryWear", "energy"]);
+  expect(estimateByProject(plates, ["a", "b"], withEnergy, catalog)).toEqual([
+    { projectId: "a", unitCost: 130 },
+    { projectId: "b", unitCost: 130 },
+  ]);
+  // The same plates without options cost as before: 300 + 100 + 100 wear, 90 energy.
+  const plain = plates.map(({ cost: _, ...p }) => p);
+  expect(estimateSlicedPlates(plain, withEnergy, catalog)).toMatchObject({
+    cost: { wear: 500, energy: 90 },
+    leftOut: [],
+  });
 });

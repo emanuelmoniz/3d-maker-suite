@@ -23,7 +23,7 @@ Someone who has only the sync or review right sees the gear open **Sources** and
 |---|---|---|---|
 | **Default printer** | The printer used for the cost estimate on a project page (its wear, maintenance and energy figures). You can pick another printer on that page at any time. **First printer** uses the first one in the list | No | `Workshop X1` |
 | **Printer states** | The states a printer or accessory can have, one per line. The first one is used for new printers. The known names `working`, `maintenance`, `inop` and `retired` show as **Working**, **Maintenance**, **Out of order** and **Retired**. Blank lines and repeats are dropped, and the list is never empty | Yes | `working` |
-| **Printer lifetime (hours)** | A printer's purchase price is spread over this many hours as wear. `0` leaves wear out. Each printer can override it | No | `3000` |
+| **Printer lifetime (hours)** | A printer's purchase price is spread over this many hours as wear. `0` leaves wear out. Each printer can override it, and a plate's [Production cost](Projects.md#production-cost) starts from it and can change it for an estimate | No | `3000` |
 
 A state you remove from the list stays on the printers that have it, and they can keep it. You just can't pick it for another printer.
 
@@ -31,7 +31,7 @@ A state you remove from the list stays on the printers that have it, and they ca
 
 | Field | What it means | Required | Example |
 |---|---|---|---|
-| **Accessory lifetime (hours)** | An accessory's purchase price is spread over this many hours as wear. `0` leaves it out. Each accessory can override it | No | `2000` |
+| **Accessory lifetime (hours)** | An accessory's purchase price is spread over this many hours as wear. `0` leaves it out. Each accessory can override it, and a plate's [Production cost](Projects.md#production-cost) starts from it and can change it for an estimate | No | `2000` |
 
 How wear counts in a price, and the switches that leave it out, are on [Quotes settings](Quotes-Settings.md#printers).
 

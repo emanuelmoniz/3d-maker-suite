@@ -55,6 +55,10 @@ The last three are only starting values. Each quote has its own, and a saved quo
 
 An accessory's own **Count in costs** and maintenance switch win over these. See [Accessories](Accessories.md).
 
+## Per plate
+
+These switches, and the lifetimes, are where each plate's [Production cost](Projects.md#production-cost) starts, in a project's Print setup and on a quote. There a plate, or all plates at once, can switch printer wear, accessory wear, maintenance and energy on or off, and change the lifetime hours, for that estimate only. Prints you recorded always follow the settings here.
+
 ## How each value reaches a price
 
 | Value | Where it shows |
@@ -62,7 +66,7 @@ An accessory's own **Count in costs** and maintenance switch win over these. See
 | **Currency** | Every amount in the app |
 | **Energy cost per kWh** | **Energy** in a print, a project and a quote |
 | **Labor rate**, **Failure margin**, **Markup** | The starting values of a new quote's **Pricing** |
-| **Count printers in costs**, maintenance, and **Printer lifetime** ([Printers settings](Printers-Settings.md#general)) | **Printer wear** and **Maintenance** in a print, a project and a quote. A quote uses the printer's rate with the accessories on it now |
+| **Count printers in costs**, maintenance, and **Printer lifetime** ([Printers settings](Printers-Settings.md#general)) | **Printer wear** and **Maintenance** in a print, a project and a quote. A project's estimate and a quote use the printer's rate with the accessories on it now, unless a plate's [Production cost](Projects.md#production-cost) changes it |
 | Accessory settings | The same lines, for prints made with the accessory installed |
 
 A change applies to costs worked out from now on. A print's cost, and the cost on a project, are always worked out from today's settings. A saved quote's total in the list stays as saved until you open it and press **Save changes**.
@@ -107,7 +111,7 @@ A change applies to costs worked out from now on. A print's cost, and the cost o
 |---|---|
 | The gear doesn't show | Your role has no **Manage** on **Quotes, orders and clients** |
 | A currency won't stay | It must be exactly three letters, such as `EUR`. Another value is put back |
-| Wear stays `0` | The printer has no purchase price, **Count printers in costs** is off, or the lifetime in [Printers settings](Printers-Settings.md#general) is `0` |
+| Wear stays `0` | The printer has no purchase price, **Count printers in costs** is off, the lifetime in [Printers settings](Printers-Settings.md#general) is `0`, or, in an estimate, the plate's [Production cost](Projects.md#production-cost) switches it off |
 | The settings page can't load | Check that the app is running and reload |
 
 ## Related pages

@@ -11,6 +11,26 @@ export const PLATE_STATES = ["ok", "outdated", "missing"] as const;
 /** A plate's slice job. */
 export const SLICE_JOB_STATES = ["queued", "running", "waiting"] as const;
 
+const lifetimeHours = z.number().int().positive();
+/**
+ * What a plate's production cost counts (6.4.0 Step 23d). A field left out follows the settings
+ * (the device's own, else the Costs default), so a plate nobody edited costs as before. Only
+ * estimates use it, never recorded prints. See `plateRates`.
+ */
+export const plateCostSchema = z.object({
+  /** On wins over the printer's own Count in costs. */
+  printerWear: z.boolean().optional(),
+  /** Edited hours only; left out = the printer's lifetime, else Printer lifetime. */
+  printerHours: lifetimeHours.optional(),
+  /** Off: no accessory. On: those without their own Count in costs too (their own Off wins). */
+  accessoryWear: z.boolean().optional(),
+  /** Edited hours by accessory id; one left out = its lifetime, else Accessory lifetime. */
+  accessoryHours: z.record(z.string(), lifetimeHours).optional(),
+  /** On: the logged maintenance of the printer and its accessories (an accessory's own Offs win). */
+  maintenance: z.boolean().optional(),
+  energy: z.boolean().optional(),
+});
+
 export const plateSetupInputSchema = z.object({
   /** A 3MF of the project, relative to its folder (one of `meta.files`). */
   file: z.string().min(1),
@@ -34,6 +54,8 @@ export const plateSetupInputSchema = z.object({
   kept: z.array(id.nullable()).max(PRINT_MAX_SLOTS).default([]),
   /** The slicer integration; null = the project's, then the default slicer (see `pickSlicer`). */
   slicerIntegrationId: id.nullable().default(null),
+  /** Production cost options; left out (older setups and quotes) = all as the settings say. */
+  cost: plateCostSchema.optional(),
 });
 
 export const projectSlicingInputSchema = z.object({
@@ -319,6 +341,7 @@ export const PROJECT_SLICING = ["none", "needed", "done"] as const;
 
 export type PlateState = (typeof PLATE_STATES)[number];
 export type SliceResultInfo = z.infer<typeof sliceResultSchema>;
+export type PlateCost = z.infer<typeof plateCostSchema>;
 export type PlateSetupInput = z.infer<typeof plateSetupInputSchema>;
 export type PlateSetup = z.infer<typeof plateSetupSchema>;
 export type ProjectSlicingInput = z.infer<typeof projectSlicingInputSchema>;

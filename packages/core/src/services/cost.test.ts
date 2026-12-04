@@ -1,12 +1,21 @@
 import { describe, expect, it } from "vitest";
-import { quoteBreakdownSchema, quoteSettingsSchema } from "../schemas/cost.ts";
+import {
+  type CostAccessory,
+  type CostContextPrinter,
+  quoteBreakdownSchema,
+  quoteSettingsSchema,
+} from "../schemas/cost.ts";
 import type { Discount } from "../schemas/discounts.ts";
+import { plateSetupInputSchema } from "../schemas/projectSlicing.ts";
 import {
   computeCost,
   computeQuote,
   discountOf,
   estimateEnergyWh,
   maintenancePerHour,
+  plateCostLeftOut,
+  plateCostView,
+  plateRates,
   spoolPricePerKg,
   sumCosts,
   taxByRate,
@@ -91,6 +100,145 @@ describe("computeCost", () => {
     const a = computeCost({ durationSec: 3600, energyWh: 0, filaments: [] }, rates);
     expect(sumCosts([a, a]).total).toBe(2 * a.total);
     expect(sumCosts([]).total).toBe(0);
+  });
+});
+
+describe("plateRates (6.4.0 Step 23d)", () => {
+  const accessory = (over: Partial<CostAccessory>): CostAccessory => ({
+    id: "ams",
+    name: "AMS",
+    purchasePrice: 30000,
+    lifetimeHours: 3000, // 10 per hour
+    counts: true,
+    includesMaintenance: true,
+    maintenancePerHour: 4,
+    countInCosts: null,
+    includeMaintenanceCost: null,
+    ...over,
+  });
+  // Printer 60000 over 3000 h (20/h) and 6/h maintenance; AMS 10/h and 4/h; a hotend 2.5/h and
+  // 1/h that the settings leave out (its own Count in costs off).
+  const printer: CostContextPrinter = {
+    id: "p1",
+    number: 1,
+    name: "P1S",
+    powerW: 100,
+    wearPerHour: 30,
+    maintenancePerHour: 10,
+    device: {
+      purchasePrice: 60000,
+      lifetimeHours: 3000,
+      counts: true,
+      includesMaintenance: true,
+      maintenancePerHour: 6,
+    },
+    accessories: [
+      accessory({}),
+      accessory({
+        id: "hotend",
+        name: "Hotend",
+        purchasePrice: 2000,
+        lifetimeHours: 800,
+        counts: false,
+        countInCosts: false,
+        maintenancePerHour: 1,
+      }),
+    ],
+  };
+  const oneHour = (cost?: Parameters<typeof plateRates>[2], p = printer) =>
+    computeCost({ durationSec: 3600, energyWh: 1000, filaments: [] }, plateRates(p, 25, cost));
+
+  it("without options costs as the settings say", () => {
+    expect(plateRates(printer, 25)).toEqual({
+      energyPerKwh: 25,
+      wearPerHour: printer.wearPerHour,
+      maintenancePerHour: printer.maintenancePerHour,
+    });
+    expect(oneHour({})).toMatchObject({ energy: 25, wear: 30, maintenance: 10, total: 65 });
+    // No printer: energy only, as before.
+    expect(plateRates(undefined, 25)).toEqual({
+      energyPerKwh: 25,
+      wearPerHour: 0,
+      maintenancePerHour: 0,
+    });
+  });
+
+  it("leaves each item out on its own", () => {
+    expect(oneHour({ printerWear: false })).toMatchObject({ wear: 10, maintenance: 10 });
+    expect(oneHour({ accessoryWear: false })).toMatchObject({ wear: 20, maintenance: 10 });
+    expect(oneHour({ maintenance: false })).toMatchObject({ wear: 30, maintenance: 0 });
+    expect(oneHour({ energy: false })).toMatchObject({ energy: 0, wear: 30, total: 40 });
+    expect(
+      oneHour({ printerWear: false, accessoryWear: false, maintenance: false, energy: false }),
+    ).toMatchObject({ total: 0 });
+  });
+
+  it("uses edited hours for the printer and each accessory", () => {
+    // Printer 60000 / 1000 = 60, AMS 30000 / 600 = 50; the hotend stays out.
+    expect(oneHour({ printerHours: 1000, accessoryHours: { ams: 600, hotend: 100 } }).wear).toBe(
+      110,
+    );
+  });
+
+  it("switches in what the settings leave out, except an accessory's own Off", () => {
+    const off: CostContextPrinter = {
+      ...printer,
+      wearPerHour: 0,
+      maintenancePerHour: 0,
+      device: { ...printer.device, counts: false, includesMaintenance: false },
+      accessories: [
+        accessory({ counts: false, includesMaintenance: false }),
+        printer.accessories[1] as CostAccessory,
+      ],
+    };
+    expect(oneHour({}, off)).toMatchObject({ wear: 0, maintenance: 0 });
+    // The printer's own Off loses to the plate; the AMS follows the plate; the hotend's own Off wins.
+    expect(oneHour({ printerWear: true, accessoryWear: true }, off).wear).toBe(30);
+    expect(oneHour({ maintenance: true }, off).maintenance).toBe(6 + 4);
+    const hotendOn = {
+      ...off,
+      accessories: [accessory({ id: "h", includeMaintenanceCost: false })],
+    };
+    expect(oneHour({ maintenance: true }, hotendOn).maintenance).toBe(6);
+  });
+
+  it("shows each option as the plate or the settings set it", () => {
+    expect(plateCostView(printer)).toMatchObject({
+      printerWear: true,
+      printerHours: 3000,
+      accessoryWear: true,
+      maintenance: true,
+      energy: true,
+      accessories: [
+        { id: "ams", hours: 3000, counts: true },
+        { id: "hotend", hours: 800, counts: false },
+      ],
+    });
+    expect(
+      plateCostView(printer, { accessoryWear: false, accessoryHours: { ams: 600 } }),
+    ).toMatchObject({
+      accessoryWear: false,
+      accessories: [{ hours: 600, counts: false }, { counts: false }],
+    });
+  });
+
+  it("names what a plate left out", () => {
+    expect(plateCostLeftOut(undefined)).toEqual([]);
+    expect(plateCostLeftOut({ energy: false, printerWear: false, maintenance: true })).toEqual([
+      "printerWear",
+      "energy",
+    ]);
+  });
+
+  it("keeps a setup without options (older setups and quotes)", () => {
+    const plate = plateSetupInputSchema.parse({
+      file: "a.3mf",
+      plate: 1,
+      processPresetId: null,
+      filaments: [],
+    });
+    expect(plate.cost).toBeUndefined();
+    expect(() => plateSetupInputSchema.parse({ ...plate, cost: { printerHours: 0 } })).toThrow();
   });
 });
 

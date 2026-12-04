@@ -341,9 +341,28 @@ An open, ticked plate has a column of lines, top to bottom, as in the slicer. Ch
 
 A filament that isn't a preset of the slicer slices as the file's own filament. Its price still counts.
 
+Under the lines, each plate has its own [Production cost](#production-cost).
+
+### Production cost
+
+What a plate's estimated cost counts, under the plate's lines and in [Defaults for all plates](#defaults-for-all-plates). It shows to people who can see quotes and costs. Each switch starts as [Quotes settings](Quotes-Settings.md#printers) and the printer say, and each lifetime from the printer and its accessories. Nothing changes until you change it.
+
+| Line | What it means |
+|---|---|
+| **Printer wear** | On: the printer's purchase price over **Lifetime** hours counts. **Lifetime** starts at the printer's own lifetime, else **Printer lifetime** of [Printers settings](Printers-Settings.md#general) |
+| **Accessory wear** | On: each accessory on the plate's printer now has a line with its name and its lifetime hours, starting at its own lifetime, else **Accessory lifetime**. An accessory whose own **Count in costs** is **Off** stays out. With no accessory on the printer: **No accessories on this printer.** |
+| **Maintenance cost** | On: what you logged on the maintenance of the printer and its accessories counts, per hour of runtime |
+| **Energy** | On: the printer's power draw times the print time, at your energy price |
+
+- On a phone, the hours go under their switch.
+- A hint says when a printer or an accessory has no purchase price, or no lifetime, so there is no wear.
+- Changing a plate's printer fills in the new printer's hours, except hours you typed. Hours typed for an accessory that isn't on the new printer are dropped.
+- The options save with the setup, and a [quote](Quotes.md#print-setup) made from the project brings them along.
+- They change only estimates: the project's production cost and quotes. The cost of prints you recorded stays as the settings say.
+
 ### Defaults for all plates
 
-Shown when a plate is ticked. Set the **Slicer**, **Printer**, **Printer preset**, **Process preset** and **Spool selection** once, then press **Apply to 4 plates**. Each plate can still be changed after.
+Shown when a plate is ticked. Set the **Slicer**, **Printer**, **Printer preset**, **Process preset**, **Spool selection** and [Production cost](#production-cost) once, then press **Apply to 4 plates**. The production cost starts from the printer picked here. **Apply** puts the same printer, presets and production cost on every ticked plate. Each plate can still be changed after, for example plate 2 on another printer with its own hours.
 
 **Spool selection** says what **Apply** does with the spool of every slot on every ticked plate:
 
@@ -407,7 +426,7 @@ If you leave the page without pressing **Save**, it asks **Leave without saving?
 1. On the edit page, open **Print setup**, and tick the plates one print takes.
 2. Open each plate, and pick the printer and the spool for each filament slot. To fill every slot at once, use **Spool selection** under [Defaults for all plates](#defaults-for-all-plates).
 3. Press **Slice**.
-4. Go back to the project. **Production cost of one print** has the time, the material and the cost.
+4. Go back to the project. **Production cost of one print** has the time, the material and the cost. When a plate's [Production cost](#production-cost) leaves an item out, a line says so, for example **Left out on some plates: energy.**
 
 ### Move a project's files to another folder
 
