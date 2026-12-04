@@ -129,3 +129,38 @@ test("document templates: duplicate, make default, reset and remove", async ({ p
   list = await templates(app.api);
   expect(list.map((x) => [x.name, x.isDefault])).toEqual([["Quote", true]]);
 });
+
+test("document templates: layout and logo size, in the units of Settings", async ({
+  page,
+  app,
+}) => {
+  await page.goto("/settings/accounting");
+  const section = page.getByRole("region", { name: "Document templates" });
+  const dialog = page.getByRole("dialog");
+  await section.getByRole("button", { name: "Edit Quote" }).click();
+  await expect(dialog.getByLabel("Layout")).toHaveValue("brandingLeft");
+  await expect(dialog.getByText(/for the left window of a US #10 envelope/)).toBeVisible();
+  await dialog.getByLabel("Layout").selectOption({ label: "Branding on the right" });
+  await expect(dialog.getByLabel("Logo size")).toHaveValue("auto");
+  await dialog.getByLabel("Logo size").selectOption({ label: "Width" });
+  await dialog.getByLabel("Size (mm)").fill("30");
+  await dialog.getByRole("button", { name: "Save" }).click();
+  await saveChanges(page);
+  const stored = async () =>
+    (await app.api<{ values: { documentTemplates: object[] } }>("GET", "/api/preferences")).values
+      .documentTemplates[0];
+  expect(await stored()).toMatchObject({
+    layout: "brandingRight",
+    logoSize: { by: "width", mm: 30 },
+  });
+
+  // Imperial: the same size in inches; a typed size is kept in millimetres.
+  await app.api("PATCH", "/api/preferences", { units: "imperial" });
+  await page.reload();
+  await section.getByRole("button", { name: "Edit Quote" }).click();
+  await expect(dialog.getByLabel("Size (in)")).toHaveValue("1.18");
+  await dialog.getByLabel("Size (in)").fill("2");
+  await dialog.getByRole("button", { name: "Save" }).click();
+  await saveChanges(page);
+  expect(await stored()).toMatchObject({ logoSize: { by: "width", mm: 50.8 } });
+});

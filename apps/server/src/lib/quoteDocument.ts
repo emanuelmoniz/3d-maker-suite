@@ -7,6 +7,8 @@ import {
   addDays,
   type DateFormat,
   type DocumentFormat,
+  type DocumentLayout,
+  type DocumentLogoSize,
   type DocumentPreviewInput,
   type DocumentTemplate,
   documentLine,
@@ -44,6 +46,8 @@ const { projects, clients } = schema;
  */
 export interface QuoteDocumentModel {
   format: DocumentFormat;
+  /** Branding left with the client in a DL window on the right, or the other way round. */
+  layout: DocumentLayout;
   locale: string;
   dateFormat: DateFormat;
   currency: string;
@@ -66,6 +70,8 @@ export interface QuoteDocumentModel {
   footer: TextBlock[];
   /** Null when there is none, or the template leaves it out. */
   logo: { data: Buffer; type: "png" | "jpg" | "svg" } | null;
+  /** Null: automatic. */
+  logoSize: DocumentLogoSize | null;
   /** The line under the quote's details; null for the generic client or when the template hides it. */
   clientDetails: { vat: string | null; email: string | null; phone: string } | null;
   lines: QuoteDocumentLine[];
@@ -138,6 +144,7 @@ function documentModel(
   const blocks = (s: string) => documentText(s, vars).blocks;
   return {
     format: t.format,
+    layout: t.layout,
     locale: p.language,
     dateFormat: p.dateFormat,
     currency: p.currency,
@@ -153,6 +160,7 @@ function documentModel(
     intro: blocks(t.intro),
     footer: blocks(t.footer),
     logo: t.showLogo ? logo : null,
+    logoSize: t.logoSize,
     clientDetails:
       t.clientDetails && d.client
         ? { vat: d.client.vat, email: d.client.email, phone: d.client.phone }
@@ -306,14 +314,68 @@ const RULE = "#d9d9d9";
 const MARGIN = 50;
 /** Room under the content for the footer and the page number. */
 const FOOT = 72;
+/** An automatic logo fits in here and is never enlarged. */
 const LOGO = { width: 180, height: 70 };
 const GAP = 22;
 const MM = 72 / 25.4;
+const IN = 72;
+/** A logo given a size never goes past the branding's column, nor this high. */
+const LOGO_MAX_HEIGHT = 60 * MM;
 /**
- * The address seen through the right window of a DL envelope, from the page's top left corner:
- * 110 mm in, 50 mm down, 85 × 40 mm (6.4.0 Step 22). Kept inside the right margin.
+ * The address seen through an envelope's window, from the page's top left corner; kept inside the
+ * margins. Branding on the left: the right window of a DL envelope, 110 mm in, 50 mm down,
+ * 85 × 40 mm (6.4.0 Step 22). Branding on the right: the left window of a US #10 envelope, with the
+ * page folded in three, 7/8 in in, 2 in down, 4 1/2 × 1 1/8 in (Step 22a).
  */
-const WINDOW = { x: 110 * MM, y: 50 * MM, width: 85 * MM, height: 40 * MM };
+const WINDOWS: Record<DocumentLayout, { x: number; y: number; width: number; height: number }> = {
+  brandingLeft: { x: 110 * MM, y: 50 * MM, width: 85 * MM, height: 40 * MM },
+  brandingRight: { x: 0.875 * IN, y: 2 * IN, width: 4.5 * IN, height: 1.125 * IN },
+};
+
+/** An SVG's width ÷ height, from its `viewBox` or its `width` and `height`; null if it says neither. */
+export function svgRatio(svg: string) {
+  const root = /<svg\b[^>]*>/i.exec(svg)?.[0] ?? "";
+  const attr = (name: string) =>
+    new RegExp(`\\s${name}\\s*=\\s*["']([^"']*)["']`, "i").exec(root)?.[1];
+  const box = attr("viewBox")
+    ?.trim()
+    .split(/[\s,]+/)
+    .map(Number);
+  if (box?.length === 4 && (box[2] ?? 0) > 0 && (box[3] ?? 0) > 0)
+    return (box[2] as number) / (box[3] as number);
+  const w = Number.parseFloat(attr("width") ?? "");
+  const h = Number.parseFloat(attr("height") ?? "");
+  return w > 0 && h > 0 ? w / h : null;
+}
+
+/**
+ * The logo's drawn size: automatic fits `LOGO` (a raster logo is never enlarged), a set size gives
+ * that side and the other follows `ratio`; then both shrink together to fit `column` wide and
+ * `LOGO_MAX_HEIGHT` high.
+ */
+export function logoBox(
+  natural: { width: number; height: number },
+  size: DocumentLogoSize | null,
+  column: number,
+  enlarge: boolean,
+) {
+  const ratio = natural.width / natural.height;
+  let w: number;
+  let h: number;
+  if (!size) {
+    const scale = Math.min(LOGO.width / natural.width, LOGO.height / natural.height);
+    w = natural.width * (enlarge ? scale : Math.min(scale, 1));
+    h = w / ratio;
+  } else if (size.by === "width") {
+    w = size.mm * MM;
+    h = w / ratio;
+  } else {
+    h = size.mm * MM;
+    w = h * ratio;
+  }
+  const fit = Math.min(1, column / w, (size ? LOGO_MAX_HEIGHT : LOGO.height) / h);
+  return { width: w * fit, height: h * fit };
+}
 
 /**
  * Only images inside the SVG (`data:` PNG or JPEG) are drawn: a link to a file or a URL gives an
@@ -385,8 +447,17 @@ export function renderQuotePdf(
     blocks: TextBlock[],
     x: number,
     y: number,
-    o: { width: number; size: number; color: string; strong: string; limit?: number },
+    o: {
+      width: number;
+      size: number;
+      color: string;
+      strong: string;
+      limit?: number;
+      /** Right: each line ends on the right edge, a list's marker before its text. */
+      align?: "left" | "right";
+    },
   ) => {
+    const right = o.align === "right";
     const lineHeight = (runs: TextBlock["lines"][number], w: number) => {
       font(false, o.size);
       return doc.heightOfString(runs.map((r) => r.text).join("") || " ", {
@@ -396,9 +467,14 @@ export function renderQuotePdf(
     };
     for (const [bi, b] of blocks.entries()) {
       if (bi > 0 && b.kind === "paragraph") y += o.size * 0.5;
-      const indent = b.kind === "paragraph" ? 0 : o.size * 1.4;
+      const marker = b.kind === "bullet" ? "•" : (b.marker ?? "");
+      const indent = b.kind === "paragraph" || right ? 0 : o.size * 1.4;
       const w = o.width - indent;
-      for (const [li, runs] of b.lines.entries()) {
+      for (const [li, line] of b.lines.entries()) {
+        const runs =
+          right && li === 0 && b.kind !== "paragraph"
+            ? [{ text: `${marker} `, bold: false, italic: false }, ...line]
+            : line;
         const h = lineHeight(runs, w);
         if (o.limit != null) {
           if (y + h > o.limit + 0.5) return y;
@@ -408,7 +484,7 @@ export function renderQuotePdf(
         }
         if (li === 0 && indent) {
           font(false, o.size, o.color);
-          doc.text(b.kind === "bullet" ? "•" : (b.marker ?? ""), x, y, {
+          doc.text(marker, x, y, {
             width: indent - 3,
             lineGap: 1.5,
           });
@@ -417,16 +493,35 @@ export function renderQuotePdf(
           y += h;
           continue;
         }
-        for (const [i, r] of runs.entries()) {
+        // Right-aligned: PDFKit misplaces runs that continue each other under `align: "right"`, so a
+        // line of several that fits starts where it ends on the right edge.
+        const runFont = (r: (typeof runs)[number]) =>
           font(r.bold, o.size, r.bold || r.link ? o.strong : o.color, r.italic);
+        let start = x + indent;
+        let room = w;
+        // One run wraps right-aligned on its own; several that don't fit wrap from the left.
+        const alignRight = right && runs.length === 1;
+        if (right && !alignRight) {
+          const total = runs.reduce((n, r) => {
+            runFont(r);
+            return n + doc.widthOfString(r.text);
+          }, 0);
+          if (total <= w) {
+            start = x + w - total;
+            room = total + 1;
+          }
+        }
+        for (const [i, r] of runs.entries()) {
+          runFont(r);
           const opts: PDFKit.Mixins.TextOptions = {
-            width: w,
+            width: room,
             lineGap: 1.5,
             continued: i < runs.length - 1,
+            align: alignRight ? "right" : "left",
             underline: !!r.link,
             link: r.link ?? null,
           } as PDFKit.Mixins.TextOptions;
-          if (i === 0) doc.text(r.text, x + indent, y, opts);
+          if (i === 0) doc.text(r.text, start, y, opts);
           else doc.text(r.text, opts);
         }
         y = Math.max(doc.y, y + h);
@@ -435,41 +530,56 @@ export function renderQuotePdf(
     return y;
   };
 
-  // The company on the left: the logo, then its block under it.
+  // The envelope's window for the client, and the branding's column beside it, with some room.
+  const brandRight = m.layout === "brandingRight";
+  const W = WINDOWS[m.layout];
+  const winX = Math.max(W.x, left);
+  const win = { ...W, x: winX, width: Math.min(W.width, left + width - winX) };
+  const winBottom = win.y + win.height;
+  const col = brandRight
+    ? { x: win.x + win.width + 15, width: left + width - (win.x + win.width + 15) }
+    : { x: left, width: win.x - left - 15 };
+
+  // The branding: the logo, then the company block under it, on the window's other side.
   let y = MARGIN;
   if (m.logo) {
     try {
       if (m.logo.type === "svg") {
-        SVGtoPDF(doc, m.logo.data.toString("utf8"), left, MARGIN, {
-          ...LOGO,
-          preserveAspectRatio: "xMinYMin meet",
+        const svg = m.logo.data.toString("utf8");
+        const ratio = svgRatio(svg) ?? LOGO.width / LOGO.height;
+        const box = logoBox({ width: ratio, height: 1 }, m.logoSize, col.width, true);
+        SVGtoPDF(doc, svg, brandRight ? col.x + col.width - box.width : col.x, MARGIN, {
+          ...box,
+          preserveAspectRatio: `${brandRight ? "xMax" : "xMin"}YMin meet`,
           imageCallback: svgImage,
           fontCallback: (_family: string, bold: boolean) => (bold ? "Inter-SemiBold" : "Inter"),
           warningCallback: (w: string) => warn(`company logo: ${w}`),
         });
-        y = MARGIN + LOGO.height;
+        y = MARGIN + box.height;
       } else {
         // In PDFKit, not in its types: the size, to put the company's details under the logo.
         const img = (doc as unknown as { openImage(src: Buffer): ImageSize }).openImage(
           m.logo.data,
         );
-        const scale = Math.min(LOGO.width / img.width, LOGO.height / img.height, 1);
-        doc.image(m.logo.data, left, MARGIN, { width: img.width * scale });
-        y = MARGIN + img.height * scale;
+        const box = logoBox(img, m.logoSize, col.width, false);
+        doc.image(m.logo.data, brandRight ? col.x + col.width - box.width : col.x, MARGIN, box);
+        y = MARGIN + box.height;
       }
       y += 10;
     } catch (e) {
       warn(`company logo left out: ${(e as Error).message}`);
     }
   }
-  // Up to the window, with some room before it.
-  const side = WINDOW.x - left - 15;
-  y = drawBlocks(m.company, left, y, { width: side, size: 9, color: MUTED, strong: INK });
+  y = drawBlocks(m.company, col.x, y, {
+    width: col.width,
+    size: 9,
+    color: MUTED,
+    strong: INK,
+    align: brandRight ? "right" : "left",
+  });
 
-  // The client block on the right, where a DL envelope's window shows it; what doesn't fit is cut.
-  // The client's VAT, email and phone go under the quote's details.
-  const win = { ...WINDOW, width: Math.min(WINDOW.width, left + width - WINDOW.x) };
-  const winBottom = win.y + win.height;
+  // The client block where the envelope's window shows it; what doesn't fit is cut. The client's
+  // VAT, email and phone go under the quote's details.
   drawBlocks(m.client, win.x, win.y, {
     width: win.width,
     size: 10,

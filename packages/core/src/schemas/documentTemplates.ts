@@ -10,6 +10,21 @@ export type DocumentTemplateType = (typeof DOCUMENT_TEMPLATE_TYPES)[number];
 export const DOCUMENT_FORMATS = ["A4", "LETTER"] as const;
 export type DocumentFormat = (typeof DOCUMENT_FORMATS)[number];
 
+/**
+ * Where the branding and the client go (6.4.0 Step 22a, asked by the user): the logo and company
+ * on the left with the client in the right window of a European DL envelope, or mirrored, the
+ * client in the left window of a US #10 envelope.
+ */
+export const DOCUMENT_LAYOUTS = ["brandingLeft", "brandingRight"] as const;
+export type DocumentLayout = (typeof DOCUMENT_LAYOUTS)[number];
+
+/** The logo's size: one side in millimetres, the other following the logo's shape. */
+export const documentLogoSizeSchema = z.object({
+  by: z.enum(["width", "height"]),
+  mm: z.number().min(5).max(150),
+});
+export type DocumentLogoSize = z.infer<typeof documentLogoSizeSchema>;
+
 /** A text block: Markdown (a subset, see `documentText`) with `{{variables}}`. */
 const block = z.string().max(5000);
 
@@ -24,9 +39,13 @@ export const documentTemplateSchema = z.object({
   type: z.enum(DOCUMENT_TEMPLATE_TYPES),
   isDefault: z.boolean(),
   format: z.enum(DOCUMENT_FORMATS),
+  /** A list saved before this field: branding on the left. */
+  layout: z.enum(DOCUMENT_LAYOUTS).default("brandingLeft"),
   /** One line of plain text with variables: "Quote". */
   title: z.string().trim().max(120),
   showLogo: z.boolean(),
+  /** Null: automatic, small and never enlarged. Kept inside the branding's column either way. */
+  logoSize: documentLogoSizeSchema.nullable().default(null),
   /** The title, the line under the table's header and the one over the total. */
   accent: z.string().regex(/^#[0-9a-f]{6}$/i),
   /** The line with the client's VAT number, email and phone under the quote's details. */
@@ -83,8 +102,10 @@ export const BUILT_IN_DOCUMENT_TEMPLATES: Record<(typeof LANGUAGES)[number], Doc
       type: "quote",
       isDefault: true,
       format: "A4",
+      layout: "brandingLeft",
       title: "Quote",
       showLogo: true,
+      logoSize: null,
       accent: "#111111",
       clientDetails: true,
       genericClient: "Final consumer",

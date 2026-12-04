@@ -6137,6 +6137,10 @@ Do Step 22 of the 6.4.0 plan in PLAN.md.
   - how the built-ins ship per language
 - Tests: the template list (add, duplicate, default, reset, remove); A4 and Letter page size; the preview; a quote's document follows the default template; rights; a new e2e spec `document-templates`.
 - Docs: wiki `Accounting-Settings`, `Quotes`; their screenshots; ADR-0025 amendment.
+- **Changed by the user after the first commit (2026-12-04):**
+  - A template has a **Layout**: **Branding on the left** (the default: logo and company on the left, the client in the right window of a European DL envelope) or **Branding on the right** (logo and company on the right, the client in the left window of a US #10 envelope), with a hint explaining the difference.
+  - **Logo size**: Automatic, or Width or Height with a size in mm or inches after the units in Settings → General; the other side follows the logo's shape.
+  - Markdown in a quote's own notes isn't needed.
 
 **Done when:** document templates with a type and an A4 or Letter format are made, edited and previewed in Settings → Accounting, and a quote's document follows the default one; tests, lint, `pnpm typecheck` and `pnpm i18n:check` pass; `pnpm wiki:check` passes.
 **Prompt:**

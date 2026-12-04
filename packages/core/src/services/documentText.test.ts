@@ -111,6 +111,14 @@ describe("document templates (6.4.0 Step 22a)", () => {
     expect(documentTemplateFor(list, "quote", null).id).toBe(builtIn.id);
   });
 
+  it("read a template saved before the layout and logo size as branding left, automatic", () => {
+    const { layout: _, logoSize: __, ...old } = builtIn;
+    expect(documentTemplatesSchema.parse([old])).toEqual([builtIn]);
+    expect(builtIn).toMatchObject({ layout: "brandingLeft", logoSize: null });
+    const sized = { ...builtIn, logoSize: { by: "height", mm: 4 } };
+    expect(documentTemplatesSchema.safeParse([sized]).success).toBe(false);
+  });
+
   it("allow one default per type and no repeated ids", () => {
     expect(documentTemplatesSchema.safeParse([builtIn, { ...own, isDefault: false }]).success).toBe(
       true,

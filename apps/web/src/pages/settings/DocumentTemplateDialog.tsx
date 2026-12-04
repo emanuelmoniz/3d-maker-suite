@@ -1,9 +1,11 @@
 import {
   BUILT_IN_DOCUMENT_TEMPLATES,
   DOCUMENT_FORMATS,
+  DOCUMENT_LAYOUTS,
   DOCUMENT_TEMPLATE_TYPES,
   DOCUMENT_VARIABLES,
   type DocumentFormat,
+  type DocumentLayout,
   type DocumentPreviewInput,
   type DocumentTemplate,
   type DocumentTemplateType,
@@ -19,6 +21,7 @@ import { Switch } from "../../components/Switch.tsx";
 import { useVariableInsert, VariableChips } from "../../components/VariableChips.tsx";
 import { documentLabels, useDocumentPreview } from "../../lib/cost.ts";
 import { cx } from "../../lib/cx.ts";
+import { usePreferences } from "../../lib/preferences.ts";
 
 // i18n keys are written out in full so `pnpm i18n:check` can see them.
 export const DOCUMENT_TYPE_LABELS: Record<DocumentTemplateType, string> = {
@@ -28,6 +31,18 @@ export const FORMAT_LABELS: Record<DocumentFormat, string> = {
   A4: "settings:accounting.templates.formats.A4",
   LETTER: "settings:accounting.templates.formats.LETTER",
 };
+export const LAYOUT_LABELS: Record<DocumentLayout, string> = {
+  brandingLeft: "settings:accounting.templates.layouts.brandingLeft",
+  brandingRight: "settings:accounting.templates.layouts.brandingRight",
+};
+const LOGO_SIZE_LABELS = {
+  auto: "settings:accounting.templates.logoSizes.auto",
+  width: "settings:accounting.templates.logoSizes.width",
+  height: "settings:accounting.templates.logoSizes.height",
+} as const;
+/** A logo's set side, in millimetres (`documentLogoSizeSchema`). */
+const LOGO_MM = { min: 5, max: 150, start: 40 };
+
 /** The text blocks, in the order the editor shows them. */
 const BLOCKS = [
   ["company", "settings:accounting.templates.company", "settings:accounting.templates.companyHint"],
@@ -79,6 +94,11 @@ export function DocumentTemplateDialog({
   });
   const [view, setView] = useState<"write" | "preview">("write");
   const [noClientName, setNoClientName] = useState(false);
+  // The logo's size in the units of Settings → General; stored in millimetres.
+  const imperial = usePreferences().data?.values.units === "imperial";
+  const shown = (mm: number) =>
+    String(imperial ? Math.round((mm / 25.4) * 100) / 100 : Math.round(mm * 10) / 10);
+  const [logoText, setLogoText] = useState(() => shown(draft.logoSize?.mm ?? LOGO_MM.start));
   const set = (patch: Partial<typeof draft>) => setDraft((d) => ({ ...d, ...patch }));
   const builtIn = !!template && isBuiltInTemplate(template.id);
   const refs = {
@@ -242,6 +262,25 @@ export function DocumentTemplateDialog({
           )}
         </FormField>
       </div>
+      <FormField
+        label={t("settings:accounting.templates.layout")}
+        hint={t("settings:accounting.templates.layoutHint")}
+      >
+        {(p) => (
+          <select
+            {...p}
+            className={inputClass}
+            value={draft.layout}
+            onChange={(e) => set({ layout: e.target.value as DocumentLayout })}
+          >
+            {DOCUMENT_LAYOUTS.map((x) => (
+              <option key={x} value={x}>
+                {t(LAYOUT_LABELS[x])}
+              </option>
+            ))}
+          </select>
+        )}
+      </FormField>
       {/* Side by side from lg up; tabs below that. */}
       <div className="flex gap-1 lg:hidden">
         <button
@@ -284,6 +323,66 @@ export function DocumentTemplateDialog({
               checked={draft.showLogo}
               onChange={(e) => set({ showLogo: e.target.checked })}
             />
+            <div className="grid gap-4 sm:grid-cols-2">
+              <FormField label={t("settings:accounting.templates.logoSize")}>
+                {(p) => (
+                  <select
+                    {...p}
+                    className={inputClass}
+                    value={draft.logoSize?.by ?? "auto"}
+                    disabled={!draft.showLogo}
+                    onChange={(e) => {
+                      const by = e.target.value as keyof typeof LOGO_SIZE_LABELS;
+                      if (by === "auto") return set({ logoSize: null });
+                      const mm = draft.logoSize?.mm ?? LOGO_MM.start;
+                      setLogoText(shown(mm));
+                      set({ logoSize: { by, mm } });
+                    }}
+                  >
+                    {(["auto", "width", "height"] as const).map((x) => (
+                      <option key={x} value={x}>
+                        {t(LOGO_SIZE_LABELS[x])}
+                      </option>
+                    ))}
+                  </select>
+                )}
+              </FormField>
+              {draft.logoSize && (
+                <FormField
+                  label={t(
+                    imperial
+                      ? "settings:accounting.templates.logoSizeIn"
+                      : "settings:accounting.templates.logoSizeMm",
+                  )}
+                >
+                  {(p) => (
+                    <input
+                      {...p}
+                      className={inputClass}
+                      type="number"
+                      inputMode="decimal"
+                      min={imperial ? 0.2 : LOGO_MM.min}
+                      max={imperial ? 5.9 : LOGO_MM.max}
+                      step={imperial ? 0.01 : 0.5}
+                      value={logoText}
+                      disabled={!draft.showLogo}
+                      onChange={(e) => {
+                        setLogoText(e.target.value);
+                        const v = e.target.valueAsNumber;
+                        if (!Number.isFinite(v) || !draft.logoSize) return;
+                        // Kept in range, so the preview and the save always take it.
+                        const mm = Math.min(
+                          LOGO_MM.max,
+                          Math.max(LOGO_MM.min, imperial ? v * 25.4 : v),
+                        );
+                        set({ logoSize: { by: draft.logoSize.by, mm } });
+                      }}
+                    />
+                  )}
+                </FormField>
+              )}
+            </div>
+            <p className="text-muted">{t("settings:accounting.templates.logoSizeHint")}</p>
             <Switch
               label={t("settings:accounting.templates.clientDetails")}
               aria-describedby="doc-template-details-hint"

@@ -73,13 +73,16 @@ The editor has the fields on the left and a **Preview** on the right. On a narro
 | **Name** | What the list calls it, up to 100 characters | Yes | `US letter` |
 | **Type** | What it is for. A built-in template keeps its type | Yes | `Quote` |
 | **Paper** | **A4** or **Letter** | Yes | `Letter` |
+| **Layout** | Where your branding and the client go. **Branding on the left** (the default): your logo and company on the left, the client on the right, for the right window of a European DL envelope (110 mm from the left, 50 mm from the top, 85 × 40 mm). **Branding on the right**: your logo and company on the right, the client on the left, for the left window of a US #10 envelope with the page folded in three (7/8 in from the left, 2 in from the top, 4 1/2 × 1 1/8 in). On the right, the company block's lines end on the right margin | Yes | `Branding on the right` |
 | **Accent color** | The colour of the title, the line under the table's header and the line over the total. Starts black | Yes | Blue |
 | **Title** | One line at the top, up to 120 characters. Variables work; Markdown doesn't. Empty leaves the title out | No | `Quote {{quote.number}}` |
-| **Show the company logo** | Whether the [company logo](Settings-General.md#company-branding) is at the top left. Starts on | No | On |
+| **Show the company logo** | Whether the [company logo](Settings-General.md#company-branding) is at the top, on the branding's side. Starts on | No | On |
+| **Logo size** | **Automatic** keeps the logo small (up to about 64 × 25 mm) and never enlarges a picture. **Width** or **Height** sets that side in **Size**, and the other follows the logo's shape. A logo too wide for its column, or higher than 60 mm (2.4 in), is made smaller. Starts as **Automatic** | No | `Height` |
+| **Size (mm)** or **Size (in)** | The logo's width or height, in the [units of Settings → General](Settings-General.md): from 5 to 150 mm, or 0.2 to 5.9 in. Shown with **Width** or **Height** | Yes | `25` |
 | **Show the client details line** | The client's VAT number, email and phone under the quote's number and dates. A quote with no client never has it. Starts on | No | On |
 | **Generic client name** | Who the document is for when the quote has no client. The client block shows it as `{{client.name}}`. Starts as `Final consumer` | Yes | `Walk-in` |
-| **Company block** | Your company's details, under the logo on the left | No | See below |
-| **Client block** | The client's name and address, in the right window of a DL envelope. What doesn't fit is cut | No | See below |
+| **Company block** | Your company's details, under the logo | No | See below |
+| **Client block** | The client's name and address, in the envelope's window of the **Layout**. What doesn't fit is cut: the US window holds about five lines | No | See below |
 | **Text above the lines** | A text between the quote's details and its lines | No | `Dear {{client.name}},` |
 | **Footer** | A text at the foot of every page, beside the page number. What doesn't fit in a few lines is cut | No | `This document is not an invoice.` |
 
@@ -160,7 +163,7 @@ Every change on the page waits for **Save** at the bottom, see [Save your change
 ## Limits and tips
 
 - Turning Accounting off hides pages and never deletes data. Backups and exports still hold it.
-- The client block sits where the right window of a DL envelope shows it, on Letter paper too. A US window envelope has its window on the left, so the address won't show through it.
+- Pick the **Layout** for your envelopes, whatever the paper: a DL envelope takes **Branding on the left**, a US #10 window envelope **Branding on the right**.
 - Up to 100 document templates. The built-in template comes back as shipped if it goes missing.
 - The fonts print €, accents and most Latin letters. Other scripts (Greek, Cyrillic, Chinese) are not drawn.
 

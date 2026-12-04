@@ -709,9 +709,24 @@
       "type": "Type",
       "typeBuiltIn": "A built-in template keeps its type.",
       "format": "Paper",
+      "layout": "Layout",
+      "layouts": {
+        "brandingLeft": "Branding on the left",
+        "brandingRight": "Branding on the right"
+      },
+      "layoutHint": "Branding on the left: your logo and company on the left, the client on the right, for the right window of a European DL envelope. Branding on the right: your logo and company on the right, the client on the left, for the left window of a US #10 envelope.",
       "titleField": "Title",
       "titleHint": "One line at the top. Variables work; Markdown doesn't.",
       "showLogo": "Show the company logo",
+      "logoSize": "Logo size",
+      "logoSizes": {
+        "auto": "Automatic",
+        "width": "Width",
+        "height": "Height"
+      },
+      "logoSizeMm": "Size (mm)",
+      "logoSizeIn": "Size (in)",
+      "logoSizeHint": "Automatic keeps the logo small and never enlarges a picture. Width or height sets that side, and the other follows the logo's shape. A logo too big for its column, or higher than 60 mm (2.4 in), is made smaller.",
       "accent": "Accent color",
       "accentHint": "The title and the lines under the table's header and over the total.",
       "clientDetails": "Show the client details line",

@@ -11,7 +11,7 @@ import {
   type QuoteDocumentLabels,
 } from "@3d-maker-suite/core";
 import { openDb } from "@3d-maker-suite/db";
-import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
+import { getDocument, OPS } from "pdfjs-dist/legacy/build/pdf.mjs";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { buildApp } from "./app.ts";
 import { signedIn } from "./testRealDb.ts";
@@ -473,6 +473,100 @@ describe("document templates (6.4.0 Step 22a)", () => {
     await templates({ showLogo: false });
     await generate(q.id);
     expect((await download(q.id)).rawPayload.toString("latin1")).not.toMatch(image);
+  });
+
+  /** Where each piece of text starts on page 1: x from the left, y from the top, in points. */
+  const placesOf = async (pdf: Buffer) => {
+    const page = await (await getDocument({ data: new Uint8Array(pdf) }).promise).getPage(1);
+    const height = (page.view as number[])[3] ?? 0;
+    const { items } = await page.getTextContent();
+    return new Map(
+      items.flatMap((it) =>
+        "str" in it && it.str.trim()
+          ? [
+              [
+                it.str.trim(),
+                { x: it.transform[4] as number, y: height - (it.transform[5] as number) },
+              ],
+            ]
+          : [],
+      ),
+    );
+  };
+  /** The drawn images of page 1: left edge and size, in points. */
+  const imagesOf = async (pdf: Buffer) => {
+    const page = await (await getDocument({ data: new Uint8Array(pdf) }).promise).getPage(1);
+    const ops = await page.getOperatorList();
+    const out: { x: number; width: number; height: number }[] = [];
+    let last: number[] = [];
+    for (const [i, fn] of ops.fnArray.entries()) {
+      if (fn === OPS.transform) last = ops.argsArray[i] as number[];
+      if (fn === OPS.paintImageXObject)
+        out.push({
+          x: last[4] ?? 0,
+          width: Math.abs(last[0] ?? 0),
+          height: Math.abs(last[3] ?? 0),
+        });
+    }
+    return out;
+  };
+  const PNG = Buffer.from(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
+    "base64",
+  );
+  const MM = 72 / 25.4;
+
+  it("puts the branding left and the client in a DL window, or right and the client in a US #10 window", async () => {
+    await send("PATCH", "/api/preferences", { companyName: "Acme" });
+    const client = (await send("POST", "/api/clients", { name: "Zoe", mobile: "1" })).json();
+    const q = (
+      await send("POST", "/api/costs/quotes", { ...QUOTE_BODY, clientId: client.id })
+    ).json();
+    await generate(q.id);
+    let at = await placesOf((await download(q.id)).rawPayload);
+    // Branding on the left (the default): the client 110 mm in, 50 mm down (to its first baseline).
+    expect(at.get("Acme")?.x).toBeCloseTo(50, 0);
+    expect(at.get("Zoe")?.x).toBeCloseTo(110 * MM, 0);
+    expect(at.get("Zoe")?.y).toBeGreaterThan(50 * MM);
+    expect(at.get("Zoe")?.y).toBeLessThan(50 * MM + 14);
+
+    await templates({ layout: "brandingRight", format: "LETTER" });
+    await generate(q.id);
+    at = await placesOf((await download(q.id)).rawPayload);
+    // 7/8 in in, 2 in down; the company ends on the right margin.
+    expect(at.get("Zoe")?.x).toBeCloseTo(0.875 * 72, 0);
+    expect(at.get("Zoe")?.y).toBeGreaterThan(144);
+    expect(at.get("Zoe")?.y).toBeLessThan(144 + 14);
+    expect(at.get("Acme")?.x).toBeGreaterThan(400);
+  });
+
+  it("sizes the logo by width or height, within the branding's column", async () => {
+    await app.inject({
+      method: "PUT",
+      url: "/api/branding/company-logo",
+      headers: { "content-type": "image/png" },
+      payload: PNG,
+    });
+    const q = (await send("POST", "/api/costs/quotes", QUOTE_BODY)).json();
+    const logo = async (edits: Partial<DocumentTemplate>) => {
+      await templates(edits);
+      await generate(q.id);
+      const [image] = await imagesOf((await download(q.id)).rawPayload);
+      return image;
+    };
+    // Automatic never enlarges a picture: 1 × 1 point.
+    expect((await logo({}))?.width).toBeCloseTo(1, 1);
+    expect((await logo({ logoSize: { by: "width", mm: 50 } }))?.width).toBeCloseTo(50 * MM, 1);
+    const tall = await logo({ logoSize: { by: "height", mm: 20 } });
+    expect(tall?.height).toBeCloseTo(20 * MM, 1);
+    expect(tall?.width).toBeCloseTo(20 * MM, 1);
+    // Too big: no higher than 60 mm (this logo is square)...
+    expect((await logo({ logoSize: { by: "width", mm: 150 } }))?.height).toBeCloseTo(60 * MM, 1);
+    // ...and no wider than the column right of the US window, ending on the right margin
+    // (A4: 595.28 - 50; the column starts 15 pt after the window, 7/8 in + 4 1/2 in).
+    const right = await logo({ layout: "brandingRight", logoSize: { by: "width", mm: 150 } });
+    expect(right?.width).toBeCloseTo(595.28 - 50 - (0.875 * 72 + 4.5 * 72 + 15), 1);
+    expect((right?.x ?? 0) + (right?.width ?? 0)).toBeCloseTo(595.28 - 50, 0);
   });
 
   it("previews an unsaved template on sample data with the real company, keeping nothing", async () => {
