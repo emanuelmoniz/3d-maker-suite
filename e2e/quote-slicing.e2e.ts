@@ -1,7 +1,7 @@
 import { copyFileSync, mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "./fixtures.ts";
-import { addRoots, expandPlates, insertPreset, pick, seedSpool } from "./helpers.ts";
+import { addRoots, expandPlates, insertPreset, pick, seedModel, seedSpool } from "./helpers.ts";
 
 const fixture = join(import.meta.dirname, "../packages/3mf/fixtures/multi_color.3mf");
 const Y = new Date().getFullYear();
@@ -167,6 +167,48 @@ test("a quote's defaults set one spool on every slot, saved with the quote", asy
   await pick(defaults.getByRole("combobox", { name: "Spool selection" }), "Clear spools");
   await defaults.getByRole("button", { name: /^Apply to/ }).click();
   await expect(spools.first()).toHaveValue("No spool");
+});
+
+test("a print typed in by hand gets its printer's production cost options, saved with the quote", async ({
+  page,
+  app,
+}) => {
+  // 1 kW at 1 per kWh, and 600.00 over 600 h: an hour costs 1.00 of energy and 1.00 of wear.
+  await app.api("PATCH", "/api/preferences", { energyCostPerKwh: 1 });
+  await app.api("POST", "/api/printers", {
+    name: "Main",
+    modelId: (await seedModel(app.api)).id,
+    state: "working",
+    powerW: 1000,
+    purchasePrice: 60000,
+    lifetimeHours: 600,
+  });
+  await page.goto("/quotes/new");
+  const options = page.getByRole("region", { name: "Production cost", exact: true });
+  const cost = page.getByRole("region", { name: "Production cost of one print" });
+  const line = (name: string) =>
+    cost.getByText(name, { exact: true }).locator("xpath=following-sibling::dd");
+  // No printer: nothing to switch.
+  await expect(options).toHaveCount(0);
+  await pick(page.getByRole("combobox", { name: "Printer", exact: true }), 1);
+  await page.getByLabel("Print time (minutes)").fill("60");
+  await expect(line("Energy")).toHaveText(/1[.,]00/);
+  await expect(line("Printer wear")).toHaveText(/1[.,]00/);
+
+  const hours = options.getByRole("spinbutton", { name: "Main: lifetime in hours" });
+  await expect(hours).toHaveValue("600");
+  await hours.fill("1200");
+  await options.getByRole("switch", { name: "Energy" }).click({ force: true });
+  await expect(line("Printer wear")).toHaveText(/0[.,]50/);
+  await expect(line("Energy")).toHaveText(/0[.,]00/);
+  await expect(cost.getByText("Left out of this print: energy.")).toBeVisible();
+
+  await page.getByRole("button", { name: "Save quote" }).click();
+  await expect(page.getByRole("heading", { name: `${Y}/001`, level: 1 })).toBeVisible();
+  await page.reload();
+  await expect(hours).toHaveValue("1200");
+  await expect(options.getByRole("switch", { name: "Energy" })).not.toBeChecked();
+  await expect(line("Printer wear")).toHaveText(/0[.,]50/);
 });
 
 test("quote with nothing picked: saves and reopens", async ({ page }) => {

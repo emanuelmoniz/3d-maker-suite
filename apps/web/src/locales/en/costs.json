@@ -16,7 +16,8 @@
   "aggregated": {
     "title": "Aggregated cost",
     "hint": "Material cost calculated from spools or filaments selected in Print setup or an average if no selection made.",
-    "leftOut": "Left out on some plates: {{items}}."
+    "leftOut": "Left out on some plates: {{items}}.",
+    "leftOutTyped": "Left out of this print: {{items}}."
   },
   "options": {
     "title": "Production cost",

@@ -14,6 +14,7 @@ import {
   estimateEnergyWh,
   maintenancePerHour,
   plateCostLeftOut,
+  plateCostOnPrinter,
   plateCostView,
   plateRates,
   spoolPricePerKg,
@@ -220,6 +221,20 @@ describe("plateRates (6.4.0 Step 23d)", () => {
       accessoryWear: false,
       accessories: [{ hours: 600, counts: false }, { counts: false }],
     });
+  });
+
+  it("keeps the options on another printer, but not hours of accessories it lacks", () => {
+    const cost = { energy: false, printerHours: 900, accessoryHours: { ams: 600, gone: 100 } };
+    expect(plateCostOnPrinter(cost, printer)).toEqual({
+      energy: false,
+      printerHours: 900,
+      accessoryHours: { ams: 600 },
+    });
+    expect(plateCostOnPrinter(cost, { ...printer, accessories: [] })).toEqual({
+      energy: false,
+      printerHours: 900,
+    });
+    expect(plateCostOnPrinter(undefined, printer)).toBeUndefined();
   });
 
   it("names what a plate left out", () => {

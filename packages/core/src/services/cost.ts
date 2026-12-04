@@ -105,6 +105,21 @@ export function plateRates(
   return { ...rates, wearPerHour: wear, maintenancePerHour: maintenance };
 }
 
+/**
+ * A plate's options once it moves to another printer: hours typed for accessories that printer
+ * doesn't have go; the rest stays (unedited hours follow the new printer on their own).
+ */
+export function plateCostOnPrinter(
+  cost: PlateCost | undefined,
+  printer: CostContextPrinter | undefined,
+): PlateCost | undefined {
+  if (!cost?.accessoryHours) return cost;
+  const on = new Set(printer?.accessories.map((a) => a.id));
+  const { accessoryHours, ...rest } = cost;
+  const kept = Object.entries(accessoryHours).filter(([id]) => on.has(id));
+  return kept.length ? { ...rest, accessoryHours: Object.fromEntries(kept) } : rest;
+}
+
 /** The items a plate switched off itself, in `PLATE_COST_ITEMS` order. */
 export const plateCostLeftOut = (cost: PlateCost | undefined): PlateCostItem[] =>
   PLATE_COST_ITEMS.filter((item) => cost?.[item] === false);

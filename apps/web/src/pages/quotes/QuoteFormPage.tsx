@@ -10,8 +10,12 @@ import {
   fromClient,
   localDay,
   NO_DISCOUNTS,
+  type PlateCost,
   type PlateSetupInput,
   type ProjectSlicing,
+  plateCostLeftOut,
+  plateCostOnPrinter,
+  plateRates,
   QUOTE_UPLOAD_PREFIX,
   type Quote,
   type QuoteTarget,
@@ -41,6 +45,7 @@ import { FormField, inputClass } from "../../components/FormField.tsx";
 import { ItemMissing } from "../../components/ItemMissing.tsx";
 import { PageHeader } from "../../components/PageHeader.tsx";
 import { PickerWithAdd } from "../../components/PickerWithAdd.tsx";
+import { PlateCostFields } from "../../components/PlateCostFields.tsx";
 import { ProjectRef } from "../../components/ProjectRef.tsx";
 import {
   PlateSlice,
@@ -100,6 +105,8 @@ type Form = {
   powerW: number;
   minutes: number;
   filaments: Row[];
+  /** Production cost options of that print, as on a plate; absent in older quotes (Step 23d). */
+  cost?: PlateCost;
   /** Prints. */
   quantity: number;
   /** Per print. */
@@ -235,7 +242,11 @@ function ByHand({
             value={f.printerId}
             onChange={(v) => {
               const p = ctx.printers.find((x) => x.id === v);
-              set({ printerId: v, powerW: p?.powerW ?? f.powerW });
+              set({
+                printerId: v,
+                powerW: p?.powerW ?? f.powerW,
+                cost: plateCostOnPrinter(f.cost, p),
+              });
             }}
             options={[
               { value: "", label: t("costs:form.noPrinter") },
@@ -254,6 +265,13 @@ function ByHand({
           onChange={(n) => set({ minutes: n ?? 0 })}
         />
       </div>
+      {/* With a printer: what its cost counts, as on a plate (no printer: no wear to switch). */}
+      <PlateCostFields
+        as="h4"
+        printer={ctx.printers.find((p) => p.id === f.printerId)}
+        value={f.cost}
+        onChange={(cost) => set({ cost })}
+      />
 
       <h4 className="font-medium">{t("costs:form.filament")}</h4>
       <ul className="grid gap-3">
@@ -572,13 +590,11 @@ function QuoteForm({ ctx, editing }: { ctx: CostContext; editing?: Quote }) {
         pricePerKg: r.price == null ? null : toMinor(r.price),
       })),
     },
-    {
-      energyPerKwh: ctx.rates.energyPerKwh,
-      wearPerHour: printer?.wearPerHour ?? 0,
-      maintenancePerHour: printer?.maintenancePerHour ?? 0,
-    },
+    // Its production cost options apply only with a printer, where they are shown.
+    plateRates(printer, ctx.rates.energyPerKwh, printer && f.cost),
   );
   const cost = byHand ? typedCost : platesCost;
+  const leftOut = byHand ? plateCostLeftOut(printer && f.cost) : sliced.leftOut;
   // One print's production cost per project, then for the uploaded files (6.4.0 Step 20).
   const production = byHand
     ? []
@@ -835,7 +851,7 @@ function QuoteForm({ ctx, editing }: { ctx: CostContext; editing?: Quote }) {
           </div>
           <div className="grid gap-3">
             <MaterialUsage estimate={usage} />
-            <ProductionCost cost={cost} leftOut={byHand ? [] : sliced.leftOut} />
+            <ProductionCost cost={cost} leftOut={leftOut} typed={byHand} />
             {production.length > 1 && (
               <ProductionParts
                 parts={production.map((p) => ({ label: partName(p.projectId), value: p.unitCost }))}

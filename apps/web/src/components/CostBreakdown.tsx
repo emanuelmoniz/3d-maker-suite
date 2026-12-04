@@ -93,7 +93,16 @@ export function PrinterHint({
  * "Aggregated cost": the cost lines of one print, with how the material is priced, and what some
  * plates' production cost options left out (6.4.0 Step 23d).
  */
-export function ProductionCost({ cost, leftOut = [] }: { cost: Cost; leftOut?: PlateCostItem[] }) {
+export function ProductionCost({
+  cost,
+  leftOut = [],
+  typed,
+}: {
+  cost: Cost;
+  leftOut?: PlateCostItem[];
+  /** A print typed in by hand: what it leaves out, not what some plates do. */
+  typed?: boolean;
+}) {
   const { t } = useTranslation();
   return (
     <section className="grid gap-2">
@@ -102,7 +111,7 @@ export function ProductionCost({ cost, leftOut = [] }: { cost: Cost; leftOut?: P
       <CostBreakdown cost={cost} />
       {leftOut.length > 0 && (
         <p className="text-muted">
-          {t("costs:aggregated.leftOut", {
+          {t(typed ? "costs:aggregated.leftOutTyped" : "costs:aggregated.leftOut", {
             items: formatList(leftOut.map((item) => t(PLATE_COST_LEFT_OUT[item]))),
           })}
         </p>

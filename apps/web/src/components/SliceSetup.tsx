@@ -8,6 +8,7 @@ import {
   type PlateSetupInput,
   type PlateState,
   type ProjectModel,
+  plateCostOnPrinter,
   presetMisfit,
   printerFitsFile,
   resolvePlate,
@@ -327,14 +328,8 @@ export function SliceSetup({
   // A printer's cost parts; none without the costs right, and then no Production cost either.
   const costContext = useCostContext().data;
   const costPrinter = (id: string | undefined) => costContext?.printers.find((p) => p.id === id);
-  /** On another printer, hours edited for accessories it doesn't have go; the rest stays. */
-  const costOnPrinter = (cost: PlateCost | undefined, printerId: string) => {
-    if (!cost?.accessoryHours) return cost;
-    const on = new Set(costPrinter(printerId)?.accessories.map((a) => a.id));
-    const { accessoryHours, ...rest } = cost;
-    const kept = Object.entries(accessoryHours).filter(([id]) => on.has(id));
-    return kept.length ? { ...rest, accessoryHours: Object.fromEntries(kept) } : rest;
-  };
+  const costOnPrinter = (cost: PlateCost | undefined, printerId: string) =>
+    plateCostOnPrinter(cost, costPrinter(printerId));
   const slicerOf = (v: Pick<PlateSetupInput, "slicerIntegrationId">) =>
     slicers.resolve([v.slicerIntegrationId, projectSlicerId]);
   const resolved = (f: FileInfo, v: PlateSetupInput) => resolve(f, v, slicerOf(v));

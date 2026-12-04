@@ -88,6 +88,8 @@ With no project plates and no files, the card shows **Print typed in by hand**: 
 
 **Add filament** adds a line and the bin button, **Remove filament**, removes one. The last line can't be removed.
 
+With a printer picked, a **Production cost** block under the printer works as a plate's [Production cost](Projects.md#production-cost): switch printer wear, accessory wear, maintenance and energy, and change the lifetime hours of the printer and its accessories. Picking another printer refills the hours you didn't type. The quote keeps them, and the cost card names what is off, for example **Left out of this print: energy.** With **No printer (no wear)** there is nothing to switch.
+
 ### Pricing
 
 | Field | What it means | Required | Example |
