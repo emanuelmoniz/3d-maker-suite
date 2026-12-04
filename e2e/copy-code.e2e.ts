@@ -9,7 +9,6 @@ async function openPairingCode(page: import("@playwright/test").Page, headless =
     data: { displayName: "Ana Admin", email: "ana@example.com", password: "correct horse" },
   });
   await page.request.patch("/api/preferences", { data: { hubEnabled: true } });
-  await page.reload();
   await page.goto("/settings/hub");
   await page.getByRole("button", { name: "Pair a device" }).click();
   const pair = page.getByRole("dialog", { name: "Pair a device" });

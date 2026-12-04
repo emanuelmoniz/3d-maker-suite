@@ -2,6 +2,13 @@
 
 All notable changes are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [6.4.0-alpha.5] - 2026-12-04
+
+Pre-release, fifth of 6.4.0. Lists everything since 6.4.0-alpha.4. One migration (0167). Connectors update to the hub's version. This pre-release does not publish the wiki or the documentation site.
+
+### Fixed
+- Quotes saved before the cost of each project was kept (any quote from 6.3.0) vanished from the list after updating to 6.4.0-alpha.4, and couldn't be opened. Nothing was deleted: updating brings them back
+
 ## [6.4.0-alpha.4] - 2026-12-04
 
 Pre-release, fourth of 6.4.0. Lists everything since 6.4.0-alpha.3. Thirteen migrations (0154 to 0166). Back up before updating. Updating keeps all data. Quote names are gone: a quote's name moves to the top of its notes. Connectors update to the hub's version. This pre-release does not publish the wiki or the documentation site.

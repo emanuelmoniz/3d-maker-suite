@@ -3054,3 +3054,26 @@ describe("migration 0162", () => {
     ]);
   });
 });
+
+describe("migration 0167", () => {
+  it("gives quotes saved before the cost by project an empty one, and keeps the others'", () => {
+    const part = { projectId: null, unitCost: 5 };
+    const now = migrateAcross(148, (sqlite) => {
+      const add = sqlite.prepare(
+        "INSERT INTO quotes (id, number, name, form, cost, quote, created_at, updated_at) VALUES (?, ?, 'Vase', '{}', '{}', ?, ?, ?)",
+      );
+      const at = "2026-11-01T10:00:00.000Z";
+      add.run("a", 1, JSON.stringify({ total: 110 }), at, at);
+      add.run("b", 2, JSON.stringify({ total: 5, production: [part] }), at, at);
+    });
+    const rows = now
+      .select({ quote: s.quotes.quote })
+      .from(s.quotes)
+      .orderBy(s.quotes.number)
+      .all();
+    expect(rows.map((r) => r.quote)).toEqual([
+      { total: 110, production: [] },
+      { total: 5, production: [part] },
+    ]);
+  });
+});
