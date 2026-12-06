@@ -6308,7 +6308,7 @@ Fixed on the way: the **Send quote** window showed `emails:markdownHint` on a qu
 ### [x] Step 24c - Spool match choices & v6.4.0-alpha.6
 **Done (2026-12-04).** Reported by the user testing alpha.5: **Auto match by color** only matches approximately. Replaced, in Print setup and quotes, by **Exact color and material**, **Approximate color, exact material** and **Approximate color and material**. "Material" in the first two is the slot's filament profile (`spoolHasProfile`); the third takes the profile first, then the material, then any. Real test by the user: pending.
 
-### [ ] Step 25 - Docs, push & v6.4.0 release
+### [x] Step 25 - Docs, push & v6.4.0 release
 **Model:** Haiku · **Effort:** Low
 **Scope:**
 - Only document what changed since the last 6.4.0 pre-release. `pnpm screenshots` if a page changed, README, CHANGELOG, version `6.4.0`.
@@ -6320,6 +6320,8 @@ Fixed on the way: the **Send quote** window showed `emails:markdownHint` on a qu
 Do Step 25 of the 6.4.0 plan in PLAN.md. Only document what changed since the last 6.4.0 pre-release.
 Then fast-forward main to dev, push, push the v6.4.0 tag and confirm the release.
 ```
+
+**Done (2026-12-06).** Nothing changed since 6.4.0-alpha.6: version, README Status line and a CHANGELOG 6.4.0 heading only, no wiki or screenshot changes. Full suite at the default limits: 2062 tests passed (14 skipped), 337 e2e passed (8 skipped).
 
 ---
 

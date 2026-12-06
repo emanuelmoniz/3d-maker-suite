@@ -2,6 +2,10 @@
 
 All notable changes are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [6.4.0] - 2026-12-06
+
+Lists everything since 6.3.0. Back up before updating. Nineteen migrations (0149 to 0167). Updating keeps all data. Quote names are gone: a quote's name moves to the top of its notes. Connectors update to the hub's version. Nothing changed since 6.4.0-alpha.6. Notes that name a 6.4.0 pre-release only matter if you ran it.
+
 ## [6.4.0-alpha.6] - 2026-12-04
 
 Pre-release, sixth of 6.4.0. Lists everything since 6.4.0-alpha.5. No migration. Connectors update to the hub's version. This pre-release does not publish the wiki or the documentation site.
