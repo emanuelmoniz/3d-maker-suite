@@ -2,6 +2,13 @@
 
 All notable changes are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [6.4.1] - 2026-12-07
+
+Lists everything since 6.4.0. No migration. Updating keeps all data. Connectors update to the hub's version.
+
+### Fixed
+- **Branding images take the same types**: the app logo, the favicon and the company logo all accept a PNG, JPEG or SVG of up to 5 MB. WebP is no longer accepted, because the quote document draws the company logo and the PDF it makes cannot embed WebP. A WebP logo or favicon uploaded before 6.4.1 keeps showing until you replace or remove it ([wiki/Settings-General.md](wiki/Settings-General.md))
+
 ## [6.4.0] - 2026-12-06
 
 Lists everything since 6.3.0. Back up before updating. Nineteen migrations (0149 to 0167). Updating keeps all data. Quote names are gone: a quote's name moves to the top of its notes. Connectors update to the hub's version. Nothing changed since 6.4.0-alpha.6. Notes that name a 6.4.0 pre-release only matter if you ran it.
