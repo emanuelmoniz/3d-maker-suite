@@ -94,11 +94,16 @@ test("branding: app name, logo and favicon, and the company", async ({ page }) =
   const city = page.getByRole("textbox", { name: "City" });
   await city.fill("Porto");
   await saveChanges(page);
-  await page.locator('input[type=file][accept*="svg"]').setInputFiles({
-    name: "company.svg",
-    mimeType: "image/svg+xml",
-    buffer: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"/>'),
-  });
+  // All branding inputs take the same types (6.4.1), so pick the company logo by position:
+  // logo, favicon, then company logo.
+  await page
+    .locator("input[type=file]")
+    .nth(2)
+    .setInputFiles({
+      name: "company.svg",
+      mimeType: "image/svg+xml",
+      buffer: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"/>'),
+    });
   const companyLogo = page.getByRole("img", { name: "Current company logo" });
   await expect(companyLogo).toBeVisible();
   await page.reload();

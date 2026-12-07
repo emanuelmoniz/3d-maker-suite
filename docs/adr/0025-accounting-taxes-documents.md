@@ -26,6 +26,7 @@ Quotes, orders and clients are always in the menu, also for someone who only pri
 ### Company branding (amended, Step 18)
 - Preferences `companyName`, `companyAddressLine1`, `companyAddressLine2`, `companyPostalCode`, `companyCity`, `companyCountry`, `companyEmail`, `companyPhone`, `companyWebsite` and `companyVat`, plain text, empty by default. `settings.branding` changes them.
 - The company logo is a file, like the app logo (branding kind `company-logo`): PNG, JPEG or SVG, no WebP, because the PDF quote has to draw it. An SVG is stored as uploaded and served sandboxed.
+  - *Amended in 6.4.1:* all three branding kinds take the same types (PNG, JPEG, SVG), so WebP is gone from the app logo and favicon too — the same reason applies wherever a logo can end up on a document. A WebP file uploaded before 6.4.1 still serves until it is replaced or removed.
 
 ### Email templates (amended, Step 19)
 - Settings → Emails holds the mail server (the `email` channel, moved from Alerts settings) and the templates. A new on/off right `settings.emails` gates both (ADR-0016 amendment).

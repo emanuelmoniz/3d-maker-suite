@@ -6,32 +6,31 @@ import { type BrandingKind, useBrandingUrl, useSaveBranding } from "../../lib/br
 import { usePrefsDraftContext } from "../../lib/preferences.ts";
 import { linkButton } from "../filament/SpoolDetailPage.tsx";
 
-const APP_IMAGE = {
-  accept: "image/png,image/jpeg,image/webp",
-  remove: "settings:branding.reset",
-  error: "settings:branding.error",
-} as const;
+/** All branding images take the same types; the company logo goes into PDF quotes, which pdfkit
+ * draws from PNG, JPEG and SVG only, so WebP is not accepted anywhere (6.4.1). */
+const ACCEPT = "image/png,image/jpeg,image/svg+xml";
 
 const IMAGES = {
   logo: {
-    ...APP_IMAGE,
     label: "settings:branding.logo.label",
     hint: "settings:branding.logo.hint",
     alt: "settings:branding.logo.alt",
+    remove: "settings:branding.reset",
+    error: "settings:branding.error",
   },
   favicon: {
-    ...APP_IMAGE,
     label: "settings:branding.favicon.label",
     hint: "settings:branding.favicon.hint",
     alt: "settings:branding.favicon.alt",
+    remove: "settings:branding.reset",
+    error: "settings:branding.error",
   },
   "company-logo": {
-    accept: "image/png,image/jpeg,image/svg+xml",
-    remove: "settings:branding.company.removeLogo",
-    error: "settings:branding.company.logoError",
     label: "settings:branding.company.logo.label",
     hint: "settings:branding.company.logo.hint",
     alt: "settings:branding.company.logo.alt",
+    remove: "settings:branding.company.removeLogo",
+    error: "settings:branding.company.logoError",
   },
 } as const;
 
@@ -83,7 +82,7 @@ function ImageField({ kind }: { kind: BrandingKind }) {
           {t("settings:branding.upload")}
           <input
             type="file"
-            accept={IMAGES[kind].accept}
+            accept={ACCEPT}
             className="sr-only"
             onChange={(e) => {
               const file = e.target.files?.[0];

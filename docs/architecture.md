@@ -401,7 +401,7 @@ Email goes out through the `email` notification channel (`apps/server/src/alerts
 
 ### Company branding (6.4.0 Step 18)
 
-The company's name, address, email, phone, website and NIF are the preferences `companyName`, `companyAddressLine1`, `companyAddressLine2`, `companyPostalCode`, `companyCity`, `companyCountry`, `companyEmail`, `companyPhone`, `companyWebsite` and `companyVat`. Its logo is the branding kind `company-logo` (`PUT`, `GET` and `DELETE /api/branding/company-logo`): PNG, JPEG or SVG, kept as `<dataDir>/photos/branding-company-logo.<ext>`, so backups carry it. An SVG is served with the sandboxing CSP of `imageReply`. Writes need `settings.branding`; reads need a session.
+The company's name, address, email, phone, website and NIF are the preferences `companyName`, `companyAddressLine1`, `companyAddressLine2`, `companyPostalCode`, `companyCity`, `companyCountry`, `companyEmail`, `companyPhone`, `companyWebsite` and `companyVat`. Its logo is the branding kind `company-logo` (`PUT`, `GET` and `DELETE /api/branding/company-logo`): PNG, JPEG or SVG, kept as `<dataDir>/photos/branding-company-logo.<ext>`, so backups carry it. An SVG is served with the sandboxing CSP of `imageReply`. Writes need `settings.branding`; reads need a session. Since 6.4.1 all three branding kinds (logo, favicon, company-logo) take the same types — PNG, JPEG, SVG — because the PDF quote draws the company logo and pdfkit never embeds WebP; a WebP logo or favicon file uploaded before then still serves until it is replaced or removed.
 
 ### The quote document (6.4.0 Step 22)
 

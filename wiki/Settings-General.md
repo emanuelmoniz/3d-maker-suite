@@ -100,7 +100,7 @@ For people with the **Branding** right. The card says **Applies to everyone who 
 | **Logo** | Replaces the icon in the sidebar. **Upload image** picks a file, **Reset to default** goes back | No | A PNG |
 | **Favicon** | The small icon in the browser tab. Same two buttons | No | A PNG |
 
-An image must be a PNG, JPEG or WebP of up to 5 MB. Otherwise the card says **Couldn't update the image. Use a PNG, JPEG or WebP up to 5 MB.** The sign-in page uses the same name and logo, so people see them before they sign in.
+An image must be a PNG, JPEG or SVG of up to 5 MB — the same types as the [company logo](#company-branding) below. Otherwise the card says **Couldn't update the image. Use a PNG, JPEG or SVG up to 5 MB.** A WebP logo or favicon uploaded before 6.4.1 keeps showing until you replace or remove it. The sign-in page uses the same name and logo, so people see them before they sign in.
 
 ## Company branding
 
@@ -120,7 +120,7 @@ For people with the **Branding** right. Your company's details, shown at the top
 | **NIF** | The tax number | No | `500000000` |
 | **Company logo** | Separate from the app's logo. **Upload image** picks a file, **Remove image** takes it away | No | An SVG |
 
-The company logo must be a PNG, SVG or JPEG of up to 5 MB. On the quote document it fits a box at the top left; an SVG is drawn sharp at any size, but pictures linked from inside it are left out (pictures embedded in it are kept). Otherwise the card says **Couldn't update the image. Use a PNG, SVG or JPEG up to 5 MB.** The details and the logo are part of [backups](Backups-and-Restore.md).
+The company logo must be a PNG, JPEG or SVG of up to 5 MB — the same types as the [app logo and favicon](#app-branding) above. On the quote document it fits a box at the top left; an SVG is drawn sharp at any size, but pictures linked from inside it are left out (pictures embedded in it are kept). Otherwise the card says **Couldn't update the image. Use a PNG, JPEG or SVG up to 5 MB.** The details and the logo are part of [backups](Backups-and-Restore.md).
 
 ## Network
 
@@ -229,13 +229,13 @@ For people with **Server and updates**. It shows **Version {x}**, the update cha
 ### Use your own name and logo
 
 1. In **App branding**, type an **App name** and press **Save**.
-2. Press **Upload image** under **Logo**, and choose a PNG, JPEG or WebP of up to 5 MB. An image is stored as soon as you pick it.
+2. Press **Upload image** under **Logo**, and choose a PNG, JPEG or SVG of up to 5 MB. An image is stored as soon as you pick it.
 3. Do the same under **Favicon** for the browser tab.
 
 ### Add your company's details
 
 1. In **Company branding**, fill in the fields, then press **Save**.
-2. Press **Upload image** under **Company logo**, and choose a PNG, SVG or JPEG of up to 5 MB. It is stored as soon as you pick it.
+2. Press **Upload image** under **Company logo**, and choose a PNG, JPEG or SVG of up to 5 MB. It is stored as soon as you pick it.
 
 ### Reach the app from another device
 
@@ -274,8 +274,7 @@ For people with **Server and updates**. It shows **Version {x}**, the update cha
 | **Restart required** | Press **Restart server** |
 | The **Network** change has no effect | A flag or an environment variable overrides it. **In use** shows which |
 | **Turn the hub off first: it needs user accounts.** | Turn off **Hub**, then **User accounts** |
-| **Couldn't update the image. Use a PNG, JPEG or WebP up to 5 MB.** | Use a smaller image in one of those formats |
-| **Couldn't update the image. Use a PNG, SVG or JPEG up to 5 MB.** | The company logo takes no WebP. Use a smaller image in one of those formats |
+| **Couldn't update the image. Use a PNG, JPEG or SVG up to 5 MB.** | Use a smaller image in one of those formats |
 | **Could not reach GitHub to check for updates.** | Check the server's internet connection |
 
 ## Related pages

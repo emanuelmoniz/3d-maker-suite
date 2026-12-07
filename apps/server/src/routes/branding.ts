@@ -4,7 +4,7 @@ import type { Db } from "@3d-maker-suite/db";
 import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { z } from "zod";
 import { HttpError } from "../errors.ts";
-import { IMAGE_MAX_BYTES, IMAGE_TYPES } from "../lib/images.ts";
+import { IMAGE_MAX_BYTES } from "../lib/images.ts";
 import { readPreferences } from "../lib/preferences.ts";
 import { imageReply } from "./projects.ts";
 
@@ -17,14 +17,21 @@ const brandingSchema = z.object({
   favicon: z.number().nullable(),
   "company-logo": z.number().nullable(),
 });
-/** The company logo goes into the PDF quote and emails: SVG, but no WebP. */
-const COMPANY_TYPES: Record<string, string> = {
+/** All branding images take the same types: the company logo goes into the PDF quote and
+ * emails, and pdfkit embeds PNG, JPEG and SVG but never WebP, so WebP is not accepted anywhere. */
+const TYPES: Record<string, string> = {
   "image/png": "png",
   "image/jpeg": "jpg",
   "image/svg+xml": "svg",
 };
-const typesOf = (kind: Kind): Record<string, string> =>
-  kind === "company-logo" ? COMPANY_TYPES : IMAGE_TYPES;
+/** Before 6.4.1 the app logo and the favicon also took WebP; files already on disk still serve,
+ * and a new upload or delete replaces them. */
+const LEGACY_EXTS: Record<Kind, readonly string[]> = {
+  logo: ["webp"],
+  favicon: ["webp"],
+  "company-logo": [],
+};
+const extsOf = (kind: Kind) => [...Object.values(TYPES), ...LEGACY_EXTS[kind]];
 
 /** What the sign-in page may read without a session: nothing else from the preferences. */
 const publicBrandingSchema = z.object({
@@ -35,7 +42,7 @@ const publicBrandingSchema = z.object({
 
 /** A logo's or the favicon's file, if one is uploaded (the PDF quote reads the company logo). */
 export const brandingFile = (dataDir: string, kind: Kind) =>
-  Object.values(typesOf(kind))
+  extsOf(kind)
     .map((ext) => join(dataDir, "photos", `branding-${kind}.${ext}`))
     .find((f) => {
       try {
@@ -52,12 +59,11 @@ export const brandingRoutes =
     const dir = join(dataDir, "photos");
     const find = (kind: Kind) => brandingFile(dataDir, kind);
     const clear = (kind: Kind) => {
-      for (const ext of Object.values(typesOf(kind)))
-        rmSync(join(dir, `branding-${kind}.${ext}`), { force: true });
+      for (const ext of extsOf(kind)) rmSync(join(dir, `branding-${kind}.${ext}`), { force: true });
     };
 
     app.addContentTypeParser(
-      Object.keys({ ...IMAGE_TYPES, ...COMPANY_TYPES }),
+      Object.keys(TYPES),
       { parseAs: "buffer", bodyLimit: IMAGE_MAX_BYTES },
       (_req, body, done) => done(null, body),
     );
@@ -80,7 +86,7 @@ export const brandingRoutes =
     });
 
     app.put("/:kind", { schema: { params, response: { 200: brandingSchema } } }, async (req) => {
-      const ext = typesOf(req.params.kind)[req.headers["content-type"] ?? ""];
+      const ext = TYPES[req.headers["content-type"] ?? ""];
       if (!ext || !Buffer.isBuffer(req.body) || !req.body.length)
         throw new HttpError(415, "unsupported_media_type", "Image type not accepted here");
       mkdirSync(dir, { recursive: true });
