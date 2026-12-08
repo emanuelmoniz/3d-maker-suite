@@ -45,7 +45,7 @@ Some controls still act at once, because they are actions, not settings: switche
 | **Units** | **Metric (g, mm)** or **Imperial (oz, in)** | Metric (g, mm) |
 | **Date format** | How dates are written: `YYYY/MM/DD`, `YYYY-MM-DD`, `DD/MM/YYYY`, `MM/DD/YYYY` or `DD.MM.YYYY` | `DD/MM/YYYY` |
 | **Time format** | **24-hour (14:30)** or **12-hour (2:30 PM)** | 24-hour (14:30) |
-| **Currency** | A three-letter ISO code. It sets how every amount is shown, in the app and in quote documents. Anything that isn't three letters is put back. Needs **Quotes, orders and clients** with **Manage** | `EUR` |
+| **Currency** | A searchable list of currencies, named like **Euro - EUR**. It sets how every amount is shown, in the app and in quote documents. Needs **Quotes, orders and clients** with **Manage** | `EUR` |
 | **Energy cost per kWh** | What a kilowatt hour costs you. Energy of a print is its power times its time, at this price. Needs **Quotes, orders and clients** with **Manage** | `0.25` |
 | **Tags** | Turns tags on or off everywhere. Off hides them but keeps them. Turning it back on restores them | On |
 | **User accounts** | Turns sign-in on or off, see [User accounts](#user-accounts) | On |

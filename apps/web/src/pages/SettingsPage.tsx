@@ -30,6 +30,69 @@ const ACCENT_LABELS = {
   amber: "settings:appearance.accents.amber",
 } as const;
 
+// Each code's label key, so the i18n check sees them; `CURRENCIES` orders the list.
+const CURRENCY_LABELS = {
+  EUR: "settings:general.currencies.EUR",
+  USD: "settings:general.currencies.USD",
+  GBP: "settings:general.currencies.GBP",
+  CHF: "settings:general.currencies.CHF",
+  CAD: "settings:general.currencies.CAD",
+  AUD: "settings:general.currencies.AUD",
+  JPY: "settings:general.currencies.JPY",
+  CNY: "settings:general.currencies.CNY",
+  SEK: "settings:general.currencies.SEK",
+  NOK: "settings:general.currencies.NOK",
+  DKK: "settings:general.currencies.DKK",
+  PLN: "settings:general.currencies.PLN",
+  CZK: "settings:general.currencies.CZK",
+  HUF: "settings:general.currencies.HUF",
+  RON: "settings:general.currencies.RON",
+  BGN: "settings:general.currencies.BGN",
+  TRY: "settings:general.currencies.TRY",
+  BRL: "settings:general.currencies.BRL",
+  MXN: "settings:general.currencies.MXN",
+  INR: "settings:general.currencies.INR",
+  KRW: "settings:general.currencies.KRW",
+  SGD: "settings:general.currencies.SGD",
+  HKD: "settings:general.currencies.HKD",
+  TWD: "settings:general.currencies.TWD",
+  NZD: "settings:general.currencies.NZD",
+  ZAR: "settings:general.currencies.ZAR",
+  ILS: "settings:general.currencies.ILS",
+} as const;
+
+// The currencies the picker offers. A saved currency outside this list (an older install, or an
+// import) is offered too, by its code, so nothing is lost.
+const CURRENCIES = [
+  "EUR",
+  "USD",
+  "GBP",
+  "CHF",
+  "CAD",
+  "AUD",
+  "JPY",
+  "CNY",
+  "SEK",
+  "NOK",
+  "DKK",
+  "PLN",
+  "CZK",
+  "HUF",
+  "RON",
+  "BGN",
+  "TRY",
+  "BRL",
+  "MXN",
+  "INR",
+  "KRW",
+  "SGD",
+  "HKD",
+  "TWD",
+  "NZD",
+  "ZAR",
+  "ILS",
+] as const;
+
 /**
  * The General tab of Settings (`SettingsShell` holds the title and the tabs). Its preferences,
  * the server's address and start at login save together with one Save (6.4.0 Step 18b); theme,
@@ -37,6 +100,17 @@ const ACCENT_LABELS = {
  */
 export function SettingsPage() {
   const { t } = useTranslation();
+  /** The picker's options: named in the UI language ("settings:general.currencies.<code>"), plus
+   * the saved code itself when it isn't listed, so an older value isn't lost. */
+  const currencyOptions = (saved: string) => {
+    const options: { value: string; label: string }[] = CURRENCIES.map((code) => ({
+      value: code,
+      label: t(CURRENCY_LABELS[code]),
+    }));
+    if (!CURRENCIES.includes(saved as (typeof CURRENCIES)[number]))
+      options.unshift({ value: saved, label: saved });
+    return options;
+  };
   // A saved accounts switch reloads: off has no session, on sends everyone to the login.
   const reloadTo = useRef<string | null>(null);
   const prefs = usePrefsDraft((changed) => {
@@ -128,15 +202,11 @@ export function SettingsPage() {
                   hint={t("settings:general.currencyHint")}
                 >
                   {(p) => (
-                    <input
+                    <Combobox
                       {...p}
-                      className={inputClass}
-                      key={`cur-${v.currency}`}
-                      defaultValue={v.currency}
-                      required
-                      maxLength={3}
-                      pattern="\s*[A-Za-z]{3}\s*"
-                      onChange={(e) => commit({ currency: e.target.value.trim().toUpperCase() })}
+                      value={v.currency}
+                      onChange={(x) => commit({ currency: x })}
+                      options={currencyOptions(v.currency)}
                     />
                   )}
                 </FormField>

@@ -8,6 +8,7 @@ Lists everything since 6.4.2. No migration. Updating keeps all data. Connectors 
 
 ### Changed
 - **Currency and the energy price moved to Settings**: both are now on **Settings → General**, next to the language and units, with the same right (Quotes, orders and clients with **Manage**). **Quotes settings** keeps the pricing defaults and the wear switches, and the link under the Accounting switch is now **Cost settings: wear and pricing**. Every amount still shows in the currency you set ([wiki/Settings-General.md](wiki/Settings-General.md), [wiki/Quotes-Settings.md](wiki/Quotes-Settings.md))
+- **The currency is a searchable list**: instead of typing a three-letter code, you pick from a searchable dropdown of 27 currencies, named like **Euro - EUR** and **US Dollar - USD**. A currency saved outside the list keeps showing and can be kept ([wiki/Settings-General.md](wiki/Settings-General.md))
 
 ## [6.4.2] - 2026-12-08
 

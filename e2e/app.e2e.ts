@@ -13,15 +13,17 @@ import {
 
 test("cost settings persist across a reload", async ({ page }) => {
   await page.goto("/settings");
-  const currency = page.getByLabel("Currency");
+  const currency = page.getByRole("combobox", { name: "Currency" });
   const energy = page.getByLabel("Energy cost per kWh");
-  await currency.fill("usd");
+  await currency.click();
+  await currency.fill("us dollar"); // type-to-filter the list
+  await page.getByRole("option", { name: "US Dollar - USD" }).click();
   await energy.fill("0.4");
   await saveChanges(page);
-  await expect(currency).toHaveValue("USD");
+  await expect(currency).toHaveValue("US Dollar - USD");
   await expect(energy).toHaveValue("0.4");
   await page.reload();
-  await expect(page.getByLabel("Currency")).toHaveValue("USD");
+  await expect(page.getByRole("combobox", { name: "Currency" })).toHaveValue("US Dollar - USD");
   await expect(page.getByLabel("Energy cost per kWh")).toHaveValue("0.4");
 });
 
