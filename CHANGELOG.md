@@ -2,6 +2,13 @@
 
 All notable changes are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [6.4.2] - 2026-12-08
+
+Lists everything since 6.4.1. No migration. Updating keeps all data. Connectors update to the hub's version.
+
+### Added
+- **Quote lines** (a quote's new and edit pages): between Valid until and Notes, each line of the quote takes a name and a production price that replace the calculated ones — each project, the uploaded files, and any line you add. An added line is a free line with a name and a price, no project or file. The labour row takes a name and the labour total for the whole quote. Each row has a reset back to the calculated value; discounts still apply, and the price card, the saved quote and the PDF document use the typed values ([wiki/Quotes.md](wiki/Quotes.md#quote-lines))
+
 ## [6.4.1] - 2026-12-07
 
 Lists everything since 6.4.0. No migration. Updating keeps all data. Connectors update to the hub's version.
