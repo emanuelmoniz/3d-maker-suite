@@ -37,7 +37,7 @@ A data type is one kind of thing a source can bring in.
 
 A source only says what it is **allowed** to bring in. The settings page of the data type decides how and when. That is why every settings page has a **Sources** tab.
 
-A **Sources** tab lists the sources that are switched on. You don't add anything there by hand: you switch a source on where you set it up, which is **Settings → Integrations** for accounts and slicers, and **Hub management** for computers. Switching a source off takes it off the tab and keeps the data it already brought in.
+A **Sources** tab lists the sources that are switched on. You don't add anything there by hand: you switch a source on where you set it up, which is **Settings → Integrations** for accounts and slicers, and **Settings → Hub** for computers. Switching a source off takes it off the tab and keeps the data it already brought in.
 
 ## Share to the hub and receive from the hub
 

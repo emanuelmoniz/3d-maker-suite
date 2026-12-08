@@ -13,7 +13,7 @@ Open it with the gear button at the top right of **Projects**. The back arrow re
 | Open **General**, add, change and remove project folders, set the limits, empty the trash | **Projects** with **Manage** |
 | Open **Consumers** (hub on) | **Projects** with **Manage** |
 | Open **Sources** | **Projects** with **Manage**, or the right to edit a computer that sends projects |
-| Switch or remove a folder a computer shares | **Hub management** rights, or **Projects** with **Manage**, and the right to edit that computer |
+| Switch or remove a folder a computer shares | **Manage the hub**, or **Projects** with **Manage**, and the right to edit that computer |
 | Change what a computer gets (picks) | **Manage** on the hub or on **Projects** |
 
 Someone who can only edit a computer sees the gear open **Sources**, and no **General** tab. **Sources** and **Consumers** only list computers when a hub is on.
@@ -99,7 +99,7 @@ The trash covers every project folder at once. You can't empty one folder's tras
 
 ![The Projects sources tab](../docs/images/wiki-projects-settings-sources.png)
 
-**Sources** is about computers that send their project folders to the server. A computer shows here when it has **Send projects to server** on, on its page in **Hub management**. Without any, and without a hub, the tab says **No sources yet** and **Machines with Send projects to server on are listed here. Turn it on on a machine's page in Hub management.** A button **Open Hub management** takes you there.
+**Sources** is about computers that send their project folders to the server. A computer shows here when it has **Send projects to server** on, on its page in **Settings → Hub**. Without any, and without a hub, the tab says **No sources yet** and **Machines with Send projects to server on are listed here. Turn it on on a machine's page in Settings → Hub.** A button **Open Settings → Hub** takes you there.
 
 Each computer is a card with its name and its user, and a link **Machine** to its page. At the top of the card, **Offline** means its connector isn't connected. A line about its connector being older than the hub means you must update the connector.
 
@@ -124,7 +124,7 @@ To use a shared folder, add it as a project folder with **Add folder** on **Gene
 
 ![The Projects consumers tab](../docs/images/wiki-projects-settings-consumers.png)
 
-**Consumers** is the other direction: which computers **get** projects from the server. It shows only with a hub. A computer is listed when it has **Get projects from server** on, on its page in **Hub management**. Without any, the tab says **No consumers yet**.
+**Consumers** is the other direction: which computers **get** projects from the server. It shows only with a hub. A computer is listed when it has **Get projects from server** on, on its page in **Settings → Hub**. Without any, the tab says **No consumers yet**.
 
 Each card has a table **What *computer name* receives**. Each line is a **pick**: a project folder, or one folder inside it, that the computer receives.
 
@@ -169,13 +169,13 @@ A line explains that the computer works as its user. **Edit** sends the computer
 
 ### Share a workstation's folder with the server
 
-1. In **Hub management**, turn on **Send projects to server** for the computer.
+1. In **Settings → Hub**, turn on **Send projects to server** for the computer.
 2. Open **Sources** here. On the computer's card, press **Add folder**, pick the folder and press **Share**.
 3. On **General**, press **Add folder**, choose the computer as **Source** and pick the shared folder.
 
 ### Give a computer the server's projects
 
-1. In **Hub management**, turn on **Get projects from server** for the computer.
+1. In **Settings → Hub**, turn on **Get projects from server** for the computer.
 2. Open **Consumers**. On its card, press **Add pick**.
 3. Choose the **Project folder**, a **Folder inside it** if you want one, and **Access**. Press the confirm button.
 
@@ -190,7 +190,7 @@ A line explains that the computer works as its user. **Edit** sends the computer
 - [Project folders](Project-Folders.md) has the settings of a single folder: layout, files levels, auto slice, rescan and who can edit.
 - [Projects](Projects.md) has the scan button, the project forms and the files.
 - **Settings → Integrations** has the slicers. Auto slice needs one.
-- **Hub management** has the switches **Send projects to server** and **Get projects from server** of each computer. See [Hub setup](Hub-Setup.md).
+- **Settings → Hub** has the switches **Send projects to server** and **Get projects from server** of each computer. See [Hub setup](Hub-Setup.md).
 
 ## Limits and tips
 

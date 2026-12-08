@@ -1,4 +1,5 @@
 {
+  "tabs": { "label": "Users and roles", "users": "Users", "roles": "Roles" },
   "fields": {
     "email": "Email",
     "password": "Password",
@@ -24,7 +25,7 @@
     "hint": "The app refuses requests addressed to {{host}}, so a web page elsewhere can't use it.",
     "local": "On the computer that runs the app, open it at http://localhost and its port.",
     "proxy": "Behind a reverse proxy, add this name to APP_ALLOWED_HOSTS and restart the app.",
-    "devices": "To use it from other devices, turn on accounts in Settings → Users, or set APP_PASSWORD."
+    "devices": "To use it from other devices, turn on accounts in Settings → Users and roles, or set APP_PASSWORD."
   },
   "setup": {
     "title": "Create the admin account",

@@ -5,10 +5,9 @@
     "sources": "Sources",
     "consumers": "Consumers",
     "library": "Preset library",
-    "hub": "Hub management",
+    "hub": "Hub",
     "integrations": "Integrations",
-    "users": "Users",
-    "roles": "Roles",
+    "users": "Users and roles",
     "accounting": "Accounting",
     "emails": "Emails",
     "data": "Data",
@@ -19,13 +18,13 @@
   },
   "consumers": {
     "emptyTitle": "No consumers yet",
-    "catalogEmpty": "Slicers on this server and machines with Get catalog from server on are listed here. Turn it on on a machine's page in Hub management.",
-    "projectsEmpty": "Machines with Get projects from server on are listed here. Turn it on on a machine's page in Hub management."
+    "catalogEmpty": "Slicers on this server and machines with Get catalog from server on are listed here. Turn it on on a machine's page in Settings → Hub.",
+    "projectsEmpty": "Machines with Get projects from server on are listed here. Turn it on on a machine's page in Settings → Hub."
   },
   "sources": {
     "emptyTitle": "No sources yet",
     "integrations": "Open Integrations",
-    "hub": "Open Hub management",
+    "hub": "Open Settings → Hub",
     "account": "{{adapter}} · {{account}}",
     "toAccount": "Account",
     "lines": "What {{source}} syncs",
@@ -107,7 +106,7 @@
       "noReport": "Waiting for the machine's first report",
       "upToDate": "Up to date",
       "zip": "No connector? Upload a zip",
-      "outdated": "That machine's connector is too old for this. Update it from Hub management, then try again.",
+      "outdated": "That machine's connector is too old for this. Update it from Settings → Hub, then try again.",
       "waiting_one": "{{count}} waiting for the slicer to close",
       "waiting_other": "{{count}} waiting for the slicer to close",
       "queued_one": "{{count}} being written",
@@ -142,7 +141,7 @@
       "removeConfirm": "Its files leave {{machine}}, except ones changed there that the server doesn't have yet. Nothing on the server changes."
     },
     "folders": {
-      "empty": "Machines with Send projects to server on are listed here. Turn it on on a machine's page in Hub management.",
+      "empty": "Machines with Send projects to server on are listed here. Turn it on on a machine's page in Settings → Hub.",
       "lines": "Folders {{machine}} shares",
       "on": "Share {{path}}",
       "menu": "More for {{path}}",

@@ -28,7 +28,7 @@
       "description": "Printer and filament brands, models, materials and presets."
     },
     "integrations": { "label": "Integrations" },
-    "hub": { "label": "Hub management" },
+    "hub": { "label": "Hub" },
     "logs": { "label": "Logs", "description": "What the app did, by module and level." },
     "settings": { "label": "Settings" }
   }

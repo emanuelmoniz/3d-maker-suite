@@ -51,7 +51,7 @@ A local-first manager for your 3D printing: printers, accessories, maintenance, 
 | ![Import and export](docs/images/import.png) | ![Integrations](docs/images/integrations.png) |
 | ![Users](docs/images/users.png) | ![Roles](docs/images/roles.png) |
 | ![Sign in](docs/images/login.png) | ![My account](docs/images/my-account.png) |
-| ![Hub management](docs/images/hub.png) | ![File versions](docs/images/file-history.png) |
+| ![Hub](docs/images/hub.png) | ![File versions](docs/images/file-history.png) |
 | ![Slicer presets](docs/images/presets.png) | ![Quote](docs/images/quote.png) |
 
 </details>

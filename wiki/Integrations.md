@@ -224,7 +224,7 @@ Nothing is synced from it, and the card says **Paused**. Switch it on again when
 
 ### Read a printer on another network
 
-1. In **Hub management**, open the computer in that network and switch on **Reach printers**.
+1. In **Settings → Hub**, open the computer in that network and switch on **Reach printers**.
 2. In **Integrations**, press **Add integration** and pick the printer's tile.
 3. Under **Reached from**, pick the computer.
 4. Press **Test**, then **Add**.

@@ -267,7 +267,7 @@ function Uncovered() {
         kinds: formatList(kinds.map((k) => t(`alerts:kindNames.${k}`))),
       })}{" "}
       {roles && (
-        <Link to="/settings/roles" className={textLink}>
+        <Link to="/settings/users/roles" className={textLink}>
           {t("settings:alerts.editRoles")}
         </Link>
       )}

@@ -39,7 +39,6 @@ function ServerUptime() {
  */
 function useSettingsTabs() {
   const { t } = useTranslation();
-  const signedIn = !!useQuery(meQuery).data?.user;
   const values = usePreferences().data?.values;
   const hub = useCan("hub.manage") && !!values?.hubEnabled;
   // Integrations is for integrations.manage (ADR-0012, 6.3.0 Step 8g): an editor syncs and
@@ -58,12 +57,6 @@ function useSettingsTabs() {
       open: integrations,
     },
     { to: "/settings/users", label: t("settings:tabs.users"), shown: users, open: users },
-    {
-      to: "/settings/roles",
-      label: t("settings:tabs.roles"),
-      shown: users && signedIn,
-      open: users,
-    },
     {
       to: "/settings/accounting",
       label: t("settings:tabs.accounting"),

@@ -91,9 +91,9 @@ test("hub: pair a device, edit it, revoke it", async ({ page, app }) => {
     data: { displayName: "Ana Admin", email: "ana@example.com", password: "correct horse" },
   });
 
-  // Hub management is a tab of Settings only while the hub is on.
+  // Hub is a tab of Settings only while the hub is on.
   await page.goto("/settings");
-  const nav = page.getByRole("link", { name: "Hub management" });
+  const nav = page.getByRole("link", { name: "Hub", exact: true });
   await expect(nav).toHaveCount(0);
   await page.request.patch("/api/preferences", { data: { hubEnabled: true } });
   await page.reload();
@@ -374,7 +374,7 @@ test("hub: a machine's own user sees its slicers and edits only what their switc
   await expect(page.getByRole("button", { name: "Revoke" })).toHaveCount(0);
   await expect(page.getByRole("region", { name: "Actions" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Change user" })).toHaveCount(0);
-  await expect(page.getByRole("link", { name: "Hub management" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Hub", exact: true })).toHaveCount(0);
   // Not page-wide: the phone layout scrolls only down.
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 

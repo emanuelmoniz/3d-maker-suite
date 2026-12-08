@@ -100,7 +100,7 @@ Each alert offers the button that gets you to the fix, shown when you may use it
 | Accessory found on a printer | **Add** (needs **Printers** manage) for a new one, **Move** or **Install** (needs **Printers** write) for one you have |
 | Update available | **Open updates** |
 | Slicer update, Slicer not installed again | **Open integration** |
-| Connector outdated, sync paused | **Open Hub management** |
+| Connector outdated, sync paused | **Open Settings → Hub** |
 
 **Mark as done** opens the maintenance log, and the alert closes when you save.
 
@@ -155,7 +155,7 @@ Click a heading to sort and use its filter to narrow the rows. Open a title to s
 
 - [Alerts settings](Alerts-Settings.md): when low spools and maintenance alerts start, and the ntfy server.
 - [Emails](Emails.md): the mail server, and what an alert email says.
-- **Roles** in **Settings**: which kinds each role gets.
+- **Roles** in **Settings → Users and roles**: which kinds each role gets.
 - [My account](My-Account.md): your own choices and where your alerts are sent.
 
 ## Limits and tips

@@ -14,7 +14,7 @@ Whoever starts the app first. Until the first account exists, anyone who can ope
 ## Create the admin account
 
 1. Open the app.
-   - **On the computer that runs it**, go to <http://localhost:4300>. The app opens straight away, with no accounts: nobody has to sign in yet. Go to **Settings → Users** and click **Create the first admin** (or open <http://localhost:4300/setup>). The **Create the admin account** page asks for no token there.
+   - **On the computer that runs it**, go to <http://localhost:4300>. The app opens straight away, with no accounts: nobody has to sign in yet. Go to **Settings → Users and roles** and click **Create the first admin** (or open <http://localhost:4300/setup>). The **Create the admin account** page asks for no token there.
    - **From another device** (a NAS, a server with no screen, Docker), open the server's address, for example `http://192.168.1.20:4300`. Any page opens **Create the admin account**. No `APP_ALLOWED_HOSTS` is needed.
 2. From another device, and in Docker on the server itself too, the page also asks for the **Setup token**. Find it in the app's console, see [Find the setup token](#find-the-setup-token).
 3. Fill in the fields below and click **Create account**.
@@ -72,7 +72,7 @@ A short order that works for most people:
 ## Limits and tips
 
 - The first account is always an admin. The Admin role can't be changed, disabled or deleted.
-- Another admin can reset a password with **Reset password** in **Settings → Users**. Keep a second admin account in case you forget yours.
+- Another admin can reset a password with **Reset password** in **Settings → Users and roles**. Keep a second admin account in case you forget yours.
 - With **User accounts** turned off, nobody signs in. Keep it on for any app that other devices can reach.
 
 ## Problems and fixes

@@ -190,7 +190,7 @@ test("slicer presets without hub.manage: an editor's switches, a viewer's list, 
   // Editor: from the navigation; sees the machine's lines, which aren't theirs to switch.
   await signInAs("eva@example.com");
   await page.goto("/");
-  await expect(side.getByRole("link", { name: "Hub management" })).toHaveCount(0);
+  await expect(side.getByRole("link", { name: "Hub", exact: true })).toHaveCount(0);
   await openPresets();
   await expect(page.getByText("Farm PLA")).toBeVisible();
   await expect(page.getByRole("button", { name: "Delete Farm PLA" })).toBeVisible();

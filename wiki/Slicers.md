@@ -25,7 +25,7 @@ Slicing on a computer needs the hub. See [Hub setup](Hub-Setup.md).
 
 - To slice on the server, the slicer must run there. On a PC, install it first, or let the app download it. In Docker, use the `-slicer` image, see [Docker](Docker.md#slicing-in-docker).
 - **OrcaSlicer needs 2.5.0 or newer.** Version 2.4 can't slice Bambu files. If no stable release is new enough, the install dialog says so, and **Show pre-releases** lists the others.
-- To slice on a computer, the computer needs the connector, at the hub's version, and **Use slicer as server worker** switched on, on its page in Hub management. See [Connector setup](Connector-Setup.md).
+- To slice on a computer, the computer needs the connector, at the hub's version, and **Use slicer as server worker** switched on, on its page in Settings → Hub. See [Connector setup](Connector-Setup.md).
 - Both slicers are AGPL-3.0 software. The app downloads the vendor's own release and never changes it.
 
 ## The slicer card
@@ -160,7 +160,7 @@ See [Presets](Presets.md) for what a preset is, and [Projects](Projects.md#print
 
 ### Slice on a workstation
 
-1. In **Hub management**, open the computer and switch on **Use slicer as server worker**.
+1. In **Settings → Hub**, open the computer and switch on **Use slicer as server worker**.
 2. **Add integration**, pick the slicer, and pick the computer under **Where**.
 3. On its row, pick **Use this program**.
 4. In its **⋯** menu, press **Make default install**.
@@ -173,7 +173,7 @@ See [Presets](Presets.md) for what a preset is, and [Projects](Projects.md#print
 ## Related settings
 
 - **Catalog → Catalog settings → Sources** holds the slicer's lines for brands, models and presets.
-- **Hub management** has **Use slicer as server worker** for each computer.
+- **Settings → Hub** has **Use slicer as server worker** for each computer.
 - **Slice again when the file changes** on a project's **Print setup**.
 
 ## Limits and tips
@@ -198,8 +198,8 @@ See [Presets](Presets.md) for what a preset is, and [Projects](Projects.md#print
 | **No release has a build for this server's system.** | This system isn't supported for a download. Use a computer instead |
 | **Couldn't read the releases from GitHub. Check the server's internet connection and try again later.** | Check the connection |
 | **Its device was revoked. Pick another one.** | The computer was removed from the hub. Add the slicer on another one |
-| **The connector on the device is too old for slice workers. Update it to the hub's version, then try again.** | Update the connector in Hub management |
-| **The device isn't a slice worker. Turn it on in Hub management.** | Switch on **Use slicer as server worker** |
+| **The connector on the device is too old for slice workers. Update it to the hub's version, then try again.** | Update the connector in Settings → Hub |
+| **The device isn't a slice worker. Turn it on in Settings → Hub.** | Switch on **Use slicer as server worker** |
 | **That program doesn't start on the device. Check the path.** | Fix the **Program path on the device** |
 | **Waiting for the slice worker** | The computer is offline. Start it, or pick another default install |
 

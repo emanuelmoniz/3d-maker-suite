@@ -2,7 +2,7 @@
 
 A hub is the normal 3D Maker Suite server with the hub switch turned on. Computers join it with a small program called a connector. This page explains what a hub is, when to use one, how to turn it on and what to tell your IT people.
 
-![Hub management, with one paired computer](../docs/images/hub.png)
+![The Hub tab, with one paired computer](../docs/images/hub.png)
 
 ## Who can use it
 
@@ -36,7 +36,7 @@ With the hub switched off, the app works exactly as before.
 1. Sign in as an admin.
 2. Open **Settings** and stay on **General**.
 3. Turn on **Hub**. It sits below **User accounts**.
-4. A new **Hub management** tab appears in **Settings**. Computers are paired and listed there.
+4. A new **Hub** tab appears in **Settings**. Computers are paired and listed there.
 
 If **Hub** is greyed out, a note under it says why. Accounts are still off, or no admin exists yet. Turn on **User accounts** first.
 
@@ -62,15 +62,15 @@ Connectors keep their pairing when the hub gets a new address: a domain added la
 - **Change it in the app first.** Set the new **Public address** in **Settings → Network**. The hub tells every paired connector at once, and a connector that is offline hears it when it next connects. Each connector tries the new address first, switches once the hub answers there, and keeps the old one until then. So you can set it before you move the hub. Without a Public address, a new **Port** saved there is told the same way, with each connector's own address.
 - **Already moved?** Give each connector the new address: **Change hub address** on its own page, or a new `CONNECTOR_HUB_URL` for a NAS, server or container. See [Change the hub address](Connector-Setup.md#change-the-hub-address). Set the new **Public address** too: the hub keeps telling its connectors the old one, and they try it first at each reconnect.
 
-Each machine's page in **Hub management** shows the address its connector uses. A Public address that connectors can't reach (for example, one only for the internet) costs them a few seconds at each reconnect, because they try it first.
+Each machine's page in **Settings → Hub** shows the address its connector uses. A Public address that connectors can't reach (for example, one only for the internet) costs them a few seconds at each reconnect, because they try it first.
 
 ## Pair the first computer
 
-Go on to [Connector setup](Connector-Setup.md). It covers installing the connector and pairing it with a code from **Hub management**. A machine nobody signs in at (a Raspberry Pi, a Linux server, a Windows Server) takes the hub's address and the code at install time instead: see [Linux with no desktop](Connector-Setup.md#linux-with-no-desktop) and [Windows Server](Connector-Setup.md#windows-server).
+Go on to [Connector setup](Connector-Setup.md). It covers installing the connector and pairing it with a code from **Settings → Hub**. A machine nobody signs in at (a Raspberry Pi, a Linux server, a Windows Server) takes the hub's address and the code at install time instead: see [Linux with no desktop](Connector-Setup.md#linux-with-no-desktop) and [Windows Server](Connector-Setup.md#windows-server).
 
 ## Hub settings
 
-**Hub management** has its own **Settings** page for the hub as a whole:
+The **Hub** tab has its own settings page for the hub as a whole:
 
 | Setting | What it does | Default |
 |---|---|---|
@@ -102,7 +102,7 @@ Turn **Hub** off in **Settings → General**. Nothing is deleted. The connectors
 
 ## Problems and fixes
 
-- **No Hub management tab.** The hub is off, or you aren't an admin. Check **Settings → General**.
+- **No Hub tab.** The hub is off, or you aren't an admin. Check **Settings → General**.
 - **The hub switch can't be turned on.** Turn on **User accounts** and sign in as an admin first.
 - **The connector says it can't reach the hub.** Check the address, and that the hub is running. With `APP_ALLOWED_HOSTS` set, add the name the connector uses, then restart the app. If the hub moved, see [When the address changes](#when-the-address-changes).
 - **The connector says the hub is off.** Turn **Hub** on in **Settings → General**.

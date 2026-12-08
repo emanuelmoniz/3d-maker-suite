@@ -18,7 +18,7 @@ Words used in the app and in this guide, in alphabetical order.
 | **Filament** | The material you print with. In the app it is made of brands, materials, presets and spools |
 | **Hub** | The app run as the central server that computers pair with. See [Hub setup](Hub-Setup.md) |
 | **Integration** | A connection to an outside service or a printer, set up in **Settings → Integrations** |
-| **Machine** | A computer paired with the hub through the connector. It is listed in **Hub management** |
+| **Machine** | A computer paired with the hub through the connector. It is listed in **Settings → Hub** |
 | **Manage** | The highest right of a module. It lets you set the module up and do bulk actions |
 | **Manual** | A sync mode that runs only when you click **Sync now** |
 | **Migration** | A change to the database made when a new version starts. It only goes forward |

@@ -4,13 +4,13 @@ Who can sign in, which role each person has, and what a single person may do on 
 
 ![The users list](../docs/images/users.png)
 
-Open it from **Settings**, on the **Users** tab. A user's own page opens from their name in the list.
+Open it from **Settings**, on the **Users and roles** tab, which opens on **Users**. A user's own page opens from their name in the list.
 
 ## Who can use it
 
-People with the **Users and roles** right. The tab only shows while **User accounts** is on in [Settings](Settings-General.md#user-accounts). With accounts off, nobody signs in, so the **Users** and **Roles** tabs are hidden. Turning accounts on again brings back every user, role and right, and everybody signs in again.
+People with the **Users and roles** right. The **Users and roles** tab only shows while **User accounts** is on in [Settings](Settings-General.md#user-accounts). With accounts off, nobody signs in, so the tab is hidden. Turning accounts on again brings back every user, role and right, and everybody signs in again.
 
-It works the same with or without a hub. With a hub on, each paired computer acts as a user too, see Hub management.
+It works the same with or without a hub. With a hub on, each paired computer acts as a user too, see [Hub management](Hub-Management.md).
 
 Some limits apply to everyone who manages users:
 
@@ -26,7 +26,7 @@ Some limits apply to everyone who manages users:
 
 ## First admin
 
-Until the first account exists, the **Users** tab says **Nobody has to sign in right now. Create the first admin to turn on accounts and roles.** and shows **Create the first admin**. The button leads to the setup page. The steps, and the setup token you need from another device, are on [Sign in](Sign-In.md#create-the-admin-account).
+Until the first account exists, the **Users and roles** tab says **Nobody has to sign in right now. Create the first admin to turn on accounts and roles.** and shows **Create the first admin**. The button leads to the setup page. The steps, and the setup token you need from another device, are on [Sign in](Sign-In.md#create-the-admin-account).
 
 The first account is an admin. Create it right after the first start, before the app is open to your network.
 
@@ -100,7 +100,7 @@ Which alerts this person gets: **Same as role**, **Off**, **In app** or **Notify
 
 ### Add a person
 
-1. Open **Settings**, then **Users**.
+1. Open **Settings → Users and roles**.
 2. Press **Add user**.
 3. Fill **Name**, **Email**, **New password** and **Role**.
 4. Press **Add user**, and give the person the password.
@@ -165,7 +165,7 @@ They are signed out at once. **Enable** brings the account back.
 | **You can't give more than you have yourself.** | Pick a lower step, or ask someone with more rights |
 | **That didn't work. Try again.** | Check the connection, then try again |
 | **This doesn't exist, or you can't open it.** | Someone deleted them. Go back to the list |
-| The **Users** tab is missing | You lack **Users and roles**, or **User accounts** is off |
+| The **Users and roles** tab is missing | You lack **Users and roles**, or **User accounts** is off |
 
 ## Related pages
 

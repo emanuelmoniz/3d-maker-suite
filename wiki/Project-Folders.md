@@ -164,7 +164,7 @@ This is true for every install: a PC with a mapped drive, a Docker host, a NAS.
 ## Related settings
 
 - [Projects settings](Projects-Settings.md) has the list of folders, the file limits and the trash.
-- **Settings → Users** and **Roles** have the right **Projects** with **Write**, and **Edit everyone's projects**.
+- The **Users** and **Roles** tabs of **Settings → Users and roles** have the right **Projects** with **Write**, and **Edit everyone's projects**.
 
 ## Limits and tips
 

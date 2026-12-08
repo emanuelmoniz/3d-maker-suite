@@ -8,7 +8,7 @@ Anyone can install the connector. Only an admin of the hub can make the pairing 
 
 ## What the connector does
 
-Once paired, a computer can do any of these. An admin or the computer's own user turns each one on, on the computer's page in **Hub management**:
+Once paired, a computer can do any of these. An admin or the computer's own user turns each one on, on the computer's page in **Settings → Hub**:
 
 - **Send projects to server.** The computer shares folders, and the hub lists their projects.
 - **Get projects from server.** Hub projects you pick are kept in the computer's sync folder, `3D Maker Suite` in your home folder. Save in your slicer as usual and the hub gets the change.
@@ -83,7 +83,7 @@ The script needs no administrator rights. Running a newer `install.sh` updates t
 
 Use this on a Raspberry Pi or a Linux server you reach over SSH, where nobody signs in at a screen and there is no application menu. The connector runs as a service: it starts when the machine boots, and comes back by itself after a crash. It needs a 64-bit Linux with systemd, x64 or ARM64.
 
-1. On the hub, press **Pair a device** in [Hub management](Hub-Management.md#pairing) and choose **A NAS, server or container**. The code works once, for 24 hours, and the dialog shows the commands below with your hub's address and the code filled in, under **Linux service**.
+1. On the hub, press **Pair a device** in [Settings → Hub](Hub-Management.md#pairing) and choose **A NAS, server or container**. The code works once, for 24 hours, and the dialog shows the commands below with your hub's address and the code filled in, under **Linux service**.
 2. On the machine, download the connector file for its system (see [Download](#download)) and unpack it as above.
 3. Go into the unpacked folder and install it as a service, with the hub's address and the code:
 
@@ -95,7 +95,7 @@ cd 3d-maker-suite-connector
 `--name` is optional. It starts as the machine's name.
 
 4. If the script prints a `sudo loginctl enable-linger <your user>` line, run it once. Without it the service stops when you sign out, and doesn't start at boot.
-5. In **Hub management** the machine shows **Online**.
+5. In **Settings → Hub** the machine shows **Online**.
 
 What the script does:
 
@@ -119,7 +119,7 @@ The connector's own log is `logs/server.log` in its install folder. **Stop conne
 
 Use this on a NAS (Synology, QNAP, Asustor) or any server with Docker, x64 or ARM64. It is the way for a NAS, because a NAS doesn't let you add services. The connector runs isolated in its container: it sees only the folders you mount, runs as the user you choose, and listens on nothing outside the container. It joins a hub that runs somewhere else. It is never a hub itself.
 
-1. On the hub, press **Pair a device** in [Hub management](Hub-Management.md#pairing) and choose **A NAS, server or container**. The code works once, for 24 hours. Pick **Docker**: the dialog shows this compose file with your hub's address and the code filled in, and a **Copy compose file** button.
+1. On the hub, press **Pair a device** in [Settings → Hub](Hub-Management.md#pairing) and choose **A NAS, server or container**. The code works once, for 24 hours. Pick **Docker**: the dialog shows this compose file with your hub's address and the code filled in, and a **Copy compose file** button.
 2. Save this as `docker-compose.connector.yml` on the NAS or server, and put in your hub's address and the code:
 
 ```yaml
@@ -151,7 +151,7 @@ volumes:
 docker compose -f docker-compose.connector.yml up -d
 ```
 
-4. In **Hub management** the machine shows **Online**.
+4. In **Settings → Hub** the machine shows **Online**.
 
 What the lines do:
 
@@ -160,7 +160,7 @@ What the lines do:
 | `image` | The connector's image, for x64 and ARM64. `:latest` is the newest stable release, `:X.Y.Z` one exact release and `:dev` the newest pre-release. Use the same version as the hub |
 | `network_mode: host` | The connector finds a Bambu printer by the printer's announcement on your network, which a container with its own network can't hear. It also has no ports to publish. Its page listens on the machine's own loopback only, so nothing is reachable from the network |
 | `CONNECTOR_HUB_URL`, `CONNECTOR_PAIRING_CODE` | The hub's address and the code. The first start pairs with them. A new address later moves the paired connector there |
-| `CONNECTOR_NAME` | The name in Hub management. It starts as the machine's name |
+| `CONNECTOR_NAME` | The name in Settings → Hub. It starts as the machine's name |
 | `PUID`, `PGID` | Optional. The user the connector runs as, so the files it creates in your folders belong to you and not to `root`. Find the numbers with `id` over SSH, or on the NAS's user page. Set only one and the other takes the same number. Without them it runs as `root` |
 | `connector-data:/data` | A volume that keeps the pairing and the connector's own files. It stays when you update the image |
 | the bind mount | A folder of 3D files, which the connector shares with the hub. The path inside the container, `/projects/files`, is what you add in the hub. `rslave` makes a share that the machine mounts later show up inside the container too. Some NAS apps have no setting for it: there, restart the container after mounting a share |
@@ -172,8 +172,8 @@ What to know:
 - **A wrong, used or expired code.** The connector keeps running, unpaired, and writes one line about it in its log (`docker compose -f docker-compose.connector.yml logs`). Make a new code, put it in the file and run `up -d` again. A code that was refused is never sent twice.
 - **A printer you type an address for.** Bridge networking works for that: take out `network_mode: host`. A hub on the same machine is then reached at the machine's address on your network, not `localhost`.
 - **Not next to a hub.** The connector doesn't start in host networking on a machine where a hub runs, because there is one hub per machine. A hub that runs on the NAS reads its folders itself.
-- **Removing it.** A container can't remove itself: revoke it in Hub management, then run `docker compose -f docker-compose.connector.yml down`, see [Remove a container](#remove-a-container).
-- **Updates.** The connector in a container doesn't update itself. When the hub is newer, the machine shows **Outdated** in Hub management, and its page shows this command with a **Copy command** button. In the folder with your compose file, run `docker compose -f docker-compose.connector.yml pull` and then `up -d` again.
+- **Removing it.** A container can't remove itself: revoke it in Settings → Hub, then run `docker compose -f docker-compose.connector.yml down`, see [Remove a container](#remove-a-container).
+- **Updates.** The connector in a container doesn't update itself. When the hub is newer, the machine shows **Outdated** in Settings → Hub, and its page shows this command with a **Copy command** button. In the folder with your compose file, run `docker compose -f docker-compose.connector.yml pull` and then `up -d` again.
 - **Shares.** A folder on the NAS's own disk, which is where a NAS keeps its shared folders, sends change events to the connector, also in new subfolders. A share that the machine mounts from another computer sends events only for changes made through that mount. The folder shows **Rescanned only**, and the hub's scheduled rescan finds the rest, see [Network shares and live updates](Project-Folders.md#network-shares-and-live-updates).
 - **A share that comes back.** If a share drops and is mounted again, the connector notices within a minute, watches it again and reads what changed. While it is gone the folder shows **Missing** and is skipped.
 - **A read-only mount.** Add the bind mount with `read_only: true` (or mount the share read-only) and the folder shows **Read-only**. The hub reads and scans it, and says so when you try to upload, create or delete.
@@ -189,7 +189,7 @@ Use this on a Windows Server where the connector should run from boot, with nobo
 
 Windows Server x64 only. The setup installs for all users, so it needs an administrator and the `/ALLUSERS` switch.
 
-1. On the hub, press **Pair a device** in [Hub management](Hub-Management.md#pairing) and choose **A NAS, server or container**. The code works once, for 24 hours. Pick **Windows Server**: the dialog shows the silent setup line below, with your hub's address and the code filled in, and the `/ACCOUNT` and `/PASSWORDFILE` switches for a named account.
+1. On the hub, press **Pair a device** in [Settings → Hub](Hub-Management.md#pairing) and choose **A NAS, server or container**. The code works once, for 24 hours. Pick **Windows Server**: the dialog shows the silent setup line below, with your hub's address and the code filled in, and the `/ACCOUNT` and `/PASSWORDFILE` switches for a named account.
 2. Download the Windows connector file (see [Download](#download)) to the server.
 3. In an administrator PowerShell, in the folder with the file, run the setup in one of these two ways.
 
@@ -207,7 +207,7 @@ Windows Server x64 only. The setup installs for all users, so it needs an admini
 
 `/NAME` is optional. It starts as the server's name. To run as another account, add `/ACCOUNT` and `/PASSWORDFILE`, see [Network shares](#network-shares).
 
-4. In **Hub management** the server shows **Online**.
+4. In **Settings → Hub** the server shows **Online**.
 
 If you double-click the setup file without `/ALLUSERS`, it installs a desktop connector for you only. Ticking **Start at boot with nobody signed in (headless)** there only tells you to run it again with `/ALLUSERS`. A silent `/HEADLESS` without `/ALLUSERS` stops with exit code 1. If this account already has a desktop connector, uninstall it first. Two connectors on one computer would get in each other's way.
 
@@ -255,7 +255,7 @@ $f = New-TemporaryFile
 
 - **What the setup changes.** Windows stores the password with the task, as it does for any task that runs with a password. It never appears in a log or in the task. The account gets the right **Log on as a batch job**, which a task needs, and the right to change the install folder. The uninstaller takes the right back if the setup granted it.
 - **Switching account.** Run the setup again with the new account. The connector stays the same machine on the hub: the setup hands its data over to the new account, and its project folders and settings stay. The sync folder starts empty in the new account's home folder and fills again. To go back to the administrator, give your own account and no password.
-- **A password change stops it.** If the account's password changes or expires, Windows can't start the task, and **Hub management** shows the machine offline. Run the setup again with `/PASSWORDFILE` and the new password. Nothing else is needed.
+- **A password change stops it.** If the account's password changes or expires, Windows can't start the task, and **Settings → Hub** shows the machine offline. Run the setup again with `/PASSWORDFILE` and the new password. Nothing else is needed.
 - **On a domain,** a group policy that sets **Log on as a batch job** replaces the right the setup grants. Add the account to that policy.
 - **Not supported yet:** a group managed service account (gMSA), which has no password to give.
 - **Change events.** The connector watches a folder on a share as any other. The folder shows **Rescanned only**, because changes made on the NAS by another computer may not arrive, and the scheduled rescan finds them, see [Network shares and live updates](Project-Folders.md#network-shares-and-live-updates).
@@ -279,23 +279,23 @@ Pairing links the connector to the hub. You do it once per computer.
 
 On the hub:
 
-1. Sign in as an admin and open **Settings → Hub management**.
+1. Sign in as an admin and open **Settings → Hub**.
 2. Click **Pair a device**.
 3. Pick the user the computer will act as. It gets that user's rights.
 4. Click **Create code**.
-5. Click **Copy code**, or write it down. It looks like `AB12-CD34`, works once, for 10 minutes, and is shown only once. This is the code for a computer with a screen. For a NAS, server or container, see [Hub management](Hub-Management.md#pairing).
+5. Click **Copy code**, or write it down. It looks like `AB12-CD34`, works once, for 10 minutes, and is shown only once. This is the code for a computer with a screen. For a NAS, server or container, see [Pairing](Hub-Management.md#pairing).
 
 On the computer:
 
 1. Open **3D Maker Suite Connector** from the Start menu, Applications or the application menu. Your browser opens on the connector's page, <http://127.0.0.1:4301>. Until it is paired, this page shows **Pair with your hub**.
 2. Fill in the form, then click **Pair**.
-3. The browser goes on to the computer's page on the hub. In **Hub management** the computer shows **Online**.
+3. The browser goes on to the computer's page on the hub. In **Settings → Hub** the computer shows **Online**.
 
 | Field | What to put | Required | Example |
 |---|---|---|---|
 | **Hub address** | The address you open the web app at, starting with `http://` or `https://` | Yes | `https://maker.example.com` |
-| **Pairing code** | The code from **Hub management**. Capitals and the dash are optional | Yes | `AB12-CD34` |
-| **Device name** | How the computer is listed in **Hub management**. It starts as the computer's name | No | `Workshop PC` |
+| **Pairing code** | The code from **Settings → Hub**. Capitals and the dash are optional | Yes | `AB12-CD34` |
+| **Device name** | How the computer is listed in **Settings → Hub**. It starts as the computer's name | No | `Workshop PC` |
 
 After 5 wrong codes, pairing is locked for 15 minutes.
 
@@ -328,18 +328,18 @@ Every other setting is on the computer's page in the web app, not here.
 
 ## Change a setting
 
-Open **Settings → Hub management** and click the computer. Its page holds everything: its name, its user, **Local page port**, **Start with the computer**, the slicers, and the switches from [What the connector does](#what-the-connector-does). The page needs the connector online, so it can change a setting at once.
+Open **Settings → Hub** and click the computer. Its page holds everything: its name, its user, **Local page port**, **Start with the computer**, the slicers, and the switches from [What the connector does](#what-the-connector-does). The page needs the connector online, so it can change a setting at once.
 
 A new port applies after **Restart connector**.
 
 ## Deleted files
 
-If a computer deletes a lot of files from one hub folder at once, the connector holds the deletes, so a mistake can't empty a folder. Its sync shows **Paused**, and **Hub management** says so too. Open the connector's page and choose:
+If a computer deletes a lot of files from one hub folder at once, the connector holds the deletes, so a mistake can't empty a folder. Its sync shows **Paused**, and **Settings → Hub** says so too. Open the connector's page and choose:
 
 - **Delete on the hub too.** The files go to the hub's trash.
 - **Restore them.** The hub's files come back to the computer.
 
-Nothing is deleted for good. The limit is set in the hub's **Settings** in **Hub management**.
+Nothing is deleted for good. The limit is set in the hub's **Settings** in **Settings → Hub**.
 
 ## Change the hub address
 
@@ -368,13 +368,13 @@ What the page can say:
 |---|---|
 | **Could not reach a hub at this address.** | Check the address and that the hub is running |
 | **This server has the hub turned off.** | Turn **Hub** on in **Settings → General** on the hub |
-| **The hub at this address doesn't know this connector** | It is another hub, started without the old one's backup. Click **Pair with this hub** and pair with a new code from its **Hub management**. A connector with no screen unpairs by itself and pairs with a new `CONNECTOR_PAIRING_CODE` |
+| **The hub at this address doesn't know this connector** | It is another hub, started without the old one's backup. Click **Pair with this hub** and pair with a new code from its **Settings → Hub**. A connector with no screen unpairs by itself and pairs with a new `CONNECTOR_PAIRING_CODE` |
 
 ## Change the computer's user
 
 Use this to make the computer act as someone else, without pairing again.
 
-1. In **Hub management**, open the computer and click **Change user**. Pick the user and click **Copy code**.
+1. In **Settings → Hub**, open the computer and click **Change user**. Pick the user and click **Copy code**.
 2. On the connector's page, click **Change user** and enter the code. The hub must be online.
 3. Choose what happens to the projects in this computer's folders: **Move to the new user** or **Stay with their owner**. Then confirm.
 
@@ -387,7 +387,7 @@ A new computer can take the old one's place on the hub, so nothing has to be set
 1. Let the old computer finish syncing: on its page, **Sync** says **Up to date**.
 2. Copy the shared folders to the new computer. Keep the layout inside each one, because the projects are found again by their place in the folder. The drive or the folder's own path may change. The sync folder (`3D Maker Suite`) doesn't need copying: it downloads again.
 3. [Install](#install) the connector on the new computer.
-4. In **Hub management**, open the old computer and click **Replace with a new computer**. Choose where the new connector runs, and click **Create code**. The **Steps for the move** link opens this section.
+4. In **Settings → Hub**, open the old computer and click **Replace with a new computer**. Choose where the new connector runs, and click **Create code**. The **Steps for the move** link opens this section.
 5. Pair the new computer with that code, on its page as in [Pair the computer](#pair-the-computer), or for a NAS, server or container with the commands the dialog shows (`CONNECTOR_PAIRING_CODE`). It keeps the old computer's name, whatever name you type.
 6. On the computer's page in the web app, look at **Shared folders** in **Projects**. Each says **Found** or **Not on this computer**. For one that isn't there, click **Change path** and enter where it is now, for example `D:\3D` instead of `C:\3D`. The project folders inside it move along, also from Windows to a Mac or Linux.
 7. Remove the old computer with **Remove this computer…**, see [Unpair or remove it](#unpair-or-remove-it). Leave **Also delete the sync folders** off while you still copy from it.
@@ -404,7 +404,7 @@ To move the hub itself, see [Move or uninstall](Move-or-Uninstall.md).
 
 The connector follows the hub's version. After you update the hub, each connector downloads the same version (the file for its own system, ARM64 Linux included) and restarts by itself when it reconnects. The release file is checked against `SHA256SUMS` first.
 
-In **Hub management** a computer that isn't on the hub's version shows **Outdated**. If the update failed it shows **Update failed**, with the reason: the download failed, or the new version didn't start and the connector went back to the old one. Click **Update now** on its page to try again at once. The hub raises an alert if a computer is still on another version 15 minutes after it connected.
+In **Settings → Hub** a computer that isn't on the hub's version shows **Outdated**. If the update failed it shows **Update failed**, with the reason: the download failed, or the new version didn't start and the connector went back to the old one. Click **Update now** on its page to try again at once. The hub raises an alert if a computer is still on another version 15 minutes after it connected.
 
 ## Restart and stop
 
@@ -415,9 +415,9 @@ A stopped connector keeps the computer offline for the hub until you start it ag
 
 ## Unpair or remove it
 
-**Unpair.** On the connector's page, click **Unpair** and confirm. The connector asks the hub to remove the computer, so it leaves **Hub management** at once, and then forgets the hub. Its files stay where they are. If the hub can't be reached, the page says so: the connector is unpaired anyway, and the hub keeps listing the computer as offline until an admin presses **Revoke**.
+**Unpair.** On the connector's page, click **Unpair** and confirm. The connector asks the hub to remove the computer, so it leaves **Settings → Hub** at once, and then forgets the hub. Its files stay where they are. If the hub can't be reached, the page says so: the connector is unpaired anyway, and the hub keeps listing the computer as offline until an admin presses **Revoke**.
 
-**Revoke.** An admin can remove a computer from the hub: in **Hub management** choose **Revoke**. It takes the computer off the list at once and ends its access, also when the computer is switched off or gone for good. The connector shows **This device was removed from the hub. Pair it again to reconnect.** To use it again, make a new code and pair.
+**Revoke.** An admin can remove a computer from the hub: in **Settings → Hub** choose **Revoke**. It takes the computer off the list at once and ends its access, also when the computer is switched off or gone for good. The connector shows **This device was removed from the hub. Pair it again to reconnect.** To use it again, make a new code and pair.
 
 **Remove this computer.** On the connector's page, click **Remove this computer…**. The connector unpairs, as above, and then deletes the program, its menu entry and its start at sign-in. Two boxes, both off:
 
@@ -441,7 +441,7 @@ On macOS and Linux the script asks about the data and the sync folder in a termi
 
 ### Remove a container
 
-A container can't remove itself. In **Hub management** open the computer and press **Revoke**: the dialog shows the commands. Then, in the folder with its compose file, run:
+A container can't remove itself. In **Settings → Hub** open the computer and press **Revoke**: the dialog shows the commands. Then, in the folder with its compose file, run:
 
 ```sh
 docker compose -f docker-compose.connector.yml down
@@ -481,11 +481,11 @@ To remove everything of a desktop install by hand instead, delete the data folde
 ## Problems and fixes
 
 - **The pair page says it can't reach the hub.** Check the address and that the hub is running. With `APP_ALLOWED_HOSTS` set on the hub, the name you typed must be in the list.
-- **The pair page says the code is wrong, used or expired.** A code works once, for 10 minutes (24 hours for a NAS, server or container). Make a new one, or check **Unused pairing codes** in Hub management.
+- **The pair page says the code is wrong, used or expired.** A code works once, for 10 minutes (24 hours for a NAS, server or container). Make a new one, or check **Unused pairing codes** in Settings → Hub.
 - **The pair page says the hub is turned off.** Turn **Hub** on in **Settings → General** on the hub.
 - **Too many wrong codes.** Wait 15 minutes, then try again.
 - **The connector doesn't start.** A hub may be running on the same computer, or the connector's data folder is the hub's data folder. The log says which. Find it in the table above.
-- **The computer shows Offline in Hub management.** The connector is stopped, the computer is asleep, or it can't reach the hub. Start it from the menu, and check the network.
+- **The computer shows Offline in Settings → Hub.** The connector is stopped, the computer is asleep, or it can't reach the hub. Start it from the menu, and check the network.
 - **The hub moved and the connector shows Offline, retrying.** Give it the new address, see [Change the hub address](#change-the-hub-address).
 - **Update failed.** Read the reason on the computer's page. Click **Update now** when the cause is fixed. The connector stays on the old version until then.
 - **A project shows twice.** Two connectors index the same shared folder. Keep only one.

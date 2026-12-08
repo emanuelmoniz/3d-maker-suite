@@ -192,7 +192,7 @@ export const WIKI_ROUTES = {
 
   "/settings/users": { page: "Users", section: "users-list" },
   "/users/$id": { page: "Users", section: "user-page" },
-  "/settings/roles": { page: "Roles", section: "roles-list" },
+  "/settings/users/roles": { page: "Roles", section: "roles-list" },
   "/users/roles/new": { page: "Roles", section: "role-form" },
   "/users/roles/$id": { page: "Roles", section: "role-form" },
 

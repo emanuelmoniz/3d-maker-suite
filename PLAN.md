@@ -6367,7 +6367,7 @@ How this plan works:
 
 ## Phase 78 - Settings
 
-### [ ] Step 1 - Hub, and Users and roles in one tab
+### [x] Step 1 - Hub, and Users and roles in one tab
 **Model:** Sonnet · **Effort:** Medium
 **Why:** Settings has a tab per area and is getting long: **Hub management** is a long label, and **Users** and **Roles** are two tabs for one job (asked by the user, 2026-12-04).
 **Scope:**

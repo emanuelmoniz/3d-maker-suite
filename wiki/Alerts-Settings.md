@@ -37,7 +37,7 @@ The low spool field is the same as the one in [Filament settings](Filament-Setti
 
 ### Who gets which alert
 
-These settings don't decide who gets an alert. Each role sets **Off**, **In app** or **Notify** per kind in **Roles**, and each user can follow the role or choose their own in [My account](My-Account.md#my-alerts). See [Alerts](Alerts.md#who-can-use-it).
+These settings don't decide who gets an alert. Each role sets **Off**, **In app** or **Notify** per kind on the [Roles](Roles.md) tab, and each user can follow the role or choose their own in [My account](My-Account.md#my-alerts). See [Alerts](Alerts.md#who-can-use-it).
 
 ## Email (SMTP)
 

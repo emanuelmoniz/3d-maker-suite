@@ -205,7 +205,7 @@ describe("pairing at start", () => {
     expect(first.sent).toEqual(["WRON-GCDE"]);
     expect(first.link.state().status).toBe("unpaired");
     expect(first.lines).toEqual([
-      "pairing: the hub refused the code (wrong, used or expired); make a new one in Hub management and set it in CONNECTOR_PAIRING_CODE (or --pairing-code)",
+      "pairing: the hub refused the code (wrong, used or expired); make a new one in Settings → Hub and set it in CONNECTOR_PAIRING_CODE (or --pairing-code)",
     ]);
     first.link.close();
 

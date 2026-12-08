@@ -5,7 +5,7 @@ import { testTimeout } from "../test-timeout.ts";
 import { startConnector } from "./connectorProcess.ts";
 import { expect, test } from "./fixtures.ts";
 
-test("connector: Unpair removes the device from Hub management", async ({ page, app }) => {
+test("connector: Unpair removes the device from the Hub tab", async ({ page, app }) => {
   test.setTimeout(testTimeout(90_000, 0));
   const post = async (path: string, data: object) =>
     (await page.request.post(path, { data })).json();

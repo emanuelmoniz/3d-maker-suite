@@ -1,5 +1,5 @@
 {
-  "title": "Hub management",
+  "title": "Hub",
   "description": "The workstations and servers paired with this hub. Each device acts as the user it was paired for.",
   "loadError": "Couldn't load the devices.",
   "errors": {

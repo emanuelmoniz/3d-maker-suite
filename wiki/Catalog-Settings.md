@@ -41,10 +41,10 @@ The cards you can see:
 |---|---|
 | **This server** | The slicers installed on the server. The one marked **Server's slicer** is the source of the system presets, brands and models. **Folder not found** means the app can't read its folder. **Change in Integrations** picks another one |
 | An account, such as **Bambu Cloud** | An account that allows user presets. Its user preset lines are listed per slicer |
-| A computer | A computer paired with the hub, with a slicer. It shares the slicer's user presets with the hub. **Machine** opens its page in Hub management |
+| A computer | A computer paired with the hub, with a slicer. It shares the slicer's user presets with the hub. **Machine** opens its page in Settings → Hub |
 | **No connector? Upload a zip** | The slicer's config folder as a zip, for a computer that has no connector |
 
-You switch a source on in **Settings → Integrations**, or in **Hub management** for a computer. Switching it off here takes it off the tab and keeps what it already brought in.
+You switch a source on in **Settings → Integrations**, or in **Settings → Hub** for a computer. Switching it off here takes it off the tab and keeps what it already brought in.
 
 ### Choose brands
 
@@ -63,13 +63,13 @@ Under **No connector? Upload a zip**, each slicer has an upload for its config f
 
 ### A computer's share switches
 
-With a hub, a computer's card has a switch for each kind of user preset, for example **Share Filament presets from OrcaSlicer on Studio PC**. A computer must have **Send catalog to server** on, on its page in Hub management, to be listed. A slicer that is no longer found on it says so. When deletes wait for you, a link opens the **Preset library**.
+With a hub, a computer's card has a switch for each kind of user preset, for example **Share Filament presets from OrcaSlicer on Studio PC**. A computer must have **Send catalog to server** on, on its page in Settings → Hub, to be listed. A slicer that is no longer found on it says so. When deletes wait for you, a link opens the **Preset library**.
 
 ## Consumers
 
 ![The Catalog consumers tab](../docs/images/wiki-catalog-settings-consumers.png)
 
-**Consumers** is the other direction: who **gets** the catalog. It lists slicers on this server and computers with **Get catalog from server** on (turn that on on a computer's page in **Hub management**). Without any, the tab says **No consumers yet**. The hub's own slicer has no switch for **System presets**: its folder is the catalog, and its state says **Server's slicer**.
+**Consumers** is the other direction: who **gets** the catalog. It lists slicers on this server and computers with **Get catalog from server** on (turn that on on a computer's page in **Settings → Hub**). Without any, the tab says **No consumers yet**. The hub's own slicer has no switch for **System presets**: its folder is the catalog, and its state says **Server's slicer**.
 
 Each card has a table per slicer with two lines.
 
@@ -93,7 +93,7 @@ Each card has a table per slicer with two lines.
 | **Waiting for the machine's first report** | The computer hasn't reported yet |
 | A number **waiting for the slicer to close** or **being written** | User presets that are queued |
 
-A computer that is offline, or whose connector is older than the hub, says so at the top of its card. Update the connector from **Hub management**.
+A computer that is offline, or whose connector is older than the hub, says so at the top of its card. Update the connector from **Settings → Hub**.
 
 The **⋯** menu of a line has **What is received**. It shows the folder it writes to and the last backup. For system presets it also has a table **Presets versions per vendor**, with **Vendor**, **The hub's copy** and **In this slicer**. A version that differs is highlighted.
 
@@ -143,7 +143,7 @@ When a computer saves its own version of a preset that changed on the hub, the a
 
 ### Send the catalog to a computer's slicer
 
-1. In **Hub management**, open the computer and switch on **Get catalog from server**.
+1. In **Settings → Hub**, open the computer and switch on **Get catalog from server**.
 2. Open **Catalog settings → Consumers** and switch on **System presets**, **User presets** or both on its card.
 3. Close the slicer on that computer. The files are written once it closes.
 
@@ -155,7 +155,7 @@ When a computer saves its own version of a preset that changed on the hub, the a
 ## Related settings
 
 - **Settings → Integrations** switches slicers and accounts on and picks the hub's slicer.
-- **Hub management** has each computer's **Send catalog to server** and **Get catalog from server** switches.
+- **Settings → Hub** has each computer's **Send catalog to server** and **Get catalog from server** switches.
 
 ## Limits and tips
 
@@ -169,10 +169,10 @@ When a computer saves its own version of a preset that changed on the hub, the a
 | What you see | What to do |
 |---|---|
 | **No sources** | Add a slicer or an account in **Settings → Integrations**, or pick a computer as the hub's slicer |
-| **No consumers yet** | Turn on **Get catalog from server** on a computer's page in **Hub management** |
+| **No consumers yet** | Turn on **Get catalog from server** on a computer's page in **Settings → Hub** |
 | **Folder not found** | The server can't read the slicer's folder. Check the integration |
 | **Waiting for the slicer to close** | Close the slicer on that computer |
-| **That machine's connector is too old for this** | Update the connector from **Hub management**, then try again |
+| **That machine's connector is too old for this** | Update the connector from **Settings → Hub**, then try again |
 | **The hub has no catalog yet** | Pick the hub's slicer, with **Change in Integrations** |
 | No **Preset library** tab | The hub is off |
 | The gear opens **Sources** | Your role can sync or review, but has no **Manage** on **Catalog** |

@@ -32,7 +32,7 @@ Your name, **My delivery** and **My alerts** save together with **Save** at the 
 - A wrong current password shows **The current password is wrong.**
 - Two different new passwords show **The two passwords don't match.**
 - After a change, the page says **Password changed. Your other devices were signed out.** You stay signed in here.
-- Your email can't be changed on this page. A user manager changes it on your user page, on the **Users** tab of **Settings**.
+- Your email can't be changed on this page. A user manager changes it on your user page, on the **Users** tab of **Settings → Users and roles**.
 
 ## My delivery
 
@@ -106,7 +106,7 @@ Only the kinds your role allows are listed. With none, the card says **This role
 | What you see | What to do |
 |---|---|
 | **Nobody has to sign in right now, so there is no account to manage.** | User accounts are off. Turn them on in **Settings** |
-| **The current password is wrong.** | Retype it. If you forgot it, ask an admin to reset it on the **Users** tab of **Settings** |
+| **The current password is wrong.** | Retype it. If you forgot it, ask an admin to reset it on the **Users** tab of **Settings → Users and roles** |
 | **That didn't work. Try again.** | Check the connection, then try again |
 | **Email: failed.** | The mail server isn't set up or can't be reached. Ask an admin to check [Emails](Emails.md) |
 | **Nothing to test.** | Turn on **Email** or set an **ntfy topic**, then save |

@@ -114,7 +114,7 @@ if [ -n "$uninstall" ]; then
   sleep 1
   # The hub is told to drop this device (best effort: an unreachable hub keeps it listed offline).
   if [ "$id" = 3d-maker-suite-connector ] && [ -x "$src/node/bin/node" ]; then
-    "$src/node/bin/node" "$src/launcher.mjs" --unpair || echo "Not unpaired with the hub; revoke it in Hub management." >&2
+    "$src/node/bin/node" "$src/launcher.mjs" --unpair || echo "Not unpaired with the hub; revoke it in Settings -> Hub." >&2
   fi
 
   # Settings -> Start at login writes ~/.config/autostart whatever XDG_CONFIG_HOME says (autostart.ts).

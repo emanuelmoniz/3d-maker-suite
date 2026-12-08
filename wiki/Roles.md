@@ -4,7 +4,7 @@ A role is a set of rights. Each user has one role and gets what it allows.
 
 ![The roles list](../docs/images/roles.png)
 
-Open it from **Settings**, on the **Roles** tab.
+Open it from **Settings**, on the **Users and roles** tab, then **Roles**.
 
 ## Who can use it
 
@@ -101,7 +101,7 @@ A task allows **Can sync now** and **Can review and import** on its own **Edit**
 
 ### Their own machines
 
-Three switches for the sections of a machine's page in Hub management, on the computers paired to that person only. Without any of them, a person still sees their own machines' pages, read-only.
+Three switches for the sections of a machine's page in Settings → Hub, on the computers paired to that person only. Without any of them, a person still sees their own machines' pages, read-only.
 
 | Right | What it allows |
 |---|---|
@@ -132,7 +132,7 @@ The last card sets what the role gets for each kind of alert: **Off**, **In app*
 
 ### Make a role for the people who run prints
 
-1. Open **Settings**, then **Roles**, and press **New role**.
+1. Open **Settings → Users and roles**, then **Roles**, and press **New role**.
 2. Type a **Name**, such as `Operator`.
 3. In **Start from**, pick **Editor**.
 4. Lower the rights they should not have, for example **Quotes, orders and clients** to **None**.

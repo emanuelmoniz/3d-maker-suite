@@ -107,7 +107,7 @@ const sleep = (ms: number, signal?: AbortSignal) =>
   });
 
 const NEW_CODE =
-  "make a new one in Hub management and set it in CONNECTOR_PAIRING_CODE (or --pairing-code)";
+  "make a new one in Settings → Hub and set it in CONNECTOR_PAIRING_CODE (or --pairing-code)";
 
 /**
  * Pairs with the code it was started with, once, if it isn't paired. A refused code ("wrong, used

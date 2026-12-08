@@ -10,7 +10,7 @@ Anyone with an account. The page only exists while **User accounts** is on in [S
 
 ## Before you start
 
-You need the address of the app and an account. An admin makes accounts on the **Users** tab of **Settings**. If you are the first, see [Create the admin account](#create-the-admin-account).
+You need the address of the app and an account. An admin makes accounts on the **Users** tab of **Settings → Users and roles**. If you are the first, see [Create the admin account](#create-the-admin-account).
 
 ## Sign in
 
@@ -59,7 +59,7 @@ Below the form, **Restore from a backup** lists the backups in the data folder's
 
 ### Forgot your password
 
-Ask an admin to reset it from the **Users** tab of **Settings**. If you are the only admin, reset it from the server's shell, see [Troubleshooting](Troubleshooting.md). Then change it in [My account](My-Account.md).
+Ask an admin to reset it from the **Users** tab of **Settings → Users and roles**. If you are the only admin, reset it from the server's shell, see [Troubleshooting](Troubleshooting.md). Then change it in [My account](My-Account.md).
 
 ### Sign in again after accounts were off
 

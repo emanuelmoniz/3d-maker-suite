@@ -260,7 +260,7 @@ const settingsTabs: AnyRoute[] = [
     beforeLoad: ({ location }) => {
       const h = location.hash.replace(/^#/, "");
       if (h === "users") throw redirect({ to: "/settings/users" });
-      if (h === "roles") throw redirect({ to: "/settings/roles" });
+      if (h === "roles") throw redirect({ to: "/settings/users/roles" });
     },
     component: SettingsPage,
   }),
@@ -273,7 +273,7 @@ const settingsTabs: AnyRoute[] = [
     either(on("integrations.sync"), on("integrations.review"), on("integrations.manage")),
   ),
   settingsTab("users", ["users"], () => <UsersPage tab="users" />, on("users.manage")),
-  settingsTab("roles", ["users"], () => <UsersPage tab="roles" />, on("users.manage")),
+  settingsTab("users/roles", ["users"], () => <UsersPage tab="roles" />, on("users.manage")),
   settingsTab("accounting", ["costs"], AccountingPage, at("costs", "manage")),
   settingsTab("emails", ["emails", "alerts"], EmailsPage, on("settings.emails")),
   // Catalog was a tab of Settings (6.1.0 Steps 15 to 22): its addresses land on the page.
@@ -323,7 +323,9 @@ const routes: AnyRoute[] = [
       ["/import", "/settings/data/import"],
       ["/logs", "/settings/logs"],
       ["/users", "/settings/users"],
-      ["/users/roles", "/settings/roles"],
+      ["/users/roles", "/settings/users/roles"],
+      // Roles was a tab of its own until 6.5.0 Step 1.
+      ["/settings/roles", "/settings/users/roles"],
     ] as const
   ).map(([path, to]) =>
     createRoute({

@@ -1,8 +1,8 @@
 # Hub management
 
-Hub management lists the computers paired with your hub, pairs new ones, and opens each computer's page. Its settings cover syncing and file versions. The hub's slicer preset library has its own tab in [Catalog settings](Catalog-Settings.md#preset-library).
+The **Hub** tab of **Settings** lists the computers paired with your hub, pairs new ones, and opens each computer's page. Its settings cover syncing and file versions. The hub's slicer preset library has its own tab in [Catalog settings](Catalog-Settings.md#preset-library).
 
-![Hub management, with one paired computer](../docs/images/hub.png)
+![The Hub tab, with one paired computer](../docs/images/hub.png)
 
 ## Who can use it
 
@@ -124,9 +124,9 @@ Each card lists what goes through the computer: a printer by its number and name
 
 ## Hub settings
 
-![Hub management settings](../docs/images/wiki-hub-settings.png)
+![The hub's settings](../docs/images/wiki-hub-settings.png)
 
-The gear button at the top right of **Hub management** opens the settings, with **Manage the hub**. The back arrow returns to the table. One card, **Sync**. Changes wait for **Save** at the bottom of the page, see [Save your changes](Settings-General.md#save-your-changes).
+The gear button at the top right of **Settings → Hub** opens the settings, with **Manage the hub**. The back arrow returns to the table. One card, **Sync**. Changes wait for **Save** at the bottom of the page, see [Save your changes](Settings-General.md#save-your-changes).
 
 | Setting | What it does | Default |
 |---|---|---|
@@ -139,20 +139,20 @@ While versions are kept, a line says how much space they use, for example **Usin
 
 ## Preset library
 
-The hub's one library of slicer presets is a tab of Catalog settings, not of Hub management. The list, versions, delete and restore, held deletes and conflict copies are explained in [Catalog settings](Catalog-Settings.md#preset-library). The old address `/hub/presets` redirects there.
+The hub's one library of slicer presets is a tab of Catalog settings, not of the Hub tab. The list, versions, delete and restore, held deletes and conflict copies are explained in [Catalog settings](Catalog-Settings.md#preset-library). The old address `/hub/presets` redirects there.
 
 ## Common tasks
 
 ### Pair a computer
 
-1. Open **Settings → Hub management** and press **Pair a device**.
+1. Open **Settings → Hub** and press **Pair a device**.
 2. Choose **This computer, with a screen**, pick the user and press **Create code**, then **Copy code**.
 3. Enter the code on the connector's page, see [Connector setup](Connector-Setup.md#pair-the-computer).
 4. The computer shows **Online** in the table.
 
 ### Pair a NAS, server or container
 
-1. Open **Settings → Hub management** and press **Pair a device**.
+1. Open **Settings → Hub** and press **Pair a device**.
 2. Choose **A NAS, server or container**, pick the user and press **Create code**.
 3. Check **Hub address**, pick **Docker**, **Linux service** or **Windows Server**, and press the **Copy** button of the block you need.
 4. Run it on the NAS or server, see [Connector setup](Connector-Setup.md). The code works once, for 24 hours. **Withdraw** it under **Unused pairing codes** if you don't use it.
@@ -206,7 +206,7 @@ A computer that is unpaired or removed on its own page, or uninstalled, takes it
 
 | What you see | What to do |
 |---|---|
-| No **Hub management** tab | The hub is off, or you lack **Manage the hub**. See [Hub setup](Hub-Setup.md) |
+| No **Hub** tab | The hub is off, or you lack **Manage the hub**. See [Hub setup](Hub-Setup.md) |
 | **Outdated** stays | Press **Update now**, or restart the connector on the computer |
 | **Update failed** | Read the reason in **Software**. Check the computer can reach GitHub releases |
 | **The connector didn't answer. Try again.** | The connector is busy or just restarted. Wait a few seconds |

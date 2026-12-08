@@ -47,7 +47,7 @@ The page says **This address isn't allowed** (an API call answers `403 forbidden
 
 - On the computer that runs the app, open it at <http://localhost:4300> (or its port).
 - Behind a reverse proxy, add the proxy's name to `APP_ALLOWED_HOSTS` and restart. See [Public access](Public-Access.md).
-- To use it from other devices, turn on accounts in **Settings → Users**, or set `APP_PASSWORD`. See [Use from another device](Use-From-Another-Device.md).
+- To use it from other devices, turn on accounts in **Settings → Users and roles**, or set `APP_PASSWORD`. See [Use from another device](Use-From-Another-Device.md).
 
 Before the first admin account exists, you don't get this page: every address opens **Create the admin account**, which asks for the setup token. See [First run](First-Run.md).
 
@@ -57,7 +57,7 @@ Before the first admin account exists, you don't get this page: every address op
 - **I can't find the token.** Restart the app and read the console again. It only prints while no account exists.
 - **I forgot the admin password.** Reset it from the server's shell with `pnpm user:reset-password you@example.com`, in Docker `docker compose exec app pnpm user:reset-password you@example.com`. The new password is printed once. Sign in with it and change it under [My account](My-Account.md#name-and-password).
 - **"Your role can't change this."** You opened a form by its address or from a bookmark, and your role may read that item but not change it. The app opened the item's page, or its list, instead. Ask an admin for the right, see [Roles](Roles.md).
-- **"You can't open this"**, with a link to the dashboard. Your role has no right to that module or admin page at all, for example Settings → Users for a Viewer. Ask an admin if you need it.
+- **"You can't open this"**, with a link to the dashboard. Your role has no right to that module or admin page at all, for example Settings → Users and roles for a Viewer. Ask an admin if you need it.
 - **"This doesn't exist, or you can't open it."** The item was deleted, or your role may not see it, for example another person's alert, someone else's computer or a private project. The app shows the same text for both, so it doesn't tell what exists. Open it from its list.
 - **"Your role doesn't allow that. Ask an admin if you need it."** The server refused a change your role can't make. Nothing was saved. Ask an admin for the right.
 
@@ -82,7 +82,7 @@ Before the first admin account exists, you don't get this page: every address op
 
 ## The hub and computers
 
-- **No Hub management tab.** The hub is off, or you aren't an admin. See [Hub setup](Hub-Setup.md#problems-and-fixes).
+- **No Hub tab.** The hub is off, or you aren't an admin. See [Hub setup](Hub-Setup.md#problems-and-fixes).
 - **The connector can't reach the hub.** Check the address and that the hub is running. See [Connector setup](Connector-Setup.md#problems-and-fixes).
 - **A computer shows Offline.** The connector is stopped, the computer is asleep, or it can't reach the hub.
 - **A project shows twice.** Two connectors index the same shared folder. Keep only one.

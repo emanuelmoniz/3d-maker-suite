@@ -150,13 +150,13 @@ export function RoleEditPage() {
 
   return (
     <>
-      <PageHeader title={title} backTo={{ to: "/settings/roles" }} />
+      <PageHeader title={title} backTo={{ to: "/settings/users/roles" }} />
       {roles.isError && (
         <p role="alert" className="text-bad">
           {t("users:list.errors.generic")}
         </p>
       )}
-      {roles.data && role === undefined && <ItemMissing back="/settings/roles" />}
+      {roles.data && role === undefined && <ItemMissing back="/settings/users/roles" />}
       {roles.data && role !== undefined && (
         // Re-mounted per role, so the form starts from what is stored.
         <RoleForm key={role?.id ?? "new"} role={role} roles={roles.data} />

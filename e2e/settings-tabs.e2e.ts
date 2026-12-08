@@ -18,10 +18,9 @@ const asAdmin = async (page: Page) => {
 
 const ALL_TABS = [
   "General",
-  "Hub management",
+  "Hub",
   "Integrations",
-  "Users",
-  "Roles",
+  "Users and roles",
   "Accounting",
   "Emails",
   "Data",
@@ -38,10 +37,9 @@ test("settings tabs: each opens at its address, and the sidebar has none of them
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Settings");
 
   for (const [name, path] of [
-    ["Hub management", /\/settings\/hub$/],
+    ["Hub", /\/settings\/hub$/],
     ["Integrations", /\/settings\/integrations$/],
-    ["Users", /\/settings\/users$/],
-    ["Roles", /\/settings\/roles$/],
+    ["Users and roles", /\/settings\/users$/],
     ["Accounting", /\/settings\/accounting$/],
     ["Emails", /\/settings\/emails$/],
     ["Data", /\/settings\/data\/import$/],
@@ -55,8 +53,8 @@ test("settings tabs: each opens at its address, and the sidebar has none of them
   }
 
   const side = page.getByRole("complementary");
-  for (const name of ["Hub management", "Integrations", "Import | Export", "Logs"])
-    await expect(side.getByRole("link", { name })).toHaveCount(0);
+  for (const name of ["Hub", "Integrations", "Import | Export", "Logs"])
+    await expect(side.getByRole("link", { name, exact: true })).toHaveCount(0);
   await expect(side.getByRole("link", { name: "Settings" })).toBeVisible();
 
   // A tab's sub-page keeps its address and goes back to its tab.
@@ -80,7 +78,9 @@ test("settings tabs: old addresses land on their tab with search and hash", asyn
     ["/settings/data", "/settings/data/import"],
     ["/logs", "/settings/logs"],
     ["/users", "/settings/users"],
-    ["/users/roles", "/settings/roles"],
+    ["/users/roles", "/settings/users/roles"],
+    ["/settings/roles", "/settings/users/roles"],
+    ["/settings/roles?x=1#roles", "/settings/users/roles?x=1#roles"],
   ]) {
     await page.goto(from);
     await expect(page).toHaveURL(to);
@@ -115,6 +115,7 @@ test("settings tabs: a viewer sees only theirs, and a hidden tab's address can't
     "/settings/hub",
     "/settings/integrations",
     "/settings/users",
+    "/settings/users/roles",
     "/settings/roles",
     "/settings/accounting",
     "/settings/emails",
@@ -187,6 +188,28 @@ test("settings tabs: work by keyboard and scroll inside their row at 375 px", as
   await expect(data).toHaveAttribute("aria-current", "page");
   await expect(data).toBeInViewport();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+});
+
+test("settings tabs: Users and roles has a Users and a Roles tab", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await asAdmin(page);
+  await page.goto("/settings/users");
+  const inner = page.getByRole("navigation", { name: "Users and roles" });
+  await expect(inner.getByRole("link")).toHaveText(["Users", "Roles"]);
+  const users = inner.getByRole("link", { name: "Users" });
+  const roles = inner.getByRole("link", { name: "Roles" });
+  await expect(users).toHaveAttribute("aria-current", "page");
+  await expect(page.getByRole("table", { name: "Users" })).toBeVisible();
+
+  await roles.click();
+  await expect(page).toHaveURL(/\/settings\/users\/roles$/);
+  await expect(roles).toHaveAttribute("aria-current", "page");
+  await expect(users).not.toHaveAttribute("aria-current", "page");
+  await expect(tabs(page).getByRole("link", { name: "Users and roles" })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
+  await expect(page.getByRole("table", { name: "Roles" })).toBeVisible();
 });
 
 test("settings tabs: Data has an Import and an Export tab, with no page title or zip card", async ({

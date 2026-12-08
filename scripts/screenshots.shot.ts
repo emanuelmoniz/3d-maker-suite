@@ -310,7 +310,7 @@ test("README screenshots", async ({ page, app }) => {
   await page.goto("/settings/users");
   await page.waitForLoadState("networkidle");
   await page.screenshot({ path: `${IMAGES}/users.png` });
-  await page.goto("/settings/roles");
+  await page.goto("/settings/users/roles");
   await page.waitForLoadState("networkidle");
   await page.screenshot({ path: `${IMAGES}/roles.png` });
 
