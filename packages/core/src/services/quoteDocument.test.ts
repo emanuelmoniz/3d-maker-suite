@@ -23,7 +23,13 @@ function expectAddsUp(q: QuoteBreakdown, labor?: { hours: number; ratePerHour: n
   const lines = quoteDocumentLines(q, { projects, ...(labor && { labor }) });
   const t = quoteDocumentTotals(q);
   const linesSum = sum(lines.map((l) => l.amount));
-  expect(linesSum).toBe(q.unitPrice * q.quantity);
+  // With the quote's own lines (overrides): their amounts and the labour total; else the price
+  // per print times the prints.
+  expect(linesSum).toBe(
+    q.lines
+      ? sum(q.lines.map((l) => l.unitPrice * l.quantity)) + (q.laborTotal ?? q.labor * q.quantity)
+      : q.unitPrice * q.quantity,
+  );
   for (const l of lines) {
     expect(l.amount).toBeGreaterThanOrEqual(0);
     if (l.kind !== "labor") expect(l.amount).toBe(l.unitPrice * l.quantity);
@@ -195,6 +201,101 @@ describe("quoteDocumentLines", () => {
       { percent: 6, included: true },
     ]);
     expect(quoteDocumentTotals(q).taxes.map((r) => r.name)).toEqual(["VAT", "Reduced"]);
+  });
+
+  describe("with price overrides", () => {
+    const s: QuoteSettings = {
+      ...base,
+      laborHours: 1,
+      laborRatePerHour: 1000,
+      failureMarginPct: 10,
+      markupPct: 20,
+      quantity: 3,
+    };
+    const production = [
+      { projectId: "a", unitCost: 300 },
+      { projectId: null, unitCost: 100 },
+    ];
+
+    it("shows the quote's own lines, at their final prices", () => {
+      const q = computeQuote(400, s, production, { prices: { a: 5000 } });
+      const { lines } = expectAddsUp(q, { hours: 1, ratePerHour: 1000 });
+      // a is flat; the uploads ride the calculated base (100 + 110 + 20 = 230) over 3 prints.
+      expect(lines.map((l) => [l.kind, l.name, l.quantity, l.unitPrice, l.amount])).toEqual([
+        ["project", undefined, 1, 5000, 5000],
+        ["uploads", undefined, 3, 230, 690],
+        ["labor", undefined, 3, 1000, 3000],
+      ]);
+      expect(lines[2]).toMatchObject({ hours: true });
+      expect(q.total).toBe(8690);
+    });
+
+    it("names the lines by their overrides, over the project's and the uploads'", () => {
+      const q = computeQuote(400, s, production, { prices: { a: 5000 } });
+      const lines = quoteDocumentLines(q, {
+        projects,
+        names: { a: "Table lamp", uploads: "Gifts" },
+      });
+      expect(lines.map((l) => l.name)).toEqual(["Table lamp", "Gifts", undefined]);
+    });
+
+    it("shows an overridden labour as one flat line, not hours", () => {
+      const q = computeQuote(400, s, [], { labor: 2500 });
+      const { lines } = expectAddsUp(q, { hours: 1, ratePerHour: 1000 });
+      expect(lines.at(-1)).toMatchObject({
+        kind: "labor",
+        quantity: 1,
+        hours: false,
+        unitPrice: 2500,
+        amount: 2500,
+      });
+    });
+
+    it("puts the manual lines after the production ones", () => {
+      const q = computeQuote(400, { ...base, quantity: 2 }, [{ projectId: "a", unitCost: 400 }], {
+        manual: [{ id: "m1", price: 900 }],
+      });
+      const { lines } = expectAddsUp(q);
+      expect(lines.map((l) => [l.kind, l.unitPrice, l.quantity])).toEqual([
+        ["project", 400, 2],
+        ["manual", 900, 1],
+      ]);
+    });
+
+    it("charges each overridden line the production tax", () => {
+      const q = computeQuote(
+        400,
+        {
+          ...base,
+          quantity: 1,
+          taxes: { production: { on: true, tax: tax("VAT", 23), included: false } },
+        },
+        [{ projectId: "a", unitCost: 400 }],
+        { prices: { a: 1000 } },
+      );
+      const { lines } = expectAddsUp(q);
+      expect(lines[0]).toMatchObject({ tax: { percent: 23, included: false } });
+      expect(q.total).toBe(1230);
+    });
+
+    it("keeps the subtotal at the lines' own sum with a discount", () => {
+      const q = computeQuote(
+        400,
+        {
+          ...base,
+          quantity: 2,
+          discounts: { production: { on: true, type: "percent", value: 10 } },
+        },
+        [{ projectId: "a", unitCost: 400 }],
+        { prices: { a: 1000 } },
+      );
+      const { lines, t } = expectAddsUp(q);
+      expect(t.subtotal).toBe(sum(lines.map((l) => l.amount)));
+      expect(t.discounts).toEqual([
+        { target: "production", type: "percent", value: 10, amount: 100 },
+      ]);
+      expect(q.total).toBe(900);
+    });
   });
 });
 

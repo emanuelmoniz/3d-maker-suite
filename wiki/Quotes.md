@@ -210,12 +210,15 @@ A tax added on top is the price times the percent ÷ 100. An included one is the
 
 Every line is rounded to the smallest coin on its own, so the lines add up to the total you see.
 
+With a typed price or labour in [Quote lines](#quote-lines), the card shows the lines' own amounts instead of the production-cost rows: one row per line, named after it (its typed name, or the project's, **Uploaded files**, an added line's name), at its final price — the typed total, or its share of the production price of one print — then **Labor** at the typed total or hours × rate, then the discount and tax rows and the total as usual.
+
 ### Save the quote
 
 | Field | What it means | Required | Example |
 |---|---|---|---|
 | **Client** | **No client** or one of your clients. **New client** adds one without leaving the form. A client's [default discount](#a-clients-default-discount) fills in | No | `Ana Pereira` |
 | **Valid until** | The last day the offer holds, in your date format. A new quote starts at today plus the **Validity (days)** of [Accounting settings](Accounting-Settings.md#quotes). A quote saved before this field shows that too, and keeps it on its next save | No | `2027-01-02` |
+| **Quote lines** | The quote's lines with their names and prices, prefilled with the calculated values. Type over any of them, set **Labor (total)**, or **Add line** — see [Quote lines](#quote-lines) | No | `Table lamp` `50.00` |
 | **Document template** | The [document template](Accounting-Settings.md#document-templates) its PDF uses: **Default (…)** or another quote template. Shown when there is more than one | No | `US letter` |
 | **Notes** | Anything you want to remember. They go on the [quote document](#the-quote-document) | No | `Matte finish` |
 
@@ -224,6 +227,18 @@ A quote has no name. Saving a new one gives it the year and the next number of t
 - **Save quote** saves a new quote and opens its page.
 - On a saved quote the buttons are **Save changes** (**Changes saved.**) and **Save as new**, which keeps the old one and makes a copy with the current values and the next number.
 - **Couldn't save the quote.** means the server refused it. Try again.
+
+### Quote lines
+
+Between **Valid until** and **Notes**, the **Quote lines** block lists the quote's lines: one per project, one **Uploaded files** line when you added files, and any lines you added. Each row has a **name** and a **production price**, prefilled with the project's name and what the line is calculated to cost. **Labor (total)** below them sets the labour for the whole quote.
+
+- A field left as it is (or emptied) keeps the calculated value; a typed one is used instead, on the **Price** card and on the [document](#the-quote-document).
+- A typed price is the line's **final total**: the number of prints does not multiply it, and the line carries no failure margin or markup. The margin and the markup ride on the calculated lines only. **Labor (total)** works the same way for the labour.
+- **Discounts** still come off the typed prices, and **taxes** follow each target's settings: an included tax leaves the typed price as what the client pays, an added one goes on top.
+- A row you typed over shows a **reset** button that puts the calculated value back.
+- **Add line** adds a free line with a name and a price and no project or file, after the production lines. Every added line needs a name (**Every added line needs a name.**) until you type one or remove the line; its remove button takes it back.
+- The typed names and prices are saved with the quote, and a quote opened later shows them again. A quote made by [importing a file](Import-and-Export.md) has none.
+- A print priced by hand has no project rows here: its one production line stays calculated. Its labour and any added lines can still be typed.
 
 ### A saved quote's page
 
@@ -256,12 +271,14 @@ What the built-in template holds (yours can change the title, colour, logo and t
 | **Quote** | The template's title, then on one line the **Number** (`2026/001`) on the left, the **Date** it was made in the middle and **Valid until** on the right margin |
 | **Client details** | The client's **VAT number**, **Email** and **Phone** (its mobile), on one line laid out the same way. Not shown with **No client**, or when the template turns it off |
 | Text above the lines | The template's text, if it has one |
-| Lines | One per project, named after it (no project number), then **Uploaded files**, then **Labor**. A print typed in by hand has one **Production** line. The columns are **Description**, **Qty** (the prints, or the labor hours), **Unit price**, **Tax** (the line's percent, with **incl.** when the price holds it) and **Amount** |
+| Lines | One per project, named after it (no project number) or after its [typed name](#quote-lines), then **Uploaded files**, then any [added lines](#quote-lines), then **Labor**. A print typed in by hand has one **Production** line. The columns are **Description**, **Qty** (the prints, or the labor hours), **Unit price**, **Tax** (the line's percent, with **incl.** when the price holds it) and **Amount** |
 | Totals | With a discount: **Subtotal** (the lines) and one row per discount. With taxes: **Net**, one row per tax, then **Total**. The lines stay at full price |
 | **Notes** | The quote's notes, over as many pages as they need |
 | Footer | The template's footer and the page number, on every page |
 
 A production line is the project's share of the production price of one print: its production cost, plus the failure margin and the markup in the same share. The shares are rounded down to the coin and the last production line takes what is left, so the lines add up to the price exactly. The labor line is the quote's labor; when hours × rate rounds differently, the difference is on it.
+
+A line with a [typed price](#quote-lines), an added line, and typed labour show their typed amounts as their own: Qty `1`, the typed price as the unit price, and no share of the margin or markup.
 
 The downloaded file is named after the quote, with a dash for the slash: `2026-001.pdf`.
 
@@ -384,6 +401,14 @@ Without a mail server, download the PDF and send it from your own mail program.
 
 For a client who always gets one, set it on the client instead: see [Give a client a standing discount](Clients.md#give-a-client-a-standing-discount).
 
+### Charge your own price for a line
+
+1. Open the quote, or fill in a new one, and find the **Quote lines** block under **Valid until**.
+2. Type the line's name and price. Type **Labor (total)** to set the labour for the whole quote, or **Add line** for a line with no project or file.
+3. Press **Save quote**. The **Price** card and the [document](#the-quote-document) use the typed values.
+
+To go back to the calculated price, press the row's reset button, or empty the field.
+
 ### Offer another amount of prints
 
 1. Open the quote and change **Prints**.
@@ -401,7 +426,7 @@ For a client who always gets one, set it on the client instead: see [Give a clie
 
 - Only plates that are sliced count. With some plates unsliced, the cost is too low, so slice them all first.
 - A spool or material with no price counts as free, and the cost shows the warning. Set the price for a true total.
-- A quote made by [importing a file](Import-and-Export.md) has no discount and no tax. A file that changes the pricing of a saved quote works both out again: the same discounts, and taxes with the same name and percent.
+- A quote made by [importing a file](Import-and-Export.md) has no discount, no tax and no typed [lines](#quote-lines). A file that changes the pricing of a saved quote works both out again: the same discounts, and taxes with the same name and percent.
 - The failure margin covers labor too, but the markup doesn't. Use the markup for your profit on the production cost.
 - Files you add are kept only with the quote. They don't become a project.
 - Money is shown in the currency of the settings. Changing the currency later changes the symbol only, not the amounts.
@@ -430,6 +455,7 @@ For a client who always gets one, set it on the client instead: see [Give a clie
 | **Email isn't set up, so the quote can't be sent.** | Set up the mail server and tick **Send alerts here** in [Emails](Emails.md#email-smtp), or ask someone with the **Emails** right |
 | **The email wasn't sent:** and a reason | The mail server refused it. Check the reason (a wrong address, a login, a size limit) and the settings in [Emails](Emails.md#email-smtp), then send again |
 | **Send** is greyed out | An address is red (fix or remove it), there are more than 20 addresses, or the subject is empty |
+| **Every added line needs a name.** | Type a name for the added line, or remove it |
 
 ## Related pages
 

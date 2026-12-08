@@ -30,6 +30,7 @@ import {
   type QuoteDocumentTotals,
   quoteDocumentLines,
   quoteDocumentTotals,
+  quoteOverridesSchema,
   type TextBlock,
   toMinor,
 } from "@3d-maker-suite/core";
@@ -214,6 +215,15 @@ export function quoteDocumentModel(
   const hours = num(q.form.laborHours);
   const rate = num(q.form.laborRate);
   const template = documentTemplateFor(p.documentTemplates, "quote", q.documentTemplateId);
+  // Overrides typed on the form (name over the project's, or a manual line's own name); absent or
+  // malformed on a quote saved before them, so its lines take the live project names as before.
+  const overrides = quoteOverridesSchema.safeParse(q.form.overrides);
+  const names = overrides.success
+    ? {
+        ...Object.fromEntries(overrides.data.manual?.map((m) => [m.id, m.name]) ?? []),
+        ...overrides.data.names,
+      }
+    : undefined;
   return documentModel(p, template, labels, companyLogo(dataDir), {
     number: quoteTitle(q),
     date: today,
@@ -221,6 +231,7 @@ export function quoteDocumentModel(
     client,
     lines: quoteDocumentLines(q.quote, {
       projects: ordered,
+      ...(names && { names }),
       ...(hours != null && rate != null && { labor: { hours, ratePerHour: toMinor(rate) } }),
     }),
     totals: quoteDocumentTotals(q.quote),
@@ -697,7 +708,8 @@ export function renderQuotePdf(
       l.kind === "labor"
         ? m.labels.labor
         : l.kind === "uploads"
-          ? m.labels.uploadedFiles
+          ? // An override names the uploads line; without one it stays "Uploaded files".
+            (l.name ?? m.labels.uploadedFiles)
           : l.kind === "production"
             ? m.labels.production
             : (l.name ?? ""),

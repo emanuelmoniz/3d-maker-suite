@@ -70,6 +70,47 @@ export const quoteTaxLineSchema = taxSchema.extend({
   amount: minor,
 });
 
+/** The line key of the uploaded 3MFs on a quote: every upload is quoted as one line. */
+export const QUOTE_UPLOADS_LINE_KEY = "uploads";
+
+/** A line the user added to the quote by hand (no project, no file): a name and a final total. */
+export const quoteManualLineSchema = z.object({
+  id: z.string().min(1).max(64),
+  name: z.string(),
+  /** Major units; the final total for the line — the prints do not multiply it. */
+  price: z.number().nonnegative(),
+});
+
+/**
+ * The price overrides typed on the quote form, stored in the quote's `form.overrides` (major
+ * units, what people type). A key left out follows the calculated value, and quotes saved before
+ * overrides have none (`form` is free JSON). Line keys: a project's id, `QUOTE_UPLOADS_LINE_KEY`,
+ * or a manual line's id.
+ */
+export const quoteOverridesSchema = z.object({
+  /** The line's name; absent: its default (the project's, or "Uploaded files"). */
+  names: z.record(z.string(), z.string()).optional(),
+  /** The line's final total, major units; absent: the calculated price. */
+  prices: z.record(z.string(), z.number().nonnegative()).optional(),
+  /** The final labour total for the whole quote, major units; null or absent: hours × rate × prints. */
+  labor: z.number().nonnegative().nullable().optional(),
+  /** Lines added by hand, in order. */
+  manual: z.array(quoteManualLineSchema).optional(),
+});
+
+/**
+ * One production line's final price in a quote's breakdown (overrides): per print for a calculated
+ * line, or the whole line for a manual or price-overridden one (`quantity` 1). The line's amount
+ * is `unitPrice` × `quantity`. Names are not stored: they are display data (the project's live
+ * name, an override, or the manual line's own).
+ */
+export const quoteBreakdownLineSchema = z.object({
+  key: z.string(),
+  kind: z.enum(["project", "uploads", "production", "manual"]),
+  unitPrice: minor,
+  quantity: z.number().int().positive(),
+});
+
 export const quoteBreakdownSchema = z.object({
   /** Production cost of one print (material, energy, wear, maintenance). */
   unitCost: minor,
@@ -91,6 +132,14 @@ export const quoteBreakdownSchema = z.object({
    * files (`projectId` null). Empty when the print is typed in by hand, and in older quotes.
    */
   production: z.array(z.object({ projectId: id.nullable(), unitCost: minor })).default([]),
+  /**
+   * The lines' final prices (overrides): the production lines in the quote's order, the manual
+   * lines after them. Absent without a price, labour or manual-line override, and in older quotes;
+   * then the price is the calculated one and the fields above describe it.
+   */
+  lines: z.array(quoteBreakdownLineSchema).optional(),
+  /** The labour target's total before its discount and tax; absent: `labor` × `quantity`. */
+  laborTotal: minor.optional(),
 });
 
 /** A saved quote. `form` is the calculator state, restored as-is when the quote is reopened. */
@@ -268,6 +317,9 @@ export type CostContextPrinter = CostContext["printers"][number];
 export type CostDevice = z.infer<typeof costDeviceSchema>;
 export type CostAccessory = z.infer<typeof costAccessorySchema>;
 export type QuoteUpload = z.infer<typeof quoteUploadSchema>;
+export type QuoteManualLine = z.infer<typeof quoteManualLineSchema>;
+export type QuoteOverrides = z.infer<typeof quoteOverridesSchema>;
+export type QuoteBreakdownLine = z.infer<typeof quoteBreakdownLineSchema>;
 export type QuotePlateInput = z.infer<typeof quotePlateInputSchema>;
 export type QuoteSliceInput = z.input<typeof quoteSliceInputSchema>;
 export type QuoteSlice = z.infer<typeof quoteSliceSchema>;

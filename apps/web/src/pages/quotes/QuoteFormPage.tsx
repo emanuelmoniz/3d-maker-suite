@@ -17,16 +17,22 @@ import {
   plateCostOnPrinter,
   plateRates,
   QUOTE_UPLOAD_PREFIX,
+  QUOTE_UPLOADS_LINE_KEY,
   type Quote,
+  type QuoteBreakdownLine,
+  type QuoteManualLine,
+  type QuoteOverrides,
   type QuoteTarget,
   type QuoteTaxChoice,
   type QuoteUpload,
+  quoteLinePrices,
+  quoteOverridesSchema,
   toMinor,
   withBuiltInDocuments,
 } from "@3d-maker-suite/core";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link, type LinkProps, useNavigate, useParams } from "@tanstack/react-router";
-import { ClipboardList, Plus, Trash2, Upload } from "lucide-react";
+import { ClipboardList, Plus, RotateCcw, Trash2, Upload } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ArchiveActions, ArchivedBadge } from "../../components/ArchiveActions.tsx";
@@ -118,6 +124,11 @@ type Form = {
   discounts: Discounts;
   /** Per target, with a copy of the picked tax (6.4.0 Step 21). */
   taxes: Record<QuoteTarget, QuoteTaxChoice>;
+  /**
+   * Line names and prices typed over the calculated ones, in major units (what people type);
+   * absent in quotes saved before overrides. Money is minor units in the maths (`computeQuote`).
+   */
+  overrides?: QuoteOverrides;
 };
 
 const emptyRow = (): Row => ({ label: "", grams: 0, price: null });
@@ -155,8 +166,13 @@ function restore(ctx: CostContext, saved: Quote | undefined): Form {
   const {
     plate: _old,
     projectId: _one,
+    overrides: _savedOverrides,
     ...rest
-  } = (saved?.form ?? {}) as Partial<Form> & { plate?: unknown; projectId?: unknown };
+  } = (saved?.form ?? {}) as Partial<Form> & {
+    plate?: unknown;
+    projectId?: unknown;
+    overrides?: unknown;
+  };
   const projectIds = saved?.projectIds ?? [];
   const plates = (rest.plates ?? [])
     .map((p) => ({
@@ -164,7 +180,15 @@ function restore(ctx: CostContext, saved: Quote | undefined): Form {
       projectId: isUpload(p.file) ? null : (p.projectId ?? projectIds[0] ?? null),
     }))
     .filter((p) => (p.projectId ? projectIds.includes(p.projectId) : isUpload(p.file)));
-  return { ...initial(ctx), ...rest, plates, projectIds };
+  // Typed overrides, as saved; a quote from before them, or one with junk there, has none.
+  const overrides = quoteOverridesSchema.safeParse(_savedOverrides);
+  return {
+    ...initial(ctx),
+    ...rest,
+    plates,
+    projectIds,
+    ...(overrides.success && { overrides: overrides.data }),
+  };
 }
 
 /** A project's saved setup as plates; a slice counts only while it's current. */
@@ -603,23 +627,114 @@ function QuoteForm({ ctx, editing }: { ctx: CostContext; editing?: Quote }) {
         presets,
         fallbackPrinterId: fallback?.id,
       });
+  const settings = {
+    laborHours: f.laborHours,
+    laborRatePerHour: toMinor(f.laborRate),
+    failureMarginPct: f.failureMarginPct,
+    markupPct: f.markupPct,
+    quantity: Math.max(1, Math.round(f.quantity)),
+    discounts: f.discounts,
+    taxes: f.taxes,
+  };
+  // Typed overrides, in minor-unit finals for the maths; a name alone changes no price.
   const quote = computeQuote(
     cost.total,
-    {
-      laborHours: f.laborHours,
-      laborRatePerHour: toMinor(f.laborRate),
-      failureMarginPct: f.failureMarginPct,
-      markupPct: f.markupPct,
-      quantity: Math.max(1, Math.round(f.quantity)),
-      discounts: f.discounts,
-      taxes: f.taxes,
-    },
+    settings,
     production,
+    f.overrides && {
+      prices:
+        f.overrides.prices &&
+        Object.fromEntries(Object.entries(f.overrides.prices).map(([k, v]) => [k, toMinor(v)])),
+      labor: f.overrides.labor != null ? toMinor(f.overrides.labor) : null,
+      manual: f.overrides.manual?.map((m) => ({ id: m.id, price: toMinor(m.price) })),
+    },
   );
+  // The calculated lines, for the block's prefills: what each line is worth with no override.
+  const calcLines = quoteLinePrices(cost.total, settings, production);
+  const calcOf = (key: string) => {
+    const l = calcLines.find((x) => x.key === key);
+    return l ? l.unitPrice * l.quantity : 0;
+  };
+  const laborCalc = Math.round(f.laborHours * toMinor(f.laborRate)) * settings.quantity;
   const partName = (projectId: string | null) => {
     if (!projectId) return t("costs:form.uploadedFiles");
     const p = allProjects.find((x) => x.id === projectId);
     return p ? projectName(t, p) : t("projects:hidden");
+  };
+  // The lines the block shows: the breakdown's own production lines — a project each, the
+  // uploads as one — then the added ones. A project of a by-hand quote (no plate ticked) has
+  // no production part, so it gets no line: an override there would change no price.
+  const lineRows: { key: string; kind: "project" | "uploads" | "manual"; name: string }[] = [
+    ...production.map((p) => ({
+      key: p.projectId ?? QUOTE_UPLOADS_LINE_KEY,
+      kind: (p.projectId ? "project" : "uploads") as "project" | "uploads",
+      name: partName(p.projectId),
+    })),
+    ...(f.overrides?.manual ?? []).map((m) => ({
+      key: m.id,
+      kind: "manual" as const,
+      name: m.name,
+    })),
+  ];
+  const setOverrides = (patch: (cur: QuoteOverrides) => QuoteOverrides) =>
+    setF((cur) => ({ ...cur, overrides: patch(cur.overrides ?? {}) }));
+  // An empty or unchanged name keeps the default; an empty or calculated price keeps the calculated.
+  const setName = (key: string, fallback: string, text: string) =>
+    setOverrides((cur) => {
+      const names = { ...cur.names };
+      if (!text || text === fallback) delete names[key];
+      else names[key] = text;
+      return { ...cur, names };
+    });
+  const setPrice = (key: string, calc: number, text: string) =>
+    setOverrides((cur) => {
+      const prices = { ...cur.prices };
+      const n = text === "" ? Number.NaN : Number(text);
+      if (!Number.isFinite(n) || n < 0 || toMinor(n) === calc) delete prices[key];
+      else prices[key] = n;
+      return { ...cur, prices };
+    });
+  const setLabor = (text: string) =>
+    setOverrides((cur) => {
+      const n = text === "" ? Number.NaN : Number(text);
+      return {
+        ...cur,
+        labor: !Number.isFinite(n) || n < 0 || toMinor(n) === laborCalc ? null : n,
+      };
+    });
+  const rowOverridden = (key: string) =>
+    f.overrides?.names?.[key] != null || f.overrides?.prices?.[key] != null;
+  const resetRow = (key: string) =>
+    setOverrides((cur) => {
+      const names = { ...cur.names };
+      const prices = { ...cur.prices };
+      delete names[key];
+      delete prices[key];
+      return { ...cur, names, prices };
+    });
+  const addLine = () =>
+    setOverrides((cur) => ({
+      ...cur,
+      manual: [...(cur.manual ?? []), { id: crypto.randomUUID(), name: "", price: 0 }],
+    }));
+  const setLine = (id: string, patch: Partial<QuoteManualLine>) =>
+    setOverrides((cur) => ({
+      ...cur,
+      manual: (cur.manual ?? []).map((m) => (m.id === id ? { ...m, ...patch } : m)),
+    }));
+  const removeLine = (id: string) =>
+    setOverrides((cur) => ({
+      ...cur,
+      manual: (cur.manual ?? []).filter((m) => m.id !== id),
+    }));
+  // Every added line needs a name; the save waits for one.
+  const missingNames = (f.overrides?.manual ?? []).some((m) => !m.name.trim());
+  /** A breakdown line's display name: its override, else the project's or the uploads' name. */
+  const lineDisplayName = (l: QuoteBreakdownLine) => {
+    if (l.kind === "manual") return f.overrides?.manual?.find((m) => m.id === l.key)?.name;
+    // The by-hand print has no name of its own; the panel labels it by its kind.
+    if (l.kind === "production") return undefined;
+    return f.overrides?.names?.[l.key] ?? partName(l.kind === "uploads" ? null : l.key);
   };
   const body = {
     notes,
@@ -866,11 +981,12 @@ function QuoteForm({ ctx, editing }: { ctx: CostContext; editing?: Quote }) {
           <h2 id="c-quote" className="mb-2 text-base font-semibold">
             {t("costs:quote.title")}
           </h2>
-          <QuoteBreakdownView quote={quote} />
+          <QuoteBreakdownView quote={quote} lineName={lineDisplayName} />
           <form
             className="mt-4 grid gap-3"
             onSubmit={(e) => {
               e.preventDefault();
+              if (missingNames) return;
               const sent = content;
               if (editing)
                 patch.mutate(
@@ -915,6 +1031,115 @@ function QuoteForm({ ctx, editing }: { ctx: CostContext; editing?: Quote }) {
                 />
               )}
             </FormField>
+            {/* Line names and prices typed over the calculated ones; the PDF shows these. */}
+            <fieldset className="grid gap-2">
+              <legend className="font-medium">{t("costs:overrides.title")}</legend>
+              <p className="text-muted">{t("costs:overrides.hint")}</p>
+              {lineRows.map((row) => {
+                const line =
+                  row.kind === "manual"
+                    ? f.overrides?.manual?.find((m) => m.id === row.key)
+                    : undefined;
+                const label = row.name || t("costs:overrides.newLine");
+                return (
+                  <div
+                    key={row.key}
+                    className="grid grid-cols-[minmax(0,1fr)_7rem_auto] items-center gap-2"
+                  >
+                    <input
+                      aria-label={t("costs:overrides.nameOf", { name: label })}
+                      className={inputClass}
+                      value={
+                        row.kind === "manual"
+                          ? (line?.name ?? "")
+                          : (f.overrides?.names?.[row.key] ?? row.name)
+                      }
+                      onChange={(e) =>
+                        row.kind === "manual"
+                          ? setLine(row.key, { name: e.target.value })
+                          : setName(row.key, row.name, e.target.value)
+                      }
+                    />
+                    <input
+                      aria-label={t("costs:overrides.priceOf", { name: label })}
+                      type="number"
+                      min={0}
+                      step={0.01}
+                      className={inputClass}
+                      value={
+                        row.kind === "manual"
+                          ? String(line?.price ?? 0)
+                          : (f.overrides?.prices?.[row.key] ?? calcOf(row.key) / 100)
+                      }
+                      onChange={(e) =>
+                        row.kind === "manual"
+                          ? setLine(row.key, {
+                              price: e.target.value === "" ? 0 : Number(e.target.value),
+                            })
+                          : setPrice(row.key, calcOf(row.key), e.target.value)
+                      }
+                    />
+                    {row.kind === "manual" ? (
+                      <Button
+                        variant="ghost"
+                        aria-label={t("costs:overrides.removeLine", { name: label })}
+                        onClick={() => removeLine(row.key)}
+                      >
+                        <Trash2 className="size-4 text-bad" aria-hidden />
+                      </Button>
+                    ) : rowOverridden(row.key) ? (
+                      <Button
+                        variant="ghost"
+                        aria-label={t("costs:overrides.reset")}
+                        onClick={() => resetRow(row.key)}
+                      >
+                        <RotateCcw className="size-4" aria-hidden />
+                      </Button>
+                    ) : (
+                      <span />
+                    )}
+                  </div>
+                );
+              })}
+              <div className="grid grid-cols-[minmax(0,1fr)_7rem_auto] items-center gap-2">
+                <label htmlFor="c-labor-total" className="font-medium">
+                  {t("costs:overrides.labor")}
+                </label>
+                <input
+                  id="c-labor-total"
+                  type="number"
+                  min={0}
+                  step={0.01}
+                  className={inputClass}
+                  value={
+                    f.overrides?.labor != null ? String(f.overrides.labor) : String(laborCalc / 100)
+                  }
+                  onChange={(e) => setLabor(e.target.value)}
+                />
+                {f.overrides?.labor != null ? (
+                  <Button
+                    variant="ghost"
+                    aria-label={t("costs:overrides.reset")}
+                    onClick={() => setLabor(String(laborCalc / 100))}
+                  >
+                    <RotateCcw className="size-4" aria-hidden />
+                  </Button>
+                ) : (
+                  <span />
+                )}
+              </div>
+              <div>
+                <Button onClick={addLine} disabled={missingNames}>
+                  <Plus className="size-4" aria-hidden />
+                  {t("costs:overrides.addLine")}
+                </Button>
+              </div>
+              {missingNames && (
+                <p role="alert" className="text-bad">
+                  {t("costs:overrides.nameRequired")}
+                </p>
+              )}
+            </fieldset>
             {documentTemplates.length > 1 && (
               <FormField
                 label={t("costs:saved.documentTemplate")}
@@ -956,12 +1181,12 @@ function QuoteForm({ ctx, editing }: { ctx: CostContext; editing?: Quote }) {
                 <Button
                   type="submit"
                   variant="primary"
-                  disabled={save.isPending || patch.isPending}
+                  disabled={save.isPending || patch.isPending || missingNames}
                 >
                   {t(editing ? "costs:saved.update" : "costs:saved.save")}
                 </Button>
                 {editing && (
-                  <Button disabled={save.isPending} onClick={saveNew}>
+                  <Button disabled={save.isPending || missingNames} onClick={saveNew}>
                     {t("costs:saved.saveAsNew")}
                   </Button>
                 )}

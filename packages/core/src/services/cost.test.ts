@@ -17,6 +17,7 @@ import {
   plateCostOnPrinter,
   plateCostView,
   plateRates,
+  type QuotePriceOverrides,
   spoolPricePerKg,
   sumCosts,
   taxByRate,
@@ -485,5 +486,173 @@ describe("computeQuote", () => {
   it("with no extras the price is the cost", () => {
     const none = { laborHours: 0, laborRatePerHour: 0, failureMarginPct: 0, markupPct: 0 };
     expect(computeQuote(123, { ...none, quantity: 1 }).total).toBe(123);
+  });
+
+  describe("price overrides", () => {
+    // Per print: production 400 (project a 300, project b 100), labor 500, margin 10 %, markup
+    // 20 %; over 3 prints the calculated total is 3210.
+    const settings = {
+      laborHours: 0.5,
+      laborRatePerHour: 1000,
+      failureMarginPct: 10,
+      markupPct: 20,
+      quantity: 3,
+    };
+    const idA = "11111111-1111-4111-8111-111111111111";
+    const idB = "22222222-2222-4222-8222-222222222222";
+    const production = [
+      { projectId: idA, unitCost: 300 },
+      { projectId: idB, unitCost: 100 },
+    ];
+    const quote = (overrides?: QuotePriceOverrides, s = settings) =>
+      computeQuote(400, s, production, overrides);
+
+    it("leaves the price as calculated without a price override", () => {
+      const q = quote({ prices: {}, labor: null, manual: [] });
+      expect(q.lines).toBeUndefined();
+      expect(q.laborTotal).toBeUndefined();
+      expect(q.total).toBe(3210);
+    });
+
+    it("prices an overridden line at its final total, flat, with no margin or markup", () => {
+      const q = quote({ prices: { [idA]: 5000 } });
+      // b rides on the calculated base: 100 + margin 60 + markup 20 = 180 per print.
+      expect(q.lines).toEqual([
+        { key: idA, kind: "project", unitPrice: 5000, quantity: 1 },
+        { key: idB, kind: "project", unitPrice: 180, quantity: 3 },
+      ]);
+      expect(q.laborTotal).toBe(1500);
+      // 5000 + 3 × 180 + 1500; the prints do not multiply the overridden line.
+      expect(q.total).toBe(7040);
+      expect(quoteBreakdownSchema.parse(q)).toEqual(q);
+    });
+
+    it("keeps the prints off the overridden line and on the calculated ones", () => {
+      const one = quote({ prices: { [idA]: 5000 } }, { ...settings, quantity: 1 });
+      const three = quote({ prices: { [idA]: 5000 } });
+      expect(one.lines?.[0]).toEqual({ key: idA, kind: "project", unitPrice: 5000, quantity: 1 });
+      expect(three.lines?.[0]?.unitPrice).toBe(5000);
+      expect(three.lines?.[1]?.quantity).toBe(3);
+    });
+
+    it("takes the labor override as the whole quote's final total", () => {
+      const q = computeQuote(400, settings, [], { labor: 25000 });
+      // No labor in the margin's base: 400 + 40 + 80 = 520 per print, over 3 prints.
+      expect(q.lines).toEqual([
+        { key: "production", kind: "production", unitPrice: 520, quantity: 3 },
+      ]);
+      expect(q.laborTotal).toBe(25000);
+      expect(q.total).toBe(1560 + 25000);
+    });
+
+    it("charges no margin or markup when every part is overridden", () => {
+      const q = quote({ prices: { [idA]: 1000, [idB]: 2000 } });
+      expect(q.lines).toEqual([
+        { key: idA, kind: "project", unitPrice: 1000, quantity: 1 },
+        { key: idB, kind: "project", unitPrice: 2000, quantity: 1 },
+      ]);
+      // Labor is not overridden: it still counts over the prints.
+      expect(q.laborTotal).toBe(1500);
+      expect(q.total).toBe(3000 + 1500);
+    });
+
+    it("groups the uploaded files in one line, overridable like a project", () => {
+      const q = computeQuote(500, settings, [...production, { projectId: null, unitCost: 100 }], {
+        prices: { uploads: 700 },
+      });
+      expect(q.lines).toEqual([
+        { key: idA, kind: "project", unitPrice: 427, quantity: 3 },
+        { key: idB, kind: "project", unitPrice: 143, quantity: 3 },
+        { key: "uploads", kind: "uploads", unitPrice: 700, quantity: 1 },
+      ]);
+      expect(q.total).toBe(1281 + 429 + 700 + 1500);
+    });
+
+    it("adds the manual lines after the production ones, at their final totals", () => {
+      const q = quote({
+        manual: [
+          { id: "m1", price: 1200 },
+          { id: "m2", price: 0 },
+        ],
+      });
+      expect(q.lines?.map((l) => [l.key, l.kind, l.unitPrice])).toEqual([
+        [idA, "project", 427],
+        [idB, "project", 143],
+        ["m1", "manual", 1200],
+        ["m2", "manual", 0],
+      ]);
+      expect(q.total).toBe(1281 + 429 + 1200 + 1500);
+    });
+
+    it("prices a quote with nothing but a manual line", () => {
+      const q = computeQuote(0, { ...settings, laborHours: 0, laborRatePerHour: 0 }, [], {
+        manual: [{ id: "m", price: 900 }],
+      });
+      expect(q.lines).toEqual([{ key: "m", kind: "manual", unitPrice: 900, quantity: 1 }]);
+      expect(q.laborTotal).toBe(0);
+      expect(q.total).toBe(900);
+    });
+
+    it("lets the discounts work on the overridden prices", () => {
+      const q = computeQuote(
+        400,
+        {
+          ...settings,
+          discounts: { production: { on: true, type: "percent", value: 10 } },
+        },
+        production,
+        { prices: { [idA]: 5000 } },
+      );
+      // Production 5000 + 3 × 180 = 5540; 10 % off = 554.
+      expect(q.discounts).toEqual([
+        { target: "production", type: "percent", value: 10, amount: 554 },
+      ]);
+      expect(q.total).toBe(5540 - 554 + 1500);
+    });
+
+    it("adds a tax not included on top of the overridden price", () => {
+      const vat = { id: "vat", name: "VAT", percent: 23 };
+      const q = computeQuote(
+        400,
+        { ...settings, taxes: { production: { on: true, tax: vat, included: false } } },
+        production,
+        { prices: { [idA]: 5000 } },
+      );
+      // VAT 23 % on 5540 = 1274; labour 1500 has no tax here.
+      expect(q.tax?.lines.map((l) => [l.target, l.amount])).toEqual([["production", 1274]]);
+      expect(q.total).toBe(5540 + 1274 + 1500);
+    });
+
+    it("holds an included tax inside the overridden price", () => {
+      const vat = { id: "vat", name: "VAT", percent: 23 };
+      const q = computeQuote(
+        400,
+        { ...settings, taxes: { production: { on: true, tax: vat, included: true } } },
+        production,
+        { prices: { [idA]: 5000 } },
+      );
+      // The price stays the total: 5540 + 1500; the tax is taken out of it.
+      expect(q.total).toBe(7040);
+      expect(q.tax?.lines.map((l) => l.amount)).toEqual([1036]);
+    });
+
+    it("splits the calculated price so the lines add up exactly", () => {
+      const q = quote(
+        { prices: { [idA]: 1000 } },
+        {
+          ...settings,
+          laborHours: 0,
+          laborRatePerHour: 0,
+          failureMarginPct: 7.5,
+          markupPct: 0,
+        },
+      );
+      // Base 100 (b only): margin 7.5 % rounds to 8, so 108 per print over 3 prints.
+      expect(q.lines).toEqual([
+        { key: idA, kind: "project", unitPrice: 1000, quantity: 1 },
+        { key: idB, kind: "project", unitPrice: 108, quantity: 3 },
+      ]);
+      expect(q.total).toBe(1000 + 324);
+    });
   });
 });

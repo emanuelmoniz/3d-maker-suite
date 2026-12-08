@@ -308,6 +308,73 @@ test("quotes: picking a client fills in its default discount", async ({ page, ap
   await expect(note("Ana")).toHaveCount(0);
 });
 
+test("quotes: the line overrides block — labour, a manual line, reset, saved with the quote", async ({
+  page,
+  app,
+}) => {
+  await app.api("PATCH", "/api/preferences", {
+    currency: "EUR",
+    markupPct: 0,
+    failureMarginPct: 0,
+  });
+  await page.goto("/quotes/new");
+  // A print typed in by hand: 100 g at 20.00 per kg (2.00), an hour of labour at 10.00.
+  await page.getByLabel("Grams").fill("100");
+  await page.getByLabel("Price per kg").fill("20");
+  await page.getByLabel("Labor (hours per print)").fill("1");
+  await page.getByLabel("Labor rate per hour").fill("10");
+  const price = page.getByRole("region", { name: "Price", exact: true });
+  await expect(price).toContainText("Price per print€12.00");
+
+  const lines = page.getByRole("group", { name: "Quote lines" });
+  await expect(lines).toBeVisible();
+  // No production line to name or price (a by-hand print has none); labour is prefilled with
+  // the calculated total for the whole quote.
+  await expect(lines.getByRole("button", { name: "Add line" })).toBeVisible();
+  const labor = page.getByLabel("Labor (total)", { exact: true });
+  await expect(labor).toHaveValue("10");
+
+  // Typing a labour total overrides it, and the breakdown follows.
+  await labor.fill("12.5");
+  await expect(price).toContainText("Labor€12.50");
+  await expect(price).toContainText("Total for 1 print€14.50");
+  // Reset puts the calculated value back.
+  await page.getByRole("button", { name: "Reset to the calculated value" }).click();
+  await expect(labor).toHaveValue("10");
+  await expect(price).toContainText("Price per print€12.00");
+
+  // A manual line: it needs a name before the quote can be saved.
+  await page.getByRole("button", { name: "Add line" }).click();
+  await expect(lines.getByText("Every added line needs a name.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Save quote" })).toBeDisabled();
+  const name = lines.getByLabel("Name of New line", { exact: true });
+  await expect(lines.getByLabel("Price of New line", { exact: true })).toHaveValue("0");
+  await name.fill("Assembly");
+  // Typing the name renames the row, and with it the price field's label.
+  await lines.getByLabel("Price of Assembly", { exact: true }).fill("7.5");
+  await expect(lines.getByText("Every added line needs a name.")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Save quote" })).toBeEnabled();
+  await expect(price).toContainText("Assembly€7.50");
+  await expect(price).toContainText("Total for 1 print€19.50");
+
+  await page.getByRole("button", { name: "Save quote" }).click();
+  await expect(page.getByRole("heading", { name: `${Y}/001`, level: 1 })).toBeVisible();
+  await page.goto("/quotes");
+  const row = page.getByRole("row").filter({ hasText: `${Y}/001` });
+  await expect(row).toContainText("€19.50");
+
+  // Reopened, the overrides are back; the labour is at its calculated value again.
+  await row.getByRole("link", { name: `${Y}/001` }).click();
+  await expect(labor).toHaveValue("10");
+  await expect(lines.getByLabel("Name of Assembly", { exact: true })).toHaveValue("Assembly");
+  await expect(lines.getByLabel("Price of Assembly", { exact: true })).toHaveValue("7.5");
+  // The document is made from the saved quote with its overrides.
+  const doc = page.getByRole("region", { name: "Quote document" });
+  const made = page.waitForEvent("download");
+  await doc.getByRole("button", { name: "Generate document" }).click();
+  expect((await made).suggestedFilename()).toBe(`${Y}-001.pdf`);
+});
+
 test("quotes: the quote document is made from the saved quote and downloaded", async ({
   page,
   app,

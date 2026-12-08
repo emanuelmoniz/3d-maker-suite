@@ -194,6 +194,60 @@ describe("quote document", () => {
     expect(page).not.toMatch(/\b00[12]-Lamp/);
   });
 
+  it("uses the typed overrides for the lines, the names and the labour", async () => {
+    const lamp = (await send("POST", "/api/projects", { name: "Lamp" })).json();
+    const quote = computeQuote(
+      600,
+      {
+        laborHours: 1,
+        laborRatePerHour: 1000,
+        failureMarginPct: 10,
+        markupPct: 20,
+        quantity: 2,
+      },
+      [
+        { projectId: lamp.id, unitCost: 300 },
+        { projectId: null, unitCost: 300 },
+      ],
+      {
+        prices: { [lamp.id]: 5000, uploads: 1000 },
+        labor: 2500,
+        manual: [{ id: "m1", price: 700 }],
+      },
+    );
+    const q = (
+      await send("POST", "/api/costs/quotes", {
+        ...QUOTE_BODY,
+        projectIds: [lamp.id],
+        form: {
+          laborHours: 1,
+          laborRate: 10,
+          overrides: {
+            names: { [lamp.id]: "Table lamp", uploads: "Gifts" },
+            prices: { [lamp.id]: 50, uploads: 10 },
+            labor: 25,
+            manual: [{ id: "m1", name: "Assembly", price: 7 }],
+          },
+        },
+        quote,
+      })
+    ).json();
+    await generate(q.id);
+    const [page] = await pagesOf((await download(q.id)).rawPayload);
+    // Each line at its typed final, flat: no prints multiplying it, no margin or markup. The
+    // overrides name the project and the uploads; the labour is one flat line; the manual one follows.
+    for (const text of [
+      "Table lamp 1 €50.00 €50.00",
+      "Gifts 1 €10.00 €10.00",
+      "Assembly 1 €7.00 €7.00",
+      "Labor 1 €25.00 €25.00",
+      "Total€92.00",
+    ])
+      expect(page).toContain(squash(text));
+    expect(page).not.toContain("Lamp");
+    expect(page).not.toContain("Uploadedfiles");
+  });
+
   it("names the generic client, and counts Valid until from today without a saved date", async () => {
     await send("PATCH", "/api/preferences", { quoteValidityDays: 15 });
     await templates({ genericClient: "Walk-in" });

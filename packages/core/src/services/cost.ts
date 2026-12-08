@@ -1,12 +1,14 @@
-import type {
-  CostAccessory,
-  CostBreakdown,
-  CostContextPrinter,
-  CostRates,
-  QuoteBreakdown,
-  QuoteDiscountLine,
-  QuoteSettings,
-  QuoteTaxLine,
+import {
+  type CostAccessory,
+  type CostBreakdown,
+  type CostContextPrinter,
+  type CostRates,
+  QUOTE_UPLOADS_LINE_KEY,
+  type QuoteBreakdown,
+  type QuoteBreakdownLine,
+  type QuoteDiscountLine,
+  type QuoteSettings,
+  type QuoteTaxLine,
 } from "../schemas/cost.ts";
 import { type Discount, QUOTE_TARGETS } from "../schemas/discounts.ts";
 import type { PlateCost } from "../schemas/projectSlicing.ts";
@@ -209,9 +211,105 @@ export function taxByRate(lines: QuoteTaxLine[]) {
 }
 
 /**
+ * Price overrides for `computeQuote`, in minor units: the quote form stores them in major units
+ * (what people type) and converts. A line key left out of `prices` follows its calculated price.
+ */
+export interface QuotePriceOverrides {
+  /** A line's final total by line key; the prints do not multiply it. */
+  prices?: Record<string, number>;
+  /** The final labour total for the whole quote; null or absent: hours × rate × prints. */
+  labor?: number | null;
+  /** Lines added by hand, in order, each at its final total. */
+  manual?: { id: string; price: number }[];
+}
+
+/** Whether the overrides change the price (a name alone does not). */
+const hasPriceOverrides = (o: QuotePriceOverrides | undefined) =>
+  !!o && (Object.keys(o.prices ?? {}).length > 0 || o.labor != null || (o.manual?.length ?? 0) > 0);
+
+/** The cost of the parts of `production` that have no price override. */
+const overriddenCost = (
+  unitCost: number,
+  production: QuoteBreakdown["production"],
+  overrides: QuotePriceOverrides | undefined,
+) =>
+  unitCost -
+  production.reduce(
+    (n, p) =>
+      overrides?.prices?.[p.projectId ?? QUOTE_UPLOADS_LINE_KEY] != null ? n + p.unitCost : n,
+    0,
+  );
+
+/**
+ * The production lines' final prices (overrides), in the quote's order: one per part of
+ * `production`, at its override when the key has one; the print typed in by hand as one line when
+ * there are no parts; the manual lines after them. A calculated line's `unitPrice` is its share of
+ * the production price per print — the production cost, the failure margin and the markup on the
+ * calculated part only (an overridden line carries neither, and labour that is overridden carries
+ * no margin) — split by cost, rounded down with the rest on the last line, so they add up exactly.
+ * Margin with no calculated line to ride on (every part overridden) is not charged.
+ */
+export function quoteLinePrices(
+  unitCost: number,
+  s: QuoteSettings,
+  production: QuoteBreakdown["production"],
+  overrides?: QuotePriceOverrides,
+): QuoteBreakdownLine[] {
+  const keyOf = (projectId: string | null) => projectId ?? QUOTE_UPLOADS_LINE_KEY;
+  const overrideOf = (projectId: string | null) => overrides?.prices?.[keyOf(projectId)];
+  const calc = production.filter((p) => overrideOf(p.projectId) == null);
+  const base = overriddenCost(unitCost, production, overrides);
+  const labor = overrides?.labor != null ? 0 : Math.round(s.laborHours * s.laborRatePerHour);
+  const perPrint =
+    base +
+    Math.round(((base + labor) * s.failureMarginPct) / 100) +
+    Math.round((base * s.markupPct) / 100);
+  const lines: QuoteBreakdownLine[] = [];
+  if (production.length) {
+    // The per-print price split over the calculated parts by their cost; the last takes the rest.
+    const total = calc.reduce((n, p) => n + p.unitCost, 0);
+    const shares: number[] = [];
+    let left = perPrint;
+    for (const p of calc) {
+      const share = total > 0 ? Math.floor((perPrint * p.unitCost) / total) : 0;
+      shares.push(share);
+      left -= share;
+    }
+    const last = shares.length - 1;
+    if (last >= 0) shares[last] = (shares[last] ?? 0) + left;
+    let i = 0;
+    for (const p of production) {
+      const override = overrideOf(p.projectId);
+      lines.push({
+        key: keyOf(p.projectId),
+        kind: p.projectId ? "project" : "uploads",
+        unitPrice: override ?? shares[i++] ?? 0,
+        quantity: override == null ? s.quantity : 1,
+      });
+    }
+  } else if (unitCost > 0) {
+    // The print typed in by hand: one line at the whole production price per print.
+    lines.push({
+      key: "production",
+      kind: "production",
+      unitPrice: perPrint,
+      quantity: s.quantity,
+    });
+  }
+  for (const m of overrides?.manual ?? [])
+    lines.push({ key: m.id, kind: "manual", unitPrice: m.price, quantity: 1 });
+  return lines;
+}
+
+/**
  * Price for a customer. Per print (every plate of the quote once): production cost + labor, plus
  * the failure margin on those two, plus the markup on the production cost only. The total is that
  * times the prints. `production` is `unitCost` by project (and uploaded files), kept as given.
+ *
+ * With price overrides (`QuotePriceOverrides`), the overridden and manual lines are at their final
+ * totals — no failure margin, no markup, and the prints do not multiply them — and the margin and
+ * markup ride on the calculated part only. The breakdown then carries the lines and the labour
+ * total; without them it is the calculated price as before.
  *
  * Discounts and taxes are per target over all prints (`QUOTE_TARGETS`). Discounts come off the
  * price first, and taxes are worked out on what is left. An included tax leaves the total at that;
@@ -221,14 +319,24 @@ export function computeQuote(
   unitCost: number,
   s: QuoteSettings,
   production: QuoteBreakdown["production"] = [],
+  overrides?: QuotePriceOverrides,
 ): QuoteBreakdown {
-  const labor = Math.round(s.laborHours * s.laborRatePerHour);
-  const failureMargin = Math.round(((unitCost + labor) * s.failureMarginPct) / 100);
-  const subtotal = unitCost + labor + failureMargin;
-  const markup = Math.round((unitCost * s.markupPct) / 100);
+  const priced = hasPriceOverrides(overrides);
+  const labor = overrides?.labor != null ? 0 : Math.round(s.laborHours * s.laborRatePerHour);
+  // The margin and markup ride on the calculated part: the whole cost without overrides.
+  const base = priced ? overriddenCost(unitCost, production, overrides) : unitCost;
+  const failureMargin = Math.round(((base + labor) * s.failureMarginPct) / 100);
+  const subtotal = base + labor + failureMargin;
+  const markup = Math.round((base * s.markupPct) / 100);
   const unitPrice = subtotal + markup;
-  const price = unitPrice * s.quantity;
-  const prices = { production: price - labor * s.quantity, labour: labor * s.quantity };
+  const lines = priced ? quoteLinePrices(unitCost, s, production, overrides) : undefined;
+  const laborTotal = overrides?.labor != null ? overrides.labor : labor * s.quantity;
+  const prices = {
+    production: lines
+      ? lines.reduce((n, l) => n + l.unitPrice * l.quantity, 0)
+      : unitPrice * s.quantity - labor * s.quantity,
+    labour: laborTotal,
+  };
   const discounts = QUOTE_TARGETS.flatMap((target): QuoteDiscountLine[] => {
     const d = s.discounts?.[target];
     if (!d?.on || !d.value) return [];
@@ -236,14 +344,14 @@ export function computeQuote(
     prices[target] -= amount;
     return [{ target, type: d.type, value: d.value, amount }];
   });
-  const lines = QUOTE_TARGETS.flatMap((target): QuoteTaxLine[] => {
+  const taxLines = QUOTE_TARGETS.flatMap((target): QuoteTaxLine[] => {
     const c = s.taxes?.[target];
     if (!c?.on || !c.tax) return [];
     const amount = taxOf(prices[target], c.tax.percent, c.included);
     return [{ ...c.tax, target, included: c.included, amount }];
   });
   const sum = (list: QuoteTaxLine[]) => list.reduce((n, l) => n + l.amount, 0);
-  const total = prices.production + prices.labour + sum(lines.filter((l) => !l.included));
+  const total = prices.production + prices.labour + sum(taxLines.filter((l) => !l.included));
   return {
     unitCost,
     labor,
@@ -254,7 +362,8 @@ export function computeQuote(
     quantity: s.quantity,
     total,
     production,
+    ...(lines && { lines, laborTotal }),
     ...(discounts.length && { discounts }),
-    ...(lines.length && { tax: { net: total - sum(lines), lines } }),
+    ...(taxLines.length && { tax: { net: total - sum(taxLines), lines: taxLines } }),
   };
 }

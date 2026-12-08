@@ -2,6 +2,7 @@ import {
   type CostBreakdown as Cost,
   type PlateCostItem,
   type QuoteBreakdown,
+  type QuoteBreakdownLine,
   taxByRate,
 } from "@3d-maker-suite/core";
 import { TriangleAlert } from "lucide-react";
@@ -163,62 +164,94 @@ export function CostBreakdown({ cost }: { cost: Cost }) {
   );
 }
 
-export function QuoteBreakdownView({ quote }: { quote: QuoteBreakdown }) {
+export function QuoteBreakdownView({
+  quote,
+  lineName,
+}: {
+  quote: QuoteBreakdown;
+  /**
+   * A line's display name (its override, the project's name, a manual line's own); undefined: the
+   * label by the line's kind. Only used with the quote's own lines (price overrides).
+   */
+  lineName?: (line: QuoteBreakdownLine) => string | undefined;
+}) {
   const { t } = useTranslation();
-  const { tax, discounts, quantity } = quote;
-  const price = quote.unitPrice * quantity;
+  const { tax, discounts, quantity, lines } = quote;
+  // With overrides: the lines' own amounts and the labour total; else the price per print × prints.
+  const laborTotal = quote.laborTotal ?? quote.labor * quantity;
+  const price = lines
+    ? lines.reduce((n, l) => n + l.unitPrice * l.quantity, 0) + laborTotal
+    : quote.unitPrice * quantity;
   const total = {
     label: t("costs:quote.total", { count: quantity }),
     value: quote.total,
     strong: true,
   };
+  // With discounts: the price before them, then one row each (6.4.0 Step 21b).
+  const discountRows = discounts
+    ? [
+        { label: t("costs:quote.beforeDiscount", { count: quantity }), value: price },
+        ...discounts.map((d) => {
+          const label = t(DISCOUNT_LABELS[d.target]);
+          return {
+            label:
+              d.type === "percent"
+                ? t("costs:quote.discountPercent", { label, percent: formatPercent(d.value) })
+                : label,
+            // Not `-amount`: a discount of nothing would read "-0.00".
+            value: 0 - d.amount,
+          };
+        }),
+      ]
+    : [];
+  // With taxes: the net, one row per rate, then what the client pays.
+  const taxRows = tax
+    ? [
+        { label: t("costs:quote.net"), value: tax.net, strong: true },
+        ...taxByRate(tax.lines).map((r) => ({
+          label: t("costs:quote.taxLine", { name: r.name, percent: formatPercent(r.percent) }),
+          value: r.amount,
+        })),
+        { label: t("costs:quote.totalWithTax"), value: quote.total, strong: true },
+      ]
+    : [];
   return (
     <Rows
-      rows={[
-        { label: t("costs:quote.unitCost"), value: quote.unitCost },
-        { label: t("costs:quote.labor"), value: quote.labor },
-        { label: t("costs:quote.failureMargin"), value: quote.failureMargin },
-        { label: t("costs:quote.markup"), value: quote.markup },
-        {
-          label: t("costs:quote.unitPrice"),
-          value: quote.unitPrice,
-          strong: quantity === 1 && !tax && !discounts,
-        },
-        // With discounts: the price before them, then one row each (6.4.0 Step 21b).
-        ...(discounts
-          ? [
-              { label: t("costs:quote.beforeDiscount", { count: quantity }), value: price },
-              ...discounts.map((d) => {
-                const label = t(DISCOUNT_LABELS[d.target]);
-                return {
-                  label:
-                    d.type === "percent"
-                      ? t("costs:quote.discountPercent", { label, percent: formatPercent(d.value) })
-                      : label,
-                  // Not `-amount`: a discount of nothing would read "-0.00".
-                  value: 0 - d.amount,
-                };
-              }),
-              ...(tax ? [] : [total]),
-            ]
-          : quantity > 1
-            ? [tax ? { label: t("costs:quote.price", { count: quantity }), value: price } : total]
-            : []),
-        // With taxes: the net, one row per rate, then what the client pays.
-        ...(tax
-          ? [
-              { label: t("costs:quote.net"), value: tax.net, strong: true },
-              ...taxByRate(tax.lines).map((r) => ({
-                label: t("costs:quote.taxLine", {
-                  name: r.name,
-                  percent: formatPercent(r.percent),
-                }),
-                value: r.amount,
+      rows={
+        lines
+          ? // The quote's own lines (overrides): one row each, then labour, then discounts and taxes.
+            // The lines are the price themselves, so the total always ends the list.
+            [
+              ...lines.map((l) => ({
+                label: lineName?.(l) ?? (l.kind === "production" ? t("costs:form.byHand") : ""),
+                value: l.unitPrice * l.quantity,
               })),
-              { label: t("costs:quote.totalWithTax"), value: quote.total, strong: true },
+              { label: t("costs:quote.labor"), value: laborTotal },
+              ...discountRows,
+              ...(tax ? taxRows : [total]),
             ]
-          : []),
-      ]}
+          : [
+              { label: t("costs:quote.unitCost"), value: quote.unitCost },
+              { label: t("costs:quote.labor"), value: quote.labor },
+              { label: t("costs:quote.failureMargin"), value: quote.failureMargin },
+              { label: t("costs:quote.markup"), value: quote.markup },
+              {
+                label: t("costs:quote.unitPrice"),
+                value: quote.unitPrice,
+                strong: quantity === 1 && !tax && !discounts,
+              },
+              ...(discounts
+                ? [...discountRows, ...(tax ? [] : [total])]
+                : quantity > 1
+                  ? [
+                      tax
+                        ? { label: t("costs:quote.price", { count: quantity }), value: price }
+                        : total,
+                    ]
+                  : []),
+              ...taxRows,
+            ]
+      }
     />
   );
 }

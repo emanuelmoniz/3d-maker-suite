@@ -59,6 +59,18 @@
     "taxLine": "{{name}} ({{percent}})",
     "totalWithTax": "Total with tax"
   },
+  "overrides": {
+    "title": "Quote lines",
+    "hint": "Each line's name and price as the quote and its PDF show them. Leave a field as it is to keep the calculated value. A typed price is the line's final total: the print count does not multiply it, and it carries no failure margin or markup.",
+    "nameOf": "Name of {{name}}",
+    "priceOf": "Price of {{name}}",
+    "newLine": "New line",
+    "removeLine": "Remove {{name}}",
+    "reset": "Reset to the calculated value",
+    "labor": "Labor (total)",
+    "addLine": "Add line",
+    "nameRequired": "Every added line needs a name."
+  },
   "form": {
     "print": "Print Setup",
     "project": "Project",

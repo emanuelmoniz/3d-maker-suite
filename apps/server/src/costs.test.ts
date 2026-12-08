@@ -328,6 +328,51 @@ describe("costs", () => {
     );
   });
 
+  it("keeps a quote's line overrides, saved and reopened", async () => {
+    const lamp = (await send("POST", "/api/projects", { name: "Lamp" })).json();
+    const settings = {
+      laborHours: 1,
+      laborRatePerHour: 1000,
+      failureMarginPct: 10,
+      markupPct: 20,
+      quantity: 2,
+    };
+    // Minor-unit finals for the maths, as `computeQuote` takes them.
+    const quote = computeQuote(600, settings, [{ projectId: lamp.id, unitCost: 600 }], {
+      prices: { [lamp.id]: 5000 },
+      labor: 2500,
+      manual: [{ id: "m1", price: 700 }],
+    });
+    // What the form types: major units, in the quote's `form.overrides`.
+    const form = {
+      overrides: {
+        names: { [lamp.id]: "Table lamp" },
+        prices: { [lamp.id]: 50 },
+        labor: 25,
+        manual: [{ id: "m1", name: "Assembly", price: 7 }],
+      },
+    };
+    const body = {
+      projectIds: [lamp.id],
+      form,
+      cost: { material: 600, energy: 0, wear: 0, maintenance: 0, total: 600, unpricedGrams: 0 },
+      quote,
+    };
+    const saved = (await send("POST", "/api/costs/quotes", body)).json();
+    const read = (await app.inject(`/api/costs/quotes/${saved.id}`)).json();
+    expect(read.form.overrides).toEqual(form.overrides);
+    expect(read.quote).toEqual(quote);
+    // The overridden line is flat, the labour the typed total, the manual line adds its own.
+    expect(read.quote).toMatchObject({
+      lines: [
+        { key: lamp.id, kind: "project", unitPrice: 5000, quantity: 1 },
+        { key: "m1", kind: "manual", unitPrice: 700, quantity: 1 },
+      ],
+      laborTotal: 2500,
+      total: 5000 + 700 + 2500,
+    });
+  });
+
   it("keeps the tax a quote was saved with, and sorts the list by the total with tax (6.4.0 Step 21)", async () => {
     const vat = { id: "vat", name: "VAT", percent: 23 };
     await send("PATCH", "/api/preferences", {

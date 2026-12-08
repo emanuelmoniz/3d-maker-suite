@@ -4,8 +4,8 @@ import { taxByRate } from "./cost.ts";
 
 /** One line of the quote document. Money in minor units. */
 export interface QuoteDocumentLine {
-  /** A project (named), the uploaded files, a print typed in by hand, or labor. */
-  kind: "project" | "uploads" | "production" | "labor";
+  /** A project (named), the uploaded files, a print typed in by hand, a line added by hand, or labor. */
+  kind: "project" | "uploads" | "production" | "manual" | "labor";
   name?: string;
   /** Prints; hours for labor when they are known. */
   quantity: number;
@@ -39,16 +39,48 @@ const taxOfTarget = (q: QuoteBreakdown, target: QuoteTarget) => {
  * Shares are rounded down and the last production line takes the rest, so the production lines add
  * up to the production price exactly and none goes below zero. The labor amount is the quote's own,
  * so any rounding of hours × rate lands on it. All lines together: `unitPrice` × `quantity`.
+ *
+ * With overrides (`q.lines`), the lines are the quote's own: each at its final price — an overridden
+ * or manual line flat, the prints not multiplying it — named by `o.names` over the project's name,
+ * and labor at the quote's labour total.
  */
 export function quoteDocumentLines(
   q: QuoteBreakdown,
   o: {
     projects: { id: string; name: string }[];
     labor?: { hours: number; ratePerHour: number };
+    /** The lines' names the quote typed over its defaults (overrides), by line key. */
+    names?: Record<string, string>;
   },
 ): QuoteDocumentLine[] {
-  const perPrint = q.unitPrice - q.labor;
   const productionTax = taxOfTarget(q, "production");
+  if (q.lines) {
+    const laborTotal = q.laborTotal ?? q.labor * q.quantity;
+    const lines: QuoteDocumentLine[] = q.lines.map((l) => ({
+      kind: l.kind,
+      ...(o.names?.[l.key] != null && { name: o.names[l.key] }),
+      quantity: l.quantity,
+      hours: false,
+      unitPrice: l.unitPrice,
+      amount: l.unitPrice * l.quantity,
+      tax: productionTax,
+    }));
+    if (laborTotal > 0) {
+      // Hours × rate when they still give the quote's labor; an overridden one is a flat total.
+      const l = o.labor;
+      const byHours = !!l && l.hours > 0 && Math.round(l.hours * l.ratePerHour) === q.labor;
+      lines.push({
+        kind: "labor",
+        quantity: byHours ? l.hours * q.quantity : 1,
+        hours: byHours,
+        unitPrice: byHours ? l.ratePerHour : laborTotal,
+        amount: laborTotal,
+        tax: taxOfTarget(q, "labour"),
+      });
+    }
+    return lines;
+  }
+  const perPrint = q.unitPrice - q.labor;
   const nameOf = (id: string) => o.projects.find((p) => p.id === id)?.name;
   // Typed in by hand, or saved before Step 20: one line, named after the project when there is one.
   const parts: { kind: QuoteDocumentLine["kind"]; name?: string; unitCost: number }[] = q.production
@@ -96,8 +128,13 @@ export function quoteDocumentLines(
 /** The totals under the lines: subtotal and discounts when there are any, net and taxes likewise. */
 export function quoteDocumentTotals(q: QuoteBreakdown): QuoteDocumentTotals {
   const discounts = q.discounts ?? [];
+  // The lines' own sum when overrides are in play, else the price per print times the prints.
+  const subtotal = q.lines
+    ? q.lines.reduce((n, l) => n + l.unitPrice * l.quantity, 0) +
+      (q.laborTotal ?? q.labor * q.quantity)
+    : q.unitPrice * q.quantity;
   return {
-    ...(discounts.length && { subtotal: q.unitPrice * q.quantity }),
+    ...(discounts.length && { subtotal }),
     discounts,
     ...(q.tax && { net: q.tax.net }),
     taxes: q.tax ? taxByRate(q.tax.lines) : [],
