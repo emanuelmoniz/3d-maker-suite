@@ -6325,9 +6325,9 @@ Then fast-forward main to dev, push, push the v6.4.0 tag and confirm the release
 
 ---
 
-# Plan 6.5.0 - Settings tidy-up, and document and email templates built from sections
+# Plan 6.5.0 - Settings tidy-up, templates built from sections, email sender and recipients, and AMS drying
 
-Settings gets shorter: **Hub management** becomes **Hub**, **Users** and **Roles** become one tab, and a new **Documents** tab holds the document templates (moved out of Accounting) as a table page like the rest of the app; the **Emails** tab lists its templates the same way. Document templates stop being a fixed page with four Markdown blocks: a template is a paper, a **layout** (an EU or US envelope, or blank) and **sections** the user adds, removes, orders and styles, with rich text, variables as chips, tables built by the user, a lines table whose columns can show any value of the quote, and a live preview. Email templates use the same rich-text editor. Needs Plan 6.4.0 released.
+Settings gets shorter: **Hub management** becomes **Hub**, **Users** and **Roles** become one tab, and a new **Documents** tab holds the document templates (moved out of Accounting) as a table page like the rest of the app; the **Emails** tab lists its templates the same way. Emails get a **sender name** (set once in the SMTP settings, overridden per template) and email templates get default **To, Cc and Bcc**, which the Send quote window fills and lets the user change. Document templates stop being a fixed page with four Markdown blocks: a template is a paper, a **layout** (an EU or US envelope, or blank) and **sections** the user adds, removes, orders and styles, with rich text, variables as chips, tables built by the user, a lines table whose columns can show any value of the quote, and a live preview. Email templates use the same rich-text editor. A Bambu AMS that is **drying** shows it in the live status, with the time left and the temperature. Needs Plan 6.4.0 released.
 
 How this plan works:
 - **Asked by the user (2026-12-04):**
@@ -6335,6 +6335,10 @@ How this plan works:
   - The Documents tab is a table page like everywhere else: a **New template** button, a table of all templates with filters and sorting, actions at the end of each row. It is meant to stay type-agnostic, so future documents (orders, invoices) are edited in this one place.
   - Email templates stay under **Emails**, listed with the same table layout.
   - A friendlier, more granular editor for document and email templates than Markdown blocks in a fixed frame: as close to WYSIWYG as possible, with a full preview.
+- **Asked by the user (2026-12-08):**
+  - A **sender name** of the user's choice ("BEKKAS") instead of the bare address (`no-reply@domain.com`) the mailbox shows today: a default in the email settings, and a field on every email template to override it.
+  - **To, Cc and Bcc** on email templates, as the defaults for those emails; the user changes them where a window shows the email before it is sent, like the Send quote window.
+  - When an AMS is **drying**: read it from Bambu LAN, with the time left and the temperature, if the printer tells.
 - **Decided with the user (2026-12-04):**
   - The approach: a template is built from **sections** the user adds, removes, orders and styles; the PDF stays made by `pdfkit` on the server (no HTML-to-PDF engine, no headless browser: too heavy for a NAS and the desktop installs, and it would lose the envelope window and the totals). A free drag-anywhere page builder was weighed and dropped for that reason.
   - A template first picks the **paper** (A4, Letter), then the **layout**: **EU envelope** (DL, window on the right, today's `brandingLeft`), **US envelope** (#10, window on the left, today's `brandingRight`) or **Blank**. An envelope layout has an **envelope window** section whose content is edited but whose position and size are fixed. Blank has no window and gives the most freedom.
@@ -6348,11 +6352,15 @@ How this plan works:
   - Users and roles: one Settings tab **Users and roles** with two inner tabs, **Users** and **Roles**, the pattern of **Data** (Import and Export). `/settings/roles` keeps working as a redirect (Step 1).
   - Templates move from the preferences (`documentTemplates`, `emailTemplates`) into their own tables, so the table pages can filter and sort, each change saves on its own, and images live as files instead of inside a preference (Step 2).
   - The Documents tab is shown when the Accounting switch is on, with today's right (Quotes, orders and clients with Manage), as long as quote is its only type (Step 2).
-  - Rich text is stored as a restricted ProseMirror (Tiptap) JSON, validated by a zod schema in core: only the nodes and marks the renderers draw are accepted (Step 3).
-  - Every layout can also **place** a section at an x/y/width on the first page instead of letting it flow; the flowing body starts below the lowest placed box, and the editor warns when two boxes overlap. In an envelope layout the window is a placed section that can't be moved, resized or removed (Step 8).
-  - Images in emails are sent as inline attachments (`cid:`), so a local install needs no public address for them (Step 9).
+  - Rich text is stored as a restricted ProseMirror (Tiptap) JSON, validated by a zod schema in core: only the nodes and marks the renderers draw are accepted (Step 5).
+  - Every layout can also **place** a section at an x/y/width on the first page instead of letting it flow; the flowing body starts below the lowest placed box, and the editor warns when two boxes overlap. In an envelope layout the window is a placed section that can't be moved, resized or removed (Step 10).
+  - Images in emails are sent as inline attachments (`cid:`), so a local install needs no public address for them (Step 11).
   - A new ADR (ADR-0026, "Templates built from sections") holds the design; ADR-0025 points to it where it is replaced.
-- **Brand-agnostic and type-agnostic:** each document type declares in core what it offers (its variables, its data tables and their columns, its totals). Quote is the only type in this plan; `order` later adds a declaration, not rendering code.
+- **Proposed in planning, open to change (2026-12-08):**
+  - The sender name changes only the name the mailbox shows; the address stays the SMTP **From** address, because the mail server decides which addresses it sends from. Empty name = the address alone, as today. The template's name, when filled, wins over the default; the Send quote window shows the sender and lets the user change the name for that send (Step 3).
+  - Default recipients are offered on the template types sent from a window (quote now, order later), and accept addresses and the type's email variables (`{{client.email}}`, `{{company.email}}`). Alert and test emails keep their recipients (the user the alert is for, the test address); plan mode confirms (Step 4).
+  - AMS drying is read only, never started or stopped by the app, and shown in the live status like the humidity (Step 12).
+- **Brand-agnostic and type-agnostic:** each document type declares in core what it offers (its variables, its data tables and their columns, its totals). Quote is the only type in this plan; `order` later adds a declaration, not rendering code. AMS drying reaches core as a generic field of a unit in the live status; only the Bambu adapter knows Bambu's fields.
 - **No hard-coded strings** (`CLAUDE.md`): section names, column names, field labels and the editor's toolbar are i18n keys. The built-in templates stay English data in core per language (ADR-0025).
 - **Existing templates are migrated, never lost:** the built-in quote reproduces today's PDF, and a user's edited template converts to sections that look the same.
 - **Docs and wiki follow each step in the same commit**, as named in each step.
@@ -6380,7 +6388,7 @@ Do Step 1 of the 6.5.0 plan in PLAN.md.
 **Why:** document templates sit in **Accounting** as one preference list edited in the page's draft; email templates the same in **Emails**. The user wants one **Documents** tab for every document, and both template lists as table pages like the rest of the app (asked by the user, 2026-12-04).
 **Scope:**
 - **Storage:** tables `document_templates` and `email_templates` (Drizzle migration), filled from the `documentTemplates` and `emailTemplates` preferences, which the migration then drops. A CRUD API per kind (zod schemas in core, OpenAPI), saving each change on its own; the rules stay: ids, one default per type, built-ins that can't be removed and can be reset, the per-quote `documentTemplateId` falling back to the default.
-- **Settings → Documents** (`/settings/documents`): page header with **New template**, a `DataTable` with `FilterBar` (search, type) and sortable columns (Name, Type, Paper, Layout, Default, Updated), row actions at the end (Edit, Duplicate, Make default, Reset for a built-in, Remove). Edit opens today's editor (replaced in Step 6). The **Document templates** card leaves **Accounting**.
+- **Settings → Documents** (`/settings/documents`): page header with **New template**, a `DataTable` with `FilterBar` (search, type) and sortable columns (Name, Type, Paper, Layout, Default, Updated), row actions at the end (Edit, Duplicate, Make default, Reset for a built-in, Remove). Edit opens today's editor (replaced in Step 8). The **Document templates** card leaves **Accounting**.
 - **Settings → Emails:** the templates card becomes the same table (search, type filter, sorting, actions at the end); the SMTP card stays on the tab. The quote's **Change template** and **Edit template** keep working.
 - **Plan mode decides:** whether built-ins are rows or stay data in core added on read; what the API returns for a built-in; the Documents tab's visibility and rights (proposed: with Accounting on, Quotes Manage).
 - Tests: the migration (lists kept, edited templates kept, the per-quote pick kept), the API (rights, defaults, built-ins, reset), the two table pages, the e2e specs `document-templates` and `emails`.
@@ -6392,9 +6400,47 @@ Do Step 1 of the 6.5.0 plan in PLAN.md.
 Do Step 2 of the 6.5.0 plan in PLAN.md.
 ```
 
-## Phase 79 - Templates built from sections
+## Phase 79 - Email sender and recipients
 
-### [ ] Step 3 - The section model and its PDF renderer  **[plan mode]**
+### [ ] Step 3 - A sender name: the default and per template  **[plan mode]**
+**Model:** Sonnet · **Effort:** High
+**Why:** every email the app sends (alerts, the test, quotes) is `from` the SMTP **From** field alone (`apps/server/src/alerts/channels.ts`), so the mailbox shows `no-reply@domain.com` or `no-reply`. The user wants a name of their choice, "BEKKAS", as the default, and a field per template to override it (asked by the user, 2026-12-08).
+**Scope:**
+- **Email settings:** a **Sender name** field next to **From** in the SMTP card (plain text, up to 100 characters, no line breaks; empty = the address alone). Plan mode checks what **From** accepts today: a saved `Name <address>` is split into the two fields by a migration, so nothing sent changes.
+- **Email templates:** a **Sender name** field per template (column on `email_templates`, Step 2), empty = the default. Built-ins ship it empty.
+- **Sending:** every send (alert, test, quote) uses the template's name, else the default, else none, passed to nodemailer as `{ name, address }` so it is quoted and encoded right (check with Context7: non-ASCII names, a name with quotes or a comma). Variables in the name: plan mode decides (proposed: `{{company.name}}` only).
+- **Send quote window:** a **From** line showing the name and address that will be used; the name can be changed for that send (sent with the send, not saved to the template). The send history keeps it.
+- Today's template editor dialog gets the field; the editor page (Step 11) keeps it.
+- Tests: the schema (accepts and refuses), the migration of a `Name <address>` From, the From header nodemailer builds (default, template override, none, non-ASCII), the Send quote window, the `emails` and `quotes` e2e specs.
+- Docs: wiki `Emails` (the field, what the mailbox shows, that the address stays the SMTP one), `Quotes` (the From line); ADR-0025 amendment; `docs/architecture.md` (email sending).
+
+**Done when:** an email sent with the default name, with a template's name and with none shows that name (or the bare address) in the mailbox's sender; tests, lint, `pnpm typecheck` and `pnpm i18n:check` pass; `pnpm wiki:check` passes.
+**Prompt:**
+```
+Do Step 3 of the 6.5.0 plan in PLAN.md.
+```
+
+### [ ] Step 4 - Default To, Cc and Bcc on email templates  **[plan mode]**
+**Model:** Sonnet · **Effort:** High
+**Why:** the Send quote window starts every send with the client's address and empty Cc and Bcc; the user wants each template to hold its own To, Cc and Bcc as defaults, changed in the window before sending (asked by the user, 2026-12-08).
+**Scope:**
+- **Template fields:** **To**, **Cc** and **Bcc** on email templates (columns on `email_templates`, Step 2). Each is a list of email addresses and the type's email variables (`{{client.email}}`, `{{company.email}}`), shown as chips; anything else is refused with the reason. The built-in quote template gets `To: {{client.email}}`, which keeps today's behaviour.
+- **Which types:** proposed: only types sent from a window (quote now, order later), so alert and test templates don't show the fields; plan mode confirms and writes it in ADR-0025.
+- **Send quote window:** To, Cc and Bcc start from the picked template, the variables filled from the quote (a variable with no value, such as a client without an email, is left out and named under the field). **Change template** refills them, asking first when the user changed them. The user edits them as today; `MAX_RECIPIENTS` still counts the three together.
+- The API resolves the variables when it fills the window; the send still takes the final addresses (`quoteSendInputSchema` doesn't change).
+- Today's template editor dialog gets the fields; the editor page (Step 11) keeps them.
+- Tests: the schema (addresses, variables, refused text), filling from a quote (with and without a client email), the window (start values, change template, edited fields kept on request), the `emails` and `quotes` e2e specs.
+- Docs: wiki `Emails` (the fields and the variables they take), `Quotes` (where the recipients come from); ADR-0025 amendment.
+
+**Done when:** a quote template's To, Cc and Bcc fill the Send quote window, the user can change them before sending, and the email reaches exactly the addresses in the window; tests, lint, `pnpm typecheck` and `pnpm i18n:check` pass; `pnpm wiki:check` passes.
+**Prompt:**
+```
+Do Step 4 of the 6.5.0 plan in PLAN.md.
+```
+
+## Phase 80 - Templates built from sections
+
+### [ ] Step 5 - The section model and its PDF renderer  **[plan mode]**
 **Model:** Opus · **Effort:** High
 **Why:** today's template is a fixed frame with four Markdown blocks (`documentTemplateSchema`, `quoteDocument.ts`); a template the user builds needs a model of its own and a renderer that draws it.
 **Scope:**
@@ -6404,26 +6450,26 @@ Do Step 2 of the 6.5.0 plan in PLAN.md.
   - **sections:** free content, columns (2-3, width ratio), logo / image, envelope window, lines table, totals, spacer, divider, page break; each with spacing above and below, keep together, hide when empty
   - **rich text:** a restricted ProseMirror JSON (paragraphs, headings, bold, italic, underline, strike, colour, size, alignment, lists, links `http(s):`/`mailto:`/`tel:`, variables as their own node, tables, images, hard breaks)
 - **Per type, declared in core:** its variables, its data tables and their available columns, its totals rows. Quote only.
-- **Renderer** (`apps/server/src/lib/`): one function per section type on `pdfkit`, tables with `doc.table` (check its options with Context7: merged cells, per-cell styles, `headerRows`). The envelope window keeps today's positions (DL: 110 mm in, 50 mm down, 85 × 40 mm; #10: 7/8 in, 2 in, 4 1/2 × 1 1/8 in), and what doesn't fit is cut. Each drawn section reports its box (page, x, y, width, height) for the editor (Step 6). Logo and SVG rules stay (ADR-0025).
-- In this step the lines table and totals draw today's columns and rows; Step 7 makes them configurable.
+- **Renderer** (`apps/server/src/lib/`): one function per section type on `pdfkit`, tables with `doc.table` (check its options with Context7: merged cells, per-cell styles, `headerRows`). The envelope window keeps today's positions (DL: 110 mm in, 50 mm down, 85 × 40 mm; #10: 7/8 in, 2 in, 4 1/2 × 1 1/8 in), and what doesn't fit is cut. Each drawn section reports its box (page, x, y, width, height) for the editor (Step 8). Logo and SVG rules stay (ADR-0025).
+- In this step the lines table and totals draw today's columns and rows; Step 9 makes them configurable.
 - **Migration:** a data migration converts every saved template: `brandingLeft` → EU envelope, `brandingRight` → US envelope; the four Markdown blocks → rich text (through `documentText`); title, client details, notes, accent, logo size → their sections. The built-in quote is rebuilt from sections.
-- The preview route and the quote's PDF use the new renderer. Today's editor dialog keeps working until Step 6 (it may edit only what it knows, or open read-only; plan mode decides).
+- The preview route and the quote's PDF use the new renderer. Today's editor dialog keeps working until Step 8 (it may edit only what it knows, or open read-only; plan mode decides).
 - Tests: the schema (accepts and refuses), the migration (each old field lands in its section), the renderer per section, and the built-in quote's PDF against today's (same pages, same text at the same places within a tolerance).
 - Docs: ADR-0026 (new), ADR-0025 amendment, `docs/architecture.md`. No wiki change yet (nothing the user sees changes), say so in the summary.
 
 **Done when:** every template is stored as sections, the built-in and migrated templates make the same PDF as before; tests, lint, `pnpm typecheck` and `pnpm i18n:check` pass.
 **Prompt:**
 ```
-Do Step 3 of the 6.5.0 plan in PLAN.md.
+Do Step 5 of the 6.5.0 plan in PLAN.md.
 ```
 
-### [ ] Step 4 - Every value of a quote line, for the lines table  **[plan mode]**
+### [ ] Step 6 - Every value of a quote line, for the lines table  **[plan mode]**
 **Model:** Opus · **Effort:** High
 **Why:** a quote line (`QuoteDocumentLine`) only carries kind, name, quantity, hours, unit price, amount and tax. The user wants every value the quote holds per line usable as a column (decided 2026-12-04).
 **Scope:**
 - Plan mode lists what the quote and its projects hold per line and agrees the list with the user. Candidates: the project's name, number, description and tags; its plates, prints and quantity; materials, colours and filament grams; print time; the production cost and its parts (material, energy, wear, maintenance), the failure margin and the markup; unit price, discount, tax name, rate and amount, line amount; the client's own reference if there is one; a thumbnail of the project.
 - `quoteDocumentLines` (core) returns them, worked out and formatted values kept apart (numbers stay numbers; formatting happens in the renderer with the user's locale, units and currency). Labor and uploaded files fill what applies to them and leave the rest empty.
-- The quote type's declaration (Step 3) lists them as columns, with a label key, a value kind (text, number, money, percent, duration, weight, length, image) and a default alignment.
+- The quote type's declaration (Step 5) lists them as columns, with a label key, a value kind (text, number, money, percent, duration, weight, length, image) and a default alignment.
 - Values the quote doesn't keep (a project changed after the quote was saved): plan mode decides whether the document reads the project now or only what the quote stored, and says it in ADR-0026.
 - Tests: the lines with each kind (project, uploads, typed-in print, labor), an old quote without the new values, rounding (the lines still add up exactly).
 - Docs: ADR-0026, `docs/architecture.md`.
@@ -6431,37 +6477,37 @@ Do Step 3 of the 6.5.0 plan in PLAN.md.
 **Done when:** every agreed value reaches the renderer per line, and an old quote still makes its document; tests, lint, `pnpm typecheck` and `pnpm i18n:check` pass.
 **Prompt:**
 ```
-Do Step 4 of the 6.5.0 plan in PLAN.md.
+Do Step 6 of the 6.5.0 plan in PLAN.md.
 ```
 
-## Phase 80 - The editor
+## Phase 81 - The editor
 
-### [ ] Step 5 - Rich text with variable chips  **[plan mode]**
+### [ ] Step 7 - Rich text with variable chips  **[plan mode]**
 **Model:** Opus · **Effort:** High
 **Why:** templates are written as Markdown with `{{variables}}` typed by hand; the user wants something closer to WYSIWYG.
 **Scope:**
 - A `RichTextEditor` component on Tiptap 3 (check the current API and which extensions are MIT with Context7; no Pro extensions): paragraphs, headings, bold, italic, underline, strike, text colour and size, alignment, bullet and numbered lists, links, images, tables (add and remove rows and columns, merge and split cells, header row, borders, shading, column widths), hard breaks.
 - **Variables as chips:** an inline node shown as a labelled chip, inserted from a **Variable** menu (grouped: company, client, quote, page) or by typing `{{`; the list comes from the type's declaration. An unknown variable shows as a warning chip.
 - An accessible toolbar (keyboard, labels, focus order), light and dark themes, mobile layout. Every label is an i18n key.
-- The editor reads and writes the core schema (Step 3); anything outside it is refused on paste.
+- The editor reads and writes the core schema (Step 5); anything outside it is refused on paste.
 - Loaded only with the template editor (lazy route chunk). New dependencies named with their reason in the commit.
 - Tests: component tests (insert a variable, a table, merge cells, paste refused content), the JSON round trip.
-- Docs: none yet (the page comes in Step 6), say so in the summary.
+- Docs: none yet (the page comes in Step 8), say so in the summary.
 
 **Done when:** the editor writes every node and mark the renderer draws, with variables as chips; tests, lint, `pnpm typecheck` and `pnpm i18n:check` pass.
 **Prompt:**
 ```
-Do Step 5 of the 6.5.0 plan in PLAN.md.
+Do Step 7 of the 6.5.0 plan in PLAN.md.
 ```
 
-### [ ] Step 6 - The template editor page  **[plan mode]**
+### [ ] Step 8 - The template editor page  **[plan mode]**
 **Model:** Opus · **Effort:** High
 **Why:** a template built from sections needs room: the dialog (`DocumentTemplateDialog.tsx`) becomes a full page.
 **Scope:**
 - Routes `/settings/documents/new` and `/settings/documents/$id`, opened from the Documents table (Step 2) and from the quote's template picker.
 - **Page settings:** name, type, default, paper, layout, margins, base font size, accent colour, logo.
-- **Sections:** listed by zone (header, body, footer); add (a menu of the types the template's type and layout allow), duplicate, remove, reorder by dragging (`@dnd-kit`, with keyboard) and with up and down buttons. The selected section's settings in a panel; free content and the window use the editor from Step 5.
-- **Live preview:** the real PDF from the preview route, redrawn shortly after each change (`PdfPages`), with the page count and zoom. Clicking the preview selects the section drawn there (the boxes from Step 3), and the selected section is outlined in the preview.
+- **Sections:** listed by zone (header, body, footer); add (a menu of the types the template's type and layout allow), duplicate, remove, reorder by dragging (`@dnd-kit`, with keyboard) and with up and down buttons. The selected section's settings in a panel; free content and the window use the editor from Step 7.
+- **Live preview:** the real PDF from the preview route, redrawn shortly after each change (`PdfPages`), with the page count and zoom. Clicking the preview selects the section drawn there (the boxes from Step 5), and the selected section is outlined in the preview.
 - On a phone the list, settings and preview stack, with a switch between editing and preview.
 - Unsaved changes: the `SaveBar` and a leave warning. `DocumentTemplateDialog.tsx` is removed.
 - Tests: component tests for adding, ordering and removing sections; the `document-templates` e2e spec (make a template from scratch, reorder, preview, save, use it on a quote).
@@ -6470,16 +6516,16 @@ Do Step 5 of the 6.5.0 plan in PLAN.md.
 **Done when:** a template can be built and changed from the page with a live preview, and a quote uses it; tests, lint, `pnpm typecheck` and `pnpm i18n:check` pass; `pnpm wiki:check` passes.
 **Prompt:**
 ```
-Do Step 6 of the 6.5.0 plan in PLAN.md.
+Do Step 8 of the 6.5.0 plan in PLAN.md.
 ```
 
-### [ ] Step 7 - Tables: the lines table, the totals, and the user's own tables
+### [ ] Step 9 - Tables: the lines table, the totals, and the user's own tables
 **Model:** Opus · **Effort:** High
-**Why:** the lines table and totals still draw today's fixed columns and rows (Step 3); the user wants to build them (decided 2026-12-04).
+**Why:** the lines table and totals still draw today's fixed columns and rows (Step 5); the user wants to build them (decided 2026-12-04).
 **Scope:**
-- **Lines table:** a column builder in its settings panel: add, remove and order columns; each column picks a value (Step 4) or a text with variables, its header text, width (automatic, fixed in mm or in, or a share), alignment and format (decimals, money, percent, duration, weight and length in the user's units). Which lines it shows (projects, uploaded files, labor). Style: header background and text colour, borders, stripes, font size, padding. The header repeats on each page.
+- **Lines table:** a column builder in its settings panel: add, remove and order columns; each column picks a value (Step 6) or a text with variables, its header text, width (automatic, fixed in mm or in, or a share), alignment and format (decimals, money, percent, duration, weight and length in the user's units). Which lines it shows (projects, uploaded files, labor). Style: header background and text colour, borders, stripes, font size, padding. The header repeats on each page.
 - **Totals:** which rows show (subtotal, each discount, net, each tax rate, total), their order and labels, alignment, the total's emphasis.
-- **The user's own tables** in free content (built in Step 5) draw with merged cells, borders, shading, widths and variables in cells, and break over pages without splitting a row.
+- **The user's own tables** in free content (built in Step 7) draw with merged cells, borders, shading, widths and variables in cells, and break over pages without splitting a row.
 - The built-in quote keeps today's columns and rows as its defaults.
 - Tests: the renderer with chosen columns, formats and units, a table over two pages, merged cells; the editor's column builder; the `document-templates` e2e spec (a column added and shown in the preview).
 - Docs: wiki `Documents` (the lines table, totals and tables), screenshots; ADR-0026.
@@ -6487,10 +6533,10 @@ Do Step 6 of the 6.5.0 plan in PLAN.md.
 **Done when:** the user builds the lines table and totals and their own tables, and the PDF shows them over several pages; tests, lint, `pnpm typecheck` and `pnpm i18n:check` pass; `pnpm wiki:check` passes.
 **Prompt:**
 ```
-Do Step 7 of the 6.5.0 plan in PLAN.md.
+Do Step 9 of the 6.5.0 plan in PLAN.md.
 ```
 
-### [ ] Step 8 - Layouts, placed sections and page rules
+### [ ] Step 10 - Layouts, placed sections and page rules
 **Model:** Opus · **Effort:** High
 **Why:** the layout decides the envelope window (decided 2026-12-04); Blank is the layout with the most freedom.
 **Scope:**
@@ -6505,20 +6551,20 @@ Do Step 7 of the 6.5.0 plan in PLAN.md.
 **Done when:** each layout makes its PDF with the window fixed where it belongs, Blank allows placing sections freely; tests, lint, `pnpm typecheck` and `pnpm i18n:check` pass; `pnpm wiki:check` passes.
 **Prompt:**
 ```
-Do Step 8 of the 6.5.0 plan in PLAN.md.
+Do Step 10 of the 6.5.0 plan in PLAN.md.
 ```
 
-## Phase 81 - Emails
+## Phase 82 - Emails
 
-### [ ] Step 9 - Email templates on the rich-text editor  **[plan mode]**
+### [ ] Step 11 - Email templates on the rich-text editor  **[plan mode]**
 **Model:** Opus · **Effort:** High
 **Why:** email messages are Markdown with `{{variables}}` (`renderEmail`, micromark); the user wants the same editor as documents (decided 2026-12-04).
 **Scope:**
-- An email template's message becomes the rich-text JSON (Step 3), with email sections: free content, columns, image, button (text and link, with variables), divider, spacer. No envelope window, lines table or totals.
+- An email template's message becomes the rich-text JSON (Step 5), with email sections: free content, columns, image, button (text and link, with variables), divider, spacer. No envelope window, lines table or totals.
 - An **email-safe HTML renderer** in core: tables and inline styles, readable without images, light and dark clients; and the plain-text part from the same JSON. Values stay escaped; links keep today's rules.
 - Images as inline attachments (`cid:`) through nodemailer (plan mode confirms).
-- **Editor page** `/settings/emails/templates/$id` (opened from the Emails table): subject with variable chips, the sections and the editor from Steps 5 and 6, a live preview in a sandboxed iframe (`srcdoc`, no scripts) with a desktop and a phone width, and the plain-text part.
-- **Migration:** every saved email template converts from Markdown; the built-ins are rebuilt. The alert, test and quote emails keep working unchanged in content.
+- **Editor page** `/settings/emails/templates/$id` (opened from the Emails table): subject with variable chips, the sender name (Step 3) and default To, Cc and Bcc (Step 4), the sections and the editor from Steps 7 and 8, a live preview in a sandboxed iframe (`srcdoc`, no scripts) with a desktop and a phone width, and the plain-text part.
+- **Migration:** every saved email template converts from Markdown; the built-ins are rebuilt; the sender name and recipients are kept. The alert, test and quote emails keep working unchanged in content.
 - `TemplateDialog.tsx` is removed.
 - Tests: the HTML and text renderers, the migration, an alert email from an edited template, the `emails` e2e spec (edit, preview, send the test email).
 - Docs: wiki `Emails` (the editor), screenshots; ADR-0026, ADR-0025 amendment; `docs/architecture.md` (email sending).
@@ -6526,32 +6572,54 @@ Do Step 8 of the 6.5.0 plan in PLAN.md.
 **Done when:** email templates are edited with the rich-text editor and a live preview, and every email the app sends uses them; tests, lint, `pnpm typecheck` and `pnpm i18n:check` pass; `pnpm wiki:check` passes.
 **Prompt:**
 ```
-Do Step 9 of the 6.5.0 plan in PLAN.md.
+Do Step 11 of the 6.5.0 plan in PLAN.md.
 ```
 
-## Phase 82 - Release
+## Phase 83 - What the printer tells
 
-### [ ] Step 10 - Real test, docs, push & v6.5.0-alpha.1
+### [ ] Step 12 - AMS drying: time left and temperature
+**Model:** Sonnet · **Effort:** High
+**Why:** an AMS 2 Pro (and an AMS HT) can dry its filament; the user wants to see it in the app, with the time left and the temperature, if Bambu LAN tells (asked by the user, 2026-12-08). Each AMS unit in a report already carries `dry_time` (0 in every capture so far, `fixtures/lan/SOURCE.md`), and the ha-bambulab integration shows a remaining drying time for the AMS 2 Pro and HT, and a drying temperature, duration and filament for the 2 Pro and HT: the fields are there, what they hold while drying isn't measured here yet.
+**Scope (proposed: live status only, read only, like 6.4.0 Step 12):**
+- **Check on the A1 first** (read-only, with the user): start a short drying cycle on the AMS 2 Pro from the printer's screen or Bambu Handy (the app never starts or stops drying), then `pushall` and listen through the start, a few minutes of drying and the end. Write down which fields change (`dry_time`, a drying-settings object if any, `info` bits, `temp`) and their units, and whether the A1 allows drying while printing. Save a trimmed capture as `fixtures/lan/pushall-drying.json` and the notes in `SOURCE.md`. If the A1 doesn't tell, stop and say so: the step ends with the finding, no code.
+- The live status unit (`units[]` in `packages/core/src/schemas/integrations.ts`) gains a generic optional `drying` (`remainingMin`, `targetTemperature` when told), alongside today's `temperature`; the Bambu LAN map fills it only while the unit dries. A unit that doesn't dry, or a value that can't be real (the ha-bambulab report of a 715827-minute time after a repeated drying command), shows nothing, not a made-up value.
+- Shown per unit on the dashboard's Live status card and on the printer page: "Drying · 55 °C · 3 h 20 min left" (an i18n key with the temperature in the user's units and the time as a duration), next to the humidity. No history, no alert (an alert when drying ends is a later step, if wanted).
+- The mock printer gets a drying unit for the e2e spec.
+- Tests: the map from the new fixture and the old ones (not drying, AMS Lite, a time that can't be real), the card. The `printer-status` e2e spec with the mock printer.
+- Docs: wiki `Dashboard`, `Printers`, `Bambu-LAN` (what is read, which AMS), ADR-0015 if it lists the status fields.
+
+**Done when:** an AMS that is drying shows it, with the time left and the temperature, on the dashboard and the printer page, and an AMS that isn't shows nothing new; or the check showed the A1 doesn't tell, written down in `SOURCE.md`; tests, lint, `pnpm typecheck` and `pnpm i18n:check` pass; `pnpm wiki:check` passes.
+**Prompt:**
+```
+Do Step 12 of the 6.5.0 plan in PLAN.md. Guide me through the drying check on the A1 first.
+```
+
+## Phase 84 - Release
+
+### [ ] Step 13 - Real test, docs, push & v6.5.0-alpha.1
 **Model:** Sonnet · **Effort:** Medium
 **Scope:**
 - Real test with the user:
   - Settings: **Hub**, **Users and roles** (both inner tabs, old links), **Documents** and **Emails** tables (filter, sort, every row action)
+  - the sender name: the default, a template's own and none, each sent to the user's own address and read in the mailbox's list and in the open email
+  - a quote template with To, Cc and Bcc: the Send quote window fills them, one changed before sending, every address receives it (Bcc not shown to the others)
   - an edited template from 6.4.0 after the update: the same PDF and email as before
   - a new quote template from scratch on Blank: placed logo, columns, a table of their own with merged cells, a lines table with chosen columns (grams, print time, thumbnail), the totals reordered
   - the same on the EU and US envelope layouts, printed and folded into a real envelope
   - a quote with several projects over two pages: the header repeats, page numbers
   - an email template with an image and a button, sent to the user's own address, read on a computer and a phone
   - the editor on a phone
+  - the AMS 2 Pro drying: shown on the dashboard and the printer page, time left counting down, gone when it ends
 - Fix anything found. Docs and wiki as named in each step, README feature list, CHANGELOG, version `6.5.0-alpha.1`, `pnpm version:check`, `pnpm wiki:check`, the full suite by the timeout rules.
 - Commit on `dev`, push, tag `v6.5.0-alpha.1` on `dev`.
 
 **Done when:** every scenario worked; the tag is pushed and the workflow is green; the pre-release did not publish the wiki.
 **Prompt:**
 ```
-Do Step 10 of the 6.5.0 plan in PLAN.md. Guide me through each scenario, then fix what we find.
+Do Step 13 of the 6.5.0 plan in PLAN.md. Guide me through each scenario, then fix what we find.
 ```
 
-### [ ] Step 11 - Docs, push & v6.5.0 release
+### [ ] Step 14 - Docs, push & v6.5.0 release
 **Model:** Haiku · **Effort:** Low
 **Scope:**
 - Only document what changed since the last 6.5.0 pre-release. `pnpm screenshots` if a page changed, README, CHANGELOG, version `6.5.0`.
@@ -6560,7 +6628,7 @@ Do Step 10 of the 6.5.0 plan in PLAN.md. Guide me through each scenario, then fi
 **Done when:** `main`, `dev` and the tag are pushed; the workflow is green; the release is the latest; the wiki was published by the release.
 **Prompt:**
 ```
-Do Step 11 of the 6.5.0 plan in PLAN.md. Only document what changed since the last 6.5.0 pre-release.
+Do Step 14 of the 6.5.0 plan in PLAN.md. Only document what changed since the last 6.5.0 pre-release.
 Then fast-forward main to dev, push, push the v6.5.0 tag and confirm the release.
 ```
 
@@ -6701,9 +6769,12 @@ Then fast-forward main to dev, push, push the v6.5.0 tag and confirm the release
 | quote and print setup: production cost options (printer and accessory wear with hours, maintenance, energy), for all plates and per plate | 6.4 · 23d |
 | settings: "Hub management" → "Hub"; users and roles in one tab | 6.5 · 1 |
 | settings: Documents tab with the document templates as a table page; email templates as a table | 6.5 · 2 |
-| document templates: sections the user adds and orders, layouts (EU, US envelope, blank) with a fixed window | 6.5 · 3, 6, 8 |
-| document templates: lines table with any value of the quote, own tables, totals | 6.5 · 4, 7 |
-| document and email templates: rich-text editor with variables and a live preview | 6.5 · 5, 6, 9 |
+| emails: sender name of the user's choice, default in the email settings, override per template | 6.5 · 3 |
+| email templates: default To, Cc and Bcc, changed in the Send quote window | 6.5 · 4 |
+| document templates: sections the user adds and orders, layouts (EU, US envelope, blank) with a fixed window | 6.5 · 5, 8, 10 |
+| document templates: lines table with any value of the quote, own tables, totals | 6.5 · 6, 9 |
+| document and email templates: rich-text editor with variables and a live preview | 6.5 · 7, 8, 11 |
+| AMS drying from Bambu LAN: time left and temperature | 6.5 · 12 |
 
 ---
 
