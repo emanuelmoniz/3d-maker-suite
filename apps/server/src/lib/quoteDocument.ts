@@ -41,6 +41,7 @@ import SVGtoPDF from "svg-to-pdfkit";
 import { brandingFile } from "../routes/branding.ts";
 import { readPreferences } from "./preferences.ts";
 import { quoteDocPath, quoteTitle } from "./quotes.ts";
+import { documentTemplatesOf } from "./templates.ts";
 
 const { projects, clients } = schema;
 
@@ -214,7 +215,7 @@ export function quoteDocumentModel(
   const { projects: ordered, client } = quoteParties(db, q);
   const hours = num(q.form.laborHours);
   const rate = num(q.form.laborRate);
-  const template = documentTemplateFor(p.documentTemplates, "quote", q.documentTemplateId);
+  const template = documentTemplateFor(documentTemplatesOf(db), "quote", q.documentTemplateId);
   // Overrides typed on the form (name over the project's, or a manual line's own name); absent or
   // malformed on a quote saved before them, so its lines take the live project names as before.
   const overrides = quoteOverridesSchema.safeParse(q.form.overrides);

@@ -578,6 +578,7 @@ test("wiki screenshots", async ({ page, app }) => {
     ["integration-new", "/integrations/new"],
     ["integration-edit", `/integrations/${mock.id}/edit`],
     ["accounting-settings", "/settings/accounting"],
+    ["documents-settings", "/settings/documents"],
     ["emails-settings", "/settings/emails"],
     ["export", "/settings/data/export"],
     ["slicer-zip", "/import/slicer-zip"],
@@ -598,7 +599,7 @@ test("wiki screenshots", async ({ page, app }) => {
     companyEmail: "hello@example.com",
     companyVat: "PT500000000",
   });
-  await page.goto("/settings/accounting");
+  await page.goto("/settings/documents");
   await page.getByRole("button", { name: "Edit Quote" }).click();
   await expect(
     page.getByRole("dialog").getByRole("img", { name: /^Preview of Quote, page 1 of/ }),

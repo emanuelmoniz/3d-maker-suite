@@ -34,8 +34,10 @@ test("accounting: the switch hides the module and brings it back", async ({ page
     await expect(nav.getByRole("link", { name })).toHaveCount(0);
   await expect(nav.getByText("Accounting")).toHaveCount(0);
   await expect(tabs.getByRole("link", { name: "Accounting" })).toHaveCount(0);
+  // Documents goes with it: its templates are the quotes' (6.5.0 Step 2).
+  await expect(tabs.getByRole("link", { name: "Documents" })).toHaveCount(0);
 
-  // Every page of the module goes home and says why; the tab's address lands on General.
+  // Every page of the module goes home and says why; the tabs' addresses land on General.
   for (const path of [
     "/quotes",
     "/quotes/new",
@@ -47,8 +49,10 @@ test("accounting: the switch hides the module and brings it back", async ({ page
     await expect(page, path).toHaveURL(`${app.url}/`);
     await expect(page.getByRole("alert")).toContainText("Accounting is off");
   }
-  await page.goto("/settings/accounting");
-  await expect(page).toHaveURL(`${app.url}/settings`);
+  for (const path of ["/settings/accounting", "/settings/documents"]) {
+    await page.goto(path);
+    await expect(page).toHaveURL(`${app.url}/settings`);
+  }
 
   // The cost settings stay: every print's cost uses them. Currency and the energy price are on
   // Settings → General; wear and the pricing defaults stay in Quotes settings.

@@ -4,7 +4,7 @@ The page for how the app looks and behaves for you, and for the server it runs o
 
 ![The Settings page](../docs/images/wiki-settings.png)
 
-Open **Settings** at the bottom of the menu. The page opens on its **General** tab, which holds the cards below. The other tabs (**Hub**, **Integrations**, **Users and roles**, **Accounting**, **Emails**, **Data** and **Logs**) have their own pages, and each shows only if you have its right. At the top, the title shows **Server up time**, counting from when the app last started.
+Open **Settings** at the bottom of the menu. The page opens on its **General** tab, which holds the cards below. The other tabs (**Hub**, **Integrations**, **Users and roles**, **Accounting**, **Documents**, **Emails**, **Data** and **Logs**) have their own pages, and each shows only if you have its right. At the top, the title shows **Server up time**, counting from when the app last started.
 
 ## Who can use it
 
@@ -75,7 +75,7 @@ The **Accounting** switch is for the Admin role and is on by default. It reads *
 
 Turned off:
 
-- The menu loses its **Accounting** group (**Quotes**, **Orders** and **Clients**), and Settings loses its [Accounting tab](Accounting-Settings.md).
+- The menu loses its **Accounting** group (**Quotes**, **Orders** and **Clients**), and Settings loses its [Accounting](Accounting-Settings.md) and [Documents](Documents.md) tabs.
 - An address of those pages opens the dashboard and says **Accounting is off. An admin can turn it on in Settings.**
 - A project's page loses its **Saved quotes** and **Orders** sections, and a print loses its **Order**. A print that is in an order stays in it.
 - The link **Cost settings: wear and pricing** appears under the switch, for people who may change the wear count and the pricing defaults. The currency and the energy price moved to **General** above; the wear count still counts in every print's cost, so [Quotes settings](Quotes-Settings.md) stays open.

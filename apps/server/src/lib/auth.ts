@@ -160,6 +160,11 @@ const RULES: [RegExp, string, Need][] = [
   [p("prints"), "W", at("prints", "write")],
   // A document template's preview: whoever edits the templates (6.4.0 Step 22a).
   [/^\/api\/costs\/document-templates\/preview$/, "POST", at("costs", "manage")],
+  // The templates' own tables (6.5.0 Step 2): a quote picks a document template, so Read lists
+  // them; changing one is Manage, as before. Email templates are Settings → Emails'.
+  [p("document-templates"), "R", at("costs", "read")],
+  [p("document-templates"), "W", at("costs", "manage")],
+  [p("email-templates"), "*", on("settings.emails")],
   [p("costs|orders|clients"), "R", at("costs", "read")],
   [p("costs|orders|clients"), "W", at("costs", "write")],
   [p("stats"), "R", at("stats", "read")],
@@ -254,7 +259,6 @@ const KEYS: Record<string, Need> = Object.fromEntries([
     "taxProductionIncluded",
     "taxLabourIncluded",
     "quoteValidityDays",
-    "documentTemplates",
   ),
   ...keys(on("integrations.manage"), "defaultSlicerId"),
   ...keys(
@@ -291,7 +295,6 @@ const KEYS: Record<string, Need> = Object.fromEntries([
     "companyWebsite",
     "companyVat",
   ),
-  ...keys(on("settings.emails"), "emailTemplates"),
   ...keys(
     on("settings.alerts"),
     "lowSpoolGrams",

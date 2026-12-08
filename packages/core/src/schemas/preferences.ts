@@ -1,6 +1,4 @@
 import { z } from "zod";
-import { BUILT_IN_DOCUMENT_TEMPLATES, documentTemplatesSchema } from "./documentTemplates.ts";
-import { BUILT_IN_EMAIL_TEMPLATES, emailTemplatesSchema } from "./emails.ts";
 import { REVIEW_POLICIES, UPDATE_CHANNELS } from "./enums.ts";
 import { DEVICE_SYNC_MODES } from "./hub.ts";
 import { LOG_LEVELS, LOG_MODULES } from "./logs.ts";
@@ -93,10 +91,7 @@ const shape = {
   taxLabourIncluded: z.boolean(),
   /** How long a quote holds (ADR-0025): a new quote's Valid until is today plus these days. */
   quoteValidityDays: z.number().int().min(1).max(3650),
-  /** Settings → Emails (6.4.0 Step 19): readers add back a missing built-in with `withBuiltIns`. */
-  emailTemplates: emailTemplatesSchema,
-  /** How quote documents look (6.4.0 Step 22a); the footer and generic client moved in here. */
-  documentTemplates: documentTemplatesSchema,
+  // The email and document templates were preferences until 6.5.0 Step 2; now their own tables.
   /** Files a scan lists per project folder at most; the rest can't be picked or shown. */
   projectScanMaxFiles: z.number().int().min(100).max(100_000),
   /** What one device folder's scan may send the hub (docs, cover, plate previews, gallery picks). */
@@ -195,8 +190,6 @@ export const PREFERENCE_DEFAULTS: z.infer<typeof preferencesSchema> = {
   taxProductionIncluded: false,
   taxLabourIncluded: false,
   quoteValidityDays: 30,
-  emailTemplates: BUILT_IN_EMAIL_TEMPLATES.en,
-  documentTemplates: BUILT_IN_DOCUMENT_TEMPLATES.en,
   projectScanMaxFiles: 1000,
   deviceFolderMaxMb: 32,
   viewerMaxMb: 30,

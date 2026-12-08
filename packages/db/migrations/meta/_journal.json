@@ -1177,6 +1177,13 @@
       "when": 1796399857288,
       "tag": "0167_quote_production",
       "breakpoints": true
+    },
+    {
+      "idx": 168,
+      "version": "6",
+      "when": 1796771695526,
+      "tag": "0168_templates_tables",
+      "breakpoints": true
     }
   ]
 }

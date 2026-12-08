@@ -65,14 +65,28 @@ const generate = (id: string) =>
 const download = (id: string) => app.inject(`/api/costs/quotes/${id}/document`);
 
 const BUILT_IN = BUILT_IN_DOCUMENT_TEMPLATES.en[0] as DocumentTemplate;
-/** Templates for the list (6.4.0 Step 22a): the built-in quote one, changed by `edits`, and others. */
-const templates = (edits: Partial<DocumentTemplate>, ...more: Partial<DocumentTemplate>[]) =>
-  send("PATCH", "/api/preferences", {
-    documentTemplates: [
-      { ...BUILT_IN, ...edits },
-      ...more.map((x, i) => ({ ...BUILT_IN, id: `t${i}`, name: `T${i}`, isDefault: false, ...x })),
-    ],
-  });
+/** A template's fields without the id and default, which the server keeps (6.5.0 Step 2). */
+const fields = ({ id: _, isDefault: __, ...x }: Partial<DocumentTemplate>) => x;
+/**
+ * The built-in quote template as shipped, changed by `edits`, and new ones from `more` (6.4.0 Step
+ * 22a; through the templates' API since 6.5.0 Step 2). Returns the new ones' ids.
+ */
+async function templates(edits: Partial<DocumentTemplate>, ...more: Partial<DocumentTemplate>[]) {
+  await send("POST", `/api/document-templates/${BUILT_IN.id}/reset`);
+  await send("PATCH", `/api/document-templates/${BUILT_IN.id}`, fields(edits));
+  const ids: string[] = [];
+  for (const [i, x] of more.entries())
+    ids.push(
+      (
+        await send("POST", "/api/document-templates", {
+          ...fields(BUILT_IN),
+          name: `T${i}`,
+          ...fields(x),
+        })
+      ).json().id,
+    );
+  return ids;
+}
 
 /** Each page's text, its pieces joined without any white space (pdf.js spaces cells unevenly). */
 async function pagesOf(pdf: Buffer) {
@@ -494,17 +508,17 @@ describe("document templates (6.4.0 Step 22a)", () => {
   });
 
   it("uses the quote's own template, the default once it is removed; picking one is a change", async () => {
-    await templates({}, { id: "letter", title: "Letter one", format: "LETTER" });
+    const [letter] = await templates({}, { title: "Letter one", format: "LETTER" });
     const q = (
-      await send("POST", "/api/costs/quotes", { ...QUOTE_BODY, documentTemplateId: "letter" })
+      await send("POST", "/api/costs/quotes", { ...QUOTE_BODY, documentTemplateId: letter })
     ).json();
-    expect(q.documentTemplateId).toBe("letter");
+    expect(q.documentTemplateId).toBe(letter);
     const made = (await generate(q.id)).json();
     let pdf = (await download(q.id)).rawPayload;
     expect(await sizeOf(pdf)).toEqual(LETTER);
     expect((await pagesOf(pdf))[0]).toContain("Letterone");
 
-    await templates({});
+    expect((await send("DELETE", `/api/document-templates/${letter}`)).statusCode).toBe(204);
     await generate(q.id);
     pdf = (await download(q.id)).rawPayload;
     expect(await sizeOf(pdf)).toEqual(A4);
@@ -653,26 +667,27 @@ describe("document templates (6.4.0 Step 22a)", () => {
     expect(page).toContain("Discountonproduction(10%)");
     expect(existsSync(join(dir, "quote-docs"))).toBe(false);
     // The saved templates didn't change.
-    const prefs = (await app.inject("/api/preferences")).json();
-    expect(prefs.values.documentTemplates).toEqual(BUILT_IN_DOCUMENT_TEMPLATES.en);
+    const saved = (await app.inject("/api/document-templates")).json();
+    expect(saved).toEqual([expect.objectContaining({ ...BUILT_IN, builtIn: true })]);
   });
 
-  it("needs Quotes Manage to change or preview templates; one default per type", async () => {
+  it("needs Quotes Manage to change or preview templates, Read to list them", async () => {
     const writer = await signedIn(db, app, "writer", { costs: "write" });
     const manager = await signedIn(db, app, "manager", { costs: "manage" });
-    const patch = (cookie: string, documentTemplates: object[]) =>
+    const patch = (cookie: string) =>
       app.inject({
         method: "PATCH",
-        url: "/api/preferences",
-        payload: { documentTemplates },
+        url: `/api/document-templates/${BUILT_IN.id}`,
+        payload: { title: "Offer" },
         headers: { cookie },
       });
     expect((await preview(BUILT_IN, { cookie: writer.cookie })).statusCode).toBe(403);
-    expect((await patch(writer.cookie, [BUILT_IN])).statusCode).toBe(403);
+    expect((await patch(writer.cookie)).statusCode).toBe(403);
+    expect(
+      (await app.inject({ url: "/api/document-templates", headers: { cookie: writer.cookie } }))
+        .statusCode,
+    ).toBe(200);
     expect((await preview(BUILT_IN, { cookie: manager.cookie })).statusCode).toBe(200);
-    expect((await patch(manager.cookie, [BUILT_IN])).statusCode).toBe(200);
-    expect((await patch(manager.cookie, [BUILT_IN, { ...BUILT_IN, id: "b" }])).statusCode).toBe(
-      400,
-    );
+    expect((await patch(manager.cookie)).statusCode).toBe(200);
   });
 });

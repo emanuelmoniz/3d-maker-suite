@@ -74,6 +74,9 @@ const MATRIX: Record<string, [viewer: string, editor: string]> = {
   "/api/costs": ["R", "RW"],
   "/api/orders": ["R", "RW"],
   "/api/clients": ["R", "RW"],
+  // Quotes Read lists them (a quote picks one); changing one is Manage (6.5.0 Step 2).
+  "/api/document-templates": ["R", "R"],
+  "/api/email-templates": ["-", "-"],
   "/api/accessories/abc/installs": ["R", "RW"],
   "/api/maintenance/tasks": ["R", "RW"],
   "/api/maintenance/tasks/abc": ["R", "RW"],
@@ -591,18 +594,15 @@ describe("permissions", () => {
     ).json();
     await admin.send("PATCH", `/api/users/${userId("editor")}`, { roleId: costs.id });
     expect((await patch(editor, { currency: "USD", markupPct: 10 })).statusCode).toBe(200);
-    // ADR-0025: taxes and the quote document are cost keys; the Accounting switch is Admin only.
+    // ADR-0025: taxes and the quote validity are cost keys; the Accounting switch is Admin only.
+    // The document templates left the preferences (6.5.0 Step 2): a key no more.
     const vat = { id: "vat", name: "VAT", percent: 23 };
     expect((await patch(editor, { taxesEnabled: true, taxes: [vat] })).statusCode).toBe(200);
     expect((await patch(editor, { taxLabourIncluded: true })).statusCode).toBe(200);
+    expect((await patch(editor, { quoteValidityDays: 15 })).statusCode).toBe(200);
     expect(
-      (
-        await patch(editor, {
-          quoteValidityDays: 15,
-          documentTemplates: BUILT_IN_DOCUMENT_TEMPLATES.en,
-        })
-      ).statusCode,
-    ).toBe(200);
+      (await patch(admin, { documentTemplates: BUILT_IN_DOCUMENT_TEMPLATES.en })).statusCode,
+    ).toBe(400);
     expect((await patch(editor, { accountingEnabled: false })).statusCode).toBe(403);
     expect((await patch(admin, { accountingEnabled: false })).statusCode).toBe(200);
     expect((await patch(admin, { taxes: [vat, vat] })).statusCode).toBe(400);

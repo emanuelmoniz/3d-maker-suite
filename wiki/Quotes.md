@@ -219,7 +219,7 @@ With a typed price or labour in [Quote lines](#quote-lines), the card shows the 
 | **Client** | **No client** or one of your clients. **New client** adds one without leaving the form. A client's [default discount](#a-clients-default-discount) fills in | No | `Ana Pereira` |
 | **Valid until** | The last day the offer holds, in your date format. A new quote starts at today plus the **Validity (days)** of [Accounting settings](Accounting-Settings.md#quotes). A quote saved before this field shows that too, and keeps it on its next save | No | `2027-01-02` |
 | **Quote lines** | The quote's lines with their names and prices, prefilled with the calculated values. The last row is labour: its price is the total for the whole quote. Type over any of them, or **Add line** — see [Quote lines](#quote-lines) | No | `Table lamp` `50.00` |
-| **Document template** | The [document template](Accounting-Settings.md#document-templates) its PDF uses: **Default (…)** or another quote template. Shown when there is more than one | No | `US letter` |
+| **Document template** | The [document template](Documents.md#document-templates) its PDF uses: **Default (…)** or another quote template. Shown when there is more than one | No | `US letter` |
 | **Notes** | Anything you want to remember. They go on the [quote document](#the-quote-document) | No | `Matte finish` |
 
 A quote has no name. Saving a new one gives it the year and the next number of that year, such as `2026/001`; the numbers start again at `001` each year. The page's title shows it, and it can't be changed.
@@ -250,7 +250,7 @@ The list shows the total you saved. Opening a quote works its cost out again fro
 
 ![A quote document](../docs/images/quote-document.png)
 
-Under the save buttons of a saved quote, **Quote document** makes a PDF to hand to the client. It is made from the quote as saved, in your language, date format and currency, and laid out by a [document template](Accounting-Settings.md#document-templates): its paper (A4 or Letter), title, colour and texts.
+Under the save buttons of a saved quote, **Quote document** makes a PDF to hand to the client. It is made from the quote as saved, in your language, date format and currency, and laid out by a [document template](Documents.md#document-templates): its paper (A4 or Letter), title, colour and texts.
 
 The quote uses the default template. When there is more than one quote template, the form has a **Document template** field: **Default (…)**, or one of the others. It is saved with the quote, so picking another one makes the document out of date until you generate it again. A quote whose template was removed uses the default.
 
@@ -417,7 +417,7 @@ To go back to the calculated price, press the row's reset button, or empty the f
 ## Related settings
 
 - [Settings](Settings-General.md#general) has the currency and the energy price. [Quotes settings](Quotes-Settings.md) has the pricing defaults and what counts as wear and maintenance, which each plate's **Production cost** starts from.
-- [Accounting settings](Accounting-Settings.md#taxes) has your taxes and what **Include tax in price** starts with, the [validity](Accounting-Settings.md#quotes), and the [document templates](Accounting-Settings.md#document-templates) that lay out the quote document.
+- [Accounting settings](Accounting-Settings.md#taxes) has your taxes and what **Include tax in price** starts with, and the [validity](Accounting-Settings.md#quotes). [Documents](Documents.md#document-templates) has the document templates that lay out the quote document.
 - Your company's details and logo for the document are in [Company branding](Settings-General.md#company-branding).
 - A printer's own **Count in costs**, **Lifetime (hours)** and maintenance switches are on [Printers](Printers.md). An accessory's are on [Accessories](Accessories.md).
 - The default printer, used for a plate that has none, is in [Printers settings](Printers-Settings.md).

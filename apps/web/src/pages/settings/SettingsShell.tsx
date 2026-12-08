@@ -63,6 +63,13 @@ function useSettingsTabs() {
       shown: accounting,
       open: accounting,
     },
+    // The document templates left Accounting for it (6.5.0 Step 2): the same right and switch.
+    {
+      to: "/settings/documents",
+      label: t("settings:tabs.documents"),
+      shown: accounting,
+      open: accounting,
+    },
     { to: "/settings/emails", label: t("settings:tabs.emails"), shown: emails, open: emails },
     {
       to: "/settings/data",

@@ -1,4 +1,7 @@
-/** What the email and document templates share: ids, a type, one default per type (6.4.0 Step 22a). */
+/**
+ * What the email and document templates share: ids, a type, one default per type (6.4.0 Step 22a).
+ * Since 6.5.0 Step 2 they are rows of their own tables; the server keeps the rules.
+ */
 interface Template {
   id: string;
   type: string;
@@ -20,7 +23,5 @@ export function withBuiltInsFrom<T extends Template>(list: T[], builtIns: readon
   );
 }
 
-/** Refinements of a template list: ids don't repeat, at most one default per type. */
-export const uniqueIds = (list: Template[]) => new Set(list.map((x) => x.id)).size === list.length;
-export const oneDefaultPerType = (types: readonly string[]) => (list: Template[]) =>
-  types.every((t) => list.filter((x) => x.type === t && x.isDefault).length <= 1);
+/** How many templates of one kind (document or email) the server keeps (6.5.0 Step 2). */
+export const TEMPLATES_MAX = 100;

@@ -14,6 +14,7 @@ import { eq } from "drizzle-orm";
 import nodemailer from "nodemailer";
 import { z } from "zod";
 import { readPreferences } from "../lib/preferences.ts";
+import { emailTemplatesOf } from "../lib/templates.ts";
 
 // ntfy refuses messages over 4096 bytes; the short form keeps a few detail lines.
 const NTFY_LINES = 5;
@@ -237,11 +238,12 @@ export const DEFAULT_APP_NAME = "3D Maker Suite";
 
 /** An email from the default template of `type` (6.4.0 Step 19), with the company's variables. */
 export function mailOf(
+  db: Db,
   prefs: Preferences,
   type: "alert" | "test",
   vars: Record<string, string> = {},
 ): Notification["mail"] {
-  const { subject, text, html } = renderEmail(defaultTemplate(prefs.emailTemplates, type), {
+  const { subject, text, html } = renderEmail(defaultTemplate(emailTemplatesOf(db), type), {
     ...companyVars(prefs, DEFAULT_APP_NAME),
     ...vars,
   });
@@ -255,7 +257,7 @@ export function testNotification(db: Db, url?: string): Notification {
     title: prefs.appName || DEFAULT_APP_NAME,
     body: "Test notification",
     ...(url && { url }),
-    mail: mailOf(prefs, "test"),
+    mail: mailOf(db, prefs, "test"),
   };
 }
 

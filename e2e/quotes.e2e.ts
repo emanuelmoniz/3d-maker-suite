@@ -436,18 +436,13 @@ test("quotes: a quote is sent by email with its PDF, and shows when and to whom"
   await page.setViewportSize({ width: 1280, height: 900 });
   const sink = await smtpSink();
   try {
-    await app.api("PATCH", "/api/preferences", {
-      companyName: "Acme",
-      emailTemplates: [
-        {
-          id: "short",
-          name: "Short",
-          type: "quote",
-          subject: "{{quote.number}} attached",
-          body: "See **{{quote.number}}**, {{client.name}}.",
-          isDefault: false,
-        },
-      ],
+    await app.api("PATCH", "/api/preferences", { companyName: "Acme" });
+    // Templates have their own API since 6.5.0 Step 2; the server gives the id.
+    const short = await app.api<{ id: string }>("POST", "/api/email-templates", {
+      name: "Short",
+      type: "quote",
+      subject: "{{quote.number}} attached",
+      body: "See **{{quote.number}}**, {{client.name}}.",
     });
     const ana = await app.api<{ id: string }>("POST", "/api/clients", {
       name: "Ana",
@@ -539,7 +534,7 @@ test("quotes: a quote is sent by email with its PDF, and shows when and to whom"
     );
     await expect(dialog.getByRole("link", { name: "Edit template" })).toHaveAttribute(
       "href",
-      "/settings/emails?edit=short",
+      `/settings/emails?edit=${short.id}`,
     );
 
     await dialog.getByRole("button", { name: "Send" }).click();
@@ -590,7 +585,7 @@ test("quotes: a quote is sent by email with its PDF, and shows when and to whom"
     await expect(doc.getByRole("button", { name: "Send quote" })).toHaveCount(0);
 
     // Edit template opens that template's editor in Settings → Emails.
-    await page.goto("/settings/emails?edit=short");
+    await page.goto(`/settings/emails?edit=${short.id}`);
     await expect(page.getByRole("dialog", { name: "Edit template" })).toBeVisible();
     await expect(
       page.getByRole("dialog").getByRole("textbox", { name: "Name", exact: true }),

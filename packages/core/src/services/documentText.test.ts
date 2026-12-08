@@ -4,7 +4,8 @@ import {
   type DocumentTemplate,
   defaultDocumentTemplate,
   documentTemplateFor,
-  documentTemplatesSchema,
+  documentTemplateInputSchema,
+  documentTemplatePatchSchema,
   withBuiltInDocuments,
 } from "../schemas/documentTemplates.ts";
 import { documentLine, documentText } from "./documentText.ts";
@@ -111,22 +112,18 @@ describe("document templates (6.4.0 Step 22a)", () => {
     expect(documentTemplateFor(list, "quote", null).id).toBe(builtIn.id);
   });
 
-  it("read a template saved before the layout and logo size as branding left, automatic", () => {
-    const { layout: _, logoSize: __, ...old } = builtIn;
-    expect(documentTemplatesSchema.parse([old])).toEqual([builtIn]);
+  it("input: the server gives the id and the default; a bad colour or logo size is refused", () => {
+    const { id: _, isDefault: __, ...input } = builtIn;
+    expect(documentTemplateInputSchema.parse(builtIn)).toEqual(input);
     expect(builtIn).toMatchObject({ layout: "brandingLeft", logoSize: null });
-    const sized = { ...builtIn, logoSize: { by: "height", mm: 4 } };
-    expect(documentTemplatesSchema.safeParse([sized]).success).toBe(false);
+    expect(documentTemplateInputSchema.safeParse({ ...input, accent: "red" }).success).toBe(false);
+    const sized = { ...input, logoSize: { by: "height", mm: 4 } };
+    expect(documentTemplateInputSchema.safeParse(sized).success).toBe(false);
   });
 
-  it("allow one default per type and no repeated ids", () => {
-    expect(documentTemplatesSchema.safeParse([builtIn, { ...own, isDefault: false }]).success).toBe(
-      true,
-    );
-    expect(documentTemplatesSchema.safeParse([builtIn, own]).success).toBe(false);
-    expect(
-      documentTemplatesSchema.safeParse([builtIn, { ...builtIn, isDefault: false }]).success,
-    ).toBe(false);
-    expect(documentTemplatesSchema.safeParse([{ ...builtIn, accent: "red" }]).success).toBe(false);
+  it("patch (6.5.0 Step 2): fills in nothing it wasn't sent, refuses the id and the default", () => {
+    expect(documentTemplatePatchSchema.parse({ name: "Mine" })).toEqual({ name: "Mine" });
+    expect(documentTemplatePatchSchema.safeParse({ isDefault: true }).success).toBe(false);
+    expect(documentTemplatePatchSchema.safeParse({ id: "x" }).success).toBe(false);
   });
 });

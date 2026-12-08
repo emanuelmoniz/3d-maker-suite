@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   BUILT_IN_EMAIL_TEMPLATES,
   defaultTemplate,
-  emailTemplatesSchema,
+  emailTemplateInputSchema,
+  emailTemplatePatchSchema,
   withBuiltIns,
 } from "../schemas/emails.ts";
 import { fillEmail, fillTemplate, renderEmail } from "./email.ts";
@@ -112,11 +113,11 @@ describe("built-in templates", () => {
     expect(defaultTemplate([{ ...own, isDefault: true }], "alert").id).toBe("x");
   });
 
-  it("allow one default per type", () => {
-    const two = BUILT_IN_EMAIL_TEMPLATES.en.concat(
-      BUILT_IN_EMAIL_TEMPLATES.en.slice(0, 1).map((x) => ({ ...x, id: "y" })),
-    );
-    expect(emailTemplatesSchema.safeParse(two).success).toBe(false);
-    expect(emailTemplatesSchema.safeParse(BUILT_IN_EMAIL_TEMPLATES.en).success).toBe(true);
+  it("input and patch (6.5.0 Step 2): no id or default from the client", () => {
+    for (const x of BUILT_IN_EMAIL_TEMPLATES.en)
+      expect(emailTemplateInputSchema.safeParse(x).success).toBe(true);
+    expect(emailTemplatePatchSchema.parse({ subject: "s" })).toEqual({ subject: "s" });
+    expect(emailTemplatePatchSchema.safeParse({ isDefault: true }).success).toBe(false);
+    expect(emailTemplateInputSchema.safeParse({ name: "", type: "alert" }).success).toBe(false);
   });
 });

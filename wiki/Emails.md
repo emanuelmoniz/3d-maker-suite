@@ -22,7 +22,7 @@ You need the details of a mail server: its address, port, a sender address and, 
 
 ## Emails tab
 
-The tab has two cards: **Email (SMTP)** and **Email templates**. Every change waits for **Save** at the bottom, see [Save your changes](Settings-General.md#save-your-changes).
+The tab has two parts: the **Email (SMTP)** card, whose changes wait for **Save** at the bottom (see [Save your changes](Settings-General.md#save-your-changes)), and the **Email templates** table, where every change is saved at once.
 
 ### Email (SMTP)
 
@@ -48,23 +48,36 @@ Each email is built from a template: a **Subject** and a **Message** with variab
 | **Test email** | **Send test**, here and in [My account](My-Account.md#my-delivery) |
 | **Quote** | **Send quote** on a quote's page: the window starts with the default and offers the others. See [Send a quote](Quotes.md#send-a-quote) |
 
-Each type has a **Built-in** template. You can edit it, but not remove it: **Reset to default** brings back its shipped text. The buttons on each row:
+Each type has a **Built-in** template. You can edit it, but not remove it: the reset arrow brings back its shipped text.
+
+Above the table, **Search templates** finds templates by name, and **Type** shows one type's templates. **Clear** shows them all again.
+
+| Column | What it shows |
+|---|---|
+| **Name** | The template's name, with a **Built-in** badge on a shipped template |
+| **Type** | **Alert**, **Test email** or **Quote** |
+| **Subject** | The email's subject, with its variables |
+| **Default** | A **Default** badge on the default of its type |
+| **Updated** | When the template last changed |
+| **Actions** | The buttons below |
+
+Click a column's header to sort by it. The buttons at the end of each row:
 
 | Button | What it does |
 |---|---|
 | Pencil | Opens the template in the editor |
 | Copy | Adds a copy named `{name} (copy)` |
 | Star | Makes it the default of its type. Not shown on the default |
-| Bin | Removes a template you added. If it was the default, the built-in one takes over |
-| Arrow | Resets a built-in template to its shipped text |
+| Reset arrow | Puts a built-in template back as shipped. Only on a built-in template |
+| Bin | Removes a template you added, after you confirm. If it was the default, the built-in one takes over |
 
-**Add template** opens an empty editor. **Edit template** in a quote's **Send quote** window opens this tab with that template's editor open.
+**Add template** opens an empty editor; its **Save** stores the template. **Edit template** in a quote's **Send quote** window opens this tab with that template's editor open.
 
 ### The editor
 
 | Field | What it means | Required |
 |---|---|---|
-| **Name** | What the template is called in the list, up to 100 characters | Yes |
+| **Name** | What the template is called in the table, up to 100 characters | Yes |
 | **Type** | Alert, Test email or Quote. A built-in template keeps its type | Yes |
 | **Subject** | The email's subject, on one line | No |
 | **Message** | The email's text, in Markdown | No |
@@ -118,24 +131,25 @@ Values can't add formatting of their own: a spool called `*Galaxy*` shows the st
 
 1. In **Email templates**, press the pencil on **Alert**.
 2. Change the **Subject** or **Message**, using the variables, and check the **Preview**.
-3. Press **Save** in the dialog, then **Save** at the bottom of the page.
+3. Press **Save** in the dialog. It is stored at once.
 
 ### Change what quote emails say
 
 1. In **Email templates**, press the pencil on **Quote**, or **Edit template** in a quote's **Send quote** window.
 2. Change the **Subject** or **Message**, using the quote variables, and check the **Preview**.
-3. Press **Save** in the dialog, then **Save** at the bottom of the page. The next **Send quote** window uses it.
+3. Press **Save** in the dialog. The next **Send quote** window uses it.
 
 A change typed in the **Send quote** window goes into that one email only.
 
 ### Keep two versions and switch between them
 
 1. Press the copy button on a template, and edit the copy.
-2. Press the star on the one to use, then **Save**.
+2. Press the star on the one to use.
 
 ## Limits and tips
 
-- Up to 100 templates, with a subject up to 300 characters and a message up to 20,000.
+- Up to 100 email templates, the built-in ones counted, with a subject up to 300 characters and a message up to 20,000.
+- Templates saved before version 6.5 were moved into the table when the app updated, as they were.
 - Links in emails point to the app's public address. Set it in **Settings**, see [Public access](Public-Access.md).
 - The built-in templates ship in English. Edit them to write in your language.
 - The SMTP password is never returned by the API or written to the logs.
@@ -148,6 +162,8 @@ A change typed in the **Send quote** window goes into that one email only.
 | **Fill in all required fields to turn this on.** | Fill **SMTP server**, **Port** and **From address**, then save |
 | **Test failed. Check the settings.** | Check the address, port, login and that the server is reachable from this one |
 | **Unknown variable, sent as written** | Pick the variable from the list under **Variables**, or fix its spelling |
+| **The template couldn't be saved. Try again.** | Check the connection to the server, then save again |
+| **There are 100 templates of this kind already. Remove one first.** | Remove a template you don't use |
 | I don't get emails | Check **My delivery** in [My account](My-Account.md#my-delivery), and that the kind is set to **Notify** |
 | No **Emails** tab | Your role has no **Emails** right |
 

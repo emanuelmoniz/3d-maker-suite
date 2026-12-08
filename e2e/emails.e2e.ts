@@ -1,10 +1,11 @@
 import { expect, test } from "./fixtures.ts";
 import { type Api, saveChanges } from "./helpers.ts";
 
-type Template = { id: string; name: string; subject: string; isDefault: boolean };
-const templates = async (api: Api) =>
-  (await api<{ values: { emailTemplates: Template[] } }>("GET", "/api/preferences")).values
-    .emailTemplates;
+type Template = { id: string; name: string; type: string; subject: string; isDefault: boolean };
+/** The stored templates (6.5.0 Step 2: their own API; every change in the table saves at once). */
+const templates = (api: Api) => api<Template[]>("GET", "/api/email-templates");
+const subjectOf = async (api: Api, id: string) =>
+  (await templates(api)).find((x) => x.id === id)?.subject;
 
 test("emails: the mail server is set up and tested from Settings → Emails", async ({
   page,
@@ -54,41 +55,42 @@ test("emails: a template is edited with variables and a preview, then saved", as
   await expect(preview.locator("strong")).toHaveText("Spool running low");
   await expect(dialog.getByText("Unknown variable, sent as written: nope")).toBeVisible();
   await dialog.getByRole("button", { name: "Save" }).click();
+  // Saved at once, with no page Save (6.5.0 Step 2); the table shows the new subject.
   await expect(dialog).toHaveCount(0);
-  // The list edits the page's draft: stored on Save.
-  expect((await templates(app.api)).find((x) => x.id === "builtin-alert")?.subject).toBe(
-    "{{alert.title}}",
-  );
-  await saveChanges(page);
-  expect((await templates(app.api)).find((x) => x.id === "builtin-alert")?.subject).toBe(
-    "Hello {{company.name}}",
-  );
+  expect(await subjectOf(app.api, "builtin-alert")).toBe("Hello {{company.name}}");
+  await expect(page.getByRole("cell", { name: "Hello {{company.name}}" })).toBeVisible();
 
   // Reset brings back the shipped text.
-  await page.getByRole("button", { name: "Reset Alert to default" }).click();
-  await saveChanges(page);
-  expect((await templates(app.api)).find((x) => x.id === "builtin-alert")?.subject).toBe(
-    "{{alert.title}}",
-  );
+  await page.getByRole("button", { name: "Reset Alert to as shipped" }).click();
+  await expect.poll(() => subjectOf(app.api, "builtin-alert")).toBe("{{alert.title}}");
 });
 
-test("emails: duplicate, make default and remove a template", async ({ page, app }) => {
+test("emails: duplicate, make default, filter by type and remove a template", async ({
+  page,
+  app,
+}) => {
   await page.goto("/settings/emails");
   await page.getByRole("button", { name: "Duplicate Alert", exact: true }).click();
   await page.getByRole("button", { name: "Make Alert (copy) the default" }).click();
-  await saveChanges(page);
   const alerts = async () =>
-    (await templates(app.api))
-      .filter((x) => x.subject === "{{alert.title}}")
-      .map((x) => [x.name, x.isDefault]);
-  expect(await alerts()).toEqual([
+    (await templates(app.api)).filter((x) => x.type === "alert").map((x) => [x.name, x.isDefault]);
+  await expect.poll(alerts).toEqual([
     ["Alert", false],
     ["Alert (copy)", true],
   ]);
+
+  // The type filter leaves that type's templates.
+  const edits = page.getByRole("button", { name: /^Edit / });
+  await expect(edits).toHaveCount(4);
+  await page.getByRole("combobox", { name: "Type" }).click();
+  await page.getByRole("option", { name: "Alert", exact: true }).click();
+  await expect(edits).toHaveCount(2);
+  await page.getByRole("button", { name: "Clear" }).click();
+  await expect(edits).toHaveCount(4);
+
   // A built-in one can't be removed, only reset.
   await expect(page.getByRole("button", { name: "Remove Alert", exact: true })).toHaveCount(0);
   await page.getByRole("button", { name: "Remove Alert (copy)" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Remove" }).click();
-  await saveChanges(page);
-  expect(await alerts()).toEqual([["Alert", true]]);
+  await expect.poll(alerts).toEqual([["Alert", true]]);
 });

@@ -881,22 +881,24 @@ describe("email templates (6.4.0 Step 19)", () => {
       secrets: {},
     });
   const template = {
-    id: "mine",
     name: "Mine",
     type: "alert",
     subject: "[{{company.name}}] {{alert.title}}",
     body: "{{alert.severity}}: {{alert.message}}\n\n[Go]({{alert.link}}) {{nope}}",
-    isDefault: true,
+  };
+  /** `template` saved as the alert type's default (6.5.0 Step 2: through the templates' API). */
+  const mine = async () => {
+    const { id } = (await send("POST", "/api/email-templates", template)).json();
+    await send("POST", `/api/email-templates/${id}/default`);
+    return id as string;
   };
 
   beforeEach(() => sendMail.mockClear());
 
   it("an alert email is built from the default alert template, with its variables", async () => {
     await emailOn();
-    await send("PATCH", "/api/preferences", {
-      companyName: "Acme <3D>",
-      emailTemplates: [template],
-    });
+    await send("PATCH", "/api/preferences", { companyName: "Acme <3D>" });
+    await mine();
     await lowSpool();
     await evaluate();
     const m = mails().find((x) => x.subject.includes("Spool running low"));
@@ -909,17 +911,22 @@ describe("email templates (6.4.0 Step 19)", () => {
     );
   });
 
-  it("the test email uses the test template; a removed built-in is back as shipped", async () => {
+  it("the test email uses the test template; a built-in can't be removed", async () => {
     await emailOn();
-    await send("PATCH", "/api/preferences", { appName: "Print Lab", emailTemplates: [template] });
+    await send("PATCH", "/api/preferences", { appName: "Print Lab" });
+    await mine();
     expect((await send("POST", "/api/alerts/channels/email/test")).json()).toEqual({ ok: true });
     expect(mails()[0]).toMatchObject({
       subject: "Print Lab: test email",
       text: "This is a test email from Print Lab. Email works.",
       html: "<p>This is a test email from Print Lab. Email works.</p>",
     });
-    // None stored: the built-ins are back as shipped, so one can't be removed.
-    await send("PATCH", "/api/preferences", { appName: "", emailTemplates: [] });
+    const removed = await app.inject({
+      method: "DELETE",
+      url: "/api/email-templates/builtin-test",
+    });
+    expect(removed.json().error.code).toBe("template_builtin");
+    await send("PATCH", "/api/preferences", { appName: "" });
     await send("POST", "/api/alerts/channels/email/test");
     expect(mails()[1]?.subject).toBe("3D Maker Suite: test email");
   });
@@ -964,9 +971,8 @@ describe("email templates (6.4.0 Step 19)", () => {
     expect(
       (await mail("GET", "/api/alerts/channels")).json().map((c: { id: string }) => c.id),
     ).toEqual(["email"]);
-    expect(
-      (await mail("PATCH", "/api/preferences", { emailTemplates: [template] })).statusCode,
-    ).toBe(200);
+    expect((await mail("POST", "/api/email-templates", template)).statusCode).toBe(201);
+    expect((await mail("GET", "/api/email-templates")).statusCode).toBe(200);
 
     const alerts = await as("alerts@x.io");
     expect((await alerts("PUT", "/api/alerts/channels/email", smtp)).statusCode).toBe(403);
@@ -974,8 +980,7 @@ describe("email templates (6.4.0 Step 19)", () => {
     expect(
       (await alerts("GET", "/api/alerts/channels")).json().map((c: { id: string }) => c.id),
     ).toEqual(["ntfy"]);
-    expect((await alerts("PATCH", "/api/preferences", { emailTemplates: [] })).statusCode).toBe(
-      403,
-    );
+    expect((await alerts("POST", "/api/email-templates", template)).statusCode).toBe(403);
+    expect((await alerts("GET", "/api/email-templates")).statusCode).toBe(403);
   });
 });

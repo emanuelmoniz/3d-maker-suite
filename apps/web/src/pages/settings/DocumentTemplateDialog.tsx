@@ -8,6 +8,8 @@ import {
   type DocumentLayout,
   type DocumentPreviewInput,
   type DocumentTemplate,
+  type DocumentTemplateInput,
+  type DocumentTemplateRow,
   type DocumentTemplateType,
   documentText,
   isBuiltInTemplate,
@@ -25,30 +27,30 @@ import { usePreferences } from "../../lib/preferences.ts";
 
 // i18n keys are written out in full so `pnpm i18n:check` can see them.
 export const DOCUMENT_TYPE_LABELS: Record<DocumentTemplateType, string> = {
-  quote: "settings:accounting.templates.types.quote",
+  quote: "settings:documents.templates.types.quote",
 };
 export const FORMAT_LABELS: Record<DocumentFormat, string> = {
-  A4: "settings:accounting.templates.formats.A4",
-  LETTER: "settings:accounting.templates.formats.LETTER",
+  A4: "settings:documents.templates.formats.A4",
+  LETTER: "settings:documents.templates.formats.LETTER",
 };
 export const LAYOUT_LABELS: Record<DocumentLayout, string> = {
-  brandingLeft: "settings:accounting.templates.layouts.brandingLeft",
-  brandingRight: "settings:accounting.templates.layouts.brandingRight",
+  brandingLeft: "settings:documents.templates.layouts.brandingLeft",
+  brandingRight: "settings:documents.templates.layouts.brandingRight",
 };
 const LOGO_SIZE_LABELS = {
-  auto: "settings:accounting.templates.logoSizes.auto",
-  width: "settings:accounting.templates.logoSizes.width",
-  height: "settings:accounting.templates.logoSizes.height",
+  auto: "settings:documents.templates.logoSizes.auto",
+  width: "settings:documents.templates.logoSizes.width",
+  height: "settings:documents.templates.logoSizes.height",
 } as const;
 /** A logo's set side, in millimetres (`documentLogoSizeSchema`). */
 const LOGO_MM = { min: 5, max: 150, start: 40 };
 
 /** The text blocks, in the order the editor shows them. */
 const BLOCKS = [
-  ["company", "settings:accounting.templates.company", "settings:accounting.templates.companyHint"],
-  ["client", "settings:accounting.templates.client", "settings:accounting.templates.clientHint"],
-  ["intro", "settings:accounting.templates.intro", null],
-  ["footer", "settings:accounting.templates.footer", "settings:accounting.templates.footerHint"],
+  ["company", "settings:documents.templates.company", "settings:documents.templates.companyHint"],
+  ["client", "settings:documents.templates.client", "settings:documents.templates.clientHint"],
+  ["intro", "settings:documents.templates.intro", null],
+  ["footer", "settings:documents.templates.footer", "settings:documents.templates.footerHint"],
 ] as const;
 type Block = (typeof BLOCKS)[number][0];
 
@@ -72,24 +74,30 @@ function useSettled<T>(value: T, ms = 500) {
  */
 export function DocumentTemplateDialog({
   template,
+  busy,
+  error,
   onSave,
   onCancel,
 }: {
-  template: DocumentTemplate | null;
-  onSave: (t: Omit<DocumentTemplate, "id" | "isDefault">) => void;
+  template: DocumentTemplateRow | null;
+  busy?: boolean;
+  /** Why the last save failed. */
+  error?: string;
+  onSave: (t: DocumentTemplateInput) => void;
   onCancel: () => void;
 }) {
   const { t } = useTranslation();
   const shipped = BUILT_IN_DOCUMENT_TEMPLATES.en[0] as DocumentTemplate;
-  const [draft, setDraft] = useState<Omit<DocumentTemplate, "id" | "isDefault">>(() => {
+  const [draft, setDraft] = useState<DocumentTemplateInput>(() => {
+    // What the server keeps (id, default, dates) isn't part of an edit (6.5.0 Step 2).
     const {
-      id: _,
-      isDefault: __,
+      id: _i,
+      isDefault: _d,
+      builtIn: _b,
+      createdAt: _c,
+      updatedAt: _u,
       ...rest
-    } = template ?? {
-      ...shipped,
-      name: "",
-    };
+    } = template ?? { ...shipped, name: "", builtIn: false, createdAt: "", updatedAt: "" };
     return rest;
   });
   const [view, setView] = useState<"write" | "preview">("write");
@@ -126,21 +134,21 @@ export function DocumentTemplateDialog({
 
   const sample: DocumentPreviewInput["sample"] = {
     client: {
-      name: t("settings:accounting.templates.sample.clientName"),
-      addressLine1: t("settings:accounting.templates.sample.clientAddressLine1"),
-      addressLine2: t("settings:accounting.templates.sample.clientAddressLine2"),
-      postalCode: t("settings:accounting.templates.sample.clientPostalCode"),
-      city: t("settings:accounting.templates.sample.clientCity"),
-      country: t("settings:accounting.templates.sample.clientCountry"),
-      vat: t("settings:accounting.templates.sample.clientVat"),
-      email: t("settings:accounting.templates.sample.clientEmail"),
-      phone: t("settings:accounting.templates.sample.clientPhone"),
+      name: t("settings:documents.templates.sample.clientName"),
+      addressLine1: t("settings:documents.templates.sample.clientAddressLine1"),
+      addressLine2: t("settings:documents.templates.sample.clientAddressLine2"),
+      postalCode: t("settings:documents.templates.sample.clientPostalCode"),
+      city: t("settings:documents.templates.sample.clientCity"),
+      country: t("settings:documents.templates.sample.clientCountry"),
+      vat: t("settings:documents.templates.sample.clientVat"),
+      email: t("settings:documents.templates.sample.clientEmail"),
+      phone: t("settings:documents.templates.sample.clientPhone"),
     },
     projects: [
-      t("settings:accounting.templates.sample.project1"),
-      t("settings:accounting.templates.sample.project2"),
+      t("settings:documents.templates.sample.project1"),
+      t("settings:documents.templates.sample.project2"),
     ],
-    notes: t("settings:accounting.templates.sample.notes"),
+    notes: t("settings:documents.templates.sample.notes"),
   };
   const settled = useSettled(draft);
   // The server's rules: a name and a generic client that aren't only spaces.
@@ -180,12 +188,11 @@ export function DocumentTemplateDialog({
     <FormDialog
       open
       wide
-      title={t(
-        template ? "settings:accounting.templates.edit" : "settings:accounting.templates.add",
-      )}
+      title={t(template ? "settings:documents.templates.edit" : "settings:documents.templates.add")}
       // Not `required` on the field: it may be behind the Preview tab, where the browser can't show
       // its message.
-      error={noClientName ? t("settings:accounting.templates.genericClientMissing") : undefined}
+      error={noClientName ? t("settings:documents.templates.genericClientMissing") : error}
+      busy={busy}
       onSubmit={() => {
         if (!draft.genericClient.trim()) {
           setNoClientName(true);
@@ -202,7 +209,7 @@ export function DocumentTemplateDialog({
       onCancel={onCancel}
     >
       <div className="grid gap-4 sm:grid-cols-2">
-        <FormField label={t("settings:accounting.templates.name")}>
+        <FormField label={t("settings:documents.templates.name")}>
           {(p) => (
             <input
               {...p}
@@ -216,8 +223,8 @@ export function DocumentTemplateDialog({
           )}
         </FormField>
         <FormField
-          label={t("settings:accounting.templates.type")}
-          hint={builtIn ? t("settings:accounting.templates.typeBuiltIn") : undefined}
+          label={t("settings:documents.templates.type")}
+          hint={builtIn ? t("settings:documents.templates.typeBuiltIn") : undefined}
         >
           {(p) => (
             <select
@@ -235,7 +242,7 @@ export function DocumentTemplateDialog({
             </select>
           )}
         </FormField>
-        <FormField label={t("settings:accounting.templates.format")}>
+        <FormField label={t("settings:documents.templates.format")}>
           {(p) => (
             <select
               {...p}
@@ -252,8 +259,8 @@ export function DocumentTemplateDialog({
           )}
         </FormField>
         <FormField
-          label={t("settings:accounting.templates.accent")}
-          hint={t("settings:accounting.templates.accentHint")}
+          label={t("settings:documents.templates.accent")}
+          hint={t("settings:documents.templates.accentHint")}
         >
           {(p) => (
             <input
@@ -267,8 +274,8 @@ export function DocumentTemplateDialog({
         </FormField>
       </div>
       <FormField
-        label={t("settings:accounting.templates.layout")}
-        hint={t("settings:accounting.templates.layoutHint")}
+        label={t("settings:documents.templates.layout")}
+        hint={t("settings:documents.templates.layoutHint")}
       >
         {(p) => (
           <select
@@ -293,7 +300,7 @@ export function DocumentTemplateDialog({
           aria-pressed={view === "write"}
           onClick={() => setView("write")}
         >
-          {t("settings:accounting.templates.write")}
+          {t("settings:documents.templates.write")}
         </button>
         <button
           type="button"
@@ -301,14 +308,14 @@ export function DocumentTemplateDialog({
           aria-pressed={view === "preview"}
           onClick={() => setView("preview")}
         >
-          {t("settings:accounting.templates.preview")}
+          {t("settings:documents.templates.preview")}
         </button>
       </div>
       <div className="grid gap-4 lg:grid-cols-2">
         <div className={cx("grid content-start gap-4", view === "preview" && "hidden lg:grid")}>
           <FormField
-            label={t("settings:accounting.templates.titleField")}
-            hint={t("settings:accounting.templates.titleHint")}
+            label={t("settings:documents.templates.titleField")}
+            hint={t("settings:documents.templates.titleHint")}
           >
             {(p) => (
               <input
@@ -323,12 +330,12 @@ export function DocumentTemplateDialog({
           </FormField>
           <div className="grid gap-1">
             <Switch
-              label={t("settings:accounting.templates.showLogo")}
+              label={t("settings:documents.templates.showLogo")}
               checked={draft.showLogo}
               onChange={(e) => set({ showLogo: e.target.checked })}
             />
             <div className="grid gap-4 sm:grid-cols-2">
-              <FormField label={t("settings:accounting.templates.logoSize")}>
+              <FormField label={t("settings:documents.templates.logoSize")}>
                 {(p) => (
                   <select
                     {...p}
@@ -355,8 +362,8 @@ export function DocumentTemplateDialog({
                 <FormField
                   label={t(
                     imperial
-                      ? "settings:accounting.templates.logoSizeIn"
-                      : "settings:accounting.templates.logoSizeMm",
+                      ? "settings:documents.templates.logoSizeIn"
+                      : "settings:documents.templates.logoSizeMm",
                   )}
                 >
                   {(p) => (
@@ -386,20 +393,20 @@ export function DocumentTemplateDialog({
                 </FormField>
               )}
             </div>
-            <p className="text-muted">{t("settings:accounting.templates.logoSizeHint")}</p>
+            <p className="text-muted">{t("settings:documents.templates.logoSizeHint")}</p>
             <Switch
-              label={t("settings:accounting.templates.clientDetails")}
+              label={t("settings:documents.templates.clientDetails")}
               aria-describedby="doc-template-details-hint"
               checked={draft.clientDetails}
               onChange={(e) => set({ clientDetails: e.target.checked })}
             />
             <p id="doc-template-details-hint" className="text-muted">
-              {t("settings:accounting.templates.clientDetailsHint")}
+              {t("settings:documents.templates.clientDetailsHint")}
             </p>
           </div>
           <FormField
-            label={t("settings:accounting.templates.genericClient")}
-            hint={t("settings:accounting.templates.genericClientHint")}
+            label={t("settings:documents.templates.genericClient")}
+            hint={t("settings:documents.templates.genericClientHint")}
           >
             {(p) => (
               <input
@@ -417,24 +424,24 @@ export function DocumentTemplateDialog({
           </FormField>
           <VariableChips
             names={names}
-            title={t("settings:accounting.templates.variables")}
-            hint={t("settings:accounting.templates.variablesHint")}
-            insertLabel={(name) => t("settings:accounting.templates.insert", { name })}
+            title={t("settings:documents.templates.variables")}
+            hint={t("settings:documents.templates.variablesHint")}
+            insertLabel={(name) => t("settings:documents.templates.insert", { name })}
             onInsert={insert}
           />
           {unknown.length > 0 && (
             <p role="status" className="text-warn">
-              {t("settings:accounting.templates.unknown", {
+              {t("settings:documents.templates.unknown", {
                 count: unknown.length,
                 names: unknown.join(", "),
               })}
             </p>
           )}
           {BLOCKS.map(([key, label, hint]) => block(key, label, hint))}
-          <p className="text-muted">{t("settings:accounting.templates.markdownHint")}</p>
+          <p className="text-muted">{t("settings:documents.templates.markdownHint")}</p>
         </div>
         <section
-          aria-label={t("settings:accounting.templates.preview")}
+          aria-label={t("settings:documents.templates.preview")}
           aria-busy={preview.isFetching}
           className={cx(
             "grid content-start gap-2 lg:sticky lg:top-0 lg:self-start",
@@ -442,22 +449,22 @@ export function DocumentTemplateDialog({
           )}
         >
           <h3 className="hidden font-medium lg:block">
-            {t("settings:accounting.templates.preview")}
+            {t("settings:documents.templates.preview")}
           </h3>
-          <p className="text-muted">{t("settings:accounting.templates.previewHint")}</p>
+          <p className="text-muted">{t("settings:documents.templates.previewHint")}</p>
           {preview.isError ? (
             <p role="alert" className="text-bad">
-              {t("settings:accounting.templates.previewError")}
+              {t("settings:documents.templates.previewError")}
             </p>
           ) : (
             !preview.data && (
-              <p className="text-muted">{t("settings:accounting.templates.previewing")}</p>
+              <p className="text-muted">{t("settings:documents.templates.previewing")}</p>
             )
           )}
           <div className="max-h-[70vh] overflow-auto rounded-md border border-border bg-surface-2 p-2">
             <PdfPages
               data={preview.data}
-              label={t("settings:accounting.templates.previewLabel", {
+              label={t("settings:documents.templates.previewLabel", {
                 name: draft.name.trim() || shipped.name,
               })}
             />

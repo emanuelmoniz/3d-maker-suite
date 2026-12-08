@@ -9,6 +9,7 @@
     "integrations": "Integrations",
     "users": "Users and roles",
     "accounting": "Accounting",
+    "documents": "Documents",
     "emails": "Emails",
     "data": "Data",
     "logs": "Logs"
@@ -709,23 +710,17 @@
     "taxProductionIncluded": "Include tax in price on production",
     "taxLabourIncluded": "Include tax in price on labor",
     "taxIncludedHint": "What a new quote starts with. On: the price already holds the tax. Off: the tax is added to it.",
-    "quotes": "Quotes",
+    "quotes": "Quotes"
+  },
+  "documents": {
+    "title": "Documents",
+    "description": "How the documents the app makes look. A quote uses the default template of its type unless it picks another.",
+    "new": "New template",
     "templates": {
       "title": "Document templates",
-      "hint": "How quote documents look. A quote uses the default template unless it picks another.",
       "add": "Add template",
       "edit": "Edit template",
-      "editNamed": "Edit {{name}}",
-      "duplicateNamed": "Duplicate {{name}}",
-      "makeDefaultNamed": "Make {{name}} the default",
-      "resetNamed": "Reset {{name}} to as shipped",
-      "removeNamed": "Remove {{name}}",
-      "copyName": "{{name}} (copy)",
-      "removeTitle": "Remove {{name}}?",
       "removeBody": "Quotes that picked it use the default template. Documents already made stay as they are.",
-      "remove": "Remove",
-      "default": "Default",
-      "builtIn": "Built-in",
       "types": {
         "quote": "Quote"
       },
@@ -795,6 +790,42 @@
         "project2": "Phone stand",
         "notes": "Sample notes: delivery in 5 working days."
       }
+    }
+  },
+  "templateTable": {
+    "search": "Search templates",
+    "typeFilter": "Type",
+    "allTypes": "All types",
+    "columns": {
+      "name": "Name",
+      "type": "Type",
+      "paper": "Paper",
+      "layout": "Layout",
+      "subject": "Subject",
+      "default": "Default",
+      "updated": "Updated",
+      "actions": "Actions"
+    },
+    "default": "Default",
+    "builtIn": "Built-in",
+    "edit": "Edit",
+    "duplicate": "Duplicate",
+    "makeDefault": "Make default",
+    "reset": "Reset to as shipped",
+    "remove": "Remove",
+    "editNamed": "Edit {{name}}",
+    "duplicateNamed": "Duplicate {{name}}",
+    "makeDefaultNamed": "Make {{name}} the default",
+    "resetNamed": "Reset {{name}} to as shipped",
+    "removeNamed": "Remove {{name}}",
+    "copyName": "{{name}} (copy)",
+    "removeTitle": "Remove {{name}}?",
+    "errors": {
+      "templates_full": "There are 100 templates of this kind already. Remove one first.",
+      "template_builtin": "A built-in template can't be removed, and keeps its type.",
+      "template_not_builtin": "Only a built-in template can be reset.",
+      "save": "The template couldn't be saved. Try again.",
+      "generic": "That didn't work. Try again."
     }
   }
 }

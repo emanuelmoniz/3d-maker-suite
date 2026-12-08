@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { addressVarNames, addressVars } from "../services/address.ts";
 import type { LANGUAGES, Preferences } from "./preferences.ts";
-import { oneDefaultPerType, uniqueIds, withBuiltInsFrom } from "./templates.ts";
+import { withBuiltInsFrom } from "./templates.ts";
 
 /** What an email template is for (6.4.0 Step 19); `order` comes later. */
 export const EMAIL_TEMPLATE_TYPES = ["alert", "test", "quote"] as const;
@@ -18,11 +18,18 @@ export const emailTemplateSchema = z.object({
 });
 export type EmailTemplate = z.infer<typeof emailTemplateSchema>;
 
-export const emailTemplatesSchema = z
-  .array(emailTemplateSchema)
-  .max(100)
-  .refine(uniqueIds, "Template ids repeat")
-  .refine(oneDefaultPerType(EMAIL_TEMPLATE_TYPES), "One default per type");
+/** A new or changed template (6.5.0 Step 2); see `documentTemplateInputSchema`. */
+export const emailTemplateInputSchema = emailTemplateSchema.omit({ id: true, isDefault: true });
+export type EmailTemplateInput = z.infer<typeof emailTemplateInputSchema>;
+export const emailTemplatePatchSchema = emailTemplateInputSchema.partial().strict();
+
+/** A template as the API returns it: a row of `email_templates`. */
+export const emailTemplateRowSchema = emailTemplateSchema.extend({
+  builtIn: z.boolean(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+});
+export type EmailTemplateRow = z.infer<typeof emailTemplateRowSchema>;
 
 const COMMON = [
   "appName",

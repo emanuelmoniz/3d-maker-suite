@@ -29,7 +29,6 @@ import {
   quoteLinePrices,
   quoteOverridesSchema,
   toMinor,
-  withBuiltInDocuments,
 } from "@3d-maker-suite/core";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link, type LinkProps, useNavigate, useParams } from "@tanstack/react-router";
@@ -91,6 +90,7 @@ import {
   useProjectSlicing,
   useProjects,
 } from "../../lib/projects.ts";
+import { useDocumentTemplates } from "../../lib/templates.ts";
 import { NewClientDialog } from "../clients/NewClientDialog.tsx";
 import { QuoteDocument } from "./QuoteDocument.tsx";
 import { QuoteTaxes } from "./QuoteTaxes.tsx";
@@ -481,9 +481,7 @@ function QuoteForm({ ctx, editing }: { ctx: CostContext; editing?: Quote }) {
     prefs && addDays(localDay(new Date().toISOString()), prefs.quoteValidityDays);
   // The document template it picks (6.4.0 Step 22a): "" = the default, also once a picked one goes.
   const [documentTemplateId, setDocumentTemplateId] = useState(editing?.documentTemplateId ?? "");
-  const documentTemplates = withBuiltInDocuments(prefs?.documentTemplates ?? []).filter(
-    (x) => x.type === "quote",
-  );
+  const documentTemplates = (useDocumentTemplates().data ?? []).filter((x) => x.type === "quote");
   const defaultTemplate = documentTemplates.find((x) => x.isDefault);
   const pickedTemplate = documentTemplates.some((x) => x.id === documentTemplateId && !x.isDefault)
     ? documentTemplateId

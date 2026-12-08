@@ -48,6 +48,7 @@
 - [Orders settings](Orders-Settings.md)
 - [Clients](Clients.md)
 - [Accounting settings](Accounting-Settings.md)
+- [Documents](Documents.md)
 
 ### Insights
 

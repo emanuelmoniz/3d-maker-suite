@@ -13,7 +13,6 @@ import {
   type QuoteSendInfo,
   quoteDocumentState,
   renderEmail,
-  withBuiltIns,
 } from "@3d-maker-suite/core";
 import { type Db, schema } from "@3d-maker-suite/db";
 import { desc, eq } from "drizzle-orm";
@@ -22,6 +21,7 @@ import { HttpError } from "../errors.ts";
 import { readPreferences } from "./preferences.ts";
 import { quoteParties } from "./quoteDocument.ts";
 import { quoteDocPath, quoteFileName, quoteTitle } from "./quotes.ts";
+import { documentTemplatesOf, emailTemplatesOf } from "./templates.ts";
 
 const { quoteSends, users } = schema;
 
@@ -49,7 +49,7 @@ export function quoteEmailVars(db: Db, q: Quote, userId?: string): Record<string
     // As the document names a quote with no client.
     "client.name":
       client?.name ??
-      documentTemplateFor(p.documentTemplates, "quote", q.documentTemplateId).genericClient,
+      documentTemplateFor(documentTemplatesOf(db), "quote", q.documentTemplateId).genericClient,
     "client.email": client?.email ?? "",
     ...addressVars("client", client ?? {}),
     "project.names": new Intl.ListFormat(p.language, { type: "conjunction" }).format(
@@ -61,14 +61,13 @@ export function quoteEmailVars(db: Db, q: Quote, userId?: string): Record<string
 
 /** What the Send quote window opens with. */
 export function quoteSendInfo(db: Db, key: Buffer, q: Quote, userId?: string): QuoteSendInfo {
-  const p = readPreferences(db, userId);
   const vars = quoteEmailVars(db, q, userId);
   const email = vars["client.email"];
   return {
     smtp: emailReady(db, key),
     vars,
     to: email ? [email] : [],
-    templates: withBuiltIns(p.emailTemplates)
+    templates: emailTemplatesOf(db)
       .filter((t) => t.type === "quote")
       .sort((a, b) => Number(b.isDefault) - Number(a.isDefault))
       .map(({ id, name, subject, body, isDefault }) => ({ id, name, subject, body, isDefault })),
@@ -119,8 +118,7 @@ export async function sendQuote(
   } catch (e) {
     throw new HttpError(502, "send_failed", e instanceof Error ? e.message : String(e));
   }
-  const p = readPreferences(db, userId);
-  const template = withBuiltIns(p.emailTemplates).find(
+  const template = emailTemplatesOf(db).find(
     (t) => t.type === "quote" && t.id === input.templateId,
   );
   const user = userId

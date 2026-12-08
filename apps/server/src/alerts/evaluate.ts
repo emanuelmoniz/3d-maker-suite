@@ -530,6 +530,7 @@ function lineOf(e: SyncLogEntry): string {
 
 /** Severity, module and the human task come first, then the detail, then the link to the alert. */
 function messageOf(
+  db: Db,
   a: typeof alerts.$inferSelect,
   prefs: Preferences,
   baseUrl?: string,
@@ -543,7 +544,7 @@ function messageOf(
     ...(detail.length && { detail }),
     ...(url && { url }),
     // Email comes from the default alert template (6.4.0 Step 19).
-    mail: mailOf(prefs, "alert", {
+    mail: mailOf(db, prefs, "alert", {
       "alert.title": title,
       "alert.message": [body, ...detail].join("\n"),
       "alert.severity": cap(a.severity),
@@ -641,7 +642,7 @@ export async function evaluateAlerts(
   for (const a of pending) {
     // Mark first: a slow channel must not let a concurrent run send the same alert twice.
     db.update(alerts).set({ notifiedAt: stamp }).where(eq(alerts.id, a.id)).run();
-    const n = messageOf(a, prefs, baseUrl);
+    const n = messageOf(db, a, prefs, baseUrl);
     for (const id of targets)
       try {
         await sendVia(db, key, id, n);
@@ -726,7 +727,7 @@ async function notifyUsers(
         next[d.channel] = "";
         if ((failing.get(k) ?? 0) > now.getTime()) continue;
         try {
-          await sendVia(db, key, d.channel, messageOf(alert, prefs, baseUrl), d);
+          await sendVia(db, key, d.channel, messageOf(db, alert, prefs, baseUrl), d);
           next[d.channel] = stamp;
           failing.delete(k);
         } catch (e) {

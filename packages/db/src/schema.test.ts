@@ -2993,8 +2993,10 @@ describe("migration 0157", () => {
 
 describe("migration 0163", () => {
   it("splits a client's address and rewrites saved templates (6.4.0 Step 22a)", () => {
-    const now = migrateAcross(162, (sqlite) => {
-      sqlite.exec(`
+    const now = migrateAcross(
+      162,
+      (sqlite) => {
+        sqlite.exec(`
         insert into clients (id, name, mobile, address, created_at, updated_at) values
           ('a', 'A', '1', 'Rua 1' || char(13) || char(10) || char(10) || '2nd floor' || char(10) || '1000 Porto', 'x', 'x'),
           ('b', 'B', '2', 'Rua 2', 'x', 'x'),
@@ -3003,7 +3005,10 @@ describe("migration 0163", () => {
           ('emailTemplates', '[{"body":"{{company.address}}"}]'),
           ('documentTemplates', '[{"client":"{{client.address}}"}]');
       `);
-    });
+        // 0168 moves the (partial, here) template lists into their own tables.
+      },
+      163,
+    );
     expect(
       now
         .select({ one: s.clients.addressLine1, two: s.clients.addressLine2 })
@@ -3075,5 +3080,127 @@ describe("migration 0167", () => {
       { total: 110, production: [] },
       { total: 5, production: [part] },
     ]);
+  });
+});
+
+describe("migration 0168", () => {
+  // A document template as 6.4.0 saved it in the `documentTemplates` preference.
+  const doc = {
+    id: "builtin-quote",
+    name: "Quote",
+    type: "quote",
+    isDefault: false,
+    format: "A4",
+    layout: "brandingLeft",
+    title: "Offer",
+    showLogo: true,
+    logoSize: null,
+    accent: "#111111",
+    clientDetails: true,
+    genericClient: "Final consumer",
+    company: "**{{company.name}}**",
+    client: "{{client.name}}",
+    intro: "",
+    footer: "Not an invoice.",
+  };
+  const fill = (key: string, list: object[]) => (sqlite: Database.Database) =>
+    sqlite
+      .prepare("INSERT INTO settings (key, value) VALUES (?, ?)")
+      .run(key, JSON.stringify(list));
+  /** What the `content` column holds: the fields the list doesn't sort on. */
+  const contentOf = (t: Record<string, unknown>) => {
+    const { id: _i, name: _n, type: _t, isDefault: _d, format: _f, layout: _l, ...content } = t;
+    return content;
+  };
+
+  it("moves nothing when no list was saved, and leaves the other settings (6.5.0 Step 2)", () => {
+    const now = migrateAcross(167, (sqlite) => {
+      sqlite.exec(`insert into settings (key, value) values ('currency', '"USD"');`);
+    });
+    expect(now.select().from(s.documentTemplates).all()).toEqual([]);
+    expect(now.select().from(s.emailTemplates).all()).toEqual([]);
+    expect(now.select({ key: s.settings.key }).from(s.settings).all()).toEqual([
+      { key: "currency" },
+    ]);
+  });
+
+  it("keeps every document template, one saved before the layout as branding left", () => {
+    const letter = {
+      ...doc,
+      id: "letter",
+      name: "Letter",
+      isDefault: true,
+      format: "LETTER",
+      layout: "brandingRight",
+      logoSize: { by: "width", mm: 40 },
+      footer: "F",
+    };
+    const { layout: _, logoSize: __, ...old } = { ...doc, id: "old", name: "Old" };
+    const now = migrateAcross(167, (sqlite) => {
+      fill("documentTemplates", [doc, letter, old])(sqlite);
+      sqlite.exec(`
+        insert into quotes (id, number, year, document_template_id, form, cost, quote, created_at, updated_at)
+          values ('q', 1, 2026, 'letter', '{}', '{}', '{}', 'x', 'x');
+      `);
+    });
+    const rows = now.select().from(s.documentTemplates).orderBy(s.documentTemplates.id).all();
+    expect(rows).toEqual([
+      expect.objectContaining({
+        id: "builtin-quote",
+        isDefault: false,
+        format: "A4",
+        layout: "brandingLeft",
+        content: contentOf(doc),
+      }),
+      expect.objectContaining({
+        id: "letter",
+        name: "Letter",
+        isDefault: true,
+        format: "LETTER",
+        layout: "brandingRight",
+        content: contentOf(letter),
+      }),
+      expect.objectContaining({ id: "old", layout: "brandingLeft", content: contentOf(old) }),
+    ]);
+    expect(rows[2]?.content).not.toHaveProperty("logoSize");
+    expect(now.select({ key: s.settings.key }).from(s.settings).all()).toEqual([]);
+    expect(now.select({ t: s.quotes.documentTemplateId }).from(s.quotes).all()).toEqual([
+      { t: "letter" },
+    ]);
+  });
+
+  it("keeps every email template's subject, body and default", () => {
+    const mine = {
+      id: "mine",
+      name: "Mine",
+      type: "quote",
+      subject: "Q",
+      body: "B",
+      isDefault: true,
+    };
+    const alert = {
+      id: "builtin-alert",
+      name: "Alert",
+      type: "alert",
+      subject: "{{alert.title}}",
+      body: "Edited",
+      isDefault: true,
+    };
+    const now = migrateAcross(167, fill("emailTemplates", [mine, alert]));
+    expect(
+      now
+        .select({
+          id: s.emailTemplates.id,
+          name: s.emailTemplates.name,
+          type: s.emailTemplates.type,
+          subject: s.emailTemplates.subject,
+          body: s.emailTemplates.body,
+          isDefault: s.emailTemplates.isDefault,
+        })
+        .from(s.emailTemplates)
+        .orderBy(s.emailTemplates.id)
+        .all(),
+    ).toEqual([alert, mine]);
+    expect(now.select({ key: s.settings.key }).from(s.settings).all()).toEqual([]);
   });
 });

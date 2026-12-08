@@ -6383,7 +6383,7 @@ How this plan works:
 Do Step 1 of the 6.5.0 plan in PLAN.md.
 ```
 
-### [ ] Step 2 - Templates in their own tables, and the Documents tab  **[plan mode]**
+### [x] Step 2 - Templates in their own tables, and the Documents tab  **[plan mode]**
 **Model:** Opus · **Effort:** High
 **Why:** document templates sit in **Accounting** as one preference list edited in the page's draft; email templates the same in **Emails**. The user wants one **Documents** tab for every document, and both template lists as table pages like the rest of the app (asked by the user, 2026-12-04).
 **Scope:**

@@ -114,19 +114,16 @@ const getQuote = async (id: string) => (await app.inject(`/api/costs/quotes/${id
 describe("send a quote (6.4.0 Step 23)", () => {
   it("opens prefilled: the client's email, the quote's variables, the default template first", async () => {
     await smtpOn();
-    await send("PATCH", "/api/preferences", {
-      companyName: "Acme",
-      emailTemplates: [
-        {
-          id: "mine",
-          name: "Mine",
-          type: "quote",
-          subject: "{{quote.number}}",
-          body: "x",
-          isDefault: true,
-        },
-      ],
-    });
+    await send("PATCH", "/api/preferences", { companyName: "Acme" });
+    const mine = (
+      await send("POST", "/api/email-templates", {
+        name: "Mine",
+        type: "quote",
+        subject: "{{quote.number}}",
+        body: "x",
+      })
+    ).json().id;
+    await send("POST", `/api/email-templates/${mine}/default`);
     const id = await readyQuote({ validUntil: "2027-01-31" });
     const info = (await app.inject(`/api/costs/quotes/${id}/send`)).json();
     const year = new Date().getFullYear();
@@ -135,7 +132,7 @@ describe("send a quote (6.4.0 Step 23)", () => {
       to: ["zoe@client.test"],
       attachment: `${year}-001.pdf`,
     });
-    expect(info.templates.map((t: { id: string }) => t.id)).toEqual(["mine", "builtin-quote"]);
+    expect(info.templates.map((t: { id: string }) => t.id)).toEqual([mine, "builtin-quote"]);
     expect(info.vars).toMatchObject({
       "company.name": "Acme",
       "quote.number": `${year}/001`,

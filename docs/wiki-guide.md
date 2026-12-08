@@ -95,7 +95,7 @@ Every feature page uses these sections, in this order. Leave out any that don't 
 | Get started | Choose-How-to-Run, Install-on-Windows, Install-on-macOS, Install-on-Linux, Install-from-Source, Docker, First-Run, Use-From-Another-Device, Public-Access, Configuration, Updates, Backups-and-Restore, Move-or-Uninstall, Hub-Setup, Connector-Setup |
 | Equipment | Dashboard, Printers, Printers-Settings, Accessories, Maintenance, Filament, Filament-Settings, Catalog, Presets, Catalog-Settings |
 | Work | Projects, Projects-Settings, Project-Folders, Prints, Filament-Review, Prints-Settings |
-| Accounting | Quotes, Quotes-Settings, Orders, Orders-Settings, Clients |
+| Accounting | Quotes, Quotes-Settings, Orders, Orders-Settings, Clients, Accounting-Settings, Documents |
 | Insights | Stats, Alerts, Alerts-Settings |
 | Administration | Settings-General, My-Account, Sign-In, Users, Roles, Emails, Import-and-Export, Logs, Hub-Management |
 | Integrations | Integrations, Bambu-Cloud, Bambu-LAN, Moonraker, OctoPrint, PrusaLink, Spoolman, Slicers |

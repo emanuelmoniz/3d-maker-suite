@@ -37,6 +37,7 @@ const PREFIXES: Record<string, LogModule> = {
   projects: "projects",
   prints: "prints",
   costs: "quotes",
+  "document-templates": "quotes",
   orders: "orders",
   clients: "clients",
   stats: "stats",
@@ -46,6 +47,7 @@ const PREFIXES: Record<string, LogModule> = {
   "slicer-zip": "integrations",
   backups: "backups",
   preferences: "settings",
+  "email-templates": "settings",
   "server-config": "settings",
   branding: "settings",
 };

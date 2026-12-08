@@ -87,7 +87,7 @@ A change applies to costs worked out from now on. A print's cost, and the cost o
 - An accessory's are on [Accessories](Accessories.md).
 - The default printer for estimates and the printer and accessory lifetimes are in [Printers settings](Printers-Settings.md).
 - Order statuses have their own settings page.
-- Taxes and the quote document are in [Accounting settings](Accounting-Settings.md).
+- Taxes are in [Accounting settings](Accounting-Settings.md); how the quote document looks is in [Documents](Documents.md).
 
 ## Limits and tips
 

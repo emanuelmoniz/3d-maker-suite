@@ -1,12 +1,20 @@
 import { readFileSync } from "node:fs";
 import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
 import { expect, test } from "./fixtures.ts";
-import { type Api, saveChanges } from "./helpers.ts";
+import type { Api } from "./helpers.ts";
 
-type Template = { id: string; name: string; format: string; title: string; isDefault: boolean };
-const templates = async (api: Api) =>
-  (await api<{ values: { documentTemplates: Template[] } }>("GET", "/api/preferences")).values
-    .documentTemplates;
+type Template = {
+  id: string;
+  name: string;
+  format: string;
+  layout: string;
+  title: string;
+  isDefault: boolean;
+  logoSize: object | null;
+};
+/** The stored templates (6.5.0 Step 2: their own API; every change in the table saves at once). */
+const templates = (api: Api) => api<Template[]>("GET", "/api/document-templates");
+const nameAndDefault = async (api: Api) => (await templates(api)).map((x) => [x.name, x.isDefault]);
 
 /** The first page's size in points, rounded. */
 const pageSize = async (file: string) => {
@@ -19,12 +27,13 @@ test("document templates: a Letter template is made with variables and a preview
   page,
   app,
 }) => {
-  await page.goto("/settings/accounting");
-  const section = page.getByRole("region", { name: "Document templates" });
-  await expect(section.getByRole("listitem")).toHaveCount(1);
-  await expect(section.getByRole("listitem")).toContainText(/QuoteA4DefaultBuilt-in/);
+  await page.goto("/settings/documents");
+  const table = page.getByRole("region", { name: "Document templates" });
+  const quoteRow = table.getByRole("row").filter({ hasText: "Built-in" });
+  await expect(quoteRow).toHaveCount(1);
+  await expect(quoteRow).toContainText(/Quote.*Quote.*A4.*Branding on the left.*Default/);
 
-  await section.getByRole("button", { name: "Add template" }).click();
+  await page.getByRole("button", { name: "New template" }).click();
   const dialog = page.getByRole("dialog");
   await dialog.getByLabel("Name", { exact: true }).fill("US letter");
   await dialog.getByLabel("Paper").selectOption("LETTER");
@@ -46,19 +55,15 @@ test("document templates: a Letter template is made with variables and a preview
     preview.getByRole("img", { name: /^Preview of US letter, page 1 of \d$/ }),
   ).toBeVisible();
   await dialog.getByRole("button", { name: "Save" }).click();
+  // Saved at once: there is no page Save for templates.
   await expect(dialog).toHaveCount(0);
-  // The list edits the page's draft: stored on Save.
-  expect(await templates(app.api)).toHaveLength(1);
-  await saveChanges(page);
+  await expect(table.getByRole("row").filter({ hasText: "US letter" })).toContainText("Letter");
   const own = (await templates(app.api)).find((x) => x.name === "US letter");
   expect(own).toMatchObject({
     format: "LETTER",
     title: "Offer {{quote.number}}",
     isDefault: false,
   });
-  await expect(section.getByRole("listitem").filter({ hasText: "US letter" })).toContainText(
-    "Letter",
-  );
 
   // A quote picks it; its document is on Letter paper.
   const q = await app.api<{ id: string }>("POST", "/api/costs/quotes", {
@@ -96,48 +101,58 @@ test("document templates: a Letter template is made with variables and a preview
   await expect(page.getByLabel("Document template")).toHaveValue(own?.id ?? "");
 });
 
-test("document templates: duplicate, make default, reset and remove", async ({ page, app }) => {
-  await page.goto("/settings/accounting");
-  const section = page.getByRole("region", { name: "Document templates" });
+test("document templates: duplicate, make default, search, reset and remove", async ({
+  page,
+  app,
+}) => {
+  await page.goto("/settings/documents");
+  const table = page.getByRole("region", { name: "Document templates" });
   const dialog = page.getByRole("dialog");
+  const title = async () => (await templates(app.api))[0]?.title;
 
-  // Edit the built-in, then reset it to as shipped.
-  await section.getByRole("button", { name: "Edit Quote" }).click();
+  // Edit the built-in, then reset it to as shipped. Each change saves at once.
+  await table.getByRole("button", { name: "Edit Quote" }).click();
   await expect(dialog.getByLabel("Type")).toBeDisabled();
   await dialog.getByLabel("Title", { exact: true }).fill("Changed");
   await dialog.getByRole("button", { name: "Save" }).click();
-  await saveChanges(page);
-  expect((await templates(app.api))[0]?.title).toBe("Changed");
-  await section.getByRole("button", { name: "Reset Quote to as shipped" }).click();
-  await saveChanges(page);
-  expect((await templates(app.api))[0]?.title).toBe("Quote");
+  await expect(dialog).toHaveCount(0);
+  await expect.poll(title).toBe("Changed");
+  await table.getByRole("button", { name: "Reset Quote to as shipped" }).click();
+  await expect.poll(title).toBe("Quote");
 
-  await section.getByRole("button", { name: "Duplicate Quote" }).click();
-  await section.getByRole("button", { name: "Make Quote (copy) the default" }).click();
-  await saveChanges(page);
-  let list = await templates(app.api);
-  expect(list.map((x) => [x.name, x.isDefault])).toEqual([
-    ["Quote", false],
-    ["Quote (copy)", true],
-  ]);
+  await table.getByRole("button", { name: "Duplicate Quote" }).click();
+  await table.getByRole("button", { name: "Make Quote (copy) the default" }).click();
+  await expect
+    .poll(() => nameAndDefault(app.api))
+    .toEqual([
+      ["Quote", false],
+      ["Quote (copy)", true],
+    ]);
+  await expect(table.getByRole("row").filter({ hasText: "Quote (copy)" })).toContainText("Default");
+
+  // The search leaves only what matches.
+  const search = page.getByRole("searchbox", { name: "Search templates" });
+  await search.fill("copy");
+  await expect(table.getByRole("button", { name: /^Edit / })).toHaveCount(1);
+  await expect(table.getByRole("button", { name: "Edit Quote (copy)" })).toBeVisible();
+  await page.getByRole("button", { name: "Clear" }).click();
+  await expect(table.getByRole("button", { name: /^Edit / })).toHaveCount(2);
 
   // A built-in can't be removed; removing the default hands it back to the built-in.
-  await expect(section.getByRole("button", { name: "Remove Quote", exact: true })).toHaveCount(0);
-  await section.getByRole("button", { name: "Remove Quote (copy)" }).click();
+  await expect(table.getByRole("button", { name: "Remove Quote", exact: true })).toHaveCount(0);
+  await table.getByRole("button", { name: "Remove Quote (copy)" }).click();
   await dialog.getByRole("button", { name: "Remove" }).click();
-  await saveChanges(page);
-  list = await templates(app.api);
-  expect(list.map((x) => [x.name, x.isDefault])).toEqual([["Quote", true]]);
+  await expect.poll(() => nameAndDefault(app.api)).toEqual([["Quote", true]]);
 });
 
 test("document templates: layout and logo size, in the units of Settings", async ({
   page,
   app,
 }) => {
-  await page.goto("/settings/accounting");
-  const section = page.getByRole("region", { name: "Document templates" });
+  await page.goto("/settings/documents");
+  const table = page.getByRole("region", { name: "Document templates" });
   const dialog = page.getByRole("dialog");
-  await section.getByRole("button", { name: "Edit Quote" }).click();
+  await table.getByRole("button", { name: "Edit Quote" }).click();
   await expect(dialog.getByLabel("Layout")).toHaveValue("brandingLeft");
   await expect(dialog.getByText(/for the left window of a US #10 envelope/)).toBeVisible();
   await dialog.getByLabel("Layout").selectOption({ label: "Branding on the right" });
@@ -145,22 +160,23 @@ test("document templates: layout and logo size, in the units of Settings", async
   await dialog.getByLabel("Logo size").selectOption({ label: "Width" });
   await dialog.getByLabel("Size (mm)").fill("30");
   await dialog.getByRole("button", { name: "Save" }).click();
-  await saveChanges(page);
-  const stored = async () =>
-    (await app.api<{ values: { documentTemplates: object[] } }>("GET", "/api/preferences")).values
-      .documentTemplates[0];
+  await expect(dialog).toHaveCount(0);
+  const stored = async () => (await templates(app.api))[0];
   expect(await stored()).toMatchObject({
     layout: "brandingRight",
     logoSize: { by: "width", mm: 30 },
   });
+  await expect(table.getByRole("row").filter({ hasText: "Built-in" })).toContainText(
+    "Branding on the right",
+  );
 
   // Imperial: the same size in inches; a typed size is kept in millimetres.
   await app.api("PATCH", "/api/preferences", { units: "imperial" });
   await page.reload();
-  await section.getByRole("button", { name: "Edit Quote" }).click();
+  await table.getByRole("button", { name: "Edit Quote" }).click();
   await expect(dialog.getByLabel("Size (in)")).toHaveValue("1.18");
   await dialog.getByLabel("Size (in)").fill("2");
   await dialog.getByRole("button", { name: "Save" }).click();
-  await saveChanges(page);
+  await expect(dialog).toHaveCount(0);
   expect(await stored()).toMatchObject({ logoSize: { by: "width", mm: 50.8 } });
 });

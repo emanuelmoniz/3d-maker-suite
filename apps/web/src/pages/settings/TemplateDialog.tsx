@@ -4,6 +4,7 @@ import {
   EMAIL_TEMPLATE_TYPES,
   EMAIL_VARIABLES,
   type EmailTemplate,
+  type EmailTemplateInput,
   type EmailTemplateType,
   isBuiltInTemplate,
   renderEmail,
@@ -45,13 +46,13 @@ function useSampleVars(): Record<string, string> {
     "quote.validUntil": formatDate(Date.now() + p.quoteValidityDays * 86_400_000),
     "client.name": t("emails:sample.clientName"),
     // The document templates' sample client (6.4.0 Step 23 added these to quote emails).
-    "client.email": t("settings:accounting.templates.sample.clientEmail"),
+    "client.email": t("settings:documents.templates.sample.clientEmail"),
     ...addressVars("client", {
-      addressLine1: t("settings:accounting.templates.sample.clientAddressLine1"),
-      addressLine2: t("settings:accounting.templates.sample.clientAddressLine2"),
-      postalCode: t("settings:accounting.templates.sample.clientPostalCode"),
-      city: t("settings:accounting.templates.sample.clientCity"),
-      country: t("settings:accounting.templates.sample.clientCountry"),
+      addressLine1: t("settings:documents.templates.sample.clientAddressLine1"),
+      addressLine2: t("settings:documents.templates.sample.clientAddressLine2"),
+      postalCode: t("settings:documents.templates.sample.clientPostalCode"),
+      city: t("settings:documents.templates.sample.clientCity"),
+      country: t("settings:documents.templates.sample.clientCountry"),
     }),
     "project.names": t("emails:sample.projectNames"),
     "user.name": t("emails:sample.userName"),
@@ -61,11 +62,16 @@ function useSampleVars(): Record<string, string> {
 /** Add or edit a template: fields, click-to-insert variables and a live preview (6.4.0 Step 19). */
 export function TemplateDialog({
   template,
+  busy,
+  error,
   onSave,
   onCancel,
 }: {
   template: EmailTemplate | null;
-  onSave: (t: Omit<EmailTemplate, "id" | "isDefault">) => void;
+  busy?: boolean;
+  /** Why the last save failed. */
+  error?: string;
+  onSave: (t: EmailTemplateInput) => void;
   onCancel: () => void;
 }) {
   const { t } = useTranslation();
@@ -87,6 +93,8 @@ export function TemplateDialog({
       open
       wide
       title={t(template ? "emails:editTemplate" : "emails:addTemplate")}
+      error={error}
+      busy={busy}
       onSubmit={(f) => onSave({ name: String(f.get("name")), type, subject, body })}
       onCancel={onCancel}
     >

@@ -47,6 +47,7 @@ import { CUSTOM_LEVELS, createLogSink, moduleOf, pruneLogs, success } from "./li
 import { readPreferences } from "./lib/preferences.ts";
 import { savedPublicUrl } from "./lib/publicUrl.ts";
 import { pruneSessions } from "./lib/session.ts";
+import { ensureBuiltInTemplates } from "./lib/templates.ts";
 import { autoSlice, autoSliceSlicer } from "./projects/autoSlice.ts";
 import { createDeviceFiles } from "./projects/deviceFiles.ts";
 import { createHubFiles } from "./projects/hubFiles.ts";
@@ -99,6 +100,7 @@ import { serverSystemRoutes } from "./routes/serverSystem.ts";
 import { slicerZipRoutes } from "./routes/slicerZip.ts";
 import { statsRoutes } from "./routes/stats.ts";
 import { tagsRoutes } from "./routes/tags.ts";
+import { documentTemplatesRoutes, emailTemplatesRoutes } from "./routes/templates.ts";
 import { updatesRoutes } from "./routes/updates.ts";
 import { usersRoutes } from "./routes/users.ts";
 import { createUpdater } from "./updates/updates.ts";
@@ -181,6 +183,8 @@ export async function buildApp(
     findSlicers?: typeof findSlicers;
   } = {},
 ) {
+  // The built-in templates are rows (6.5.0 Step 2): a new or migrated database gets the missing ones.
+  ensureBuiltInTemplates(db);
   // Any logger also feeds the `logs` table (Settings -> Logs decides what is kept).
   const loggerOpts = logger === true ? {} : logger;
   const sink = loggerOpts && createLogSink(db, loggerOpts.stream ?? process.stdout);
@@ -526,6 +530,8 @@ export async function buildApp(
     prefix: "/api/costs",
   });
   await app.register(quoteSendRoutes(db, dataDir, key), { prefix: "/api/costs" });
+  await app.register(documentTemplatesRoutes(db), { prefix: "/api/document-templates" });
+  await app.register(emailTemplatesRoutes(db), { prefix: "/api/email-templates" });
   await app.register(statsRoutes(db), { prefix: "/api/stats" });
   // Devices pull the changes when told; one nudge for a burst of them.
   let nudge: NodeJS.Timeout | undefined;

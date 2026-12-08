@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { addressVarNames } from "../services/address.ts";
 import type { LANGUAGES } from "./preferences.ts";
-import { oneDefaultPerType, uniqueIds, withBuiltInsFrom } from "./templates.ts";
+import { withBuiltInsFrom } from "./templates.ts";
 
 /** What a document template is for (6.4.0 Step 22a); `order` comes later. */
 export const DOCUMENT_TEMPLATE_TYPES = ["quote"] as const;
@@ -40,13 +40,13 @@ export const documentTemplateSchema = z.object({
   type: z.enum(DOCUMENT_TEMPLATE_TYPES),
   isDefault: z.boolean(),
   format: z.enum(DOCUMENT_FORMATS),
-  /** A list saved before this field: branding on the left. */
-  layout: z.enum(DOCUMENT_LAYOUTS).default("brandingLeft"),
+  /** A template saved before this field was moved with branding on the left (migration 0168). */
+  layout: z.enum(DOCUMENT_LAYOUTS),
   /** One line of plain text with variables: "Quote". */
   title: z.string().trim().max(120),
   showLogo: z.boolean(),
   /** Null: automatic, small and never enlarged. Kept inside the branding's column either way. */
-  logoSize: documentLogoSizeSchema.nullable().default(null),
+  logoSize: documentLogoSizeSchema.nullable(),
   /** The title, the line under the table's header and the one over the total. */
   accent: z.string().regex(/^#[0-9a-f]{6}$/i),
   /** The line with the client's VAT number, email and phone under the quote's details. */
@@ -64,11 +64,26 @@ export const documentTemplateSchema = z.object({
 });
 export type DocumentTemplate = z.infer<typeof documentTemplateSchema>;
 
-export const documentTemplatesSchema = z
-  .array(documentTemplateSchema)
-  .max(100)
-  .refine(uniqueIds, "Template ids repeat")
-  .refine(oneDefaultPerType(DOCUMENT_TEMPLATE_TYPES), "One default per type");
+/**
+ * A new or changed template (6.5.0 Step 2): the server gives the id, and the default changes only
+ * through `POST /api/document-templates/:id/default`. No field has a `.default()`, so a PATCH
+ * leaves out what it doesn't change.
+ */
+export const documentTemplateInputSchema = documentTemplateSchema.omit({
+  id: true,
+  isDefault: true,
+});
+export type DocumentTemplateInput = z.infer<typeof documentTemplateInputSchema>;
+export const documentTemplatePatchSchema = documentTemplateInputSchema.partial().strict();
+
+/** A template as the API returns it: a row of `document_templates`. */
+export const documentTemplateRowSchema = documentTemplateSchema.extend({
+  /** A shipped template (`builtin-<type>`): it can be reset, not removed, and keeps its type. */
+  builtIn: z.boolean(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+});
+export type DocumentTemplateRow = z.infer<typeof documentTemplateRowSchema>;
 
 /** The variables each type offers, in the order the editor lists them. */
 export const DOCUMENT_VARIABLES: Record<DocumentTemplateType, readonly string[]> = {

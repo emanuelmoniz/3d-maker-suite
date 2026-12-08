@@ -1152,6 +1152,38 @@ export const quotes = sqliteTable(
   ],
 );
 
+// Document and email templates (6.5.0 Step 2, before it the `documentTemplates` and
+// `emailTemplates` preferences). The built-ins (`builtin-<type>`) are rows too, added at start
+// when missing; at most one default per type. `content` holds what the list doesn't sort on.
+export const documentTemplates = sqliteTable(
+  "document_templates",
+  {
+    id: id(),
+    name: text().notNull(),
+    type: text().notNull(),
+    isDefault: integer({ mode: "boolean" }).notNull().default(false),
+    format: text().notNull(),
+    layout: text().notNull(),
+    content: text({ mode: "json" }).$type<Record<string, unknown>>().notNull(),
+    ...timestamps,
+  },
+  (t) => [uniqueIndex("document_templates_default_uq").on(t.type).where(sql`${t.isDefault} = 1`)],
+);
+
+export const emailTemplates = sqliteTable(
+  "email_templates",
+  {
+    id: id(),
+    name: text().notNull(),
+    type: text().notNull(),
+    isDefault: integer({ mode: "boolean" }).notNull().default(false),
+    subject: text().notNull(),
+    body: text().notNull(),
+    ...timestamps,
+  },
+  (t) => [uniqueIndex("email_templates_default_uq").on(t.type).where(sql`${t.isDefault} = 1`)],
+);
+
 // One row per applied import. `backup` is the automatic backup taken just before the run.
 export const importRuns = sqliteTable(
   "import_runs",
