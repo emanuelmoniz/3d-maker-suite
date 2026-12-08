@@ -234,9 +234,9 @@ describe("quoteDocumentLines", () => {
       const q = computeQuote(400, s, production, { prices: { a: 5000 } });
       const lines = quoteDocumentLines(q, {
         projects,
-        names: { a: "Table lamp", uploads: "Gifts" },
+        names: { a: "Table lamp", uploads: "Gifts", labor: "Setup fee" },
       });
-      expect(lines.map((l) => l.name)).toEqual(["Table lamp", "Gifts", undefined]);
+      expect(lines.map((l) => l.name)).toEqual(["Table lamp", "Gifts", "Setup fee"]);
     });
 
     it("shows an overridden labour as one flat line, not hours", () => {
@@ -296,6 +296,25 @@ describe("quoteDocumentLines", () => {
       ]);
       expect(q.total).toBe(900);
     });
+  });
+
+  it("names the calculated lines by a name-only override: the project, the uploads and labour", () => {
+    // A name alone changes no price, so the quote keeps no lines; the document still uses the names.
+    const q = computeQuote(400, { ...base, laborHours: 1, laborRatePerHour: 1000 }, [
+      { projectId: "a", unitCost: 300 },
+      { projectId: null, unitCost: 100 },
+    ]);
+    expect(q.lines).toBeUndefined();
+    const lines = quoteDocumentLines(q, {
+      projects,
+      labor: { hours: 1, ratePerHour: 1000 },
+      names: { a: "Table lamp", uploads: "Gifts", labor: "Setup fee" },
+    });
+    expect(lines.map((l) => [l.kind, l.name])).toEqual([
+      ["project", "Table lamp"],
+      ["uploads", "Gifts"],
+      ["labor", "Setup fee"],
+    ]);
   });
 });
 

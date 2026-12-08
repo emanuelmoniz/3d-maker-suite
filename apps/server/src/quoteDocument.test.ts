@@ -223,7 +223,7 @@ describe("quote document", () => {
           laborHours: 1,
           laborRate: 10,
           overrides: {
-            names: { [lamp.id]: "Table lamp", uploads: "Gifts" },
+            names: { [lamp.id]: "Table lamp", uploads: "Gifts", labor: "Setup fee" },
             prices: { [lamp.id]: 50, uploads: 10 },
             labor: 25,
             manual: [{ id: "m1", name: "Assembly", price: 7 }],
@@ -235,17 +235,19 @@ describe("quote document", () => {
     await generate(q.id);
     const [page] = await pagesOf((await download(q.id)).rawPayload);
     // Each line at its typed final, flat: no prints multiplying it, no margin or markup. The
-    // overrides name the project and the uploads; the labour is one flat line; the manual one follows.
+    // overrides name the project, the uploads and the labour; the labour is one flat line; the
+    // manual one follows.
     for (const text of [
       "Table lamp 1 €50.00 €50.00",
       "Gifts 1 €10.00 €10.00",
       "Assembly 1 €7.00 €7.00",
-      "Labor 1 €25.00 €25.00",
+      "Setup fee 1 €25.00 €25.00",
       "Total€92.00",
     ])
       expect(page).toContain(squash(text));
     expect(page).not.toContain("Lamp");
     expect(page).not.toContain("Uploadedfiles");
+    expect(page).not.toContain("Labor");
   });
 
   it("names the generic client, and counts Valid until from today without a saved date", async () => {

@@ -16,6 +16,7 @@ import {
   plateCostLeftOut,
   plateCostOnPrinter,
   plateRates,
+  QUOTE_LABOR_LINE_KEY,
   QUOTE_UPLOAD_PREFIX,
   QUOTE_UPLOADS_LINE_KEY,
   type Quote,
@@ -704,6 +705,15 @@ function QuoteForm({ ctx, editing }: { ctx: CostContext; editing?: Quote }) {
     });
   const rowOverridden = (key: string) =>
     f.overrides?.names?.[key] != null || f.overrides?.prices?.[key] != null;
+  // The labour line's name works like a line's: typed over "Labor", reset with its total.
+  const laborName = f.overrides?.names?.[QUOTE_LABOR_LINE_KEY];
+  const laborDefault = t("costs:quote.labor");
+  const resetLabor = () =>
+    setOverrides((cur) => {
+      const names = { ...cur.names };
+      delete names[QUOTE_LABOR_LINE_KEY];
+      return { ...cur, names, labor: null };
+    });
   const resetRow = (key: string) =>
     setOverrides((cur) => {
       const names = { ...cur.names };
@@ -981,7 +991,7 @@ function QuoteForm({ ctx, editing }: { ctx: CostContext; editing?: Quote }) {
           <h2 id="c-quote" className="mb-2 text-base font-semibold">
             {t("costs:quote.title")}
           </h2>
-          <QuoteBreakdownView quote={quote} lineName={lineDisplayName} />
+          <QuoteBreakdownView quote={quote} lineName={lineDisplayName} laborName={laborName} />
           <form
             className="mt-4 grid gap-3"
             onSubmit={(e) => {
@@ -1102,11 +1112,14 @@ function QuoteForm({ ctx, editing }: { ctx: CostContext; editing?: Quote }) {
                 );
               })}
               <div className="grid grid-cols-[minmax(0,1fr)_7rem_auto] items-center gap-2">
-                <label htmlFor="c-labor-total" className="font-medium">
-                  {t("costs:overrides.labor")}
-                </label>
                 <input
-                  id="c-labor-total"
+                  aria-label={t("costs:overrides.nameOf", { name: laborDefault })}
+                  className={inputClass}
+                  value={laborName ?? laborDefault}
+                  onChange={(e) => setName(QUOTE_LABOR_LINE_KEY, laborDefault, e.target.value)}
+                />
+                <input
+                  aria-label={t("costs:overrides.labor")}
                   type="number"
                   min={0}
                   step={0.01}
@@ -1116,11 +1129,11 @@ function QuoteForm({ ctx, editing }: { ctx: CostContext; editing?: Quote }) {
                   }
                   onChange={(e) => setLabor(e.target.value)}
                 />
-                {f.overrides?.labor != null ? (
+                {f.overrides?.labor != null || laborName != null ? (
                   <Button
                     variant="ghost"
                     aria-label={t("costs:overrides.reset")}
-                    onClick={() => setLabor(String(laborCalc / 100))}
+                    onClick={resetLabor}
                   >
                     <RotateCcw className="size-4" aria-hidden />
                   </Button>

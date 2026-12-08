@@ -706,7 +706,8 @@ export function renderQuotePdf(
   for (const l of m.lines) {
     const cells = [
       l.kind === "labor"
-        ? m.labels.labor
+        ? // An override names the labour line; without one it stays "Labor".
+          (l.name ?? m.labels.labor)
         : l.kind === "uploads"
           ? // An override names the uploads line; without one it stays "Uploaded files".
             (l.name ?? m.labels.uploadedFiles)

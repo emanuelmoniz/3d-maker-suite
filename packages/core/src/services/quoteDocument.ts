@@ -1,4 +1,9 @@
-import type { QuoteBreakdown, QuoteDiscountLine } from "../schemas/cost.ts";
+import {
+  QUOTE_LABOR_LINE_KEY,
+  QUOTE_UPLOADS_LINE_KEY,
+  type QuoteBreakdown,
+  type QuoteDiscountLine,
+} from "../schemas/cost.ts";
 import type { QuoteTarget } from "../schemas/discounts.ts";
 import { taxByRate } from "./cost.ts";
 
@@ -42,7 +47,7 @@ const taxOfTarget = (q: QuoteBreakdown, target: QuoteTarget) => {
  *
  * With overrides (`q.lines`), the lines are the quote's own: each at its final price — an overridden
  * or manual line flat, the prints not multiplying it — named by `o.names` over the project's name,
- * and labor at the quote's labour total.
+ * and labor at the quote's labour total, named by `o.names` too when the labour line has one.
  */
 export function quoteDocumentLines(
   q: QuoteBreakdown,
@@ -71,6 +76,7 @@ export function quoteDocumentLines(
       const byHours = !!l && l.hours > 0 && Math.round(l.hours * l.ratePerHour) === q.labor;
       lines.push({
         kind: "labor",
+        ...(o.names?.[QUOTE_LABOR_LINE_KEY] != null && { name: o.names[QUOTE_LABOR_LINE_KEY] }),
         quantity: byHours ? l.hours * q.quantity : 1,
         hours: byHours,
         unitPrice: byHours ? l.ratePerHour : laborTotal,
@@ -81,14 +87,21 @@ export function quoteDocumentLines(
     return lines;
   }
   const perPrint = q.unitPrice - q.labor;
-  const nameOf = (id: string) => o.projects.find((p) => p.id === id)?.name;
+  // A typed name wins over the project's; the uploads line keeps its name unless one is typed.
+  const nameOf = (id: string) => o.names?.[id] ?? o.projects.find((p) => p.id === id)?.name;
   // Typed in by hand, or saved before Step 20: one line, named after the project when there is one.
   const parts: { kind: QuoteDocumentLine["kind"]; name?: string; unitCost: number }[] = q.production
     .length
     ? q.production.map((p) =>
         p.projectId
           ? { kind: "project", name: nameOf(p.projectId) ?? "", unitCost: p.unitCost }
-          : { kind: "uploads", unitCost: p.unitCost },
+          : {
+              kind: "uploads",
+              ...(o.names?.[QUOTE_UPLOADS_LINE_KEY] != null && {
+                name: o.names[QUOTE_UPLOADS_LINE_KEY],
+              }),
+              unitCost: p.unitCost,
+            },
       )
     : o.projects.length === 1
       ? [{ kind: "project", name: o.projects[0]?.name, unitCost: q.unitCost }]
@@ -115,6 +128,8 @@ export function quoteDocumentLines(
     const byHours = !!l && l.hours > 0 && Math.round(l.hours * l.ratePerHour) === q.labor;
     lines.push({
       kind: "labor",
+      // A name-only override still names the labour line (the quote keeps no lines then).
+      ...(o.names?.[QUOTE_LABOR_LINE_KEY] != null && { name: o.names[QUOTE_LABOR_LINE_KEY] }),
       quantity: byHours ? l.hours * q.quantity : q.quantity,
       hours: byHours,
       unitPrice: byHours ? l.ratePerHour : q.labor,

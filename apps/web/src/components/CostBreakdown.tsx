@@ -167,6 +167,7 @@ export function CostBreakdown({ cost }: { cost: Cost }) {
 export function QuoteBreakdownView({
   quote,
   lineName,
+  laborName,
 }: {
   quote: QuoteBreakdown;
   /**
@@ -174,6 +175,8 @@ export function QuoteBreakdownView({
    * label by the line's kind. Only used with the quote's own lines (price overrides).
    */
   lineName?: (line: QuoteBreakdownLine) => string | undefined;
+  /** The labour line's typed name; undefined: "Labor". */
+  laborName?: string;
 }) {
   const { t } = useTranslation();
   const { tax, discounts, quantity, lines } = quote;
@@ -226,13 +229,13 @@ export function QuoteBreakdownView({
                 label: lineName?.(l) ?? (l.kind === "production" ? t("costs:form.byHand") : ""),
                 value: l.unitPrice * l.quantity,
               })),
-              { label: t("costs:quote.labor"), value: laborTotal },
+              { label: laborName ?? t("costs:quote.labor"), value: laborTotal },
               ...discountRows,
               ...(tax ? taxRows : [total]),
             ]
           : [
               { label: t("costs:quote.unitCost"), value: quote.unitCost },
-              { label: t("costs:quote.labor"), value: quote.labor },
+              { label: laborName ?? t("costs:quote.labor"), value: quote.labor },
               { label: t("costs:quote.failureMargin"), value: quote.failureMargin },
               { label: t("costs:quote.markup"), value: quote.markup },
               {

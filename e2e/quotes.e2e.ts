@@ -343,6 +343,11 @@ test("quotes: the line overrides block — labour, a manual line, reset, saved w
   await expect(labor).toHaveValue("10");
   await expect(price).toContainText("Price per print€12.00");
 
+  // The labour line takes a name too, like a project's line, and the breakdown follows.
+  const laborName = lines.getByLabel("Name of Labor", { exact: true });
+  await laborName.fill("Setup fee");
+  await expect(price).toContainText("Setup fee€10.00");
+
   // A manual line: it needs a name before the quote can be saved.
   await page.getByRole("button", { name: "Add line" }).click();
   await expect(lines.getByText("Every added line needs a name.")).toBeVisible();
@@ -363,9 +368,10 @@ test("quotes: the line overrides block — labour, a manual line, reset, saved w
   const row = page.getByRole("row").filter({ hasText: `${Y}/001` });
   await expect(row).toContainText("€19.50");
 
-  // Reopened, the overrides are back; the labour is at its calculated value again.
+  // Reopened, the overrides are back; the labour is at its calculated value again, named as typed.
   await row.getByRole("link", { name: `${Y}/001` }).click();
   await expect(labor).toHaveValue("10");
+  await expect(laborName).toHaveValue("Setup fee");
   await expect(lines.getByLabel("Name of Assembly", { exact: true })).toHaveValue("Assembly");
   await expect(lines.getByLabel("Price of Assembly", { exact: true })).toHaveValue("7.5");
   // The document is made from the saved quote with its overrides.

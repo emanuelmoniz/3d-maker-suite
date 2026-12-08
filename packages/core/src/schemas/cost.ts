@@ -73,6 +73,9 @@ export const quoteTaxLineSchema = taxSchema.extend({
 /** The line key of the uploaded 3MFs on a quote: every upload is quoted as one line. */
 export const QUOTE_UPLOADS_LINE_KEY = "uploads";
 
+/** The line key of the quote's labour line: its name can be typed over "Labor" like a project's. */
+export const QUOTE_LABOR_LINE_KEY = "labor";
+
 /** A line the user added to the quote by hand (no project, no file): a name and a final total. */
 export const quoteManualLineSchema = z.object({
   id: z.string().min(1).max(64),
@@ -85,10 +88,10 @@ export const quoteManualLineSchema = z.object({
  * The price overrides typed on the quote form, stored in the quote's `form.overrides` (major
  * units, what people type). A key left out follows the calculated value, and quotes saved before
  * overrides have none (`form` is free JSON). Line keys: a project's id, `QUOTE_UPLOADS_LINE_KEY`,
- * or a manual line's id.
+ * `QUOTE_LABOR_LINE_KEY` (names the labour line), or a manual line's id.
  */
 export const quoteOverridesSchema = z.object({
-  /** The line's name; absent: its default (the project's, or "Uploaded files"). */
+  /** The line's name; absent: its default (the project's, "Uploaded files", or "Labor"). */
   names: z.record(z.string(), z.string()).optional(),
   /** The line's final total, major units; absent: the calculated price. */
   prices: z.record(z.string(), z.number().nonnegative()).optional(),
