@@ -62,7 +62,7 @@ Printers that are read on your network ([Bambu LAN](Bambu-LAN.md), [Moonraker](M
 
 ## Related settings
 
-- [Quotes settings](Quotes-Settings.md) has the energy price and the switches that count printers, accessories and maintenance in costs.
+- [Settings](Settings-General.md#general) has the energy price. [Quotes settings](Quotes-Settings.md) has the switches that count printers, accessories and maintenance in costs.
 - The review level of prints is in **Prints → Settings**.
 
 ## Limits and tips

@@ -2,6 +2,13 @@
 
 All notable changes are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [6.4.3] - 2026-12-08
+
+Lists everything since 6.4.2. No migration. Updating keeps all data. Connectors update to the hub's version.
+
+### Changed
+- **Currency and the energy price moved to Settings**: both are now on **Settings → General**, next to the language and units, with the same right (Quotes, orders and clients with **Manage**). **Quotes settings** keeps the pricing defaults and the wear switches, and the link under the Accounting switch is now **Cost settings: wear and pricing**. Every amount still shows in the currency you set ([wiki/Settings-General.md](wiki/Settings-General.md), [wiki/Quotes-Settings.md](wiki/Quotes-Settings.md))
+
 ## [6.4.2] - 2026-12-08
 
 Lists everything since 6.4.1. No migration. Updating keeps all data. Connectors update to the hub's version.

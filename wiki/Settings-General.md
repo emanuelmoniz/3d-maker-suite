@@ -45,6 +45,8 @@ Some controls still act at once, because they are actions, not settings: switche
 | **Units** | **Metric (g, mm)** or **Imperial (oz, in)** | Metric (g, mm) |
 | **Date format** | How dates are written: `YYYY/MM/DD`, `YYYY-MM-DD`, `DD/MM/YYYY`, `MM/DD/YYYY` or `DD.MM.YYYY` | `DD/MM/YYYY` |
 | **Time format** | **24-hour (14:30)** or **12-hour (2:30 PM)** | 24-hour (14:30) |
+| **Currency** | A three-letter ISO code. It sets how every amount is shown, in the app and in quote documents. Anything that isn't three letters is put back. Needs **Quotes, orders and clients** with **Manage** | `EUR` |
+| **Energy cost per kWh** | What a kilowatt hour costs you. Energy of a print is its power times its time, at this price. Needs **Quotes, orders and clients** with **Manage** | `0.25` |
 | **Tags** | Turns tags on or off everywhere. Off hides them but keeps them. Turning it back on restores them | On |
 | **User accounts** | Turns sign-in on or off, see [User accounts](#user-accounts) | On |
 | **Hub** | Lets other computers join this server, see [Hub](#hub) | Off |
@@ -76,7 +78,7 @@ Turned off:
 - The menu loses its **Accounting** group (**Quotes**, **Orders** and **Clients**), and Settings loses its [Accounting tab](Accounting-Settings.md).
 - An address of those pages opens the dashboard and says **Accounting is off. An admin can turn it on in Settings.**
 - A project's page loses its **Saved quotes** and **Orders** sections, and a print loses its **Order**. A print that is in an order stays in it.
-- The link **Cost settings: currency, energy and wear** appears under the switch, for people who may change them. The currency, the energy price and the wear count in every print's cost, so [Quotes settings](Quotes-Settings.md) stays open.
+- The link **Cost settings: wear and pricing** appears under the switch, for people who may change the wear count and the pricing defaults. The currency and the energy price moved to **General** above; the wear count still counts in every print's cost, so [Quotes settings](Quotes-Settings.md) stays open.
 
 Nothing is deleted. Turn it on again and everything is back.
 

@@ -191,6 +191,9 @@
     "timeFormat": "Time format",
     "time24h": "24-hour (14:30)",
     "time12h": "12-hour (2:30 PM)",
+    "currency": "Currency",
+    "currencyHint": "Three-letter ISO code, e.g. EUR. It sets how every amount is shown.",
+    "energyCost": "Energy cost per kWh",
     "tags": "Tags",
     "tagsHint": "Off hides tags everywhere. Your tags are kept, and turning this back on restores them.",
     "accounts": "User accounts",
@@ -254,9 +257,6 @@
     }
   },
   "costs": {
-    "currency": "Currency",
-    "currencyHint": "Three-letter ISO code, e.g. EUR.",
-    "energyCost": "Energy cost per kWh",
     "maintenance": "Include maintenance in costs",
     "maintenanceHint": "Spreads what you logged on maintenance tasks over the printer's runtime. Each printer can override it.",
     "printers": "Printers",
@@ -663,7 +663,7 @@
   "accounting": {
     "enabled": "Accounting",
     "enabledHint": "Quotes, orders and clients. Off hides them and keeps their data.",
-    "costSettings": "Cost settings: currency, energy and wear",
+    "costSettings": "Cost settings: wear and pricing",
     "taxes": "Taxes",
     "useTaxes": "Use taxes",
     "useTaxesHint": "Off keeps the list.",

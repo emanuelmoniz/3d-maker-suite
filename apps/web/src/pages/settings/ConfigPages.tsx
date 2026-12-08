@@ -46,31 +46,11 @@ export function CostsConfigPage() {
   return (
     <ConfigPage module="quotes">
       {(ctx) => {
-        const { saved, set, num } = ctx;
+        const { num } = ctx;
         return (
           <>
             <div className={cardGrid}>
               <Section title={t("settings:sections.costs")}>
-                <FormField
-                  label={t("settings:costs.currency")}
-                  hint={t("settings:costs.currencyHint")}
-                >
-                  {(p) => (
-                    <input
-                      {...p}
-                      className={inputClass}
-                      key={`cur-${saved.currency}`}
-                      defaultValue={saved.currency}
-                      required
-                      maxLength={3}
-                      pattern="\s*[A-Za-z]{3}\s*"
-                      onChange={(e) => set({ currency: e.target.value.trim().toUpperCase() })}
-                    />
-                  )}
-                </FormField>
-                <FormField label={t("settings:costs.energyCost")}>
-                  {(p) => num("energyCostPerKwh", p)}
-                </FormField>
                 <FormField label={t("settings:costs.laborRate")}>
                   {(p) => num("laborRatePerHour", p)}
                 </FormField>

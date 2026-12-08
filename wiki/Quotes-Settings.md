@@ -1,10 +1,10 @@
 # Quotes settings
 
-The numbers behind every price: your currency, the energy price, the pricing defaults of a quote, and whether printers and accessories count in costs.
+The numbers behind every price: the pricing defaults of a quote, and whether printers and accessories count in costs. Your currency and the energy price are in [Settings](Settings-General.md).
 
 ![The Quotes settings](../docs/images/wiki-quotes-settings.png)
 
-Open it with the gear button at the top right of [Quotes](Quotes.md). The back arrow returns to **Quotes**. With [Accounting](Settings-General.md#accounting) off, open it with **Cost settings: currency, energy and wear** under the switch in **Settings**. The page is called **Quotes settings** and has three cards, **Costs**, **Printers** and **Accessories**. It has no tabs and no **Sources**, because quotes are made here, not imported.
+Open it with the gear button at the top right of [Quotes](Quotes.md). The back arrow returns to **Quotes**. With [Accounting](Settings-General.md#accounting) off, open it with **Cost settings: wear and pricing** under the switch in **Settings**. The page is called **Quotes settings** and has three cards, **Costs**, **Printers** and **Accessories**. It has no tabs and no **Sources**, because quotes are made here, not imported.
 
 ## Who can use it
 
@@ -23,12 +23,10 @@ The same costs also feed the cost of a print, a project and the stats, not only 
 
 ## Costs
 
-The first card holds your currency and the rates a new quote starts from.
+The first card holds the rates a new quote starts from. Your currency and the energy price are in [Settings](Settings-General.md#general).
 
 | Field | What it means | Required | Example |
 |---|---|---|---|
-| **Currency** | A three-letter ISO code. It sets how every amount is shown. Anything that isn't three letters is put back | Yes | `EUR` |
-| **Energy cost per kWh** | What a kilowatt hour costs you. Energy of a print is its power times its time, at this price | Yes | `0.30` |
 | **Labor rate per hour (pricing calculator)** | The labor rate a new quote starts with | No | `12.00` |
 | **Failure margin % (pricing calculator)** | The failure margin a new quote starts with | No | `5` |
 | **Markup % on production cost (quotes)** | The markup a new quote starts with | No | `30` |
@@ -63,8 +61,6 @@ These switches, and the lifetimes, are where each plate's [Production cost](Proj
 
 | Value | Where it shows |
 |---|---|
-| **Currency** | Every amount in the app |
-| **Energy cost per kWh** | **Energy** in a print, a project and a quote |
 | **Labor rate**, **Failure margin**, **Markup** | The starting values of a new quote's **Pricing** |
 | **Count printers in costs**, maintenance, and **Printer lifetime** ([Printers settings](Printers-Settings.md#general)) | **Printer wear** and **Maintenance** in a print, a project and a quote. A project's estimate and a quote use the printer's rate with the accessories on it now, unless a plate's [Production cost](Projects.md#production-cost) changes it |
 | Accessory settings | The same lines, for prints made with the accessory installed |
@@ -72,12 +68,6 @@ These switches, and the lifetimes, are where each plate's [Production cost](Proj
 A change applies to costs worked out from now on. A print's cost, and the cost on a project, are always worked out from today's settings. A saved quote's total in the list stays as saved until you open it and press **Save changes**.
 
 ## Common tasks
-
-### Change the currency
-
-1. Open **Quotes**, then the gear.
-2. In **Currency**, type the three-letter code, for example `USD`.
-3. Press **Save**. Amounts keep their numbers and show with the new currency.
 
 ### Leave printer wear out of every price
 
@@ -110,7 +100,6 @@ A change applies to costs worked out from now on. A print's cost, and the cost o
 | What you see | What to do |
 |---|---|
 | The gear doesn't show | Your role has no **Manage** on **Quotes, orders and clients** |
-| A currency won't stay | It must be exactly three letters, such as `EUR`. Another value is put back |
 | Wear stays `0` | The printer has no purchase price, **Count printers in costs** is off, the lifetime in [Printers settings](Printers-Settings.md#general) is `0`, or, in an estimate, the plate's [Production cost](Projects.md#production-cost) switches it off |
 | The settings page can't load | Check that the app is running and reload |
 

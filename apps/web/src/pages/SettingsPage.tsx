@@ -2,7 +2,7 @@ import { DATE_FORMATS, type Preferences } from "@3d-maker-suite/core";
 import { useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Combobox } from "../components/Combobox.tsx";
-import { FormField } from "../components/FormField.tsx";
+import { FormField, inputClass } from "../components/FormField.tsx";
 import { SavePage, useAsk } from "../components/SaveBar.tsx";
 import { cardGrid, Section } from "../components/Section.tsx";
 import { Switch } from "../components/Switch.tsx";
@@ -50,6 +50,8 @@ export function SettingsPage() {
     server: useCan("settings.server"),
     hub: useCan("hub.manage"),
     backup: useCan("settings.backup"),
+    // Currency and the energy price are costs keys (costs.manage); they moved here from Quotes settings.
+    costs: useCan("costs", "manage"),
   };
   const { accent, setAccent } = useTheme();
 
@@ -119,6 +121,42 @@ export function SettingsPage() {
                 />
               )}
             </FormField>
+            {can.costs && (
+              <>
+                <FormField
+                  label={t("settings:general.currency")}
+                  hint={t("settings:general.currencyHint")}
+                >
+                  {(p) => (
+                    <input
+                      {...p}
+                      className={inputClass}
+                      key={`cur-${v.currency}`}
+                      defaultValue={v.currency}
+                      required
+                      maxLength={3}
+                      pattern="\s*[A-Za-z]{3}\s*"
+                      onChange={(e) => commit({ currency: e.target.value.trim().toUpperCase() })}
+                    />
+                  )}
+                </FormField>
+                <FormField label={t("settings:general.energyCost")}>
+                  {(p) => (
+                    <input
+                      {...p}
+                      className={inputClass}
+                      key={`energy-${v.energyCostPerKwh}`}
+                      type="number"
+                      min={0}
+                      step={0.01}
+                      required
+                      defaultValue={v.energyCostPerKwh}
+                      onChange={(e) => commit({ energyCostPerKwh: e.target.valueAsNumber })}
+                    />
+                  )}
+                </FormField>
+              </>
+            )}
             {can.server && (
               <div>
                 <Switch

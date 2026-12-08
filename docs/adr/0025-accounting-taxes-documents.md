@@ -11,7 +11,8 @@ Quotes, orders and clients are always in the menu, also for someone who only pri
 ### The Accounting switch
 - A global preference `accountingEnabled`, on by default so nothing disappears on update. Only the Admin role changes it.
 - Off is a UI matter, like tags: the menu group, the Settings tab and the module's pages go (they redirect home with a message), and so do the quote, order and print-order parts of other pages. The API, the data, backups, import and export stay.
-- `/quotes/settings` stays open: the currency, the energy price and wear count in every print's cost. Settings → General links to it while the switch is off.
+- `/quotes/settings` stays open: the wear count and the pricing defaults in every print's cost. Settings → General links to it while the switch is off.
+  - *Amended in 6.4.3:* the currency and the energy price moved from `/quotes/settings` to Settings → General (same `costs.manage` right, same keys); the link's label is now **Cost settings: wear and pricing**.
 - A menu item names the preference that switches it (`needsPref`, `shell/nav.ts`); the route guard sends its pages home.
 
 ### Taxes

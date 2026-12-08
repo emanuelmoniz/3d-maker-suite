@@ -171,7 +171,7 @@ Every change on the page waits for **Save** at the bottom, see [Save your change
 
 ## Related settings
 
-- The currency, energy price and pricing defaults are in [Quotes settings](Quotes-Settings.md).
+- The currency and energy price are in [Settings](Settings-General.md#general); the pricing defaults are in [Quotes settings](Quotes-Settings.md).
 - Order statuses are in [Orders settings](Orders-Settings.md).
 - The company name, address and logo the templates show are in [Company branding](Settings-General.md#company-branding).
 

@@ -12,15 +12,17 @@ import {
 } from "./helpers.ts";
 
 test("cost settings persist across a reload", async ({ page }) => {
-  await page.goto("/quotes");
-  await page.getByRole("link", { name: "Quotes settings" }).click();
-  await expect(page).toHaveURL(/\/quotes\/settings$/);
+  await page.goto("/settings");
   const currency = page.getByLabel("Currency");
+  const energy = page.getByLabel("Energy cost per kWh");
   await currency.fill("usd");
+  await energy.fill("0.4");
   await saveChanges(page);
   await expect(currency).toHaveValue("USD");
+  await expect(energy).toHaveValue("0.4");
   await page.reload();
   await expect(page.getByLabel("Currency")).toHaveValue("USD");
+  await expect(page.getByLabel("Energy cost per kWh")).toHaveValue("0.4");
 });
 
 test("add a brand, a model and a printer of that model", async ({ page }) => {

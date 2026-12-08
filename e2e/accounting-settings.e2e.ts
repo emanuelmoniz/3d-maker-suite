@@ -50,9 +50,12 @@ test("accounting: the switch hides the module and brings it back", async ({ page
   await page.goto("/settings/accounting");
   await expect(page).toHaveURL(`${app.url}/settings`);
 
-  // The cost settings stay: every print's cost uses them.
-  await page.getByRole("link", { name: "Cost settings: currency, energy and wear" }).click();
+  // The cost settings stay: every print's cost uses them. Currency and the energy price are on
+  // Settings → General; wear and the pricing defaults stay in Quotes settings.
   await expect(page.getByLabel("Currency")).toBeVisible();
+  await page.getByRole("link", { name: "Cost settings: wear and pricing" }).click();
+  await expect(page).toHaveURL(/\/quotes\/settings$/);
+  await expect(page.getByLabel("Labor rate per hour (pricing calculator)")).toBeVisible();
 
   // Project and print pages drop their accounting parts; saving the print keeps its order.
   await page.goto(`/projects/${project.id}`);

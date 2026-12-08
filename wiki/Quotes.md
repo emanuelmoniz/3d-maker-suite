@@ -24,7 +24,7 @@ Works the same with or without a hub.
 
 ## Before you start
 
-- Set your currency, energy price and pricing defaults in [Quotes settings](Quotes-Settings.md). The form starts from them.
+- Set your currency and energy price in [Settings](Settings-General.md#general), and the pricing defaults in [Quotes settings](Quotes-Settings.md). The form starts from them.
 - For a price from a real file you need one or more projects or `.3mf` files, and a slicer connected under **Settings → Integrations**. Without a file you type the print in by hand.
 - Add your printers, and a price on your spools or materials, to get wear and material in the cost. See [Printers](Printers.md) and [Filament](Filament.md).
 - To email quotes from the app, set up the mail server in [Emails](Emails.md#email-smtp). The message comes from a **Quote** [email template](Emails.md#email-templates).
@@ -416,7 +416,7 @@ To go back to the calculated price, press the row's reset button, or empty the f
 
 ## Related settings
 
-- [Quotes settings](Quotes-Settings.md) has the currency, the energy price, the pricing defaults and what counts as wear and maintenance, which each plate's **Production cost** starts from.
+- [Settings](Settings-General.md#general) has the currency and the energy price. [Quotes settings](Quotes-Settings.md) has the pricing defaults and what counts as wear and maintenance, which each plate's **Production cost** starts from.
 - [Accounting settings](Accounting-Settings.md#taxes) has your taxes and what **Include tax in price** starts with, the [validity](Accounting-Settings.md#quotes), and the [document templates](Accounting-Settings.md#document-templates) that lay out the quote document.
 - Your company's details and logo for the document are in [Company branding](Settings-General.md#company-branding).
 - A printer's own **Count in costs**, **Lifetime (hours)** and maintenance switches are on [Printers](Printers.md). An accessory's are on [Accessories](Accessories.md).
