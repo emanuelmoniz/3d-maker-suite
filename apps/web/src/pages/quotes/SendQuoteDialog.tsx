@@ -4,6 +4,7 @@ import {
   type Quote,
   type QuoteSendInfo,
   renderEmail,
+  senderNameSchema,
 } from "@3d-maker-suite/core";
 import { Link } from "@tanstack/react-router";
 import { Paperclip } from "lucide-react";
@@ -65,6 +66,10 @@ function SendForm({
   const [body, setBody] = useState(filled.body);
   const [view, setView] = useState<"write" | "preview">("write");
   const [tried, setTried] = useState(false);
+  // The sender name starts as the template's, else the mail server's; changed here, it is for this send only.
+  const [senderName, setSenderName] = useState(first?.senderName || info.from.name);
+  const [nameEdited, setNameEdited] = useState(false);
+  const [renaming, setRenaming] = useState(false);
 
   const pick = (id: string) => {
     const x = info.templates.find((y) => y.id === id);
@@ -73,6 +78,8 @@ function SendForm({
     const f = fillEmail(x, info.vars);
     setSubject(f.subject);
     setBody(f.body);
+    setSenderName(x.senderName || info.from.name);
+    setNameEdited(false);
   };
   const out = renderEmail({ subject, body }, {});
   const count = to.length + cc.length + bcc.length;
@@ -86,8 +93,10 @@ function SendForm({
     wrong(to) ??
     (tried && !to.length ? t("costs:send.noTo") : undefined) ??
     (count > MAX_RECIPIENTS ? t("costs:send.tooMany", { max: MAX_RECIPIENTS }) : undefined);
+  const nameWrong = !senderNameSchema.safeParse(senderName).success;
   const blocked =
     !info.smtp ||
+    nameWrong ||
     !!invalidAddresses(to, cc, bcc).length ||
     count > MAX_RECIPIENTS ||
     !subject.trim();
@@ -116,7 +125,16 @@ function SendForm({
         setTried(true);
         if (!to.length || blocked) return;
         send.mutate(
-          { id: quote.id, to, cc, bcc, subject, body, templateId: templateId || null },
+          {
+            id: quote.id,
+            to,
+            cc,
+            bcc,
+            subject,
+            body,
+            templateId: templateId || null,
+            ...(nameEdited && { senderName: senderName.trim() }),
+          },
           { onSuccess: onClose },
         );
       }}
@@ -128,6 +146,48 @@ function SendForm({
             {t("costs:send.openEmails")}
           </Link>
         </p>
+      )}
+      {info.from.address && (
+        <div className="grid gap-2">
+          <p className="flex flex-wrap items-baseline gap-x-2">
+            <span className="font-medium">{t("costs:send.from")}</span>
+            <span className="wrap-anywhere">
+              {senderName.trim()
+                ? `${senderName.trim()} <${info.from.address}>`
+                : info.from.address}
+            </span>
+            {!renaming && (
+              <button type="button" className={textLink} onClick={() => setRenaming(true)}>
+                {t("costs:send.changeName")}
+              </button>
+            )}
+          </p>
+          {renaming && (
+            <FormField
+              label={t("costs:send.senderName")}
+              hint={t("costs:send.senderNameHint")}
+              error={
+                nameWrong
+                  ? t("emails:senderNameInvalid", { variable: "{{company.name}}" })
+                  : undefined
+              }
+            >
+              {(p) => (
+                <input
+                  {...p}
+                  className={inputClass}
+                  value={senderName}
+                  maxLength={100}
+                  autoComplete="off"
+                  onChange={(e) => {
+                    setSenderName(e.target.value);
+                    setNameEdited(true);
+                  }}
+                />
+              )}
+            </FormField>
+          )}
+        </div>
       )}
       <FormField label={t("costs:send.to")} error={toError}>
         {(p) => <EmailListInput value={to} onChange={setTo} control={p} />}

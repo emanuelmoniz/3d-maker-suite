@@ -194,6 +194,9 @@
       "user": "Username (optional)",
       "password": "Password",
       "from": "From address",
+      "fromHint": "The address only. The name goes in Sender name.",
+      "fromName": "Sender name",
+      "fromNameHint": "What the mailbox shows as the sender, such as your company name. Empty shows the address alone. {{variable}} is replaced by your company name. A template can use its own name.",
       "to": "To address"
     }
   },

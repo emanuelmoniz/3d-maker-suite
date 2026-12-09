@@ -1,5 +1,5 @@
 import { micromark } from "micromark";
-import type { EmailTemplate } from "../schemas/emails.ts";
+import { type EmailTemplate, SENDER_NAME_MAX } from "../schemas/emails.ts";
 
 const VARIABLE = /\{\{\s*([\w.]+)\s*\}\}/g;
 
@@ -26,6 +26,29 @@ export function fillTemplate(
   });
   return { text: out, unknown: [...unknown] };
 }
+
+/**
+ * The sender name an email goes out with (6.5.0 Step 3): the first of `names`, most specific first,
+ * that is something once `{{company.name}}` is filled. Control characters and line breaks are
+ * dropped, whatever the company name holds. Empty = none, the address alone.
+ */
+export function resolveSenderName(names: (string | undefined)[], companyName: string) {
+  for (const raw of names) {
+    const name = fillTemplate(raw ?? "", { "company.name": companyName })
+      .text.replace(/[\p{Cc}\p{Zl}\p{Zp}]+/gu, " ")
+      .trim()
+      .slice(0, SENDER_NAME_MAX)
+      .trim();
+    if (name) return name;
+  }
+  return "";
+}
+
+/**
+ * Nodemailer's `from`: the address with its name when there is one, else the bare address. The name
+ * goes in raw; nodemailer quotes or encodes it (specials, non-ASCII), so it must not be quoted here.
+ */
+export const fromOf = (address: string, name: string) => (name ? { name, address } : address);
 
 /** A line holding only variables (and commas): an address field, a name. */
 const ONLY_VARIABLES = /^\s*(?:\{\{\s*[\w.]+\s*\}\}[\s,]*)+$/;

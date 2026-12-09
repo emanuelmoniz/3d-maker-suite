@@ -931,6 +931,78 @@ describe("email templates (6.4.0 Step 19)", () => {
     expect(mails()[1]?.subject).toBe("3D Maker Suite: test email");
   });
 
+  it("the sender name (6.5.0 Step 3): the template's, else the default, else the address alone", async () => {
+    const from = () =>
+      (sendMail.mock.calls as unknown as [{ from: unknown }][]).map(([m]) => m.from);
+    const smtp = (config: Record<string, string>) =>
+      send("PUT", "/api/alerts/channels/email", {
+        enabled: true,
+        config: { host: "smtp.example", port: "587", from: "app@x.io", to: "me@x.io", ...config },
+        secrets: {},
+      });
+    const patchTest = (senderName: string) =>
+      send("PATCH", "/api/email-templates/builtin-test", { senderName });
+
+    // None: the bare address, as before.
+    await smtp({});
+    await send("POST", "/api/alerts/channels/email/test");
+    // The default name.
+    await smtp({ fromName: "BEKKAS" });
+    await send("POST", "/api/alerts/channels/email/test");
+    // The template's name wins, and the default is back when it is emptied.
+    expect((await patchTest("Print desk")).json().senderName).toBe("Print desk");
+    await send("POST", "/api/alerts/channels/email/test");
+    await patchTest("");
+    await send("POST", "/api/alerts/channels/email/test");
+    // The company name fills in, in the default and in a template.
+    await send("PATCH", "/api/preferences", { companyName: "Acme, Inc." });
+    await smtp({ fromName: "{{company.name}}" });
+    await send("POST", "/api/alerts/channels/email/test");
+    await patchTest("{{company.name}} Sales");
+    await send("POST", "/api/alerts/channels/email/test");
+    expect(from()).toEqual([
+      "app@x.io",
+      { name: "BEKKAS", address: "app@x.io" },
+      { name: "Print desk", address: "app@x.io" },
+      { name: "BEKKAS", address: "app@x.io" },
+      { name: "Acme, Inc.", address: "app@x.io" },
+      { name: "Acme, Inc. Sales", address: "app@x.io" },
+    ]);
+    // The name is not an email option of its own.
+    expect(mails().every((m) => !("senderName" in m))).toBe(true);
+  });
+
+  it("the sender name and the From address are checked when the channel is on or a template saved", async () => {
+    const put = (config: Record<string, string>) =>
+      send("PUT", "/api/alerts/channels/email", {
+        enabled: true,
+        config: { host: "smtp.example", port: "587", from: "app@x.io", ...config },
+        secrets: {},
+      });
+    expect((await put({ fromName: "BEKKAS" })).statusCode).toBe(200);
+    const refused: Record<string, string>[] = [
+      { from: "BEKKAS <app@x.io>" },
+      { from: "app@x.io\nBcc: a@b.test" },
+      { fromName: "x".repeat(101) },
+      { fromName: "a\r\nBcc: a@b.test" },
+      { fromName: "{{client.name}}" },
+    ];
+    for (const bad of refused) expect((await put(bad)).statusCode, JSON.stringify(bad)).toBe(400);
+    const patch = (senderName: string) =>
+      send("PATCH", "/api/email-templates/builtin-quote", { senderName });
+    expect((await patch("a\nb")).statusCode).toBe(400);
+    expect((await patch("{{appName}}")).statusCode).toBe(400);
+    expect((await patch("Café ☕")).json().senderName).toBe("Café ☕");
+    // A change that leaves it out keeps it, and Reset gives the built-in back without one.
+    expect(
+      (await send("PATCH", "/api/email-templates/builtin-quote", { subject: "s" })).json()
+        .senderName,
+    ).toBe("Café ☕");
+    expect((await send("POST", "/api/email-templates/builtin-quote/reset")).json().senderName).toBe(
+      "",
+    );
+  });
+
   it("Settings → Emails' right holds the mail server and the templates, not ntfy", async () => {
     const hash = await hashPassword("password123");
     const add = (email: string, permissions: object, role: RoleBuiltIn = "editor") =>

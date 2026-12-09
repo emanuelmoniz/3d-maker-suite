@@ -349,3 +349,115 @@ describe("send a quote (6.4.0 Step 23)", () => {
     expect(preview.json().columns).not.toContain("sentAt");
   });
 });
+
+describe("sender name (6.5.0 Step 3)", () => {
+  const smtp = (config: Record<string, string> = {}) =>
+    send("PUT", "/api/alerts/channels/email", {
+      enabled: true,
+      config: { host: "smtp.example", port: "587", from: "quotes@acme.test", ...config },
+      secrets: {},
+    });
+  const quoteTemplate = async (senderName: string) =>
+    (
+      await send("POST", "/api/email-templates", {
+        name: `Named ${senderName}`,
+        type: "quote",
+        subject: "s",
+        body: "b",
+        senderName,
+      })
+    ).json().id as string;
+  const post = (id: string, over: object = {}) =>
+    send("POST", `/api/costs/quotes/${id}/send`, body(over));
+  const info = async (id: string) => (await app.inject(`/api/costs/quotes/${id}/send`)).json();
+  const lastFrom = () => mails().at(-1)?.from;
+  const logged = () =>
+    db
+      .select({ n: schema.quoteSends.fromName, a: schema.quoteSends.fromAddress })
+      .from(schema.quoteSends)
+      .all();
+
+  it("the window opens with the default sender and each template's name", async () => {
+    await smtp({ fromName: "{{company.name}} Quotes" });
+    await send("PATCH", "/api/preferences", { companyName: "Acme" });
+    const named = await quoteTemplate("Sales desk");
+    const empty = await quoteTemplate("");
+    const id = await readyQuote();
+    const i = await info(id);
+    expect(i.from).toEqual({ name: "Acme Quotes", address: "quotes@acme.test" });
+    const names = Object.fromEntries(
+      i.templates.map((t: { id: string; senderName: string }) => [t.id, t.senderName]),
+    );
+    expect(names).toMatchObject({ [named]: "Sales desk", [empty]: "", "builtin-quote": "" });
+  });
+
+  it("without SMTP the window has no sender address", async () => {
+    const id = await readyQuote();
+    expect((await info(id)).from).toEqual({ name: "", address: "" });
+  });
+
+  it("sends from the template's name, else the default, else the address alone, and logs it", async () => {
+    await smtp();
+    const named = await quoteTemplate("Sales desk");
+    const id = await readyQuote();
+
+    // No name anywhere: the bare address, as before.
+    expect((await post(id, { templateId: "builtin-quote" })).json()).toMatchObject({
+      fromName: "",
+      fromAddress: "quotes@acme.test",
+    });
+    expect(lastFrom()).toBe("quotes@acme.test");
+
+    // The template's name.
+    expect((await post(id, { templateId: named })).statusCode).toBe(201);
+    expect(lastFrom()).toEqual({ name: "Sales desk", address: "quotes@acme.test" });
+
+    // The default, once there is one; a template without a name uses it.
+    await smtp({ fromName: "BEKKAS" });
+    await post(id, { templateId: "builtin-quote" });
+    expect(lastFrom()).toEqual({ name: "BEKKAS", address: "quotes@acme.test" });
+    await post(id, { templateId: named });
+    expect(lastFrom()).toEqual({ name: "Sales desk", address: "quotes@acme.test" });
+
+    expect(logged()).toEqual([
+      { n: "", a: "quotes@acme.test" },
+      { n: "Sales desk", a: "quotes@acme.test" },
+      { n: "BEKKAS", a: "quotes@acme.test" },
+      { n: "Sales desk", a: "quotes@acme.test" },
+    ]);
+    expect(
+      (await app.inject(`/api/costs/quotes/${id}/sends`))
+        .json()
+        .map((s: { fromName: string }) => s.fromName),
+    ).toHaveLength(4);
+  });
+
+  it("the window's name wins for that send only, even an empty one, and the template keeps its own", async () => {
+    await smtp({ fromName: "BEKKAS" });
+    const named = await quoteTemplate("Sales desk");
+    const id = await readyQuote();
+
+    await post(id, { templateId: named, senderName: "Zoë's desk" });
+    expect(lastFrom()).toEqual({ name: "Zoë's desk", address: "quotes@acme.test" });
+    await post(id, { templateId: named, senderName: "{{company.name}} Team" });
+    expect(lastFrom()).toEqual({ name: "Team", address: "quotes@acme.test" });
+    // Empty = the address alone, not the template's or the default.
+    await post(id, { templateId: named, senderName: "" });
+    expect(lastFrom()).toBe("quotes@acme.test");
+    expect(logged().at(-1)).toEqual({ n: "", a: "quotes@acme.test" });
+
+    expect((await send("GET", `/api/email-templates/${named}`)).json().senderName).toBe(
+      "Sales desk",
+    );
+    await post(id, { templateId: named });
+    expect(lastFrom()).toEqual({ name: "Sales desk", address: "quotes@acme.test" });
+  });
+
+  it("refuses a name with a line break, too long, or another variable, and sends nothing", async () => {
+    await smtp();
+    const id = await readyQuote();
+    for (const senderName of ["a\r\nBcc: x@y.test", "x".repeat(101), "{{client.name}}"])
+      expect((await post(id, { senderName })).statusCode, senderName).toBe(400);
+    expect(sendMail).not.toHaveBeenCalled();
+  });
+});

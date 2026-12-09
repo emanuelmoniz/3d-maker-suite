@@ -1,6 +1,6 @@
 # ADR-0025: Accounting: taxes, quote documents, email and document templates
 
-- Status: Accepted (2026-12-03, Plan 6.4.0 Step 16). Later steps of the plan amend it (last: Step 23).
+- Status: Accepted (2026-12-03, Plan 6.4.0 Step 16). Later steps of the plan amend it (last: 6.5.0 Step 3).
 - Date: 2026-12-03
 
 ## Context
@@ -87,6 +87,13 @@ Quotes, orders and clients are always in the menu, also for someone who only pri
 - **The rules move to the server** (`lib/templates.ts`): one default per type (also a partial unique index), Make default moves it, removing the default or moving it to another type gives the type its built-in back, at most 100 per kind (409 `templates_full`). Before, the web edited the whole list and the server only checked it.
 - **Rights:** document templates: Quotes Read lists them, Manage changes them; the Documents tab shows with Accounting on and Manage, like Accounting. Email templates: `settings.emails`, as before.
 - `quotes.documentTemplateId` is unchanged: a removed template still falls back to the default.
+
+### Sender name (amended, 6.5.0 Step 3)
+- Asked by the user (2026-12-08): the mailbox showed the bare `no-reply@domain.com`; a name of the user's choice ("BEKKAS") is the default, and each email template can override it. The name changes only what the mailbox shows: the address stays the SMTP **From**, because the mail server decides which addresses it sends from.
+- **Settings:** the `email` channel's config gets `fromName` beside `from` (a free `Record<string,string>`, so no table). `from` is now the address alone: `emailConfigSchema` refuses `<`, `>` and line breaks in it. Migration 0169 splits a saved `Name <address>` into the two (an unquoted name, cut at 100); a bare address, `<address>` alone and anything unreadable are left as they were. **Templates:** `email_templates.sender_name` (empty = the default), built-ins ship it empty, Reset empties it.
+- **One rule** for every name (`senderNameSchema`, core `schemas/emails.ts`): trimmed, at most 100 characters, no control or line-separator characters (so no header can be injected), and `{{company.name}}` the only variable (decided in plan mode, the proposal): the others belong to a message, not to a header the mail server sees before any client or quote is known. It is filled at send time (`resolveSenderName`, core `services/email.ts`); a name empty once filled falls to the next one, and the company's own characters are cleaned the same way.
+- **Which name:** the Send quote window's, when sent (even empty = the address alone) > the template's > the channel's > none. `fromOf` gives nodemailer `{ name, address }` with a name, else the plain address, as before. The name goes in raw: nodemailer quotes a printable name with specials (a comma, quotes) and RFC 2047 encodes a non-ASCII one, so it is never quoted by hand (`senderHeader.test.ts` checks the real header). Alerts and the test email carry the template's filled name in `Notification.mail.senderName`; `sendVia` fills the channel's default into the config it hands the channel, so the interface of the channels doesn't change.
+- **Sending a quote:** `quoteSendInputSchema` takes an optional `senderName` (left out = the template's, else the default; not saved to the template); `GET .../send` adds `from: { name, address }` (the default, filled; the address is empty while SMTP isn't ready) and each template's filled `senderName`. `quote_sends` gets nullable `from_name` and `from_address`, the sender as it went out (null before 6.5.0), shown in the history. `sendEmail` returns it.
 
 ### Line overrides (amended, asked by the user 2026-12-08)
 - A **Quote lines** block in the quote form, between **Valid until** and **Notes**, types a name and a production price per line, one labour total for the whole quote (the labour line takes a typed name like any line's, `QUOTE_LABOR_LINE_KEY` in the same `names`), and free manual lines (name and price, no project or file). They live in the quote's `form.overrides` (`quoteOverridesSchema`, core `schemas/cost.ts`), in major units: no migration and no route change, and quotes saved before have none. A sheet import rebuilds a quote from typed columns, so an imported quote has none either.

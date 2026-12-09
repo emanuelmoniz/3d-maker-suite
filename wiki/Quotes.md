@@ -290,9 +290,10 @@ The PDF is kept with the quote in the data folder (`quote-docs`), so [backups](B
 
 | Field | What it means | Required | Example |
 |---|---|---|---|
+| **From** | Who the email is from: the sender name and the address of the mail server, such as **Acme Quotes <quotes@acme.example>**. The name comes from the picked template, else from the mail server's **Sender name**. **Change name** lets you type another name for this email | No | `Ana Desk` |
 | **To** | One or more addresses. Starts with the client's email, when the client has one | Yes | `ana@example.com` |
 | **Cc**, **Bcc** | More addresses each. Press **Cc/Bcc** to show them. **Bcc** addresses get the email but aren't shown to the others | No | `sales@example.com` |
-| **Template** | A **Quote** [email template](Emails.md#email-templates): the default first, marked **(default)**. Picking another one fills **Subject** and **Message** again | Yes | `Quote (default)` |
+| **Template** | A **Quote** [email template](Emails.md#email-templates): the default first, marked **(default)**. Picking another one fills **Subject** and **Message** again, and puts back that template's sender name | Yes | `Quote (default)` |
 | **Subject** | Filled from the template, with the quote's values. You can change it | Yes | `Quote 2026/001 from Acme` |
 | **Message** | Filled the same way, in Markdown. You can change it here, for this email only | No | `Hello Ana, …` |
 
@@ -300,11 +301,12 @@ The PDF is kept with the quote in the data folder (`quote-docs`), so [backups](B
 - An address that isn't valid stays red, with **Not a valid address: …** under the field, and **Send** waits until you fix or remove it. All three fields together take at most 20 addresses.
 - The **Preview** shows the email as it goes out, and the line under it names the PDF: **Attached: 2026-001.pdf**.
 - **Edit template** opens the template in [Settings → Emails](Emails.md#the-editor). It shows for whoever has that right. A change there is used from the next time you open the window.
-- **Send** sends one email to everyone, with the PDF attached, through the mail server of [Emails](Emails.md#email-smtp), from its **From address**.
+- **Send** sends one email to everyone, with the PDF attached, through the mail server of [Emails](Emails.md#email-smtp), from its **From address**, and with the name shown in **From**. The address is always the mail server's; only the name changes.
+- A name changed in **From** is for that email only: the template keeps its own. Empty sends from the address alone. Up to 100 characters on one line, with no variable other than `{{company.name}}`; if it doesn't fit, the window says so and **Send** waits.
 - With no mail server set up, the window says **Email isn't set up, so the quote can't be sent.**, with a link to set it up, and **Send** is greyed out.
 - When the mail server refuses the email, the window says **The email wasn't sent:** and its reason. Nothing is recorded, so you can fix it and press **Send** again.
 
-Once sent, the quote's page says **Sent on** the date and time **to** the addresses of **To**. A quote sent more than once also has a **History** list: each send with who sent it, its **To**, **Cc** and **Bcc**, the subject and the template.
+Once sent, the quote's page says **Sent on** the date and time **to** the addresses of **To**. A quote sent more than once also has a **History** list: each send with who sent it, its **To**, **Cc** and **Bcc**, the **From** it went out from (sends made before version 6.5 have none), the subject and the template.
 
 A quote you change and save after it was sent says **Changed since it was sent: generate the document again before sending it.** Its document is then out of date, so **Send quote** goes until you press **Generate again**, and the client gets the new one.
 
@@ -381,7 +383,7 @@ With also a `10` percent discount on production and a discount of `3.00` on labo
 
 1. Open the saved quote. Check **Valid until** and the notes, and press **Save changes** if you changed anything.
 2. Under **Quote document**, press **Generate document**. The PDF downloads.
-3. Press **Send quote**. Check **To** (the client's email), add **Cc** or **Bcc** if you want, pick a **Template**, and read the **Preview**.
+3. Press **Send quote**. Check **From** and **To** (the client's email), add **Cc** or **Bcc** if you want, pick a **Template**, and read the **Preview**.
 4. Press **Send**. The page says **Sent on** the date **to** the client.
 5. After any later change, press **Save changes**, then **Generate again**, and send it again.
 

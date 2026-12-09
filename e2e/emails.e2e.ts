@@ -1,5 +1,6 @@
 import { expect, test } from "./fixtures.ts";
 import { type Api, saveChanges } from "./helpers.ts";
+import { smtpSink } from "./smtpSink.ts";
 
 type Template = { id: string; name: string; type: string; subject: string; isDefault: boolean };
 /** The stored templates (6.5.0 Step 2: their own API; every change in the table saves at once). */
@@ -21,6 +22,7 @@ test("emails: the mail server is set up and tested from Settings → Emails", as
   await smtp.getByLabel("SMTP server").fill("127.0.0.1");
   await smtp.getByLabel("Port").fill("1");
   await smtp.getByLabel("From address").fill("app@example.com");
+  await smtp.getByLabel("Sender name").fill("BEKKAS");
   await smtp.getByLabel("To address").fill("me@example.com");
   await expect(smtp.getByRole("button", { name: "Send test" })).toBeDisabled();
   await saveChanges(page);
@@ -30,7 +32,7 @@ test("emails: the mail server is set up and tested from Settings → Emails", as
   );
   expect(channels.find((c) => c.id === "email")).toMatchObject({
     enabled: true,
-    config: { host: "127.0.0.1", port: "1", from: "app@example.com" },
+    config: { host: "127.0.0.1", port: "1", from: "app@example.com", fromName: "BEKKAS" },
   });
   // Nothing listens on port 1: the test runs and says it failed.
   await smtp.getByRole("button", { name: "Send test" }).click();
@@ -93,4 +95,61 @@ test("emails: duplicate, make default, filter by type and remove a template", as
   await page.getByRole("button", { name: "Remove Alert (copy)" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Remove" }).click();
   await expect.poll(alerts).toEqual([["Alert", true]]);
+});
+
+test("emails: the sender name shows in the mailbox, from the mail server and per template", async ({
+  page,
+  app,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  const sink = await smtpSink();
+  try {
+    await app.api("PATCH", "/api/preferences", { companyName: "Acme" });
+    await page.goto("/settings/emails");
+    const smtp = page.getByRole("region", { name: "Email (SMTP)" });
+    await smtp.getByRole("checkbox", { name: "Send alerts here" }).check();
+    await smtp.getByLabel("SMTP server").fill("127.0.0.1");
+    await smtp.getByLabel("Port").fill(String(sink.port));
+    await smtp.getByLabel("From address").fill("app@example.com");
+    await smtp.getByLabel("To address").fill("me@example.com");
+    await smtp.getByLabel("Sender name").fill("{{company.name}} Prints");
+    await saveChanges(page);
+
+    const test = async (n: number) => {
+      await smtp.getByRole("button", { name: "Send test" }).click();
+      await expect.poll(() => sink.messages.length).toBe(n);
+      return sink.messages[n - 1]?.data ?? "";
+    };
+    // The mail server's name, with the company filled in.
+    expect(await test(1)).toContain("From: Acme Prints <app@example.com>");
+
+    // A template's own name wins; it is saved with the template.
+    await page.getByRole("button", { name: "Edit Test email", exact: true }).click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByLabel("Sender name").fill("Print desk");
+    await dialog.getByRole("button", { name: "Save" }).click();
+    await expect(dialog).toHaveCount(0);
+    expect(await test(2)).toContain("From: Print desk <app@example.com>");
+    expect(await app.api("GET", "/api/email-templates/builtin-test")).toMatchObject({
+      senderName: "Print desk",
+    });
+
+    // A name the app can't send is refused in the editor, with the reason.
+    await page.getByRole("button", { name: "Edit Test email", exact: true }).click();
+    await dialog.getByLabel("Sender name").fill("{{appName}}");
+    await expect(dialog.getByText(/^Use up to 100 characters on one line/)).toBeVisible();
+    await expect(dialog.getByRole("button", { name: "Save" })).toBeDisabled();
+    await dialog.getByRole("button", { name: "Cancel" }).click();
+
+    // No name anywhere: the address alone.
+    await app.api("PATCH", "/api/email-templates/builtin-test", { senderName: "" });
+    await smtp.getByLabel("Sender name").fill("");
+    await saveChanges(page);
+    const header = (await test(3))
+      .split(String.fromCharCode(10))
+      .find((l) => l.startsWith("From:"));
+    expect(header?.trim()).toBe("From: app@example.com");
+  } finally {
+    await sink.close().catch(() => {});
+  }
 });

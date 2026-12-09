@@ -1179,6 +1179,8 @@ export const emailTemplates = sqliteTable(
     isDefault: integer({ mode: "boolean" }).notNull().default(false),
     subject: text().notNull(),
     body: text().notNull(),
+    /** The name the mailbox shows (6.5.0 Step 3); empty = the mail server's default. */
+    senderName: text().notNull().default(""),
     ...timestamps,
   },
   (t) => [uniqueIndex("email_templates_default_uq").on(t.type).where(sql`${t.isDefault} = 1`)],
@@ -1307,6 +1309,9 @@ export const quoteSends = sqliteTable(
     bcc: text({ mode: "json" }).$type<string[]>().notNull().default([]),
     subject: text().notNull(),
     templateName: text(),
+    /** The sender it went out from (6.5.0 Step 3); null on sends from before. */
+    fromName: text(),
+    fromAddress: text(),
   },
   (t) => [index("quote_sends_quote_idx").on(t.quoteId, t.sentAt)],
 );

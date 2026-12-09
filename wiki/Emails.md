@@ -33,10 +33,21 @@ The tab has two parts: the **Email (SMTP)** card, whose changes wait for **Save*
 | **Port** | The mail server's port. `465` uses TLS from the start | Yes, to turn it on | `587` |
 | **Username (optional)** | The login, if the server asks for one | No | `alerts@example.com` |
 | **Password** | The login's password. It is stored encrypted and never shown again | No | |
-| **From address** | The sender shown on the email | Yes, to turn it on | `alerts@example.com` |
+| **From address** | The address the emails are sent from. The address only: the name the mailbox shows goes in **Sender name** | Yes, to turn it on | `alerts@example.com` |
+| **Sender name** | The name the mailbox shows as the sender, before the address. Up to 100 characters, on one line. Empty shows the address alone. `{{company.name}}` is replaced by your company name | No | `BEKKAS` |
 | **To address** | Where alert emails go when the app has no accounts. With accounts, each user sets their own | No | `me@example.com` |
 
 A stored password shows **Saved. Leave empty to keep it.** **Send test** sends the **Test email** template to your own address and says **Test sent** or **Test failed. Check the settings.** It works once email is saved and on; while the card has unsaved changes it says **Save first**.
+
+### The sender name
+
+Every email the app sends, alerts, tests and quotes, goes out from the **From address**. **Sender name** is what the person's mailbox shows with it: with `BEKKAS` and `no-reply@bekkas.example`, the mailbox shows **BEKKAS**, and the address next to it. Without a name it shows the address alone, as before.
+
+- The mail server decides which addresses it sends from, so the name changes only what is shown. The address stays the one in **From address**.
+- Each [email template](#email-templates) can have its own **Sender name**. The template's name wins; a template with none uses the one set here.
+- Names with accents, emoji, quotes or commas work: the app encodes them for the mail.
+- A name saved together with the address, as `BEKKAS <no-reply@bekkas.example>`, in a version before 6.5 was split into the two fields when the app updated, so nothing changed in the mailbox. **From address** now takes the address only.
+- In the [Send quote](Quotes.md#send-a-quote) window the name can be changed for that one email.
 
 ### Email templates
 
@@ -79,6 +90,7 @@ Click a column's header to sort by it. The buttons at the end of each row:
 |---|---|---|
 | **Name** | What the template is called in the table, up to 100 characters | Yes |
 | **Type** | Alert, Test email or Quote. A built-in template keeps its type | Yes |
+| **Sender name** | The name the mailbox shows as the sender of this email. Empty uses the **Sender name** of the mail server above. Up to 100 characters, on one line; `{{company.name}}` is the only variable it takes | No |
 | **Subject** | The email's subject, on one line | No |
 | **Message** | The email's text, in Markdown | No |
 
@@ -127,6 +139,13 @@ Values can't add formatting of their own: a spool called `*Galaxy*` shows the st
 4. Press **Send test** and check your inbox.
 5. Ask each user to set their email in [My account](My-Account.md#my-delivery), and set the alert kinds they want to **Notify**.
 
+### Show a name instead of the bare address
+
+1. Open **Settings**, then **Emails**.
+2. In the **Email (SMTP)** card, type the name in **Sender name**, such as your company's, and press **Save**.
+3. Press **Send test** and look at the sender in your inbox.
+4. For one kind of email to come from another name, press the pencil on its template and fill **Sender name** there.
+
 ### Change what alert emails say
 
 1. In **Email templates**, press the pencil on **Alert**.
@@ -159,8 +178,9 @@ A change typed in the **Send quote** window goes into that one email only.
 
 | What you see | What to do |
 |---|---|
-| **Fill in all required fields to turn this on.** | Fill **SMTP server**, **Port** and **From address**, then save |
+| **Fill in all required fields to turn this on.** | Fill **SMTP server**, **Port** and **From address**, then save. Also check that **From address** is the address alone (no name, no `<` `>`) and that **Sender name** is on one line, up to 100 characters, with no variable other than `{{company.name}}` |
 | **Test failed. Check the settings.** | Check the address, port, login and that the server is reachable from this one |
+| **Use up to 100 characters on one line, and no variable other than {{company.name}}.** in a template or the **Send quote** window | Shorten the name, put it on one line and drop the other variable |
 | **Unknown variable, sent as written** | Pick the variable from the list under **Variables**, or fix its spelling |
 | **The template couldn't be saved. Try again.** | Check the connection to the server, then save again |
 | **There are 100 templates of this kind already. Remove one first.** | Remove a template you don't use |

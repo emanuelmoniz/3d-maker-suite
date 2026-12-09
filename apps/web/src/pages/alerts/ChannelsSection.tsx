@@ -9,7 +9,14 @@ import { useChannels, useSaveChannel, useTestChannel } from "../../lib/alerts.ts
 
 // i18n keys are written out in full so `pnpm i18n:check` can see them.
 // `own`: the no-users mode's destination; with accounts each user sets their own (ADR-0016).
-type Field = { name: string; label: string; secret?: boolean; own?: boolean };
+type Field = {
+  name: string;
+  label: string;
+  secret?: boolean;
+  own?: boolean;
+  hint?: string;
+  maxLength?: number;
+};
 const STATUS = {
   testOk: "alerts:channels.status.testOk",
   testFailed: "alerts:channels.status.testFailed",
@@ -23,7 +30,13 @@ const CHANNELS: { id: string; title: string; fields: Field[] }[] = [
       { name: "port", label: "alerts:channels.email.port" },
       { name: "user", label: "alerts:channels.email.user" },
       { name: "password", label: "alerts:channels.email.password", secret: true },
-      { name: "from", label: "alerts:channels.email.from" },
+      { name: "from", label: "alerts:channels.email.from", hint: "alerts:channels.email.fromHint" },
+      {
+        name: "fromName",
+        label: "alerts:channels.email.fromName",
+        hint: "alerts:channels.email.fromNameHint",
+        maxLength: 100,
+      },
       { name: "to", label: "alerts:channels.email.to", own: true },
     ],
   },
@@ -95,7 +108,9 @@ function ChannelForm({
                 ? t("alerts:channels.secretKept")
                 : x.own
                   ? t("alerts:channels.noUsersOnly")
-                  : undefined
+                  : x.hint
+                    ? t(x.hint, { variable: "{{company.name}}" })
+                    : undefined
             }
           >
             {(p) => (
@@ -104,6 +119,7 @@ function ChannelForm({
                 className={inputClass}
                 type={x.secret ? "password" : "text"}
                 autoComplete="off"
+                maxLength={x.maxLength}
                 value={String(draft[x.name])}
                 onChange={(e) => setDraft({ ...draft, [x.name]: e.target.value })}
               />

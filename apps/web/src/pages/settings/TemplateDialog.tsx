@@ -8,6 +8,7 @@ import {
   type EmailTemplateType,
   isBuiltInTemplate,
   renderEmail,
+  senderNameSchema,
 } from "@3d-maker-suite/core";
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -77,6 +78,7 @@ export function TemplateDialog({
   const { t } = useTranslation();
   const [type, setType] = useState<EmailTemplateType>(template?.type ?? "alert");
   const [subject, setSubject] = useState(template?.subject ?? "");
+  const [senderName, setSenderName] = useState(template?.senderName ?? "");
   const [body, setBody] = useState(template?.body ?? "");
   const [view, setView] = useState<"write" | "preview">("write");
   const bodyRef = useRef<HTMLTextAreaElement>(null);
@@ -87,6 +89,7 @@ export function TemplateDialog({
   const known = Object.fromEntries(EMAIL_VARIABLES[type].map((v) => [v, vars[v] ?? ""]));
   const out = renderEmail({ subject, body }, known);
   const builtIn = !!template && isBuiltInTemplate(template.id);
+  const nameWrong = !senderNameSchema.safeParse(senderName).success;
 
   return (
     <FormDialog
@@ -95,7 +98,8 @@ export function TemplateDialog({
       title={t(template ? "emails:editTemplate" : "emails:addTemplate")}
       error={error}
       busy={busy}
-      onSubmit={(f) => onSave({ name: String(f.get("name")), type, subject, body })}
+      submitDisabled={nameWrong}
+      onSubmit={(f) => onSave({ name: String(f.get("name")), type, subject, body, senderName })}
       onCancel={onCancel}
     >
       <div className="grid gap-4 sm:grid-cols-2">
@@ -130,6 +134,24 @@ export function TemplateDialog({
           )}
         </FormField>
       </div>
+      <FormField
+        label={t("emails:senderName")}
+        hint={t("emails:senderNameHint", { variable: "{{company.name}}" })}
+        error={
+          nameWrong ? t("emails:senderNameInvalid", { variable: "{{company.name}}" }) : undefined
+        }
+      >
+        {(p) => (
+          <input
+            {...p}
+            className={inputClass}
+            value={senderName}
+            maxLength={100}
+            autoComplete="off"
+            onChange={(e) => setSenderName(e.target.value)}
+          />
+        )}
+      </FormField>
       <FormField label={t("emails:subject")}>
         {(p) => (
           <input

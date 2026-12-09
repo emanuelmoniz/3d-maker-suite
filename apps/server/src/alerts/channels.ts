@@ -3,10 +3,13 @@ import {
   type Delivery,
   type DeliveryInput,
   defaultTemplate,
+  fromOf,
   type Notification,
   type NotificationChannel,
   type Preferences,
   renderEmail,
+  resolveSenderName,
+  senderNameSchema,
 } from "@3d-maker-suite/core";
 import { type Db, schema } from "@3d-maker-suite/db";
 import { encrypt, readStored, type Secrets } from "@3d-maker-suite/host";
@@ -61,7 +64,12 @@ const emailConfigSchema = z.object({
   host: z.string().min(1),
   port: z.string().regex(/^\d+$/),
   user: z.string().optional(),
-  from: z.string().min(1),
+  // The address alone: the name the mailbox shows is `fromName` (6.5.0 Step 3).
+  from: z
+    .string()
+    .min(1)
+    .refine((s) => !/[<>\r\n]/.test(s), "Only the address: the name goes in Sender name"),
+  fromName: senderNameSchema.optional(),
   to: z.string().optional(),
 });
 
@@ -82,13 +90,17 @@ const email: NotificationChannel = {
   async send({ config, secrets }, n) {
     const c = emailConfigSchema.parse(config);
     if (!c.to) throw new Error("email has no recipient");
+    // The template's name, else the default, which `sendVia` has filled in.
+    const { senderName, ...mail } = n.mail ?? {};
     await mailTransport(c, secrets as Secrets).sendMail({
-      from: c.from,
+      from: fromOf(c.from, senderName || c.fromName || ""),
       to: c.to,
-      ...(n.mail ?? {
-        subject: n.title,
-        text: [n.body, n.detail?.join("\n"), n.url].filter(Boolean).join("\n\n"),
-      }),
+      ...(n.mail
+        ? mail
+        : {
+            subject: n.title,
+            text: [n.body, n.detail?.join("\n"), n.url].filter(Boolean).join("\n\n"),
+          }),
     });
   },
 };
@@ -154,18 +166,35 @@ export interface OutgoingMail {
   text: string;
   html: string;
   attachments: { filename: string; content: Buffer; contentType: string }[];
+  /** The sender name, filled; "" = none. Left out = the mail server's default (6.5.0 Step 3). */
+  senderName?: string;
 }
 
 /**
- * Sends one email through the email channel's server, from its address; the channel's own
- * recipient doesn't apply. Throws when SMTP isn't set up or refuses the message.
+ * What the email channel sends from unless a template or a send says otherwise (6.5.0 Step 3): its
+ * default sender name, filled, and the From address; the address is "" while email isn't set up.
+ */
+export function defaultSender(db: Db, key: Buffer) {
+  const { config } = readChannel(db, key, "email");
+  const company = readPreferences(db).companyName;
+  return {
+    name: resolveSenderName([config.fromName], company),
+    address: emailReady(db, key) ? (config.from ?? "") : "",
+  };
+}
+
+/**
+ * Sends one email through the email channel's server, from its address and a sender name; the
+ * channel's own recipient doesn't apply. Throws when SMTP isn't set up or refuses the message.
+ * Returns the sender it went out from.
  */
 export async function sendEmail(db: Db, key: Buffer, mail: OutgoingMail) {
   const { enabled, config, secrets } = readChannel(db, key, "email");
   if (!enabled) throw new Error("email is off");
   const c = emailConfigSchema.parse(config);
+  const name = mail.senderName ?? defaultSender(db, key).name;
   await mailTransport(c, secrets).sendMail({
-    from: c.from,
+    from: fromOf(c.from, name),
     to: mail.to,
     ...(mail.cc.length && { cc: mail.cc }),
     ...(mail.bcc.length && { bcc: mail.bcc }),
@@ -174,6 +203,7 @@ export async function sendEmail(db: Db, key: Buffer, mail: OutgoingMail) {
     html: mail.html,
     attachments: mail.attachments,
   });
+  return { name, address: c.from };
 }
 
 /** A user's own end of a channel: what replaces the global destination (and, if set, secrets). */
@@ -193,7 +223,12 @@ export async function sendVia(
   const channel = channels.find((c) => c.id === id);
   if (!channel) throw new Error(`Unknown channel ${id}`);
   const { config, secrets } = readChannel(db, key, id);
-  await channel.send({ config: { ...config, ...to?.config }, secrets: to?.secrets ?? secrets }, n);
+  // The email channel's default sender name may name the company (6.5.0 Step 3).
+  const filled = id === "email" ? { fromName: defaultSender(db, key).name } : {};
+  await channel.send(
+    { config: { ...config, ...filled, ...to?.config }, secrets: to?.secrets ?? secrets },
+    n,
+  );
 }
 
 // --- Per-user delivery (ADR-0016): the servers are the channels' above, the ends are the user's.
@@ -243,11 +278,17 @@ export function mailOf(
   type: "alert" | "test",
   vars: Record<string, string> = {},
 ): Notification["mail"] {
-  const { subject, text, html } = renderEmail(defaultTemplate(emailTemplatesOf(db), type), {
+  const template = defaultTemplate(emailTemplatesOf(db), type);
+  const { subject, text, html } = renderEmail(template, {
     ...companyVars(prefs, DEFAULT_APP_NAME),
     ...vars,
   });
-  return { subject, text, html };
+  return {
+    subject,
+    text,
+    html,
+    senderName: resolveSenderName([template.senderName], prefs.companyName),
+  };
 }
 
 /** What a test button sends: email from the test template, the rest a short line. */

@@ -1184,6 +1184,13 @@
       "when": 1796771695526,
       "tag": "0168_templates_tables",
       "breakpoints": true
+    },
+    {
+      "idx": 169,
+      "version": "6",
+      "when": 1796811460504,
+      "tag": "0169_sender_name",
+      "breakpoints": true
     }
   ]
 }

@@ -443,6 +443,7 @@ test("quotes: a quote is sent by email with its PDF, and shows when and to whom"
       type: "quote",
       subject: "{{quote.number}} attached",
       body: "See **{{quote.number}}**, {{client.name}}.",
+      senderName: "Short desk",
     });
     const ana = await app.api<{ id: string }>("POST", "/api/clients", {
       name: "Ana",
@@ -487,12 +488,19 @@ test("quotes: a quote is sent by email with its PDF, and shows when and to whom"
 
     await app.api("PUT", "/api/alerts/channels/email", {
       enabled: true,
-      config: { host: "127.0.0.1", port: String(sink.port), from: "quotes@acme.test" },
+      config: {
+        host: "127.0.0.1",
+        port: String(sink.port),
+        from: "quotes@acme.test",
+        fromName: "{{company.name}} Quotes",
+      },
       secrets: {},
     });
     await doc.getByRole("button", { name: "Send quote" }).click();
     // Filled from the client and the default template.
     await expect(dialog.getByText("ana@client.test")).toBeVisible();
+    // The sender: the mail server's name (with the company filled in) and its address.
+    await expect(dialog.getByText("Acme Quotes <quotes@acme.test>")).toBeVisible();
     await expect(dialog.getByLabel("Subject")).toHaveValue(`Quote ${Y}/001 from Acme`);
     await expect(dialog.getByRole("textbox", { name: "Message" })).toHaveValue(/^Hello Ana,/);
     await expect(dialog.getByText(`Attached: ${Y}-001.pdf`)).toBeVisible();
@@ -536,6 +544,16 @@ test("quotes: a quote is sent by email with its PDF, and shows when and to whom"
       "href",
       `/settings/emails?edit=${short.id}`,
     );
+    // The template names its own sender; the name can be changed for this send only.
+    await expect(dialog.getByText("Short desk <quotes@acme.test>")).toBeVisible();
+    await dialog.getByRole("button", { name: "Change name" }).click();
+    await dialog.getByLabel("Sender name").fill("Ana Desk");
+    await expect(dialog.getByText("Ana Desk <quotes@acme.test>")).toBeVisible();
+    await dialog.getByLabel("Sender name").fill("{{client.name}}");
+    await expect(dialog.getByText(/^Use up to 100 characters on one line/)).toBeVisible();
+    await expect(dialog.getByRole("button", { name: "Send" })).toBeDisabled();
+    await dialog.getByLabel("Sender name").fill("Ana Desk");
+    await expect(dialog.getByRole("button", { name: "Send" })).toBeEnabled();
 
     await dialog.getByRole("button", { name: "Send" }).click();
     await expect(dialog).toHaveCount(0);
@@ -551,6 +569,7 @@ test("quotes: a quote is sent by email with its PDF, and shows when and to whom"
         "archive@acme.test",
       ].sort(),
     );
+    expect(mail?.data).toContain("From: Ana Desk <quotes@acme.test>");
     expect(mail?.data).toContain(`Subject: ${Y}/001 attached`);
     expect(mail?.data).toContain(`filename=${Y}-001.pdf`);
     expect(mail?.data).toContain("Content-Type: application/pdf");
@@ -558,6 +577,14 @@ test("quotes: a quote is sent by email with its PDF, and shows when and to whom"
     await expect(doc).toContainText(
       /Sent on .+ to ana@client\.test, bo@client\.test, and cy@client\.test\./,
     );
+
+    // The log keeps the sender, and the template keeps its own name.
+    expect(await app.api("GET", `/api/costs/quotes/${q.id}/sends`)).toMatchObject([
+      { fromName: "Ana Desk", fromAddress: "quotes@acme.test" },
+    ]);
+    expect(await app.api("GET", `/api/email-templates/${short.id}`)).toMatchObject({
+      senderName: "Short desk",
+    });
 
     // A send the server refuses shows why and isn't logged.
     await sink.close();

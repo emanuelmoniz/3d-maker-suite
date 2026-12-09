@@ -166,6 +166,10 @@
     "cc": "Cc",
     "bcc": "Bcc",
     "copies": "Cc/Bcc",
+    "from": "From",
+    "changeName": "Change name",
+    "senderName": "Sender name",
+    "senderNameHint": "Only for this email. The template keeps its own name.",
     "noTo": "Add at least one address.",
     "tooMany": "At most {{max}} recipients in all (To, Cc and Bcc).",
     "template": "Template",
@@ -189,6 +193,7 @@
     "historyTo": "To: {{to, list}}",
     "historyCc": "Cc: {{to, list}}",
     "historyBcc": "Bcc: {{to, list}}",
+    "historyFrom": "From: {{from}}",
     "historySubjectTemplate": "{{subject}} (template: {{template}})"
   },
   "project": {

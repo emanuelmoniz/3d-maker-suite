@@ -7,21 +7,51 @@ import { withBuiltInsFrom } from "./templates.ts";
 export const EMAIL_TEMPLATE_TYPES = ["alert", "test", "quote"] as const;
 export type EmailTemplateType = (typeof EMAIL_TEMPLATE_TYPES)[number];
 
-/** A subject and a Markdown message with `{{variables}}`; one default per type. */
+/** The variables a sender name takes (6.5.0 Step 3); the rest of a message's are no use there. */
+export const SENDER_NAME_VARIABLES = ["company.name"] as const;
+export const SENDER_NAME_MAX = 100;
+
+/**
+ * The name a mailbox shows for the sender (6.5.0 Step 3): plain text on one line, up to
+ * `SENDER_NAME_MAX` characters, `{{company.name}}` its only variable. Empty = the address alone.
+ */
+export const senderNameSchema = z
+  .string()
+  .trim()
+  .max(SENDER_NAME_MAX)
+  .refine((s) => !/[\p{Cc}\p{Zl}\p{Zp}]/u.test(s), "No line breaks")
+  .refine(
+    (s) =>
+      [...s.matchAll(/\{\{\s*([\w.]+)\s*\}\}/g)].every((m) =>
+        (SENDER_NAME_VARIABLES as readonly string[]).includes(m[1] as string),
+      ),
+    `Only ${SENDER_NAME_VARIABLES.map((v) => `{{${v}}}`).join(", ")} can be used in a name`,
+  );
+
+/**
+ * A subject and a Markdown message with `{{variables}}`; one default per type. `senderName` is the
+ * name the mailbox shows, empty = the mail server's default (6.5.0 Step 3).
+ */
 export const emailTemplateSchema = z.object({
   id: z.string().min(1).max(64),
   name: z.string().trim().min(1).max(100),
   type: z.enum(EMAIL_TEMPLATE_TYPES),
   subject: z.string().max(300),
   body: z.string().max(20_000),
+  senderName: senderNameSchema,
   isDefault: z.boolean(),
 });
 export type EmailTemplate = z.infer<typeof emailTemplateSchema>;
 
 /** A new or changed template (6.5.0 Step 2); see `documentTemplateInputSchema`. */
-export const emailTemplateInputSchema = emailTemplateSchema.omit({ id: true, isDefault: true });
+const emailTemplateFields = emailTemplateSchema.omit({ id: true, isDefault: true });
+/** A new template may leave the sender name out (6.5.0 Step 3): empty, the mail server's. */
+export const emailTemplateInputSchema = emailTemplateFields.extend({
+  senderName: senderNameSchema.default(""),
+});
 export type EmailTemplateInput = z.infer<typeof emailTemplateInputSchema>;
-export const emailTemplatePatchSchema = emailTemplateInputSchema.partial().strict();
+// Not from the input schema: its default would reset the sender name of a patch that leaves it out.
+export const emailTemplatePatchSchema = emailTemplateFields.partial().strict();
 
 /** A template as the API returns it: a row of `email_templates`. */
 export const emailTemplateRowSchema = emailTemplateSchema.extend({
@@ -71,6 +101,7 @@ const builtIn = (type: EmailTemplateType, name: string, subject: string, body: s
   type,
   subject,
   body,
+  senderName: "",
   isDefault: true,
 });
 

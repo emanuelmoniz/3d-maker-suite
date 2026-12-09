@@ -3204,3 +3204,79 @@ describe("migration 0168", () => {
     expect(now.select({ key: s.settings.key }).from(s.settings).all()).toEqual([]);
   });
 });
+
+describe("migration 0169", () => {
+  const channel = (config: Record<string, string>) =>
+    JSON.stringify({ enabled: true, config, secrets: { iv: "x", data: "y" } });
+  const saved = (sqlite: Database.Database, value: string, key = "channel:email") =>
+    sqlite.prepare("INSERT INTO settings (key, value) VALUES (?, ?)").run(key, value);
+  const email = (now: ReturnType<typeof migrateAcross>) => {
+    const row = now
+      .select({ value: s.settings.value })
+      .from(s.settings)
+      .where(eq(s.settings.key, "channel:email"))
+      .get();
+    if (!row) throw new Error("no email channel row");
+    return (row.value as unknown as { config: Record<string, string> }).config;
+  };
+
+  it("splits a saved `Name <address>` From into the address and a sender name (6.5.0 Step 3)", () => {
+    const now = migrateAcross(168, (sqlite) =>
+      saved(sqlite, channel({ host: "h", port: "587", from: "BEKKAS <no-reply@bekkas.test>" })),
+    );
+    expect(email(now)).toEqual({
+      host: "h",
+      port: "587",
+      from: "no-reply@bekkas.test",
+      fromName: "BEKKAS",
+    });
+  });
+
+  it("unquotes a quoted name, keeps its comma, and leaves the secrets alone", () => {
+    const now = migrateAcross(168, (sqlite) =>
+      saved(sqlite, channel({ from: '"Acme, \\"Inc\\"" <a@acme.test>' })),
+    );
+    expect(email(now)).toEqual({ from: "a@acme.test", fromName: 'Acme, "Inc"' });
+    const value = now.select().from(s.settings).get()?.value as unknown as { secrets: object };
+    expect(value.secrets).toEqual({ iv: "x", data: "y" });
+  });
+
+  it("caps the name at 100 characters", () => {
+    const now = migrateAcross(168, (sqlite) =>
+      saved(sqlite, channel({ from: `${"N".repeat(150)} <a@b.test>` })),
+    );
+    expect(email(now).fromName).toHaveLength(100);
+  });
+
+  it("leaves a bare address, a bracket-only address, a broken one and other settings as they were", () => {
+    for (const from of ["no-reply@x.test", "no-reply", "<a@b.test>", "Name <>", "Name >a@b< "]) {
+      const now = migrateAcross(168, (sqlite) => {
+        saved(sqlite, channel({ from }));
+        saved(sqlite, '"USD"', "currency");
+      });
+      const kept = from === "<a@b.test>" ? { from: "a@b.test", fromName: "" } : { from };
+      expect(email(now)).toEqual(kept);
+      expect(
+        now
+          .select({ v: s.settings.value })
+          .from(s.settings)
+          .where(eq(s.settings.key, "currency"))
+          .get(),
+      ).toEqual({ v: "USD" });
+    }
+  });
+
+  it("does nothing without the email channel, and adds the new columns", () => {
+    const now = migrateAcross(168, (sqlite) => {
+      saved(sqlite, JSON.stringify({ enabled: false, config: {}, secrets: null }), "channel:ntfy");
+      sqlite.exec(`insert into email_templates (id, name, type, subject, body, created_at, updated_at)
+        values ('t', 'T', 'quote', 's', 'b', 'x', 'x')`);
+    });
+    expect(now.select({ k: s.settings.key }).from(s.settings).all()).toEqual([
+      { k: "channel:ntfy" },
+    ]);
+    expect(now.select({ n: s.emailTemplates.senderName }).from(s.emailTemplates).all()).toEqual([
+      { n: "" },
+    ]);
+  });
+});

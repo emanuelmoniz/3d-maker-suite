@@ -123,6 +123,13 @@ export function QuoteDocument({ quote, dirty }: { quote: Quote; dirty: boolean }
                 {s.bcc.length > 0 && (
                   <span className="wrap-anywhere">{t("costs:send.historyBcc", { to: s.bcc })}</span>
                 )}
+                {s.fromAddress && (
+                  <span className="wrap-anywhere">
+                    {t("costs:send.historyFrom", {
+                      from: s.fromName ? `${s.fromName} <${s.fromAddress}>` : s.fromAddress,
+                    })}
+                  </span>
+                )}
                 <span className="text-muted wrap-anywhere">
                   {s.templateName
                     ? t("costs:send.historySubjectTemplate", {

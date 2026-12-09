@@ -6402,7 +6402,7 @@ Do Step 2 of the 6.5.0 plan in PLAN.md.
 
 ## Phase 79 - Email sender and recipients
 
-### [ ] Step 3 - A sender name: the default and per template  **[plan mode]**
+### [x] Step 3 - A sender name: the default and per template  **[plan mode]**
 **Model:** Sonnet · **Effort:** High
 **Why:** every email the app sends (alerts, the test, quotes) is `from` the SMTP **From** field alone (`apps/server/src/alerts/channels.ts`), so the mailbox shows `no-reply@domain.com` or `no-reply`. The user wants a name of their choice, "BEKKAS", as the default, and a field per template to override it (asked by the user, 2026-12-08).
 **Scope:**

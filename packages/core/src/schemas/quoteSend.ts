@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { Quote } from "./cost.ts";
+import { senderNameSchema } from "./emails.ts";
 import { id, isoDate } from "./entities.ts";
 
 /** One email address, trimmed. */
@@ -23,6 +24,11 @@ export const quoteSendInputSchema = z
     subject: z.string().trim().min(1).max(300),
     body: z.string().max(20_000),
     templateId: z.string().max(64).nullable().default(null),
+    /**
+     * The sender name for this send (6.5.0 Step 3), never saved to the template. Left out = the
+     * template's, else the mail server's; empty = none, the address alone.
+     */
+    senderName: senderNameSchema.optional(),
   })
   .refine((s) => s.to.length + s.cc.length + s.bcc.length <= MAX_RECIPIENTS, {
     message: `At most ${MAX_RECIPIENTS} recipients`,
@@ -42,6 +48,9 @@ export const quoteSendSchema = z.object({
   subject: z.string(),
   /** The template it started from, as named then; null when it's gone. */
   templateName: z.string().nullable(),
+  /** The sender it went out from (6.5.0 Step 3): the name, "" when none, and the address; null before 6.5.0. */
+  fromName: z.string().nullable(),
+  fromAddress: z.string().nullable(),
 });
 
 /** What the Send quote window opens with. */
@@ -52,6 +61,13 @@ export const quoteSendInfoSchema = z.object({
   vars: z.record(z.string(), z.string()),
   /** The client's email, when it has one. */
   to: z.array(z.string()),
+  /** What the email goes out from unless the template names a sender: the mail server's (6.5.0 Step 3). */
+  from: z.object({
+    /** The default sender name, filled; "" = none. */
+    name: z.string(),
+    /** The SMTP From address; "" while email isn't set up. */
+    address: z.string(),
+  }),
   /** The `quote` email templates, the default first. */
   templates: z.array(
     z.object({
@@ -59,6 +75,8 @@ export const quoteSendInfoSchema = z.object({
       name: z.string(),
       subject: z.string(),
       body: z.string(),
+      /** The template's sender name, filled; "" = use the default one. */
+      senderName: z.string(),
       isDefault: z.boolean(),
     }),
   ),

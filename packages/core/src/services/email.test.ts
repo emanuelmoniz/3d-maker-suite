@@ -4,9 +4,10 @@ import {
   defaultTemplate,
   emailTemplateInputSchema,
   emailTemplatePatchSchema,
+  senderNameSchema,
   withBuiltIns,
 } from "../schemas/emails.ts";
-import { fillEmail, fillTemplate, renderEmail } from "./email.ts";
+import { fillEmail, fillTemplate, fromOf, renderEmail, resolveSenderName } from "./email.ts";
 
 describe("fillTemplate", () => {
   it("fills known variables and reports unknown ones as written", () => {
@@ -105,6 +106,7 @@ describe("built-in templates", () => {
       type: "alert" as const,
       subject: "s",
       body: "b",
+      senderName: "",
       isDefault: false,
     };
     const list = withBuiltIns([own]);
@@ -119,5 +121,66 @@ describe("built-in templates", () => {
     expect(emailTemplatePatchSchema.parse({ subject: "s" })).toEqual({ subject: "s" });
     expect(emailTemplatePatchSchema.safeParse({ isDefault: true }).success).toBe(false);
     expect(emailTemplateInputSchema.safeParse({ name: "", type: "alert" }).success).toBe(false);
+  });
+});
+
+describe("sender name (6.5.0 Step 3)", () => {
+  it("accepts plain, non-ASCII, quoted and {{company.name}} names, and trims", () => {
+    for (const name of [
+      "",
+      "BEKKAS",
+      "Café ☕ Ltd.",
+      'Acme, "Inc"',
+      "{{company.name}} Sales",
+      "x".repeat(100),
+    ])
+      expect(senderNameSchema.safeParse(name).success).toBe(true);
+    expect(senderNameSchema.parse("  BEKKAS  ")).toBe("BEKKAS");
+    expect(senderNameSchema.parse("{{ company.name }}")).toBe("{{ company.name }}");
+  });
+
+  it("refuses more than 100 characters, line breaks and other variables", () => {
+    for (const name of [
+      "x".repeat(101),
+      "a\nb",
+      "a\r\nBcc: x@y.test",
+      "a\u2028b",
+      "{{client.name}}",
+      "{{company.name}} {{appName}}",
+    ])
+      expect(senderNameSchema.safeParse(name).success, name).toBe(false);
+  });
+
+  it("a template's sender name is empty unless given; a patch without it leaves it alone", () => {
+    const base = { name: "N", type: "quote" as const, subject: "s", body: "b" };
+    expect(emailTemplateInputSchema.parse(base).senderName).toBe("");
+    expect(emailTemplateInputSchema.parse({ ...base, senderName: "BEKKAS" }).senderName).toBe(
+      "BEKKAS",
+    );
+    expect(emailTemplatePatchSchema.parse({ subject: "s" })).toEqual({ subject: "s" });
+    expect(emailTemplatePatchSchema.safeParse({ senderName: "a\nb" }).success).toBe(false);
+    for (const x of BUILT_IN_EMAIL_TEMPLATES.en) expect(x.senderName).toBe("");
+  });
+
+  it("resolves the first name that is something, filling the company name", () => {
+    expect(resolveSenderName(["Sales", "BEKKAS"], "Acme")).toBe("Sales");
+    expect(resolveSenderName(["", undefined, "BEKKAS"], "Acme")).toBe("BEKKAS");
+    expect(resolveSenderName(["{{company.name}} Sales"], "Acme")).toBe("Acme Sales");
+    // A name that is empty once filled falls through to the next one; none at all is "".
+    expect(resolveSenderName(["{{company.name}}", "BEKKAS"], "")).toBe("BEKKAS");
+    expect(resolveSenderName(["{{company.name}}"], "  ")).toBe("");
+    expect(resolveSenderName([], "Acme")).toBe("");
+  });
+
+  it("drops line breaks a company name brings, and cuts at 100 characters", () => {
+    expect(resolveSenderName(["{{company.name}}"], "Acme\r\nBcc: x@y.test")).toBe(
+      "Acme Bcc: x@y.test",
+    );
+    expect(resolveSenderName(["{{company.name}}"], "x".repeat(150))).toHaveLength(100);
+  });
+
+  it("builds nodemailer's from: the address alone without a name", () => {
+    expect(fromOf("a@b.test", "")).toBe("a@b.test");
+    expect(fromOf("a@b.test", "BEKKAS")).toEqual({ name: "BEKKAS", address: "a@b.test" });
   });
 });

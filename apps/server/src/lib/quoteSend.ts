@@ -13,10 +13,11 @@ import {
   type QuoteSendInfo,
   quoteDocumentState,
   renderEmail,
+  resolveSenderName,
 } from "@3d-maker-suite/core";
 import { type Db, schema } from "@3d-maker-suite/db";
 import { desc, eq } from "drizzle-orm";
-import { DEFAULT_APP_NAME, emailReady, sendEmail } from "../alerts/channels.ts";
+import { DEFAULT_APP_NAME, defaultSender, emailReady, sendEmail } from "../alerts/channels.ts";
 import { HttpError } from "../errors.ts";
 import { readPreferences } from "./preferences.ts";
 import { quoteParties } from "./quoteDocument.ts";
@@ -63,14 +64,23 @@ export function quoteEmailVars(db: Db, q: Quote, userId?: string): Record<string
 export function quoteSendInfo(db: Db, key: Buffer, q: Quote, userId?: string): QuoteSendInfo {
   const vars = quoteEmailVars(db, q, userId);
   const email = vars["client.email"];
+  const company = readPreferences(db).companyName;
   return {
     smtp: emailReady(db, key),
     vars,
     to: email ? [email] : [],
+    from: defaultSender(db, key),
     templates: emailTemplatesOf(db)
       .filter((t) => t.type === "quote")
       .sort((a, b) => Number(b.isDefault) - Number(a.isDefault))
-      .map(({ id, name, subject, body, isDefault }) => ({ id, name, subject, body, isDefault })),
+      .map(({ id, name, subject, body, senderName, isDefault }) => ({
+        id,
+        name,
+        subject,
+        body,
+        senderName: resolveSenderName([senderName], company),
+        isDefault,
+      })),
     attachment: quoteFileName(q),
   };
 }
@@ -103,8 +113,20 @@ export async function sendQuote(
     throw new HttpError(409, "document_stale", "Generate the quote's document first");
   // The window filled the template: the text is sent as written.
   const { subject, text, html } = renderEmail({ subject: input.subject, body: input.body }, {});
+  const template = emailTemplatesOf(db).find(
+    (t) => t.type === "quote" && t.id === input.templateId,
+  );
+  // The window's name, even an empty one, wins; else the template's; else (left undefined) the
+  // mail server's default (6.5.0 Step 3).
+  const company = readPreferences(db).companyName;
+  const senderName =
+    input.senderName !== undefined
+      ? resolveSenderName([input.senderName], company)
+      : resolveSenderName([template?.senderName], company) || undefined;
+  let from: { name: string; address: string };
   try {
-    await sendEmail(db, key, {
+    from = await sendEmail(db, key, {
+      senderName,
       to: input.to,
       cc: input.cc,
       bcc: input.bcc,
@@ -118,9 +140,6 @@ export async function sendQuote(
   } catch (e) {
     throw new HttpError(502, "send_failed", e instanceof Error ? e.message : String(e));
   }
-  const template = emailTemplatesOf(db).find(
-    (t) => t.type === "quote" && t.id === input.templateId,
-  );
   const user = userId
     ? db.select({ name: users.displayName }).from(users).where(eq(users.id, userId)).get()
     : undefined;
@@ -136,6 +155,8 @@ export async function sendQuote(
       bcc: input.bcc,
       subject,
       templateName: template?.name ?? null,
+      fromName: from.name,
+      fromAddress: from.address,
     })
     .returning()
     .get();
