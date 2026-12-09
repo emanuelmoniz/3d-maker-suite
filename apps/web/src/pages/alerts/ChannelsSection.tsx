@@ -38,7 +38,15 @@ const CHANNELS: { id: string; title: string; fields: Field[] }[] = [
   },
 ];
 
-function ChannelForm({ def, saved }: { def: (typeof CHANNELS)[number]; saved?: ChannelSettings }) {
+function ChannelForm({
+  def,
+  saved,
+  wide,
+}: {
+  def: (typeof CHANNELS)[number];
+  saved?: ChannelSettings;
+  wide?: boolean;
+}) {
   const { t } = useTranslation();
   const save = useSaveChannel();
   const test = useTestChannel();
@@ -76,30 +84,33 @@ function ChannelForm({ def, saved }: { def: (typeof CHANNELS)[number]; saved?: C
         />
         {t("alerts:channels.enabled")}
       </label>
-      {def.fields.map((x) => (
-        <FormField
-          key={x.name}
-          label={t(x.label)}
-          hint={
-            x.secret && saved?.secretsSet.includes(x.name)
-              ? t("alerts:channels.secretKept")
-              : x.own
-                ? t("alerts:channels.noUsersOnly")
-                : undefined
-          }
-        >
-          {(p) => (
-            <input
-              {...p}
-              className={inputClass}
-              type={x.secret ? "password" : "text"}
-              autoComplete="off"
-              value={String(draft[x.name])}
-              onChange={(e) => setDraft({ ...draft, [x.name]: e.target.value })}
-            />
-          )}
-        </FormField>
-      ))}
+      {/* A full-width card puts its fields in two columns on a desktop. */}
+      <div className={wide ? "grid gap-3 lg:grid-cols-2" : "grid gap-3"}>
+        {def.fields.map((x) => (
+          <FormField
+            key={x.name}
+            label={t(x.label)}
+            hint={
+              x.secret && saved?.secretsSet.includes(x.name)
+                ? t("alerts:channels.secretKept")
+                : x.own
+                  ? t("alerts:channels.noUsersOnly")
+                  : undefined
+            }
+          >
+            {(p) => (
+              <input
+                {...p}
+                className={inputClass}
+                type={x.secret ? "password" : "text"}
+                autoComplete="off"
+                value={String(draft[x.name])}
+                onChange={(e) => setDraft({ ...draft, [x.name]: e.target.value })}
+              />
+            )}
+          </FormField>
+        ))}
+      </div>
       <div className="flex flex-wrap items-center gap-2">
         {/* A test sends what is saved: with edits waiting, it would test the old settings. */}
         <Button
@@ -125,8 +136,11 @@ function ChannelForm({ def, saved }: { def: (typeof CHANNELS)[number]; saved?: C
   );
 }
 
-/** One channel's card, which joins its page's Save: email in Settings → Emails, ntfy in Alerts settings. */
-export function ChannelCards({ only }: { only: "email" | "ntfy" }) {
+/**
+ * One channel's card, which joins its page's Save: email in Settings → Emails, ntfy in Alerts
+ * settings. `wide`: a full-width card, its fields in two desktop columns.
+ */
+export function ChannelCards({ only, wide }: { only: "email" | "ntfy"; wide?: boolean }) {
   const { t } = useTranslation();
   const { data } = useChannels();
   return CHANNELS.filter((def) => def.id === only).map((def) => {
@@ -134,7 +148,7 @@ export function ChannelCards({ only }: { only: "email" | "ntfy" }) {
     return (
       <Section key={def.id} title={t(def.title)}>
         {/* Re-keyed by what is saved, so the fields show the stored values after a save. */}
-        <ChannelForm key={JSON.stringify(saved)} def={def} saved={saved} />
+        <ChannelForm key={JSON.stringify(saved)} def={def} saved={saved} wide={wide} />
       </Section>
     );
   });

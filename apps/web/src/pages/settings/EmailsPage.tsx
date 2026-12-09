@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "../../components/Button.tsx";
 import { SavePage } from "../../components/SaveBar.tsx";
-import { cardGrid, Section } from "../../components/Section.tsx";
+import { Section } from "../../components/Section.tsx";
 import { usePrefsDraft } from "../../lib/preferences.ts";
 import { useEmailTemplateActions, useEmailTemplates } from "../../lib/templates.ts";
 import { ChannelCards } from "../alerts/ChannelsSection.tsx";
@@ -50,9 +50,7 @@ export function EmailsPage() {
           {t("settings:saveError")}
         </p>
       )}
-      <div className={cardGrid}>
-        <ChannelCards only="email" />
-      </div>
+      <ChannelCards only="email" wide />
       <Section
         title={t("emails:templates")}
         action={
