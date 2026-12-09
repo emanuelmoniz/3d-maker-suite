@@ -68,7 +68,8 @@ export function EmailListInput({
   const box = (
     <div
       className={cx(
-        "flex min-h-9 w-full flex-wrap items-center gap-1 rounded-md border border-border bg-surface p-1 focus-within:outline-2",
+        // One ring, around the box, while its text input has the focus; a chip's button has its own.
+        "flex min-h-9 w-full flex-wrap items-center gap-1 rounded-md border border-border bg-surface p-1 has-[input:focus]:outline-2 has-[input:focus]:outline-offset-2 has-[input:focus]:outline-accent",
         control["aria-invalid"] && "border-bad",
       )}
     >
@@ -100,7 +101,8 @@ export function EmailListInput({
         type="text"
         inputMode="email"
         autoComplete="off"
-        className="h-7 min-w-40 flex-1 bg-transparent px-2 outline-none"
+        // Important: the global `:focus-visible` ring is outside Tailwind's layers.
+        className="h-7 min-w-40 flex-1 bg-transparent px-2 outline-none!"
         value={draft}
         onChange={(e) => setDraft(e.target.value)}
         onKeyDown={onKeyDown}
