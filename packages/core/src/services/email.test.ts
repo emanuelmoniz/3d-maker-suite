@@ -4,10 +4,20 @@ import {
   defaultTemplate,
   emailTemplateInputSchema,
   emailTemplatePatchSchema,
+  isTemplateRecipient,
+  MAX_RECIPIENTS,
   senderNameSchema,
+  templateRecipientSchema,
   withBuiltIns,
 } from "../schemas/emails.ts";
-import { fillEmail, fillTemplate, fromOf, renderEmail, resolveSenderName } from "./email.ts";
+import {
+  fillEmail,
+  fillRecipients,
+  fillTemplate,
+  fromOf,
+  renderEmail,
+  resolveSenderName,
+} from "./email.ts";
 
 describe("fillTemplate", () => {
   it("fills known variables and reports unknown ones as written", () => {
@@ -107,6 +117,9 @@ describe("built-in templates", () => {
       subject: "s",
       body: "b",
       senderName: "",
+      to: [],
+      cc: [],
+      bcc: [],
       isDefault: false,
     };
     const list = withBuiltIns([own]);
@@ -182,5 +195,61 @@ describe("sender name (6.5.0 Step 3)", () => {
   it("builds nodemailer's from: the address alone without a name", () => {
     expect(fromOf("a@b.test", "")).toBe("a@b.test");
     expect(fromOf("a@b.test", "BEKKAS")).toEqual({ name: "BEKKAS", address: "a@b.test" });
+  });
+});
+
+describe("default recipients (6.5.0 Step 4)", () => {
+  const quote = { name: "Q", type: "quote" as const, subject: "s", body: "b" };
+
+  it("takes addresses and the declared variables, trimmed, a spaced variable closed up", () => {
+    expect(templateRecipientSchema.parse("  client@x.test ")).toBe("client@x.test");
+    expect(templateRecipientSchema.parse("{{client.email}}")).toBe("{{client.email}}");
+    expect(templateRecipientSchema.parse(" {{ company.email }} ")).toBe("{{company.email}}");
+    expect(isTemplateRecipient("{{client.email}}", ["company.email"])).toBe(false);
+  });
+
+  it("refuses anything else, naming what it refused", () => {
+    for (const bad of ["nope", "{{client.name}}", "a@x.test {{client.email}}", ""]) {
+      const parsed = templateRecipientSchema.safeParse(bad);
+      expect(parsed.success, bad).toBe(false);
+      expect(parsed.error?.issues[0]?.message).toContain(`"${bad}" is not an email address`);
+    }
+  });
+
+  it("a new template has none unless given, at most MAX_RECIPIENTS in a list", () => {
+    expect(emailTemplateInputSchema.parse(quote)).toMatchObject({ to: [], cc: [], bcc: [] });
+    const many = Array.from({ length: MAX_RECIPIENTS + 1 }, (_, i) => `u${i}@x.test`);
+    expect(emailTemplateInputSchema.safeParse({ ...quote, to: many }).success).toBe(false);
+    expect(emailTemplateInputSchema.safeParse({ ...quote, cc: many.slice(1) }).success).toBe(true);
+    // A patch without them leaves them alone.
+    expect(emailTemplatePatchSchema.parse({ subject: "s" })).toEqual({ subject: "s" });
+  });
+
+  it("ships the quote template to the client, and nothing for alert and test", () => {
+    expect(BUILT_IN_EMAIL_TEMPLATES.en.map((x) => [x.type, x.to, x.cc, x.bcc])).toEqual([
+      ["alert", [], [], []],
+      ["test", [], [], []],
+      ["quote", ["{{client.email}}"], [], []],
+    ]);
+  });
+
+  it("fills the variables, naming the ones with no value", () => {
+    expect(
+      fillRecipients(["{{client.email}}", "b@x.test"], { "client.email": "a@x.test" }),
+    ).toEqual({ addresses: ["a@x.test", "b@x.test"], missing: [] });
+    expect(
+      fillRecipients(["{{client.email}}", "{{company.email}}"], { "client.email": "  " }),
+    ).toEqual({ addresses: [], missing: ["client.email", "company.email"] });
+  });
+
+  it("lists an address once whatever its case, and keeps a wrong value to be fixed", () => {
+    expect(
+      fillRecipients(["A@x.test", "{{company.email}}", "o@x.test"], {
+        "company.email": "a@x.test",
+      }).addresses,
+    ).toEqual(["A@x.test", "o@x.test"]);
+    expect(fillRecipients(["{{client.email}}"], { "client.email": "not one" }).addresses).toEqual([
+      "not one",
+    ]);
   });
 });

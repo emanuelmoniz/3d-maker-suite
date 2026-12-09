@@ -127,11 +127,7 @@ describe("send a quote (6.4.0 Step 23)", () => {
     const id = await readyQuote({ validUntil: "2027-01-31" });
     const info = (await app.inject(`/api/costs/quotes/${id}/send`)).json();
     const year = new Date().getFullYear();
-    expect(info).toMatchObject({
-      smtp: true,
-      to: ["zoe@client.test"],
-      attachment: `${year}-001.pdf`,
-    });
+    expect(info).toMatchObject({ smtp: true, attachment: `${year}-001.pdf` });
     expect(info.templates.map((t: { id: string }) => t.id)).toEqual([mine, "builtin-quote"]);
     expect(info.vars).toMatchObject({
       "company.name": "Acme",
@@ -143,6 +139,42 @@ describe("send a quote (6.4.0 Step 23)", () => {
       "user.name": "",
     });
     expect(info.vars["quote.validUntil"]).toMatch(/2027/);
+  });
+
+  it("fills each template's To, Cc and Bcc from the quote (6.5.0 Step 4)", async () => {
+    await smtpOn();
+    await send("PATCH", "/api/preferences", { companyEmail: "desk@acme.test" });
+    await send("POST", "/api/email-templates", {
+      name: "Copies",
+      type: "quote",
+      subject: "s",
+      body: "b",
+      to: ["{{client.email}}", "books@acme.test"],
+      cc: ["{{ company.email }}"],
+      bcc: ["DESK@acme.test"],
+    });
+    const none = { to: [], cc: [], bcc: [] };
+    const infoOf = async (id: string) =>
+      (await app.inject(`/api/costs/quotes/${id}/send`)).json().templates;
+
+    expect(await infoOf(await readyQuote())).toMatchObject([
+      // The built-in one: the client, as before.
+      { id: "builtin-quote", to: ["zoe@client.test"], cc: [], bcc: [], missing: none },
+      {
+        name: "Copies",
+        to: ["zoe@client.test", "books@acme.test"],
+        cc: ["desk@acme.test"],
+        bcc: ["DESK@acme.test"],
+        missing: none,
+      },
+    ]);
+
+    // No client, so no address of theirs: left out and named.
+    const alone = (await send("POST", "/api/costs/quotes", QUOTE_BODY)).json().id;
+    expect(await infoOf(alone)).toMatchObject([
+      { to: [], missing: { ...none, to: ["client.email"] } },
+      { to: ["books@acme.test"], missing: { ...none, to: ["client.email"] } },
+    ]);
   });
 
   it("Valid until without a date of its own: the validity days from the day its PDF was made", async () => {

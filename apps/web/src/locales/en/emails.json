@@ -12,6 +12,15 @@
   "name": "Name",
   "type": "Type",
   "typeBuiltIn": "A built-in template keeps its type.",
+  "recipients": {
+    "to": "To",
+    "cc": "Cc",
+    "bcc": "Bcc",
+    "hint": "The send window starts with these, and you can change them before sending. Addresses or the variables below.",
+    "invalid_one": "Not an address or a variable of this email: {{list}}",
+    "invalid_other": "Not addresses or variables of this email: {{list}}",
+    "tooMany": "At most {{max}} recipients in all (To, Cc and Bcc)."
+  },
   "subject": "Subject",
   "senderName": "Sender name",
   "senderNameHint": "What the mailbox shows as the sender of this email. Empty uses the name in the mail server settings. {{variable}} is replaced by your company name.",

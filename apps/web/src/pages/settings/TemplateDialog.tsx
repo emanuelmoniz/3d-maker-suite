@@ -7,11 +7,15 @@ import {
   type EmailTemplateInput,
   type EmailTemplateType,
   isBuiltInTemplate,
+  isTemplateRecipient,
+  MAX_RECIPIENTS,
   renderEmail,
   senderNameSchema,
+  TEMPLATE_RECIPIENTS,
 } from "@3d-maker-suite/core";
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { EmailListInput } from "../../components/EmailListInput.tsx";
 import { EmailMarkdownHint } from "../../components/EmailMarkdownHint.tsx";
 import { FormDialog } from "../../components/FormDialog.tsx";
 import { FormField, inputClass } from "../../components/FormField.tsx";
@@ -25,6 +29,14 @@ export const TYPE_LABELS: Record<EmailTemplateType, string> = {
   alert: "emails:types.alert",
   test: "emails:types.test",
   quote: "emails:types.quote",
+};
+
+const RECIPIENT_LISTS = ["to", "cc", "bcc"] as const;
+type RecipientList = (typeof RECIPIENT_LISTS)[number];
+const LIST_LABELS: Record<RecipientList, string> = {
+  to: "emails:recipients.to",
+  cc: "emails:recipients.cc",
+  bcc: "emails:recipients.bcc",
 };
 
 const tab =
@@ -81,6 +93,23 @@ export function TemplateDialog({
   const [senderName, setSenderName] = useState(template?.senderName ?? "");
   const [body, setBody] = useState(template?.body ?? "");
   const [view, setView] = useState<"write" | "preview">("write");
+  // A list not set yet is the type's default (6.5.0 Step 4): a new template, or one moved to a
+  // type that has recipients.
+  const [lists, setLists] = useState<Partial<Record<RecipientList, string[]>>>(
+    template && TEMPLATE_RECIPIENTS[template.type]
+      ? { to: template.to, cc: template.cc, bcc: template.bcc }
+      : {},
+  );
+  const offers = TEMPLATE_RECIPIENTS[type];
+  const recipients = {
+    to: offers ? (lists.to ?? [...offers.to]) : [],
+    cc: offers ? (lists.cc ?? []) : [],
+    bcc: offers ? (lists.bcc ?? []) : [],
+  };
+  const invalid = (list: string[]) =>
+    list.filter((a) => !isTemplateRecipient(a, offers?.variables ?? []));
+  const tooMany = RECIPIENT_LISTS.reduce((n, k) => n + recipients[k].length, 0) > MAX_RECIPIENTS;
+  const recipientsWrong = tooMany || RECIPIENT_LISTS.some((k) => invalid(recipients[k]).length);
   const bodyRef = useRef<HTMLTextAreaElement>(null);
   const { track, insert } = useVariableInsert(bodyRef, (el, value) =>
     (el === bodyRef.current ? setBody : setSubject)(value),
@@ -98,8 +127,10 @@ export function TemplateDialog({
       title={t(template ? "emails:editTemplate" : "emails:addTemplate")}
       error={error}
       busy={busy}
-      submitDisabled={nameWrong}
-      onSubmit={(f) => onSave({ name: String(f.get("name")), type, subject, body, senderName })}
+      submitDisabled={nameWrong || recipientsWrong}
+      onSubmit={(f) =>
+        onSave({ name: String(f.get("name")), type, subject, body, senderName, ...recipients })
+      }
       onCancel={onCancel}
     >
       <div className="grid gap-4 sm:grid-cols-2">
@@ -152,6 +183,38 @@ export function TemplateDialog({
           />
         )}
       </FormField>
+      {offers && (
+        <div className="grid items-start gap-4 sm:grid-cols-2">
+          {RECIPIENT_LISTS.map((k) => {
+            const bad = invalid(recipients[k]);
+            return (
+              <div key={k} className={cx(k === "to" && "sm:col-span-2")}>
+                <FormField
+                  label={t(LIST_LABELS[k])}
+                  hint={k === "to" ? t("emails:recipients.hint") : undefined}
+                  error={
+                    bad.length
+                      ? t("emails:recipients.invalid", { count: bad.length, list: bad.join(", ") })
+                      : k === "to" && tooMany
+                        ? t("emails:recipients.tooMany", { max: MAX_RECIPIENTS })
+                        : undefined
+                  }
+                >
+                  {(p) => (
+                    <EmailListInput
+                      value={recipients[k]}
+                      onChange={(v) => setLists((x) => ({ ...x, [k]: v }))}
+                      control={p}
+                      variables={offers.variables}
+                      field={t(LIST_LABELS[k])}
+                    />
+                  )}
+                </FormField>
+              </div>
+            );
+          })}
+        </div>
+      )}
       <FormField label={t("emails:subject")}>
         {(p) => (
           <input

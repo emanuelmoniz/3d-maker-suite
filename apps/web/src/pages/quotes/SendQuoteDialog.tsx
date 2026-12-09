@@ -23,9 +23,20 @@ import { cx, textLink } from "../../lib/cx.ts";
 const tab =
   "h-8 rounded-md border border-border px-3 aria-pressed:bg-surface-2 aria-pressed:font-medium";
 
+type Filled = QuoteSendInfo["templates"][number];
+type Recipients = Pick<Filled, "to" | "cc" | "bcc">;
+
+const sameRecipients = (a: Recipients, b: Recipients) =>
+  (["to", "cc", "bcc"] as const).every((k) => a[k].join("\n") === b[k].join("\n"));
+/** Whether a template has something to show under Cc and Bcc. */
+const hasCopies = (x: Filled) =>
+  [x.cc, x.bcc, x.missing.cc, x.missing.bcc].some((list) => list.length > 0);
+
 /**
  * Send quote (6.4.0 Step 23): the quote's PDF by email to To, Cc and Bcc, with a subject and message
  * filled from a `quote` email template and edited here. Opened only while the document is up to date.
+ * To, Cc and Bcc start as the template's (6.5.0 Step 4); ones the person changed are only replaced
+ * by another template's when they say so.
  */
 export function SendQuoteDialog({ quote, onClose }: { quote: Quote; onClose: () => void }) {
   const { t } = useTranslation();
@@ -57,10 +68,14 @@ function SendForm({
   const send = useSendQuote();
   const first = info.templates[0];
   const filled = first ? fillEmail(first, info.vars) : { subject: "", body: "" };
-  const [to, setTo] = useState(info.to);
-  const [cc, setCc] = useState<string[]>([]);
-  const [bcc, setBcc] = useState<string[]>([]);
-  const [copies, setCopies] = useState(false);
+  const [to, setTo] = useState(first?.to ?? []);
+  const [cc, setCc] = useState(first?.cc ?? []);
+  const [bcc, setBcc] = useState(first?.bcc ?? []);
+  // Once shown, Cc and Bcc stay: removing the last address must not take its field away.
+  const [copies, setCopies] = useState(!!first && hasCopies(first));
+  // The template the recipients came from, and whether the window asks about the picked one's.
+  const [filledFrom, setFilledFrom] = useState(first?.id ?? "");
+  const [asking, setAsking] = useState(false);
   const [templateId, setTemplateId] = useState(first?.id ?? "");
   const [subject, setSubject] = useState(filled.subject);
   const [body, setBody] = useState(filled.body);
@@ -71,10 +86,29 @@ function SendForm({
   const [nameEdited, setNameEdited] = useState(false);
   const [renaming, setRenaming] = useState(false);
 
+  const source = info.templates.find((y) => y.id === filledFrom);
+  const picked = info.templates.find((y) => y.id === templateId);
+  const fillRecipients = (x: Filled) => {
+    setTo(x.to);
+    setCc(x.cc);
+    setBcc(x.bcc);
+    if (hasCopies(x)) setCopies(true);
+    setFilledFrom(x.id);
+    setAsking(false);
+  };
+  const noValue = (k: keyof Recipients) => {
+    const names = source?.missing[k] ?? [];
+    return names.length
+      ? t("costs:send.noValue", { names: names.map((n) => `{{${n}}}`).join(", ") })
+      : undefined;
+  };
   const pick = (id: string) => {
     const x = info.templates.find((y) => y.id === id);
     if (!x) return;
     setTemplateId(id);
+    const mine = { to, cc, bcc };
+    if (!source || sameRecipients(mine, source) || sameRecipients(mine, x)) fillRecipients(x);
+    else setAsking(true);
     const f = fillEmail(x, info.vars);
     setSubject(f.subject);
     setBody(f.body);
@@ -189,15 +223,15 @@ function SendForm({
           )}
         </div>
       )}
-      <FormField label={t("costs:send.to")} error={toError}>
+      <FormField label={t("costs:send.to")} error={toError} hint={noValue("to")}>
         {(p) => <EmailListInput value={to} onChange={setTo} control={p} />}
       </FormField>
-      {copies || cc.length || bcc.length ? (
-        <div className="grid gap-4 sm:grid-cols-2">
-          <FormField label={t("costs:send.cc")} error={wrong(cc)}>
+      {copies ? (
+        <div className="grid items-start gap-4 sm:grid-cols-2">
+          <FormField label={t("costs:send.cc")} error={wrong(cc)} hint={noValue("cc")}>
             {(p) => <EmailListInput value={cc} onChange={setCc} control={p} />}
           </FormField>
-          <FormField label={t("costs:send.bcc")} error={wrong(bcc)}>
+          <FormField label={t("costs:send.bcc")} error={wrong(bcc)} hint={noValue("bcc")}>
             {(p) => <EmailListInput value={bcc} onChange={setBcc} control={p} />}
           </FormField>
         </div>
@@ -205,6 +239,20 @@ function SendForm({
         <button type="button" className={cx(textLink, "w-fit")} onClick={() => setCopies(true)}>
           {t("costs:send.copies")}
         </button>
+      )}
+      {asking && picked && (
+        <div
+          role="status"
+          className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md border border-warn p-3"
+        >
+          <span>{t("costs:send.recipientsAsk", { name: picked.name })}</span>
+          <button type="button" className={textLink} onClick={() => fillRecipients(picked)}>
+            {t("costs:send.useRecipients")}
+          </button>
+          <button type="button" className={textLink} onClick={() => setAsking(false)}>
+            {t("costs:send.keepRecipients")}
+          </button>
+        </div>
       )}
       <div className="flex flex-wrap items-end gap-2">
         <div className="min-w-48 flex-1">

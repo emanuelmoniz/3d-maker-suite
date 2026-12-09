@@ -1,10 +1,6 @@
 import { describe, expect, it } from "vitest";
-import {
-  isEmailAddress,
-  MAX_RECIPIENTS,
-  quoteSendInputSchema,
-  quoteSendState,
-} from "./quoteSend.ts";
+import { isEmailAddress, MAX_RECIPIENTS } from "./emails.ts";
+import { quoteSendInputSchema, quoteSendState } from "./quoteSend.ts";
 
 const ok = { to: ["a@x.test"], subject: "Quote", body: "Hi" };
 

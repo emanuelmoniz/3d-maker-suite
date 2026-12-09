@@ -444,6 +444,8 @@ test("quotes: a quote is sent by email with its PDF, and shows when and to whom"
       subject: "{{quote.number}} attached",
       body: "See **{{quote.number}}**, {{client.name}}.",
       senderName: "Short desk",
+      to: ["{{client.email}}", "desk@short.test"],
+      cc: ["{{company.email}}"],
     });
     const ana = await app.api<{ id: string }>("POST", "/api/clients", {
       name: "Ana",
@@ -508,8 +510,34 @@ test("quotes: a quote is sent by email with its PDF, and shows when and to whom"
     await expect(dialog.getByText(/^Format with Markdown:/)).toBeVisible();
     await expect(dialog.getByRole("heading", { name: "Preview", exact: true })).toBeVisible();
 
-    // A wrong address is marked and blocks Send until it is removed.
+    // Untouched, another template's recipients come with it (6.5.0 Step 4): the company has no
+    // email here, so its variable is left out and named.
+    const remove = (address: string) =>
+      dialog.getByRole("button", { name: `Remove ${address}`, exact: true });
+    const template = dialog.getByLabel("Template");
+    const noValue = dialog.getByText("Left out, no value on this quote: {{company.email}}");
+    await dialog.getByRole("button", { name: "Cc/Bcc" }).click();
+    await template.selectOption({ label: "Short" });
+    await expect(remove("desk@short.test")).toBeVisible();
+    await expect(noValue).toBeVisible();
+    await template.selectOption({ label: "Quote (default)" });
+    await expect(remove("desk@short.test")).toHaveCount(0);
+    await expect(noValue).toHaveCount(0);
+
+    // Changed recipients are only replaced when the person says so.
     const to = dialog.getByLabel("To", { exact: true });
+    await to.fill("extra@client.test");
+    await to.press("Enter");
+    await template.selectOption({ label: "Short" });
+    await expect(dialog.getByText(/Replace them with those of Short\?/)).toBeVisible();
+    await expect(remove("extra@client.test")).toBeVisible();
+    await dialog.getByRole("button", { name: "Use the template's" }).click();
+    await expect(remove("extra@client.test")).toHaveCount(0);
+    await expect(remove("desk@short.test")).toBeVisible();
+    await template.selectOption({ label: "Quote (default)" });
+    await expect(remove("desk@short.test")).toHaveCount(0);
+
+    // A wrong address is marked and blocks Send until it is removed.
     await to.fill("nope");
     await to.press("Enter");
     await expect(dialog.getByText("Not a valid address: nope")).toBeVisible();
@@ -525,14 +553,17 @@ test("quotes: a quote is sent by email with its PDF, and shows when and to whom"
       el.dispatchEvent(new ClipboardEvent("paste", { clipboardData: data, bubbles: true }));
     });
     await expect(dialog.getByRole("button", { name: "Remove cy@client.test" })).toBeVisible();
-    await dialog.getByRole("button", { name: "Cc/Bcc" }).click();
     await dialog.getByLabel("Cc", { exact: true }).fill("boss@acme.test,");
     await dialog.getByLabel("Bcc", { exact: true }).fill("archive@acme.test");
     await dialog.getByLabel("Bcc", { exact: true }).press("Tab");
     await expect(dialog.getByRole("button", { name: "Remove archive@acme.test" })).toBeVisible();
 
     // Another template fills the subject and message again; Edit template opens it in Settings.
-    await dialog.getByLabel("Template").selectOption({ label: "Short" });
+    // The recipients typed here stay.
+    await template.selectOption({ label: "Short" });
+    await dialog.getByRole("button", { name: "Keep mine" }).click();
+    await expect(remove("bo@client.test")).toBeVisible();
+    await expect(remove("desk@short.test")).toHaveCount(0);
     await expect(dialog.getByLabel("Subject")).toHaveValue(`${Y}/001 attached`);
     await expect(dialog.getByRole("textbox", { name: "Message" })).toHaveValue(
       `See **${Y}/001**, Ana.`,

@@ -1181,6 +1181,10 @@ export const emailTemplates = sqliteTable(
     body: text().notNull(),
     /** The name the mailbox shows (6.5.0 Step 3); empty = the mail server's default. */
     senderName: text().notNull().default(""),
+    /** Default recipients (6.5.0 Step 4): addresses and `{{variables}}`, for types sent from a window. */
+    to: text({ mode: "json" }).$type<string[]>().notNull().default([]),
+    cc: text({ mode: "json" }).$type<string[]>().notNull().default([]),
+    bcc: text({ mode: "json" }).$type<string[]>().notNull().default([]),
     ...timestamps,
   },
   (t) => [uniqueIndex("email_templates_default_uq").on(t.type).where(sql`${t.isDefault} = 1`)],

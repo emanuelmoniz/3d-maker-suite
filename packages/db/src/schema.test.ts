@@ -3280,3 +3280,26 @@ describe("migration 0169", () => {
     ]);
   });
 });
+
+describe("migration 0170", () => {
+  it("starts every quote template's To with the client's email, the user's own too (6.5.0 Step 4)", () => {
+    const now = migrateAcross(169, (sqlite) =>
+      sqlite.exec(`insert into email_templates
+        (id, name, type, subject, body, is_default, created_at, updated_at) values
+        ('builtin-alert', 'Alert', 'alert', 's', 'b', 1, 'x', 'x'),
+        ('builtin-quote', 'Quote', 'quote', 's', 'b', 1, 'x', 'x'),
+        ('builtin-test', 'Test', 'test', 's', 'b', 1, 'x', 'x'),
+        ('mine', 'Mine', 'quote', 's', 'b', 0, 'x', 'x')`),
+    );
+    const t = s.emailTemplates;
+    const client = ["{{client.email}}"];
+    expect(
+      now.select({ id: t.id, to: t.to, cc: t.cc, bcc: t.bcc }).from(t).orderBy(t.id).all(),
+    ).toEqual([
+      { id: "builtin-alert", to: [], cc: [], bcc: [] },
+      { id: "builtin-quote", to: client, cc: [], bcc: [] },
+      { id: "builtin-test", to: [], cc: [], bcc: [] },
+      { id: "mine", to: client, cc: [], bcc: [] },
+    ]);
+  });
+});

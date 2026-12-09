@@ -91,6 +91,7 @@ Click a column's header to sort by it. The buttons at the end of each row:
 | **Name** | What the template is called in the table, up to 100 characters | Yes |
 | **Type** | Alert, Test email or Quote. A built-in template keeps its type | Yes |
 | **Sender name** | The name the mailbox shows as the sender of this email. Empty uses the **Sender name** of the mail server above. Up to 100 characters, on one line; `{{company.name}}` is the only variable it takes | No |
+| **To**, **Cc**, **Bcc** | **Quote** templates only: who the **Send quote** window starts with, see [Recipients](#recipients) | No |
 | **Subject** | The email's subject, on one line | No |
 | **Message** | The email's text, in Markdown | No |
 
@@ -99,6 +100,16 @@ The message is written in Markdown: `**bold**`, `*italic*`, `[text](link)` and l
 **Variables** lists the ones the type offers. Click one to put it where the cursor is, in the subject or the message. A name the type doesn't offer is sent as written, and the editor warns **Unknown variable, sent as written: {names}**.
 
 **Preview** shows the subject and the formatted message, filled with your company details from [Company branding](Settings-General.md#company-branding) and made-up alert and quote values. From a wide screen it sits beside the message; on a narrow one, switch with **Write** and **Preview**.
+
+### Recipients
+
+A **Quote** template holds default **To**, **Cc** and **Bcc**. The [Send quote](Quotes.md#send-a-quote) window starts with them, and you can change them there before sending. **Alert** and **Test email** templates don't have these fields: an alert goes to the user it is for, and the test to the **To address** of the mail server.
+
+- Each field takes email addresses and two variables: `{{client.email}}`, the email of the quote's client, and `{{company.email}}`, your company's. Anything else stays red with **Not an address or a variable of this email: …**, and **Save** waits until you remove it.
+- Type an address or a variable and press Enter or a comma, or press the **+ {{client.email}}** and **+ {{company.email}}** buttons under a field.
+- The three fields together take at most 20 entries.
+- The built-in **Quote** template has `{{client.email}}` in **To**, and a new **Quote** template starts the same way. Quote templates made before version 6.5 got it when the app was updated, so they send to the client as before.
+- **Reset** puts the built-in template's **To** back to `{{client.email}}` and empties **Cc** and **Bcc**. **Duplicate** copies all three.
 
 ### Variables
 
@@ -145,6 +156,12 @@ Values can't add formatting of their own: a spool called `*Galaxy*` shows the st
 2. In the **Email (SMTP)** card, type the name in **Sender name**, such as your company's, and press **Save**.
 3. Press **Send test** and look at the sender in your inbox.
 4. For one kind of email to come from another name, press the pencil on its template and fill **Sender name** there.
+
+### Get a copy of every quote you send
+
+1. In **Email templates**, press the pencil on **Quote**.
+2. Under **Bcc**, press **+ {{company.email}}**, or type another address. `{{company.email}}` is the email of [Company branding](Settings-General.md#company-branding).
+3. Press **Save**. The **Send quote** window now starts with it in **Bcc**.
 
 ### Change what alert emails say
 

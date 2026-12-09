@@ -1,4 +1,4 @@
-import { isEmailAddress } from "@3d-maker-suite/core";
+import { isEmailAddress, isTemplateRecipient, normalizeRecipients } from "@3d-maker-suite/core";
 import { X } from "lucide-react";
 import { type ClipboardEvent, type KeyboardEvent, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -23,20 +23,27 @@ const merged = (list: string[], more: string[]) => {
  * Email addresses as removable chips (6.4.0 Step 23): Enter, a comma, a semicolon, leaving the field
  * or a paste turns the text into chips, and Backspace in the empty field takes the last one back
  * to edit. A wrong address stays, marked, so it can be fixed; the form checks `isEmailAddress`.
+ *
+ * A template's fields (6.5.0 Step 4) also take `variables`, as chips like the addresses, each with
+ * a button to add it while it isn't in the list; `field` names the list in that button's label.
  */
 export function EmailListInput({
   value,
   onChange,
   control,
+  variables = [],
+  field,
 }: {
   value: string[];
   onChange: (v: string[]) => void;
   control: ControlProps;
+  variables?: readonly string[];
+  field?: string;
 }) {
   const { t } = useTranslation();
   const [draft, setDraft] = useState("");
   const commit = (text = draft) => {
-    const more = split(text);
+    const more = split(normalizeRecipients(text));
     if (more.length) onChange(merged(value, more));
     setDraft("");
   };
@@ -53,11 +60,12 @@ export function EmailListInput({
   };
   const onPaste = (e: ClipboardEvent<HTMLInputElement>) => {
     const text = e.clipboardData.getData("text");
-    if (!/[\s,;]/.test(text.trim())) return;
+    if (!/[\s,;]/.test(normalizeRecipients(text).trim())) return;
     e.preventDefault();
     commit(`${draft} ${text}`);
   };
-  return (
+  const offered = variables.map((v) => `{{${v}}}`).filter((x) => !value.includes(x));
+  const box = (
     <div
       className={cx(
         "flex min-h-9 w-full flex-wrap items-center gap-1 rounded-md border border-border bg-surface p-1 focus-within:outline-2",
@@ -65,7 +73,7 @@ export function EmailListInput({
       )}
     >
       {value.map((a) => {
-        const ok = isEmailAddress(a);
+        const ok = isTemplateRecipient(a, variables);
         return (
           <span
             key={a}
@@ -100,6 +108,25 @@ export function EmailListInput({
         onBlur={() => commit()}
       />
     </div>
+  );
+  if (!offered.length) return box;
+  return (
+    <>
+      {box}
+      <div className="flex flex-wrap gap-1">
+        {offered.map((x) => (
+          <button
+            key={x}
+            type="button"
+            className="rounded-md border border-border px-2 py-0.5 font-mono text-sm hover:bg-surface-2"
+            aria-label={t("common:email.addVariable", { field, variable: x })}
+            onClick={() => onChange([...value, x])}
+          >
+            + {x}
+          </button>
+        ))}
+      </div>
+    </>
   );
 }
 

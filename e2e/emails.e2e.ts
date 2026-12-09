@@ -153,3 +153,42 @@ test("emails: the sender name shows in the mailbox, from the mail server and per
     await sink.close().catch(() => {});
   }
 });
+
+test("emails: a quote template holds default To, Cc and Bcc", async ({ page, app }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/settings/emails");
+  const dialog = page.getByRole("dialog");
+  const field = (name: string) => dialog.getByLabel(name, { exact: true });
+
+  // Alerts go to the user they are for: no fields there.
+  await page.getByRole("button", { name: "Edit Alert", exact: true }).click();
+  await expect(field("Subject")).toBeVisible();
+  await expect(field("To")).toHaveCount(0);
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+
+  await page.getByRole("button", { name: "Edit Quote", exact: true }).click();
+  await expect(dialog.getByRole("button", { name: "Remove {{client.email}}" })).toBeVisible();
+  await dialog.getByRole("button", { name: "Cc: add {{company.email}}", exact: true }).click();
+  await field("Bcc").fill("{{client.name}}");
+  await field("Bcc").press("Enter");
+  await expect(
+    dialog.getByText("Not an address or a variable of this email: {{client.name}}"),
+  ).toBeVisible();
+  await expect(dialog.getByRole("button", { name: "Save" })).toBeDisabled();
+  await dialog.getByRole("button", { name: "Remove {{client.name}}" }).click();
+  await field("Bcc").fill("books@acme.test");
+  await dialog.getByRole("button", { name: "Save" }).click();
+  await expect(dialog).toHaveCount(0);
+  const lists = {
+    to: ["{{client.email}}"],
+    cc: ["{{company.email}}"],
+    bcc: ["books@acme.test"],
+  };
+  expect(await app.api("GET", "/api/email-templates/builtin-quote")).toMatchObject(lists);
+
+  // A copy takes them along.
+  await page.getByRole("button", { name: "Duplicate Quote", exact: true }).click();
+  await expect
+    .poll(async () => (await templates(app.api)).find((x) => x.name === "Quote (copy)"))
+    .toMatchObject(lists);
+});

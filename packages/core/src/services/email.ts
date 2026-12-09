@@ -1,5 +1,5 @@
 import { micromark } from "micromark";
-import { type EmailTemplate, SENDER_NAME_MAX } from "../schemas/emails.ts";
+import { type EmailTemplate, recipientVariable, SENDER_NAME_MAX } from "../schemas/emails.ts";
 
 const VARIABLE = /\{\{\s*([\w.]+)\s*\}\}/g;
 
@@ -25,6 +25,24 @@ export function fillTemplate(
     return opts.markdown ? literal(v) : v;
   });
   return { text: out, unknown: [...unknown] };
+}
+
+/**
+ * A template's To, Cc or Bcc with its variables filled (6.5.0 Step 4). A variable with no value is
+ * left out and named in `missing`; an address is listed once, whatever its case. A value that isn't
+ * a valid address stays, so the person sees it and fixes it.
+ */
+export function fillRecipients(list: readonly string[], vars: Record<string, string>) {
+  const addresses: string[] = [];
+  const missing: string[] = [];
+  for (const entry of list) {
+    const name = recipientVariable(entry);
+    const address = name ? (vars[name] ?? "").trim() : entry;
+    if (!address) missing.push(name as string);
+    else if (!addresses.some((a) => a.toLowerCase() === address.toLowerCase()))
+      addresses.push(address);
+  }
+  return { addresses, missing };
 }
 
 /**

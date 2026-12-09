@@ -1191,6 +1191,13 @@
       "when": 1796811460504,
       "tag": "0169_sender_name",
       "breakpoints": true
+    },
+    {
+      "idx": 170,
+      "version": "6",
+      "when": 1796859141527,
+      "tag": "0170_template_recipients",
+      "breakpoints": true
     }
   ]
 }

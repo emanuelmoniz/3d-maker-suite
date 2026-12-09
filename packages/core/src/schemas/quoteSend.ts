@@ -1,14 +1,7 @@
 import { z } from "zod";
 import type { Quote } from "./cost.ts";
-import { senderNameSchema } from "./emails.ts";
+import { emailAddressSchema, MAX_RECIPIENTS, senderNameSchema } from "./emails.ts";
 import { id, isoDate } from "./entities.ts";
-
-/** One email address, trimmed. */
-export const emailAddressSchema = z.string().trim().pipe(z.email());
-export const isEmailAddress = (s: string) => emailAddressSchema.safeParse(s).success;
-
-/** To, Cc and Bcc of one send together (6.4.0 Step 23). */
-export const MAX_RECIPIENTS = 20;
 
 const addresses = z.array(emailAddressSchema);
 
@@ -59,8 +52,6 @@ export const quoteSendInfoSchema = z.object({
   smtp: z.boolean(),
   /** The quote's email variables, filled (`EMAIL_VARIABLES.quote`). */
   vars: z.record(z.string(), z.string()),
-  /** The client's email, when it has one. */
-  to: z.array(z.string()),
   /** What the email goes out from unless the template names a sender: the mail server's (6.5.0 Step 3). */
   from: z.object({
     /** The default sender name, filled; "" = none. */
@@ -77,6 +68,16 @@ export const quoteSendInfoSchema = z.object({
       body: z.string(),
       /** The template's sender name, filled; "" = use the default one. */
       senderName: z.string(),
+      /** The template's recipients with its variables filled (6.5.0 Step 4). */
+      to: z.array(z.string()),
+      cc: z.array(z.string()),
+      bcc: z.array(z.string()),
+      /** The variables of each left out because the quote has no value for them. */
+      missing: z.object({
+        to: z.array(z.string()),
+        cc: z.array(z.string()),
+        bcc: z.array(z.string()),
+      }),
       isDefault: z.boolean(),
     }),
   ),

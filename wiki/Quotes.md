@@ -291,14 +291,17 @@ The PDF is kept with the quote in the data folder (`quote-docs`), so [backups](B
 | Field | What it means | Required | Example |
 |---|---|---|---|
 | **From** | Who the email is from: the sender name and the address of the mail server, such as **Acme Quotes <quotes@acme.example>**. The name comes from the picked template, else from the mail server's **Sender name**. **Change name** lets you type another name for this email | No | `Ana Desk` |
-| **To** | One or more addresses. Starts with the client's email, when the client has one | Yes | `ana@example.com` |
-| **Cc**, **Bcc** | More addresses each. Press **Cc/Bcc** to show them. **Bcc** addresses get the email but aren't shown to the others | No | `sales@example.com` |
-| **Template** | A **Quote** [email template](Emails.md#email-templates): the default first, marked **(default)**. Picking another one fills **Subject** and **Message** again, and puts back that template's sender name | Yes | `Quote (default)` |
+| **To** | One or more addresses. Starts with the picked template's [**To**](Emails.md#recipients): the built-in one gives the client's email | Yes | `ana@example.com` |
+| **Cc**, **Bcc** | More addresses each, starting with the template's. When it has none, press **Cc/Bcc** to show them. **Bcc** addresses get the email but aren't shown to the others | No | `sales@example.com` |
+| **Template** | A **Quote** [email template](Emails.md#email-templates): the default first, marked **(default)**. Picking another one fills **To**, **Cc**, **Bcc**, **Subject** and **Message** again, and puts back that template's sender name | Yes | `Quote (default)` |
 | **Subject** | Filled from the template, with the quote's values. You can change it | Yes | `Quote 2026/001 from Acme` |
 | **Message** | Filled the same way, in Markdown. You can change it here, for this email only | No | `Hello Ana, …` |
 
 - Type an address and press Enter, a comma or a semicolon, or leave the field, and it becomes a chip with a remove button. Pasting several addresses at once adds them all. Backspace in the empty field takes the last one back to edit.
 - An address that isn't valid stays red, with **Not a valid address: …** under the field, and **Send** waits until you fix or remove it. All three fields together take at most 20 addresses.
+- A template's `{{client.email}}` or `{{company.email}}` is replaced by the address. With no value, such as a client without an email or a quote without a client, it is left out, and the field says **Left out, no value on this quote: {{client.email}}**.
+- What you change in **To**, **Cc** or **Bcc** is for this email only. If you then pick another **Template**, your addresses stay and the window asks **You changed To, Cc or Bcc. Replace them with those of {name}?**, with **Use the template's** and **Keep mine**. Untouched, they are replaced without asking.
+- The email goes to exactly the addresses in the window.
 - The **Preview** shows the email as it goes out, and the line under it names the PDF: **Attached: 2026-001.pdf**.
 - **Edit template** opens the template in [Settings → Emails](Emails.md#the-editor). It shows for whoever has that right. A change there is used from the next time you open the window.
 - **Send** sends one email to everyone, with the PDF attached, through the mail server of [Emails](Emails.md#email-smtp), from its **From address**, and with the name shown in **From**. The address is always the mail server's; only the name changes.
@@ -383,7 +386,7 @@ With also a `10` percent discount on production and a discount of `3.00` on labo
 
 1. Open the saved quote. Check **Valid until** and the notes, and press **Save changes** if you changed anything.
 2. Under **Quote document**, press **Generate document**. The PDF downloads.
-3. Press **Send quote**. Check **From** and **To** (the client's email), add **Cc** or **Bcc** if you want, pick a **Template**, and read the **Preview**.
+3. Press **Send quote**. Check **From** and **To** (the client's email, unless the template says otherwise), add **Cc** or **Bcc** if you want, pick a **Template**, and read the **Preview**.
 4. Press **Send**. The page says **Sent on** the date **to** the client.
 5. After any later change, press **Save changes**, then **Generate again**, and send it again.
 

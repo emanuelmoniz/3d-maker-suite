@@ -11,6 +11,53 @@ export type EmailTemplateType = (typeof EMAIL_TEMPLATE_TYPES)[number];
 export const SENDER_NAME_VARIABLES = ["company.name"] as const;
 export const SENDER_NAME_MAX = 100;
 
+/** One email address, trimmed. */
+export const emailAddressSchema = z.string().trim().pipe(z.email());
+export const isEmailAddress = (s: string) => emailAddressSchema.safeParse(s).success;
+
+/** To, Cc and Bcc of one send together (6.4.0 Step 23), and so of one template. */
+export const MAX_RECIPIENTS = 20;
+
+/**
+ * Default To, Cc and Bcc (6.5.0 Step 4): only the types sent from a window have them. Each declares
+ * the variables that give an address, and what To starts with on a new template.
+ */
+export const TEMPLATE_RECIPIENTS: Partial<
+  Record<EmailTemplateType, { variables: readonly string[]; to: readonly string[] }>
+> = {
+  quote: { variables: ["client.email", "company.email"], to: ["{{client.email}}"] },
+};
+const RECIPIENT_VARIABLES = [
+  ...new Set(Object.values(TEMPLATE_RECIPIENTS).flatMap((r) => r.variables)),
+];
+
+/** The variable an entry is, when it is one: `client.email` of `{{client.email}}`. */
+export const recipientVariable = (entry: string) => /^\{\{([\w.]+)\}\}$/.exec(entry)?.[1];
+/** `{{ client.email }}` as `{{client.email}}`, so it stays one entry when a text is split. */
+export const normalizeRecipients = (text: string) =>
+  text.replace(/\{\{\s*([\w.]+)\s*\}\}/g, "{{$1}}");
+
+/** An address, or one of `variables`. */
+export function isTemplateRecipient(entry: string, variables: readonly string[]) {
+  const name = recipientVariable(entry);
+  return name ? variables.includes(name) : isEmailAddress(entry);
+}
+
+/** One entry of a template's To, Cc or Bcc. Which types take any is the server's rule. */
+export const templateRecipientSchema = z
+  .string()
+  .trim()
+  .max(254)
+  .overwrite(normalizeRecipients)
+  .superRefine((entry, ctx) => {
+    if (!isTemplateRecipient(entry, RECIPIENT_VARIABLES))
+      ctx.addIssue({
+        code: "custom",
+        message: `"${entry}" is not an email address, ${RECIPIENT_VARIABLES.map((v) => `{{${v}}}`).join(" or ")}`,
+      });
+  });
+const recipientsSchema = z.array(templateRecipientSchema).max(MAX_RECIPIENTS);
+
 /**
  * The name a mailbox shows for the sender (6.5.0 Step 3): plain text on one line, up to
  * `SENDER_NAME_MAX` characters, `{{company.name}}` its only variable. Empty = the address alone.
@@ -30,7 +77,8 @@ export const senderNameSchema = z
 
 /**
  * A subject and a Markdown message with `{{variables}}`; one default per type. `senderName` is the
- * name the mailbox shows, empty = the mail server's default (6.5.0 Step 3).
+ * name the mailbox shows, empty = the mail server's default (6.5.0 Step 3). `to`, `cc` and `bcc`
+ * are what a send window starts with (`TEMPLATE_RECIPIENTS`, 6.5.0 Step 4).
  */
 export const emailTemplateSchema = z.object({
   id: z.string().min(1).max(64),
@@ -39,18 +87,27 @@ export const emailTemplateSchema = z.object({
   subject: z.string().max(300),
   body: z.string().max(20_000),
   senderName: senderNameSchema,
+  to: recipientsSchema,
+  cc: recipientsSchema,
+  bcc: recipientsSchema,
   isDefault: z.boolean(),
 });
 export type EmailTemplate = z.infer<typeof emailTemplateSchema>;
 
 /** A new or changed template (6.5.0 Step 2); see `documentTemplateInputSchema`. */
 const emailTemplateFields = emailTemplateSchema.omit({ id: true, isDefault: true });
-/** A new template may leave the sender name out (6.5.0 Step 3): empty, the mail server's. */
+/**
+ * A new template may leave out the sender name (6.5.0 Step 3: empty, the mail server's) and the
+ * recipients (6.5.0 Step 4: none).
+ */
 export const emailTemplateInputSchema = emailTemplateFields.extend({
   senderName: senderNameSchema.default(""),
+  to: recipientsSchema.default([]),
+  cc: recipientsSchema.default([]),
+  bcc: recipientsSchema.default([]),
 });
 export type EmailTemplateInput = z.infer<typeof emailTemplateInputSchema>;
-// Not from the input schema: its default would reset the sender name of a patch that leaves it out.
+// Not from the input schema: its defaults would reset what a patch leaves out.
 export const emailTemplatePatchSchema = emailTemplateFields.partial().strict();
 
 /** A template as the API returns it: a row of `email_templates`. */
@@ -102,6 +159,9 @@ const builtIn = (type: EmailTemplateType, name: string, subject: string, body: s
   subject,
   body,
   senderName: "",
+  to: [...(TEMPLATE_RECIPIENTS[type]?.to ?? [])],
+  cc: [] as string[],
+  bcc: [] as string[],
   isDefault: true,
 });
 

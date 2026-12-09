@@ -5,7 +5,10 @@ import {
   type DocumentTemplateRow,
   type EmailTemplateInput,
   type EmailTemplateRow,
+  type EmailTemplateType,
   isBuiltInTemplate,
+  MAX_RECIPIENTS,
+  TEMPLATE_RECIPIENTS,
   TEMPLATES_MAX,
 } from "@3d-maker-suite/core";
 import { type Db, schema } from "@3d-maker-suite/db";
@@ -60,7 +63,26 @@ const emailKind: Kind<EmailTemplateRow, EmailTemplateInput> = {
   table: emailTemplates as unknown as Table,
   builtIns: BUILT_IN_EMAIL_TEMPLATES.en as EmailTemplateRow[],
   model: (row) => ({ ...(row as MailRow), builtIn: isBuiltInTemplate(row.id) }) as EmailTemplateRow,
-  values: (input) => ({ ...input }),
+  // 6.5.0 Step 4: To, Cc and Bcc belong to the types sent from a window.
+  values: (input, current) => {
+    const row = current as MailRow | undefined;
+    const type = (input.type ?? row?.type) as EmailTemplateType;
+    const lists = ["to", "cc", "bcc"] as const;
+    if (!TEMPLATE_RECIPIENTS[type]) {
+      if (lists.some((k) => input[k]?.length))
+        throw new HttpError(
+          409,
+          "recipients_not_offered",
+          "This type of email has no To, Cc or Bcc of its own",
+        );
+      // A template moved here from a type with recipients drops them.
+      return { ...input, to: [], cc: [], bcc: [] };
+    }
+    const total = lists.reduce((n, k) => n + (input[k] ?? row?.[k] ?? []).length, 0);
+    if (total > MAX_RECIPIENTS)
+      throw new HttpError(409, "too_many_recipients", `At most ${MAX_RECIPIENTS} recipients`);
+    return { ...input };
+  },
 };
 
 /** Drops the keys a partial input left out, so an update writes only what it was sent. */

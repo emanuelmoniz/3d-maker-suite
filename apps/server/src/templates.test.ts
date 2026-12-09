@@ -163,3 +163,51 @@ describe("document and email templates (6.5.0 Step 2)", () => {
     expect((await req("DELETE", `${MAIL}/missing`)).statusCode).toBe(404);
   });
 });
+
+describe("default recipients (6.5.0 Step 4)", () => {
+  const quoteInput = (over: object = {}) => emailInput({ type: "quote", ...over });
+  const empty = { to: [], cc: [], bcc: [] };
+
+  it("saves a quote template's lists, a patch changing only the ones it sends", async () => {
+    const made = (
+      await req("POST", MAIL, quoteInput({ to: ["{{ client.email }}"], cc: ["a@x.test"] }))
+    ).json();
+    expect(made).toMatchObject({ to: ["{{client.email}}"], cc: ["a@x.test"], bcc: [] });
+    const patched = (await req("PATCH", `${MAIL}/${made.id}`, { bcc: ["b@x.test"] })).json();
+    expect(patched).toMatchObject({ to: made.to, cc: made.cc, bcc: ["b@x.test"] });
+    const bad = await req("PATCH", `${MAIL}/${made.id}`, { to: ["{{client.name}}"] });
+    expect(bad.statusCode).toBe(400);
+    // The reason is with the field it belongs to.
+    expect(JSON.stringify(bad.json().error.details)).toContain("is not an email address");
+  });
+
+  it("takes none on an alert or test email, and drops them when a template moves there", async () => {
+    expect(codeOf(await req("POST", MAIL, emailInput({ to: ["a@x.test"] })))).toEqual([
+      409,
+      "recipients_not_offered",
+    ]);
+    expect(codeOf(await req("PATCH", `${MAIL}/builtin-alert`, { cc: ["a@x.test"] }))).toEqual([
+      409,
+      "recipients_not_offered",
+    ]);
+    const made = (await req("POST", MAIL, quoteInput({ to: ["a@x.test"] }))).json();
+    const moved = (await req("PATCH", `${MAIL}/${made.id}`, { type: "test" })).json();
+    expect(moved).toMatchObject({ type: "test", ...empty });
+  });
+
+  it("counts To, Cc and Bcc together", async () => {
+    const some = (n: number, at: string) => Array.from({ length: n }, (_, i) => `${i}@${at}.test`);
+    const made = (await req("POST", MAIL, quoteInput({ to: some(15, "a") }))).json();
+    expect(codeOf(await req("PATCH", `${MAIL}/${made.id}`, { cc: some(6, "b") }))).toEqual([
+      409,
+      "too_many_recipients",
+    ]);
+    expect((await req("PATCH", `${MAIL}/${made.id}`, { cc: some(5, "b") })).statusCode).toBe(200);
+  });
+
+  it("reset puts the built-in's recipients back", async () => {
+    await req("PATCH", `${MAIL}/builtin-quote`, { to: [], bcc: ["a@x.test"] });
+    const reset = (await req("POST", `${MAIL}/builtin-quote/reset`)).json();
+    expect(reset).toMatchObject({ to: ["{{client.email}}"], cc: [], bcc: [] });
+  });
+});

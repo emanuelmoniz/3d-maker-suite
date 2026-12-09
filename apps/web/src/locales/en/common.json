@@ -19,6 +19,7 @@
   "email": {
     "remove": "Remove {{address}}",
     "invalidChip": "(not a valid address)",
+    "addVariable": "{{field}}: add {{variable}}",
     "invalid_one": "Not a valid address: {{addresses}}",
     "invalid_other": "Not valid addresses: {{addresses}}"
   },

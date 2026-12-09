@@ -6420,7 +6420,7 @@ Do Step 2 of the 6.5.0 plan in PLAN.md.
 Do Step 3 of the 6.5.0 plan in PLAN.md.
 ```
 
-### [ ] Step 4 - Default To, Cc and Bcc on email templates  **[plan mode]**
+### [x] Step 4 - Default To, Cc and Bcc on email templates  **[plan mode]**
 **Model:** Sonnet · **Effort:** High
 **Why:** the Send quote window starts every send with the client's address and empty Cc and Bcc; the user wants each template to hold its own To, Cc and Bcc as defaults, changed in the window before sending (asked by the user, 2026-12-08).
 **Scope:**

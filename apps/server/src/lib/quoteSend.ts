@@ -4,6 +4,7 @@ import {
   addressVars,
   companyVars,
   documentTemplateFor,
+  fillRecipients,
   formatDayIn,
   formatMinorIn,
   localDay,
@@ -63,24 +64,31 @@ export function quoteEmailVars(db: Db, q: Quote, userId?: string): Record<string
 /** What the Send quote window opens with. */
 export function quoteSendInfo(db: Db, key: Buffer, q: Quote, userId?: string): QuoteSendInfo {
   const vars = quoteEmailVars(db, q, userId);
-  const email = vars["client.email"];
   const company = readPreferences(db).companyName;
   return {
     smtp: emailReady(db, key),
     vars,
-    to: email ? [email] : [],
     from: defaultSender(db, key),
     templates: emailTemplatesOf(db)
       .filter((t) => t.type === "quote")
       .sort((a, b) => Number(b.isDefault) - Number(a.isDefault))
-      .map(({ id, name, subject, body, senderName, isDefault }) => ({
-        id,
-        name,
-        subject,
-        body,
-        senderName: resolveSenderName([senderName], company),
-        isDefault,
-      })),
+      .map(({ id, name, subject, body, senderName, isDefault, ...t }) => {
+        const to = fillRecipients(t.to, vars);
+        const cc = fillRecipients(t.cc, vars);
+        const bcc = fillRecipients(t.bcc, vars);
+        return {
+          id,
+          name,
+          subject,
+          body,
+          senderName: resolveSenderName([senderName], company),
+          to: to.addresses,
+          cc: cc.addresses,
+          bcc: bcc.addresses,
+          missing: { to: to.missing, cc: cc.missing, bcc: bcc.missing },
+          isDefault,
+        };
+      }),
     attachment: quoteFileName(q),
   };
 }
