@@ -125,6 +125,13 @@
     "noTaxes": "There are no taxes to pick.",
     "addTaxes": "Add them in Accounting settings"
   },
+  "stored": {
+    "changed_one": "{{projects}} changed after this quote was saved. Update works its price out again with today's data; Keep leaves the saved values.",
+    "changed_other": "{{projects}} changed after this quote was saved. Update works their prices out again with today's data; Keep leaves the saved values.",
+    "savedOn": "Prices as saved on {{date}}.",
+    "update": "Update",
+    "keep": "Keep"
+  },
   "saved": {
     "title": "Saved quotes",
     "empty": "No saved quotes yet.",
@@ -157,6 +164,8 @@
     },
     "sent": "Sent",
     "notSent": "Not sent",
+    "outdated": "Outdated",
+    "outdatedHint": "Project changed after quote was issued",
     "net": "Net {{amount}}"
   },
   "send": {

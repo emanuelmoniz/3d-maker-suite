@@ -340,7 +340,7 @@ test("quotes: the line overrides block — labour, a manual line, reset, saved w
   // Typing a labour total overrides it, and the breakdown follows.
   await labor.fill("12.5");
   await expect(price).toContainText("Labor€12.50");
-  await expect(price).toContainText("Total for 1 print€14.50");
+  await expect(price).toContainText("Price per print€14.50");
   // Reset puts the calculated value back.
   await page.getByRole("button", { name: "Reset to the calculated value" }).click();
   await expect(labor).toHaveValue("10");
@@ -363,7 +363,7 @@ test("quotes: the line overrides block — labour, a manual line, reset, saved w
   await expect(lines.getByText("Every added line needs a name.")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Save quote" })).toBeEnabled();
   await expect(price).toContainText("Assembly€7.50");
-  await expect(price).toContainText("Total for 1 print€19.50");
+  await expect(price).toContainText("Price per print€19.50");
 
   await page.getByRole("button", { name: "Save quote" }).click();
   await expect(page.getByRole("heading", { name: `${Y}/001`, level: 1 })).toBeVisible();
@@ -654,4 +654,74 @@ test("quotes: a quote is sent by email with its PDF, and shows when and to whom"
   } finally {
     await sink.close().catch(() => {});
   }
+});
+
+test("quotes: an opened quote keeps its saved price; a changed project is marked, kept or updated (6.5.0 Step 6b)", async ({
+  page,
+  app,
+}) => {
+  await app.api("PATCH", "/api/preferences", {
+    currency: "EUR",
+    markupPct: 0,
+    failureMarginPct: 0,
+  });
+  const vase = await app.api<{ id: string }>("POST", "/api/projects", { name: "Vase" });
+  // Saved at 123.45; today's data makes the typed-in 1 kg at 100.00 cost 100.00.
+  const quote = (validUntil: string) =>
+    app.api<{ id: string }>("POST", "/api/costs/quotes", {
+      projectIds: [vase.id],
+      validUntil,
+      form: {
+        filaments: [{ label: "PLA", grams: 1000, price: 100 }],
+        quantity: 1,
+        laborHours: 0,
+        laborRate: 0,
+        failureMarginPct: 0,
+        markupPct: 0,
+      },
+      cost: { material: 12345, energy: 0, wear: 0, maintenance: 0, total: 12345, unpricedGrams: 0 },
+      quote: {
+        unitCost: 12345,
+        labor: 0,
+        failureMargin: 0,
+        subtotal: 12345,
+        markup: 0,
+        unitPrice: 12345,
+        quantity: 1,
+        total: 12345,
+        production: [],
+      },
+    });
+  const { id } = await quote(`${Y + 1}-12-31`);
+  await quote("2000-01-01");
+  const price = page.getByRole("region", { name: "Price", exact: true });
+
+  // As saved, with Update at hand for prices the check doesn't follow.
+  await page.goto(`/quotes/${id}`);
+  await expect(price).toContainText("Price per print€123.45");
+  await expect(page.getByText(/^Prices as saved on/)).toBeVisible();
+
+  // The project renamed: the page says so; Keep leaves the saved price.
+  await app.api("PATCH", `/api/projects/${vase.id}`, { name: "Tall vase" });
+  await page.reload();
+  const notice = page.getByRole("status").filter({ hasText: "changed after this quote was saved" });
+  await expect(notice).toContainText("Tall vase changed after this quote was saved.");
+  await notice.getByRole("button", { name: "Keep" }).click();
+  await expect(notice).toBeHidden();
+  await expect(price).toContainText("Price per print€123.45");
+
+  // The table marks the valid quote only.
+  await page.goto("/quotes");
+  await expect(page.getByRole("row").filter({ hasText: `${Y}/001` })).toContainText("Outdated");
+  await expect(page.getByRole("row").filter({ hasText: `${Y}/002` })).not.toContainText("Outdated");
+
+  // Update works it out again with today's data; saved, the quote is current again.
+  await page.goto(`/quotes/${id}`);
+  await notice.getByRole("button", { name: "Update" }).click();
+  await expect(price).toContainText("Price per print€100.00");
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await expect(page.getByText("Changes saved.")).toBeVisible();
+  await page.goto("/quotes");
+  await expect(page.getByRole("row").filter({ hasText: `${Y}/001` })).toContainText("€100.00");
+  await expect(page.getByRole("row").filter({ hasText: `${Y}/001` })).not.toContainText("Outdated");
 });

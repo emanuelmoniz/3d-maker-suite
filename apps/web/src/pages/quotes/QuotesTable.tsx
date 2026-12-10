@@ -61,9 +61,21 @@ export function QuotesTable({
           id: "name",
           header: t("costs:saved.columns.name"),
           cell: (q) => (
-            <Link to="/quotes/$id" params={{ id: q.id }} className={textLink}>
-              {quoteName(t, q)}
-            </Link>
+            <>
+              <Link to="/quotes/$id" params={{ id: q.id }} className={textLink}>
+                {quoteName(t, q)}
+              </Link>
+              {/* Only while valid: the server leaves it empty after Valid until (6.5.0 Step 6b). */}
+              {q.outdated.length > 0 && (
+                <span
+                  title={t("costs:saved.outdatedHint")}
+                  className="ml-2 inline-block whitespace-nowrap rounded-full bg-warn/15 px-2 py-0.5 text-xs font-medium text-warn"
+                >
+                  {t("costs:saved.outdated")}
+                  <span className="sr-only"> ({t("costs:saved.outdatedHint")})</span>
+                </span>
+              )}
+            </>
           ),
           sort: "name",
           filter: "name",

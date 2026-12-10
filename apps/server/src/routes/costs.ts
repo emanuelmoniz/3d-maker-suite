@@ -10,6 +10,7 @@ import {
   documentPreviewInputSchema,
   type IntegrationAdapter,
   listQuery,
+  localDay,
   type Page,
   type ProjectModel,
   pageOf,
@@ -51,6 +52,7 @@ import {
 import {
   loadQuote,
   nextQuoteNumber,
+  outdatedProjects,
   quoteColumns,
   quoteDocPath,
   quoteFileName,
@@ -367,12 +369,19 @@ export const costsRoutes =
           db,
           page.items.map((q) => q.id),
         );
+        const items = page.items.map((q) => ({ ...q, projectIds: projectIds(q.id) }) as Quote);
+        // Outdated only while the quote holds (6.5.0 Step 6b): today on or before Valid until.
+        const today = localDay(new Date().toISOString());
+        const outdated = outdatedProjects(
+          db,
+          items.filter((q) => q.validUntil && q.validUntil >= today),
+        );
         return {
           ...page,
           items: withVisibleDetails(
             db,
             req.user,
-            page.items.map((q) => ({ ...q, projectIds: projectIds(q.id) }) as Quote),
+            items.map((q) => ({ ...q, outdated: outdated.get(q.id) ?? [] })),
           ),
         } as Page<Quote>;
       },
@@ -439,7 +448,12 @@ export const costsRoutes =
                 ...fields,
                 // A new price carries the projects as they are now (6.5.0 Step 6).
                 ...(fields.quote && {
-                  quote: withProjectDetails(tx, fields.quote, projectIds ?? cur.projectIds),
+                  quote: withProjectDetails(
+                    tx,
+                    fields.quote,
+                    projectIds ?? cur.projectIds,
+                    cur.quote.details ?? {},
+                  ),
                 }),
                 archivedAt: archivedAtOf(archived),
                 updatedAt: changed ? new Date().toISOString() : sql`${quotes.updatedAt}`,

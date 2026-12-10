@@ -75,6 +75,7 @@ import {
   quoteFileUrl,
   quoteName,
   type SlicedPlate,
+  storedUsage,
   useCostContext,
   usePatchQuote,
   useQuote,
@@ -82,8 +83,10 @@ import {
   useRunQuoteSlice,
   useSaveQuote,
   useUploadQuoteFile,
+  withProjectSlices,
 } from "../../lib/cost.ts";
 import { useFilamentPresets, useSpools } from "../../lib/filament.ts";
+import { formatDate, formatList } from "../../lib/format.ts";
 import { withOwn } from "../../lib/list.ts";
 import { usePreferences } from "../../lib/preferences.ts";
 import { printerName } from "../../lib/printers.ts";
@@ -137,6 +140,30 @@ type Form = {
 };
 
 const emptyRow = (): Row => ({ label: "", grams: 0, price: null });
+/** What the production cost comes from: a change here works the price out again (6.5.0 Step 6b). */
+const productionOf = (f: Form) =>
+  JSON.stringify([
+    f.projectIds,
+    f.uploads,
+    f.plates.map(({ result: _, ...p }) => p),
+    f.printerId,
+    f.powerW,
+    f.minutes,
+    f.filaments,
+    f.cost,
+  ]);
+/** The pricing settings: a change here prices the stored production cost again. */
+const pricingOf = (f: Form) =>
+  JSON.stringify([
+    f.quantity,
+    f.laborHours,
+    f.laborRate,
+    f.failureMarginPct,
+    f.markupPct,
+    f.discounts,
+    f.taxes,
+    f.overrides,
+  ]);
 const isUpload = (file: string) => file.startsWith(QUOTE_UPLOAD_PREFIX);
 /** A plate on the quote: its project (none for uploads), file and plate. */
 const sliceKey = (p: { projectId: string | null; file: string; plate: number }) =>
@@ -478,6 +505,15 @@ function QuoteForm({ ctx, editing }: { ctx: CostContext; editing?: Quote }) {
   // A quote saved with a tax keeps its Taxes section after "Use taxes" is switched off.
   const showTaxes = !!prefs?.taxesEnabled || !!editing?.quote.tax;
   const [f, setF] = useState<Form>(() => restore(ctx, editing));
+  // A saved quote opens with what it stored (6.5.0 Step 6b): its production cost and figures stay
+  // until Update, or until its plates, projects, files or typed-in print change.
+  const [opened] = useState(() => ({ production: productionOf(f), pricing: pricingOf(f) }));
+  const [live, setLive] = useState(!editing);
+  // Update chosen: the changed projects' lines are stamped again on the next save.
+  const [updated, setUpdated] = useState(false);
+  // Keep: the notice is hidden for this visit; the quote stays outdated.
+  const [dismissed, setDismissed] = useState(false);
+  const stored = editing && !live && productionOf(f) === opened.production ? editing : undefined;
   const [notes, setNotes] = useState(editing?.notes ?? "");
   // The client's own reference, such as their order number (6.5.0 Step 6).
   const [clientReference, setClientReference] = useState(editing?.clientReference ?? "");
@@ -610,9 +646,11 @@ function QuoteForm({ ctx, editing }: { ctx: CostContext; editing?: Quote }) {
   for (const r of f.filaments)
     if (r.label && r.grams > 0)
       typedGrams.set(r.label.toUpperCase(), (typedGrams.get(r.label.toUpperCase()) ?? 0) + r.grams);
-  const usage = byHand
-    ? { spools: [], materials: [...typedGrams].map(([material, grams]) => ({ material, grams })) }
-    : sliced;
+  const usage = stored?.quote.details
+    ? { spools: [], materials: storedUsage(stored.quote.details) }
+    : byHand
+      ? { spools: [], materials: [...typedGrams].map(([material, grams]) => ({ material, grams })) }
+      : sliced;
   const durationSec = f.minutes * 60;
   const typedCost = computeCost(
     {
@@ -626,11 +664,15 @@ function QuoteForm({ ctx, editing }: { ctx: CostContext; editing?: Quote }) {
     // Its production cost options apply only with a printer, where they are shown.
     plateRates(printer, ctx.rates.energyPerKwh, printer && f.cost),
   );
-  const cost = byHand ? typedCost : platesCost;
+  const cost = stored ? stored.cost : byHand ? typedCost : platesCost;
   const leftOut = byHand ? plateCostLeftOut(printer && f.cost) : sliced.leftOut;
   // One print's production cost per project, then for the uploaded files (6.4.0 Step 20).
   const parts = [...f.projectIds, ...(f.uploads.length ? [null] : [])];
-  const production = byHand ? [] : estimateByProject(plates, parts, ctx, catalog);
+  const production = stored
+    ? stored.quote.production
+    : byHand
+      ? []
+      : estimateByProject(plates, parts, ctx, catalog);
   // Each line's figures per print, kept with the quote (6.5.0 Step 6); the server adds the
   // projects' own details. The typed-in print's from what was typed.
   const typedMeters = f.filaments.reduce<number | null>((n, r) => {
@@ -638,7 +680,7 @@ function QuoteForm({ ctx, editing }: { ctx: CostContext; editing?: Quote }) {
     const preset = presets.find((p) => p.material.toUpperCase() === r.label.trim().toUpperCase());
     return preset ? n + filamentMeters(r.grams, preset.densityGcm3, preset.diameterMm) : null;
   }, 0);
-  const details: Record<string, QuoteLineDetail> = byHand
+  const liveDetails: Record<string, QuoteLineDetail> = byHand
     ? {
         [QUOTE_PRODUCTION_LINE_KEY]: {
           cost: {
@@ -660,6 +702,17 @@ function QuoteForm({ ctx, editing }: { ctx: CostContext; editing?: Quote }) {
         },
       }
     : detailsByProject(plates, parts, ctx, catalog);
+  // Stored: sent back as they are. Live: the server stamps each project line again, but a project
+  // changed since that wasn't updated keeps its stored project, so it stays outdated.
+  const details: Record<string, QuoteLineDetail> | undefined = stored
+    ? stored.quote.details
+    : Object.fromEntries(
+        Object.entries(liveDetails).map(([key, d]) =>
+          editing?.outdated.includes(key) && !updated
+            ? [key, { ...d, project: editing.quote.details?.[key]?.project ?? null }]
+            : [key, d],
+        ),
+      );
   const settings = {
     laborHours: f.laborHours,
     laborRatePerHour: toMinor(f.laborRate),
@@ -669,8 +722,9 @@ function QuoteForm({ ctx, editing }: { ctx: CostContext; editing?: Quote }) {
     discounts: f.discounts,
     taxes: f.taxes,
   };
-  // Typed overrides, in minor-unit finals for the maths; a name alone changes no price.
-  const quote = computeQuote(
+  // Typed overrides, in minor-unit finals for the maths; a name alone changes no price. A stored
+  // quote shows its own breakdown as saved until its pricing changes.
+  const computed = computeQuote(
     cost.total,
     settings,
     production,
@@ -682,6 +736,7 @@ function QuoteForm({ ctx, editing }: { ctx: CostContext; editing?: Quote }) {
       manual: f.overrides.manual?.map((m) => ({ id: m.id, price: toMinor(m.price) })),
     },
   );
+  const quote = stored && pricingOf(f) === opened.pricing ? stored.quote : computed;
   // The calculated lines, for the block's prefills: what each line is worth with no override.
   const calcLines = quoteLinePrices(cost.total, settings, production);
   const calcOf = (key: string) => {
@@ -790,8 +845,16 @@ function QuoteForm({ ctx, editing }: { ctx: CostContext; editing?: Quote }) {
     quote: { ...quote, details },
   };
   // What the user changed since the quote was opened or saved, so the document waits for a save.
-  // Not the price: it is worked out again from today's prices without any edit.
-  const content = JSON.stringify([notes, clientId, clientReference, validUntil, pickedTemplate, f]);
+  // A price worked out again (Update) counts too.
+  const content = JSON.stringify([
+    notes,
+    clientId,
+    clientReference,
+    validUntil,
+    pickedTemplate,
+    f,
+    live,
+  ]);
   const [savedContent, setSavedContent] = useState(content);
   const dirty = !!editing && content !== savedContent;
   const sliceStatus =
@@ -805,6 +868,28 @@ function QuoteForm({ ctx, editing }: { ctx: CostContext; editing?: Quote }) {
             ? t("projects:slicing.upToDate")
             : t("costs:form.sliceHint");
   const saveNew = () => save.mutate(body, { onSuccess: (q) => open(q.id) });
+  // Update (6.5.0 Step 6b): the quote's plates, each with its project's newer slice where it
+  // slices the same, priced with today's data.
+  const update = async () => {
+    const ids = [...new Set(f.plates.flatMap((p) => (p.projectId ? [p.projectId] : [])))];
+    const setups = Object.fromEntries(
+      await Promise.all(
+        ids.map(async (id) => [
+          id,
+          await qc
+            .fetchQuery({
+              queryKey: ["projects", id, "slicing"],
+              queryFn: () => api<ProjectSlicing>("GET", `/api/projects/${id}/slicing`),
+            })
+            .catch(() => undefined),
+        ]),
+      ),
+    );
+    setF((cur) => ({ ...cur, plates: withProjectSlices(cur.plates, setups) }));
+    setLive(true);
+    setUpdated(true);
+  };
+  const changed = stored && !dismissed ? stored.outdated : [];
 
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
@@ -990,6 +1075,31 @@ function QuoteForm({ ctx, editing }: { ctx: CostContext; editing?: Quote }) {
         )}
       </div>
       <div className="grid content-start gap-6">
+        {changed.length > 0 ? (
+          <div role="status" className="grid gap-3 rounded-lg border border-warn/40 bg-warn/10 p-4">
+            <p>
+              {t("costs:stored.changed", {
+                count: changed.length,
+                projects: formatList(changed.map((id) => partName(id))),
+              })}
+            </p>
+            <div className="flex flex-wrap gap-2">
+              <Button variant="primary" onClick={() => void update()}>
+                {t("costs:stored.update")}
+              </Button>
+              <Button onClick={() => setDismissed(true)}>{t("costs:stored.keep")}</Button>
+            </div>
+          </div>
+        ) : (
+          stored && (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-surface p-4">
+              <p className="text-muted">
+                {t("costs:stored.savedOn", { date: formatDate(stored.updatedAt) })}
+              </p>
+              <Button onClick={() => void update()}>{t("costs:stored.update")}</Button>
+            </div>
+          )
+        )}
         <section
           aria-labelledby="c-cost"
           className="rounded-lg border border-border bg-surface p-4"

@@ -37,7 +37,7 @@ The table is called **Saved quotes**:
 
 | Column | What it shows |
 |---|---|
-| **Quote** | The year and number, for example `2026/001`. Opens the quote. Sorts by year, then number, and filters by the text |
+| **Quote** | The year and number, for example `2026/001`. Opens the quote. Sorts by year, then number, and filters by the text. While the quote is valid (today is on or before its **Valid until**), an **Outdated** pill follows the number when a project [changed after the quote was saved](#a-saved-quotes-page) (hint: "Project changed after quote was issued") |
 | **Client** | The client, linked. Sorts and filters by client |
 | **Projects** | Every project of the quote, linked. Sorts by the first, and filters by project |
 | **Created** | The date. Filters by date |
@@ -245,7 +245,16 @@ Between **Valid until** and **Notes**, the **Quote lines** block lists the quote
 
 The header has **Create order**, and **Archive** and **Delete** with **Write**. **Create order** opens the new order with the quote already picked, its client and its total filled in, and every project of the quote added. See the Orders page.
 
-The list shows the total you saved. Opening a quote works its cost out again from today's prices and rates, so the page can differ from the list. Pressing **Save changes** saves the new numbers.
+Opening a saved quote shows the cost and price it was saved with, the same total as the list. While none of its projects changed, a line above **Production cost of one print** says **Prices as saved on** and the date, with an **Update** button.
+
+When one of the quote's projects changed after the quote was saved, a notice there names it: "Vase changed after this quote was saved." It has two buttons:
+
+- **Update** keeps the plates set on the quote, takes each project's newer slice where the plate is set up the same, and works the price out again with today's prices and rates. Plates added to the project since don't come along. Press **Save changes** to keep the new price.
+- **Keep** hides the notice for this visit and leaves the saved values. The quote stays outdated: the notice comes back the next time you open it, until you update it and save.
+
+A project counts as changed when the project itself changed (its name, number, description, files, or anything else on it), its tags changed, or its plate setup was saved again or sliced again. Spool prices, filament presets, material prices and printer or energy rates aren't checked: use **Update** on the **Prices as saved on** line to take them in. Uploaded files and a print typed in by hand never go out of date.
+
+Changing the labor, margin, markup, discounts, taxes or [quote lines](#quote-lines) prices the saved production cost again. Changing the plates, projects, files or the print typed in by hand works the whole price out again from today's data, as **Update** does. Saving without **Update** keeps a changed project marked.
 
 Saving also keeps, for each line, what the [document](#the-quote-document) can show about it: the project's name, number, description and tags as they are at that moment, and one print's plates, filament (grams, length, materials and colours), print time and production cost by part. A project renamed or changed later changes the document only after you save the quote again. A quote saved before version 6.5 shows its projects as they are now.
 
@@ -432,6 +441,7 @@ To go back to the calculated price, press the row's reset button, or empty the f
 
 ## Limits and tips
 
+- A saved quote isn't marked outdated when a spool price, a filament preset, a material price or a printer or energy rate changes. Open it and press **Update** on the **Prices as saved on** line to take today's prices in.
 - Only plates that are sliced count. With some plates unsliced, the cost is too low, so slice them all first.
 - A spool or material with no price counts as free, and the cost shows the warning. Set the price for a true total.
 - A quote made by [importing a file](Import-and-Export.md) has no discount, no tax and no typed [lines](#quote-lines). A file that changes the pricing of a saved quote works both out again: the same discounts, and taxes with the same name and percent.

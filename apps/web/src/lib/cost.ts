@@ -13,6 +13,7 @@ import {
   type PlateSetup,
   type PlateSetupInput,
   type ProjectModel,
+  type ProjectSlicing,
   plateCostLeftOut,
   plateRates,
   QUOTE_UPLOADS_LINE_KEY,
@@ -459,4 +460,30 @@ export function detailsByProject(
       ),
     ]),
   );
+}
+
+/**
+ * The quote's plates after Update (6.5.0 Step 6b): a project's plate takes the project's current
+ * slice when the project's saved plate slices the same and needs no slicing; every other plate
+ * keeps its own. Plates the project gained since don't come along.
+ */
+export function withProjectSlices<P extends QuotePlate>(
+  plates: P[],
+  setups: Record<string, Pick<ProjectSlicing, "plates"> | undefined>,
+): P[] {
+  return plates.map((p) => {
+    const own = p.projectId ? setups[p.projectId]?.plates.find(samePlate(p)) : undefined;
+    return own && !own.needsSlicing && own.result && slicedWith(own) === slicedWith(p)
+      ? { ...p, result: own.result }
+      : p;
+  });
+}
+
+/** Grams per material over a quote's stored lines (6.5.0 Step 6b), for its usage when reopened. */
+export function storedUsage(details: QuoteBreakdown["details"]): SlicedEstimate["materials"] {
+  const materials = new Map<string, number>();
+  for (const d of Object.values(details ?? {}))
+    for (const m of d.materials ?? [])
+      if (m.material) materials.set(m.material, (materials.get(m.material) ?? 0) + m.grams);
+  return [...materials].map(([material, grams]) => ({ material, grams }));
 }

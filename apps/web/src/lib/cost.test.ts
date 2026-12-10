@@ -9,6 +9,8 @@ import {
   filamentMeters,
   keepResults,
   type Plate,
+  storedUsage,
+  withProjectSlices,
 } from "./cost.ts";
 
 const ctx: CostContext = {
@@ -283,4 +285,80 @@ test("each plate costs with its own production cost options, on its own printer 
     cost: { wear: 500, energy: 90 },
     leftOut: [],
   });
+});
+
+const slice = (printTimeSeconds: number) => ({
+  printTimeSeconds,
+  weightGrams: 10,
+  filaments: [{ slot: 1, grams: 10, material: "PLA" }],
+  slicedAt: "2026-01-01T00:00:00.000Z",
+});
+const quotePlate = (over: object = {}) => ({
+  projectId: "p1" as string | null,
+  file: "vase.3mf",
+  plate: 1,
+  printerId: "cheap",
+  machinePresetId: null,
+  processPresetId: null,
+  useDefaultProcessPreset: false,
+  filaments: [],
+  spools: [],
+  kept: [],
+  slicerIntegrationId: null,
+  cost: {},
+  result: slice(600),
+  ...over,
+});
+const projectSetup = (over: object = {}) => ({
+  plates: [{ ...quotePlate(), state: "ok", error: null, needsSlicing: false, job: null, ...over }],
+});
+
+test("Update takes the project's slice where the plate slices the same", () => {
+  const [p] = withProjectSlices([quotePlate()], {
+    p1: projectSetup({ result: slice(900) }) as never,
+  });
+  expect(p?.result?.printTimeSeconds).toBe(900);
+});
+
+test("Update keeps the quote's own slice for a plate set up otherwise, or one that needs slicing", () => {
+  const tweaked = quotePlate({ printerId: "dear" });
+  const own = quotePlate();
+  expect(
+    withProjectSlices([tweaked], { p1: projectSetup({ result: slice(900) }) as never })[0],
+  ).toBe(tweaked);
+  expect(
+    withProjectSlices([own], {
+      p1: projectSetup({ result: slice(900), needsSlicing: true }) as never,
+    })[0],
+  ).toBe(own);
+});
+
+test("Update leaves uploads and projects without a setup alone", () => {
+  const upload = quotePlate({ projectId: null, file: "upload:abc" });
+  const other = quotePlate({ projectId: "p2" });
+  expect(withProjectSlices([upload, other], { p1: projectSetup() as never })).toEqual([
+    upload,
+    other,
+  ]);
+});
+
+test("a reopened quote's usage adds up its stored lines' materials", () => {
+  const m = (material: string, grams: number) => ({
+    material,
+    colorName: null,
+    colorHex: null,
+    grams,
+  });
+  expect(
+    storedUsage({
+      a: { materials: [m("PLA", 10), m("PETG", 5)] },
+      b: { materials: [m("PLA", 2.5)] },
+      c: { materials: null },
+      d: {},
+    }),
+  ).toEqual([
+    { material: "PLA", grams: 12.5 },
+    { material: "PETG", grams: 5 },
+  ]);
+  expect(storedUsage(undefined)).toEqual([]);
 });

@@ -452,6 +452,8 @@ describe("quote document", () => {
         description: "A desk lamp",
         tags: ["Gifts", "Home"],
         updatedAt: expect.any(String),
+        // No plates: no setup to go out of date (6.5.0 Step 6b).
+        setupAt: null,
       },
     });
     const line = async () => {

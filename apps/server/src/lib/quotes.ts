@@ -5,7 +5,7 @@ import { and, asc, eq, getTableColumns, inArray, sql } from "drizzle-orm";
 import { projectVisible, type Rights } from "./auth.ts";
 import { PAD, padded } from "./numbers.ts";
 
-const { quoteProjects, projects, taggings, tags } = schema;
+const { quoteProjects, projects, projectSlicePlates, taggings, tags } = schema;
 
 /** Quote PDFs (6.4.0 Step 22), one per quote by id, in the data folder (backed up with it). */
 export const QUOTE_DOCS = "quote-docs";
@@ -37,10 +37,12 @@ export const quoteSentAt = sql<
 /** A quotes row with its `sentAt`, as `db.select(quoteColumns)`. */
 export const quoteColumns = { ...getTableColumns(quotes), sentAt: quoteSentAt };
 
-/** A quote as the API gives it, or undefined. */
+/** A quote as the API gives it, or undefined; `outdated` always, also past its date. */
 export const loadQuote = (db: Db, id: string): Quote | undefined => {
   const row = db.select(quoteColumns).from(quotes).where(eq(quotes.id, id)).get();
-  return row && ({ ...row, projectIds: quoteProjectIdsOf(db, [id])(id) } as Quote);
+  if (!row) return undefined;
+  const q = { ...row, projectIds: quoteProjectIdsOf(db, [id])(id) } as Omit<Quote, "outdated">;
+  return { ...q, outdated: outdatedProjects(db, [q]).get(id) ?? [] };
 };
 
 /** A new quote's number as an INSERT value: the year's highest + 1, so each year starts at 1. */
@@ -56,17 +58,61 @@ export const setQuoteProjects = (tx: Pick<Db, "insert" | "delete">, id: string, 
       .run();
 };
 
+/** Each project's tag names, by name, in one query. */
+function projectTags(db: Pick<Db, "select">, projectIds: string[]) {
+  const rows = db
+    .select({ entityId: taggings.entityId, name: tags.name })
+    .from(taggings)
+    .innerJoin(tags, eq(tags.id, taggings.tagId))
+    .where(and(eq(taggings.entityType, "project"), inArray(taggings.entityId, projectIds)))
+    .orderBy(asc(sql`${tags.name} COLLATE NOCASE`))
+    .all();
+  return (id: string) => rows.filter((t) => t.entityId === id).map((t) => t.name);
+}
+
+/** The latest change to each project's plate setup or slices (6.5.0 Step 6b); absent: no plates. */
+function setupTimes(db: Pick<Db, "select">, projectIds: string[]) {
+  const rows = db
+    .select({
+      projectId: projectSlicePlates.projectId,
+      at: sql<string>`max(${projectSlicePlates.updatedAt})`,
+    })
+    .from(projectSlicePlates)
+    .where(inArray(projectSlicePlates.projectId, projectIds))
+    .groupBy(projectSlicePlates.projectId)
+    .all();
+  return new Map(rows.map((r) => [r.projectId, r.at]));
+}
+
 /**
  * `quote` with each project's line holding the project as it is now (6.5.0 Step 6): name, number,
- * description, tags (by name) and when it last changed. Called on every save that carries the
- * price, so the document shows the project as it was quoted. The figures stay the browser's.
+ * description, tags (by name), when it last changed and when its plate setup or slices did. Called
+ * on every save that carries the price, so the document shows the project as it was quoted. The
+ * figures stay the browser's.
+ *
+ * A line sent with a `project` key (Step 6b) keeps its stored project: the browser sends it for a
+ * line whose figures it kept, so a project changed since stays outdated until an Update is saved.
+ * That is `prev`'s (the stored quote's) on a change, else what was sent unless it is null.
  */
 export function withProjectDetails(
   db: Pick<Db, "select">,
   quote: QuoteBreakdown,
   projectIds: string[],
+  prev?: QuoteBreakdown["details"],
 ): QuoteBreakdown {
   if (!projectIds.length) return quote;
+  const details = { ...quote.details };
+  const kept = (id: string) => {
+    const sent = details[id];
+    if (!sent || !("project" in sent)) return undefined;
+    return prev ? (prev[id]?.project ?? undefined) : (sent.project ?? undefined);
+  };
+  const stamp = projectIds.filter((id) => !kept(id));
+  for (const id of projectIds) {
+    const project = kept(id);
+    if (project) details[id] = { ...details[id], project };
+  }
+  if (!stamp.length) return { ...quote, details };
   const rows = db
     .select({
       id: projects.id,
@@ -76,16 +122,10 @@ export function withProjectDetails(
       updatedAt: projects.updatedAt,
     })
     .from(projects)
-    .where(inArray(projects.id, projectIds))
+    .where(inArray(projects.id, stamp))
     .all();
-  const tagRows = db
-    .select({ entityId: taggings.entityId, name: tags.name })
-    .from(taggings)
-    .innerJoin(tags, eq(tags.id, taggings.tagId))
-    .where(and(eq(taggings.entityType, "project"), inArray(taggings.entityId, projectIds)))
-    .orderBy(asc(sql`${tags.name} COLLATE NOCASE`))
-    .all();
-  const details = { ...quote.details };
+  const tagsOf = projectTags(db, stamp);
+  const setupAt = setupTimes(db, stamp);
   for (const p of rows)
     details[p.id] = {
       ...details[p.id],
@@ -93,11 +133,56 @@ export function withProjectDetails(
         name: p.name,
         number: p.number,
         description: p.description,
-        tags: tagRows.filter((t) => t.entityId === p.id).map((t) => t.name),
+        tags: tagsOf(p.id),
         updatedAt: p.updatedAt,
+        setupAt: setupAt.get(p.id) ?? null,
       },
     };
   return { ...quote, details };
+}
+
+/**
+ * Each quote's projects changed since their line was stored (6.5.0 Step 6b), by quote id: the
+ * project itself (`updatedAt`), its tags (their edits don't touch the project), or its plate setup
+ * and slices. Quotes saved by Step 6 have no `setupAt`: a setup changed after the quote's last
+ * change counts. A line without a stored project (saved before Step 6), a missing project, the
+ * uploads and the typed-in print never count. Spool, preset and rate changes don't either.
+ */
+export function outdatedProjects(
+  db: Pick<Db, "select">,
+  list: Pick<Quote, "id" | "projectIds" | "quote" | "updatedAt">[],
+): Map<string, string[]> {
+  const ids = [
+    ...new Set(list.flatMap((q) => q.projectIds.filter((id) => q.quote.details?.[id]?.project))),
+  ];
+  const out = new Map<string, string[]>(list.map((q) => [q.id, []]));
+  if (!ids.length) return out;
+  const now = new Map(
+    db
+      .select({ id: projects.id, updatedAt: projects.updatedAt })
+      .from(projects)
+      .where(inArray(projects.id, ids))
+      .all()
+      .map((p) => [p.id, p.updatedAt]),
+  );
+  const tagsOf = projectTags(db, ids);
+  const setupAt = setupTimes(db, ids);
+  for (const q of list)
+    out.set(
+      q.id,
+      q.projectIds.filter((id) => {
+        const was = q.quote.details?.[id]?.project;
+        const updatedAt = now.get(id);
+        if (!was || !updatedAt) return false;
+        const setup = setupAt.get(id) ?? null;
+        return (
+          updatedAt !== was.updatedAt ||
+          JSON.stringify(tagsOf(id)) !== JSON.stringify(was.tags) ||
+          (was.setupAt === undefined ? !!setup && setup > q.updatedAt : setup !== was.setupAt)
+        );
+      }),
+    );
+  return out;
 }
 
 /**

@@ -128,6 +128,11 @@ export const quoteLineProjectSchema = z.object({
   description: z.string().nullable(),
   tags: z.array(z.string()),
   updatedAt: isoDate,
+  /**
+   * The latest change to the project's plate setup or slices then (6.5.0 Step 6b), null without
+   * plates. Absent in quotes saved before.
+   */
+  setupAt: isoDate.nullable().optional(),
 });
 
 /** A material of a quote line, per print: its colour from the spool, else from the 3MF. */
@@ -220,6 +225,11 @@ export const quoteSchema = z.object({
   documentTemplateId: z.string().max(64).nullable(),
   /** Its last send by email (6.4.0 Step 23, `quote_sends`); null when never sent. Read only. */
   sentAt: isoDate.nullable(),
+  /**
+   * Its projects changed since their line was stored (6.5.0 Step 6b): the project, its tags, or its
+   * plate setup and slices. Read only; the list fills it only while the quote is valid.
+   */
+  outdated: z.array(id),
   archivedAt: isoDate.nullable(),
   createdAt: isoDate,
   updatedAt: isoDate,

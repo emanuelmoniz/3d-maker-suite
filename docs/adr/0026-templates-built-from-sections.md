@@ -1,6 +1,6 @@
 # ADR-0026: Document templates built from sections
 
-- Status: Accepted (2026-12-10, Plan 6.5.0 Step 5; the lines table's values added in Step 6). Amends ADR-0025 (document templates), see its 6.5.0 Step 5 amendment.
+- Status: Accepted (2026-12-10, Plan 6.5.0 Step 5; the lines table's values added in Step 6, outdated quotes in Step 6b). Amends ADR-0025 (document templates), see its 6.5.0 Step 5 amendment.
 - Date: 2026-12-10
 
 ## Context
@@ -43,7 +43,7 @@ A 6.4 document template is a fixed frame (logo, company, the envelope's window, 
   - The browser works out each line's figures with the price and saves them in `quote.details`, keyed like the lines (a project's id, `uploads`, `production` for the print typed in by hand). Per print, these are the cost by part, the plates, the print time, the grams, the length and the materials with their colours.
   - Colours: the spool's, else the 3MF slot's.
   - Length: from the slot preset's density and diameter, else at the 3MF's metres per gram for that slot, else unknown.
-  - On every save that carries the price, the server adds each project's name, number, description, tags and `updatedAt` (`withProjectDetails`). A project changed later changes the document only once the quote is saved again (Step 6b warns about it).
+  - On every save that carries the price, the server adds each project's name, number, description, tags and `updatedAt` (`withProjectDetails`). A project changed later changes the document only once the quote is saved again (Step 6b warns about it, see below).
   - The quote routes leave out the saved name, number, description and tags of a project the caller can't see (ADR-0014, `withVisibleDetails`). The figures stay.
   - **Older quotes** have no details: their lines show the project as it is now, no figures, and, when the quote has a single production line, the cost parts of the whole print (`quote.cost`, which every quote keeps).
 - **Splitting money across lines** (`splitByWeight`: running floors, so the shares add up exactly and none goes below zero):
@@ -52,6 +52,16 @@ A 6.4 document template is a fixed frame (logo, company, the envelope's window, 
   - An overridden or manual line has neither. An overridden line keeps its part's cost; a manual line has no cost.
   - Each target's discount is split over its lines by amount, and its tax over its lines by what the discount leaves. The lines stay at full price.
 - **The client's reference** is a quote field (`quotes.client_reference`, migration 0172). It appears as the `{{quote.clientReference}}` variable in documents and quote emails, and as a column on every line.
+
+### Outdated quotes (6.5.0 Step 6b)
+- **The page shows what was stored.** Opening a saved quote shows its `cost` and `quote` word for word. Once its pricing fields change, `computeQuote` runs over the stored `cost.total` and `quote.production`. A change to its plates, projects, files or typed-in print, or **Update**, works everything out again from today's data. Quotes from before Step 6 have their `cost` and `quote` stored too, so they open as saved as well.
+- **The stamp records the project's state.** `withProjectDetails` also stores `setupAt`, the project's latest `project_slice_plates.updatedAt` (null without plates). It stamps only the lines sent without a `project` key; a line sent with one keeps the stored project (on a `PATCH`, the stored quote's). The browser sends it back for the lines it kept, and for a changed project that wasn't updated, so a save without **Update** keeps that project outdated.
+- **`outdated` on the quote API** (`outdatedProjects`, run before `withVisibleDetails`): a project with a stored line project counts when `projects.updatedAt` differs, its tag names differ (tag edits don't touch the project), or its plates' latest `updatedAt` differs from `setupAt`. Lines saved by Step 6 have no `setupAt`: there, a plate changed after the quote's `updatedAt` counts. Lines without a stored project (before Step 6), uploads and the typed-in print never count. `GET /quotes/:id` always fills it; the list only while `validUntil` ≥ the server's local today, for the **Outdated** pill.
+- **Decided with the user:**
+  - Timestamps only. Spool, preset, material price and rate changes aren't detected; a fingerprint or a server-side price was turned down for simplicity. The maintenance rate would also move with every print. The page keeps an **Update** for them on its "Prices as saved" line.
+  - Saving a plate setup rewrites its rows, so saving it again unchanged counts as a change.
+  - **Keep** only hides the notice for the visit.
+  - **Update** keeps the quote's own plates and takes the project's newer slice only where the plate slices the same (`withProjectSlices`).
 
 ### Until the section editor
 - The Documents editor changes the name, type, paper, layout, accent and generic client, keeps the sections as they are, and shows the preview. A new template starts from the built-in's sections. The Markdown fields, the variable chips and the logo size come back as sections in Steps 7-10.

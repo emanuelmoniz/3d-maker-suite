@@ -6484,7 +6484,7 @@ Do Step 5 of the 6.5.0 plan in PLAN.md.
 Do Step 6 of the 6.5.0 plan in PLAN.md.
 ```
 
-### [ ] Step 6b - Outdated quotes  **[plan mode]**
+### [x] Step 6b - Outdated quotes  **[plan mode]**
 **Model:** Opus · **Effort:** High
 **Why:** since Step 6 a quote keeps its projects and figures as saved, and a project can change after that. The user wants to see it and choose (asked 2026-12-10).
 **Scope:**
