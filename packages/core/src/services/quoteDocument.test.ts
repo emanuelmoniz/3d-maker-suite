@@ -144,6 +144,19 @@ describe("quoteDocumentLines", () => {
     expect(quoteDocumentLines(q, { projects })[0]?.kind).toBe("production");
   });
 
+  it("labour alone: no empty production line; one that carries a margin stays (6.5.0 Step 9)", () => {
+    const labour = { ...base, laborHours: 2, laborRatePerHour: 1000 };
+    const only = expectAddsUp(computeQuote(0, labour), { hours: 2, ratePerHour: 1000 }).lines;
+    expect(only.map((l) => l.kind)).toEqual(["labor"]);
+    // The failure margin on labour rides on the production share: that line has an amount.
+    const margin = computeQuote(0, { ...labour, failureMarginPct: 10 });
+    const kept = expectAddsUp(margin, { hours: 2, ratePerHour: 1000 }).lines;
+    expect(kept.map((l) => [l.kind, l.amount])).toEqual([
+      ["production", 200],
+      ["labor", 2000],
+    ]);
+  });
+
   it("all costs 0: the whole price on the last line, none below zero", () => {
     const q = computeQuote(
       0,

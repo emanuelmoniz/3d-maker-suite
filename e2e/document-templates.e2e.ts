@@ -21,6 +21,17 @@ type Template = {
 const templates = (api: Api) => api<Template[]>("GET", "/api/document-templates");
 const nameAndDefault = async (api: Api) => (await templates(api)).map((x) => [x.name, x.isDefault]);
 
+/** The words of a PDF's pages, spaces left out. */
+const pdfText = async (data: Uint8Array) => {
+  const doc = await getDocument({ data }).promise;
+  let text = "";
+  for (let n = 1; n <= doc.numPages; n++) {
+    const content = await (await doc.getPage(n)).getTextContent();
+    text += content.items.map((it) => ("str" in it ? it.str : "")).join("");
+  }
+  return text.replace(/\s+/g, "");
+};
+
 /** The first page's size in points, rounded. */
 const pageSize = async (file: string) => {
   const doc = await getDocument({ data: new Uint8Array(readFileSync(file)) }).promise;
@@ -85,7 +96,21 @@ test("document templates: a template built from empty in the editor, and a quote
   await expect(preview.getByTestId("preview-pages")).toHaveText("1 page");
   // A click on the lines table in the preview selects it.
   await preview.locator('[data-box="lines"]').first().click();
-  await expect(page.getByRole("region", { name: "Lines table" })).toBeVisible();
+  const linesPanel = page.getByRole("region", { name: "Lines table" });
+  await expect(linesPanel).toBeVisible();
+
+  // A column added in the lines table's settings shows in the preview (6.5.0 Step 9).
+  await linesPanel.getByRole("button", { name: "Add column" }).click();
+  const added = linesPanel.getByRole("group", { name: "Column 6: Tax name" });
+  const previewed = page.waitForResponse(
+    (r) =>
+      r.url().endsWith("/api/costs/document-templates/preview") &&
+      (r.request().postData() ?? "").includes('"key":"printTime"'),
+  );
+  await added.getByLabel("Shows").selectOption("printTime");
+  await expect(linesPanel.getByRole("group", { name: "Column 6: Print time" })).toBeVisible();
+  const { pdf } = (await (await previewed).json()) as { pdf: string };
+  expect(await pdfText(new Uint8Array(Buffer.from(pdf, "base64")))).toContain("Printtime");
 
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page).toHaveURL(/\/settings\/documents\/(?!new)[\w-]+$/);
@@ -96,6 +121,7 @@ test("document templates: a template built from empty in the editor, and a quote
   expect(own?.content.page.accent).toBe("#aa3300");
   const body = own?.content.body.sections ?? [];
   expect(body.map((s) => s.type)).toEqual(["text", "linesTable", "totals"]);
+  expect(JSON.stringify(body[1])).toContain('"key":"printTime"');
   expect(JSON.stringify(body[0]?.content)).toContain('"name":"client.name"');
 
   // A quote picks it; its document is on Letter paper.

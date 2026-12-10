@@ -21,6 +21,12 @@ export const LAYOUT_LABELS: Record<DocumentLayout, string> = {
   usEnvelope: "settings:documents.templates.layouts.usEnvelope",
   blank: "settings:documents.templates.layouts.blank",
 };
+export const ALIGN = ["left", "center", "right"] as const;
+export const ALIGN_LABELS = {
+  left: "settings:documents.editor.align.left",
+  center: "settings:documents.editor.align.center",
+  right: "settings:documents.editor.align.right",
+} as const;
 export const ZONE_LABELS: Record<DocumentZone, string> = {
   header: "settings:documents.editor.zones.header",
   body: "settings:documents.editor.zones.body",

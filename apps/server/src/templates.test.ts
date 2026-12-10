@@ -228,6 +228,66 @@ describe("templates built from sections (6.5.0 Step 5)", () => {
     });
   });
 
+  it("gives content saved by Steps 5 to 8 the lines table's and totals' settings (6.5.0 Step 9)", async () => {
+    // As 6.5.0-alpha builds saved it: version 1, a lines table and totals with no settings.
+    const bare = (x: Record<string, unknown>) =>
+      x.type === "linesTable" || x.type === "totals"
+        ? Object.fromEntries(
+            ["id", "type", "spaceAbove", "spaceBelow", "keepTogether", "hideWhenEmpty"].map((k) => [
+              k,
+              x[k],
+            ]),
+          )
+        : x;
+    const v1 = {
+      ...QUOTE.content,
+      version: 1,
+      body: { sections: QUOTE.content.body.sections.map((x) => bare(x)) },
+    };
+    db.insert(documentTemplates)
+      .values({
+        id: "v1",
+        name: "Alpha",
+        type: "quote",
+        format: "A4",
+        layout: "euEnvelope",
+        content: v1,
+        createdAt: OLD,
+        updatedAt: OLD,
+      })
+      .run();
+    expect(upgradeDocumentTemplates(db)).toBe(1);
+    const got = (await req("GET", `${DOCS}/v1`)).json();
+    expect(got).toMatchObject({ content: QUOTE.content, updatedAt: OLD });
+    // The built-in's content, which draws as 6.4 did (`documentGolden.test.ts`).
+    expect(got.content.version).toBe(2);
+  });
+
+  it("refuses a lines table value or totals the type doesn't have (6.5.0 Step 9)", async () => {
+    const withBody = (
+      map: (x: DocumentTemplate["content"]["body"]["sections"][number]) => object,
+    ) =>
+      documentInput({
+        content: {
+          ...QUOTE.content,
+          body: { sections: QUOTE.content.body.sections.map(map) },
+        } as DocumentTemplate["content"],
+      });
+    const badColumn = withBody((x) =>
+      x.type === "linesTable"
+        ? {
+            ...x,
+            columns: [{ ...x.columns[0], source: { type: "value", key: "nope" } }],
+          }
+        : x,
+    );
+    expect((await req("POST", DOCS, badColumn)).statusCode).toBe(400);
+    const missingRow = withBody((x) =>
+      x.type === "totals" ? { ...x, rows: x.rows.filter((r) => r.key !== "net") } : x,
+    );
+    expect((await req("POST", DOCS, missingRow)).statusCode).toBe(400);
+  });
+
   it("a change of layout alone fits the content to it; content that doesn't fit is refused", async () => {
     const url = `${DOCS}/${QUOTE.id}`;
     const blank = (await req("PATCH", url, { layout: "blank" })).json();

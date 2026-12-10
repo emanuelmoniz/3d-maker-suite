@@ -1,3 +1,4 @@
+import { DOCUMENT_TYPES, lineVariable } from "@3d-maker-suite/core";
 import type { TFunction } from "i18next";
 
 /**
@@ -40,10 +41,18 @@ const GROUP_LABELS: Record<string, string> = {
   client: "editor:groups.client",
   quote: "editor:groups.quote",
   page: "editor:groups.page",
+  line: "editor:groups.line",
 };
 
+/** A line's values in a lines table's text column (6.5.0 Step 9): the words of their columns. */
+const LINE_LABELS: Record<string, string> = Object.fromEntries(
+  Object.values(DOCUMENT_TYPES).flatMap((d) =>
+    d.tables.lines.columns.map((c) => [lineVariable(c.key), c.label]),
+  ),
+);
+
 export const variableLabel = (t: TFunction, name: string) => {
-  const key = VARIABLE_LABELS[name];
+  const key = VARIABLE_LABELS[name] ?? LINE_LABELS[name];
   return key ? t(key) : name;
 };
 

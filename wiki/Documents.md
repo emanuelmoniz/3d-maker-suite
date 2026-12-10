@@ -127,12 +127,68 @@ Click a section's name to open its settings. Every section has **Space above (mm
 | **Envelope window** | Its text, size and colour, as for **Text**. Its place and size are fixed; what doesn't fit is cut: the US window holds about five lines |
 | **Spacer** | **Height (mm)** |
 | **Divider** | **Line color** and **Thickness (pt)** |
-| **Lines table**, **Totals** | Only the settings every section has, for now |
+| **Lines table** | Its columns and look, see [Lines table](#lines-table) |
+| **Totals** | Its rows and look, see [Totals](#totals) |
 | **Page break** | Only the settings every section has |
+
+#### Lines table
+
+The lines table shows every line of the quote, one row each: the projects, the uploaded files, a print typed in by hand, the lines you added and the labor. A quote without a project, files or a typed-in print has no production row. Its header goes again at the top of each page, and a row is never split over two pages.
+
+![The lines table's settings: its columns, then its look](../docs/images/wiki-document-lines.png)
+
+Under **Columns**, each column is a box with its number and what it shows. The arrows move it left or right in the table, the bin removes it (a table keeps at least one column), and **Add column** adds the first value the table doesn't show yet, up to 12 columns.
+
+| Field | What it means | Example |
+|---|---|---|
+| **Shows** | One of the line's values, or **Text with variables**. The values: description, quantity, unit price, tax, amount, the tax's name, rate and amount, the discount and its percent, the project's name, number, description and tags, the client's reference, plates, materials, colors, filament weight and length, print time, the production cost and its material, energy, wear and maintenance parts, the failure margin and the markup | `Print time` |
+| **Header** | The column's title. Empty: the value's name in your language | `Time` |
+| **Width** | **Automatic**: as wide as its widest cell. **Fixed**: the width you type, in mm, or in inches with [Imperial units](Settings-General.md#general). **Share**: a share of what the other columns leave, 2 and 1 giving two thirds and one third | `Share`, `1` |
+| **Alignment** | **Left**, **Center** or **Right** | `Right` |
+| **Decimals** | On numbers, money, percents, weights, lengths and print times: **Automatic** writes them as the app does, a number fixes the decimals. A print time with decimals is written in hours: `2.25 h` | `1` |
+
+A **Text with variables** column has a text field under its settings. **Variable** offers the **Line** group, each value of the line written as its column writes it, besides the company, client and quote: `#` then the project's number, then its name, makes `#004 Desk lamp`.
+
+Weights are in grams and lengths in metres, or ounces and feet when your [Units](Settings-General.md#general) are Imperial. The document uses the units of whoever makes it.
+
+Under **Look**:
+
+| Field | What it means |
+|---|---|
+| **Text size (pt)** | The header's and the rows' text |
+| **Space in each cell (mm)** | Between a cell's edges and its text (in inches with Imperial units) |
+| **Header background** | A color, or **No background** |
+| **Header text color**, **Text color** | The header's text, the rows' text |
+| **Every other row** | A background on every second row, or **No stripes** |
+| **Lines** | **Under each row**, **Around every cell** or **None** |
+| **Line color**, **Line thickness (pt)** | Of those lines and of the line under the header |
+| **Color of the line under the header** | A color, or **Use the accent color** |
+| **Bold header** | The header in bold |
+| **Line under the header** | Off: no line under the header |
+
+The built-in template's table has **Description** (share), **Qty**, **Unit price**, **Tax** and **Amount**, in grey bold headers over a line in the accent color, with a light line under each row.
+
+#### Totals
+
+The totals sit together in a block under the lines. Under **Rows**, each row is a box: the arrows move it up or down, **Show** turns it on or off, **Bold** writes it in bold, and **Label** replaces its words (empty: the app's words, shown greyed in the field).
+
+| Row | What it shows | In its label |
+|---|---|---|
+| **Subtotal** | The lines' sum. Only when there is a discount | |
+| **Discount on production**, **Discount on labor** | The discount, as a negative amount. Only when the quote gives one | `{{discount.percent}}`: the percent, empty for an amount |
+| **Net** | What is left without the taxes. Only when there are taxes | |
+| **Taxes, one row per rate** | One row for each tax and rate | `{{tax.name}}` and `{{tax.rate}}` |
+| **Total** | What the client pays | |
+
+Under **Block**: **Alignment** (where the block sits: left, center or right), **Width (mm)**, **Text size (pt)** and **Text color**. Under **Total**: the **Total's text size (pt)**, the **Total's color** (or **Same as the other rows**) and **Line above the total, in the accent color**.
+
+The built-in template shows every row in this order, the net and the total in bold, in a block 92 mm wide on the right, the total larger under a line in the accent color.
 
 #### Writing text
 
 Texts are written as in a word processor, with a toolbar above them. **Variable** in the toolbar, or typing `{{`, adds a value of the quote as a chip, such as the client's name or the quote's number, filled in when the document is made. A chip with a warning sign names a variable the document doesn't know: remove it and pick one from the list.
+
+A text can hold tables of your own. The toolbar's table tools add and remove rows and columns, merge and split cells, make the first row a header, and set each cell's background, its lines and their color; drag a column's edge to change its width. Cells can hold variables. A table goes on over as many pages as it needs: its header row repeats at the top of each page, and a row, or rows a merged cell spans, is never split. A row taller than a whole page is cut at the page's end.
 
 #### Preview
 
@@ -181,7 +237,8 @@ A change to a template shows on the next document you make. Documents made befor
 
 - Pick the **Layout** for your envelopes, whatever the paper: a DL window envelope takes **EU envelope (DL)**, a US #10 window envelope **US envelope (#10)**. **Blank** is for a document you don't post in a window envelope.
 - Up to 100 document templates, the built-in one counted. A template holds up to 30 sections in the header, 80 in the body and 20 in the footer.
-- The lines table's columns and the totals' rows are the app's for now; choosing them, placing a section anywhere on the first page, and pictures of your own come in later versions.
+- A lines table holds up to 12 columns. Placing a section anywhere on the first page and pictures of your own come in a later version.
+- A row taller than a page, in the lines table or a table of your own, is cut at the page's end: shorten its text or widen its column.
 - The fonts print €, accents and most Latin letters. Other scripts (Greek, Cyrillic, Chinese) are not drawn.
 - Templates saved before version 6.5 were moved here when the app updated, and make the same document as before. **Branding on the left** is now **EU envelope (DL)**, **Branding on the right** **US envelope (#10)**.
 
@@ -197,6 +254,8 @@ A change to a template shows on the next document you make. Documents made befor
 | **Give the template a name.** or **Check the settings of …** on **Save** | The page or section it names is selected: fix the field marked in red, then save again |
 | A variable shows as `{{…}}` in the document | It is misspelled, or the type has no such variable: its chip has a warning sign in the editor. Remove it and pick one from **Variable** |
 | A line is missing from the document | Its variables are all empty. Fill in the [company details](Settings-General.md#company-branding) or the client's |
+| A total row is missing | The row is off under **Show**, or has nothing to show: the subtotal needs a discount, the net needs taxes |
+| A column is too narrow and its text wraps | Give it **Automatic** or a bigger **Fixed** width, or a larger **Share** |
 
 ## Related pages
 

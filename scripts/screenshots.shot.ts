@@ -616,6 +616,14 @@ test("wiki screenshots", async ({ page, app }) => {
   await page.setViewportSize({ width: 1280, height: 1600 });
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.screenshot({ path: `${IMAGES}/wiki-document-template.png` });
+  // The lines table's settings (6.5.0 Step 9): its columns and look.
+  await page
+    .getByRole("region", { name: "Body", exact: true })
+    .getByRole("button", { name: /^Lines table/ })
+    .click();
+  const lines = page.getByRole("region", { name: "Lines table", exact: true });
+  await expect(lines.getByRole("group", { name: "Column 1: Description" })).toBeVisible();
+  await lines.screenshot({ path: `${IMAGES}/wiki-document-lines.png` });
   if (size) await page.setViewportSize(size);
   // Integrations with its cards open: an account's, and a slicer's install.
   await api("POST", "/api/integrations", { adapterId: "bambu-studio-server" });

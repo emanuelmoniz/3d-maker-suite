@@ -6,7 +6,11 @@ import {
   documentContentProblems,
   documentContentSchema,
 } from "./documentSections.ts";
-import { DOCUMENT_TEMPLATE_TYPES, type DocumentTemplateType } from "./documentTypes.ts";
+import {
+  DOCUMENT_TEMPLATE_TYPES,
+  DOCUMENT_TYPES,
+  type DocumentTemplateType,
+} from "./documentTypes.ts";
 import type { LANGUAGES } from "./preferences.ts";
 import type { RichBlock, RichInline, RichMark } from "./richText.ts";
 import { withBuiltInsFrom } from "./templates.ts";
@@ -29,14 +33,50 @@ const templateShape = z.object({
   content: documentContentSchema,
 });
 
-/** The content has to fit the layout: an envelope's window, or none on a blank page. */
+/**
+ * What `content` breaks with its document type (6.5.0 Step 9): a lines table column shows a value
+ * the type's lines have, the totals hold each of the type's rows once and no other. Empty when it fits.
+ */
+export function documentTypeProblems(type: DocumentTemplateType, content: DocumentContent) {
+  const declared = DOCUMENT_TYPES[type];
+  const values = new Set(declared.tables.lines.columns.map((c) => c.key));
+  const problems: string[] = [];
+  for (const s of [
+    ...content.header.sections,
+    ...content.body.sections,
+    ...content.footer.sections,
+  ]) {
+    if (s.type === "linesTable")
+      for (const c of s.columns)
+        if (c.source.type === "value" && !values.has(c.source.key))
+          problems.push(`A ${type} line has no value ${c.source.key}`);
+    if (s.type === "totals") {
+      const keys = s.rows.map((r) => r.key);
+      if (keys.length !== declared.totals.length || declared.totals.some((k) => !keys.includes(k)))
+        problems.push(`The totals hold the rows ${declared.totals.join(", ")}, each once`);
+    }
+  }
+  return problems;
+}
+
+/**
+ * The content has to fit the layout (an envelope's window, or none on a blank page) and the type
+ * (the lines' values and totals it has).
+ */
 const fitsLayout = (
-  t: { layout?: (typeof DOCUMENT_LAYOUTS)[number]; content?: DocumentContent },
+  t: {
+    type?: DocumentTemplateType;
+    layout?: (typeof DOCUMENT_LAYOUTS)[number];
+    content?: DocumentContent;
+  },
   ctx: z.RefinementCtx,
 ) => {
-  if (!t.layout || !t.content) return;
-  for (const message of documentContentProblems(t.layout, t.content))
-    ctx.addIssue({ code: "custom", path: ["content"], message });
+  if (!t.content) return;
+  const problems = [
+    ...(t.layout ? documentContentProblems(t.layout, t.content) : []),
+    ...(t.type ? documentTypeProblems(t.type, t.content) : []),
+  ];
+  for (const message of problems) ctx.addIssue({ code: "custom", path: ["content"], message });
 };
 
 export const documentTemplateSchema = templateShape.superRefine(fitsLayout);

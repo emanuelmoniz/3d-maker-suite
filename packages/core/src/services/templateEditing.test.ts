@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import {
   DOCUMENT_LAYOUTS,
   type DocumentContent,
-  type DocumentSectionType,
   type DocumentZone,
   documentContentProblems,
 } from "../schemas/documentSections.ts";
@@ -11,6 +10,7 @@ import {
   type DocumentTemplate,
   documentTemplateSchema,
 } from "../schemas/documentTemplates.ts";
+import type { DocumentSectionType } from "../schemas/documentTypes.ts";
 import {
   addableSections,
   addSection,

@@ -8,12 +8,17 @@ import {
   companyAddressVars,
   DOCUMENT_TYPES,
   type DocumentPreviewInput,
+  type DocumentSectionOf,
   type DocumentTemplate,
+  defaultLinesTable,
+  defaultTotals,
   documentTemplateFor,
+  fillInlines,
   fillTemplate,
   formatDayIn,
   formatMinorIn,
   formatPercentIn,
+  lineVariable,
   localDay,
   type Preferences,
   QUOTE_LABOR_LINE_KEY,
@@ -26,15 +31,17 @@ import {
   quoteDocumentTotals,
   quoteLineValues,
   quoteOverridesSchema,
+  type RichInline,
   splitByWeight,
   toMinor,
 } from "@3d-maker-suite/core";
 import { type Db, schema } from "@3d-maker-suite/db";
 import { eq, inArray } from "drizzle-orm";
 import { brandingFile } from "../routes/branding.ts";
+import { formatValue, type ValueFormat } from "./document/format.ts";
 import type { Logo } from "./document/logo.ts";
 import { type DocumentInput, renderDocument } from "./document/renderDocument.ts";
-import type { TotalsRow } from "./document/sections.ts";
+import type { SectionData, TotalsRow } from "./document/sections.ts";
 import { readPreferences } from "./preferences.ts";
 import { quoteDocPath, quoteTitle, withProjectDetails } from "./quotes.ts";
 import { documentTemplatesOf } from "./templates.ts";
@@ -66,55 +73,114 @@ const companyLogo = (dataDir: string): Logo | null => {
     : null;
 };
 
+const words = (text: string): RichInline[] => (text ? [{ type: "text", text }] : []);
+
 /**
- * The lines table: the columns the template shows (the type's defaults until Step 9), their headers
- * in the labels' words, and each line's raw values for them (6.5.0 Step 6); the renderer formats.
+ * The lines table's cells in the template's columns (6.5.0 Step 9): a header is the column's own
+ * text, else the value's name in the labels' words; a value column writes the line's value in the
+ * column's decimals, a text column is filled with the document's variables and the line's values
+ * (`line.<key>`, as their columns write them).
  */
-function linesTable(labels: QuoteDocumentLabels, lines: QuoteDocumentLine[]) {
+function linesTable(
+  s: DocumentSectionOf<"linesTable"> | undefined,
+  labels: QuoteDocumentLabels,
+  lines: QuoteDocumentLine[],
+  vars: Record<string, string>,
+  f: ValueFormat,
+): SectionData["lines"] {
   const table = DOCUMENT_TYPES.quote.tables.lines;
-  const columns = table.defaultColumns.flatMap((key) => table.columns.filter((c) => c.key === key));
+  const columns = s?.columns ?? defaultLinesTable("quote").columns;
   return {
-    columns,
-    header: columns.map((c) => labels.columns[c.key as QuoteLineColumnKey]),
+    header: columns.map((c) =>
+      words(
+        c.header ||
+          (c.source.type === "value"
+            ? (labels.columns[c.source.key as QuoteLineColumnKey] ?? "")
+            : ""),
+      ),
+    ),
     rows: lines.map((l) => {
       const values = quoteLineValues(l, labels);
-      return columns.map((c) => values[c.key as QuoteLineColumnKey]);
+      const lineVars = Object.fromEntries(
+        table.columns.map((c) => [
+          lineVariable(c.key),
+          formatValue(values[c.key as QuoteLineColumnKey] ?? null, f),
+        ]),
+      );
+      return columns.map((c) =>
+        c.source.type === "value"
+          ? words(formatValue(values[c.source.key as QuoteLineColumnKey] ?? null, f, c.decimals))
+          : (fillInlines(c.source.content, { ...vars, ...lineVars }) ?? []),
+      );
     }),
   };
 }
 
-/** The totals' rows in words: subtotal, each discount, net, each tax, total. */
+/**
+ * The totals' rows in words, in the template's order (6.5.0 Step 9): those it shows, each labelled
+ * with its own text (`{{discount.percent}}`, `{{tax.name}}` and `{{tax.rate}}` filled) or the
+ * labels' words. A row with nothing to show is left out: the subtotal without discounts, the net
+ * without taxes, a discount the quote doesn't give.
+ */
 function totalsText(
   p: Preferences,
   labels: QuoteDocumentLabels,
   t: QuoteDocumentTotals,
+  s: DocumentSectionOf<"totals"> | undefined,
 ): TotalsRow[] {
   const fill = (text: string, vars: Record<string, string>) => fillTemplate(text, vars).text;
   const money = (minor: number) => formatMinorIn(p.language, minor, p.currency);
   const percent = (n: number) => formatPercentIn(p.language, n);
-  const row = (label: string, value: number, strong: boolean) => ({
-    label,
-    value: money(value),
-    strong,
+  const settings = s?.rows ?? defaultTotals("quote").rows;
+  return settings.flatMap((r): TotalsRow[] => {
+    if (!r.show) return [];
+    const row = (label: string, value: number) => ({
+      label,
+      value: money(value),
+      bold: r.bold,
+      total: r.key === "total",
+    });
+    switch (r.key) {
+      case "subtotal":
+        return t.subtotal != null ? [row(r.label || labels.subtotal, t.subtotal)] : [];
+      case "discountProduction":
+      case "discountLabour": {
+        const target = r.key === "discountProduction" ? "production" : "labour";
+        const d = t.discounts.find((x) => x.target === target);
+        if (!d) return [];
+        const pct = d.type === "percent" ? percent(d.value) : "";
+        const name = target === "production" ? labels.discountProduction : labels.discountLabour;
+        const label = r.label
+          ? fill(r.label, { "discount.percent": pct })
+          : pct
+            ? fill(labels.discountPercent, { label: name, percent: pct })
+            : name;
+        // Not `-amount`: a discount of nothing would read "-0.00".
+        return [row(label, 0 - d.amount)];
+      }
+      case "net":
+        return t.net != null ? [row(r.label || labels.net, t.net)] : [];
+      case "taxes":
+        return t.taxes.map((x) => {
+          const rate = percent(x.percent);
+          return row(
+            r.label
+              ? fill(r.label, { "tax.name": x.name, "tax.rate": rate })
+              : fill(labels.taxLine, { name: x.name, percent: rate }),
+            x.amount,
+          );
+        });
+      case "total":
+        return [row(r.label || labels.total, t.total)];
+      default:
+        return [];
+    }
   });
-  return [
-    ...(t.subtotal != null ? [row(labels.subtotal, t.subtotal, false)] : []),
-    ...t.discounts.map((d) => {
-      const label = d.target === "production" ? labels.discountProduction : labels.discountLabour;
-      const text =
-        d.type === "percent"
-          ? fill(labels.discountPercent, { label, percent: percent(d.value) })
-          : label;
-      // Not `-amount`: a discount of nothing would read "-0.00".
-      return row(text, 0 - d.amount, false);
-    }),
-    ...(t.net != null ? [row(labels.net, t.net, true)] : []),
-    ...t.taxes.map((r) =>
-      row(fill(labels.taxLine, { name: r.name, percent: percent(r.percent) }), r.amount, false),
-    ),
-    row(labels.total, t.total, true),
-  ];
 }
+
+/** The template's one section of `type`, in its body. */
+const sectionOf = <T extends "linesTable" | "totals">(t: DocumentTemplate, type: T) =>
+  t.content.body.sections.find((x): x is DocumentSectionOf<T> => x.type === type);
 
 /**
  * The model from a template and what the document is about: the variables its sections can use
@@ -137,40 +203,41 @@ function documentModel(
   },
 ): QuoteDocumentModel {
   const day = (x: string) => formatDayIn(p.language, p.dateFormat, x);
+  const vars = {
+    "company.name": p.companyName,
+    ...companyAddressVars(p),
+    "company.vat": p.companyVat,
+    "company.email": p.companyEmail,
+    "company.phone": p.companyPhone,
+    "company.website": p.companyWebsite,
+    "client.name": d.client?.name ?? t.content.options.genericClient,
+    ...addressVars("client", d.client ?? {}),
+    "client.vat": d.client?.vat ?? "",
+    "client.email": d.client?.email ?? "",
+    "client.phone": d.client?.phone ?? "",
+    "quote.number": d.number,
+    "quote.date": day(d.date),
+    "quote.validUntil": day(d.validUntil),
+    "quote.total": formatMinorIn(p.language, d.totals.total, p.currency),
+    "quote.notes": d.notes ?? "",
+    "quote.clientReference": d.clientReference ?? "",
+  };
   return {
     format: t.format,
     layout: t.layout,
     content: t.content,
     locale: p.language,
     info: { title: d.number, author: p.companyName, name: t.name },
-    vars: {
-      "company.name": p.companyName,
-      ...companyAddressVars(p),
-      "company.vat": p.companyVat,
-      "company.email": p.companyEmail,
-      "company.phone": p.companyPhone,
-      "company.website": p.companyWebsite,
-      "client.name": d.client?.name ?? t.content.options.genericClient,
-      ...addressVars("client", d.client ?? {}),
-      "client.vat": d.client?.vat ?? "",
-      "client.email": d.client?.email ?? "",
-      "client.phone": d.client?.phone ?? "",
-      "quote.number": d.number,
-      "quote.date": day(d.date),
-      "quote.validUntil": day(d.validUntil),
-      "quote.total": formatMinorIn(p.language, d.totals.total, p.currency),
-      "quote.notes": d.notes ?? "",
-      "quote.clientReference": d.clientReference ?? "",
-    },
+    vars,
     logo,
-    lines: linesTable(labels, d.lines),
-    formatting: {
+    lines: linesTable(sectionOf(t, "linesTable"), labels, d.lines, vars, {
       locale: p.language,
       currency: p.currency,
+      units: p.units,
       hours: labels.hours,
       taxIncluded: labels.taxIncluded,
-    },
-    totals: totalsText(p, labels, d.totals),
+    }),
+    totals: totalsText(p, labels, d.totals, sectionOf(t, "totals")),
   };
 }
 

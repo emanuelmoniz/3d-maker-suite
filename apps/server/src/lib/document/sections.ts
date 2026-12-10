@@ -2,18 +2,16 @@ import {
   allVariablesEmpty,
   type DocumentSection,
   type DocumentSectionOf,
-  type DocumentTableColumn,
-  type DocumentValue,
   fillInlines,
   fillRichText,
   type RichDoc,
+  type RichInline,
   richHasContent,
 } from "@3d-maker-suite/core";
 import { type Box, spaceBox } from "./flow.ts";
 import { faceOf } from "./fonts.ts";
-import { formatValue, type ValueFormat } from "./format.ts";
 import { type Logo, logoImageBox } from "./logo.ts";
-import { plainTableBoxes, tableBoxes } from "./tables.ts";
+import { linesTableBoxes, tableBoxes } from "./tables.ts";
 import {
   type Align,
   breakLines,
@@ -32,11 +30,13 @@ export const INK = "#111111";
 export const MUTED = "#666666";
 export const RULE = "#d9d9d9";
 
-/** A totals row, in words: "Net", "€111.66". */
+/** A totals row, in words: "Net", "€111.66"; the type worked out which show, in what order. */
 export interface TotalsRow {
   label: string;
   value: string;
-  strong: boolean;
+  bold: boolean;
+  /** The document's total: drawn with the totals' emphasis. */
+  total: boolean;
 }
 
 /** What the sections draw from: the document's words and values, worked out by its type. */
@@ -44,15 +44,10 @@ export interface SectionData {
   vars: Record<string, string>;
   logo: Logo | null;
   /**
-   * The lines table: its columns from the type's declaration, their header in words, and each
-   * line's raw values in the columns' order (6.5.0 Step 6), formatted here with `formatting`.
+   * The lines table's cells in the order of the template's columns (6.5.0 Step 9): the header's,
+   * then each line's, written out by the type (values formatted, text columns filled).
    */
-  lines: {
-    columns: readonly DocumentTableColumn[];
-    header: string[];
-    rows: (DocumentValue | null)[][];
-  };
-  formatting: ValueFormat;
+  lines: { header: RichInline[][]; rows: RichInline[][][] };
   totals: TotalsRow[];
 }
 
@@ -226,60 +221,95 @@ export function detailsBoxes(
   });
 }
 
-/** The lines table, in the look of the 6.4 document (Step 9 makes it the user's). */
-export function linesBoxes(ctx: SectionContext, width: number): Box[] {
-  const l = ctx.data.lines;
-  return plainTableBoxes(
+/** The lines table in the template's columns and look (6.5.0 Step 9). */
+export function linesBoxes(
+  ctx: SectionContext,
+  s: DocumentSectionOf<"linesTable">,
+  width: number,
+): Box[] {
+  const st = s.style;
+  const text = (color: string, bold: boolean) => ({
+    size: st.fontSize,
+    color,
+    bold,
+    italic: false,
+  });
+  return linesTableBoxes(
     ctx.doc,
     {
-      columns: l.columns.map((c) => ({
-        width: c.width == null ? null : c.width * MM,
+      columns: s.columns.map((c) => ({
+        width:
+          c.width.type === "fixed"
+            ? { type: "fixed", pt: c.width.mm * MM }
+            : c.width.type === "share"
+              ? { type: "share", share: c.width.share }
+              : { type: "auto" },
         align: c.align,
       })),
-      header: l.header,
-      rows: l.rows.map((row) => row.map((v) => formatValue(v, ctx.data.formatting))),
+      header: ctx.data.lines.header,
+      rows: ctx.data.lines.rows,
       style: {
-        padding: 5,
-        header: { size: 9.5, color: MUTED, bold: true, italic: false },
-        body: { size: 9.5, color: INK, bold: false, italic: false },
-        headerRule: ctx.accent,
-        rowRule: RULE,
-        rule: 0.6,
+        padding: st.padding * MM,
+        header: text(st.headerColor, st.headerBold),
+        body: text(st.color, false),
+        headerBackground: st.headerBackground,
+        stripe: st.stripe,
+        borders: st.borders,
+        borderColor: st.borderColor,
+        borderWidth: st.borderWidth,
+        headerRule: st.headerRule ? (st.headerRule.color ?? ctx.accent) : null,
       },
     },
     width,
   );
 }
 
-/** The totals, kept together on the right; the total under a line in the accent colour. */
-export function totalsBox(ctx: SectionContext, width: number): Box {
+/**
+ * The totals, kept together in a block of the set width (6.5.0 Step 9): labels on its left, values
+ * on its right; the total in its own size and colour, under a line in the accent when asked.
+ */
+export function totalsBox(ctx: SectionContext, s: DocumentSectionOf<"totals">, width: number): Box {
   const doc = ctx.doc;
   const rows = ctx.data.totals;
-  const block = 260;
-  const step = 17;
+  const block = Math.min(width, s.width * MM);
+  const value = Math.min(100, block / 2);
   const pad = 5;
-  const height = rows.length * step + 7;
+  // A row is its text's size and 7.5 pt (17 pt at 9.5 pt, as 6.4 had it); the line takes 5.
+  const step = (r: TotalsRow) => (r.total ? s.total.fontSize : s.fontSize) + 7.5;
+  const rule = (r: TotalsRow) => (r.total && s.total.rule ? 5 : 0);
+  const height = rows.reduce((n, r) => n + step(r) + rule(r), 0);
+  const left = s.align === "left" ? 0 : s.align === "center" ? (width - block) / 2 : width - block;
   return {
     height,
     spaceBefore: 0,
     draw(x, y) {
-      for (const [i, r] of rows.entries()) {
-        const last = i === rows.length - 1;
-        if (last) {
+      const bx = x + left;
+      for (const r of rows) {
+        if (rule(r)) {
           doc
-            .moveTo(x + width - block, y)
-            .lineTo(x + width, y)
+            .moveTo(bx, y)
+            .lineTo(bx + block, y)
             .lineWidth(0.6)
             .strokeColor(ctx.accent)
             .stroke();
-          y += 5;
+          y += rule(r);
         }
-        const style = { size: last ? 11.5 : 9.5, color: INK, bold: r.strong, italic: false };
-        const [labelLine] = breakLines(doc, [{ type: "text", text: r.label }], style, block - 100);
-        const [valueLine] = breakLines(doc, [{ type: "text", text: r.value }], style, 100 - pad);
-        if (labelLine) drawLine(doc, labelLine, x + width - block, y, block - 100, "left");
-        if (valueLine) drawLine(doc, valueLine, x + width - 100, y, 100 - pad, "right");
-        y += last ? step + 2 : step;
+        const style = {
+          size: r.total ? s.total.fontSize : s.fontSize,
+          color: (r.total ? s.total.color : null) ?? s.color,
+          bold: r.bold,
+          italic: false,
+        };
+        const [labelLine] = breakLines(
+          doc,
+          [{ type: "text", text: r.label }],
+          style,
+          block - value,
+        );
+        const [valueLine] = breakLines(doc, [{ type: "text", text: r.value }], style, value - pad);
+        if (labelLine) drawLine(doc, labelLine, bx, y, block - value, "left");
+        if (valueLine) drawLine(doc, valueLine, bx + block - value, y, value - pad, "right");
+        y += step(r);
       }
     },
   };
@@ -341,9 +371,9 @@ export function sectionBoxes(
       return box ? [box] : [];
     }
     case "linesTable":
-      return linesBoxes(ctx, width);
+      return linesBoxes(ctx, s, width);
     case "totals":
-      return [totalsBox(ctx, width)];
+      return ctx.data.totals.length ? [totalsBox(ctx, s, width)] : [];
     case "spacer":
       return [spaceBox(s.height * MM)];
     case "divider":

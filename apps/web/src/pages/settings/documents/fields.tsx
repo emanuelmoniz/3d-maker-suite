@@ -1,7 +1,10 @@
+import { ArrowDown, ArrowUp, Trash2 } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Button } from "../../../components/Button.tsx";
 import { FormField, inputClass } from "../../../components/FormField.tsx";
 import { Switch } from "../../../components/Switch.tsx";
+import { usePreferences } from "../../../lib/preferences.ts";
 
 /**
  * The template editor's small fields (6.5.0 Step 8): numbers kept as typed until they make a value
@@ -71,6 +74,44 @@ export function NumberField({
         />
       )}
     </FormField>
+  );
+}
+
+const MM_PER_IN = 25.4;
+
+/**
+ * A length kept in millimetres, typed in mm or in inches after the user's units (6.5.0 Step 9);
+ * `label` gets the unit, so it can say "Width (in)".
+ */
+export function LengthField({
+  label,
+  hint,
+  value,
+  min,
+  max,
+  onChange,
+}: {
+  label: (unit: "mm" | "in") => string;
+  hint?: string;
+  value: number;
+  /** Millimetres. */
+  min: number;
+  max: number;
+  onChange: (mm: number) => void;
+}) {
+  const imperial = usePreferences().data?.values.units === "imperial";
+  const shown = (mm: number) =>
+    imperial ? Math.round((mm / MM_PER_IN) * 1000) / 1000 : Math.round(mm * 100) / 100;
+  return (
+    <NumberField
+      label={label(imperial ? "in" : "mm")}
+      hint={hint}
+      value={shown(value)}
+      min={shown(min)}
+      max={shown(max)}
+      step={imperial ? 0.05 : 0.5}
+      onChange={(v) => v != null && onChange(imperial ? v * MM_PER_IN : v)}
+    />
   );
 }
 
@@ -179,3 +220,58 @@ export function Panel({
 }
 
 export const fieldGrid = "grid items-start gap-4 sm:grid-cols-2";
+
+/** `list` with the item at `from` moved to `to`. */
+export const moved = <T,>(list: readonly T[], from: number, to: number) => {
+  const next = [...list];
+  next.splice(to, 0, ...next.splice(from, 1));
+  return next;
+};
+
+/**
+ * Up, down and (with `onRemove`) remove for an item of a list in a section's settings (6.5.0
+ * Step 9): the last item can't be removed.
+ */
+export function ListButtons({
+  index,
+  count,
+  upLabel,
+  downLabel,
+  removeLabel,
+  onMove,
+  onRemove,
+}: {
+  index: number;
+  count: number;
+  upLabel: string;
+  downLabel: string;
+  removeLabel?: string;
+  onMove: (to: number) => void;
+  onRemove?: () => void;
+}) {
+  return (
+    <div className="flex flex-wrap gap-1">
+      <Button
+        variant="ghost"
+        aria-label={upLabel}
+        disabled={index === 0}
+        onClick={() => onMove(index - 1)}
+      >
+        <ArrowUp className="size-4" aria-hidden />
+      </Button>
+      <Button
+        variant="ghost"
+        aria-label={downLabel}
+        disabled={index === count - 1}
+        onClick={() => onMove(index + 1)}
+      >
+        <ArrowDown className="size-4" aria-hidden />
+      </Button>
+      {onRemove && (
+        <Button variant="ghost" aria-label={removeLabel} disabled={count === 1} onClick={onRemove}>
+          <Trash2 className="size-4 text-bad" aria-hidden />
+        </Button>
+      )}
+    </div>
+  );
+}

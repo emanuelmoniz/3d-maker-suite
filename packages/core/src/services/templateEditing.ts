@@ -5,13 +5,16 @@ import {
   type DocumentContent,
   type DocumentLayout,
   type DocumentSection,
-  type DocumentSectionType,
   type DocumentZone,
   freeSectionId,
   newSection,
 } from "../schemas/documentSections.ts";
 import { BUILT_IN_DOCUMENT_TEMPLATES } from "../schemas/documentTemplates.ts";
-import { DOCUMENT_TYPES, type DocumentTemplateType } from "../schemas/documentTypes.ts";
+import {
+  DOCUMENT_TYPES,
+  type DocumentSectionType,
+  type DocumentTemplateType,
+} from "../schemas/documentTypes.ts";
 
 /**
  * What the template editor (6.5.0 Step 8) does to a template's sections: add, duplicate, remove,
@@ -153,7 +156,9 @@ export function emptyDocumentContent(
     version: from.version,
     page: structuredClone(from.page),
     header: { repeat: from.header.repeat, gap: from.header.gap, sections: [] },
-    body: { sections: [newSection("linesTable", "lines"), newSection("totals", "totals")] },
+    body: {
+      sections: [newSection("linesTable", "lines", type), newSection("totals", "totals", type)],
+    },
     footer: { gap: from.footer.gap, sections: [] },
     options: structuredClone(from.options),
   };

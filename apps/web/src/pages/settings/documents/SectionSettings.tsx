@@ -15,22 +15,18 @@ import { FormField, inputClass } from "../../../components/FormField.tsx";
 import { LazyRichInlineEditor, LazyRichTextEditor } from "../../../components/richText/index.tsx";
 import { Switch } from "../../../components/Switch.tsx";
 import { ColorField, fieldGrid, NumberField, Panel, SelectField } from "./fields.tsx";
-import { SECTION_LABELS, ZONE_LABELS } from "./labels.ts";
+import { LinesTableSettings } from "./LinesTableSettings.tsx";
+import { ALIGN, ALIGN_LABELS, SECTION_LABELS, ZONE_LABELS } from "./labels.ts";
+import { TotalsSettings } from "./TotalsSettings.tsx";
 
 /**
  * The selected section's settings (6.5.0 Step 8): what every section has (spacing, keep together,
  * hide when empty, its zone), then its type's own: rich text with the editor of Step 7, columns,
- * the details' rows and fields, the logo's size, a spacer's height, a divider's line.
+ * the details' rows and fields, the logo's size, a spacer's height, a divider's line, the lines
+ * table's columns and the totals' rows (Step 9).
  */
 
 type Change<S> = (fn: (s: S) => S) => void;
-
-const ALIGN = ["left", "center", "right"] as const;
-const ALIGN_LABELS = {
-  left: "settings:documents.editor.align.left",
-  center: "settings:documents.editor.align.center",
-  right: "settings:documents.editor.align.right",
-} as const;
 
 function Rich<S extends { content: DocumentSectionOf<"text">["content"] }>({
   section,
@@ -561,10 +557,10 @@ export function SectionSettings({
       );
       break;
     case "linesTable":
-      own = <p className="text-muted">{t("settings:documents.editor.lines.hint")}</p>;
+      own = <LinesTableSettings section={section} type={type} onChange={as<"linesTable">()} />;
       break;
     case "totals":
-      own = <p className="text-muted">{t("settings:documents.editor.totals.hint")}</p>;
+      own = <TotalsSettings section={section} onChange={as<"totals">()} />;
       break;
     case "pageBreak":
       own = <p className="text-muted">{t("settings:documents.editor.pageBreak.hint")}</p>;

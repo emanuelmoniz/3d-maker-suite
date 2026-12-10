@@ -178,65 +178,149 @@ export function tableBoxes(ctx: TextContext, table: RichTable): Box[] {
   return boxes;
 }
 
-/** A table of plain values whose look the type gives (the lines table until Step 9). */
-export interface PlainTable {
-  /** Points; null: what the others leave. */
-  columns: { width: number | null; align: Align }[];
-  header: string[];
-  rows: string[][];
+/** A lines table column's width in points (6.5.0 Step 9). */
+export type ColumnWidth =
+  | { type: "auto" }
+  | { type: "fixed"; pt: number }
+  | { type: "share"; share: number };
+
+/** No column gets narrower than this when the table has to shrink, while there is room for it. */
+const MIN_COLUMN = 15;
+
+/**
+ * The columns' widths in `room` (6.5.0 Step 9): fixed ones as set, automatic ones as wide as their
+ * widest cell (`natural`), and the shares split what those leave. With no share, the automatic
+ * columns take the rest by their width. Too wide: the automatic columns shrink first, then the
+ * fixed ones (none under `MIN_COLUMN`), and if that isn't enough, all of them alike.
+ */
+export function columnWidths(specs: ColumnWidth[], natural: number[], room: number): number[] {
+  const w = specs.map((s, i) =>
+    s.type === "fixed" ? s.pt : s.type === "auto" ? (natural[i] ?? 0) : 0,
+  );
+  const sum = () => w.reduce((a, b) => a + b, 0);
+  const shares = specs.flatMap((s, i) => (s.type === "share" ? [i] : []));
+  let over = sum() + shares.length * MIN_COLUMN - room;
+  for (const kind of ["auto", "fixed"] as const) {
+    if (over <= 0) break;
+    const at = specs.flatMap((s, i) => (s.type === kind ? [i] : []));
+    const slack = at.reduce((n, i) => n + Math.max(0, (w[i] as number) - MIN_COLUMN), 0);
+    if (slack <= 0) continue;
+    const cut = Math.min(over, slack);
+    for (const i of at)
+      w[i] = (w[i] as number) - (cut * Math.max(0, (w[i] as number) - MIN_COLUMN)) / slack;
+    over -= cut;
+  }
+  const left = Math.max(0, room - sum());
+  if (shares.length) {
+    const total = shares.reduce((n, i) => n + (specs[i] as { share: number }).share, 0);
+    for (const i of shares) w[i] = (left * (specs[i] as { share: number }).share) / total;
+  } else if (left > 0) {
+    const autos = specs.flatMap((s, i) => (s.type === "auto" ? [i] : []));
+    const base = autos.reduce((n, i) => n + (w[i] as number), 0);
+    for (const i of autos)
+      w[i] = (w[i] as number) + (base > 0 ? (left * (w[i] as number)) / base : left / autos.length);
+  }
+  const all = sum();
+  return all > room ? w.map((x) => (x * room) / all) : w;
+}
+
+/** The lines table as the template draws it (6.5.0 Step 9): rich text in cells, the user's look. */
+export interface LinesTableLayout {
+  columns: { width: ColumnWidth; align: Align }[];
+  header: RichInline[][];
+  rows: RichInline[][][];
   style: {
+    /** Points. */
     padding: number;
     header: TextStyle;
     body: TextStyle;
-    /** Under the header; under each row. */
-    headerRule: string;
-    rowRule: string;
-    rule: number;
+    headerBackground: string | null;
+    /** Every other row's background. */
+    stripe: string | null;
+    borders: "rows" | "grid" | "none";
+    borderColor: string;
+    borderWidth: number;
+    /** The line under the header; null: none. */
+    headerRule: string | null;
   };
 }
 
-/** The boxes of a plain table: the header (again on each page), then a box per row. */
-export function plainTableBoxes(doc: PDFKit.PDFDocument, t: PlainTable, width: number): Box[] {
-  const fixed = t.columns.reduce((n, c) => n + (c.width ?? 0), 0);
-  const flexible = t.columns.filter((c) => c.width == null).length;
-  const widths = t.columns.map(
-    (c) => c.width ?? Math.max(0, width - fixed) / Math.max(1, flexible),
-  );
+/** The boxes of a lines table: the header (again on each page), then a box per row, never split. */
+export function linesTableBoxes(
+  doc: PDFKit.PDFDocument,
+  t: LinesTableLayout,
+  width: number,
+): Box[] {
   const pad = t.style.padding;
-  const rowBox = (cells: string[], style: TextStyle, rule: string): Box => {
-    const lines = widths.map((w, i) => {
-      const text = cells[i] ?? "";
-      const inline: RichInline[] = text ? [{ type: "text", text }] : [];
-      return breakLines(doc, inline, style, w - 2 * pad);
-    });
-    const inner = Math.max(...lines.map((ls) => ls.reduce((n, l) => n + l.height, 0)));
+  const st = t.style;
+  const natural = t.columns.map(
+    (_, i) =>
+      Math.max(
+        0,
+        ...[
+          { cells: t.header[i], style: st.header },
+          ...t.rows.map((r) => ({ cells: r[i], style: st.body })),
+        ].flatMap(({ cells, style }) =>
+          breakLines(doc, cells ?? [], style, Number.MAX_SAFE_INTEGER).map((l) => l.width),
+        ),
+      ) +
+      2 * pad +
+      0.5,
+  );
+  const widths = columnWidths(
+    t.columns.map((c) => c.width),
+    natural,
+    width,
+  );
+  const full = widths.reduce((a, b) => a + b, 0);
+  const line = (x1: number, y1: number, x2: number, y2: number, color: string) =>
+    doc.moveTo(x1, y1).lineTo(x2, y2).lineWidth(st.borderWidth).strokeColor(color).stroke();
+  const rowBox = (
+    cells: RichInline[][],
+    style: TextStyle,
+    background: string | null,
+    header: boolean,
+  ): Box => {
+    const lines = widths.map((w, i) =>
+      breakLines(doc, cells[i] ?? [], style, Math.max(1, w - 2 * pad)),
+    );
+    const inner = Math.max(0, ...lines.map((ls) => ls.reduce((n, l) => n + l.height, 0)));
     const height = inner + 2 * pad;
     return {
       height,
       spaceBefore: 0,
       draw(x, y) {
+        if (background) doc.rect(x, y, full, height).fillColor(background).fill();
         let cx = x;
         for (const [i, w] of widths.entries()) {
           const align = t.columns[i]?.align ?? "left";
           let ly = y + pad;
           for (const l of lines[i] ?? []) {
-            drawLine(doc, l, cx + pad, ly, w - 2 * pad, align);
+            drawLine(doc, l, cx + pad, ly, Math.max(1, w - 2 * pad), align);
             ly += l.height;
           }
           cx += w;
         }
-        doc
-          .moveTo(x, y + height)
-          .lineTo(x + width, y + height)
-          .lineWidth(t.style.rule)
-          .strokeColor(rule)
-          .stroke();
+        if (st.borders === "grid") {
+          if (header) line(x, y, x + full, y, st.borderColor);
+          let vx = x;
+          for (const w of [0, ...widths]) {
+            vx += w;
+            line(vx, y, vx, y + height, st.borderColor);
+          }
+        }
+        const under = header
+          ? (st.headerRule ?? (st.borders === "none" ? null : st.borderColor))
+          : st.borders === "none"
+            ? null
+            : st.borderColor;
+        if (under) line(x, y + height, x + full, y + height, under);
       },
     };
   };
-  const header = rowBox(t.header, t.style.header, t.style.headerRule);
+  const header = rowBox(t.header, st.header, st.headerBackground, true);
   return [
     { ...header, keepWithNext: true, repeat: header },
-    ...t.rows.map((r) => rowBox(r, t.style.body, t.style.rowRule)),
+    ...t.rows.map((r, i) => rowBox(r, st.body, i % 2 === 1 ? st.stripe : null, false)),
   ];
 }

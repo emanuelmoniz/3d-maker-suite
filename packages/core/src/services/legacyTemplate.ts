@@ -7,6 +7,7 @@ import {
   type DocumentSection,
   documentLogoSizeSchema,
 } from "../schemas/documentSections.ts";
+import { defaultLinesTable, defaultTotals } from "../schemas/documentTypes.ts";
 import {
   type RichBlock,
   type RichDoc,
@@ -201,8 +202,8 @@ export function quoteFrame(f: QuoteFrame): DocumentContent {
           paragraphSpacing: pt(4.75),
           content: f.intro,
         },
-        { ...base("lines"), type: "linesTable" },
-        { ...base("totals"), spaceAbove: pt(10), type: "totals" },
+        { ...base("lines"), type: "linesTable", ...defaultLinesTable("quote") },
+        { ...base("totals"), spaceAbove: pt(10), type: "totals", ...defaultTotals("quote") },
         {
           ...base("notes"),
           spaceAbove: pt(22),

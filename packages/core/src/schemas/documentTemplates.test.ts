@@ -7,7 +7,9 @@ import {
   type DocumentSection,
   documentContentProblems,
   documentContentSchema,
+  type LinesColumn,
   newSection,
+  upgradeDocumentContent,
 } from "./documentSections.ts";
 import {
   BUILT_IN_DOCUMENT_TEMPLATES,
@@ -16,8 +18,10 @@ import {
   documentTemplateFor,
   documentTemplateInputSchema,
   documentTemplatePatchSchema,
+  documentTypeProblems,
   withBuiltInDocuments,
 } from "./documentTemplates.ts";
+import { DOCUMENT_TYPES, defaultLinesTable, defaultTotals } from "./documentTypes.ts";
 import type { RichDoc, RichInline } from "./richText.ts";
 
 const builtIn = BUILT_IN_DOCUMENT_TEMPLATES.en[0] as DocumentTemplate;
@@ -201,6 +205,91 @@ describe("templates built from sections (6.5.0 Step 5)", () => {
     const back = applyLayout(blank, "euEnvelope");
     expect(documentContentProblems("euEnvelope", back)).toEqual([]);
     expect(back.header.sections.at(-1)).toMatchObject({ id: "window-2", type: "envelopeWindow" });
+  });
+});
+
+describe("the lines table and totals (6.5.0 Step 9)", () => {
+  const lines = sectionOf(builtIn.content, "lines");
+  const totals = sectionOf(builtIn.content, "totals");
+  const withSection = (s: DocumentSection) => ({
+    ...builtIn.content,
+    body: {
+      sections: builtIn.content.body.sections.map((x) => (x.id === s.id ? s : x)),
+    },
+  });
+
+  it("the built-in shows the 6.4 columns and totals rows, in its look", () => {
+    expect(lines).toMatchObject(defaultLinesTable("quote"));
+    expect(lines?.type === "linesTable" && lines.columns.map((c) => c.source)).toEqual(
+      DOCUMENT_TYPES.quote.tables.lines.defaultColumns.map((key) => ({ type: "value", key })),
+    );
+    expect(lines?.type === "linesTable" && lines.columns.map((c) => c.width.type)).toEqual([
+      "share",
+      "fixed",
+      "fixed",
+      "fixed",
+      "fixed",
+    ]);
+    expect(totals).toMatchObject(defaultTotals("quote"));
+    expect(newSection("linesTable", "x")).toMatchObject(defaultLinesTable("quote"));
+  });
+
+  it("checks columns and rows: a value the type has, each totals row once", () => {
+    if (lines?.type !== "linesTable" || totals?.type !== "totals") throw new Error("built-in");
+    const column = lines.columns[0] as (typeof lines.columns)[0];
+    const bad = (s: DocumentSection) => documentTypeProblems("quote", withSection(s));
+    expect(documentTypeProblems("quote", builtIn.content)).toEqual([]);
+    expect(
+      bad({ ...lines, columns: [{ ...column, source: { type: "value", key: "nope" } }] }),
+    ).toEqual(["A quote line has no value nope"]);
+    expect(bad({ ...totals, rows: totals.rows.slice(1) })).toHaveLength(1);
+    expect(
+      documentTemplateInputSchema.safeParse({
+        ...builtIn,
+        content: withSection({ ...lines, columns: [] }),
+      }).success,
+    ).toBe(false);
+    const text: LinesColumn = {
+      ...column,
+      id: "t",
+      source: { type: "text", content: [v("line.grams")] },
+    };
+    expect(
+      documentTemplateInputSchema.safeParse({
+        ...builtIn,
+        content: withSection({ ...lines, columns: [column, text] }),
+      }).success,
+    ).toBe(true);
+    expect(
+      documentContentSchema.safeParse(
+        withSection({ ...lines, columns: [column, { ...text, id: column.id }] }),
+      ).success,
+    ).toBe(false);
+    expect(
+      documentContentSchema.safeParse(
+        withSection({
+          ...totals,
+          rows: [...totals.rows, totals.rows[0] as (typeof totals.rows)[0]],
+        }),
+      ).success,
+    ).toBe(false);
+  });
+
+  it("upgradeDocumentContent: version 1 gets the settings that draw it as before", () => {
+    const bare = (s: DocumentSection) => {
+      const { id, type, spaceAbove, spaceBelow, keepTogether, hideWhenEmpty } = s;
+      return s.type === "linesTable" || s.type === "totals"
+        ? { id, type, spaceAbove, spaceBelow, keepTogether, hideWhenEmpty }
+        : s;
+    };
+    const v1 = {
+      ...builtIn.content,
+      version: 1 as const,
+      body: { sections: builtIn.content.body.sections.map(bare) },
+    };
+    const up = upgradeDocumentContent(v1, "quote");
+    expect(up).toEqual(builtIn.content);
+    expect(documentContentSchema.safeParse(up).success).toBe(true);
   });
 });
 

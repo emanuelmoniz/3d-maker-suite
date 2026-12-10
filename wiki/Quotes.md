@@ -300,8 +300,8 @@ What the built-in template holds (a template can change the paper, layout and co
 | **Quote** | The template's title, then on one line the **Number** (`2026/001`) on the left, the **Date** it was made in the middle and **Valid until** on the right margin |
 | **Client details** | The client's **VAT number**, **Email** and **Phone** (its mobile), on one line laid out the same way. Not shown with **No client**, or when a template made before version 6.5 turned it off |
 | Text above the lines | The template's text, if it has one |
-| Lines | One per project, named after it as the quote was saved (no project number) or after its [typed name](#quote-lines), then **Uploaded files**, then any [added lines](#quote-lines), then **Labor** — or the labour row's typed name. A print typed in by hand has one **Production** line. The columns are **Description**, **Qty** (the prints, or the labor hours), **Unit price**, **Tax** (the line's percent, with **incl.** when the price holds it) and **Amount** |
-| Totals | With a discount: **Subtotal** (the lines) and one row per discount. With taxes: **Net**, one row per tax, then **Total**. The lines stay at full price |
+| Lines | One per project, named after it as the quote was saved (no project number) or after its [typed name](#quote-lines), then **Uploaded files**, then any [added lines](#quote-lines), then **Labor** — or the labour row's typed name. A print typed in by hand has one **Production** line; a quote with no project, files or typed-in print has none. The built-in template's columns are **Description**, **Qty** (the prints, or the labor hours), **Unit price**, **Tax** (the line's percent, with **incl.** when the price holds it) and **Amount**; a template can [show others](Documents.md#lines-table) |
+| Totals | With a discount: **Subtotal** (the lines) and one row per discount. With taxes: **Net**, one row per tax, then **Total**. The lines stay at full price. A template can [hide, order and rename](Documents.md#totals) these rows |
 | **Notes** | The quote's notes, over as many pages as they need |
 | Footer | The template's footer and the page number, on every page |
 
@@ -328,7 +328,7 @@ The PDF is kept with the quote in the data folder (`quote-docs`), so [backups](B
 
 - Type an address and press Enter, a comma or a semicolon, or leave the field, and it becomes a chip with a remove button. Pasting several addresses at once adds them all. Backspace in the empty field takes the last one back to edit.
 - An address that isn't valid stays red, with **Not a valid address: …** under the field, and **Send** waits until you fix or remove it. All three fields together take at most 20 addresses.
-- A template's `{{client.email}}` or `{{company.email}}` is replaced by the address. With no value, such as a client without an email or a quote without a client, it is left out, and the field says **Left out, no value on this quote: {{client.email}}**.
+- A template's `{{client.email}}` or `{{company.email}}` is replaced by the address. With no value, such as a client without an email or a quote without a client, it is left out, and the field says **Left out, no value on this quote: `{{client.email}}`**.
 - What you change in **To**, **Cc** or **Bcc** is for this email only. If you then pick another **Template**, your addresses stay and the window asks **You changed To, Cc or Bcc. Replace them with those of {name}?**, with **Use the template's** and **Keep mine**. Untouched, they are replaced without asking.
 - The email goes to exactly the addresses in the window.
 - The **Preview** shows the email as it goes out, and the line under it names the PDF: **Attached: 2026-001.pdf**.
@@ -465,7 +465,7 @@ To go back to the calculated price, press the row's reset button, or empty the f
 - The failure margin covers labor too, but the markup doesn't. Use the markup for your profit on the production cost.
 - Files you add are kept only with the quote. They don't become a project.
 - Money is shown in the currency of the settings. Changing the currency later changes the symbol only, not the amounts.
-- A template changes the paper, the layout, the logo's size, the title, the colour and the texts. The order of the parts, the lines and the totals stay as above.
+- A [template](Documents.md) changes the paper, the layout, the parts and their order, the texts, the lines table's columns and the totals' rows. The table above is the built-in template.
 - Quotes from an [imported file](Import-and-Export.md) use the default template.
 - The document is made in the language and date format of whoever presses **Generate document**. The email's values are in those of whoever presses **Send quote**.
 - An email to many people goes as one message: everyone in **To** and **Cc** sees the others. Put addresses in **Bcc** to keep them apart.

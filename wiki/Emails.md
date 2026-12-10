@@ -106,7 +106,7 @@ The message is written in Markdown: `**bold**`, `*italic*`, `[text](link)` and l
 A **Quote** template holds default **To**, **Cc** and **Bcc**. The [Send quote](Quotes.md#send-a-quote) window starts with them, and you can change them there before sending. **Alert** and **Test email** templates don't have these fields: an alert goes to the user it is for, and the test to the **To address** of the mail server.
 
 - Each field takes email addresses and two variables: `{{client.email}}`, the email of the quote's client, and `{{company.email}}`, your company's. Anything else stays red with **Not an address or a variable of this email: …**, and **Save** waits until you remove it.
-- Type an address or a variable and press Enter or a comma, or press the **+ {{client.email}}** and **+ {{company.email}}** buttons under a field.
+- Type an address or a variable and press Enter or a comma, or press the **+ `{{client.email}}`** and **+ `{{company.email}}`** buttons under a field.
 - The three fields together take at most 20 entries.
 - The built-in **Quote** template has `{{client.email}}` in **To**, and a new **Quote** template starts the same way. Quote templates made before version 6.5 got it when the app was updated, so they send to the client as before.
 - **Reset** puts the built-in template's **To** back to `{{client.email}}` and empties **Cc** and **Bcc**. **Duplicate** copies all three.
@@ -198,7 +198,7 @@ A change typed in the **Send quote** window goes into that one email only.
 |---|---|
 | **Fill in all required fields to turn this on.** | Fill **SMTP server**, **Port** and **From address**, then save. Also check that **From address** is the address alone (no name, no `<` `>`) and that **Sender name** is on one line, up to 100 characters, with no variable other than `{{company.name}}` |
 | **Test failed. Check the settings.** | Check the address, port, login and that the server is reachable from this one |
-| **Use up to 100 characters on one line, and no variable other than {{company.name}}.** in a template or the **Send quote** window | Shorten the name, put it on one line and drop the other variable |
+| **Use up to 100 characters on one line, and no variable other than `{{company.name}}`.** in a template or the **Send quote** window | Shorten the name, put it on one line and drop the other variable |
 | **Unknown variable, sent as written** | Pick the variable from the list under **Variables**, or fix its spelling |
 | **The template couldn't be saved. Try again.** | Check the connection to the server, then save again |
 | **There are 100 templates of this kind already. Remove one first.** | Remove a template you don't use |

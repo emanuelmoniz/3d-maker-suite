@@ -83,7 +83,8 @@
     "company": "Company",
     "client": "Client",
     "quote": "Quote",
-    "page": "Page"
+    "page": "Page",
+    "line": "Line"
   },
   "variables": {
     "company": {

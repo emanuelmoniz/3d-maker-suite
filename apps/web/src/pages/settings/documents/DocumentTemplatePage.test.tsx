@@ -111,7 +111,7 @@ function serve() {
   );
 }
 
-async function open(url: string) {
+async function open(url: string, units: "metric" | "imperial" = "metric") {
   serve();
   const rootRoute = createRootRoute({ component: Outlet });
   const routes = [
@@ -133,6 +133,7 @@ async function open(url: string) {
   await router.load();
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   qc.setQueryData(["branding"], { logo: null, favicon: null, "company-logo": null });
+  qc.setQueryData(["preferences"], { values: { units }, dataDir: "" });
   const host = document.createElement("div");
   document.body.append(host);
   root = createRoot(host);
@@ -179,6 +180,31 @@ const selected = (host: HTMLElement) =>
   host
     .querySelector<HTMLElement>("[data-section] button[aria-pressed='true']:not([aria-label])")
     ?.closest<HTMLElement>("[data-section]")?.dataset.section;
+/** The control a field's label names, in the selected section's settings. */
+const field = <T extends HTMLElement>(host: HTMLElement, label: string, n = 0) => {
+  const found = Array.from(host.querySelectorAll("label")).filter((l) => l.textContent === label)[
+    n
+  ];
+  const el = found?.htmlFor ? document.getElementById(found.htmlFor) : null;
+  if (!el) throw new Error(`no field ${label}`);
+  return el as T;
+};
+/** Types into an input or picks in a select, as React hears it. */
+const set = (el: HTMLInputElement | HTMLSelectElement, value: string) =>
+  act(() => {
+    const proto = el instanceof HTMLSelectElement ? HTMLSelectElement : HTMLInputElement;
+    Object.getOwnPropertyDescriptor(proto.prototype, "value")?.set?.call(el, value);
+    el.dispatchEvent(
+      new Event(el instanceof HTMLSelectElement ? "change" : "input", { bubbles: true }),
+    );
+  });
+const legends = (host: HTMLElement) =>
+  Array.from(host.querySelectorAll("legend")).map((l) => l.textContent);
+const save = async (host: HTMLElement) => {
+  click(Array.from(host.querySelectorAll("button")).find((b) => b.textContent === "Save") ?? null);
+  const patch = await until(() => calls.find((c) => c.method === "PATCH"));
+  return (patch.body as { content: DocumentContent }).content;
+};
 const menuItems = (host: HTMLElement, zone: string) =>
   Array.from(
     host.querySelectorAll<HTMLElement>(`section[aria-label="${zone}"] details button`),
@@ -290,5 +316,82 @@ describe("the template editor page", () => {
     expect(calls.some((c) => c.method === "POST" && c.url === "/api/document-templates")).toBe(
       false,
     );
+  });
+
+  it("builds the lines table: columns added, moved, removed, a fixed width in inches (Step 9)", async () => {
+    const { host } = await open(`/settings/documents/${ROW.id}`, "imperial");
+    click(rowButton(host, LINES.id));
+    const columns = () => legends(host).filter((l) => l?.startsWith("Column "));
+    expect(columns()).toEqual([
+      "Column 1: Description",
+      "Column 2: Qty",
+      "Column 3: Unit price",
+      "Column 4: Tax",
+      "Column 5: Amount",
+    ]);
+    // The quantity column is 55 pt wide: 0.764 in.
+    const width = field<HTMLInputElement>(host, "Width (in)");
+    expect(width.value).toBe("0.764");
+    set(width, "1");
+    click(
+      Array.from(host.querySelectorAll("button")).find((b) => b.textContent === "Add column") ??
+        null,
+    );
+    expect(columns().at(-1)).toBe("Column 6: Tax name");
+    click(byLabel(host, "Move column 6 up"));
+    expect(columns().at(-2)).toBe("Column 5: Tax name");
+    click(byLabel(host, "Remove column 1"));
+    expect(columns()[0]).toBe("Column 1: Qty");
+    // A text column takes the line's values and the document's.
+    set(field<HTMLSelectElement>(host, "Shows", 0), "text");
+    expect(byLabel(host, "Text of column 1")).not.toBeNull();
+
+    const content = await save(host);
+    const lines = sectionOf(content, "linesTable");
+    if (lines.type !== "linesTable") throw new Error("lines");
+    expect(lines.columns.map((c) => (c.source.type === "value" ? c.source.key : "text"))).toEqual([
+      "text",
+      "unitPrice",
+      "tax",
+      "taxName",
+      "amount",
+    ]);
+    expect(lines.columns[0]?.width).toEqual({ type: "fixed", mm: 25.4 });
+  });
+
+  it("orders, hides and labels the totals' rows (Step 9)", async () => {
+    const { host } = await open(`/settings/documents/${ROW.id}`);
+    const totals = sectionOf(BUILT_IN.content, "totals");
+    click(rowButton(host, totals.id));
+    expect(legends(host).filter((l) => l?.startsWith("Row "))[0]).toBe("Row 1: Subtotal");
+    click(byLabel(host, "Move Total up"));
+    const net = Array.from(host.querySelectorAll("fieldset")).find((f) =>
+      f.querySelector("legend")?.textContent?.endsWith(": Net"),
+    );
+    click(
+      Array.from(net?.querySelectorAll("label") ?? []).find((l) => l.textContent === "Show") ??
+        null,
+    );
+    const taxes = Array.from(host.querySelectorAll("fieldset")).find((f) =>
+      f.querySelector("legend")?.textContent?.includes("Taxes"),
+    );
+    const label = taxes?.querySelector<HTMLInputElement>("input:not([type])");
+    if (!label) throw new Error("no tax label");
+    expect(label.placeholder).toContain("{{tax.name}}");
+    set(label, "VAT {{tax.rate}}");
+
+    const content = await save(host);
+    const saved = sectionOf(content, "totals");
+    if (saved.type !== "totals") throw new Error("totals");
+    expect(saved.rows.map((r) => r.key)).toEqual([
+      "subtotal",
+      "discountProduction",
+      "discountLabour",
+      "net",
+      "total",
+      "taxes",
+    ]);
+    expect(saved.rows.find((r) => r.key === "net")?.show).toBe(false);
+    expect(saved.rows.find((r) => r.key === "taxes")?.label).toBe("VAT {{tax.rate}}");
   });
 });

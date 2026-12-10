@@ -186,7 +186,13 @@ export function renderDocument(
       : headerEnd + headerGap;
   const every = c.header.repeat === "every" && !header0.empty;
   const top = (page: number) => (page === 0 ? firstTop : every ? headerEnd + headerGap : m.top);
-  const flow = new Flow(doc, top, () => bodyBottom, firstTop);
+  const flow = new Flow(
+    doc,
+    top,
+    () => bodyBottom,
+    firstTop,
+    () => warn("A table row taller than a page was cut at the page's end"),
+  );
 
   // The body: each section where the flow is, over as many pages as it needs.
   let pending = 0;

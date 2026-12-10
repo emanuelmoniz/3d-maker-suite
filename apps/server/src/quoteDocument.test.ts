@@ -741,6 +741,69 @@ describe("document templates (6.4.0 Step 22a)", () => {
     expect(saved).toEqual([expect.objectContaining({ ...BUILT_IN, builtIn: true })]);
   });
 
+  it("draws the template's columns, formats and units, and its totals rows (6.5.0 Step 9)", async () => {
+    await send("PATCH", "/api/preferences", { units: "imperial" });
+    const column = (id: string, key: string, decimals: number | null = null) => ({
+      id,
+      source: { type: "value", key },
+      header: "",
+      width: { type: "auto" },
+      align: "right",
+      decimals,
+    });
+    const body = BUILT_IN.content.body.sections.map((x) => {
+      if (x.type === "linesTable")
+        return {
+          ...x,
+          columns: [
+            { ...column("d", "description"), width: { type: "share", share: 1 }, align: "left" },
+            column("g", "grams", 1),
+            column("t", "printTime", 2),
+            {
+              ...column("i", "description"),
+              source: {
+                type: "text",
+                content: [
+                  { type: "text", text: "#" },
+                  { type: "variable", attrs: { name: "line.projectName" } },
+                ],
+              },
+              header: "Info",
+            },
+          ],
+        };
+      if (x.type === "totals")
+        return {
+          ...x,
+          rows: [...x.rows]
+            .reverse()
+            .map((r) =>
+              r.key === "net"
+                ? { ...r, show: false }
+                : r.key === "discountProduction"
+                  ? { ...r, label: "Less {{discount.percent}}" }
+                  : r,
+            ),
+        };
+      return x;
+    });
+    const res = await preview({
+      ...BUILT_IN,
+      content: { ...BUILT_IN.content, body: { sections: body } },
+    });
+    expect(res.statusCode).toBe(200);
+    const [page = ""] = await pagesOf(Buffer.from(res.json().pdf, "base64"));
+    // 80 g in ounces, one decimal; 2 h 15 min in hours, two.
+    expect(page).toContain("2.8oz");
+    expect(page).toContain("2.25h");
+    expect(page).toContain("Info");
+    expect(page).toContain("#Desklamp");
+    expect(page).toContain("Less10%");
+    expect(page).not.toContain("Net");
+    // The total first now, the subtotal last.
+    expect(page.indexOf("Total")).toBeLessThan(page.indexOf("Subtotal"));
+  });
+
   it("needs Quotes Manage to change or preview templates, Read to list them", async () => {
     const writer = await signedIn(db, app, "writer", { costs: "write" });
     const manager = await signedIn(db, app, "manager", { costs: "manage" });

@@ -42,7 +42,7 @@ Some controls still act at once, because they are actions, not settings: switche
 | Field | What it means | Example |
 |---|---|---|
 | **Language** | The language of the app. Only **English** is available for now | English |
-| **Units** | **Metric (g, mm)** or **Imperial (oz, in)** | Metric (g, mm) |
+| **Units** | **Metric (g, mm)** or **Imperial (oz, in)**. Quote documents you make write weights and lengths in them (g and m, or oz and ft), and the [document editor](Documents.md#lines-table) takes widths in mm or inches | Metric (g, mm) |
 | **Date format** | How dates are written: `YYYY/MM/DD`, `YYYY-MM-DD`, `DD/MM/YYYY`, `MM/DD/YYYY` or `DD.MM.YYYY` | `DD/MM/YYYY` |
 | **Time format** | **24-hour (14:30)** or **12-hour (2:30 PM)** | 24-hour (14:30) |
 | **Currency** | A searchable list of currencies, named like **Euro - EUR**. It sets how every amount is shown, in the app and in quote documents. Needs **Quotes, orders and clients** with **Manage** | `EUR` |

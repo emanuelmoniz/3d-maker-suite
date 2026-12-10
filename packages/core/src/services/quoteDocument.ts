@@ -164,7 +164,10 @@ function baseLines(
       )
     : o.projects.length === 1 && o.projects[0]
       ? [{ kind: "project", key: o.projects[0].id, unitCost: q.unitCost }]
-      : [{ kind: "production", key: QUOTE_PRODUCTION_LINE_KEY, unitCost: q.unitCost }];
+      : // No project, no files and no print typed in: no production line to show (6.5.0 Step 9).
+        q.unitCost > 0 || perPrint > 0
+        ? [{ kind: "production", key: QUOTE_PRODUCTION_LINE_KEY, unitCost: q.unitCost }]
+        : [];
   const costs = parts.reduce((n, p) => n + p.unitCost, 0);
   let left = perPrint;
   const lines = parts.map((p, i): Base => {

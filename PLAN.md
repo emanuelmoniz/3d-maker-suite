@@ -6563,7 +6563,7 @@ Do Step 7 of the 6.5.0 plan in PLAN.md.
 Do Step 8 of the 6.5.0 plan in PLAN.md.
 ```
 
-### [ ] Step 9 - Tables: the lines table, the totals, and the user's own tables
+### [x] Step 9 - Tables: the lines table, the totals, and the user's own tables
 **Model:** Opus · **Effort:** High
 **Why:** the lines table and totals still draw today's fixed columns and rows (Step 5); the user wants to build them (decided 2026-12-04).
 **Scope:**

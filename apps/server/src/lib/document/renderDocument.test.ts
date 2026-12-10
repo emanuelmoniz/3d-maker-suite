@@ -1,5 +1,4 @@
 import {
-  DOCUMENT_TYPES,
   type DocumentContent,
   type DocumentLayout,
   type DocumentSection,
@@ -59,7 +58,7 @@ function content(zones: {
   repeat?: "first" | "every";
 }): DocumentContent {
   return {
-    version: 1,
+    version: 2,
     page: {
       margins: { top: 20, right: 20, bottom: 20, left: 20 },
       fontSize: 10,
@@ -72,27 +71,28 @@ function content(zones: {
   };
 }
 
-async function render(c: DocumentContent, over: Partial<DocumentInput> = {}) {
+async function render(
+  c: DocumentContent,
+  over: Partial<DocumentInput> = {},
+  warn: (message: string) => void = () => {},
+) {
   const layout: DocumentLayout = over.layout ?? "blank";
   expect(documentContentProblems(layout, c)).toEqual([]);
-  const out = await renderDocument({
-    format: "A4",
-    layout,
-    content: c,
-    locale: "en",
-    info: { title: "Test", name: "Test" },
-    vars: {},
-    logo: null,
-    lines: { columns: DOCUMENT_TYPES.quote.tables.lines.columns, header: [], rows: [] },
-    formatting: {
+  const out = await renderDocument(
+    {
+      format: "A4",
+      layout,
+      content: c,
       locale: "en",
-      currency: "EUR",
-      hours: "{{hours}} h",
-      taxIncluded: "{{percent}} incl.",
+      info: { title: "Test", name: "Test" },
+      vars: {},
+      logo: null,
+      lines: { header: [], rows: [] },
+      totals: [],
+      ...over,
     },
-    totals: [],
-    ...over,
-  });
+    warn,
+  );
   const golden = await goldenOf(out.pdf);
   const find = (s: string) => {
     const found = golden.texts.find((x) => x.text === s);
@@ -335,5 +335,162 @@ describe("document renderer (6.5.0 Step 5)", () => {
     expect(by("foot")).toEqual([0, 1, 2]);
     expect(by("three")).toEqual([2]);
     expect(by("notes")).toEqual([]);
+  });
+});
+
+describe("lines table, totals and tables over pages (6.5.0 Step 9)", () => {
+  const words = (text: string): RichInline[] => [t(text)];
+  const br: RichInline = { type: "hardBreak" };
+
+  it("lines table: the template's columns, widths and alignment; the header on each page", async () => {
+    const lines = newSection("linesTable", "lines");
+    const r = await render(
+      content({
+        body: [
+          {
+            ...lines,
+            columns: [
+              {
+                ...lines.columns[0],
+                id: "a",
+                width: { type: "fixed", mm: 40 },
+                align: "left",
+              } as (typeof lines.columns)[0],
+              {
+                id: "b",
+                source: { type: "text", content: [] },
+                header: "",
+                width: { type: "auto" },
+                align: "center",
+                decimals: null,
+              },
+              {
+                id: "c",
+                source: { type: "value", key: "amount" },
+                header: "",
+                width: { type: "share", share: 1 },
+                align: "right",
+                decimals: null,
+              },
+            ],
+            style: { ...lines.style, padding: 2, borders: "grid", stripe: "#eeeeee" },
+          },
+        ],
+      }),
+      {
+        lines: {
+          header: [words("Desc"), words("Ref"), words("Amt")],
+          rows: Array.from({ length: 70 }, (_, i) => [
+            [t(`d${i}`), br, t(`e${i}`)],
+            words(`ref${i}`),
+            words(`a${i}`),
+          ]),
+        },
+      },
+    );
+    const pad = 2 * MM;
+    expect(r.pages.length).toBeGreaterThan(1);
+    expect(r.texts.filter((x) => x.text === "Desc").map((x) => x.page)).toEqual(
+      r.pages.map((_, i) => i + 1),
+    );
+    expect(r.find("Desc").x0).toBeCloseTo(MARGIN + pad, 0);
+    // The automatic column starts where the fixed one ends; the share takes the rest.
+    expect(r.find("ref0").x0).toBeGreaterThan(MARGIN + 40 * MM + pad - 1);
+    expect(r.find("ref0").x1).toBeLessThan(MARGIN + 40 * MM + 2 * pad + 40);
+    expect(r.find("a0").x1).toBeCloseTo(RIGHT - pad, 0);
+    // Centred in its column: the header and a cell share a centre.
+    const centre = (x: { x0: number; x1: number }) => (x.x0 + x.x1) / 2;
+    expect(centre(r.find("Ref"))).toBeCloseTo(centre(r.find("ref0")), 0);
+    for (let i = 0; i < 70; i++) expect(r.find(`d${i}`).page).toBe(r.find(`e${i}`).page);
+  });
+
+  it("totals: the rows the type gave, the block where the template puts it, the total stressed", async () => {
+    const totals = newSection("totals", "totals");
+    const rows = [
+      { label: "Net", value: "€1.00", bold: true, total: false },
+      { label: "Grand", value: "€2.00", bold: true, total: true },
+    ];
+    const r = await render(
+      content({
+        body: [
+          {
+            ...totals,
+            align: "left",
+            width: 80,
+            total: { fontSize: 19, rule: true, color: "#aa0000" },
+          },
+        ],
+      }),
+      { totals: rows },
+    );
+    expect(r.find("Net").x0).toBeCloseTo(MARGIN, 0);
+    expect(r.find("€1.00").x1).toBeCloseTo(MARGIN + 80 * MM - 5, 0);
+    const width = (x: { x0: number; x1: number }) => x.x1 - x.x0;
+    expect(width(r.find("€2.00"))).toBeGreaterThan(width(r.find("€1.00")) * 1.6);
+    expect(r.find("Grand").y - r.find("Net").y).toBeGreaterThan(9.5 + 7.5);
+
+    const centred = await render(content({ body: [{ ...totals, align: "center", width: 80 }] }), {
+      totals: rows,
+    });
+    expect(centred.find("Net").x0).toBeCloseTo((A4.width - 80 * MM) / 2, 0);
+    const none = await render(content({ body: [totals] }), { totals: [] });
+    expect(none.boxes.filter((b) => b.sectionId === "totals")).toEqual([]);
+  });
+
+  it("a table in text: rows a merged cell ties stay together over the page break", async () => {
+    const cell = (content: RichBlock[], rowspan = 1) => ({
+      type: "tableCell" as const,
+      attrs: {
+        colspan: 1,
+        rowspan,
+        colwidth: null,
+        backgroundColor: "#f0f0f0",
+        borders: ["bottom"],
+      },
+      content,
+    });
+    const rows = Array.from({ length: 40 }, (_, i) => ({
+      type: "tableRow" as const,
+      content:
+        i % 2 === 0
+          ? [cell([p(t(`m${i / 2}`))], 2), cell([p(t(`g${i / 2}a`), br, t("x"), br, t("y"))])]
+          : [cell([p(t(`g${(i - 1) / 2}b`), br, t("x"), br, t("y"))])],
+    }));
+    const r = await render(
+      content({ body: [text("table", { type: "table", content: rows } as RichBlock)] }),
+    );
+    expect(r.pages.length).toBeGreaterThan(1);
+    for (let k = 0; k < 20; k++) {
+      expect(r.find(`g${k}a`).page).toBe(r.find(`g${k}b`).page);
+      expect(r.find(`m${k}`).page).toBe(r.find(`g${k}a`).page);
+    }
+  });
+
+  it("a row taller than a page is cut at the body's end, and said so", async () => {
+    const tall = Array.from({ length: 120 }, (_, i) => [t(`l${i}`), br]).flat();
+    const warnings: string[] = [];
+    const r = await render(
+      content({
+        body: [
+          text("table", {
+            type: "table",
+            content: [
+              {
+                type: "tableRow",
+                content: [
+                  { type: "tableCell", attrs: { colspan: 1, rowspan: 1 }, content: [p(...tall)] },
+                ],
+              },
+            ],
+          } as RichBlock),
+          text("after", p(t("After"))),
+        ],
+        footer: [text("foot", p(t("Foot")))],
+      }),
+      {},
+      (m) => warnings.push(m),
+    );
+    expect(warnings).toEqual(["A table row taller than a page was cut at the page's end"]);
+    expect(r.find("After").page).toBe(2);
   });
 });

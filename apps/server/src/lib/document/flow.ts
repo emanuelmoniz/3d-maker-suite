@@ -40,16 +40,21 @@ export class Flow {
   readonly top: (page: number) => number;
   readonly bottom: (page: number) => number;
 
+  /** Told when a box taller than a page is cut at the body's end (6.5.0 Step 9). */
+  private readonly cut: () => void;
+
   constructor(
     doc: PDFKit.PDFDocument,
     top: (page: number) => number,
     bottom: (page: number) => number,
     start: number,
+    cut: () => void = () => {},
   ) {
     this.doc = doc;
     this.top = top;
     this.bottom = bottom;
     this.y = start;
+    this.cut = cut;
   }
 
   /** Nothing drawn on this page yet. */
@@ -123,7 +128,11 @@ export class Flow {
     return placed;
   }
 
-  /** Draws `boxes` where `place` put them; a repeated header goes where `place` left its room. */
+  /**
+   * Draws `boxes` where `place` put them; a repeated header goes where `place` left its room. A box
+   * taller than a page (a table row, never split) is cut at the body's end rather than drawn over
+   * the footer (6.5.0 Step 9).
+   */
   drawPlaced(boxes: Box[], placed: Placed[], x: number) {
     let repeat: Box | undefined;
     let k = 0;
@@ -135,7 +144,14 @@ export class Flow {
       }
       const box = boxes[k++] as Box;
       this.goTo(p.page, p.y);
-      box.draw(x, p.y);
+      const bottom = this.bottom(p.page);
+      if (p.y + box.height > bottom + 0.01) {
+        this.cut();
+        this.doc.save();
+        this.doc.rect(0, 0, this.doc.page.width, bottom).clip();
+        box.draw(x, p.y);
+        this.doc.restore();
+      } else box.draw(x, p.y);
       if (box.repeat) repeat = box.repeat;
     }
   }

@@ -4,6 +4,7 @@ import { formatValue, type ValueFormat } from "./format.ts";
 const EN: ValueFormat = {
   locale: "en",
   currency: "EUR",
+  units: "metric",
   hours: "{{hours}} h",
   taxIncluded: "{{percent}} incl.",
 };
@@ -37,6 +38,25 @@ describe("formatValue", () => {
   it("writes weight and length in units", () => {
     expect(formatValue({ kind: "weight", value: 120.4 }, EN)).toBe("120g");
     expect(formatValue({ kind: "length", value: 3.456 }, EN)).toBe("3.46m");
+  });
+
+  it("writes weight and length in the user's units (6.5.0 Step 9)", () => {
+    const US: ValueFormat = { ...EN, units: "imperial" };
+    expect(formatValue({ kind: "weight", value: 120.4 }, US)).toBe("4.2oz");
+    expect(formatValue({ kind: "length", value: 3.456 }, US)).toBe("11.3 ft");
+    expect(formatValue({ kind: "weight", value: 120.4 }, US, 2)).toBe("4.25oz");
+  });
+
+  it("fixes the decimals a column asks for; a duration in hours then (6.5.0 Step 9)", () => {
+    expect(formatValue({ kind: "number", value: 2 }, EN, 2)).toBe("2.00");
+    expect(formatValue({ kind: "number", value: 1.5, hours: true }, EN, 0)).toBe("2 h");
+    expect(formatValue({ kind: "money", value: 1107 }, EN, 0)).toBe("€11");
+    expect(formatValue({ kind: "money", value: 1107 }, EN, 3)).toBe("€11.070");
+    expect(formatValue({ kind: "percent", value: 23 }, EN, 1)).toBe("23.0%");
+    expect(formatValue({ kind: "percent", value: 23, included: true }, EN, 0)).toBe("23% incl.");
+    expect(formatValue({ kind: "weight", value: 120.4 }, EN, 1)).toBe("120.4g");
+    expect(formatValue({ kind: "length", value: 3.456 }, EN, 0)).toBe("3m");
+    expect(formatValue({ kind: "duration", value: 8100 }, EN, 2)).toBe("2.25 h");
   });
 
   it("writes lists and colours as the language lists them; a colour by name, else hex", () => {

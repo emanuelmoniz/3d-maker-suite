@@ -7,7 +7,9 @@ import {
   type DocumentLayout,
   type DocumentTemplateInput,
   type DocumentTemplateRow,
+  type DocumentTemplateType,
   documentContentProblems,
+  documentTypeProblems,
   type EmailTemplateInput,
   type EmailTemplateRow,
   type EmailTemplateType,
@@ -16,6 +18,7 @@ import {
   sectionsFromLegacy,
   TEMPLATE_RECIPIENTS,
   TEMPLATES_MAX,
+  upgradeDocumentContent,
 } from "@3d-maker-suite/core";
 import { type Db, schema } from "@3d-maker-suite/db";
 import { and, asc, count, eq, sql } from "drizzle-orm";
@@ -50,13 +53,17 @@ const documentKind: Kind<DocumentTemplateRow, DocumentTemplateInput> = {
   values: (input, current) => {
     const row = current as DocRow | undefined;
     const layout = (input.layout ?? row?.layout) as DocumentLayout;
+    const type = (input.type ?? row?.type) as DocumentTemplateType;
     const content =
       input.content ??
       (input.layout && row && input.layout !== row.layout
         ? applyLayout(row.content as unknown as DocumentContent, input.layout)
         : undefined);
     if (content) {
-      const problems = documentContentProblems(layout, content);
+      const problems = [
+        ...documentContentProblems(layout, content),
+        ...documentTypeProblems(type, content),
+      ];
       if (problems.length) throw new HttpError(400, "template_content", problems.join("; "));
     }
     return { ...input, ...(content && { content }) };
@@ -226,20 +233,23 @@ export const emailTemplatesOf = (db: Db) => emailTemplateStore(db).list();
 /**
  * At start (6.5.0 Step 5): a document template saved as the 6.4 frame and its Markdown blocks
  * becomes sections that draw the same (`sectionsFromLegacy`); Markdown can't be read in SQL, so
- * this is done here, not in a migration. Its Updated date stays: the person didn't change it.
- * Returns how many were converted.
+ * this is done here, not in a migration. Content of version 1 (Steps 5 to 8) gets the lines table's
+ * and totals' settings that draw them as before (Step 9, `upgradeDocumentContent`). Its Updated
+ * date stays: the person didn't change it. Returns how many were converted.
  */
 export function upgradeDocumentTemplates(db: Db) {
   let n = 0;
   db.transaction((tx) => {
     for (const row of tx.select().from(documentTemplates).all()) {
-      if ((row.content as { version?: unknown }).version === DOCUMENT_CONTENT_VERSION) continue;
+      const version = (row.content as { version?: unknown }).version;
+      if (version === DOCUMENT_CONTENT_VERSION) continue;
+      const content =
+        version === 1
+          ? upgradeDocumentContent(row.content as { version: 1 }, row.type as DocumentTemplateType)
+          : sectionsFromLegacy(row.content, row.layout);
       tx.update(documentTemplates)
         .set({
-          content: sectionsFromLegacy(row.content, row.layout) as unknown as Record<
-            string,
-            unknown
-          >,
+          content: content as unknown as Record<string, unknown>,
           updatedAt: sql`${documentTemplates.updatedAt}`,
         })
         .where(eq(documentTemplates.id, row.id))

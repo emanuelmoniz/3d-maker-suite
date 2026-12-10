@@ -1,5 +1,11 @@
 import { z } from "zod";
 import {
+  type DocumentSectionType,
+  type DocumentTemplateType,
+  defaultLinesTable,
+  defaultTotals,
+} from "./documentTypes.ts";
+import {
   type RichDoc,
   type RichInline,
   richDoc,
@@ -33,20 +39,6 @@ export const ENVELOPE_WINDOWS: Record<
 };
 export const hasWindow = (layout: DocumentLayout): layout is "euEnvelope" | "usEnvelope" =>
   layout !== "blank";
-
-export const DOCUMENT_SECTION_TYPES = [
-  "text",
-  "columns",
-  "details",
-  "image",
-  "envelopeWindow",
-  "linesTable",
-  "totals",
-  "spacer",
-  "divider",
-  "pageBreak",
-] as const;
-export type DocumentSectionType = (typeof DOCUMENT_SECTION_TYPES)[number];
 
 /** The sections that only the body takes: they flow with the document. */
 export const BODY_ONLY_SECTIONS: readonly DocumentSectionType[] = [
@@ -149,10 +141,112 @@ export const envelopeWindowSectionSchema = z.object({
   ...textStyle,
   content: richDocSchema,
 });
-/** The document's lines; their columns and style become the user's in Step 9. */
-export const linesTableSectionSchema = z.object({ ...base, type: z.literal("linesTable") });
-/** The subtotal, discounts, net, taxes and total, kept together on the right. */
-export const totalsSectionSchema = z.object({ ...base, type: z.literal("totals") });
+const align = z.enum(["left", "center", "right"]);
+
+/** A lines table holds up to this many columns (6.5.0 Step 9). */
+export const LINES_COLUMNS_MAX = 12;
+
+/**
+ * A column of the lines table (6.5.0 Step 9): one of the line's values (a key of the type's
+ * declaration, checked with the type), or a text with variables (`line.<key>` and the document's).
+ */
+export const linesColumnSchema = z.object({
+  /** Unique in the table; the editor keys its fields by it. */
+  id: z.string().regex(/^[\w-]{1,64}$/),
+  source: z.discriminatedUnion("type", [
+    z.object({ type: z.literal("value"), key: z.string().min(1).max(64) }),
+    z.object({ type: z.literal("text"), content: z.array(richInlineSchema).max(50) }),
+  ]),
+  /** Empty: the value's name in the reader's language (a text column: no header). */
+  header: z.string().max(120),
+  /**
+   * Automatic: as wide as its widest cell; fixed in mm; or a share of what the others leave
+   * (2 and 1 give two thirds and one third).
+   */
+  width: z.discriminatedUnion("type", [
+    z.object({ type: z.literal("auto") }),
+    z.object({ type: z.literal("fixed"), mm: z.number().min(3).max(300) }),
+    z.object({ type: z.literal("share"), share: z.number().min(1).max(12) }),
+  ]),
+  align,
+  /** Null: the value's own (money as the currency has it); on a duration, hours with decimals. */
+  decimals: z.number().int().min(0).max(4).nullable(),
+});
+export type LinesColumn = z.infer<typeof linesColumnSchema>;
+
+export const linesTableStyleSchema = z.object({
+  /** Points, the header and the rows. */
+  fontSize: points,
+  /** In each cell, mm. */
+  padding: mm(10),
+  /** Null: none. */
+  headerBackground: hex.nullable(),
+  headerColor: hex,
+  headerBold: z.boolean(),
+  color: hex,
+  /** Under each row, around every cell, or none. */
+  borders: z.enum(["rows", "grid", "none"]),
+  borderColor: hex,
+  /** Points, the borders and the line under the header. */
+  borderWidth: z.number().min(0.1).max(5),
+  /** The line under the header, its colour null for the page's accent; null: no line. */
+  headerRule: z.object({ color: hex.nullable() }).nullable(),
+  /** The background of every other row; null: none. */
+  stripe: hex.nullable(),
+});
+
+const linesTableSettings = {
+  columns: z
+    .array(linesColumnSchema)
+    .min(1)
+    .max(LINES_COLUMNS_MAX)
+    .refine((cs) => new Set(cs.map((c) => c.id)).size === cs.length, "Column ids are unique"),
+  style: linesTableStyleSchema,
+};
+/**
+ * The document's lines (6.5.0 Step 9: the user's columns and style); the header goes again at the
+ * top of each page, and a row is never split.
+ */
+export const linesTableSectionSchema = z.object({
+  ...base,
+  type: z.literal("linesTable"),
+  ...linesTableSettings,
+});
+export type DocumentLinesTableSettings = z.infer<z.ZodObject<typeof linesTableSettings>>;
+
+/** A row of the totals: shown or not, its label (empty: the app's words), bold or not. */
+export const totalsRowSchema = z.object({
+  /** One of the type's totals (`DOCUMENT_TYPES[type].totals`), checked with the type. */
+  key: z.string().min(1).max(64),
+  show: z.boolean(),
+  label: z.string().max(120),
+  bold: z.boolean(),
+});
+export type TotalsRowSettings = z.infer<typeof totalsRowSchema>;
+
+const totalsSettings = {
+  /** In the order they are drawn; each of the type's rows once. */
+  rows: z
+    .array(totalsRowSchema)
+    .min(1)
+    .max(12)
+    .refine((rs) => new Set(rs.map((r) => r.key)).size === rs.length, "Each row once"),
+  /** Where the block sits across the page. */
+  align,
+  /** The block's width, mm. */
+  width: z.number().min(30).max(300),
+  fontSize: points,
+  color: hex,
+  /** The total's emphasis: its size, a line above it in the accent, its colour (null: `color`). */
+  total: z.object({ fontSize: points, rule: z.boolean(), color: hex.nullable() }),
+};
+/** The subtotal, discounts, net, taxes and total, kept together (6.5.0 Step 9: the user's rows). */
+export const totalsSectionSchema = z.object({
+  ...base,
+  type: z.literal("totals"),
+  ...totalsSettings,
+});
+export type DocumentTotalsSettings = z.infer<z.ZodObject<typeof totalsSettings>>;
 export const spacerSectionSchema = z.object({
   ...base,
   type: z.literal("spacer"),
@@ -187,7 +281,8 @@ export type DocumentSectionOf<T extends DocumentSectionType> = Extract<
 
 const sections = (max: number) => z.array(documentSectionSchema).max(max);
 
-export const DOCUMENT_CONTENT_VERSION = 1;
+/** 2 since 6.5.0 Step 9: the lines table and the totals hold their settings. */
+export const DOCUMENT_CONTENT_VERSION = 2;
 
 /** A template's content: everything but its name, type, paper and layout, which are columns. */
 export const documentContentSchema = z.object({
@@ -258,10 +353,14 @@ const sectionBase = (id: string) => ({
   hideWhenEmpty: false,
 });
 
-/** A new section of `type` with nothing in it yet. */
+/**
+ * A new section of `type` with nothing in it yet; a lines table and totals as the document type
+ * `of` has them by default.
+ */
 export function newSection<T extends DocumentSectionType>(
   type: T,
   id: string,
+  of: DocumentTemplateType = "quote",
 ): DocumentSectionOf<T> {
   const b = sectionBase(id);
   const text = { fontSize: null, color: null, paragraphSpacing: 1.5 };
@@ -287,8 +386,8 @@ export function newSection<T extends DocumentSectionType>(
     },
     image: { ...b, type: "image", source: "companyLogo", size: null, align: "left" },
     envelopeWindow: { ...b, type: "envelopeWindow", ...text, content: richDoc() },
-    linesTable: { ...b, type: "linesTable" },
-    totals: { ...b, type: "totals" },
+    linesTable: { ...b, type: "linesTable", ...defaultLinesTable(of) },
+    totals: { ...b, type: "totals", ...defaultTotals(of) },
     spacer: { ...b, type: "spacer", height: 5 },
     divider: { ...b, type: "divider", color: "#d9d9d9", thickness: 0.6 },
     pageBreak: { ...b, type: "pageBreak" },
@@ -335,6 +434,36 @@ export function applyLayout(content: DocumentContent, layout: DocumentLayout): D
       sections: [...kept, ...header.filter((s) => s !== window)],
     },
   };
+}
+
+/**
+ * Content saved before 6.5.0 Step 9 (version 1) as version 2: its lines table and totals get the
+ * type's defaults, which draw them as before. Anything else is kept as it is.
+ */
+export function upgradeDocumentContent(
+  content: { version: 1 } & Record<string, unknown>,
+  of: DocumentTemplateType,
+): DocumentContent {
+  const zone = (z: unknown) => {
+    const x = z as { sections: Record<string, unknown>[] };
+    return {
+      ...x,
+      sections: x.sections.map((s) =>
+        s.type === "linesTable"
+          ? { ...defaultLinesTable(of), ...s }
+          : s.type === "totals"
+            ? { ...defaultTotals(of), ...s }
+            : s,
+      ),
+    };
+  };
+  return {
+    ...content,
+    version: DOCUMENT_CONTENT_VERSION,
+    header: zone(content.header),
+    body: zone(content.body),
+    footer: zone(content.footer),
+  } as unknown as DocumentContent;
 }
 
 export type { RichDoc, RichInline };
