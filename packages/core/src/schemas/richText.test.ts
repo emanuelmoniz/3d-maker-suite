@@ -91,6 +91,16 @@ describe("richDocSchema (6.5.0 Step 5)", () => {
       ),
     ],
     [
+      "cell borders: some sides, none, a colour, the editor's nulls",
+      doc(
+        table([
+          cell("a", { borders: ["top", "bottom"], borderColor: "#112233" }),
+          cell("b", { borders: [] }),
+          cell("c", { borders: null, borderColor: null }),
+        ]),
+      ),
+    ],
+    [
       "the company logo",
       doc({ type: "image", attrs: { src: "companyLogo", width: 40, align: "right" } }),
     ],
@@ -144,6 +154,8 @@ describe("richDocSchema (6.5.0 Step 5)", () => {
       doc(table([cell("a", { colspan: 7 }), cell("b", { colspan: 7 }), cell("c", { colspan: 7 })])),
     ],
     ["lists 5 deep", doc(listsNested(5))],
+    ["a cell side that isn't one", doc(table([cell("a", { borders: ["middle"] })]))],
+    ["a cell border colour by name", doc(table([cell("a", { borderColor: "red" })]))],
     ["a paragraph as the root", { type: "paragraph", content: [txt("x")] }],
     ["a text of 5001 characters", doc(p(txt("a".repeat(5001))))],
   ] as [string, object][])("refuses %s", (_, d) => {

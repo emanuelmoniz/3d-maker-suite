@@ -1,6 +1,6 @@
 # ADR-0026: Document templates built from sections
 
-- Status: Accepted (2026-12-10, Plan 6.5.0 Step 5; the lines table's values added in Step 6, outdated quotes in Step 6b). Amends ADR-0025 (document templates), see its 6.5.0 Step 5 amendment.
+- Status: Accepted (2026-12-10, Plan 6.5.0 Step 5; the lines table's values added in Step 6, outdated quotes in Step 6b, the rich-text editor and cell borders in Step 7). Amends ADR-0025 (document templates), see its 6.5.0 Step 5 amendment.
 - Date: 2026-12-10
 
 ## Context
@@ -17,7 +17,7 @@ A 6.4 document template is a fixed frame (logo, company, the envelope's window, 
 - **Per type** (`schemas/documentTypes.ts`, quote only): its variables in groups (company, client, quote, page) for the editor's menu, the lines table's columns, the totals rows and the section types it allows. `page.number` and `page.count` are filled in the header and the footer.
 
 ### Rich text (core `schemas/richText.ts`)
-- A restricted ProseMirror JSON with Tiptap 3's names, so the editor (Step 7) stores what it edits: `paragraph` and `heading` (levels 1-3, `textAlign`), `bulletList`, `orderedList` (`start`), `listItem`, `table` with `tableRow`, `tableCell` and `tableHeader` (`colspan`, `rowspan`, `colwidth`, `backgroundColor`), `image` (the company logo for now, a width in mm, an alignment), `hardBreak`, `text`, and `variable` (`name`, an optional `fallback` shown when the value is empty). Marks: bold, italic, underline, strike, link (`http(s):`, `mailto:`, `tel:`, or an href starting with a variable, checked once filled) and `textStyle` (`color`, `fontSize` in pt).
+- A restricted ProseMirror JSON with Tiptap 3's names, so the editor (Step 7) stores what it edits: `paragraph` and `heading` (levels 1-3, `textAlign`), `bulletList`, `orderedList` (`start`), `listItem`, `table` with `tableRow`, `tableCell` and `tableHeader` (`colspan`, `rowspan`, `colwidth`, `backgroundColor`, and since Step 7 `borders`, the sides with a rule (null: all four, `[]`: none), and `borderColor`), `image` (the company logo for now, a width in mm, an alignment), `hardBreak`, `text`, and `variable` (`name`, an optional `fallback` shown when the value is empty). Marks: bold, italic, underline, strike, link (`http(s):`, `mailto:`, `tel:`, or an href starting with a variable, checked once filled) and `textStyle` (`color`, `fontSize` in pt).
 - Anything else is refused. Limits: 5000 characters of text, 4000 nodes, lists 4 deep, tables of 20 columns and 200 rows; a table cell holds no table or image.
 - **Filling** (`fillRichText`, core `services/richTextFill.ts`, for the PDF now and the emails in Step 11) keeps the 6.4 rules: a line (a paragraph, or the part between hard breaks) whose variables are all empty is dropped, a fallback counting as a value; a value of several lines gives several lines; values stay literal; an unknown name stays as written and is reported. A section that hides when empty hides when it has variables and all of them are empty.
 
@@ -62,6 +62,14 @@ A 6.4 document template is a fixed frame (logo, company, the envelope's window, 
   - Saving a plate setup rewrites its rows, so saving it again unchanged counts as a change.
   - **Keep** only hides the notice for the visit.
   - **Update** keeps the quote's own plates and takes the project's newer slice only where the plate slices the same (`withProjectSlices`).
+
+### The rich-text editor (Step 7)
+- `RichTextEditor` (`apps/web/src/components/richText/`) is Tiptap 3 with MIT extensions only (`@tiptap/react`, `starter-kit`, `extension-text-style` for colour and size, `extension-text-align`, `extension-table`, `suggestion`), configured to exactly the schema above: what the schema doesn't keep has no extension, so the editor can't write it.
+- **Decided with the user:** borders are per cell, like a word processor: each cell picks its sides and a colour; the PDF draws each side with a rule (`cellRules`, `tables.ts`).
+- Variables are chips (an atom node view with the variable's words from i18n; a name the type doesn't offer is a warning chip), inserted from a grouped **Variable** menu, by typing `{{` (a list filtered as you type), or by typing or pasting `{{name}}` whole. A selected chip edits its `fallback`.
+- Pasted content is cleaned before it lands (`clean.ts`): colours to hex (`rgb()` and short hex converted, names dropped), sizes to pt (px converted), unsafe links and foreign images dropped, unknown blocks reduced to their text. Every document the editor hands out goes through the same cleaning and `richDocSchema`; one over the limits isn't handed out and the editor says so.
+- The text is drawn on white paper in both themes, so a colour reads as it will print. The toolbar is a WAI-ARIA toolbar (one Tab stop, arrows, Alt+F10 from the text, Escape back).
+- Loaded only through `LazyRichTextEditor` (a `React.lazy` chunk with its `editor` i18n namespace): Tiptap isn't in the app's main bundle.
 
 ### Until the section editor
 - The Documents editor changes the name, type, paper, layout, accent and generic client, keeps the sections as they are, and shows the preview. A new template starts from the built-in's sections. The Markdown fields, the variable chips and the logo size come back as sections in Steps 7-10.

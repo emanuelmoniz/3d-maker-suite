@@ -46,6 +46,10 @@
     "table": "Data table and filters",
     "form": "Form field",
     "empty": "Empty state",
-    "dialog": "Confirm dialog"
+    "dialog": "Confirm dialog",
+    "richText": "Rich text"
+  },
+  "richText": {
+    "label": "Sample text"
   }
 }

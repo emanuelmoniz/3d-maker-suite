@@ -1,0 +1,125 @@
+{
+  "toolbar": "Formatting",
+  "toolbarHint": "Alt+F10 moves to the formatting toolbar; Escape goes back to the text.",
+  "undo": "Undo",
+  "redo": "Redo",
+  "block": {
+    "label": "Text style",
+    "paragraph": "Normal text",
+    "heading1": "Heading 1",
+    "heading2": "Heading 2",
+    "heading3": "Heading 3"
+  },
+  "bold": "Bold",
+  "italic": "Italic",
+  "underline": "Underline",
+  "strike": "Strikethrough",
+  "size": {
+    "label": "Text size",
+    "default": "Default size",
+    "value": "{{size}} pt"
+  },
+  "color": {
+    "label": "Text color",
+    "default": "Default color"
+  },
+  "align": {
+    "left": "Align left",
+    "center": "Center",
+    "right": "Align right"
+  },
+  "bulletList": "Bulleted list",
+  "orderedList": "Numbered list",
+  "link": {
+    "label": "Link",
+    "address": "Link address",
+    "hint": "A web address (https://), an email (mailto:), a phone number (tel:), or a variable such as {{example}}.",
+    "invalid": "Use an address that starts with https://, http://, mailto: or tel:, or with a variable.",
+    "apply": "Apply",
+    "remove": "Remove link",
+    "cancel": "Cancel"
+  },
+  "logo": {
+    "insert": "Company logo",
+    "label": "Company logo",
+    "width": "Logo width (mm)",
+    "widthHint": "Empty: the logo's own size."
+  },
+  "variable": {
+    "insert": "Variable",
+    "unknown": "Unknown variable: {{name}}",
+    "fallback": "When empty, show",
+    "fallbackHint": "Empty: the line is left out when all its variables are empty.",
+    "none": "No variable matches",
+    "list": "Variables"
+  },
+  "table": {
+    "insert": "Table",
+    "tools": "Table",
+    "rowAbove": "Add row above",
+    "rowBelow": "Add row below",
+    "columnLeft": "Add column left",
+    "columnRight": "Add column right",
+    "deleteRow": "Delete row",
+    "deleteColumn": "Delete column",
+    "deleteTable": "Delete table",
+    "merge": "Merge cells",
+    "split": "Split cell",
+    "headerRow": "Header row",
+    "shading": "Cell shading",
+    "noShading": "No shading",
+    "borders": "Borders",
+    "bordersAll": "All borders",
+    "bordersNone": "No borders",
+    "borderTop": "Top border",
+    "borderRight": "Right border",
+    "borderBottom": "Bottom border",
+    "borderLeft": "Left border",
+    "borderColor": "Border color",
+    "borderColorDefault": "Default border color"
+  },
+  "tooLarge": "This text is too long to keep: {{issues}}",
+  "groups": {
+    "company": "Company",
+    "client": "Client",
+    "quote": "Quote",
+    "page": "Page"
+  },
+  "variables": {
+    "company": {
+      "name": "Company name",
+      "addressLine1": "Company address line 1",
+      "addressLine2": "Company address line 2",
+      "postalCode": "Company postal code",
+      "city": "Company city",
+      "country": "Company country",
+      "vat": "Company VAT number",
+      "email": "Company email",
+      "phone": "Company phone",
+      "website": "Company website"
+    },
+    "client": {
+      "name": "Client name",
+      "addressLine1": "Client address line 1",
+      "addressLine2": "Client address line 2",
+      "postalCode": "Client postal code",
+      "city": "Client city",
+      "country": "Client country",
+      "vat": "Client VAT number",
+      "email": "Client email",
+      "phone": "Client phone"
+    },
+    "quote": {
+      "number": "Quote number",
+      "date": "Quote date",
+      "validUntil": "Valid until",
+      "total": "Quote total",
+      "notes": "Quote notes",
+      "clientReference": "Client reference"
+    },
+    "page": {
+      "number": "Page number",
+      "count": "Page count"
+    }
+  }
+}

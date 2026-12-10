@@ -6526,7 +6526,7 @@ Do Step 6c of the 6.5.0 plan in PLAN.md.
 
 ## Phase 81 - The editor
 
-### [ ] Step 7 - Rich text with variable chips  **[plan mode]**
+### [x] Step 7 - Rich text with variable chips  **[plan mode]**
 **Model:** Opus · **Effort:** High
 **Why:** templates are written as Markdown with `{{variables}}` typed by hand; the user wants something closer to WYSIWYG.
 **Scope:**

@@ -1,0 +1,53 @@
+import type { TFunction } from "i18next";
+
+/**
+ * The words a variable chip shows (6.5.0 Step 7). i18n keys are written out in full so
+ * `pnpm i18n:check` can see them. A variable not listed here shows its name. The email-only
+ * variables get theirs when email templates move to this editor (Step 11).
+ */
+const VARIABLE_LABELS: Record<string, string> = {
+  "company.name": "editor:variables.company.name",
+  "company.addressLine1": "editor:variables.company.addressLine1",
+  "company.addressLine2": "editor:variables.company.addressLine2",
+  "company.postalCode": "editor:variables.company.postalCode",
+  "company.city": "editor:variables.company.city",
+  "company.country": "editor:variables.company.country",
+  "company.vat": "editor:variables.company.vat",
+  "company.email": "editor:variables.company.email",
+  "company.phone": "editor:variables.company.phone",
+  "company.website": "editor:variables.company.website",
+  "client.name": "editor:variables.client.name",
+  "client.addressLine1": "editor:variables.client.addressLine1",
+  "client.addressLine2": "editor:variables.client.addressLine2",
+  "client.postalCode": "editor:variables.client.postalCode",
+  "client.city": "editor:variables.client.city",
+  "client.country": "editor:variables.client.country",
+  "client.vat": "editor:variables.client.vat",
+  "client.email": "editor:variables.client.email",
+  "client.phone": "editor:variables.client.phone",
+  "quote.number": "editor:variables.quote.number",
+  "quote.date": "editor:variables.quote.date",
+  "quote.validUntil": "editor:variables.quote.validUntil",
+  "quote.total": "editor:variables.quote.total",
+  "quote.notes": "editor:variables.quote.notes",
+  "quote.clientReference": "editor:variables.quote.clientReference",
+  "page.number": "editor:variables.page.number",
+  "page.count": "editor:variables.page.count",
+};
+
+const GROUP_LABELS: Record<string, string> = {
+  company: "editor:groups.company",
+  client: "editor:groups.client",
+  quote: "editor:groups.quote",
+  page: "editor:groups.page",
+};
+
+export const variableLabel = (t: TFunction, name: string) => {
+  const key = VARIABLE_LABELS[name];
+  return key ? t(key) : name;
+};
+
+export const groupLabel = (t: TFunction, group: string) => {
+  const key = GROUP_LABELS[group];
+  return key ? t(key) : group;
+};

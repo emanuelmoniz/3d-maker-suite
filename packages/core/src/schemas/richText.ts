@@ -10,7 +10,7 @@ import { z } from "zod";
 /** Links the documents and emails keep: the web, mail and phone; anything else is refused. */
 export const SAFE_LINK = /^(https?:|mailto:|tel:)/i;
 /** An address that starts with a variable, checked once it is filled. */
-const VARIABLE_FIRST = /^\{\{\s*[\w.]+\s*\}\}/;
+export const VARIABLE_FIRST = /^\{\{\s*[\w.]+\s*\}\}/;
 const hex = z.string().regex(/^#[0-9a-f]{6}$/i);
 /** "12pt": the size the editor's font-size control writes. */
 const fontSize = z
@@ -141,6 +141,10 @@ export const richOrderedListSchema: z.ZodType<RichOrderedList> = z.object({
   },
 });
 
+/** The sides of a table cell that can have a rule. */
+export const RICH_CELL_SIDES = ["top", "right", "bottom", "left"] as const;
+export type RichCellSide = (typeof RICH_CELL_SIDES)[number];
+
 /** What a table cell holds: text, headings and lists, no table or image. */
 const cellBlock = z.union([
   richParagraphSchema,
@@ -157,6 +161,10 @@ export const richTableCellSchema = z.object({
       /** The editor's column widths, in its pixels: only their shares count. */
       colwidth: z.array(z.number().min(0).max(5000)).max(RICH_TEXT_LIMITS.tableColumns).nullish(),
       backgroundColor: hex.nullish(),
+      /** The sides with a rule (6.5.0 Step 7); null: all four, `[]`: none. */
+      borders: z.array(z.enum(RICH_CELL_SIDES)).max(4).nullish(),
+      /** The rules' colour; null: the renderer's grey. */
+      borderColor: hex.nullish(),
     })
     .optional(),
   content: z.array(cellBlock).min(1).max(50),

@@ -1,3 +1,4 @@
+import { DOCUMENT_TYPES, type RichDoc } from "@3d-maker-suite/core";
 import { Printer } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -9,6 +10,7 @@ import { EmptyState } from "../components/EmptyState.tsx";
 import { FilterBar } from "../components/FilterBar.tsx";
 import { FormField, inputClass } from "../components/FormField.tsx";
 import { PageHeader } from "../components/PageHeader.tsx";
+import { LazyRichTextEditor } from "../components/richText/index.tsx";
 import { StatCard } from "../components/StatCard.tsx";
 import {
   formatCurrency,
@@ -69,6 +71,24 @@ const ACCENT_LABEL = {
   amber: "design:accents.amber",
 };
 
+/** A short quote text for the rich-text editor's sample. */
+const SAMPLE_RICH: RichDoc = {
+  type: "doc",
+  content: [
+    { type: "heading", attrs: { level: 2 }, content: [{ type: "text", text: "Quote" }] },
+    {
+      type: "paragraph",
+      content: [
+        { type: "text", text: "Hello " },
+        { type: "variable", attrs: { name: "client.name" } },
+        { type: "text", text: ", here is quote " },
+        { type: "variable", attrs: { name: "quote.number" }, marks: [{ type: "bold" }] },
+        { type: "text", text: "." },
+      ],
+    },
+  ],
+};
+
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="mb-8">
@@ -85,6 +105,7 @@ export function DesignPage() {
   const [range, setRange] = useState<DateRange>({});
   const [confirm, setConfirm] = useState(false);
   const [name, setName] = useState("");
+  const [rich, setRich] = useState<RichDoc>(SAMPLE_RICH);
   const rows = ROWS.filter((r) => r.name.toLowerCase().includes(search.toLowerCase()));
 
   return (
@@ -226,6 +247,15 @@ export function DesignPage() {
           title={t("design:empty.title")}
           description={t("design:empty.body")}
           action={<Button variant="primary">{t("design:empty.action")}</Button>}
+        />
+      </Section>
+
+      <Section title={t("design:sections.richText")}>
+        <LazyRichTextEditor
+          value={rich}
+          onChange={setRich}
+          variables={DOCUMENT_TYPES.quote.variables}
+          label={t("design:richText.label")}
         />
       </Section>
     </>

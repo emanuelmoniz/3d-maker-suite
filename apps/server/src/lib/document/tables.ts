@@ -1,4 +1,4 @@
-import type { RichBlock, RichInline } from "@3d-maker-suite/core";
+import type { RichBlock, RichCellSide, RichInline } from "@3d-maker-suite/core";
 import type { Box } from "./flow.ts";
 import {
   type Align,
@@ -22,6 +22,25 @@ type RichTable = Extract<RichBlock, { type: "table" }>;
 /** The user's tables until Step 9 styles them: thin grey rules, a little room in each cell. */
 const CELL = { padding: 4, border: 0.5, borderColor: "#9a9a9a", headerBackground: "#f2f2f2" };
 
+const ALL_SIDES = ["top", "right", "bottom", "left"] as const;
+
+/** The rules a cell at x, y of w × h draws on `sides` (6.5.0 Step 7), as [x1, y1, x2, y2]. */
+export function cellRules(
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  sides: readonly RichCellSide[],
+): [number, number, number, number][] {
+  const at: Record<RichCellSide, [number, number, number, number]> = {
+    top: [x, y, x + w, y],
+    right: [x + w, y, x + w, y + h],
+    bottom: [x, y + h, x + w, y + h],
+    left: [x, y, x, y + h],
+  };
+  return ALL_SIDES.filter((s) => sides.includes(s)).map((s) => at[s]);
+}
+
 interface GridCell {
   row: number;
   col: number;
@@ -29,6 +48,9 @@ interface GridCell {
   rowspan: number;
   header: boolean;
   background: string | null;
+  /** The sides with a rule, in `borderColor`. */
+  borders: readonly RichCellSide[];
+  borderColor: string;
   boxes: Box[];
   height: number;
 }
@@ -62,6 +84,8 @@ export function tableBoxes(ctx: TextContext, table: RichTable): Box[] {
         background:
           cell.attrs?.backgroundColor ??
           (cell.type === "tableHeader" ? CELL.headerBackground : null),
+        borders: cell.attrs?.borders ?? ALL_SIDES,
+        borderColor: cell.attrs?.borderColor ?? CELL.borderColor,
       });
       c += colspan;
     }
@@ -124,7 +148,13 @@ export function tableBoxes(ctx: TextContext, table: RichTable): Box[] {
           const h = heights.slice(c.row, c.row + c.rowspan).reduce((a, b) => a + b, 0);
           if (c.background) doc.rect(cx, cy, w, h).fillColor(c.background).fill();
           drawStack(c.boxes, cx + CELL.padding, cy + CELL.padding);
-          doc.rect(cx, cy, w, h).lineWidth(CELL.border).strokeColor(CELL.borderColor).stroke();
+          for (const [x1, y1, x2, y2] of cellRules(cx, cy, w, h, c.borders))
+            doc
+              .moveTo(x1, y1)
+              .lineTo(x2, y2)
+              .lineWidth(CELL.border)
+              .strokeColor(c.borderColor)
+              .stroke();
         }
       },
     };
