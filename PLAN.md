@@ -6343,6 +6343,8 @@ How this plan works:
   - A quote keeps everything its lines show except pictures, as it was saved (Step 6). When a project changes after that, the quote says so when opened and offers to update or keep what it has; the Quotes table shows **Outdated** on a quote that is still valid (Step 6b).
   - A quote **status** (open, sent, accepted, canceled, expired): set on the quote, and moved by sending, turning into an order and the validity date. It replaces the Quotes table's **Sent** column (Step 6c).
   - A **client reference** on the quote, for documents and emails (Step 6).
+- **Asked by the user (2026-12-10, Step 9):**
+  - A line added by hand to a quote has a **kind**: **Production**, **Labor** or **Other**. Production gets the production discount and tax, Labor the labor discount and tax, Other is a final value with only its own tax. The failure margin applies to production only, so a quote with no production has none. The Taxes card gets a **tax on other**, and Accounting an **Include tax in price on other** (Step 12b).
 - **Decided with the user (2026-12-04):**
   - The approach: a template is built from **sections** the user adds, removes, orders and styles; the PDF stays made by `pdfkit` on the server (no HTML-to-PDF engine, no headless browser: too heavy for a NAS and the desktop installs, and it would lose the envelope window and the totals). A free drag-anywhere page builder was weighed and dropped for that reason.
   - A template first picks the **paper** (A4, Letter), then the **layout**: **EU envelope** (DL, window on the right, today's `brandingLeft`), **US envelope** (#10, window on the left, today's `brandingRight`) or **Blank**. An envelope layout has an **envelope window** section whose content is edited but whose position and size are fixed. Blank has no window and gives the most freedom.
@@ -6638,7 +6640,36 @@ Do Step 11 of the 6.5.0 plan in PLAN.md.
 Do Step 12 of the 6.5.0 plan in PLAN.md. Guide me through the drying check on the A1 first.
 ```
 
-## Phase 84 - Release
+## Phase 84 - Quote prices
+
+### [ ] Step 12b - Added lines with a kind: production, labor, other  **[plan mode]**
+**Model:** Opus · **Effort:** High
+**Why:** a line added by hand is priced like production today (the production discount and tax). The failure margin is worked out on production and labor together, so a quote with only labor and added lines still gets a margin. The user wants each added line to say what it is, and the margin only where something is produced (asked 2026-12-10, while testing Step 9).
+**Scope (decided with the user, 2026-12-10):**
+- **The failure margin applies to production only.** Today it is `(base + labor) × %` in `computeQuote` and `quoteLinePrices` (`packages/core/src/services/cost.ts`). It becomes `base × %`, so a quote with no production has no margin, and labor no longer carries it. This changes the price of new and recomputed quotes. Saved quotes keep their stored prices until the user recomputes them (Step 6b).
+- **An added line has a kind**, chosen on the quote form next to its price:
+  - **Production:** the typed amount is its final price (no margin, no markup), then the production discount and the production tax.
+  - **Labor:** the labor discount and the labor tax.
+  - **Other:** a final value, with no discount, then the new tax on other.
+- **Taxes:** the quote's **Taxes** card gets a third target, **Tax on other**, next to production and labor, with its own **Included in price** flag. **Accounting** settings gain **Include tax in price on other**, the default for new quotes, like the two that exist. Discounts keep their two targets.
+- **Saved quotes:** a migration makes every added line on an existing quote **Other**. Plan mode decides how a saved quote keeps the price it had: for example, its tax on other starts as a copy of its production tax, and the stored prices stay shown until the user recomputes (Step 6b).
+- **Documents:** each added line keeps its kind in the document lines (`quoteDocumentLines`, the line variables). The totals show the tax on other as one more tax row; the totals section's `taxes` row already covers it (Step 9). Plan mode checks whether a template needs anything new, such as a line's kind as a column value.
+- Every label (the kinds, the new tax target, the setting) is an i18n key.
+- **Tests:**
+  - `cost.ts`: the margin on production only; no production means no margin; each kind with its discount and tax; an included and an added tax on other; a labor-only quote.
+  - The migration on old data read through the API (memory: the PRD app takes pre-releases).
+  - The quote form: choose a kind, and the Taxes card's third target.
+  - The document: a quote with the three kinds renders its lines and taxes.
+  - The e2e spec of the quote page.
+- **Docs:** wiki `Quotes.md` (added lines, the kinds, the margin, taxes) and `Accounting-Settings.md`, their screenshots, ADR-0025 (pricing), `docs/architecture.md` if it describes the price.
+
+**Done when:** an added line is Production, Labor or Other, priced by its kind; the failure margin is on production only; the Taxes card and Accounting carry the tax on other; saved quotes keep their prices with their added lines as Other; tests, lint, `pnpm typecheck`, `pnpm i18n:check` and `pnpm wiki:check` pass.
+**Prompt:**
+```
+Do Step 12b of the 6.5.0 plan in PLAN.md.
+```
+
+## Phase 85 - Release
 
 ### [ ] Step 13 - Real test, docs, push & v6.5.0-alpha.1
 **Model:** Sonnet · **Effort:** Medium
@@ -6654,6 +6685,7 @@ Do Step 12 of the 6.5.0 plan in PLAN.md. Guide me through the drying check on th
   - an email template with an image and a button, sent to the user's own address, read on a computer and a phone
   - the editor on a phone
   - the AMS 2 Pro drying: shown on the dashboard and the printer page, time left counting down, gone when it ends
+  - a quote with an added line of each kind (Production, Labor, Other) and a tax on other: the price, the PDF's lines and totals; a labor-only quote has no failure margin; a quote saved in 6.4.0 keeps its price
 - Fix anything found. Docs and wiki as named in each step, README feature list, CHANGELOG, version `6.5.0-alpha.1`, `pnpm version:check`, `pnpm wiki:check`, the full suite by the timeout rules.
 - Commit on `dev`, push, tag `v6.5.0-alpha.1` on `dev`.
 
