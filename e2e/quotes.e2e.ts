@@ -1,8 +1,9 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { emptyEmailContent, newEmailSection } from "../packages/core/src/schemas/emailSections.ts";
 import { expect, test } from "./fixtures.ts";
 import { pick, seedProject } from "./helpers.ts";
-import { smtpSink } from "./smtpSink.ts";
+import { decodeMail, smtpSink } from "./smtpSink.ts";
 
 const fixture = join(import.meta.dirname, "../packages/3mf/fixtures/single_color.3mf");
 const Y = new Date().getFullYear();
@@ -445,7 +446,34 @@ test("quotes: a quote is sent by email with its PDF, and shows when and to whom"
       name: "Short",
       type: "quote",
       subject: "{{quote.number}} attached",
-      body: "See **{{quote.number}}**, {{client.name}}.",
+      // Built from sections since 6.5.0 Step 11: one text section.
+      content: {
+        ...emptyEmailContent(),
+        sections: [
+          {
+            ...newEmailSection("text", "message"),
+            content: {
+              type: "doc",
+              content: [
+                {
+                  type: "paragraph",
+                  content: [
+                    { type: "text", text: "See " },
+                    {
+                      type: "variable",
+                      attrs: { name: "quote.number" },
+                      marks: [{ type: "bold" }],
+                    },
+                    { type: "text", text: ", " },
+                    { type: "variable", attrs: { name: "client.name" } },
+                    { type: "text", text: "." },
+                  ],
+                },
+              ],
+            },
+          },
+        ],
+      },
       senderName: "Short desk",
       to: ["{{client.email}}", "desk@short.test"],
       cc: ["{{company.email}}"],
@@ -507,11 +535,14 @@ test("quotes: a quote is sent by email with its PDF, and shows when and to whom"
     // The sender: the mail server's name (with the company filled in) and its address.
     await expect(dialog.getByText("Acme Quotes <quotes@acme.test>")).toBeVisible();
     await expect(dialog.getByLabel("Subject")).toHaveValue(`Quote ${Y}/001 from Acme`);
-    await expect(dialog.getByRole("textbox", { name: "Message" })).toHaveValue(/^Hello Ana,/);
+    const message = dialog.getByRole("textbox", { name: "Message", exact: true });
+    await expect(message).toContainText("Hello Ana,");
     await expect(dialog.getByText(`Attached: ${Y}-001.pdf`)).toBeVisible();
     // The page was opened directly, so the window's email texts must come with it.
-    await expect(dialog.getByText(/^Format with Markdown:/)).toBeVisible();
+    await expect(dialog.getByText(/^The quote's values are filled in\./)).toBeVisible();
     await expect(dialog.getByRole("heading", { name: "Preview", exact: true })).toBeVisible();
+    const preview = dialog.frameLocator("iframe");
+    await expect(preview.getByText("Hello Ana,")).toBeVisible();
 
     // Untouched, another template's recipients come with it (6.5.0 Step 4): the company has no
     // email here, so its variable is left out and named.
@@ -568,16 +599,17 @@ test("quotes: a quote is sent by email with its PDF, and shows when and to whom"
     await expect(remove("bo@client.test")).toBeVisible();
     await expect(remove("desk@short.test")).toHaveCount(0);
     await expect(dialog.getByLabel("Subject")).toHaveValue(`${Y}/001 attached`);
-    await expect(dialog.getByRole("textbox", { name: "Message" })).toHaveValue(
-      `See **${Y}/001**, Ana.`,
-    );
-    await expect(dialog.getByRole("region", { name: "Preview" }).locator("strong")).toHaveText(
-      `${Y}/001`,
-    );
+    await expect(message).toHaveText(`See ${Y}/001, Ana.`);
+    await expect(preview.locator("strong")).toHaveText(`${Y}/001`);
     await expect(dialog.getByRole("link", { name: "Edit template" })).toHaveAttribute(
       "href",
-      `/settings/emails?edit=${short.id}`,
+      `/settings/emails/templates/${short.id}`,
     );
+    // The message is written here, with the values in; the preview follows.
+    await message.click();
+    await page.keyboard.press("Control+End");
+    await page.keyboard.type(" Thanks!");
+    await expect(preview.getByText(`See ${Y}/001, Ana. Thanks!`)).toBeVisible();
     // The template names its own sender; the name can be changed for this send only.
     await expect(dialog.getByText("Short desk <quotes@acme.test>")).toBeVisible();
     await dialog.getByRole("button", { name: "Change name" }).click();
@@ -607,6 +639,11 @@ test("quotes: a quote is sent by email with its PDF, and shows when and to whom"
     expect(mail?.data).toContain(`Subject: ${Y}/001 attached`);
     expect(mail?.data).toContain(`filename=${Y}-001.pdf`);
     expect(mail?.data).toContain("Content-Type: application/pdf");
+    // The message as written in the window, as HTML and as plain text.
+    const sent = decodeMail(mail?.data ?? "");
+    expect(sent).toContain("Content-Type: text/html");
+    expect(sent).toContain("Content-Type: text/plain");
+    expect(sent).toContain(`See ${Y}/001, Ana. Thanks!`);
     expect(mail?.data).not.toContain("archive@acme.test"); // Bcc stays out of the headers
     await expect(doc).toContainText(
       /Sent on .+ to ana@client\.test, bo@client\.test, and cy@client\.test\./,
@@ -659,12 +696,10 @@ test("quotes: a quote is sent by email with its PDF, and shows when and to whom"
     await expect(doc).toContainText("Changed since it was sent");
     await expect(doc.getByRole("button", { name: "Send quote" })).toHaveCount(0);
 
-    // Edit template opens that template's editor in Settings → Emails.
+    // The address Edit template had before 6.5.0 Step 11 opens the template's editor page.
     await page.goto(`/settings/emails?edit=${short.id}`);
-    await expect(page.getByRole("dialog", { name: "Edit template" })).toBeVisible();
-    await expect(
-      page.getByRole("dialog").getByRole("textbox", { name: "Name", exact: true }),
-    ).toHaveValue("Short");
+    await expect(page).toHaveURL(new RegExp(`/settings/emails/templates/${short.id}$`));
+    await expect(page.getByRole("textbox", { name: "Name", exact: true })).toHaveValue("Short");
   } finally {
     await sink.close().catch(() => {});
   }

@@ -1185,7 +1185,11 @@ export const emailTemplates = sqliteTable(
     type: text().notNull(),
     isDefault: integer({ mode: "boolean" }).notNull().default(false),
     subject: text().notNull(),
-    body: text().notNull(),
+    /**
+     * The message's sections (6.5.0 Step 11, `emailContentSchema`); `{markdown}` between migration
+     * 0174 and the server's start, which converts it (`upgradeEmailTemplates`).
+     */
+    content: text({ mode: "json" }).$type<Record<string, unknown>>().notNull().default({}),
     /** The name the mailbox shows (6.5.0 Step 3); empty = the mail server's default. */
     senderName: text().notNull().default(""),
     /** Default recipients (6.5.0 Step 4): addresses and `{{variables}}`, for types sent from a window. */

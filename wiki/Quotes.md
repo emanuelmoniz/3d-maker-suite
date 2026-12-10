@@ -324,14 +324,14 @@ The PDF is kept with the quote in the data folder (`quote-docs`), so [backups](B
 | **Cc**, **Bcc** | More addresses each, starting with the template's. When it has none, press **Cc/Bcc** to show them. **Bcc** addresses get the email but aren't shown to the others | No | `sales@example.com` |
 | **Template** | A **Quote** [email template](Emails.md#email-templates): the default first, marked **(default)**. Picking another one fills **To**, **Cc**, **Bcc**, **Subject** and **Message** again, and puts back that template's sender name | Yes | `Quote (default)` |
 | **Subject** | Filled from the template, with the quote's values. You can change it | Yes | `Quote 2026/001 from Acme` |
-| **Message** | Filled the same way, in Markdown. You can change it here, for this email only | No | `Hello Ana, …` |
+| **Message** | The template's texts with the quote's values in. Each text, and each column, is written here in the same editor as the template's, for this email only. Buttons, the logo and the layout stay the template's: change those in the template | No | `Hello Ana, …` |
 
 - Type an address and press Enter, a comma or a semicolon, or leave the field, and it becomes a chip with a remove button. Pasting several addresses at once adds them all. Backspace in the empty field takes the last one back to edit.
 - An address that isn't valid stays red, with **Not a valid address: …** under the field, and **Send** waits until you fix or remove it. All three fields together take at most 20 addresses.
 - A template's `{{client.email}}` or `{{company.email}}` is replaced by the address. With no value, such as a client without an email or a quote without a client, it is left out, and the field says **Left out, no value on this quote: `{{client.email}}`**.
 - What you change in **To**, **Cc** or **Bcc** is for this email only. If you then pick another **Template**, your addresses stay and the window asks **You changed To, Cc or Bcc. Replace them with those of {name}?**, with **Use the template's** and **Keep mine**. Untouched, they are replaced without asking.
 - The email goes to exactly the addresses in the window.
-- The **Preview** shows the email as it goes out, and the line under it names the PDF: **Attached: 2026-001.pdf**.
+- The **Preview** beside the message shows the email as it goes out, at **Desktop** or **Phone** width, and the line under them names the PDF: **Attached: 2026-001.pdf**. On a narrow screen, switch with **Write** and **Preview**.
 - **Edit template** opens the template in [Settings → Emails](Emails.md#the-editor). It shows for whoever has that right. A change there is used from the next time you open the window.
 - **Send** sends one email to everyone, with the PDF attached, through the mail server of [Emails](Emails.md#email-smtp), from its **From address**, and with the name shown in **From**. The address is always the mail server's; only the name changes.
 - A name changed in **From** is for that email only: the template keeps its own. Empty sends from the address alone. Up to 100 characters on one line, with no variable other than `{{company.name}}`; if it doesn't fit, the window says so and **Send** waits.

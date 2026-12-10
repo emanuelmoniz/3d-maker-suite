@@ -3174,7 +3174,7 @@ describe("migration 0168", () => {
     ]);
   });
 
-  it("keeps every email template's subject, body and default", () => {
+  it("keeps every email template's subject, message and default", () => {
     const mine = {
       id: "mine",
       name: "Mine",
@@ -3199,13 +3199,14 @@ describe("migration 0168", () => {
           name: s.emailTemplates.name,
           type: s.emailTemplates.type,
           subject: s.emailTemplates.subject,
-          body: s.emailTemplates.body,
+          // Since 0174 the message waits in `content` for the server to turn it into sections.
+          content: s.emailTemplates.content,
           isDefault: s.emailTemplates.isDefault,
         })
         .from(s.emailTemplates)
         .orderBy(s.emailTemplates.id)
         .all(),
-    ).toEqual([alert, mine]);
+    ).toEqual([alert, mine].map(({ body, ...x }) => ({ ...x, content: { markdown: body } })));
     expect(now.select({ key: s.settings.key }).from(s.settings).all()).toEqual([]);
   });
 });
@@ -3328,6 +3329,54 @@ describe("migration 0171", () => {
       { id: "odd", layout: "euEnvelope", content: JSON.parse(content) },
       { id: "right", layout: "usEnvelope", content: JSON.parse(content) },
     ]);
+  });
+});
+
+describe("migration 0174", () => {
+  it("keeps each email template's Markdown in its content for the server (6.5.0 Step 11)", () => {
+    const now = migrateAcross(173, (sqlite) =>
+      sqlite.exec(`insert into email_templates
+        (id, name, type, subject, body, sender_name, "to", is_default, created_at, updated_at) values
+        ('builtin-test', 'Test', 'test', '{{appName}}: test', 'Hi **there** "q"', '', '[]', 1, 'x', 'old'),
+        ('mine', 'Mine', 'quote', 's', '', 'Shop', '["a@b.test"]', 0, 'x', 'old')`),
+    );
+    const t = s.emailTemplates;
+    expect(
+      now
+        .select({
+          id: t.id,
+          subject: t.subject,
+          content: t.content,
+          senderName: t.senderName,
+          to: t.to,
+          updatedAt: t.updatedAt,
+        })
+        .from(t)
+        .orderBy(t.id)
+        .all(),
+    ).toEqual([
+      {
+        id: "builtin-test",
+        subject: "{{appName}}: test",
+        content: { markdown: 'Hi **there** "q"' },
+        senderName: "",
+        to: [],
+        updatedAt: "old",
+      },
+      {
+        id: "mine",
+        subject: "s",
+        content: { markdown: "" },
+        senderName: "Shop",
+        to: ["a@b.test"],
+        updatedAt: "old",
+      },
+    ]);
+    const columns = (now.$client as Database.Database)
+      .prepare("select name from pragma_table_info('email_templates')")
+      .all()
+      .map((c) => (c as { name: string }).name);
+    expect(columns).not.toContain("body");
   });
 });
 

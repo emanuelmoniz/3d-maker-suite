@@ -84,7 +84,11 @@
     "client": "Client",
     "quote": "Quote",
     "page": "Page",
-    "line": "Line"
+    "line": "Line",
+    "app": "App",
+    "alert": "Alert",
+    "project": "Project",
+    "user": "User"
   },
   "variables": {
     "company": {
@@ -121,6 +125,22 @@
     "page": {
       "number": "Page number",
       "count": "Page count"
+    },
+    "app": {
+      "name": "App name"
+    },
+    "alert": {
+      "title": "Alert title",
+      "message": "Alert message",
+      "severity": "Alert severity",
+      "module": "Alert module",
+      "link": "Alert link"
+    },
+    "project": {
+      "names": "Project names"
+    },
+    "user": {
+      "name": "Your name"
     }
   }
 }

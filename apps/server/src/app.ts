@@ -678,9 +678,11 @@ export async function buildApp(
   const alertsLog = logFor("alerts");
   const evaluate = () =>
     (queue = queue
-      .then(() => evaluateAlerts(db, key, alertsLog, link(), undefined, printerStatus.offline()))
+      .then(() =>
+        evaluateAlerts(db, key, alertsLog, link(), undefined, printerStatus.offline(), dataDir),
+      )
       .catch((err) => alertsLog.error({ err }, "alert check failed")));
-  await app.register(alertsRoutes(db, key, evaluate, link), { prefix: "/api/alerts" });
+  await app.register(alertsRoutes(db, key, evaluate, link, dataDir), { prefix: "/api/alerts" });
   if (opts.alertsSchedule) {
     // Presets an owner removed while in use go once they're free (ADR-0019), before the alerts.
     const daily = new Cron(opts.alertsSchedule, { protect: true }, () => {

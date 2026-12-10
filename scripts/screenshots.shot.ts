@@ -624,6 +624,21 @@ test("wiki screenshots", async ({ page, app }) => {
   const lines = page.getByRole("region", { name: "Lines table", exact: true });
   await expect(lines.getByRole("group", { name: "Column 1: Description" })).toBeVisible();
   await lines.screenshot({ path: `${IMAGES}/wiki-document-lines.png` });
+  // The email template's editor (6.5.0 Step 11): the alert's sections, its button's settings and
+  // the preview, the email's own HTML in a sandboxed frame, with its plain-text part under it.
+  await page.goto("/settings/emails/templates/builtin-alert");
+  await page
+    .getByRole("region", { name: "Message", exact: true })
+    .getByRole("button", { name: /^Button/ })
+    .click();
+  await expect(page.getByLabel("Button text")).toBeVisible();
+  await expect(
+    page
+      .frameLocator('iframe[title="Preview of Alert"]')
+      .getByRole("link", { name: "Open the alert" }),
+  ).toBeVisible({ timeout: 30_000 });
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.screenshot({ path: `${IMAGES}/wiki-email-template.png` });
   if (size) await page.setViewportSize(size);
   // Integrations with its cards open: an account's, and a slicer's install.
   await api("POST", "/api/integrations", { adapterId: "bambu-studio-server" });

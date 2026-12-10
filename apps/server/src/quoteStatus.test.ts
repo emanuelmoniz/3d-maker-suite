@@ -1,7 +1,7 @@
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { addDays, localDay } from "@3d-maker-suite/core";
+import { addDays, emailContentFromMarkdown, localDay } from "@3d-maker-suite/core";
 import { openDb, schema } from "@3d-maker-suite/db";
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -56,7 +56,7 @@ describe("quote status (6.5.0 Step 6c)", () => {
     const res = await send("POST", `/api/costs/quotes/${id}/send`, {
       to: ["zoe@client.test"],
       subject: "Your quote",
-      body: "Hello",
+      content: emailContentFromMarkdown("Hello"),
     });
     expect(res.statusCode, res.body).toBe(201);
   };

@@ -21,6 +21,7 @@ import { type Db, schema } from "@3d-maker-suite/db";
 import { desc, eq } from "drizzle-orm";
 import { DEFAULT_APP_NAME, defaultSender, emailReady, sendEmail } from "../alerts/channels.ts";
 import { HttpError } from "../errors.ts";
+import { loadEmailImages } from "./emailImages.ts";
 import { readPreferences } from "./preferences.ts";
 import { quoteParties } from "./quoteDocument.ts";
 import { quoteDocPath, quoteFileName, quoteTitle, quoteToday, setQuoteStatus } from "./quotes.ts";
@@ -75,7 +76,7 @@ export function quoteSendInfo(db: Db, key: Buffer, q: Quote, userId?: string): Q
     templates: emailTemplatesOf(db)
       .filter((t) => t.type === "quote")
       .sort((a, b) => Number(b.isDefault) - Number(a.isDefault))
-      .map(({ id, name, subject, body, senderName, isDefault, ...t }) => {
+      .map(({ id, name, subject, content, senderName, isDefault, ...t }) => {
         const to = fillRecipients(t.to, vars);
         const cc = fillRecipients(t.cc, vars);
         const bcc = fillRecipients(t.bcc, vars);
@@ -83,7 +84,7 @@ export function quoteSendInfo(db: Db, key: Buffer, q: Quote, userId?: string): Q
           id,
           name,
           subject,
-          body,
+          content,
           senderName: resolveSenderName([senderName], company),
           to: to.addresses,
           cc: cc.addresses,
@@ -122,8 +123,18 @@ export async function sendQuote(
   const file = quoteDocPath(dataDir, q.id);
   if (quoteDocumentState(q) !== "fresh" || !existsSync(file))
     throw new HttpError(409, "document_stale", "Generate the quote's document first");
-  // The window filled the template: the text is sent as written.
-  const { subject, text, html } = renderEmail({ subject: input.subject, body: input.body }, {});
+  // The window filled the template: the text is sent as written (6.5.0 Step 11: its sections), the
+  // company logo attached when the email shows it.
+  const prefs = readPreferences(db, userId);
+  const images = await loadEmailImages(dataDir, {
+    alt: prefs.companyName || prefs.appName || DEFAULT_APP_NAME,
+  });
+  const out = renderEmail(
+    { subject: input.subject, content: input.content },
+    {},
+    { images: images.resolve, lang: prefs.language },
+  );
+  const { subject, text, html } = out;
   const template = emailTemplatesOf(db).find(
     (t) => t.type === "quote" && t.id === input.templateId,
   );
@@ -146,6 +157,7 @@ export async function sendQuote(
       html,
       attachments: [
         { filename: quoteFileName(q), content: readFileSync(file), contentType: "application/pdf" },
+        ...images.attachments(out.images).map((a) => ({ ...a, content: Buffer.from(a.content) })),
       ],
     });
   } catch (e) {

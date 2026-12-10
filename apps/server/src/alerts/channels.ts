@@ -16,6 +16,7 @@ import { encrypt, readStored, type Secrets } from "@3d-maker-suite/host";
 import { eq } from "drizzle-orm";
 import nodemailer from "nodemailer";
 import { z } from "zod";
+import { loadEmailImages } from "../lib/emailImages.ts";
 import { readPreferences } from "../lib/preferences.ts";
 import { emailTemplatesOf } from "../lib/templates.ts";
 
@@ -91,12 +92,18 @@ const email: NotificationChannel = {
     const c = emailConfigSchema.parse(config);
     if (!c.to) throw new Error("email has no recipient");
     // The template's name, else the default, which `sendVia` has filled in.
-    const { senderName, ...mail } = n.mail ?? {};
+    const { senderName, attachments, ...mail } = n.mail ?? {};
     await mailTransport(c, secrets as Secrets).sendMail({
       from: fromOf(c.from, senderName || c.fromName || ""),
       to: c.to,
       ...(n.mail
-        ? mail
+        ? {
+            ...mail,
+            // The logo the HTML shows by `cid:` (6.5.0 Step 11); nodemailer sends an image's inline.
+            ...(attachments?.length && {
+              attachments: attachments.map((a) => ({ ...a, content: Buffer.from(a.content) })),
+            }),
+          }
         : {
             subject: n.title,
             text: [n.body, n.detail?.join("\n"), n.url].filter(Boolean).join("\n\n"),
@@ -165,7 +172,8 @@ export interface OutgoingMail {
   subject: string;
   text: string;
   html: string;
-  attachments: { filename: string; content: Buffer; contentType: string }[];
+  /** With a `cid`, an image the HTML shows (6.5.0 Step 11). */
+  attachments: { filename: string; content: Buffer; contentType: string; cid?: string }[];
   /** The sender name, filled; "" = none. Left out = the mail server's default (6.5.0 Step 3). */
   senderName?: string;
 }
@@ -271,34 +279,48 @@ export function writeDelivery(db: Db, key: Buffer, user: UserRow, input: Deliver
 /** The app's name when none is set; the web shows its translation of `common:appName` instead. */
 export const DEFAULT_APP_NAME = "3D Maker Suite";
 
-/** An email from the default template of `type` (6.4.0 Step 19), with the company's variables. */
-export function mailOf(
+/**
+ * An email from the default template of `type` (6.4.0 Step 19), with the company's variables;
+ * since 6.5.0 Step 11 drawn from its sections, the company logo attached when it shows it.
+ */
+export async function mailOf(
   db: Db,
   prefs: Preferences,
   type: "alert" | "test",
   vars: Record<string, string> = {},
-): Notification["mail"] {
+  dataDir = "",
+): Promise<NonNullable<Notification["mail"]>> {
   const template = defaultTemplate(emailTemplatesOf(db), type);
-  const { subject, text, html } = renderEmail(template, {
-    ...companyVars(prefs, DEFAULT_APP_NAME),
-    ...vars,
+  const images = await loadEmailImages(dataDir, {
+    alt: prefs.companyName || prefs.appName || DEFAULT_APP_NAME,
   });
+  const out = renderEmail(
+    template,
+    { ...companyVars(prefs, DEFAULT_APP_NAME), ...vars },
+    { images: images.resolve, lang: prefs.language },
+  );
+  const attachments = images.attachments(out.images);
   return {
-    subject,
-    text,
-    html,
+    subject: out.subject,
+    text: out.text,
+    html: out.html,
     senderName: resolveSenderName([template.senderName], prefs.companyName),
+    ...(attachments.length && { attachments }),
   };
 }
 
 /** What a test button sends: email from the test template, the rest a short line. */
-export function testNotification(db: Db, url?: string): Notification {
+export async function testNotification(
+  db: Db,
+  dataDir: string,
+  url?: string,
+): Promise<Notification> {
   const prefs = readPreferences(db);
   return {
     title: prefs.appName || DEFAULT_APP_NAME,
     body: "Test notification",
     ...(url && { url }),
-    mail: mailOf(db, prefs, "test"),
+    mail: await mailOf(db, prefs, "test", {}, dataDir),
   };
 }
 
@@ -309,12 +331,13 @@ export async function testDelivery(
   user: UserRow,
   log: { warn: (o: object, m: string) => void },
   url?: string,
+  dataDir = "",
 ) {
   const results = [];
   for (const d of destinationsOf(key, user)) {
     if (!readChannel(db, key, d.channel).enabled) continue;
     try {
-      await sendVia(db, key, d.channel, testNotification(db, url), d);
+      await sendVia(db, key, d.channel, await testNotification(db, dataDir, url), d);
       results.push({ channel: d.channel, ok: true });
     } catch (e) {
       log.warn({ err: e, channel: d.channel }, "test notification failed");

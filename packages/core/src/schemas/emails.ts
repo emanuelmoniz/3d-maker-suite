@@ -1,6 +1,16 @@
 import { z } from "zod";
 import { addressVarNames, addressVars } from "../services/address.ts";
+import type { DocumentVariableGroup } from "./documentTypes.ts";
+import {
+  DEFAULT_EMAIL_PAGE,
+  EMAIL_CONTENT_VERSION,
+  type EmailContent,
+  type EmailSection,
+  emailContentSchema,
+  newEmailSection,
+} from "./emailSections.ts";
 import type { LANGUAGES, Preferences } from "./preferences.ts";
+import type { RichBlock, RichInline } from "./richText.ts";
 import { withBuiltInsFrom } from "./templates.ts";
 
 /** What an email template is for (6.4.0 Step 19); `order` comes later. */
@@ -76,7 +86,8 @@ export const senderNameSchema = z
   );
 
 /**
- * A subject and a Markdown message with `{{variables}}`; one default per type. `senderName` is the
+ * A subject with `{{variables}}` and a message built from sections (6.5.0 Step 11, `content`;
+ * Markdown before); one default per type. `senderName` is the
  * name the mailbox shows, empty = the mail server's default (6.5.0 Step 3). `to`, `cc` and `bcc`
  * are what a send window starts with (`TEMPLATE_RECIPIENTS`, 6.5.0 Step 4).
  */
@@ -85,7 +96,7 @@ export const emailTemplateSchema = z.object({
   name: z.string().trim().min(1).max(100),
   type: z.enum(EMAIL_TEMPLATE_TYPES),
   subject: z.string().max(300),
-  body: z.string().max(20_000),
+  content: emailContentSchema,
   senderName: senderNameSchema,
   to: recipientsSchema,
   cc: recipientsSchema,
@@ -119,7 +130,8 @@ export const emailTemplateRowSchema = emailTemplateSchema.extend({
 export type EmailTemplateRow = z.infer<typeof emailTemplateRowSchema>;
 
 const COMMON = [
-  "appName",
+  // `appName` until 6.5.0 Step 11: a rich-text variable's name has a dot.
+  "app.name",
   "company.name",
   ...addressVarNames("company"),
   "company.email",
@@ -153,12 +165,50 @@ export const EMAIL_VARIABLES: Record<EmailTemplateType, readonly string[]> = {
   ],
 };
 
-const builtIn = (type: EmailTemplateType, name: string, subject: string, body: string) => ({
+/**
+ * The variables of `type` in groups, as the rich-text editor's Variable menu lists them: by the
+ * name's first part (`company`, `quote`...), in the list's order.
+ */
+export function emailVariableGroups(type: EmailTemplateType): DocumentVariableGroup[] {
+  const groups: DocumentVariableGroup[] = [];
+  for (const name of EMAIL_VARIABLES[type]) {
+    const group = name.split(".")[0] as string;
+    const at = groups.find((g) => g.group === group);
+    if (at) (at.names as string[]).push(name);
+    else groups.push({ group, names: [name] });
+  }
+  return groups;
+}
+
+// The built-ins' words, as data (ADR-0025): a text piece, a bold one, a variable, a paragraph.
+const txt = (text: string, bold = false): RichInline => ({
+  type: "text",
+  text,
+  ...(bold && { marks: [{ type: "bold" as const }] }),
+});
+const v = (name: string, bold = false): RichInline => ({
+  type: "variable",
+  attrs: { name },
+  ...(bold && { marks: [{ type: "bold" as const }] }),
+});
+const br: RichInline = { type: "hardBreak" };
+const para = (...content: RichInline[]): RichBlock => ({ type: "paragraph", content });
+const text = (id: string, ...blocks: RichBlock[]): EmailSection => ({
+  ...newEmailSection("text", id),
+  content: { type: "doc", content: blocks },
+});
+const content = (...sections: EmailSection[]): EmailContent => ({
+  version: EMAIL_CONTENT_VERSION,
+  page: { ...DEFAULT_EMAIL_PAGE },
+  sections,
+});
+
+const builtIn = (type: EmailTemplateType, name: string, subject: string, c: EmailContent) => ({
   id: `builtin-${type}`,
   name,
   type,
   subject,
-  body,
+  content: c,
   senderName: "",
   to: [...(TEMPLATE_RECIPIENTS[type]?.to ?? [])],
   cc: [] as string[],
@@ -169,6 +219,8 @@ const builtIn = (type: EmailTemplateType, name: string, subject: string, body: s
 /**
  * The shipped templates, per language (ADR-0025: English data a person edits, not translation keys).
  * Their ids are fixed: a list without one gets it back as shipped, which is also how Reset works.
+ * 6.5.0 Step 11: the same words as the Markdown ones before, as sections; the alert's link is a
+ * button, left out like the link was when the server has no public address.
  */
 export const BUILT_IN_EMAIL_TEMPLATES: Record<(typeof LANGUAGES)[number], EmailTemplate[]> = {
   en: [
@@ -176,19 +228,54 @@ export const BUILT_IN_EMAIL_TEMPLATES: Record<(typeof LANGUAGES)[number], EmailT
       "alert",
       "Alert",
       "{{alert.title}}",
-      "**{{alert.severity}} · {{alert.module}}**\n\n{{alert.message}}\n\n[Open the alert]({{alert.link}})\n\n{{appName}}",
+      content(
+        text(
+          "message",
+          para(v("alert.severity", true), txt(" · ", true), v("alert.module", true)),
+          para(v("alert.message")),
+        ),
+        {
+          ...newEmailSection("button", "open"),
+          label: "Open the alert",
+          href: "{{alert.link}}",
+        },
+        text("signature", para(v("app.name"))),
+      ),
     ),
     builtIn(
       "test",
       "Test email",
-      "{{appName}}: test email",
-      "This is a test email from {{appName}}. Email works.",
+      "{{app.name}}: test email",
+      content(
+        text(
+          "message",
+          para(txt("This is a test email from "), v("app.name"), txt(". Email works.")),
+        ),
+      ),
     ),
     builtIn(
       "quote",
       "Quote",
       "Quote {{quote.number}} from {{company.name}}",
-      "Hello {{client.name}},\n\nHere is quote **{{quote.number}}** for {{project.names}}: {{quote.total}}, valid until {{quote.validUntil}}.\n\nBest regards,\n\n{{user.name}}\n{{company.name}}",
+      content(
+        text(
+          "message",
+          para(txt("Hello "), v("client.name"), txt(",")),
+          para(
+            txt("Here is quote "),
+            v("quote.number", true),
+            txt(" for "),
+            v("project.names"),
+            txt(": "),
+            v("quote.total"),
+            txt(", valid until "),
+            v("quote.validUntil"),
+            txt("."),
+          ),
+          para(txt("Best regards,")),
+          para(v("user.name"), br, v("company.name")),
+        ),
+      ),
     ),
   ],
 };
@@ -225,8 +312,12 @@ export const companyAddressVars = (p: Company) =>
     country: p.companyCountry,
   });
 
-/** The variables every type has. `appName` empty = the default name, which the caller translates. */
+/**
+ * The variables every type has. The app's name empty = the default name, which the caller
+ * translates. `appName` is its name before 6.5.0 Step 11, still filled for a subject written then.
+ */
 export const companyVars = (p: Company, defaultAppName: string): Record<string, string> => ({
+  "app.name": p.appName || defaultAppName,
   appName: p.appName || defaultAppName,
   "company.name": p.companyName,
   ...companyAddressVars(p),

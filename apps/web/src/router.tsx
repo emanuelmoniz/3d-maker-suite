@@ -699,8 +699,10 @@ const routes: AnyRoute[] = [
       loader: () =>
         Promise.all(
           // "projects", "filament", "integrations": the slicing setup's labels, spools, slicers.
-          // "emails": the Send quote window's Markdown hint and preview.
-          ["costs", "clients", "projects", "filament", "integrations", "emails"].map(loadNamespace),
+          // "emails", "editor": the Send quote window's preview and its message's rich-text editor.
+          ["costs", "clients", "projects", "filament", "integrations", "emails", "editor"].map(
+            loadNamespace,
+          ),
         ),
       component: component as () => ReactNode,
     }),
@@ -917,6 +919,18 @@ const routes: AnyRoute[] = [
       component: lazyRouteComponent(
         () => import("./pages/settings/documents/DocumentTemplatePage.tsx"),
       ),
+    }),
+  ),
+  // An email template's editor (6.5.0 Step 11), like a document template's: a page of its own,
+  // in its own chunk. "/new" is declared before "/$id" so it wins the match.
+  ...(["/settings/emails/templates/new", "/settings/emails/templates/$id"] as const).map((path) =>
+    createRoute({
+      getParentRoute: () => root,
+      path,
+      ...access({ need: on("settings.emails") }),
+      // settings: the section forms' words; users: the save bar; editor: the rich-text editor's.
+      loader: () => Promise.all(["settings", "emails", "users", "editor"].map(loadNamespace)),
+      component: lazyRouteComponent(() => import("./pages/settings/emails/EmailTemplatePage.tsx")),
     }),
   ),
   // Their edit pages were under Settings before 5.6.0.

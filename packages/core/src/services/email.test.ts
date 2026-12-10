@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { emptyEmailContent } from "../schemas/emailSections.ts";
 import {
   BUILT_IN_EMAIL_TEMPLATES,
   defaultTemplate,
@@ -10,14 +11,7 @@ import {
   templateRecipientSchema,
   withBuiltIns,
 } from "../schemas/emails.ts";
-import {
-  fillEmail,
-  fillRecipients,
-  fillTemplate,
-  fromOf,
-  renderEmail,
-  resolveSenderName,
-} from "./email.ts";
+import { fillRecipients, fillTemplate, fromOf, resolveSenderName } from "./email.ts";
 
 describe("fillTemplate", () => {
   it("fills known variables and reports unknown ones as written", () => {
@@ -31,81 +25,6 @@ describe("fillTemplate", () => {
       unknown: ["nope"],
     });
   });
-
-  it("escapes values as literal Markdown", () => {
-    expect(fillTemplate("{{v}}", { v: "*a* <b>\nc" }, { markdown: true }).text).toBe(
-      "\\*a\\* \\<b\\>\\\nc",
-    );
-  });
-});
-
-describe("renderEmail", () => {
-  it("keeps values from adding HTML or formatting, and links still work", () => {
-    const r = renderEmail(
-      { subject: "{{t}}\nnext", body: "**{{t}}**\n\n[Open]({{link}})" },
-      { t: "<script>x</script> *y*", link: "http://host:1/alerts/a_b" },
-    );
-    expect(r.subject).toBe("<script>x</script> *y* next");
-    expect(r.text).toBe("**<script>x</script> *y***\n\n[Open](http://host:1/alerts/a_b)");
-    expect(r.html).toBe(
-      '<p><strong>&lt;script&gt;x&lt;/script&gt; *y*</strong></p>\n<p><a href="http://host:1/alerts/a_b">Open</a></p>',
-    );
-    expect(r.unknown).toEqual([]);
-  });
-
-  it("leaves out a line of empty variables and keeps variable lines apart", () => {
-    const r = renderEmail(
-      { subject: "From {{none}}", body: "{{a}}\n{{none}}\n{{b}} {{c}}\n{{none}} {{none}}" },
-      { a: "Street 1", b: "1000", c: "Porto", none: "" },
-    );
-    expect(r.subject).toBe("From");
-    expect(r.text).toBe("Street 1\n1000 Porto");
-    expect(r.html).toBe("<p>Street 1<br />\n1000 Porto</p>");
-  });
-
-  it("keeps a line break inside a value", () => {
-    expect(renderEmail({ subject: "", body: "{{a}}" }, { a: "one\ntwo" }).html).toBe(
-      "<p>one<br />\ntwo</p>",
-    );
-  });
-});
-
-describe("fillEmail (6.4.0 Step 23)", () => {
-  it("fills the quote template as plain text to edit, which renders as the template would", () => {
-    const quote = BUILT_IN_EMAIL_TEMPLATES.en.find((x) => x.type === "quote");
-    if (!quote) throw new Error("no quote template");
-    const vars = {
-      "quote.number": "2026/001",
-      "quote.total": "€12.30",
-      "quote.validUntil": "31/12/2026",
-      "client.name": "Zoë *VIP*",
-      "project.names": "Lamp and Vase",
-      "user.name": "Sam",
-      "company.name": "Acme",
-    };
-    const f = fillEmail(quote, vars);
-    expect(f.subject).toBe("Quote 2026/001 from Acme");
-    // Values as they are: the person sees and edits the text itself.
-    expect(f.body).toBe(
-      "Hello Zoë *VIP*,\n\nHere is quote **2026/001** for Lamp and Vase: €12.30, valid until 31/12/2026.\n\nBest regards,\n\nSam  \nAcme",
-    );
-    // Sent as written, the name and the company stay on two lines, as from the template.
-    const sent = renderEmail({ subject: f.subject, body: f.body }, {});
-    expect(sent.html).toContain("<p>Sam<br />\nAcme</p>");
-    expect(renderEmail(quote, vars).html).toContain("<p>Sam<br />\nAcme</p>");
-  });
-
-  it("leaves out a line whose variables are all empty", () => {
-    expect(
-      fillEmail(
-        { subject: "Hi", body: "{{user.name}}\n{{company.name}}" },
-        {
-          "user.name": "",
-          "company.name": "Acme",
-        },
-      ).body,
-    ).toBe("Acme");
-  });
 });
 
 describe("built-in templates", () => {
@@ -115,7 +34,7 @@ describe("built-in templates", () => {
       name: "Mine",
       type: "alert" as const,
       subject: "s",
-      body: "b",
+      content: emptyEmailContent(),
       senderName: "",
       to: [],
       cc: [],
@@ -165,7 +84,7 @@ describe("sender name (6.5.0 Step 3)", () => {
   });
 
   it("a template's sender name is empty unless given; a patch without it leaves it alone", () => {
-    const base = { name: "N", type: "quote" as const, subject: "s", body: "b" };
+    const base = { name: "N", type: "quote" as const, subject: "s", content: emptyEmailContent() };
     expect(emailTemplateInputSchema.parse(base).senderName).toBe("");
     expect(emailTemplateInputSchema.parse({ ...base, senderName: "BEKKAS" }).senderName).toBe(
       "BEKKAS",
@@ -199,7 +118,7 @@ describe("sender name (6.5.0 Step 3)", () => {
 });
 
 describe("default recipients (6.5.0 Step 4)", () => {
-  const quote = { name: "Q", type: "quote" as const, subject: "s", body: "b" };
+  const quote = { name: "Q", type: "quote" as const, subject: "s", content: emptyEmailContent() };
 
   it("takes addresses and the declared variables, trimmed, a spaced variable closed up", () => {
     expect(templateRecipientSchema.parse("  client@x.test ")).toBe("client@x.test");

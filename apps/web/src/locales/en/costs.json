@@ -217,7 +217,13 @@
     "historyCc": "Cc: {{to, list}}",
     "historyBcc": "Bcc: {{to, list}}",
     "historyFrom": "From: {{from}}",
-    "historySubjectTemplate": "{{subject}} (template: {{template}})"
+    "historySubjectTemplate": "{{subject}} (template: {{template}})",
+    "write": "Write",
+    "messageHint": "The quote's values are filled in. Buttons, images and the layout are the template's: change them in the template.",
+    "noText": "This template has no text to write here.",
+    "part_one": "Message",
+    "part_other": "Message, part {{part}}",
+    "column": "Message, part {{part}}, column {{column}}"
   },
   "project": {
     "printed": "Cost of printed copies",

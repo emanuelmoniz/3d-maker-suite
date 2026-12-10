@@ -365,6 +365,14 @@ export const isRefused = (err: unknown) =>
   err instanceof IntegrationError && REFUSED.includes(err.code);
 
 /** What a channel delivers. Plain text; channels don't know about alert kinds. */
+/** A file sent with an email; with a `cid`, an image its HTML shows inline (6.5.0 Step 11). */
+export interface MailAttachment {
+  filename: string;
+  content: Uint8Array;
+  contentType: string;
+  cid?: string;
+}
+
 export interface Notification {
   title: string;
   body: string;
@@ -376,7 +384,14 @@ export interface Notification {
    * The email built from a template (6.4.0 Step 19); the email channel sends it instead.
    * `senderName`: the template's sender name, already filled (6.5.0 Step 3); empty = the channel's.
    */
-  mail?: { subject: string; text: string; html: string; senderName?: string };
+  mail?: {
+    subject: string;
+    text: string;
+    html: string;
+    senderName?: string;
+    /** Images the HTML shows by `cid:` (6.5.0 Step 11: the company logo). */
+    attachments?: MailAttachment[];
+  };
 }
 
 /** Where alerts go besides the in-app center (ntfy, email, ...). Settings are stored like an integration's. */

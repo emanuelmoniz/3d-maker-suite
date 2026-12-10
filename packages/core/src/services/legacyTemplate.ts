@@ -15,6 +15,7 @@ import {
   type RichListItem,
   type RichMark,
   SAFE_LINK,
+  VARIABLE_NAME,
 } from "../schemas/richText.ts";
 
 /**
@@ -370,9 +371,12 @@ function inline(s: string, style: InlineStyle): RichInline[] {
     const marks = marksOf({ ...style, bold, italic });
     if (tok.t === "strong") bold = !bold;
     else if (tok.t === "em") italic = !italic;
-    else if (tok.t === "var")
-      out.push({ type: "variable", attrs: { name: tok.name }, ...(marks && { marks }) });
-    else if (tok.t === "link") {
+    else if (tok.t === "var") {
+      // A name a variable can't have (`{{appName}}`, `{{x}}`) stays as the text it was.
+      if (VARIABLE_NAME.test(tok.name))
+        out.push({ type: "variable", attrs: { name: tok.name }, ...(marks && { marks }) });
+      else push({ type: "text", text: `{{${tok.name}}}`, ...(marks && { marks }) });
+    } else if (tok.t === "link") {
       const href = tok.href.replace(/\\(.)/g, "$1");
       // An address that isn't safe, as 6.4 had it, is shown as its text.
       const safe = SAFE_LINK.test(href) || /^\{\{\s*[\w.]+\s*\}\}/.test(href);
@@ -385,11 +389,13 @@ function inline(s: string, style: InlineStyle): RichInline[] {
 /**
  * A 6.4 text block as rich text: each line a line (a hard break between them), a blank line a new
  * paragraph, `-` items a bullet list, `1.` items a numbered one. `strong`: the colour 6.4 drew bold
- * text and links in, when the block's own differed; `right`: every paragraph aligned right.
+ * text and links in, when the block's own differed; `right`: every paragraph aligned right;
+ * `headings`: a `#` line is a heading (the emails' Markdown had them, 6.5.0 Step 11; levels past 3
+ * are 3).
  */
 export function markdownToRichText(
   source: string,
-  o: { strong?: string; right?: boolean } = {},
+  o: { strong?: string; right?: boolean; headings?: boolean } = {},
 ): RichDoc {
   const style: InlineStyle = { bold: false, italic: false, ...(o.strong && { strong: o.strong }) };
   const attrs = o.right ? { attrs: { textAlign: "right" as const } } : {};
@@ -418,6 +424,18 @@ export function markdownToRichText(
     if (!line.trim()) {
       paragraph = null;
       endList();
+      continue;
+    }
+    const heading = o.headings ? /^\s{0,3}(#{1,6})\s+(.*?)\s*#*\s*$/.exec(line) : null;
+    if (heading) {
+      paragraph = null;
+      endList();
+      const level = Math.min(3, (heading[1] as string).length) as 1 | 2 | 3;
+      blocks.push({
+        type: "heading",
+        attrs: { level, ...(o.right && { textAlign: "right" as const }) },
+        content: inline(heading[2] as string, style),
+      });
       continue;
     }
     const bullet = /^\s*[-*+]\s+(.*)$/.exec(line);
@@ -455,6 +473,8 @@ export function titleToRichText(title: string): RichInline[] {
   const flat = title.replace(/\s*\r?\n\s*/g, " ").trim();
   let last = 0;
   for (const m of flat.matchAll(/\{\{\s*([\w.]+)\s*\}\}/g)) {
+    // A name a variable can't have stays in the text around it.
+    if (!VARIABLE_NAME.test(m[1] as string)) continue;
     if (m.index > last) out.push(text(flat.slice(last, m.index)));
     out.push(v(m[1] as string));
     last = m.index + m[0].length;

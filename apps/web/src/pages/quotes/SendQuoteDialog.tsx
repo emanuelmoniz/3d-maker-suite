@@ -1,8 +1,13 @@
 import {
-  fillEmail,
+  type EmailContent,
+  type EmailSection,
+  emptyEmailContent,
+  fillEmailContent,
+  fillTemplate,
   MAX_RECIPIENTS,
   type Quote,
   type QuoteSendInfo,
+  type RichDoc,
   renderEmail,
   senderNameSchema,
 } from "@3d-maker-suite/core";
@@ -12,13 +17,15 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AddDialog } from "../../components/AddDialog.tsx";
 import { EmailListInput, invalidAddresses } from "../../components/EmailListInput.tsx";
-import { EmailMarkdownHint } from "../../components/EmailMarkdownHint.tsx";
 import { FormDialog } from "../../components/FormDialog.tsx";
 import { FormField, inputClass } from "../../components/FormField.tsx";
+import { LazyRichTextEditor } from "../../components/richText/index.tsx";
 import { ApiError } from "../../lib/api.ts";
 import { useCan } from "../../lib/auth.ts";
 import { useQuoteSendInfo, useSendQuote } from "../../lib/cost.ts";
 import { cx, textLink } from "../../lib/cx.ts";
+import { useEmailImages } from "../../lib/emailImages.ts";
+import { EmailPreview } from "../settings/emails/EmailPreview.tsx";
 
 const tab =
   "h-8 rounded-md border border-border px-3 aria-pressed:bg-surface-2 aria-pressed:font-medium";
@@ -32,9 +39,61 @@ const sameRecipients = (a: Recipients, b: Recipients) =>
 const hasCopies = (x: Filled) =>
   [x.cc, x.bcc, x.missing.cc, x.missing.bcc].some((list) => list.length > 0);
 
+/** A template's subject and message with this quote's values in, as the window starts them. */
+const filledOf = (x: Filled | undefined, vars: Record<string, string>) =>
+  x
+    ? {
+        subject: fillTemplate(x.subject, vars)
+          .text.replace(/\s*\r?\n\s*/g, " ")
+          .trim(),
+        content: fillEmailContent(x.content, vars).content,
+      }
+    : { subject: "", content: emptyEmailContent() };
+
+/** The parts of a message that can be written here: each text section and each column. */
+type Part = { key: string; doc: RichDoc; set: (doc: RichDoc) => (s: EmailSection) => EmailSection };
+function partsOf(content: EmailContent): { id: string; parts: Part[] }[] {
+  return content.sections.flatMap((s) => {
+    if (s.type === "text")
+      return [
+        {
+          id: s.id,
+          parts: [
+            {
+              key: s.id,
+              doc: s.content,
+              set: (doc) => (x) => ({ ...x, content: doc }) as EmailSection,
+            },
+          ],
+        },
+      ];
+    if (s.type === "columns")
+      return [
+        {
+          id: s.id,
+          parts: s.columns.map((c, i) => ({
+            key: `${s.id}-${i}`,
+            doc: c.content,
+            set: (doc: RichDoc) => (x: EmailSection) =>
+              x.type === "columns"
+                ? {
+                    ...x,
+                    columns: x.columns.map((col, j) => (j === i ? { ...col, content: doc } : col)),
+                  }
+                : x,
+          })),
+        },
+      ];
+    return [];
+  });
+}
+
 /**
  * Send quote (6.4.0 Step 23): the quote's PDF by email to To, Cc and Bcc, with a subject and message
  * filled from a `quote` email template and edited here. Opened only while the document is up to date.
+ * Since 6.5.0 Step 11 the message is the template's sections with the values filled in: each text
+ * section and column is written here in the rich-text editor; buttons, images and the layout stay
+ * the template's. What is sent is the content as edited, drawn as the preview shows it.
  * To, Cc and Bcc start as the template's (6.5.0 Step 4); ones the person changed are only replaced
  * by another template's when they say so.
  */
@@ -67,7 +126,7 @@ function SendForm({
   const mayEditTemplates = useCan("settings.emails");
   const send = useSendQuote();
   const first = info.templates[0];
-  const filled = first ? fillEmail(first, info.vars) : { subject: "", body: "" };
+  const filled = filledOf(first, info.vars);
   const [to, setTo] = useState(first?.to ?? []);
   const [cc, setCc] = useState(first?.cc ?? []);
   const [bcc, setBcc] = useState(first?.bcc ?? []);
@@ -78,7 +137,9 @@ function SendForm({
   const [asking, setAsking] = useState(false);
   const [templateId, setTemplateId] = useState(first?.id ?? "");
   const [subject, setSubject] = useState(filled.subject);
-  const [body, setBody] = useState(filled.body);
+  const [content, setContent] = useState(filled.content);
+  // Counts the fills, so the editors start again from a template picked anew.
+  const [fills, setFills] = useState(0);
   const [view, setView] = useState<"write" | "preview">("write");
   const [tried, setTried] = useState(false);
   // The sender name starts as the template's, else the mail server's; changed here, it is for this send only.
@@ -109,13 +170,21 @@ function SendForm({
     const mine = { to, cc, bcc };
     if (!source || sameRecipients(mine, source) || sameRecipients(mine, x)) fillRecipients(x);
     else setAsking(true);
-    const f = fillEmail(x, info.vars);
+    const f = filledOf(x, info.vars);
     setSubject(f.subject);
-    setBody(f.body);
+    setContent(f.content);
+    setFills((n) => n + 1);
     setSenderName(x.senderName || info.from.name);
     setNameEdited(false);
   };
-  const out = renderEmail({ subject, body }, {});
+  const images = useEmailImages(
+    info.vars["company.name"] || info.vars["app.name"] || t("common:appName"),
+  );
+  const out = renderEmail({ subject, content }, {}, { images });
+  const sections = partsOf(content);
+  const partCount = sections.reduce((n, x) => n + x.parts.length, 0);
+  const change = (id: string, f: (s: EmailSection) => EmailSection) =>
+    setContent((c) => ({ ...c, sections: c.sections.map((s) => (s.id === id ? f(s) : s)) }));
   const count = to.length + cc.length + bcc.length;
   const wrong = (list: string[]) => {
     const bad = invalidAddresses(list);
@@ -165,7 +234,7 @@ function SendForm({
             cc,
             bcc,
             subject,
-            body,
+            content,
             templateId: templateId || null,
             ...(nameEdited && { senderName: senderName.trim() }),
           },
@@ -275,7 +344,8 @@ function SendForm({
         </div>
         {mayEditTemplates && templateId && (
           <Link
-            to={`/settings/emails?${new URLSearchParams({ edit: templateId })}`}
+            to="/settings/emails/templates/$id"
+            params={{ id: templateId }}
             className={cx(textLink, "mb-8")}
           >
             {t("costs:send.editTemplate")}
@@ -294,7 +364,7 @@ function SendForm({
           />
         )}
       </FormField>
-      <div className="grid gap-1">
+      <div className="grid gap-2">
         {/* Side by side from lg up; tabs below that, as in the template editor. */}
         <div className="flex gap-1 lg:hidden">
           <button
@@ -303,7 +373,7 @@ function SendForm({
             aria-pressed={view === "write"}
             onClick={() => setView("write")}
           >
-            {t("emails:write")}
+            {t("costs:send.write")}
           </button>
           <button
             type="button"
@@ -314,40 +384,37 @@ function SendForm({
             {t("emails:preview")}
           </button>
         </div>
-        <div className="grid gap-x-3 lg:grid-cols-2">
-          <label htmlFor="send-quote-body" className="hidden font-medium lg:block">
-            {t("costs:send.message")}
-          </label>
-          <h3 className="hidden font-medium lg:block">{t("emails:preview")}</h3>
-          <textarea
-            id="send-quote-body"
-            aria-label={t("costs:send.message")}
-            aria-describedby="send-quote-body-hint"
-            className={cx(
-              inputClass,
-              "mt-1 h-64 resize-y py-2",
-              view === "preview" && "hidden lg:block",
-            )}
-            value={body}
-            maxLength={20_000}
-            onChange={(e) => setBody(e.target.value)}
-          />
+        <div className="grid items-start gap-x-4 gap-y-3 lg:grid-cols-2">
           <section
-            aria-label={t("emails:preview")}
-            className={cx(
-              "mt-1 grid h-64 content-start gap-2 overflow-auto rounded-md border border-border p-3",
-              view === "write" && "hidden lg:grid",
-            )}
+            aria-label={t("costs:send.message")}
+            className={cx("grid min-w-0 gap-3", view === "preview" && "hidden lg:grid")}
           >
-            <p className="font-semibold wrap-anywhere">{out.subject}</p>
-            <div
-              className="grid gap-2 wrap-anywhere [&_a]:text-accent [&_a]:underline [&_ol]:list-decimal [&_ol]:pl-6 [&_ul]:list-disc [&_ul]:pl-6"
-              // micromark's output escapes raw HTML and drops unsafe links; the email sends the same HTML
-              dangerouslySetInnerHTML={{ __html: out.html }}
-            />
+            <h2 className="text-base font-semibold">{t("costs:send.message")}</h2>
+            <p className="text-muted">{t("costs:send.messageHint")}</p>
+            {partCount === 0 && <p className="text-muted">{t("costs:send.noText")}</p>}
+            {sections.map(({ id, parts }, n) =>
+              parts.map((part, i) => (
+                <LazyRichTextEditor
+                  key={`${templateId}-${fills}-${part.key}`}
+                  value={part.doc}
+                  variables={[]}
+                  label={
+                    parts.length > 1
+                      ? t("costs:send.column", { part: n + 1, column: i + 1 })
+                      : t("costs:send.part", { part: n + 1, count: sections.length })
+                  }
+                  onChange={(doc) => change(id, part.set(doc))}
+                />
+              )),
+            )}
           </section>
+          <EmailPreview
+            label={t("emails:preview")}
+            subject={out.subject}
+            html={out.html}
+            className={cx(view === "write" && "hidden lg:grid")}
+          />
         </div>
-        <EmailMarkdownHint id="send-quote-body-hint" />
       </div>
       <p className="flex items-center gap-2">
         <Paperclip className="size-4 shrink-0" aria-hidden />

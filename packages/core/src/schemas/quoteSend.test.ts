@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
+import { emptyEmailContent } from "./emailSections.ts";
 import { isEmailAddress, MAX_RECIPIENTS } from "./emails.ts";
 import { quoteSendInputSchema, quoteSendState } from "./quoteSend.ts";
 
-const ok = { to: ["a@x.test"], subject: "Quote", body: "Hi" };
+const ok = { to: ["a@x.test"], subject: "Quote", content: emptyEmailContent() };
 
 describe("sending a quote (6.4.0 Step 23)", () => {
   it("checks every address", () => {
@@ -16,6 +17,9 @@ describe("sending a quote (6.4.0 Step 23)", () => {
     expect(quoteSendInputSchema.safeParse({ ...ok, to: [] }).success).toBe(false);
     expect(quoteSendInputSchema.safeParse({ ...ok, cc: ["nope"] }).success).toBe(false);
     expect(quoteSendInputSchema.safeParse({ ...ok, subject: " " }).success).toBe(false);
+    // The message is sections since 6.5.0 Step 11: the Markdown body is gone.
+    const { content: _c, ...noContent } = ok;
+    expect(quoteSendInputSchema.safeParse({ ...noContent, body: "Hi" }).success).toBe(false);
     const n = (k: number) => Array.from({ length: k }, (_, i) => `p${i}@x.test`);
     expect(
       quoteSendInputSchema.safeParse({ ...ok, to: n(10), cc: n(5), bcc: n(MAX_RECIPIENTS - 15) })

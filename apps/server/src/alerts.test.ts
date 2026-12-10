@@ -3,7 +3,13 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fixture, mockAdapter } from "@3d-maker-suite/adapter-mock";
-import { BUILT_IN_ROLE_IDS, type RoleBuiltIn } from "@3d-maker-suite/core";
+import {
+  BUILT_IN_ROLE_IDS,
+  type EmailSection,
+  emailContentFromMarkdown,
+  newEmailSection,
+  type RoleBuiltIn,
+} from "@3d-maker-suite/core";
 import { openDb, schema } from "@3d-maker-suite/db";
 import { encrypt } from "@3d-maker-suite/host";
 import { eq } from "drizzle-orm";
@@ -880,11 +886,21 @@ describe("email templates (6.4.0 Step 19)", () => {
       config: { host: "smtp.example", port: "587", from: "app@x.io", to: "me@x.io" },
       secrets: {},
     });
+  // 6.5.0 Step 11: a message of sections, a text, a button and a text with an unknown variable.
+  const words = emailContentFromMarkdown("{{alert.severity}}: {{alert.message}}");
+  const unknown = emailContentFromMarkdown("{{x.nope}}").sections[0] as EmailSection;
   const template = {
     name: "Mine",
     type: "alert",
     subject: "[{{company.name}}] {{alert.title}}",
-    body: "{{alert.severity}}: {{alert.message}}\n\n[Go]({{alert.link}}) {{nope}}",
+    content: {
+      ...words,
+      sections: [
+        ...words.sections,
+        { ...newEmailSection("button", "go"), label: "Go", href: "{{alert.link}}" },
+        { ...unknown, id: "nope" },
+      ],
+    },
   };
   /** `template` saved as the alert type's default (6.5.0 Step 2: through the templates' API). */
   const mine = async () => {
@@ -904,11 +920,16 @@ describe("email templates (6.4.0 Step 19)", () => {
     const m = mails().find((x) => x.subject.includes("Spool running low"));
     expect(m?.subject).toBe("[Acme <3D>] Spool running low");
     expect(m?.text).toMatch(
-      /^Warning: .*Galaxy.*50 g left\n\n\[Go\]\(http:\/\/10\.0\.0\.5:4300\/alerts\/.+\) \{\{nope\}\}$/,
+      /^Warning: .*Galaxy.*50 g left\n\nGo: http:\/\/10\.0\.0\.5:4300\/alerts\/\S+\n\n\{\{x\.nope\}\}$/,
     );
-    expect(m?.html).toMatch(
-      /^<p>Warning: .*Galaxy.*<\/p>\n<p><a href="http:\/\/10\.0\.0\.5:4300\/alerts\/[^"]+">Go<\/a> \{\{nope\}\}<\/p>$/,
-    );
+    // An email from the edited template (6.5.0 Step 11): its text, its button, the unknown kept.
+    expect(m?.html).toMatch(/^<!DOCTYPE html>/);
+    expect(m?.html).toContain("<title>[Acme &lt;3D&gt;] Spool running low</title>");
+    expect(m?.html).toMatch(/>Warning: .*Galaxy.*50 g left<\/p>/);
+    expect(m?.html).toMatch(/<a href="http:\/\/10\.0\.0\.5:4300\/alerts\/[^"]+"[^>]*>Go<\/a>/);
+    expect(m?.html).toContain("{{x.nope}}");
+    // No company logo uploaded: nothing attached.
+    expect(m).not.toHaveProperty("attachments");
   });
 
   it("the test email uses the test template; a built-in can't be removed", async () => {
@@ -919,8 +940,8 @@ describe("email templates (6.4.0 Step 19)", () => {
     expect(mails()[0]).toMatchObject({
       subject: "Print Lab: test email",
       text: "This is a test email from Print Lab. Email works.",
-      html: "<p>This is a test email from Print Lab. Email works.</p>",
     });
+    expect(mails()[0]?.html).toContain(">This is a test email from Print Lab. Email works.</p>");
     const removed = await app.inject({
       method: "DELETE",
       url: "/api/email-templates/builtin-test",

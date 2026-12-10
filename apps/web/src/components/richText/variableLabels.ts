@@ -4,7 +4,7 @@ import type { TFunction } from "i18next";
 /**
  * The words a variable chip shows (6.5.0 Step 7). i18n keys are written out in full so
  * `pnpm i18n:check` can see them. A variable not listed here shows its name. The email-only
- * variables get theirs when email templates move to this editor (Step 11).
+ * ones (app, alert, project, user) came with the email editor (Step 11).
  */
 const VARIABLE_LABELS: Record<string, string> = {
   "company.name": "editor:variables.company.name",
@@ -34,6 +34,14 @@ const VARIABLE_LABELS: Record<string, string> = {
   "quote.clientReference": "editor:variables.quote.clientReference",
   "page.number": "editor:variables.page.number",
   "page.count": "editor:variables.page.count",
+  "app.name": "editor:variables.app.name",
+  "alert.title": "editor:variables.alert.title",
+  "alert.message": "editor:variables.alert.message",
+  "alert.severity": "editor:variables.alert.severity",
+  "alert.module": "editor:variables.alert.module",
+  "alert.link": "editor:variables.alert.link",
+  "project.names": "editor:variables.project.names",
+  "user.name": "editor:variables.user.name",
 };
 
 const GROUP_LABELS: Record<string, string> = {
@@ -42,6 +50,10 @@ const GROUP_LABELS: Record<string, string> = {
   quote: "editor:groups.quote",
   page: "editor:groups.page",
   line: "editor:groups.line",
+  app: "editor:groups.app",
+  alert: "editor:groups.alert",
+  project: "editor:groups.project",
+  user: "editor:groups.user",
 };
 
 /** A line's values in a lines table's text column (6.5.0 Step 9): the words of their columns. */

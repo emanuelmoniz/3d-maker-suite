@@ -1,12 +1,32 @@
+import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures.ts";
-import { type Api, saveChanges } from "./helpers.ts";
-import { smtpSink } from "./smtpSink.ts";
+import { type Api, png, saveChanges } from "./helpers.ts";
+import { decodeMail, smtpSink } from "./smtpSink.ts";
 
 type Template = { id: string; name: string; type: string; subject: string; isDefault: boolean };
 /** The stored templates (6.5.0 Step 2: their own API; every change in the table saves at once). */
 const templates = (api: Api) => api<Template[]>("GET", "/api/email-templates");
 const subjectOf = async (api: Api, id: string) =>
   (await templates(api)).find((x) => x.id === id)?.subject;
+
+/** The editor page's Save (6.5.0 Step 11), then its "Saved". */
+const saveTemplate = async (page: Page) => {
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByText("Saved", { exact: true })).toBeVisible();
+};
+/** Adds a section of `type` to the message, after the selected one. */
+const addSection = async (page: Page, type: string) => {
+  await page.getByLabel("Add section", { exact: true }).click();
+  await page.getByRole("button", { name: type, exact: true }).click();
+};
+/** Selects the message's section number `n` (from 0) in the editor's list. */
+const selectSection = (page: Page, n: number) =>
+  page
+    .getByRole("region", { name: "Message", exact: true })
+    .getByRole("listitem")
+    .nth(n)
+    .locator("button[aria-pressed]:not([aria-label])")
+    .click();
 
 test("emails: the mail server is set up and tested from Settings → Emails", async ({
   page,
@@ -39,7 +59,7 @@ test("emails: the mail server is set up and tested from Settings → Emails", as
   await expect(smtp.getByText("Test failed. Check the settings.")).toBeVisible();
 });
 
-test("emails: a template is edited with variables and a preview, then saved", async ({
+test("emails: a template is edited on its page, with variables and a live preview", async ({
   page,
   app,
 }) => {
@@ -47,24 +67,109 @@ test("emails: a template is edited with variables and a preview, then saved", as
   await app.api("PATCH", "/api/preferences", { companyName: "Acme Prints" });
   await page.goto("/settings/emails");
   await page.getByRole("button", { name: "Edit Alert", exact: true }).click();
-  const dialog = page.getByRole("dialog");
-  await dialog.getByLabel("Subject").fill("Hello ");
-  await dialog.getByRole("button", { name: "Insert company.name" }).click();
-  await expect(dialog.getByLabel("Subject")).toHaveValue("Hello {{company.name}}");
-  await dialog.getByRole("textbox", { name: "Message" }).fill("**{{alert.title}}** {{nope}}");
-  const preview = dialog.getByRole("region", { name: "Preview" });
+  await expect(page).toHaveURL(/\/settings\/emails\/templates\/builtin-alert$/);
+
+  const subject = page.getByLabel("Subject", { exact: true });
+  await subject.fill("Hello ");
+  await page.getByRole("button", { name: "Insert company.name" }).click();
+  await expect(subject).toHaveValue("Hello {{company.name}}");
+  await subject.press("End");
+  await subject.pressSequentially(" {{nope}}");
+  await expect(page.getByText("Unknown variable, sent as written: nope")).toBeVisible();
+  await subject.fill("Hello {{company.name}}");
+
+  // The message's first text section, with a variable from the editor's menu.
+  await selectSection(page, 0);
+  const text = page.getByRole("textbox", { name: "Text of Text" });
+  await text.click();
+  await page.keyboard.press("Control+End");
+  await page.keyboard.type(" Check ");
+  await page.keyboard.type("{{alert.title");
+  await page.keyboard.press("Enter");
+  await expect(text.locator("[data-variable]")).toHaveCount(4);
+
+  // The preview: the email's own HTML in a sandboxed frame, filled with sample values.
+  const preview = page.getByRole("region", { name: "Preview of Alert" });
   await expect(preview).toContainText("Hello Acme Prints");
-  await expect(preview.locator("strong")).toHaveText("Spool running low");
-  await expect(dialog.getByText("Unknown variable, sent as written: nope")).toBeVisible();
-  await dialog.getByRole("button", { name: "Save" }).click();
-  // Saved at once, with no page Save (6.5.0 Step 2); the table shows the new subject.
-  await expect(dialog).toHaveCount(0);
+  const mail = page.frameLocator('iframe[title="Preview of Alert"]');
+  await expect(mail.getByText("Check Spool running low")).toBeVisible();
+  await expect(mail.getByRole("link", { name: "Open the alert" })).toBeVisible();
+  await expect(preview.locator("iframe")).toHaveAttribute("sandbox", "");
+
+  await saveTemplate(page);
   expect(await subjectOf(app.api, "builtin-alert")).toBe("Hello {{company.name}}");
+  await page.getByRole("link", { name: /Back/ }).click();
+  await expect(page).toHaveURL(/\/settings\/emails$/);
   await expect(page.getByRole("cell", { name: "Hello {{company.name}}" })).toBeVisible();
 
-  // Reset brings back the shipped text.
+  // Reset brings back the shipped one.
   await page.getByRole("button", { name: "Reset Alert to as shipped" }).click();
   await expect.poll(() => subjectOf(app.api, "builtin-alert")).toBe("{{alert.title}}");
+});
+
+test("emails: edit, preview and send the test email, with the logo inline", async ({
+  page,
+  app,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  const sink = await smtpSink();
+  try {
+    await app.api("PATCH", "/api/preferences", { companyName: "Acme" });
+    const put = await fetch(`${app.url}/api/branding/company-logo`, {
+      method: "PUT",
+      headers: { "content-type": "image/png" },
+      body: png(40),
+    });
+    expect(put.ok).toBe(true);
+    await page.goto("/settings/emails");
+    const smtp = page.getByRole("region", { name: "Email (SMTP)" });
+    await smtp.getByRole("checkbox", { name: "Send alerts here" }).check();
+    await smtp.getByLabel("SMTP server").fill("127.0.0.1");
+    await smtp.getByLabel("Port").fill(String(sink.port));
+    await smtp.getByLabel("From address").fill("app@example.com");
+    await smtp.getByLabel("To address").fill("me@example.com");
+    await saveChanges(page);
+
+    // The logo and a button, added after the message.
+    await page.getByRole("button", { name: "Edit Test email", exact: true }).click();
+    await expect(page).toHaveURL(/\/settings\/emails\/templates\/builtin-test$/);
+    await selectSection(page, 0);
+    await addSection(page, "Logo");
+    await addSection(page, "Button");
+    await page.getByLabel("Button text").fill("Open the app");
+    await page.getByLabel("Link", { exact: true }).fill("https://example.com/app");
+
+    const preview = page.getByRole("region", { name: "Preview of Test email" });
+    const frame = preview.locator("iframe");
+    const mail = page.frameLocator('iframe[title="Preview of Test email"]');
+    await expect(mail.getByRole("img", { name: "Acme" })).toBeVisible();
+    await expect(mail.getByRole("link", { name: "Open the app" })).toHaveAttribute(
+      "href",
+      "https://example.com/app",
+    );
+    await expect(frame).toHaveAttribute("data-width", "desktop");
+    await preview.getByRole("button", { name: "Phone" }).click();
+    await expect(frame).toHaveAttribute("data-width", "phone");
+    await expect(page.getByLabel("Plain-text part")).toHaveValue(
+      /This is a test email from 3D Maker Suite\. Email works\.[\s\S]*Open the app: https:\/\/example\.com\/app/,
+    );
+    await saveTemplate(page);
+
+    // Sent: HTML and plain text, the logo as an inline part the HTML names by cid.
+    await page.goto("/settings/emails");
+    await smtp.getByRole("button", { name: "Send test" }).click();
+    await expect.poll(() => sink.messages.length).toBe(1);
+    const sent = decodeMail(sink.messages[0]?.data ?? "");
+    expect(sent).toContain("Subject: 3D Maker Suite: test email");
+    expect(sent).toMatch(/Content-Type: multipart\/related/i);
+    expect(sent).toContain('src="cid:company-logo"');
+    expect(sent).toContain("Content-ID: <company-logo>");
+    expect(sent).toMatch(/Content-Disposition: inline/i);
+    expect(sent).toContain("Content-Type: text/plain");
+    expect(sent).toContain("Open the app: https://example.com/app");
+  } finally {
+    await sink.close().catch(() => {});
+  }
 });
 
 test("emails: duplicate, make default, filter by type and remove a template", async ({
@@ -127,21 +232,23 @@ test("emails: the sender name shows in the mailbox, from the mail server and per
 
     // A template's own name wins; it is saved with the template.
     await page.getByRole("button", { name: "Edit Test email", exact: true }).click();
-    const dialog = page.getByRole("dialog");
-    await dialog.getByLabel("Sender name").fill("Print desk");
-    await dialog.getByRole("button", { name: "Save" }).click();
-    await expect(dialog).toHaveCount(0);
-    expect(await test(2)).toContain("From: Print desk <app@example.com>");
+    const name = page.getByLabel("Sender name");
+    await name.fill("Print desk");
+    await saveTemplate(page);
     expect(await app.api("GET", "/api/email-templates/builtin-test")).toMatchObject({
       senderName: "Print desk",
     });
 
-    // A name the app can't send is refused in the editor, with the reason.
-    await page.getByRole("button", { name: "Edit Test email", exact: true }).click();
-    await dialog.getByLabel("Sender name").fill("{{appName}}");
-    await expect(dialog.getByText(/^Use up to 100 characters on one line/)).toBeVisible();
-    await expect(dialog.getByRole("button", { name: "Save" })).toBeDisabled();
-    await dialog.getByRole("button", { name: "Cancel" }).click();
+    // A name the app can't send is refused in the editor, with the reason, and isn't saved.
+    await name.fill("{{app.name}}");
+    await expect(page.getByText(/^Use up to 100 characters on one line/)).toBeVisible();
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(
+      page.getByText("The email has a setting that isn't valid.", { exact: false }),
+    ).toBeVisible();
+    await name.fill("Print desk");
+    await page.goto("/settings/emails");
+    expect(await test(2)).toContain("From: Print desk <app@example.com>");
 
     // No name anywhere: the address alone.
     await app.api("PATCH", "/api/email-templates/builtin-test", { senderName: "" });
@@ -158,29 +265,29 @@ test("emails: the sender name shows in the mailbox, from the mail server and per
 
 test("emails: a quote template holds default To, Cc and Bcc", async ({ page, app }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
-  await page.goto("/settings/emails");
-  const dialog = page.getByRole("dialog");
-  const field = (name: string) => dialog.getByLabel(name, { exact: true });
+  const field = (name: string) => page.getByLabel(name, { exact: true });
 
   // Alerts go to the user they are for: no fields there.
-  await page.getByRole("button", { name: "Edit Alert", exact: true }).click();
+  await page.goto("/settings/emails/templates/builtin-alert");
   await expect(field("Subject")).toBeVisible();
   await expect(field("To")).toHaveCount(0);
-  await dialog.getByRole("button", { name: "Cancel" }).click();
 
-  await page.getByRole("button", { name: "Edit Quote", exact: true }).click();
-  await expect(dialog.getByRole("button", { name: "Remove {{client.email}}" })).toBeVisible();
-  await dialog.getByRole("button", { name: "Cc: add {{company.email}}", exact: true }).click();
+  await page.goto("/settings/emails/templates/builtin-quote");
+  await expect(page.getByRole("button", { name: "Remove {{client.email}}" })).toBeVisible();
+  await page.getByRole("button", { name: "Cc: add {{company.email}}", exact: true }).click();
   await field("Bcc").fill("{{client.name}}");
   await field("Bcc").press("Enter");
   await expect(
-    dialog.getByText("Not an address or a variable of this email: {{client.name}}"),
+    page.getByText("Not an address or a variable of this email: {{client.name}}"),
   ).toBeVisible();
-  await expect(dialog.getByRole("button", { name: "Save" })).toBeDisabled();
-  await dialog.getByRole("button", { name: "Remove {{client.name}}" }).click();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(
+    page.getByText("The email has a setting that isn't valid.", { exact: false }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Remove {{client.name}}" }).click();
   await field("Bcc").fill("books@acme.test");
-  await dialog.getByRole("button", { name: "Save" }).click();
-  await expect(dialog).toHaveCount(0);
+  await field("Bcc").press("Enter");
+  await saveTemplate(page);
   const lists = {
     to: ["{{client.email}}"],
     cc: ["{{company.email}}"],
@@ -189,6 +296,7 @@ test("emails: a quote template holds default To, Cc and Bcc", async ({ page, app
   expect(await app.api("GET", "/api/email-templates/builtin-quote")).toMatchObject(lists);
 
   // A copy takes them along.
+  await page.goto("/settings/emails");
   await page.getByRole("button", { name: "Duplicate Quote", exact: true }).click();
   await expect
     .poll(async () => (await templates(app.api)).find((x) => x.name === "Quote (copy)"))

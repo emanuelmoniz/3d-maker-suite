@@ -85,6 +85,8 @@ export const alertsRoutes =
     key: Buffer,
     evaluate: () => Promise<void>,
     link: () => string | undefined = () => undefined,
+    /** Where the company logo is, for the test email (6.5.0 Step 11). */
+    dataDir = "",
   ): FastifyPluginAsyncZod =>
   async (app) => {
     const channel = (id: string) => {
@@ -320,7 +322,7 @@ export const alertsRoutes =
       async (req) => {
         const c = channel(req.params.id);
         try {
-          await sendVia(db, key, c.id, testNotification(db, link()));
+          await sendVia(db, key, c.id, await testNotification(db, dataDir, link()));
           return { ok: true };
         } catch (e) {
           req.log.warn({ err: e, channel: c.id }, "test notification failed");

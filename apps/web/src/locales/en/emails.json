@@ -7,7 +7,6 @@
     "quote": "Quote"
   },
   "addTemplate": "Add template",
-  "editTemplate": "Edit template",
   "removeBody": "Emails of its type use the default template.",
   "name": "Name",
   "type": "Type",
@@ -25,14 +24,11 @@
   "senderName": "Sender name",
   "senderNameHint": "What the mailbox shows as the sender of this email. Empty uses the name in the mail server settings. {{variable}} is replaced by your company name.",
   "senderNameInvalid": "Use up to 100 characters on one line, and no variable other than {{variable}}.",
-  "message": "Message",
-  "markdownHint": "Format with Markdown: <c>**bold**</c>, <c>*italic*</c>, <c>- list item</c>, <c>[link text](https://example.com)</c>. The email is sent formatted, with a plain-text copy.",
   "variables": "Variables",
   "variablesHint": "Click one to insert it where the cursor is.",
   "insert": "Insert {{name}}",
   "unknown_one": "Unknown variable, sent as written: {{names}}",
   "unknown_other": "Unknown variables, sent as written: {{names}}",
-  "write": "Write",
   "preview": "Preview",
   "sample": {
     "alertTitle": "Spool running low",
@@ -43,5 +39,57 @@
     "clientReference": "PO-1042",
     "projectNames": "Bracket, Lid",
     "userName": "Sam Maker"
+  },
+  "sections": {
+    "button": "Button"
+  },
+  "editor": {
+    "newTitle": "New email template",
+    "untitled": "Untitled template",
+    "list": "Email and sections",
+    "email": "Email",
+    "message": "Message",
+    "add": "Add section",
+    "nameMissing": "Give the template a name.",
+    "invalidSection": "{{name}} has a setting that isn't valid. Open it to fix it.",
+    "invalidEmail": "The email has a setting that isn't valid. Open Email to fix it.",
+    "previewOf": "Preview of {{name}}",
+    "previewInvalid": "Fix the highlighted settings: the preview shows the last valid version.",
+    "desktop": "Desktop",
+    "phone": "Phone",
+    "plainText": "Plain-text part",
+    "plainTextHint": "Sent with the formatted email, for mail apps that show only text. Made from the same sections.",
+    "default": "Default template of its type",
+    "defaultFixed": "Emails of this type use this template. To change that, make another template the default.",
+    "defaultHint": "Emails of this type use the default template.",
+    "subjectVariablesHint": "Click a variable to insert it where the cursor is.",
+    "card": "Look",
+    "width": "Width (px)",
+    "widthHint": "The message's width on a large screen. Phones show it at their own width.",
+    "fontSize": "Text size (pt)",
+    "accent": "Accent color",
+    "accentHint": "Headings' rules, links and buttons without a color of their own.",
+    "background": "Background color",
+    "columnsHint": "On a phone, the columns show one under the other.",
+    "logoHint": "Emails show only the company logo for now. Mail apps that block images show its alt text, the company name."
+  },
+  "button": {
+    "label": "Button text",
+    "labelMissing": "Give the button a text.",
+    "href": "Link",
+    "hrefHint": "A web address (https://), an email address (mailto:) or a variable such as {{example}}.",
+    "hrefInvalid": "Use an https://, http:// or mailto: address, or start with a variable.",
+    "hrefMissing": "Give the button a link.",
+    "color": "Button color",
+    "useAccent": "Use the accent color",
+    "hint": "A button whose text or link is empty when the email is sent is left out."
+  },
+  "start": {
+    "title": "New email template",
+    "submit": "Create",
+    "builtIn": "Start from the built-in {{type}} email",
+    "builtInHint": "Its subject, sections and recipients, to change as you like.",
+    "empty": "Start empty",
+    "emptyHint": "No subject, and one empty text section to write in."
   }
 }

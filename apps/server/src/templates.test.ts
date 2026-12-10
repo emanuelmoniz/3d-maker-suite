@@ -2,6 +2,8 @@ import {
   BUILT_IN_DOCUMENT_TEMPLATES,
   BUILT_IN_EMAIL_TEMPLATES,
   type DocumentTemplate,
+  emailContentFromMarkdown,
+  LEGACY_BUILT_IN_EMAILS,
   sectionsFromLegacy,
   TEMPLATES_MAX,
 } from "@3d-maker-suite/core";
@@ -9,7 +11,7 @@ import { openDb, schema } from "@3d-maker-suite/db";
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import { buildApp } from "./app.ts";
-import { upgradeDocumentTemplates } from "./lib/templates.ts";
+import { upgradeDocumentTemplates, upgradeEmailTemplates } from "./lib/templates.ts";
 import { LEGACY_BUILT_IN } from "./testDocumentGolden.ts";
 import { signedIn } from "./testRealDb.ts";
 
@@ -48,7 +50,7 @@ const emailInput = (over: object = {}) => ({
   name: "Named",
   type: "test",
   subject: "Subject",
-  body: "Body with {{appName}}",
+  content: emailContentFromMarkdown("Body with {{app.name}}"),
   ...over,
 });
 const shippedMail = (id: string) => BUILT_IN_EMAIL_TEMPLATES.en.find((b) => b.id === id);
@@ -325,6 +327,98 @@ describe("templates built from sections (6.5.0 Step 5)", () => {
 
     const reset = (await req("POST", `${url}/reset`)).json();
     expect(reset).toMatchObject({ layout: QUOTE.layout, content: QUOTE.content });
+  });
+});
+
+describe("email templates built from sections (6.5.0 Step 11)", () => {
+  const { emailTemplates } = schema;
+  const OLD = "2026-01-02T03:04:05.000Z";
+  /** A row as migration 0174 leaves a 6.4 template: its Markdown in `content.markdown`. */
+  const legacy = (id: string, set: Partial<typeof emailTemplates.$inferInsert>) =>
+    db
+      .update(emailTemplates)
+      .set({ updatedAt: OLD, ...set })
+      .where(eq(emailTemplates.id, id))
+      .run();
+
+  it("converts the Markdown messages at start, keeping names, recipients and the Updated date", async () => {
+    for (const type of ["alert", "test"] as const)
+      legacy(`builtin-${type}`, {
+        subject: LEGACY_BUILT_IN_EMAILS[type].subject,
+        content: { markdown: LEGACY_BUILT_IN_EMAILS[type].body },
+      });
+    legacy("builtin-quote", {
+      subject: LEGACY_BUILT_IN_EMAILS.quote.subject,
+      content: { markdown: "Edited for {{client.name}}" },
+      senderName: "Desk",
+    });
+    db.insert(emailTemplates)
+      .values({
+        id: "mine",
+        name: "Mine",
+        type: "quote",
+        subject: "{{appName}}: {{quote.number}}",
+        content: { markdown: "Hi **{{client.name}}**,\n\n- one\n- two\n\n{{appName}}" },
+        senderName: "{{company.name}}",
+        to: ["{{client.email}}"],
+        bcc: ["books@x.test"],
+        createdAt: OLD,
+        updatedAt: OLD,
+      })
+      .run();
+
+    expect(upgradeEmailTemplates(db)).toBe(4);
+    expect(upgradeEmailTemplates(db)).toBe(0);
+
+    const list = (await req("GET", MAIL)).json() as Record<string, unknown>[];
+    const byId = (id: string) => list.find((t) => t.id === id);
+    for (const id of ["builtin-alert", "builtin-test"])
+      expect(byId(id)).toMatchObject({
+        subject: shippedMail(id)?.subject,
+        content: shippedMail(id)?.content,
+        updatedAt: OLD,
+      });
+    expect(byId("builtin-quote")).toMatchObject({
+      subject: LEGACY_BUILT_IN_EMAILS.quote.subject,
+      content: emailContentFromMarkdown("Edited for {{client.name}}"),
+      senderName: "Desk",
+      to: ["{{client.email}}"],
+      updatedAt: OLD,
+    });
+    expect(byId("mine")).toMatchObject({
+      subject: "{{app.name}}: {{quote.number}}",
+      content: emailContentFromMarkdown("Hi **{{client.name}}**,\n\n- one\n- two\n\n{{app.name}}"),
+      senderName: "{{company.name}}",
+      to: ["{{client.email}}"],
+      cc: [],
+      bcc: ["books@x.test"],
+      updatedAt: OLD,
+    });
+  });
+
+  it("refuses a message with a button to an unsafe address", async () => {
+    const content = emailContentFromMarkdown("x");
+    const bad = {
+      ...content,
+      sections: [
+        ...content.sections,
+        {
+          id: "b",
+          type: "button",
+          spaceAbove: 0,
+          spaceBelow: 0,
+          hideWhenEmpty: false,
+          label: "Go",
+          href: "javascript:alert(1)",
+          align: "left",
+          color: null,
+        },
+      ],
+    };
+    expect(codeOf(await req("PATCH", `${MAIL}/builtin-test`, { content: bad }))).toEqual([
+      400,
+      "validation_error",
+    ]);
   });
 });
 

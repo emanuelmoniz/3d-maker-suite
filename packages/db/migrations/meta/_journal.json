@@ -1219,6 +1219,13 @@
       "when": 1796899889175,
       "tag": "0173_quote_status",
       "breakpoints": true
+    },
+    {
+      "idx": 174,
+      "version": "6",
+      "when": 1796931823877,
+      "tag": "0174_email_template_content",
+      "breakpoints": true
     }
   ]
 }

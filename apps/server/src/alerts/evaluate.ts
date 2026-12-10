@@ -529,12 +529,13 @@ function lineOf(e: SyncLogEntry): string {
 }
 
 /** Severity, module and the human task come first, then the detail, then the link to the alert. */
-function messageOf(
+async function messageOf(
   db: Db,
   a: typeof alerts.$inferSelect,
   prefs: Preferences,
   baseUrl?: string,
-): Notification {
+  dataDir = "",
+): Promise<Notification> {
   const { title, body } = textOf(a);
   const detail = a.detail?.log.map(lineOf) ?? [];
   const url = baseUrl ? `${baseUrl}/alerts/${a.id}` : "";
@@ -544,13 +545,19 @@ function messageOf(
     ...(detail.length && { detail }),
     ...(url && { url }),
     // Email comes from the default alert template (6.4.0 Step 19).
-    mail: mailOf(db, prefs, "alert", {
-      "alert.title": title,
-      "alert.message": [body, ...detail].join("\n"),
-      "alert.severity": cap(a.severity),
-      "alert.module": cap(a.module),
-      "alert.link": url,
-    }),
+    mail: await mailOf(
+      db,
+      prefs,
+      "alert",
+      {
+        "alert.title": title,
+        "alert.message": [body, ...detail].join("\n"),
+        "alert.severity": cap(a.severity),
+        "alert.module": cap(a.module),
+        "alert.link": url,
+      },
+      dataDir,
+    ),
   };
 }
 
@@ -568,6 +575,8 @@ export async function evaluateAlerts(
   now = new Date(),
   /** Printers silent during a print, and why (`PrinterStatusRunner.offline`). */
   offline: Silent[] = [],
+  /** Where the company logo is, for emails (6.5.0 Step 11); none = emails without it. */
+  dataDir = "",
 ) {
   const stamp = now.toISOString();
   const found = conditions(db, now, offline);
@@ -616,7 +625,7 @@ export async function evaluateAlerts(
   );
   const prefs = readPreferences(db);
   if (accountsOn(db)) {
-    await notifyUsers(db, key, log, targets, now, prefs, baseUrl);
+    await notifyUsers(db, key, log, targets, now, prefs, baseUrl, dataDir);
     return;
   }
 
@@ -642,7 +651,7 @@ export async function evaluateAlerts(
   for (const a of pending) {
     // Mark first: a slow channel must not let a concurrent run send the same alert twice.
     db.update(alerts).set({ notifiedAt: stamp }).where(eq(alerts.id, a.id)).run();
-    const n = messageOf(db, a, prefs, baseUrl);
+    const n = await messageOf(db, a, prefs, baseUrl, dataDir);
     for (const id of targets)
       try {
         await sendVia(db, key, id, n);
@@ -679,6 +688,7 @@ async function notifyUsers(
   now: Date,
   prefs: Preferences,
   baseUrl?: string,
+  dataDir = "",
 ) {
   const stamp = now.toISOString();
   // Taken before the first send: an alert raised while sending waits for the next check as new.
@@ -727,7 +737,7 @@ async function notifyUsers(
         next[d.channel] = "";
         if ((failing.get(k) ?? 0) > now.getTime()) continue;
         try {
-          await sendVia(db, key, d.channel, messageOf(db, alert, prefs, baseUrl), d);
+          await sendVia(db, key, d.channel, await messageOf(db, alert, prefs, baseUrl, dataDir), d);
           next[d.channel] = stamp;
           failing.delete(k);
         } catch (e) {

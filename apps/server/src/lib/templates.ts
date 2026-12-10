@@ -19,6 +19,7 @@ import {
   TEMPLATE_RECIPIENTS,
   TEMPLATES_MAX,
   upgradeDocumentContent,
+  upgradeEmailTemplate,
 } from "@3d-maker-suite/core";
 import { type Db, schema } from "@3d-maker-suite/db";
 import { and, asc, count, eq, sql } from "drizzle-orm";
@@ -260,9 +261,36 @@ export function upgradeDocumentTemplates(db: Db) {
   return n;
 }
 
+/**
+ * At start (6.5.0 Step 11): an email template's Markdown message, which migration 0174 left in
+ * `content.markdown`, becomes sections (`upgradeEmailTemplate`): a built-in left as shipped the new
+ * built-in, any other its words as one text section; `{{appName}}` is `{{app.name}}` now. The sender
+ * name, recipients and Updated date stay. Returns how many were converted.
+ */
+export function upgradeEmailTemplates(db: Db) {
+  let n = 0;
+  db.transaction((tx) => {
+    for (const row of tx.select().from(emailTemplates).all()) {
+      const next = upgradeEmailTemplate(row);
+      if (!next) continue;
+      tx.update(emailTemplates)
+        .set({
+          subject: next.subject,
+          content: next.content as unknown as Record<string, unknown>,
+          updatedAt: sql`${emailTemplates.updatedAt}`,
+        })
+        .where(eq(emailTemplates.id, row.id))
+        .run();
+      n++;
+    }
+  });
+  return n;
+}
+
 /** At start: the built-ins a database lacks (a new one, or one migrated from 6.4) are added. */
 export function ensureBuiltInTemplates(db: Db) {
   upgradeDocumentTemplates(db);
+  upgradeEmailTemplates(db);
   documentTemplateStore(db).ensure();
   emailTemplateStore(db).ensure();
 }

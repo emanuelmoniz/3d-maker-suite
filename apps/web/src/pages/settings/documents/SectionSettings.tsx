@@ -1,9 +1,12 @@
 import {
   DOCUMENT_TYPES,
+  type DocumentLogoSize,
   type DocumentSection,
   type DocumentSectionOf,
   type DocumentTemplateType,
+  type DocumentVariableGroup,
   type DocumentZone,
+  type RichDoc,
   richDoc,
   zonesFor,
 } from "@3d-maker-suite/core";
@@ -23,26 +26,29 @@ import { TotalsSettings } from "./TotalsSettings.tsx";
  * The selected section's settings (6.5.0 Step 8): what every section has (spacing, keep together,
  * hide when empty, its zone), then its type's own: rich text with the editor of Step 7, columns,
  * the details' rows and fields, the logo's size, a spacer's height, a divider's line, the lines
- * table's columns and the totals' rows (Step 9).
+ * table's columns and the totals' rows (Step 9). The forms a section of an email has too (text,
+ * columns, image, spacer, divider and the common ones, 6.5.0 Step 11) take the variables to offer
+ * and the shape they edit, so the email editor uses them as they are.
  */
 
-type Change<S> = (fn: (s: S) => S) => void;
+export type Change<S> = (fn: (s: S) => S) => void;
+type Variables = readonly DocumentVariableGroup[];
 
-function Rich<S extends { content: DocumentSectionOf<"text">["content"] }>({
+export function RichContent<S extends { content: RichDoc }>({
   section,
-  type,
+  variables,
   label,
   onChange,
 }: {
   section: S;
-  type: DocumentTemplateType;
+  variables: Variables;
   label: string;
   onChange: Change<S>;
 }) {
   return (
     <LazyRichTextEditor
       value={section.content}
-      variables={DOCUMENT_TYPES[type].variables}
+      variables={variables}
       label={label}
       onChange={(content) => onChange((s) => ({ ...s, content }))}
     />
@@ -50,13 +56,9 @@ function Rich<S extends { content: DocumentSectionOf<"text">["content"] }>({
 }
 
 /** The text sections' size, colour and paragraph spacing; empty size and colour: the page's. */
-function TextStyle<S extends DocumentSectionOf<"text" | "columns" | "envelopeWindow">>({
-  section,
-  onChange,
-}: {
-  section: S;
-  onChange: Change<S>;
-}) {
+export function TextStyle<
+  S extends { fontSize: number | null; color: string | null; paragraphSpacing: number },
+>({ section, onChange }: { section: S; onChange: Change<S> }) {
   const { t } = useTranslation();
   return (
     <div className={fieldGrid}>
@@ -87,14 +89,14 @@ function TextStyle<S extends DocumentSectionOf<"text" | "columns" | "envelopeWin
   );
 }
 
-function Columns({
+export function Columns<S extends { gap: number; columns: { share: number; content: RichDoc }[] }>({
   section,
-  type,
+  variables,
   onChange,
 }: {
-  section: DocumentSectionOf<"columns">;
-  type: DocumentTemplateType;
-  onChange: Change<DocumentSectionOf<"columns">>;
+  section: S;
+  variables: Variables;
+  onChange: Change<S>;
 }) {
   const { t } = useTranslation();
   const count = section.columns.length;
@@ -149,7 +151,7 @@ function Columns({
           />
           <LazyRichTextEditor
             value={col.content}
-            variables={DOCUMENT_TYPES[type].variables}
+            variables={variables}
             label={t("settings:documents.editor.columns.content", { n: i + 1 })}
             onChange={(content) =>
               onChange((s) => ({
@@ -349,12 +351,17 @@ function Rows({
   );
 }
 
-function Image({
+export function ImageSettings<
+  S extends { size: DocumentLogoSize | null; align: "left" | "center" | "right" },
+>({
   section,
+  hint,
   onChange,
 }: {
-  section: DocumentSectionOf<"image">;
-  onChange: Change<DocumentSectionOf<"image">>;
+  section: S;
+  /** Where the picture comes from. */
+  hint: string;
+  onChange: Change<S>;
 }) {
   const { t } = useTranslation();
   const size = section.size;
@@ -393,25 +400,83 @@ function Image({
         options={ALIGN.map((a) => ({ value: a, label: t(ALIGN_LABELS[a]) }))}
         onChange={(align) => onChange((s) => ({ ...s, align }))}
       />
-      <p className="text-muted sm:col-span-2">{t("settings:documents.editor.image.logoHint")}</p>
+      <p className="text-muted sm:col-span-2">{hint}</p>
     </div>
   );
 }
 
-/** What every section has: its spacing, keep together, hide when empty, and its zone. */
-function Common({
+export function SpacerSettings<S extends { height: number }>({
+  section,
+  onChange,
+}: {
+  section: S;
+  onChange: Change<S>;
+}) {
+  const { t } = useTranslation();
+  return (
+    <NumberField
+      label={t("settings:documents.editor.spacer.height")}
+      value={section.height}
+      min={0}
+      max={300}
+      onChange={(height) => height != null && onChange((s) => ({ ...s, height }))}
+    />
+  );
+}
+
+export function DividerSettings<S extends { color: string; thickness: number }>({
+  section,
+  onChange,
+}: {
+  section: S;
+  onChange: Change<S>;
+}) {
+  const { t } = useTranslation();
+  return (
+    <div className={fieldGrid}>
+      <ColorField
+        label={t("settings:documents.editor.divider.color")}
+        value={section.color}
+        onChange={(color) => color && onChange((s) => ({ ...s, color }))}
+      />
+      <NumberField
+        label={t("settings:documents.editor.divider.thickness")}
+        value={section.thickness}
+        min={0.1}
+        max={5}
+        step={0.1}
+        onChange={(thickness) => thickness != null && onChange((s) => ({ ...s, thickness }))}
+      />
+    </div>
+  );
+}
+
+/**
+ * What every section has: its spacing, hide when empty, and in a document keep together and its
+ * zone (an email's sections have neither).
+ */
+export function Common<
+  S extends {
+    spaceAbove: number;
+    spaceBelow: number;
+    hideWhenEmpty: boolean;
+    keepTogether?: boolean;
+  },
+>({
   section,
   zone,
+  zones = [],
   onChange,
   onMoveTo,
 }: {
-  section: DocumentSection;
-  zone: DocumentZone;
-  onChange: Change<DocumentSection>;
-  onMoveTo: (zone: DocumentZone) => void;
+  section: S;
+  zone?: DocumentZone;
+  /** The zones the section may move to. */
+  zones?: readonly DocumentZone[];
+  onChange: Change<S>;
+  onMoveTo?: (zone: DocumentZone) => void;
 }) {
   const { t } = useTranslation();
-  const zones = zonesFor(section.type);
   return (
     <fieldset className="grid gap-3 border-t border-border pt-4">
       <legend className="sr-only">{t("settings:documents.editor.common.title")}</legend>
@@ -430,7 +495,7 @@ function Common({
           max={200}
           onChange={(v) => v != null && onChange((s) => ({ ...s, spaceBelow: v }))}
         />
-        {zones.length > 1 && (
+        {zone && onMoveTo && zones.length > 1 && (
           <SelectField
             label={t("settings:documents.editor.common.zone")}
             hint={t("settings:documents.editor.common.zoneHint")}
@@ -441,14 +506,16 @@ function Common({
         )}
       </div>
       <div className="grid gap-1">
-        <Switch
-          label={t("settings:documents.editor.common.keepTogether")}
-          checked={section.keepTogether}
-          onChange={(e) => {
-            const keepTogether = e.target.checked;
-            onChange((s) => ({ ...s, keepTogether }));
-          }}
-        />
+        {section.keepTogether !== undefined && (
+          <Switch
+            label={t("settings:documents.editor.common.keepTogether")}
+            checked={section.keepTogether}
+            onChange={(e) => {
+              const keepTogether = e.target.checked;
+              onChange((s) => ({ ...s, keepTogether }));
+            }}
+          />
+        )}
         <Switch
           label={t("settings:documents.editor.common.hideWhenEmpty")}
           checked={section.hideWhenEmpty}
@@ -478,6 +545,7 @@ export function SectionSettings({
 }) {
   const { t } = useTranslation();
   const name = t(SECTION_LABELS[section.type]);
+  const variables = DOCUMENT_TYPES[type].variables;
   // Each type's form gets a change function typed for it; the section keeps its type.
   const as = <T extends DocumentSection["type"]>() =>
     onChange as unknown as Change<DocumentSectionOf<T>>;
@@ -486,9 +554,9 @@ export function SectionSettings({
     case "text":
       own = (
         <>
-          <Rich
+          <RichContent
             section={section}
-            type={type}
+            variables={variables}
             label={t("settings:documents.editor.text.content", { name })}
             onChange={as<"text">()}
           />
@@ -500,9 +568,9 @@ export function SectionSettings({
       own = (
         <>
           <p className="text-muted">{t("settings:documents.editor.window.hint")}</p>
-          <Rich
+          <RichContent
             section={section}
-            type={type}
+            variables={variables}
             label={t("settings:documents.editor.text.content", { name })}
             onChange={as<"envelopeWindow">()}
           />
@@ -513,7 +581,7 @@ export function SectionSettings({
     case "columns":
       own = (
         <>
-          <Columns section={section} type={type} onChange={as<"columns">()} />
+          <Columns section={section} variables={variables} onChange={as<"columns">()} />
           <TextStyle section={section} onChange={as<"columns">()} />
         </>
       );
@@ -522,39 +590,19 @@ export function SectionSettings({
       own = <Rows section={section} type={type} onChange={as<"details">()} />;
       break;
     case "image":
-      own = <Image section={section} onChange={as<"image">()} />;
-      break;
-    case "spacer":
       own = (
-        <NumberField
-          label={t("settings:documents.editor.spacer.height")}
-          value={section.height}
-          min={0}
-          max={300}
-          onChange={(height) => height != null && as<"spacer">()((s) => ({ ...s, height }))}
+        <ImageSettings
+          section={section}
+          hint={t("settings:documents.editor.image.logoHint")}
+          onChange={as<"image">()}
         />
       );
       break;
+    case "spacer":
+      own = <SpacerSettings section={section} onChange={as<"spacer">()} />;
+      break;
     case "divider":
-      own = (
-        <div className={fieldGrid}>
-          <ColorField
-            label={t("settings:documents.editor.divider.color")}
-            value={section.color}
-            onChange={(color) => color && as<"divider">()((s) => ({ ...s, color }))}
-          />
-          <NumberField
-            label={t("settings:documents.editor.divider.thickness")}
-            value={section.thickness}
-            min={0.1}
-            max={5}
-            step={0.1}
-            onChange={(thickness) =>
-              thickness != null && as<"divider">()((s) => ({ ...s, thickness }))
-            }
-          />
-        </div>
-      );
+      own = <DividerSettings section={section} onChange={as<"divider">()} />;
       break;
     case "linesTable":
       own = <LinesTableSettings section={section} type={type} onChange={as<"linesTable">()} />;
@@ -569,7 +617,13 @@ export function SectionSettings({
   return (
     <Panel title={name}>
       {own}
-      <Common section={section} zone={zone} onChange={onChange} onMoveTo={onMoveTo} />
+      <Common
+        section={section}
+        zone={zone}
+        zones={zonesFor(section.type)}
+        onChange={onChange}
+        onMoveTo={onMoveTo}
+      />
     </Panel>
   );
 }

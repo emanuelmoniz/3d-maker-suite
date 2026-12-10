@@ -6606,7 +6606,7 @@ Do Step 10 of the 6.5.0 plan in PLAN.md.
 
 ## Phase 82 - Emails
 
-### [ ] Step 11 - Email templates on the rich-text editor  **[plan mode]**
+### [x] Step 11 - Email templates on the rich-text editor  **[plan mode]**
 **Model:** Opus · **Effort:** High
 **Why:** email messages are Markdown with `{{variables}}` (`renderEmail`, micromark); the user wants the same editor as documents (decided 2026-12-04).
 **Scope:**

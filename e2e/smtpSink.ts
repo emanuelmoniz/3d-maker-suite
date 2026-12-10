@@ -60,3 +60,16 @@ export async function smtpSink() {
     close: () => new Promise<void>((resolve) => server.close(() => resolve())),
   };
 }
+
+/**
+ * A raw message with its quoted-printable parts read (6.5.0 Step 11): soft line breaks joined and
+ * `=XX` bytes put back, so a test can look for `src="cid:..."` in the HTML part. Headers and
+ * base64 parts pass unchanged.
+ */
+export const decodeMail = (data: string) =>
+  Buffer.from(
+    data
+      .replace(/=\r?\n/g, "")
+      .replace(/=([0-9A-F]{2})/g, (_, h: string) => String.fromCharCode(Number.parseInt(h, 16))),
+    "latin1",
+  ).toString("utf8");

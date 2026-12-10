@@ -1,7 +1,7 @@
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { addDays, localDay } from "@3d-maker-suite/core";
+import { addDays, emailContentFromMarkdown, localDay, newEmailSection } from "@3d-maker-suite/core";
 import { openDb, schema } from "@3d-maker-suite/db";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { buildApp } from "./app.ts";
@@ -65,7 +65,7 @@ async function readyQuote(extra: object = {}) {
 const body = (over: object = {}) => ({
   to: ["zoe@client.test"],
   subject: "Your quote",
-  body: "Hello,\n\nHere it is.",
+  content: emailContentFromMarkdown("Hello,\n\nHere it is."),
   ...over,
 });
 type Mail = {
@@ -76,7 +76,7 @@ type Mail = {
   subject: string;
   text: string;
   html: string;
-  attachments: { filename: string; content: Buffer; contentType: string }[];
+  attachments: { filename: string; content: Buffer; contentType: string; cid?: string }[];
 };
 const mails = () => (sendMail.mock.calls as unknown as [Mail][]).map(([m]) => m);
 const getQuote = async (id: string) => (await app.inject(`/api/costs/quotes/${id}`)).json();
@@ -90,7 +90,7 @@ describe("send a quote (6.4.0 Step 23)", () => {
         name: "Mine",
         type: "quote",
         subject: "{{quote.number}}",
-        body: "x",
+        content: emailContentFromMarkdown("x"),
       })
     ).json().id;
     await send("POST", `/api/email-templates/${mine}/default`);
@@ -119,7 +119,7 @@ describe("send a quote (6.4.0 Step 23)", () => {
       name: "Copies",
       type: "quote",
       subject: "s",
-      body: "b",
+      content: emailContentFromMarkdown("b"),
       to: ["{{client.email}}", "books@acme.test"],
       cc: ["{{ company.email }}"],
       bcc: ["DESK@acme.test"],
@@ -167,7 +167,7 @@ describe("send a quote (6.4.0 Step 23)", () => {
         to: ["zoe@client.test", "boss@client.test"],
         cc: ["sales@acme.test"],
         bcc: ["archive@acme.test", "me@acme.test"],
-        body: "Hi **Zoë**,\n\nSam  \nAcme",
+        content: emailContentFromMarkdown("Hi **Zoë**,\n\nSam\nAcme"),
         templateId: "builtin-quote",
       }),
     );
@@ -181,8 +181,10 @@ describe("send a quote (6.4.0 Step 23)", () => {
       bcc: ["archive@acme.test", "me@acme.test"],
       subject: "Your quote",
     });
-    // The two trailing spaces the window puts after a name keep it on its own line.
-    expect(m.html).toBe("<p>Hi <strong>Zoë</strong>,</p>\n<p>Sam<br />\nAcme</p>");
+    // The message's sections as the window sent them (6.5.0 Step 11), the name and the company on
+    // two lines.
+    expect(m.html).toMatch(/>Hi <strong>Zoë<\/strong>,<\/p><p [^>]+>Sam<br>Acme<\/p>/);
+    expect(m.text).toBe("Hi Zoë,\n\nSam\nAcme");
     const year = new Date().getFullYear();
     expect(m.attachments).toHaveLength(1);
     expect(m.attachments[0]).toMatchObject({
@@ -203,6 +205,50 @@ describe("send a quote (6.4.0 Step 23)", () => {
     });
     expect((await getQuote(id)).sentAt).toBe(sent.sentAt);
     expect((await app.inject(`/api/costs/quotes/${id}/sends`)).json()).toEqual([sent]);
+  });
+
+  it("attaches the company logo the message shows, by cid (6.5.0 Step 11)", async () => {
+    await smtpOn();
+    mkdirSync(join(dir, "photos"), { recursive: true });
+    const png = Buffer.from(
+      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==",
+      "base64",
+    );
+    writeFileSync(join(dir, "photos", "branding-company-logo.png"), png);
+    await send("PATCH", "/api/preferences", { companyName: "Acme" });
+    const id = await readyQuote();
+    const words = emailContentFromMarkdown("Hello");
+    const content = { ...words, sections: [newEmailSection("image", "logo"), ...words.sections] };
+    expect((await send("POST", `/api/costs/quotes/${id}/send`, body({ content }))).statusCode).toBe(
+      201,
+    );
+    const m = mails()[0] as Mail;
+    expect(m.html).toContain('src="cid:company-logo" alt="Acme" width="1" height="1"');
+    expect(m.attachments.map((a) => [a.filename, a.contentType, a.cid])).toEqual([
+      [expect.stringMatching(/\.pdf$/), "application/pdf", undefined],
+      ["logo.png", "image/png", "company-logo"],
+    ]);
+    expect(m.attachments[1]?.content.equals(png)).toBe(true);
+    // A message without it sends the PDF alone.
+    await send("POST", `/api/costs/quotes/${id}/send`, body());
+    expect(mails()[1]?.attachments).toHaveLength(1);
+  });
+
+  it("refuses a message with a link that isn't safe", async () => {
+    await smtpOn();
+    const id = await readyQuote();
+    const words = emailContentFromMarkdown("Hello");
+    const content = {
+      ...words,
+      sections: [
+        ...words.sections,
+        { ...newEmailSection("button", "go"), label: "Go", href: "javascript:alert(1)" },
+      ],
+    };
+    expect((await send("POST", `/api/costs/quotes/${id}/send`, body({ content }))).statusCode).toBe(
+      400,
+    );
+    expect(mails()).toEqual([]);
   });
 
   it("refuses a wrong address, no To, or more than 20 recipients, and sends nothing", async () => {
@@ -362,7 +408,7 @@ describe("sender name (6.5.0 Step 3)", () => {
         name: `Named ${senderName}`,
         type: "quote",
         subject: "s",
-        body: "b",
+        content: emailContentFromMarkdown("b"),
         senderName,
       })
     ).json().id as string;

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { Quote } from "./cost.ts";
+import { emailContentSchema } from "./emailSections.ts";
 import { emailAddressSchema, MAX_RECIPIENTS, senderNameSchema } from "./emails.ts";
 import { id, isoDate } from "./entities.ts";
 
@@ -7,7 +8,8 @@ const addresses = z.array(emailAddressSchema);
 
 /**
  * A quote sent by email (6.4.0 Step 23): the subject and message as the window shows them, already
- * filled from a template (Markdown), and the template picked, for the log.
+ * filled from a template (6.5.0 Step 11: the message's sections, their text as the person edited
+ * it), and the template picked, for the log.
  */
 export const quoteSendInputSchema = z
   .object({
@@ -15,7 +17,7 @@ export const quoteSendInputSchema = z
     cc: addresses.default([]),
     bcc: addresses.default([]),
     subject: z.string().trim().min(1).max(300),
-    body: z.string().max(20_000),
+    content: emailContentSchema,
     templateId: z.string().max(64).nullable().default(null),
     /**
      * The sender name for this send (6.5.0 Step 3), never saved to the template. Left out = the
@@ -65,7 +67,8 @@ export const quoteSendInfoSchema = z.object({
       id: z.string(),
       name: z.string(),
       subject: z.string(),
-      body: z.string(),
+      /** The message's sections, not filled: the window fills them with `vars`. */
+      content: emailContentSchema,
       /** The template's sender name, filled; "" = use the default one. */
       senderName: z.string(),
       /** The template's recipients with its variables filled (6.5.0 Step 4). */

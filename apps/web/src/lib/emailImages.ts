@@ -1,0 +1,46 @@
+import type { EmailImageResolver } from "@3d-maker-suite/core";
+import { useQuery } from "@tanstack/react-query";
+import { useBrandingUrl } from "./branding.ts";
+
+/** An SVG without a size of its own shows at this one. */
+const FALLBACK = { width: 200, height: 80 };
+
+async function load(url: string) {
+  const res = await fetch(url, { credentials: "same-origin" });
+  if (!res.ok) throw new Error(`logo ${res.status}`);
+  const blob = await res.blob();
+  const src = await new Promise<string>((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(String(r.result));
+    r.onerror = () => reject(r.error);
+    r.readAsDataURL(blob);
+  });
+  const size = await new Promise<{ width: number; height: number }>((resolve) => {
+    const img = new Image();
+    img.onload = () =>
+      resolve(
+        img.naturalWidth && img.naturalHeight
+          ? { width: img.naturalWidth, height: img.naturalHeight }
+          : FALLBACK,
+      );
+    img.onerror = () => resolve(FALLBACK);
+    img.src = src;
+  });
+  return { src, ...size };
+}
+
+/**
+ * The images an email preview shows (6.5.0 Step 11): the company logo as a data URL, fetched here
+ * with the page's session, so the preview's sandboxed frame needs none. The sent email names it by
+ * `cid:` instead (the server's `loadEmailImages`).
+ */
+export function useEmailImages(alt: string): EmailImageResolver {
+  const url = useBrandingUrl("company-logo");
+  const logo = useQuery({
+    queryKey: ["branding", "email-logo", url],
+    queryFn: () => load(url as string),
+    enabled: !!url,
+    staleTime: Number.POSITIVE_INFINITY,
+  });
+  return (source) => (source === "companyLogo" && url && logo.data ? { ...logo.data, alt } : null);
+}

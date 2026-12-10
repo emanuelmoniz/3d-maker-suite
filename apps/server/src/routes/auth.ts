@@ -272,6 +272,6 @@ export const authRoutes =
     app.post(
       "/me/delivery/test",
       { schema: { response: { 200: deliveryTestSchema, ...errors } } },
-      async (req) => testDelivery(db, key, myRow(req), req.log, link()),
+      async (req) => testDelivery(db, key, myRow(req), req.log, link(), dataDir),
     );
   };

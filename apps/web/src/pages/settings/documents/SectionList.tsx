@@ -8,6 +8,7 @@ import {
   type DocumentSectionType,
   type DocumentTemplateType,
   type DocumentZone,
+  type EmailSection,
   richPlainText,
 } from "@3d-maker-suite/core";
 import {
@@ -48,7 +49,8 @@ export function useSectionName() {
   return (s: DocumentSection) => t(SECTION_LABELS[s.type]);
 }
 
-function summary(s: DocumentSection) {
+/** The start of a section's text, for its row: a text's, a column's, the labels of details. */
+export function sectionSummary(s: DocumentSection | EmailSection) {
   const text =
     s.type === "text" || s.type === "envelopeWindow"
       ? richPlainText(s.content)
@@ -59,31 +61,55 @@ function summary(s: DocumentSection) {
               .flatMap((r) => [r.heading, ...r.fields.map((f) => f.label)])
               .filter((x) => x.trim())
               .join(" · ")
-          : "";
+          : s.type === "button"
+            ? s.label
+            : "";
   return text.replace(/\s+/g, " ").trim().slice(0, 60);
 }
 
-function SectionRow({
+/** What a list of sections does to them: add one of a type, duplicate, remove, move. */
+export interface SortableActions<T extends string = string> {
+  add: (type: T) => void;
+  duplicate: (id: string) => void;
+  remove: (id: string) => void;
+  move: (id: string, to: number) => void;
+}
+
+interface Item {
+  id: string;
+  type: string;
+}
+
+interface ListShape<S extends Item> {
+  /** The words of each row: its type's name and the start of its text. */
+  nameOf: (s: S) => string;
+  summaryOf: (s: S) => string;
+  canDuplicate: (s: S) => boolean;
+  canRemove: (s: S) => boolean;
+  selected: Selection;
+  onSelect: (id: string) => void;
+  actions: SortableActions;
+}
+
+function SectionRow<S extends Item>({
   section,
   index,
   count,
-  zone,
-  selected,
-  onSelect,
-  actions,
+  group,
+  list,
 }: {
-  section: DocumentSection;
+  section: S;
   index: number;
   count: number;
-  zone: DocumentZone;
-  selected: boolean;
-  onSelect: () => void;
-  actions: SectionListActions;
+  group: string;
+  list: ListShape<S>;
 }) {
   const { t } = useTranslation();
-  const name = useSectionName()(section);
-  const sortable = useSortable({ id: section.id, index, group: zone });
-  const about = summary(section);
+  const { actions } = list;
+  const name = list.nameOf(section);
+  const selected = list.selected === section.id;
+  const sortable = useSortable({ id: section.id, index, group });
+  const about = list.summaryOf(section);
   return (
     <li
       ref={sortable.ref}
@@ -107,7 +133,7 @@ function SectionRow({
         type="button"
         className="grid min-h-10 min-w-0 flex-1 rounded-sm px-1 text-left"
         aria-pressed={selected}
-        onClick={onSelect}
+        onClick={() => list.onSelect(section.id)}
       >
         <span className="truncate font-medium">{name}</span>
         {about && <span className="truncate text-sm text-muted">{about}</span>}
@@ -133,7 +159,7 @@ function SectionRow({
         <ArrowDown className="size-5" aria-hidden />
       </Button>
       {/* An empty slot keeps every row's buttons in the same columns. */}
-      {canDuplicate(section) ? (
+      {list.canDuplicate(section) ? (
         <Button
           variant="ghost"
           className={ACTION}
@@ -146,7 +172,7 @@ function SectionRow({
       ) : (
         <span className="size-10 shrink-0" />
       )}
-      {canRemove(section) ? (
+      {list.canRemove(section) ? (
         <Button
           variant="ghost"
           className={ACTION}
@@ -163,37 +189,43 @@ function SectionRow({
   );
 }
 
-function Zone({
-  zone,
-  type,
-  content,
-  selected,
-  onSelect,
-  actions,
-}: {
-  zone: DocumentZone;
-  type: DocumentTemplateType;
-  content: DocumentContent;
-  selected: Selection;
-  onSelect: (s: Selection) => void;
-  actions: SectionListActions;
+/**
+ * One list of sections with its heading and **Add section** menu (a zone of a document, an
+ * email's sections, 6.5.0 Step 11): rows that move by their handle (pointer, or the keyboard:
+ * Space, the arrows, Space) or their up and down buttons, and are selected, duplicated, removed.
+ */
+export function SortableSections<S extends Item>({
+  title,
+  addLabel,
+  group,
+  sections,
+  addable,
+  typeName,
+  ...list
+}: ListShape<S> & {
+  /** The list's heading. */
+  title: string;
+  /** The add menu's name for screen readers: "Add a section to the body". */
+  addLabel: string;
+  /** Rows move only within their group. */
+  group: string;
+  sections: readonly S[];
+  /** The types the menu offers, in its order. */
+  addable: readonly string[];
+  typeName: (type: string) => string;
 }) {
   const { t } = useTranslation();
-  const nameOf = useSectionName();
-  const sections = content[zone].sections;
   const named = (id: unknown) => {
     const s = sections.find((x) => x.id === id);
-    return s ? nameOf(s) : "";
+    return s ? list.nameOf(s) : "";
   };
-  const addable = addableSections(type, zone, content);
-  const zoneName = t(ZONE_LABELS[zone]);
   return (
-    <section aria-label={zoneName} className="grid gap-2">
+    <section aria-label={title} className="grid gap-2">
       <div className="flex items-center justify-between gap-2">
-        <h3 className="text-sm font-semibold tracking-wide text-muted uppercase">{zoneName}</h3>
+        <h3 className="text-sm font-semibold tracking-wide text-muted uppercase">{title}</h3>
         {addable.length > 0 && (
           <Menu
-            label={t("settings:documents.editor.list.addTo", { zone: zoneName })}
+            label={addLabel}
             triggerClass="h-8 gap-1 px-2 text-sm font-medium"
             trigger={
               <>
@@ -207,9 +239,9 @@ function Zone({
                 key={x}
                 type="button"
                 className="rounded-sm px-3 py-2 text-left hover:bg-surface-2"
-                onClick={() => actions.add(zone, x)}
+                onClick={() => list.actions.add(x)}
               >
-                {t(SECTION_LABELS[x])}
+                {typeName(x)}
               </button>
             ))}
           </Menu>
@@ -255,7 +287,8 @@ function Zone({
           ]}
           onDragEnd={({ operation: { source }, canceled }) => {
             if (canceled || !source || !isSortable(source)) return;
-            if (source.index !== source.initialIndex) actions.move(String(source.id), source.index);
+            if (source.index !== source.initialIndex)
+              list.actions.move(String(source.id), source.index);
           }}
         >
           <ul className="grid gap-1.5">
@@ -265,16 +298,51 @@ function Zone({
                 section={s}
                 index={i}
                 count={sections.length}
-                zone={zone}
-                selected={selected === s.id}
-                onSelect={() => onSelect(s.id)}
-                actions={actions}
+                group={group}
+                list={list}
               />
             ))}
           </ul>
         </DragDropProvider>
       )}
     </section>
+  );
+}
+
+function Zone({
+  zone,
+  type,
+  content,
+  selected,
+  onSelect,
+  actions,
+}: {
+  zone: DocumentZone;
+  type: DocumentTemplateType;
+  content: DocumentContent;
+  selected: Selection;
+  onSelect: (s: Selection) => void;
+  actions: SectionListActions;
+}) {
+  const { t } = useTranslation();
+  const nameOf = useSectionName();
+  const zoneName = t(ZONE_LABELS[zone]);
+  return (
+    <SortableSections<DocumentSection>
+      title={zoneName}
+      addLabel={t("settings:documents.editor.list.addTo", { zone: zoneName })}
+      group={zone}
+      sections={content[zone].sections}
+      addable={addableSections(type, zone, content)}
+      typeName={(x) => t(SECTION_LABELS[x as DocumentSectionType])}
+      nameOf={nameOf}
+      summaryOf={sectionSummary}
+      canDuplicate={canDuplicate}
+      canRemove={canRemove}
+      selected={selected}
+      onSelect={onSelect}
+      actions={{ ...actions, add: (x) => actions.add(zone, x as DocumentSectionType) }}
+    />
   );
 }
 
