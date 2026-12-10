@@ -1467,6 +1467,105 @@ describe("a spool's tag (Bambu AMS RFID)", () => {
   });
 });
 
+describe("a print edited on its form (6.5.0 Step 11b)", () => {
+  const colors = ["#ff8800", "#00aa00", "#0000ff"];
+  // Slots 1-3: a line's place on the form (0-2) is never its slot.
+  const recordThree = () =>
+    createSyncer(db, [mockAdapter(state)], loadKey(dataDir), app.log, dataDir).recordPrint(
+      integrationId,
+      {
+        print: {
+          externalId: "p1",
+          printerExternalId: "mock-1",
+          title: "benchy",
+          startedAt: at(0),
+          outcome: "success",
+          filaments: colors.map((colorHex, i) => ({
+            slot: i + 1,
+            material: "PLA",
+            colorHex,
+            grams: 5,
+            rfid: `TAG-${i + 1}`,
+          })),
+        },
+        partial: false,
+        endSeen: true,
+        job: {},
+      },
+    );
+  const printId = () =>
+    db.select().from(schema.prints).where(eq(schema.prints.externalId, "p1")).get()?.id ?? "";
+  const lines = () =>
+    usagesOf(printId())
+      .map(({ spoolId, slot, rfid, material, colorHex }) => ({
+        spoolId,
+        slot,
+        rfid,
+        material,
+        colorHex,
+      }))
+      .sort((a, b) => (a.slot ?? 99) - (b.slot ?? 99));
+  const tags = () =>
+    db
+      .select({ id: schema.spools.id, rfid: schema.spools.rfid })
+      .from(schema.spools)
+      .all()
+      .filter((s) => s.rfid);
+  const save = async (usages: { id?: string; spoolId: string; grams: number }[]) => {
+    const res = await app.inject({
+      method: "PATCH",
+      url: `/api/prints/${printId()}`,
+      payload: { usages },
+    });
+    expect(res.statusCode).toBe(200);
+  };
+  // What the form sends: each line's id, spool and grams.
+  const asForm = async () =>
+    (await app.inject(`/api/prints/${printId()}`))
+      .json()
+      .usages.filter((u: { spoolId: string | null }) => u.spoolId)
+      .map((u: { id: string; spoolId: string; grams: number }) => ({
+        id: u.id,
+        spoolId: u.spoolId,
+        grams: u.grams,
+      }));
+
+  it("saved without a change, keeps each line's slot, tag, material and colour; no tag moves", async () => {
+    for (const c of colors) await spool(c);
+    recordThree();
+    const before = lines();
+    const tagsBefore = tags();
+    expect(before.map((l) => l.slot)).toEqual([1, 2, 3]);
+    expect(before.every((l) => l.spoolId && l.rfid && l.material)).toBe(true);
+    await save(await asForm());
+    expect(lines()).toEqual(before);
+    expect(tags()).toEqual(tagsBefore);
+  });
+
+  it("a changed spool keeps its line's slot and takes the tag; a new row has no slot or tag", async () => {
+    const [a, b, c] = [await spool("#ff8800"), await spool("#00aa00"), await spool("#0000ff")];
+    const other = await spool("#888888");
+    recordThree();
+    const rows = await asForm();
+    const second = rows.find((r: { spoolId: string }) => r.spoolId === b.id);
+    second.spoolId = other.id;
+    await save([...rows, { spoolId: a.id, grams: 2 }]);
+    expect(lines()).toEqual([
+      expect.objectContaining({ spoolId: a.id, slot: 1, rfid: "TAG-1" }),
+      expect.objectContaining({ spoolId: other.id, slot: 2, rfid: "TAG-2", colorHex: "#00aa00" }),
+      expect.objectContaining({ spoolId: c.id, slot: 3, rfid: "TAG-3" }),
+      { spoolId: a.id, slot: null, rfid: null, material: null, colorHex: null },
+    ]);
+    expect(tags()).toEqual(
+      expect.arrayContaining([
+        { id: other.id, rfid: "TAG-2" },
+        { id: a.id, rfid: "TAG-1" },
+      ]),
+    );
+    expect(tags().some((t) => t.id === b.id)).toBe(false);
+  });
+});
+
 describe("sort and filter by Monitoring (6.1.0 Step 3)", () => {
   it("lists the printers by their live state, paged in SQL", async () => {
     const mine = (

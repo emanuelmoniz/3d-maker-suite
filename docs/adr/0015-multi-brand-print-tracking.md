@@ -114,7 +114,7 @@ A cancelled or failed print whose printer doesn't report the grams really used g
 
 ### Which spool
 The first that answers wins:
-1. the printer says: AMS or CFS RFID, the Spoolman spool a Moonraker job names. A spool learns its tag the first time a slot with it is charged to it (a sure match, a loaded spool, or a person's pick in the review); the latest charge wins, so a wrong pick is mended by the next;
+1. the printer says: AMS or CFS RFID, the Spoolman spool a Moonraker job names. A spool learns its tag the first time a slot with it is charged to it (a sure match, a loaded spool, a person's pick in the review, or a spool changed on a line of the print's form); the latest charge wins, so a wrong pick is mended by the next. An edit on the print's form names each line by its id, never by its slot, and the line keeps its slot, tag, material and colour (amended in 6.5.0 Step 11b: the form sent each row's place as its slot, so a save moved a tray's tag to another spool);
 2. the **loaded spool per printer slot**, which the user sets on the printer page, or the printer loads by itself (amended in 6.0.0 Step 19b, below). One whose material differs from what the printer reported for the slot isn't sure;
 3. a sure material + colour match, as Bambu Cloud prints are matched today (`matchPrint`);
 4. the review queue (Filament to review): a `print_filament_usages` row with `spoolId` null, as today.

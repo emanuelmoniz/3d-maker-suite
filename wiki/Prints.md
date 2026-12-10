@@ -88,6 +88,8 @@ Failed or cancelled prints still use filament, so enter the partial amount. Each
 
 The weights of the spools go down when you save.
 
+A line a printer reported keeps what the printer read when you save: its AMS slot, the spool's RFID tag, the material and the colour. If you change the spool on such a line, the new spool learns the line's tag (its [RFID tag](Filament.md#spool-details-card) row). A line you add on the form has no slot and no tag.
+
 Slots of an imported print that wait for a spool don't show on the form. They are in [Filament review](Filament-Review.md).
 
 ### Estimated durations
@@ -169,7 +171,7 @@ Where the printer has a history too ([Moonraker](Moonraker.md)), or the same pri
 
 1. Open the print and press **Edit**.
 2. Change the spool or the grams on the line.
-3. Press **Save print**. The spools' weights follow the new grams.
+3. Press **Save print**. The spools' weights follow the new grams. A new spool on a line that read a tag learns that tag.
 
 ### Find all failed prints
 

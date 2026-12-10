@@ -154,13 +154,24 @@ export const syncUsages = (
   tx.delete(printFilamentUsages)
     .where(and(eq(printFilamentUsages.printId, printId), isNotNull(printFilamentUsages.spoolId)))
     .run();
-  // An edit form doesn't carry the tag: the slot keeps the one the printer read, and what its
-  // spool library already holds. Saved without taking the grams (spools already up to date), the
-  // library's spools are up to date too: never written back (`spoolUsage`).
+  // An edit form doesn't carry what the printer read: a row naming its line (`id`, never the slot,
+  // which two lines can share) keeps the line's slot, tag, material and colour, and what its spool
+  // library already holds. A changed spool takes the tag (the latest charge wins, ADR-0015).
+  // Saved without taking the grams (spools already up to date), the library's spools are up to
+  // date too: never written back (`spoolUsage`).
+  const taken = new Set<string>();
   const tagged = next.map((u) => {
-    const was = old.find((o) => o.slot != null && o.slot === u.slot);
+    const was = u.id && !taken.has(u.id) ? old.find((o) => o.id === u.id) : undefined;
+    if (was) taken.add(was.id);
+    const sameGrams = was?.grams === u.grams;
     return {
       ...u,
+      slot: was ? was.slot : (u.slot ?? null),
+      material: u.material ?? was?.material ?? null,
+      colorHex: u.colorHex ?? was?.colorHex ?? null,
+      // Grams typed in are a person's: where the old ones came from no longer holds.
+      gramsSource: u.gramsSource ?? (sameGrams ? was.gramsSource : null),
+      gramsEstimated: u.gramsEstimated ?? (sameGrams ? was.gramsEstimated : false),
       rfid: u.rfid ?? was?.rfid ?? null,
       sourceSpool: u.sourceSpool ?? was?.sourceSpool ?? null,
       chargedAtSource: u.chargedAtSource ?? was?.chargedAtSource ?? !ledger,
@@ -174,11 +185,11 @@ export const syncUsages = (
           printId,
           spoolId: u.spoolId,
           grams: u.grams,
-          slot: u.slot ?? null,
-          material: u.material ?? null,
-          colorHex: u.colorHex ?? null,
-          gramsSource: u.gramsSource ?? null,
-          gramsEstimated: u.gramsEstimated ?? false,
+          slot: u.slot,
+          material: u.material,
+          colorHex: u.colorHex,
+          gramsSource: u.gramsSource,
+          gramsEstimated: u.gramsEstimated,
           rfid: u.rfid,
           sourceSpool: u.sourceSpool,
           chargedAtSource: u.chargedAtSource || !ledger,

@@ -37,7 +37,8 @@ const OUTCOMES = {
   unknown: "prints:outcomes.unknown",
 } as const;
 
-type Row = { key: number; spoolId: string; grams: string };
+/** `id`: the print's line the row shows; a row added here has none. */
+type Row = { key: number; id?: string; spoolId: string; grams: string };
 
 function PrintForm({ print }: { print?: PrintDetail }) {
   // Adding a spool is filament write's (6.2.0 Step 3f).
@@ -86,6 +87,7 @@ function PrintForm({ print }: { print?: PrintDetail }) {
       .filter((u) => u.spoolId) // slots without a spool live in the review queue
       .map((u, key) => ({
         key,
+        id: u.id,
         spoolId: u.spoolId ?? "",
         grams: String(u.grams),
       })),
@@ -140,7 +142,8 @@ function PrintForm({ print }: { print?: PrintDetail }) {
       energyWh: text(f, "energy") ? Number(text(f, "energy")) : null,
       usages: rows
         .filter((r) => r.spoolId && Number(r.grams) > 0)
-        .map((r, slot) => ({ spoolId: r.spoolId, grams: Number(r.grams), slot })),
+        // Each line keeps its own slot and tag on the server; a new row has neither.
+        .map((r) => ({ id: r.id, spoolId: r.spoolId, grams: Number(r.grams) })),
     };
     // It leaves its order, or takes its project out of it: maybe the project goes too.
     const left =

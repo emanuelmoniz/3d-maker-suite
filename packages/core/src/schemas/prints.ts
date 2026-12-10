@@ -6,8 +6,15 @@ import type { ColumnFilter } from "./list.ts";
 
 /** Filament taken from one spool. The preset is derived from the spool. Failed prints use partial grams. */
 export const printUsageInputSchema = z.object({
+  /**
+   * The print's line this row edits. Such a row keeps the line's slot, tag, material, colour,
+   * source spool and charged-at-source (what the printer read); a changed spool takes the tag.
+   * Left out: a new line.
+   */
+  id: id.optional(),
   spoolId: id,
   grams: z.number().positive(),
+  /** The AMS slot (an import's); a row that names an `id` keeps its line's. */
   slot: z.number().int().nonnegative().nullable().optional(),
 });
 
