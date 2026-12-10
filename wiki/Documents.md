@@ -60,7 +60,7 @@ Every change in the table is saved at once: there is no **Save** at the bottom o
 
 The editor is a page of its own: **Settings** → **Documents** → the pencil on a template, or **New template**. **Edit template** under a quote's **Document template** field opens the template that quote uses. The back arrow at the top goes to the table.
 
-On a wide screen the page has three parts side by side: the list of **Sections**, the settings of what you selected in it, and the **Preview**. On a narrower screen the preview sits beside the other two. On a phone they are one under the other, and **Edit** and **Preview** at the top switch between them.
+On a wide screen the list of **Sections** and the settings of what you selected in it sit side by side, and the **Preview** takes the full width under them. On a phone the list and the settings are one under the other, and **Edit** and **Preview** at the top switch between them and the preview.
 
 **Save** at the bottom stores the whole template. Until you save, the bar says **Unsaved changes**, and leaving the page asks first.
 

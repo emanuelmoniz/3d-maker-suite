@@ -588,7 +588,7 @@ test("wiki screenshots", async ({ page, app }) => {
     ["hub-settings-off", "/hub/settings"],
   ]);
   await shoot([["settings", "/settings"]], true);
-  // The document template's editor (6.5.0 Step 8): its sections, the client details' settings and
+  // The document template's editor (6.5.0 Step 8): its sections, the title text's settings and
   // the preview drawn by pdf.js with that section outlined, with company details for it to show.
   await api("PATCH", "/api/preferences", {
     companyName: "Maker Studio",
@@ -606,11 +606,17 @@ test("wiki screenshots", async ({ page, app }) => {
   });
   await page
     .getByRole("region", { name: "Body", exact: true })
-    .getByRole("button", { name: /^Details/ })
-    .first()
+    .getByRole("button", { name: /^Text\s*Quote$/ })
     .click();
-  await expect(page.getByRole("region", { name: "Details" })).toBeVisible();
+  await expect(
+    page.getByRole("region", { name: "Text", exact: true }).locator("[contenteditable='true']"),
+  ).toBeVisible({ timeout: 30_000 });
+  // Taller than the other shots: the sections and their settings, and the preview under them.
+  const size = page.viewportSize();
+  await page.setViewportSize({ width: 1280, height: 1600 });
+  await page.evaluate(() => window.scrollTo(0, 0));
   await page.screenshot({ path: `${IMAGES}/wiki-document-template.png` });
+  if (size) await page.setViewportSize(size);
   // Integrations with its cards open: an account's, and a slicer's install.
   await api("POST", "/api/integrations", { adapterId: "bambu-studio-server" });
   await page.goto("/settings/integrations");

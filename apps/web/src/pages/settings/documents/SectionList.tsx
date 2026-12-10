@@ -40,7 +40,7 @@ export interface SectionListActions {
   move: (id: string, to: number) => void;
 }
 
-const ACTION = "size-8 px-0";
+const ACTION = "size-10 shrink-0 px-0";
 
 /** The section's type, and the start of its text when it has some: "Text · Quote 2026/001". */
 export function useSectionName() {
@@ -97,15 +97,15 @@ function SectionRow({
       <button
         ref={sortable.handleRef}
         type="button"
-        className="grid h-8 w-6 shrink-0 cursor-grab touch-none place-items-center rounded-sm text-muted hover:bg-surface-2"
+        className="grid size-10 shrink-0 cursor-grab touch-none place-items-center rounded-sm text-muted hover:bg-surface-2"
         aria-label={t("settings:documents.editor.list.drag", { name })}
         title={t("settings:documents.editor.list.dragHint")}
       >
-        <GripVertical className="size-4" aria-hidden />
+        <GripVertical className="size-5" aria-hidden />
       </button>
       <button
         type="button"
-        className="grid min-h-8 min-w-0 flex-1 rounded-sm px-1 text-left"
+        className="grid min-h-10 min-w-0 flex-1 rounded-sm px-1 text-left"
         aria-pressed={selected}
         onClick={onSelect}
       >
@@ -120,7 +120,7 @@ function SectionRow({
         disabled={index === 0}
         onClick={() => actions.move(section.id, index - 1)}
       >
-        <ArrowUp className="size-4" aria-hidden />
+        <ArrowUp className="size-5" aria-hidden />
       </Button>
       <Button
         variant="ghost"
@@ -130,9 +130,10 @@ function SectionRow({
         disabled={index === count - 1}
         onClick={() => actions.move(section.id, index + 1)}
       >
-        <ArrowDown className="size-4" aria-hidden />
+        <ArrowDown className="size-5" aria-hidden />
       </Button>
-      {canDuplicate(section) && (
+      {/* An empty slot keeps every row's buttons in the same columns. */}
+      {canDuplicate(section) ? (
         <Button
           variant="ghost"
           className={ACTION}
@@ -140,10 +141,12 @@ function SectionRow({
           title={t("settings:documents.editor.list.copy")}
           onClick={() => actions.duplicate(section.id)}
         >
-          <Copy className="size-4" aria-hidden />
+          <Copy className="size-5" aria-hidden />
         </Button>
+      ) : (
+        <span className="size-10 shrink-0" />
       )}
-      {canRemove(section) && (
+      {canRemove(section) ? (
         <Button
           variant="ghost"
           className={ACTION}
@@ -151,8 +154,10 @@ function SectionRow({
           title={t("settings:documents.editor.list.delete")}
           onClick={() => actions.remove(section.id)}
         >
-          <Trash2 className="size-4 text-bad" aria-hidden />
+          <Trash2 className="size-5 text-bad" aria-hidden />
         </Button>
+      ) : (
+        <span className="size-10 shrink-0" />
       )}
     </li>
   );

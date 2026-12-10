@@ -240,10 +240,11 @@ function Editor({ row, start }: { row: DocumentTemplateRow | null; start: StartF
           {t("settings:documents.templates.preview")}
         </button>
       </div>
-      <div className="grid items-start gap-4 lg:grid-cols-2 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+      {/* The sections and their settings side by side, the preview under them at the full width. */}
+      <div className="grid gap-6">
         <div
           className={cx(
-            "grid content-start gap-4 xl:grid-cols-[17rem_minmax(0,1fr)]",
+            "grid items-start gap-4 lg:grid-cols-[22rem_minmax(0,1fr)]",
             view === "preview" && "hidden lg:grid",
           )}
         >
@@ -285,7 +286,7 @@ function Editor({ row, start }: { row: DocumentTemplateRow | null; start: StartF
             />
           )}
         </div>
-        <div className={cx("lg:sticky lg:top-4", view === "edit" && "hidden lg:block")}>
+        <div className={cx(view === "edit" && "hidden lg:block")}>
           <TemplatePreview
             result={preview.data}
             label={t("settings:documents.templates.previewLabel", { name })}

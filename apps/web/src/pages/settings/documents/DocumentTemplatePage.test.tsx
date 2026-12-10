@@ -160,6 +160,12 @@ async function until<T>(find: () => T | null | undefined | false, ms = 3000): Pr
 
 const byLabel = (host: HTMLElement, label: string) =>
   host.querySelector<HTMLElement>(`[aria-label="${label}"]`);
+/**
+ * A section row's own button, the one that selects it. Not `[aria-pressed]` alone: dnd-kit gives
+ * the drag handle `aria-pressed` too, a moment after it mounts.
+ */
+const rowButton = (host: HTMLElement, id: string) =>
+  host.querySelector(`[data-section="${id}"] button[aria-pressed]:not([aria-label])`);
 const click = (el: Element | null) =>
   act(() => {
     if (!el) throw new Error("nothing to click");
@@ -171,7 +177,7 @@ const order = (host: HTMLElement, zone: string) =>
   ).map((li) => li.dataset.section);
 const selected = (host: HTMLElement) =>
   host
-    .querySelector<HTMLElement>("[data-section] [aria-pressed='true']")
+    .querySelector<HTMLElement>("[data-section] button[aria-pressed='true']:not([aria-label])")
     ?.closest<HTMLElement>("[data-section]")?.dataset.section;
 const menuItems = (host: HTMLElement, zone: string) =>
   Array.from(
@@ -205,9 +211,7 @@ describe("the template editor page", () => {
     const { host } = await open(`/settings/documents/${ROW.id}`);
     const header = order(host, "Header");
     const [first = "", second = ""] = header;
-    const firstName = host.querySelector(
-      `[data-section="${first}"] [aria-pressed] span`,
-    )?.textContent;
+    const firstName = rowButton(host, first)?.querySelector("span")?.textContent;
     click(byLabel(host, `Move ${firstName} down`));
     expect(order(host, "Header").slice(0, 2)).toEqual([second, first]);
     click(host.querySelector(`[data-section="${first}"] [aria-label^="Move"][aria-label$=" up"]`));
@@ -229,7 +233,7 @@ describe("the template editor page", () => {
   it("moves a section to another zone from its settings", async () => {
     const { host } = await open(`/settings/documents/${ROW.id}`);
     const text = sectionOf(BUILT_IN.content, "text");
-    click(host.querySelector(`[data-section="${text.id}"] [aria-pressed]`));
+    click(rowButton(host, text.id));
     const zone = Array.from(host.querySelectorAll<HTMLSelectElement>("select")).find((s) =>
       Array.from(s.options).some((o) => o.textContent === "Footer"),
     );

@@ -103,34 +103,34 @@ export function TemplatePreview({
           )}
           <Button
             variant="ghost"
-            className="size-8 px-0"
+            className="size-10 px-0"
             aria-label={t("settings:documents.editor.preview.zoomOut")}
             disabled={at <= 0}
             onClick={() => setZoom(ZOOMS[Math.max(0, at - 1)] ?? 1)}
           >
-            <ZoomOut className="size-4" aria-hidden />
+            <ZoomOut className="size-5" aria-hidden />
           </Button>
           <span className="w-12 text-center text-sm tabular-nums" aria-live="polite">
             {t("settings:documents.editor.preview.zoom", { percent: Math.round(zoom * 100) })}
           </span>
           <Button
             variant="ghost"
-            className="size-8 px-0"
+            className="size-10 px-0"
             aria-label={t("settings:documents.editor.preview.zoomIn")}
             disabled={at >= ZOOMS.length - 1}
             onClick={() => setZoom(ZOOMS[Math.min(ZOOMS.length - 1, at + 1)] ?? 1)}
           >
-            <ZoomIn className="size-4" aria-hidden />
+            <ZoomIn className="size-5" aria-hidden />
           </Button>
           <Button
             variant="ghost"
-            className="size-8 px-0"
+            className="size-10 px-0"
             aria-label={t("settings:documents.editor.preview.fit")}
             title={t("settings:documents.editor.preview.fit")}
             disabled={zoom === 1}
             onClick={() => setZoom(1)}
           >
-            <Maximize2 className="size-4" aria-hidden />
+            <Maximize2 className="size-5" aria-hidden />
           </Button>
         </div>
       </div>
