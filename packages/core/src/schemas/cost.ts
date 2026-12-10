@@ -1,11 +1,11 @@
 import { z } from "zod";
 import { discountFields, discountSchema, percentInRange, QUOTE_TARGETS } from "./discounts.ts";
 import { id, isoDate } from "./entities.ts";
+import { QUOTE_STATUSES } from "./enums.ts";
 import type { ColumnFilter } from "./list.ts";
 import { taxSchema } from "./preferences.ts";
 import { plateSetupInputSchema, SLICE_JOB_STATES, sliceResultSchema } from "./projectSlicing.ts";
 import { projectModelSchema } from "./projects.ts";
-import { QUOTE_SENT } from "./quoteSend.ts";
 
 const minor = z.number().int(); // minor currency units
 
@@ -198,6 +198,10 @@ export const quoteBreakdownSchema = z.object({
   details: z.record(z.string(), quoteLineDetailSchema).optional(),
 });
 
+/** A quote's status (6.5.0 Step 6c, `QUOTE_STATUSES`). */
+export const quoteStatusSchema = z.enum(QUOTE_STATUSES);
+export type QuoteStatus = z.infer<typeof quoteStatusSchema>;
+
 /** A saved quote. `form` is the calculator state, restored as-is when the quote is reopened. */
 export const quoteSchema = z.object({
   id,
@@ -216,6 +220,10 @@ export const quoteSchema = z.object({
   notes: z.string().nullable(),
   /** The last day the offer holds, `YYYY-MM-DD` (6.4.0 Step 22). Null in quotes saved before. */
   validUntil: z.iso.date().nullable(),
+  /** Its status (6.5.0 Step 6c). */
+  status: quoteStatusSchema,
+  /** When the status last changed; null since the backfill. Read only. */
+  statusAt: isoDate.nullable(),
   form: z.record(z.string(), z.json()),
   cost: costBreakdownSchema,
   quote: quoteBreakdownSchema,
@@ -252,6 +260,8 @@ export const quoteInputSchema = z.object({
     .nullish()
     .transform((v) => v || null),
   validUntil: quoteSchema.shape.validUntil.optional(),
+  /** Set by hand; left out, a new quote is Open (Expired when Valid until has passed). */
+  status: quoteStatusSchema.optional(),
   documentTemplateId: quoteSchema.shape.documentTemplateId.optional(),
   form: quoteSchema.shape.form,
   cost: costBreakdownSchema,
@@ -271,7 +281,7 @@ export const quoteSortFields = [
   "quantity",
   "total",
   "createdAt",
-  "sent",
+  "status",
 ] as const;
 
 /** Quotes table column filters (see `listQuery`). */
@@ -280,7 +290,7 @@ export const quoteFilters = {
   clientId: { kind: "select" },
   projectId: { kind: "select" },
   createdAt: { kind: "date" },
-  sent: { kind: "select", options: QUOTE_SENT },
+  status: { kind: "select", options: QUOTE_STATUSES },
 } as const satisfies Record<string, ColumnFilter>;
 
 /**

@@ -277,7 +277,7 @@ describe("send a quote (6.4.0 Step 23)", () => {
     expect(res.json().error.code).toBe("document_stale");
   });
 
-  it("the list: a Sent column, sorted and filtered", async () => {
+  it("the list: a send makes the quote Sent, for the Status column", async () => {
     await smtpOn();
     const sentId = await readyQuote();
     const other = (await send("POST", "/api/costs/quotes", QUOTE_BODY)).json();
@@ -285,16 +285,12 @@ describe("send a quote (6.4.0 Step 23)", () => {
     const ids = async (q: string) =>
       (await app.inject(`/api/costs/quotes?${q}`))
         .json()
-        .items.map((x: { id: string; sentAt: string | null }) => [x.id, !!x.sentAt]);
-    expect(await ids("sent=sent")).toEqual([[sentId, true]]);
-    expect(await ids("sent=notSent")).toEqual([[other.id, false]]);
-    expect(await ids("sort=sent")).toEqual([
-      [other.id, false],
-      [sentId, true],
-    ]);
-    expect(await ids("sort=-sent")).toEqual([
-      [sentId, true],
-      [other.id, false],
+        .items.map((x: { id: string; status: string }) => [x.id, x.status]);
+    expect(await ids("status=sent")).toEqual([[sentId, "sent"]]);
+    expect(await ids("status=open")).toEqual([[other.id, "open"]]);
+    expect(await ids("sort=status")).toEqual([
+      [other.id, "open"],
+      [sentId, "sent"],
     ]);
   });
 
@@ -341,7 +337,7 @@ describe("send a quote (6.4.0 Step 23)", () => {
     };
     const rows = (await send("POST", "/api/import/quotes/export?format=json", template)).json();
     expect(rows).toHaveLength(1);
-    expect(rows[0]).toMatchObject({ sentAt: last.sentAt, sentTo: "c@x.test" });
+    expect(rows[0]).toMatchObject({ sentAt: last.sentAt, sentTo: "c@x.test", status: "sent" });
     const preview = await app.inject({
       method: "POST",
       url: `/api/import/quotes/preview?labels=${encodeURIComponent(JSON.stringify(template.labels))}`,

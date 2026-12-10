@@ -340,7 +340,7 @@ test("quotes: the line overrides block — labour, a manual line, reset, saved w
   // Typing a labour total overrides it, and the breakdown follows.
   await labor.fill("12.5");
   await expect(price).toContainText("Labor€12.50");
-  await expect(price).toContainText("Price per print€14.50");
+  await expect(price).toContainText("Total for 1 print€14.50");
   // Reset puts the calculated value back.
   await page.getByRole("button", { name: "Reset to the calculated value" }).click();
   await expect(labor).toHaveValue("10");
@@ -363,7 +363,7 @@ test("quotes: the line overrides block — labour, a manual line, reset, saved w
   await expect(lines.getByText("Every added line needs a name.")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Save quote" })).toBeEnabled();
   await expect(price).toContainText("Assembly€7.50");
-  await expect(price).toContainText("Price per print€19.50");
+  await expect(price).toContainText("Total for 1 print€19.50");
 
   await page.getByRole("button", { name: "Save quote" }).click();
   await expect(page.getByRole("heading", { name: `${Y}/001`, level: 1 })).toBeVisible();
@@ -628,16 +628,30 @@ test("quotes: a quote is sent by email with its PDF, and shows when and to whom"
     await dialog.getByRole("button", { name: "Cancel" }).click();
     await expect(doc.getByText(/History/)).toHaveCount(0);
 
-    // The list: when each was last sent, and a filter.
+    // The list: the send made the quote Sent (6.5.0 Step 6c), and the Status filter.
     await page.goto("/quotes");
     const table = page.getByRole("table");
-    await expect(table.getByRole("columnheader", { name: /Sent/ })).toBeVisible();
-    await page.getByRole("button", { name: "Filter by Sent" }).click();
-    await page.getByRole("checkbox", { name: "Not sent" }).check();
+    await expect(table.getByRole("columnheader", { name: /Status/ })).toBeVisible();
+    const rowOf = (name: string) =>
+      table.getByRole("row").filter({ has: page.getByRole("link", { name }) });
+    await expect(rowOf(`${Y}/001`)).toContainText("Sent");
+    await expect(rowOf(`${Y}/002`)).toContainText("Open");
+    await page.getByRole("button", { name: "Filter by Status" }).click();
+    await page.getByRole("checkbox", { name: "Open" }).check();
     await page.getByRole("button", { name: "Apply" }).click();
     await expect(table.getByRole("link", { name: `${Y}/002` })).toBeVisible();
     await expect(table.getByRole("link", { name: `${Y}/001` })).toHaveCount(0);
-    expect(other.id).toBeTruthy();
+
+    // Set by hand on the form: Canceled.
+    await page.goto(`/quotes/${other.id}`);
+    await page.getByLabel("Status", { exact: true }).selectOption({ label: "Canceled" });
+    await page.getByRole("button", { name: "Save changes" }).click();
+    await expect(page.getByText("Changes saved.")).toBeVisible();
+    expect(await app.api("GET", `/api/costs/quotes/${other.id}`)).toMatchObject({
+      status: "canceled",
+    });
+    await page.goto("/quotes");
+    await expect(rowOf(`${Y}/002`)).toContainText("Canceled");
 
     // Changed after it was sent: the document is made again before the next send.
     await app.api("PATCH", `/api/costs/quotes/${q.id}`, { notes: "Matte" });

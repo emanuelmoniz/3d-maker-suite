@@ -61,6 +61,7 @@ export * from "./services/printerStats.ts";
 export * from "./services/printMatch.ts";
 export * from "./services/printSources.ts";
 export * from "./services/quoteDocument.ts";
+export * from "./services/quoteStatus.ts";
 export * from "./services/readGate.ts";
 export * from "./services/reviewPolicy.ts";
 export * from "./services/richTextFill.ts";

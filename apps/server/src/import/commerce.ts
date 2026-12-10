@@ -12,9 +12,11 @@ import {
   matchClientRows,
   matchNumberedRows,
   NO_DISCOUNT,
+  newQuoteStatus,
   QUOTE_TARGETS,
   type QuoteBreakdown,
   type QuoteSettings,
+  type QuoteStatus,
   type QuoteTarget,
 } from "@3d-maker-suite/core";
 import { type Db, schema } from "@3d-maker-suite/db";
@@ -32,9 +34,11 @@ import {
 import { setProjects } from "../lib/orders.ts";
 import { readPreferences } from "../lib/preferences.ts";
 import {
+  acceptQuote,
   nextQuoteNumber,
   quoteProjectIdsOf,
   quoteTitle,
+  quoteToday,
   quoteYear,
   setQuoteProjects,
 } from "../lib/quotes.ts";
@@ -302,6 +306,7 @@ export const quoteImport = {
           markupPct: n("markupPct"),
           validUntil: q.validUntil,
           clientReference: q.clientReference,
+          status: q.status,
           notes: q.notes,
           sentAt: sent?.sentAt ?? null,
           sentTo: sent?.to.join(", ") || null,
@@ -339,6 +344,10 @@ export const quoteImport = {
         notes: str(v.notes),
         validUntil: str(v.validUntil),
         clientReference: str(v.clientReference)?.trim().slice(0, 120) || null,
+        // Empty: Open, or Expired when Valid until has passed (6.5.0 Step 6c).
+        status:
+          (str(v.status) as QuoteStatus | null) ?? newQuoteStatus(str(v.validUntil), quoteToday()),
+        statusAt: new Date().toISOString(),
         clientId: find(look.clients, v.client),
         form: { ...typedPrint(unitCost), ...formOf(s) },
         cost: typedCost(unitCost),
@@ -440,9 +449,11 @@ export const orderImport = {
         status: str(v.status) ?? (readPreferences(db).orderStatuses[0] as string),
         notes: str(v.notes),
       })
-      .returning({ id: orders.id })
+      .returning({ id: orders.id, quoteId: orders.quoteId })
       .get();
     setProjects(db, row.id, projectCells(db, v.project).ids);
+    // Made from a quote: the quote is Accepted, unless Canceled (6.5.0 Step 6c).
+    if (row.quoteId) acceptQuote(db, row.quoteId);
   },
   update(db: Db, target: ImportTarget, patch: ImportValues) {
     const look = lookups(db);
@@ -459,5 +470,6 @@ export const orderImport = {
     if (quote !== undefined) set.quoteId = find(look.quotes, quote);
     if (Object.keys(set).length) db.update(orders).set(set).where(eq(orders.id, target.id)).run();
     if (project !== undefined) setProjects(db, target.id, projectCells(db, project).ids);
+    if (set.quoteId) acceptQuote(db, set.quoteId);
   },
 };

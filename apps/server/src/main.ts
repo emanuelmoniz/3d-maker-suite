@@ -54,6 +54,7 @@ const app = await buildApp(db, true, config.dataDir, {
   alertsSchedule: "0 8 * * *",
   backupSchedule: "0 3 * * *",
   logRetentionSchedule: "0 * * * *",
+  quoteExpirySchedule: "0 * * * *",
   updateCheckSchedule: "0 9 * * *",
   watchProjects: true,
   findSlicers,

@@ -1,7 +1,13 @@
 import { z } from "zod";
 import { DISCOUNT_TYPES } from "./discounts.ts";
 import { id } from "./entities.ts";
-import { MAINTENANCE_TARGETS, PRINT_OUTCOMES, SPOOL_STATUSES, USER_PRESET_TYPES } from "./enums.ts";
+import {
+  MAINTENANCE_TARGETS,
+  PRINT_OUTCOMES,
+  QUOTE_STATUSES,
+  SPOOL_STATUSES,
+  USER_PRESET_TYPES,
+} from "./enums.ts";
 import { inUseDetailsSchema } from "./list.ts";
 import {
   SLICER_CATALOG_ROW_TYPES,
@@ -384,6 +390,13 @@ export const IMPORT_COLUMNS = {
       key: "clientReference",
       type: "text",
       label: "import:quotes.columns.clientReference",
+    },
+    // Empty: Open, or Expired when Valid until has passed (6.5.0 Step 6c).
+    {
+      key: "status",
+      type: "enum",
+      options: QUOTE_STATUSES,
+      label: "import:quotes.columns.status",
     },
     { key: "notes", type: "text", label: "import:quotes.columns.notes" },
   ],

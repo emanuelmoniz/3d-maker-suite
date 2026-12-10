@@ -1141,6 +1141,11 @@ export const quotes = sqliteTable(
     quote: text({ mode: "json" }).notNull(),
     // `YYYY-MM-DD` (6.4.0 Step 22); null in quotes saved before it.
     validUntil: text(),
+    // Open, sent, accepted, canceled or expired (6.5.0 Step 6c, `QUOTE_STATUSES`); moved by hand,
+    // by a send, by an order made from it, and by the expiry job. `statusAt`: when it last
+    // changed, null after the backfill; the job leaves a status set after Valid until alone.
+    status: text().notNull().default("open"),
+    statusAt: text(),
     // When its PDF (`<dataDir>/quote-docs/<id>.pdf`) was made; older than `updatedAt` = stale.
     documentAt: text(),
     // The document template it picked (6.4.0 Step 22a, a `documentTemplates` id); null = the default.

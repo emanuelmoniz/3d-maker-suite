@@ -3330,3 +3330,44 @@ describe("migration 0171", () => {
     ]);
   });
 });
+
+describe("migration 0173", () => {
+  it("gives every quote a status from its orders, sends and date (6.5.0 Step 6c)", () => {
+    const pad = (n: number) => String(n).padStart(2, "0");
+    const day = (offset: number) => {
+      const d = new Date();
+      d.setDate(d.getDate() + offset);
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    };
+    const now = migrateAcross(172, (sqlite) => {
+      const quote = sqlite.prepare(`insert into quotes
+        (id, number, year, form, cost, quote, valid_until, created_at, updated_at)
+        values (?, ?, 2026, '{}', '{}', '{}', ?, 'x', 'x')`);
+      quote.run("ordered", 1, day(-5)); // an order wins over the date
+      quote.run("sentOld", 2, day(-1)); // sent, but past its date
+      quote.run("sent", 3, day(3));
+      quote.run("old", 4, day(-1));
+      quote.run("today", 5, day(0)); // still valid today
+      quote.run("noDate", 6, null);
+      sqlite
+        .prepare(`insert into orders (id, number, quote_id, price, status, created_at, updated_at)
+          values ('o1', 1, 'ordered', 1, 'New', 'x', 'x')`)
+        .run();
+      const sent = sqlite.prepare(`insert into quote_sends (id, quote_id, sent_at, "to", subject)
+        values (?, ?, 'x', '[]', 's')`);
+      sent.run("s1", "sentOld");
+      sent.run("s2", "sent");
+    });
+    const q = s.quotes;
+    expect(
+      now.select({ id: q.id, status: q.status, at: q.statusAt }).from(q).orderBy(q.number).all(),
+    ).toEqual([
+      { id: "ordered", status: "accepted", at: null },
+      { id: "sentOld", status: "expired", at: null },
+      { id: "sent", status: "sent", at: null },
+      { id: "old", status: "expired", at: null },
+      { id: "today", status: "open", at: null },
+      { id: "noDate", status: "open", at: null },
+    ]);
+  });
+});

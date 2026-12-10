@@ -46,6 +46,7 @@ import { createHubChannel } from "./lib/hubChannel.ts";
 import { CUSTOM_LEVELS, createLogSink, moduleOf, pruneLogs, success } from "./lib/logSink.ts";
 import { readPreferences } from "./lib/preferences.ts";
 import { savedPublicUrl } from "./lib/publicUrl.ts";
+import { expireQuotes } from "./lib/quotes.ts";
 import { pruneSessions } from "./lib/session.ts";
 import { ensureBuiltInTemplates } from "./lib/templates.ts";
 import { autoSlice, autoSliceSlicer } from "./projects/autoSlice.ts";
@@ -147,6 +148,8 @@ export async function buildApp(
     backupSchedule?: string;
     /** Cron for pruning the `logs` table; also prunes once at startup. */
     logRetentionSchedule?: string;
+    /** Cron for the quote expiry job (6.5.0 Step 6c); also runs once at startup. */
+    quoteExpirySchedule?: string;
     /** Watch the project folders and scan once at startup (off in tests). */
     watchProjects?: boolean;
     /** Read the printers' live status on its own (off in tests: `app.printerStatus.pollAll`). */
@@ -360,6 +363,19 @@ export async function buildApp(
     };
     const job = new Cron(opts.logRetentionSchedule, { protect: true }, prune);
     app.addHook("onReady", async () => prune());
+    app.addHook("onClose", async () => job.stop());
+  }
+  if (opts.quoteExpirySchedule) {
+    // Open and Sent quotes past Valid until become Expired (6.5.0 Step 6c).
+    const expire = () => {
+      try {
+        expireQuotes(db);
+      } catch (err) {
+        app.log.error({ err }, "quote expiry failed");
+      }
+    };
+    const job = new Cron(opts.quoteExpirySchedule, { protect: true }, expire);
+    app.addHook("onReady", async () => expire());
     app.addHook("onClose", async () => job.stop());
   }
   // Background work has no URL, so it names its module here.

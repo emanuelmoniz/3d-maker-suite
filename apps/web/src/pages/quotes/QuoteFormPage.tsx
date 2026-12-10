@@ -18,6 +18,7 @@ import {
   plateRates,
   QUOTE_LABOR_LINE_KEY,
   QUOTE_PRODUCTION_LINE_KEY,
+  QUOTE_STATUSES,
   QUOTE_UPLOAD_PREFIX,
   QUOTE_UPLOADS_LINE_KEY,
   type Quote,
@@ -25,6 +26,7 @@ import {
   type QuoteLineDetail,
   type QuoteManualLine,
   type QuoteOverrides,
+  type QuoteStatus,
   type QuoteTarget,
   type QuoteTaxChoice,
   type QuoteUpload,
@@ -100,6 +102,7 @@ import {
 import { useDocumentTemplates } from "../../lib/templates.ts";
 import { NewClientDialog } from "../clients/NewClientDialog.tsx";
 import { QuoteDocument } from "./QuoteDocument.tsx";
+import { QUOTE_STATUS_LABELS } from "./QuoteStatusPill.tsx";
 import { QuoteTaxes } from "./QuoteTaxes.tsx";
 
 type Row = { label: string; grams: number; price: number | null };
@@ -519,6 +522,10 @@ function QuoteForm({ ctx, editing }: { ctx: CostContext; editing?: Quote }) {
   const [clientReference, setClientReference] = useState(editing?.clientReference ?? "");
   // Null until typed: then today plus the validity days, also for a quote saved before the field.
   const [validUntil, setValidUntil] = useState(editing?.validUntil ?? null);
+  // Its status (6.5.0 Step 6c), on a saved quote: sent only when changed here, since a send, an
+  // order or a new Valid until can move it on the server too.
+  const [status, setStatus] = useState<QuoteStatus>(editing?.status ?? "open");
+  const [savedStatus, setSavedStatus] = useState(editing?.status);
   const defaultUntil =
     prefs && addDays(localDay(new Date().toISOString()), prefs.quoteValidityDays);
   // The document template it picks (6.4.0 Step 22a): "" = the default, also once a picked one goes.
@@ -838,6 +845,7 @@ function QuoteForm({ ctx, editing }: { ctx: CostContext; editing?: Quote }) {
     clientId: clientId || null,
     clientReference: clientReference.trim() || null,
     validUntil: validUntil || defaultUntil || null,
+    ...(editing && status !== savedStatus && { status }),
     documentTemplateId: pickedTemplate || null,
     projectIds: f.projectIds,
     form: { ...f, plates },
@@ -856,7 +864,7 @@ function QuoteForm({ ctx, editing }: { ctx: CostContext; editing?: Quote }) {
     live,
   ]);
   const [savedContent, setSavedContent] = useState(content);
-  const dirty = !!editing && content !== savedContent;
+  const dirty = !!editing && (content !== savedContent || status !== savedStatus);
   const sliceStatus =
     slice.data && !slice.data.canSlice
       ? t("projects:slicing.noSlicer")
@@ -1144,7 +1152,13 @@ function QuoteForm({ ctx, editing }: { ctx: CostContext; editing?: Quote }) {
               if (editing)
                 patch.mutate(
                   { id: editing.id, ...body },
-                  { onSuccess: () => setSavedContent(sent) },
+                  {
+                    onSuccess: (q) => {
+                      setSavedContent(sent);
+                      setStatus(q.status);
+                      setSavedStatus(q.status);
+                    },
+                  },
                 );
               else saveNew();
             }}
@@ -1198,6 +1212,24 @@ function QuoteForm({ ctx, editing }: { ctx: CostContext; editing?: Quote }) {
                 />
               )}
             </FormField>
+            {editing && (
+              <FormField label={t("costs:saved.statusLabel")} hint={t("costs:saved.statusHint")}>
+                {(p) => (
+                  <select
+                    {...p}
+                    className={inputClass}
+                    value={status}
+                    onChange={(e) => setStatus(e.target.value as QuoteStatus)}
+                  >
+                    {QUOTE_STATUSES.map((s) => (
+                      <option key={s} value={s}>
+                        {t(QUOTE_STATUS_LABELS[s])}
+                      </option>
+                    ))}
+                  </select>
+                )}
+              </FormField>
+            )}
             {/* Line names and prices typed over the calculated ones; the PDF shows these. */}
             <fieldset className="grid gap-2">
               <legend className="font-medium">{t("costs:overrides.title")}</legend>

@@ -43,7 +43,7 @@ The table is called **Saved quotes**:
 | **Created** | The date. Filters by date |
 | **Prints** | How many prints the quote is for |
 | **Total** | What the client pays for all the prints, after discounts and with tax included, in your currency. A quote with tax shows **Net** under it |
-| **Sent** | The date it was last [sent by email](#send-a-quote), empty when never sent. Sorts by that date, and filters by **Sent** or **Not sent** |
+| **Status** | Where the quote stands, as a pill: **Open**, **Sent**, **Accepted**, **Canceled** or **Expired**; see [Quote status](#quote-status). Sorts in that order, and filters by one or more statuses |
 
 The list starts with the newest number first. Click a heading to sort. **Show archived**, archive, restore and delete work as on every list; see [Archive and delete](Archive-and-Delete.md). A quote can't be deleted while an order uses it. Archive it instead.
 
@@ -220,6 +220,7 @@ With a typed price or labour in [Quote lines](#quote-lines), the card shows the 
 | **Client reference** | The client's own reference for this quote, such as their order number, up to 120 characters. Templates can show it as `{{quote.clientReference}}` in the [document](#the-quote-document) and the [email](Emails.md#variables) | No | `PO-1042` |
 | **Valid until** | The last day the offer holds, in your date format. A new quote starts at today plus the **Validity (days)** of [Accounting settings](Accounting-Settings.md#quotes). A quote saved before this field shows that too, and keeps it on its next save | No | `2027-01-02` |
 | **Quote lines** | The quote's lines with their names and prices, prefilled with the calculated values. The last row is labour: its price is the total for the whole quote. Type over any of them, or **Add line** — see [Quote lines](#quote-lines) | No | `Table lamp` `50.00` |
+| **Status** | Only on a saved quote: **Open**, **Sent**, **Accepted**, **Canceled** or **Expired**. Pick one to set it by hand; it also moves by itself, see [Quote status](#quote-status) | No | `Accepted` |
 | **Document template** | The [document template](Documents.md#document-templates) its PDF uses: **Default (…)** or another quote template. Shown when there is more than one | No | `US letter` |
 | **Notes** | Anything you want to remember. They go on the [quote document](#the-quote-document) | No | `Matte finish` |
 
@@ -228,6 +229,22 @@ A quote has no name. Saving a new one gives it the year and the next number of t
 - **Save quote** saves a new quote and opens its page.
 - On a saved quote the buttons are **Save changes** (**Changes saved.**) and **Save as new**, which keeps the old one and makes a copy with the current values and the next number.
 - **Couldn't save the quote.** means the server refused it. Try again.
+
+### Quote status
+
+Every quote has a status. A new quote is **Open** (or **Expired** when its **Valid until** has already passed). You can change it any time in the **Status** field and save. It also moves by itself:
+
+| What happens | The status becomes |
+|---|---|
+| You [send the quote by email](#send-a-quote) | **Sent**, when it was **Open**. A quote that is **Accepted** or **Canceled** keeps its status |
+| An order is made from the quote, with **Create order**, by picking the quote on an order, or by an [orders import](Import-and-Export.md) | **Accepted**, unless it is **Canceled**. Removing the order, or the quote from it, leaves the status as it is |
+| **Valid until** passes (checked every hour, and when the app starts) | **Expired**, when it was **Open** or **Sent**. **Accepted** and **Canceled** quotes never expire. A quote without **Valid until** never expires |
+| You change **Valid until** to today or later on an **Expired** quote | What it had earned: **Accepted** when an order uses it, else **Sent** when it was sent, else **Open** |
+| You change **Valid until** to a past day on an **Open** or **Sent** quote | **Expired**, at once |
+
+A status you pick yourself wins over these moves when you save: **Open** on a quote past its date stays **Open**, and the hourly check doesn't change it back. Changing the status alone doesn't make the [quote document](#the-quote-document) out of date.
+
+Quotes made before version 6.5 got a status from what had happened to them: **Accepted** when an order uses them, else **Expired** when **Valid until** had passed, else **Sent** when they were sent, else **Open**.
 
 ### Quote lines
 
@@ -325,7 +342,7 @@ Once sent, the quote's page says **Sent on** the date and time **to** the addres
 
 A quote you change and save after it was sent says **Changed since it was sent: generate the document again before sending it.** Its document is then out of date, so **Send quote** goes until you press **Generate again**, and the client gets the new one.
 
-The sends are kept with the quote, carried by [backups](Backups-and-Restore.md), and go when the quote is deleted. A [quotes export](Import-and-Export.md) has two columns more, **Last sent** and **Last sent to**, which an import leaves out.
+The sends are kept with the quote, carried by [backups](Backups-and-Restore.md), and go when the quote is deleted. Sending an **Open** quote makes it **Sent** (see [Quote status](#quote-status)). A [quotes export](Import-and-Export.md) has two columns more, **Last sent** and **Last sent to**, which an import leaves out.
 
 ## Worked example
 
@@ -407,7 +424,7 @@ Without a mail server, download the PDF and send it from your own mail program.
 ### Turn a quote into an order
 
 1. Open the quote and press **Create order**.
-2. Check the order, which has the quote's client, projects and total, and save it.
+2. Check the order, which has the quote's client, projects and total, and save it. The quote becomes **Accepted**, unless it is **Canceled**.
 
 ### Give a client a lower price
 

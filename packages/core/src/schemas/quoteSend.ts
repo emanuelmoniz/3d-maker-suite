@@ -85,9 +85,6 @@ export const quoteSendInfoSchema = z.object({
   attachment: z.string(),
 });
 
-/** Quotes list filter values for the Sent column. */
-export const QUOTE_SENT = ["sent", "notSent"] as const;
-
 /** Never sent, sent, or saved again after its last send: the document is stale then. */
 export function quoteSendState(q: Pick<Quote, "sentAt" | "updatedAt">) {
   if (!q.sentAt) return "never" as const;

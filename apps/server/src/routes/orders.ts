@@ -26,6 +26,7 @@ import { listPage } from "../lib/list.ts";
 import { assertNumberFree, nextNumber } from "../lib/numbers.ts";
 import { setProjects } from "../lib/orders.ts";
 import { readPreferences } from "../lib/preferences.ts";
+import { acceptQuote } from "../lib/quotes.ts";
 
 const { orders, orderProjects, clients, quotes, prints, printFilamentUsages } = schema;
 const params = z.object({ id: z.uuid() });
@@ -163,6 +164,8 @@ export const ordersRoutes =
             .returning()
             .get();
           setProjects(tx, row.id, projectIds);
+          // Made from a quote: the quote is Accepted, unless Canceled (6.5.0 Step 6c).
+          if (row.quoteId) acceptQuote(tx, row.quoteId);
           return row.id;
         });
         return reply.status(201).send(get(id));
@@ -202,6 +205,8 @@ export const ordersRoutes =
               .where(eq(orders.id, id))
               .run();
           if (projectIds) setProjects(tx, id, projectIds);
+          // Linked to another quote: that one is Accepted (6.5.0 Step 6c). Unlinking changes nothing.
+          if (fields.quoteId && fields.quoteId !== cur.quoteId) acceptQuote(tx, fields.quoteId);
         });
         return get(id);
       },

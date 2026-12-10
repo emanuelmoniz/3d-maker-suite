@@ -294,6 +294,7 @@
       "markupPct": "Markup (%)",
       "validUntil": "Valid until",
       "clientReference": "Client reference",
+      "status": "Status",
       "notes": "Notes",
       "sentAt": "Last sent",
       "sentTo": "Last sent to"

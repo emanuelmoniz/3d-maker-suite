@@ -6503,7 +6503,7 @@ Do Step 6 of the 6.5.0 plan in PLAN.md.
 Do Step 6b of the 6.5.0 plan in PLAN.md.
 ```
 
-### [ ] Step 6c - Quote status  **[plan mode]**
+### [x] Step 6c - Quote status  **[plan mode]**
 **Model:** Opus · **Effort:** High
 **Why:** the Quotes table only says whether a quote was sent; the user wants a status for each quote (asked 2026-12-10).
 **Scope:**

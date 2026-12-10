@@ -13,6 +13,7 @@ import {
   type QuoteSendBody,
   type QuoteSendInfo,
   quoteDocumentState,
+  quoteStatusOnSend,
   renderEmail,
   resolveSenderName,
 } from "@3d-maker-suite/core";
@@ -22,7 +23,7 @@ import { DEFAULT_APP_NAME, defaultSender, emailReady, sendEmail } from "../alert
 import { HttpError } from "../errors.ts";
 import { readPreferences } from "./preferences.ts";
 import { quoteParties } from "./quoteDocument.ts";
-import { quoteDocPath, quoteFileName, quoteTitle } from "./quotes.ts";
+import { quoteDocPath, quoteFileName, quoteTitle, quoteToday, setQuoteStatus } from "./quotes.ts";
 import { documentTemplatesOf, emailTemplatesOf } from "./templates.ts";
 
 const { quoteSends, users } = schema;
@@ -153,21 +154,26 @@ export async function sendQuote(
   const user = userId
     ? db.select({ name: users.displayName }).from(users).where(eq(users.id, userId)).get()
     : undefined;
-  return db
-    .insert(quoteSends)
-    .values({
-      quoteId: q.id,
-      sentAt: new Date().toISOString(),
-      userId: userId ?? null,
-      userName: user?.name ?? null,
-      to: input.to,
-      cc: input.cc,
-      bcc: input.bcc,
-      subject,
-      templateName: template?.name ?? null,
-      fromName: from.name,
-      fromAddress: from.address,
-    })
-    .returning()
-    .get();
+  return db.transaction((tx) => {
+    // An Open quote is Sent now (6.5.0 Step 6c); Accepted and Canceled stay.
+    const status = quoteStatusOnSend(q.status, q.validUntil, quoteToday());
+    if (status !== q.status) setQuoteStatus(tx, q.id, status);
+    return tx
+      .insert(quoteSends)
+      .values({
+        quoteId: q.id,
+        sentAt: new Date().toISOString(),
+        userId: userId ?? null,
+        userName: user?.name ?? null,
+        to: input.to,
+        cc: input.cc,
+        bcc: input.bcc,
+        subject,
+        templateName: template?.name ?? null,
+        fromName: from.name,
+        fromAddress: from.address,
+      })
+      .returning()
+      .get();
+  });
 }

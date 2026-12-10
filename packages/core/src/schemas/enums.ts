@@ -240,3 +240,10 @@ export type SyncMerge = (typeof SYNC_MERGES)[number];
 export type NewSpoolField = (typeof NEW_SPOOL_FIELD)[number];
 export type Capability = (typeof CAPABILITIES)[number];
 export type PrinterState = (typeof PRINTER_STATES)[number];
+
+/**
+ * Where a quote stands (6.5.0 Step 6c). The user sets it on the quote; it also moves by itself: a
+ * send makes an Open quote Sent, an order made from it Accepted (unless Canceled), and the expiry
+ * job makes an Open or Sent quote Expired once Valid until has passed (`services/quoteStatus.ts`).
+ */
+export const QUOTE_STATUSES = ["open", "sent", "accepted", "canceled", "expired"] as const;

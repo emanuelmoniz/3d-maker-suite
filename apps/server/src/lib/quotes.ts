@@ -1,11 +1,18 @@
 import { join } from "node:path";
-import type { Quote, QuoteBreakdown } from "@3d-maker-suite/core";
+import {
+  earnedQuoteStatus,
+  localDay,
+  type Quote,
+  type QuoteBreakdown,
+  type QuoteStatus,
+  quoteStatusOnOrder,
+} from "@3d-maker-suite/core";
 import { type Db, schema } from "@3d-maker-suite/db";
-import { and, asc, eq, getTableColumns, inArray, sql } from "drizzle-orm";
+import { and, asc, eq, getTableColumns, inArray, isNotNull, lt, or, sql } from "drizzle-orm";
 import { projectVisible, type Rights } from "./auth.ts";
 import { PAD, padded } from "./numbers.ts";
 
-const { quoteProjects, projects, projectSlicePlates, taggings, tags } = schema;
+const { quoteProjects, quoteSends, orders, projects, projectSlicePlates, taggings, tags } = schema;
 
 /** Quote PDFs (6.4.0 Step 22), one per quote by id, in the data folder (backed up with it). */
 export const QUOTE_DOCS = "quote-docs";
@@ -44,6 +51,63 @@ export const loadQuote = (db: Db, id: string): Quote | undefined => {
   const q = { ...row, projectIds: quoteProjectIdsOf(db, [id])(id) } as Omit<Quote, "outdated">;
   return { ...q, outdated: outdatedProjects(db, [q]).get(id) ?? [] };
 };
+
+/** Today where the server is (`YYYY-MM-DD`): what Valid until is compared with (6.5.0 Step 6c). */
+export const quoteToday = (now = new Date()) => localDay(now.toISOString());
+
+/** Sets a quote's status and when it changed; not `updatedAt`, so its document stays fresh. */
+export const setQuoteStatus = (
+  tx: Pick<Db, "update">,
+  id: string,
+  status: QuoteStatus,
+  at = new Date().toISOString(),
+) =>
+  tx
+    .update(quotes)
+    .set({ status, statusAt: at, updatedAt: sql`${quotes.updatedAt}` })
+    .where(eq(quotes.id, id))
+    .run();
+
+/** What the quote has earned by what happened to it: an order, else a send, else Open. */
+export const earnedStatusOf = (db: Pick<Db, "select">, id: string): QuoteStatus =>
+  earnedQuoteStatus({
+    order: !!db.select({ id: orders.id }).from(orders).where(eq(orders.quoteId, id)).get(),
+    send: !!db
+      .select({ id: quoteSends.id })
+      .from(quoteSends)
+      .where(eq(quoteSends.quoteId, id))
+      .get(),
+  });
+
+/** An order was made from (or linked to) the quote: Accepted, unless it was Canceled. */
+export const acceptQuote = (db: Pick<Db, "select" | "update">, id: string) => {
+  const row = db.select({ status: quotes.status }).from(quotes).where(eq(quotes.id, id)).get();
+  if (!row) return;
+  const next = quoteStatusOnOrder(row.status as QuoteStatus);
+  if (next !== row.status) setQuoteStatus(db, id, next);
+};
+
+/**
+ * The expiry job (6.5.0 Step 6c): Open and Sent quotes whose Valid until is before `today` become
+ * Expired. A status set by hand after that date (`statusAt` later than Valid until) is left alone,
+ * so the job doesn't undo the user. Returns how many expired.
+ */
+export const expireQuotes = (db: Pick<Db, "update">, today = quoteToday(), at = new Date()) =>
+  db
+    .update(quotes)
+    .set({ status: "expired", statusAt: at.toISOString(), updatedAt: sql`${quotes.updatedAt}` })
+    .where(
+      and(
+        inArray(quotes.status, ["open", "sent"]),
+        isNotNull(quotes.validUntil),
+        lt(quotes.validUntil, today),
+        or(
+          sql`${quotes.statusAt} IS NULL`,
+          sql`date(${quotes.statusAt}, 'localtime') <= ${quotes.validUntil}`,
+        ),
+      ),
+    )
+    .run().changes;
 
 /** A new quote's number as an INSERT value: the year's highest + 1, so each year starts at 1. */
 export const nextQuoteNumber = (year: number) =>

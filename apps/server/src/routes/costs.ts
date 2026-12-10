@@ -10,7 +10,7 @@ import {
   documentPreviewInputSchema,
   type IntegrationAdapter,
   listQuery,
-  localDay,
+  newQuoteStatus,
   type Page,
   type ProjectModel,
   pageOf,
@@ -26,6 +26,7 @@ import {
   quoteSliceInputSchema,
   quoteSliceSchema,
   quoteSortFields,
+  quoteStatusOnDateChange,
   quoteUploadSchema,
   type SliceResultInfo,
 } from "@3d-maker-suite/core";
@@ -50,6 +51,7 @@ import {
   saveQuoteDoc,
 } from "../lib/quoteDocument.ts";
 import {
+  earnedStatusOf,
   loadQuote,
   nextQuoteNumber,
   outdatedProjects,
@@ -57,9 +59,10 @@ import {
   quoteDocPath,
   quoteFileName,
   quoteProjectIdsOf,
-  quoteSentAt,
+  quoteToday,
   quoteYear,
   setQuoteProjects,
+  setQuoteStatus,
   withProjectDetails,
   withVisibleDetails,
 } from "../lib/quotes.ts";
@@ -343,7 +346,8 @@ export const costsRoutes =
             quantity: sql`json_extract(${quotes.quote}, '$.quantity')`,
             total: sql`json_extract(${quotes.quote}, '$.total')`,
             createdAt: quotes.createdAt,
-            sent: quoteSentAt,
+            // In the order the statuses are listed (`QUOTE_STATUSES`), not by name.
+            status: sql`CASE ${quotes.status} WHEN 'open' THEN 0 WHEN 'sent' THEN 1 WHEN 'accepted' THEN 2 WHEN 'canceled' THEN 3 ELSE 4 END`,
           },
           defaultSort: "-name",
           select: quoteColumns,
@@ -351,7 +355,7 @@ export const costsRoutes =
             name: quoteLabel,
             clientId: quotes.clientId,
             createdAt: quotes.createdAt,
-            sent: sql`CASE WHEN ${quoteSentAt} IS NULL THEN 'notSent' ELSE 'sent' END`,
+            status: quotes.status,
           },
           where: [
             archivedWhere(quotes.archivedAt, req.query.archived),
@@ -371,7 +375,7 @@ export const costsRoutes =
         );
         const items = page.items.map((q) => ({ ...q, projectIds: projectIds(q.id) }) as Quote);
         // Outdated only while the quote holds (6.5.0 Step 6b): today on or before Valid until.
-        const today = localDay(new Date().toISOString());
+        const today = quoteToday();
         const outdated = outdatedProjects(
           db,
           items.filter((q) => q.validUntil && q.validUntil >= today),
@@ -405,6 +409,9 @@ export const costsRoutes =
             .insert(quotes)
             .values({
               ...fields,
+              // Set by hand, else Open (Expired past its date) (6.5.0 Step 6c).
+              status: fields.status ?? newQuoteStatus(fields.validUntil ?? null, quoteToday()),
+              statusAt: new Date().toISOString(),
               quote: withProjectDetails(tx, fields.quote, projectIds),
               year,
               number: nextQuoteNumber(year),
@@ -435,12 +442,20 @@ export const costsRoutes =
       },
       async (req) => {
         const cur = get(req.params.id);
-        const { archived, projectIds, ...fields } = req.body;
+        const { archived, projectIds, status, ...fields } = req.body;
         checkProjects(req.user, projectIds, cur.projectIds);
         checkClient(fields.clientId, cur.clientId);
         // A change to what the quote says makes its document stale (`updatedAt` after
-        // `documentAt`), projects too; archiving alone doesn't.
+        // `documentAt`), projects too; archiving and the status alone don't.
         const changed = Object.keys(fields).length > 0 || projectIds !== undefined;
+        // The status (6.5.0 Step 6c): set by hand wins; else a new Valid until may move it.
+        const nextStatus =
+          status ??
+          (fields.validUntil !== undefined && fields.validUntil !== cur.validUntil
+            ? quoteStatusOnDateChange(cur.status, fields.validUntil, quoteToday(), () =>
+                earnedStatusOf(db, cur.id),
+              )
+            : cur.status);
         db.transaction((tx) => {
           if (changed || archived !== undefined)
             tx.update(quotes)
@@ -461,6 +476,7 @@ export const costsRoutes =
               .where(eq(quotes.id, req.params.id))
               .run();
           if (projectIds) setQuoteProjects(tx, req.params.id, projectIds);
+          if (nextStatus !== cur.status) setQuoteStatus(tx, req.params.id, nextStatus);
         });
         return read(req.params.id, req.user);
       },

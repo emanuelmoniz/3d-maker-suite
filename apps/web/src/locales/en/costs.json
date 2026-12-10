@@ -160,10 +160,17 @@
       "createdAt": "Created",
       "quantity": "Prints",
       "total": "Total",
-      "sent": "Sent"
+      "status": "Status"
     },
-    "sent": "Sent",
-    "notSent": "Not sent",
+    "statusLabel": "Status",
+    "statusHint": "Moves by itself too: Sent when emailed, Accepted when an order is made from it, Expired after Valid until. Accepted and Canceled stay.",
+    "status": {
+      "open": "Open",
+      "sent": "Sent",
+      "accepted": "Accepted",
+      "canceled": "Canceled",
+      "expired": "Expired"
+    },
     "outdated": "Outdated",
     "outdatedHint": "Project changed after quote was issued",
     "net": "Net {{amount}}"

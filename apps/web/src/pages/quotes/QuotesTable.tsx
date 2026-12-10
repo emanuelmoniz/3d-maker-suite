@@ -1,4 +1,4 @@
-import { QUOTE_SENT, type Quote, quoteFilters } from "@3d-maker-suite/core";
+import { QUOTE_STATUSES, type Quote, quoteFilters } from "@3d-maker-suite/core";
 import { Link } from "@tanstack/react-router";
 import { Fragment } from "react";
 import { useTranslation } from "react-i18next";
@@ -11,12 +11,7 @@ import { textLink } from "../../lib/cx.ts";
 import { formatDate } from "../../lib/format.ts";
 import { useHasArchived, useUrlListQuery } from "../../lib/list.ts";
 import { projectName, useProjects } from "../../lib/projects.ts";
-
-// i18n keys are written out in full so `pnpm i18n:check` can see them.
-const SENT_LABELS: Record<(typeof QUOTE_SENT)[number], string> = {
-  sent: "costs:saved.sent",
-  notSent: "costs:saved.notSent",
-};
+import { QUOTE_STATUS_LABELS, QuoteStatusPill } from "./QuoteStatusPill.tsx";
 
 /**
  * Saved quotes: all of them on the quotes page, or one client's / project's (`fixed`). The name
@@ -146,12 +141,15 @@ export function QuotesTable({
           sort: "total",
         },
         {
-          id: "sent",
-          header: t("costs:saved.columns.sent"),
-          cell: (q) => (q.sentAt ? formatDate(q.sentAt) : ""),
-          sort: "sent",
-          filter: "sent",
-          filterOptions: QUOTE_SENT.map((v) => ({ value: v, label: t(SENT_LABELS[v]) })),
+          id: "status",
+          header: t("costs:saved.columns.status"),
+          cell: (q) => <QuoteStatusPill status={q.status} />,
+          sort: "status",
+          filter: "status",
+          filterOptions: QUOTE_STATUSES.map((v) => ({
+            value: v,
+            label: t(QUOTE_STATUS_LABELS[v]),
+          })),
         },
         archiveColumn<Quote>(t, {
           kind: "quotes",
