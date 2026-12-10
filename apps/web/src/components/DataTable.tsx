@@ -118,6 +118,11 @@ export function viewOf<T>(columns: Column<T>[], rows: T[], query: ListQuery): T[
     sortValue(a) < sortValue(b) ? -dir : sortValue(a) > sortValue(b) ? dir : 0,
   );
 }
+/**
+ * The one table of every list page. Its search, filters and sort are in the column headers (each
+ * column's filter button and sortable header): a list never gets a `FilterBar` or a search box above
+ * it (CLAUDE.md, "Every list is a `DataTable`"). Client mode filters the given rows itself.
+ */
 export function DataTable<T>({
   label,
   columns,

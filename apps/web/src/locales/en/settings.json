@@ -940,9 +940,6 @@
     }
   },
   "templateTable": {
-    "search": "Search templates",
-    "typeFilter": "Type",
-    "allTypes": "All types",
     "columns": {
       "name": "Name",
       "type": "Type",

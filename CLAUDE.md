@@ -17,6 +17,7 @@ Runs locally on the user's PC (Windows, macOS, Linux) or in Docker on a NAS or s
 - **Secrets** (cloud tokens) are encrypted at rest and never logged or returned by the API.
 - **Responsive and accessible:** mobile-first, keyboard navigable, light/dark themes via CSS variables.
 - **Canonical Tailwind classes.** Use a registered theme token's utility (`accent-accent`, `wrap-anywhere`) over the arbitrary-value or longhand form (`accent-[var(--accent)]`, `[overflow-wrap:anywhere]`), and don't stack utilities that set the same CSS property (e.g. `outline` with `outline-2`). Biome's linter doesn't catch these; check the tailwindcss-intellisense diagnostics (Problems panel / pasted VS Code diagnostics) for any file you touch.
+- **Every list is a `DataTable` and looks like the others.** Search, filters and sorting live in the column headers (`filterValue`, `filterOptions`, `sortValue` in client mode; `filter`, `sort` with `server`), and row actions sit at the end of the row. Never put a `FilterBar`, a search box or a filter select above a table; `FilterBar` is only for views with no column headers (a card grid). A new table copies an existing list page (e.g. Clients, Hub devices), not its own layout.
 - Keep things small: no new dependency without a short reason in the PR/commit message.
 
 ## Stack

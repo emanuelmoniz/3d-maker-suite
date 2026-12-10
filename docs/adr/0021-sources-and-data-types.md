@@ -335,7 +335,7 @@ Presets                                                            [⚙]
   Bambu PLA Basic @BBL X1C    Bambu Studio (system)   –          12 plates
   PLA Matte fast              Bambu Studio (user)     Ana Silva  3 plates
 ```
-The list is a `DataTable` with the `FilterBar`, as the Catalog tables are today. A row opens the preset page (today's profile page with All settings). Settings: General | Sources | Library (hub on).
+The list is a `DataTable`, as the Catalog tables are today. *Amended in 6.5.0 (after Step 8):* a table's search and filters are in its column headers, never a `FilterBar` above it. A row opens the preset page (today's profile page with All settings). Settings: General | Sources | Library (hub on).
 
 **8. Connector local page** (`127.0.0.1:4301`)
 Paired, hub reachable:

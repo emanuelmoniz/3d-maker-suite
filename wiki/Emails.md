@@ -61,7 +61,7 @@ Each email is built from a template: a **Subject** and a **Message** with variab
 
 Each type has a **Built-in** template. You can edit it, but not remove it: the reset arrow brings back its shipped text.
 
-Above the table, **Search templates** finds templates by name, and **Type** shows one type's templates. **Clear** shows them all again.
+As in every list, the search and filters are in the column headers: the filter button next to **Name** or **Subject** finds templates by what they contain, and the one next to **Type** shows only the types you tick. **Clear filters** under the table shows them all again.
 
 | Column | What it shows |
 |---|---|

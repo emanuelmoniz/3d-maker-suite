@@ -176,12 +176,21 @@ test("document templates: edit in the page, duplicate, make default, search, res
     ]);
   await expect(table.getByRole("row").filter({ hasText: "Quote (copy)" })).toContainText("Default");
 
-  // The search leaves only what matches.
-  const search = page.getByRole("searchbox", { name: "Search templates" });
-  await search.fill("copy");
+  // The search is the Name column's filter, in its header like every list's.
+  await expect(page.getByRole("searchbox", { name: "Search templates" })).toHaveCount(0);
+  await table.getByRole("button", { name: "Filter by Name" }).click();
+  await page.getByRole("searchbox", { name: "Contains" }).fill("copy");
+  await page.getByRole("button", { name: "Apply" }).click();
   await expect(table.getByRole("button", { name: /^Edit / })).toHaveCount(1);
   await expect(table.getByRole("button", { name: "Edit Quote (copy)" })).toBeVisible();
-  await page.getByRole("button", { name: "Clear" }).click();
+  await page.getByRole("button", { name: "Clear filters" }).click();
+  await expect(table.getByRole("button", { name: /^Edit / })).toHaveCount(2);
+  // The Layout column filters by the layouts ticked.
+  await table.getByRole("button", { name: "Filter by Layout" }).click();
+  await page.getByRole("checkbox", { name: "Blank" }).check();
+  await page.getByRole("button", { name: "Apply" }).click();
+  await expect(table.getByRole("button", { name: /^Edit / })).toHaveCount(0);
+  await page.getByRole("button", { name: "Clear filters" }).click();
   await expect(table.getByRole("button", { name: /^Edit / })).toHaveCount(2);
 
   // The editor's Default switch: on the built-in it makes it the default again.

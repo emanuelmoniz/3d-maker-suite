@@ -1,4 +1,9 @@
-import { DOCUMENT_TEMPLATE_TYPES, type DocumentTemplateType } from "@3d-maker-suite/core";
+import {
+  DOCUMENT_FORMATS,
+  DOCUMENT_LAYOUTS,
+  DOCUMENT_TEMPLATE_TYPES,
+  type DocumentTemplateType,
+} from "@3d-maker-suite/core";
 import { useNavigate } from "@tanstack/react-router";
 import { Plus } from "lucide-react";
 import { useState } from "react";
@@ -124,12 +129,22 @@ export function DocumentsPage() {
               header: t("settings:templateTable.columns.paper"),
               cell: (x) => t(FORMAT_LABELS[x.format]),
               sortValue: (x) => t(FORMAT_LABELS[x.format]),
+              filterValue: (x) => x.format,
+              filterOptions: DOCUMENT_FORMATS.map((x) => ({
+                value: x,
+                label: t(FORMAT_LABELS[x]),
+              })),
             },
             {
               id: "layout",
               header: t("settings:templateTable.columns.layout"),
               cell: (x) => t(LAYOUT_LABELS[x.layout]),
               sortValue: (x) => t(LAYOUT_LABELS[x.layout]),
+              filterValue: (x) => x.layout,
+              filterOptions: DOCUMENT_LAYOUTS.map((x) => ({
+                value: x,
+                label: t(LAYOUT_LABELS[x]),
+              })),
             },
           ]}
         />

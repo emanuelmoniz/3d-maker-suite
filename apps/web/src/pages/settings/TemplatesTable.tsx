@@ -2,11 +2,8 @@ import { Copy, Pencil, RotateCcw, Star, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "../../components/Button.tsx";
-import { Combobox } from "../../components/Combobox.tsx";
 import { ConfirmDialog } from "../../components/ConfirmDialog.tsx";
 import { type Column, DataTable } from "../../components/DataTable.tsx";
-import { FilterBar } from "../../components/FilterBar.tsx";
-import { inputClass } from "../../components/FormField.tsx";
 import { ApiError } from "../../lib/api.ts";
 import { formatDateTime } from "../../lib/format.ts";
 import type { TemplateActions } from "../../lib/templates.ts";
@@ -33,8 +30,10 @@ const errorKey = (e: unknown) =>
 const badge = "rounded-full border border-border px-2 text-xs text-muted";
 
 /**
- * A list of templates (Settings → Documents and Settings → Emails, 6.5.0 Step 2): search and a type
- * filter above, sortable columns, and each row's actions at its end. Every action saves at once.
+ * A list of templates (Settings → Documents and Settings → Emails, 6.5.0 Step 2): a `DataTable` like
+ * every other list, so its search and filters are in the column headers (Name, Type, and the kind's
+ * own columns), not a bar above; sortable columns, and each row's actions at its end. Every action
+ * saves at once.
  */
 export function TemplatesTable<T extends TemplateRow>({
   label,
@@ -57,17 +56,11 @@ export function TemplatesTable<T extends TemplateRow>({
   onEdit: (row: T) => void;
 }) {
   const { t } = useTranslation();
-  const [search, setSearch] = useState("");
-  const [type, setType] = useState("");
   const [removing, setRemoving] = useState<T | null>(null);
   const { create, makeDefault, reset, remove } = actions;
   const failed = [create, makeDefault, reset].find((m) => m.isError)?.error;
   const busy = [create, makeDefault, reset, remove].some((m) => m.isPending);
 
-  const needle = search.trim().toLowerCase();
-  const shown = rows.filter(
-    (x) => (!type || x.type === type) && (!needle || x.name.toLowerCase().includes(needle)),
-  );
   const duplicate = (x: T) => {
     const { id: _i, isDefault: _d, builtIn: _b, createdAt: _c, updatedAt: _u, ...fields } = x;
     create.mutate({
@@ -78,32 +71,6 @@ export function TemplatesTable<T extends TemplateRow>({
 
   return (
     <div className="grid gap-3">
-      <FilterBar
-        search={search}
-        onSearchChange={setSearch}
-        searchLabel={t("settings:templateTable.search")}
-        onReset={
-          search || type
-            ? () => {
-                setSearch("");
-                setType("");
-              }
-            : undefined
-        }
-      >
-        {types.length > 1 && (
-          <Combobox
-            aria-label={t("settings:templateTable.typeFilter")}
-            className={`${inputClass} w-auto!`}
-            value={type}
-            onChange={setType}
-            options={[
-              { value: "", label: t("settings:templateTable.allTypes") },
-              ...types.map((x) => ({ value: x, label: typeLabel(x) })),
-            ]}
-          />
-        )}
-      </FilterBar>
       {failed && (
         <p role="alert" className="text-bad">
           {t(errorKey(failed))}
@@ -111,7 +78,7 @@ export function TemplatesTable<T extends TemplateRow>({
       )}
       <DataTable
         label={label}
-        rows={shown}
+        rows={rows}
         rowKey={(x) => x.id}
         columns={[
           {
@@ -124,12 +91,15 @@ export function TemplatesTable<T extends TemplateRow>({
               </span>
             ),
             sortValue: (x) => x.name.toLowerCase(),
+            filterValue: (x) => x.name,
           },
           {
             id: "type",
             header: t("settings:templateTable.columns.type"),
             cell: (x) => typeLabel(x.type),
             sortValue: (x) => typeLabel(x.type).toLowerCase(),
+            filterValue: (x) => x.type,
+            filterOptions: types.map((x) => ({ value: x, label: typeLabel(x) })),
           },
           ...columns,
           {

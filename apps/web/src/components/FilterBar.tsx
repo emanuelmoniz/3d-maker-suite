@@ -5,6 +5,10 @@ import { cx } from "../lib/cx.ts";
 import { Button } from "./Button.tsx";
 import { inputClass } from "./FormField.tsx";
 
+/**
+ * Search and filters above a view that has no column headers, such as a card grid. Never above a
+ * `DataTable`: a table searches and filters in its column headers (CLAUDE.md).
+ */
 export function FilterBar({
   search,
   onSearchChange,

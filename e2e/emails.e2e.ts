@@ -81,13 +81,15 @@ test("emails: duplicate, make default, filter by type and remove a template", as
     ["Alert (copy)", true],
   ]);
 
-  // The type filter leaves that type's templates.
+  // The Type column's filter, in its header like every list's, leaves that type's templates.
   const edits = page.getByRole("button", { name: /^Edit / });
   await expect(edits).toHaveCount(4);
-  await page.getByRole("combobox", { name: "Type" }).click();
-  await page.getByRole("option", { name: "Alert", exact: true }).click();
+  await expect(page.getByRole("searchbox", { name: "Search templates" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Filter by Type" }).click();
+  await page.getByRole("checkbox", { name: "Alert", exact: true }).check();
+  await page.getByRole("button", { name: "Apply" }).click();
   await expect(edits).toHaveCount(2);
-  await page.getByRole("button", { name: "Clear" }).click();
+  await page.getByRole("button", { name: "Clear filters" }).click();
   await expect(edits).toHaveCount(4);
 
   // A built-in one can't be removed, only reset.

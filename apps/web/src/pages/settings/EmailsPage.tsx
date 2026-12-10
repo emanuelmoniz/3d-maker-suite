@@ -83,6 +83,7 @@ export function EmailsPage() {
               header: t("settings:templateTable.columns.subject"),
               cell: (x) => <span className="wrap-anywhere">{x.subject}</span>,
               sortValue: (x) => x.subject.toLowerCase(),
+              filterValue: (x) => x.subject,
             },
           ]}
         />

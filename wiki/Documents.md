@@ -30,7 +30,7 @@ The tab is titled **Documents** and says **How the documents the app makes look.
 
 A template sets a document's paper, layout, title, colour and texts. Each template has a **type** (for now only **Quote**), and one template of each type is the **Default**. A [quote](Quotes.md#the-quote-document) uses the default template, unless it picks another in its **Document template** field.
 
-The table starts with the built-in **Quote** template, on A4. Above it, **Search templates** finds templates by name, and **Type** shows one type's templates (it shows once there is more than one type). **Clear** shows them all again.
+The table starts with the built-in **Quote** template, on A4. As in every list, the search and filters are in the column headers: the filter button next to **Name** finds templates by name, and the ones next to **Type**, **Paper** and **Layout** show only the templates you tick. **Clear filters** under the table shows them all again.
 
 | Column | What it shows |
 |---|---|
