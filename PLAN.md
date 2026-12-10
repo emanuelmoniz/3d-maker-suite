@@ -6349,6 +6349,8 @@ How this plan works:
   - New spools from Bambu Cloud come in with their colour, not grey, and stop showing as changed on every review (Step 12c).
   - A spool swapped in the AMS leaves its slot, even one the user set. When nothing matches, the slot is left empty and the app asks, and an unmatched new spool raises an alert (Step 12d).
   - **Don't track** on a print's filament leaves a line on the print with no spool selected (Step 12e).
+- **Asked by the user (2026-12-10, a spool picked in a slot didn't stay):**
+  - A pre-release now, with what is done and the print form's fix, so the production install gets it before the rest of the plan (Step 11b). Step 13 becomes the second pre-release.
 - **Decided with the user (2026-12-04):**
   - The approach: a template is built from **sections** the user adds, removes, orders and styles; the PDF stays made by `pdfkit` on the server (no HTML-to-PDF engine, no headless browser: too heavy for a NAS and the desktop installs, and it would lose the envelope window and the totals). A free drag-anywhere page builder was weighed and dropped for that reason.
   - A template first picks the **paper** (A4, Letter), then the **layout**: **EU envelope** (DL, window on the right, today's `brandingLeft`), **US envelope** (#10, window on the left, today's `brandingRight`) or **Blank**. An envelope layout has an **envelope window** section whose content is edited but whose position and size are fixed. Blank has no window and gives the most freedom.
@@ -6625,6 +6627,45 @@ Do Step 10 of the 6.5.0 plan in PLAN.md.
 Do Step 11 of the 6.5.0 plan in PLAN.md.
 ```
 
+## Phase 82b - Pre-release
+
+### [ ] Step 11b - The print form keeps each line's slot, & v6.5.0-alpha.1
+**Model:** Opus · **Effort:** Medium
+**Why:** a spool picked in a printer's Loaded spools didn't stay: the selector went back to **Nothing loaded**. The cause was found on 2026-12-10 in the dev hub's data. No code was written then. What was found:
+- The print's edit form sends each line's `slot` as the row's position in the form (`.map((r, slot) => …)` in `PrintFormPage.tsx`), not the AMS slot the line had.
+- On save, `replaceUsages` (`apps/server/src/lib/prints.ts`) gives each row the tag of the old line with that slot number, and `learnTag` moves the tag to the row's spool. So saving a print can move a tray's tag to another spool, even when the user changed nothing.
+- Then `autoLoad` loads that spool in the slot that reads the tag, and takes it out of any slot you set it in. That is why the pick didn't stay. The slot that really holds the spool doesn't match it either, because it counts as loaded elsewhere.
+- The save also drops each line's material and colour (`material: u.material ?? null`), so what the printer read is lost.
+- In the dev hub's data, saving print #654 moved the grey spool's tag (`6024…`, Nardo Gray #031, AMS slot 1) to Scarlet Red #015. This was fixed by hand on 2026-12-10 (backup `data/app.before-tag-fix-2026-12-10.sqlite`). The bug dates from 6.4.0, when tags started being learned, so the production install may carry wrong tags too.
+
+**Scope:**
+- **The fix:** a saved line keeps its own slot, tag, material, colour, source spool and charged-at-source. A row added on the form has no slot and no tag. A row whose spool is changed keeps its slot and tag, and the tag goes to the new spool: the latest charge wins (ADR-0015). Match old lines by the line's id sent with each row, not by slot number, because two lines of a print can share a slot (a line not tracked and one charged by hand). Step 12e reworks the form later; this step changes only what is needed for the fix.
+- **Production check** (read only, through the API, with the user): list the spools with a tag and the newest print line that carries each tag. A tag whose newest line has no material (a line the form rewrote) on a spool of another colour than the tray reported before is suspect. Show the list to the user, who clears each wrong one with **Forget tag** on the spool's page. The right spool learns the tag again at its next print.
+- **Tests:**
+  - `replaceUsages`: lines whose slots skip one (1, 2, 3) edited without a change keep their slots, tags and materials, and no tag moves.
+  - A changed spool on a tagged row takes the tag; a new row has no slot.
+  - The `prints` route; the e2e spec of the print form.
+- **Real test with the user** (what Steps 1-9 and 11 changed, and this fix):
+  - Settings: **Hub**, **Users and roles** (both inner tabs, old links), **Documents** and **Emails** tables (filter, sort, every row action)
+  - the sender name: the default, a template's own and none, each sent to the user's own address and read in the mailbox's list and in the open email
+  - a quote template with To, Cc and Bcc: the Send quote window fills them, one changed before sending, every address receives it (Bcc not shown to the others)
+  - an edited template from 6.4.0 after the update: the same PDF and email as before
+  - a new quote template from scratch: columns, a table of their own with merged cells, a lines table with chosen columns (grams, print time, thumbnail), the totals reordered
+  - a quote with several projects over two pages: the lines table and the header repeat
+  - a quote's client reference in the PDF and the email; a quote made outdated by a project change (update and keep); the quote status set by hand, by sending and by the validity date
+  - an email template with an image and a button, sent to the user's own address, read on a computer and a phone
+  - the editor on a phone
+  - a Bambu print edited on its form without a change: its lines keep their slots, and Loaded spools doesn't move a spool; a spool picked in a slot stays
+- **The update on the production install's data:** the templates moved into tables, converted to sections, and the email templates converted. Check this on a copy of the 6.4.3 data, read through the API (memory: the PRD app takes pre-releases).
+- Fix anything found. Docs and wiki for the fix (`Prints.md`, editing a print, if it says what an edit keeps). CHANGELOG `6.5.0-alpha.1` listing every change since 6.4.3. Version `6.5.0-alpha.1` in root, `apps/*` and `packages/*`, README's Status line, `pnpm version:check`, `pnpm wiki:check`, the full suite by the timeout rules.
+- Commit on `dev` (the fix as its own `fix(prints): …` commit, then the release), push, tag `v6.5.0-alpha.1` on `dev`.
+
+**Done when:** editing a print keeps each line's slot, tag, material and colour; the production install's wrong tags are listed and cleared; every scenario worked; the tag is pushed and the workflow is green; the pre-release did not publish the wiki.
+**Prompt:**
+```
+Do Step 11b of the 6.5.0 plan in PLAN.md. Fix the print form first, then guide me through the production check and each scenario.
+```
+
 ## Phase 83 - What the printer tells
 
 ### [ ] Step 12 - AMS drying: time left and temperature
@@ -6706,6 +6747,7 @@ Do Step 12c of the 6.5.0 plan in PLAN.md. Ask me before the read-only cloud chec
 - A spool the printer loaded is unloaded when the reading changes. That was the case of the three spools: the slot was empty, with a suggestion when several spools fit. "Probably X" sits under an empty selector and reads like a value.
 - No alert says an AMS slot has no spool. "1 filament slot waits for a spool" counts the filament lines of recorded **prints** that have no spool (Filament to review), not AMS slots. That's why it came after a print, not after the swap.
 - New spools also missed their automatic match because they came in grey (Step 12c).
+- A spool you pick also leaves your slot when another slot reads a tag the spool learned: a tag read anywhere wins (`matchLoaded`, `tagged`). The rule is right when the tag is. A wrong tag, moved by the print form, made a pick of Scarlet Red #015 not stay (fixed in Step 11b). The section's description ("a spool you pick stays until the printer reads another spool's tag there") says only half of it: reword it with this step's rule.
 
 **Scope:**
 - **A person's spool leaves the slot when the printer reads another spool there.** The slot's reading at the time it was set (material, colour, tag) is stored with it and survives a restart. A different reading unloads it, and the slot is then matched like any other: one sure match loads that spool; otherwise the slot stays empty with its suggestions. The same reading never unloads it, so a spool entered by hand whose colour is a little off from the tray's keeps its slot. Plan mode decides where the reading is stored (for example a column next to `loaded_by`) and what a spool set before this step counts as.
@@ -6728,7 +6770,7 @@ Do Step 12d of the 6.5.0 plan in PLAN.md.
 
 ### [ ] Step 12e - A filament line without a spool shows on the print's form
 **Model:** Sonnet · **Effort:** Medium
-**Why:** after **Don't track** in Filament to review, the user wants the print to keep a line for that filament with no spool selected. What was found: the line is kept (`dismissed: true`, no spool), the grams stay on the print, and the print's page lists it as **Not tracked**. The print's edit form leaves out every line without a spool (`PrintFormPage.tsx`, "slots without a spool live in the review queue"). Saving the form keeps those lines (`apps/server/src/lib/prints.ts`), but they can't be seen or given a spool there. The Don't track window also says "This can't be undone".
+**Why:** after **Don't track** in Filament to review, the user wants the print to keep a line for that filament with no spool selected. What was found: the line is kept (`dismissed: true`, no spool), the grams stay on the print, and the print's page lists it as **Not tracked**. The print's edit form leaves out every line without a spool (`PrintFormPage.tsx`, "slots without a spool live in the review queue"). Saving the form keeps those lines (`apps/server/src/lib/prints.ts`), but they can't be seen or given a spool there. The Don't track window also says "This can't be undone". Since Step 11b, each row of the form keeps its line's slot and tag. A row added here for a line without a spool keeps that line's slot, tag, material and colour too.
 
 **Scope:**
 - The print's form shows each line without a spool as a row with no spool selected. The row shows its grams, its material and colour as a hint, and **Not tracked** or **Waiting for review**.
@@ -6745,26 +6787,20 @@ Do Step 12e of the 6.5.0 plan in PLAN.md.
 
 ## Phase 85 - Release
 
-### [ ] Step 13 - Real test, docs, push & v6.5.0-alpha.1
+### [ ] Step 13 - Real test, docs, push & v6.5.0-alpha.2
 **Model:** Sonnet · **Effort:** Medium
 **Scope:**
-- Real test with the user:
-  - Settings: **Hub**, **Users and roles** (both inner tabs, old links), **Documents** and **Emails** tables (filter, sort, every row action)
-  - the sender name: the default, a template's own and none, each sent to the user's own address and read in the mailbox's list and in the open email
-  - a quote template with To, Cc and Bcc: the Send quote window fills them, one changed before sending, every address receives it (Bcc not shown to the others)
-  - an edited template from 6.4.0 after the update: the same PDF and email as before
-  - a new quote template from scratch on Blank: placed logo, columns, a table of their own with merged cells, a lines table with chosen columns (grams, print time, thumbnail), the totals reordered
-  - the same on the EU and US envelope layouts, printed and folded into a real envelope
-  - a quote with several projects over two pages: the header repeats, page numbers
-  - an email template with an image and a button, sent to the user's own address, read on a computer and a phone
-  - the editor on a phone
+- Real test with the user (what changed since `v6.5.0-alpha.1`, Step 11b):
+  - a new quote template on Blank with a placed logo and a section placed over another (the warning)
+  - the EU and US envelope layouts, printed and folded into a real envelope; switching between them keeps the window's content
+  - a quote over two pages: the header on every page, page numbers
   - the AMS 2 Pro drying: shown on the dashboard and the printer page, time left counting down, gone when it ends
   - a quote with an added line of each kind (Production, Labor, Other) and a tax on other: the price, the PDF's lines and totals; a labor-only quote has no failure margin; a quote saved in 6.4.0 keeps its price
   - a new Bambu spool put in the AMS: it comes from Bambu Cloud with its colour and loads in its slot; the 7 spools that were grey come in with their colours
   - a spool you set in a slot, swapped in the AMS for another: the slot clears, loads the new spool or suggests it, and an alert names the slot; a print on it waits for review instead of charging the old spool
   - Don't track on a print's filament, then the print's form: the line is there with no spool, and picking one books it
-- Fix anything found. Docs and wiki as named in each step, README feature list, CHANGELOG, version `6.5.0-alpha.1`, `pnpm version:check`, `pnpm wiki:check`, the full suite by the timeout rules.
-- Commit on `dev`, push, tag `v6.5.0-alpha.1` on `dev`.
+- Fix anything found. Docs and wiki as named in each step, README feature list, CHANGELOG `6.5.0-alpha.2` listing every change since `6.5.0-alpha.1`, version `6.5.0-alpha.2`, `pnpm version:check`, `pnpm wiki:check`, the full suite by the timeout rules.
+- Commit on `dev`, push, tag `v6.5.0-alpha.2` on `dev`.
 
 **Done when:** every scenario worked; the tag is pushed and the workflow is green; the pre-release did not publish the wiki.
 **Prompt:**
