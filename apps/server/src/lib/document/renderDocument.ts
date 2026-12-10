@@ -47,6 +47,13 @@ export interface SectionBox {
   height: number;
 }
 
+/** The PDF, where each section was drawn, and the page's size in points (every page is the same). */
+export interface RenderedDocument {
+  pdf: Buffer;
+  boxes: SectionBox[];
+  page: { width: number; height: number };
+}
+
 /** Room between the envelope's window and the header beside it, in points. */
 const WINDOW_GAP = 15;
 /** The footer never comes closer to the page's bottom edge than this, in points. */
@@ -55,7 +62,7 @@ const FOOTER_EDGE = 12;
 export function renderDocument(
   input: DocumentInput,
   warn: (message: string) => void = () => {},
-): Promise<{ pdf: Buffer; boxes: SectionBox[] }> {
+): Promise<RenderedDocument> {
   const c = input.content;
   const subject = firstHeading(c, input.vars) || input.info.name;
   const doc = new PDFDocument({
@@ -237,7 +244,7 @@ export function renderDocument(
     footerAt(p, count).draw(p, left, bodyBottom + footerGap);
   }
   doc.end();
-  return done.then((pdf) => ({ pdf, boxes }));
+  return done.then((pdf) => ({ pdf, boxes, page: { width: W, height: H } }));
 }
 
 /** Boxes drawn as one: kept on one page when they fit on one. */

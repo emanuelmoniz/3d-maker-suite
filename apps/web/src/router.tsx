@@ -3,6 +3,7 @@ import {
   createRootRoute,
   createRoute,
   createRouter,
+  lazyRouteComponent,
   Outlet,
   redirect,
   useRouterState,
@@ -901,6 +902,21 @@ const routes: AnyRoute[] = [
       // alerts: the alert kinds' names in the alerts card.
       loader: () => Promise.all(["users", "alerts"].map(loadNamespace)),
       component,
+    }),
+  ),
+  // A document template's editor (6.5.0 Step 8): a page of its own, outside Settings' tabs for the
+  // room. Loaded with its own chunk, so the drag and drop and the rich-text editor stay out of the
+  // app's. "/new" is declared before "/$id" so it wins the match.
+  ...(["/settings/documents/new", "/settings/documents/$id"] as const).map((path) =>
+    createRoute({
+      getParentRoute: () => root,
+      path,
+      ...access({ need: at("costs", "manage") }),
+      // costs: the preview's words; users: the save bar; editor: the rich-text editor's.
+      loader: () => Promise.all(["settings", "costs", "users", "editor"].map(loadNamespace)),
+      component: lazyRouteComponent(
+        () => import("./pages/settings/documents/DocumentTemplatePage.tsx"),
+      ),
     }),
   ),
   // Their edit pages were under Settings before 5.6.0.

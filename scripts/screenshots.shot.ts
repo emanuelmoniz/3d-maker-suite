@@ -588,8 +588,8 @@ test("wiki screenshots", async ({ page, app }) => {
     ["hub-settings-off", "/hub/settings"],
   ]);
   await shoot([["settings", "/settings"]], true);
-  // The document template's page settings over its preview (6.5.0 Step 5), drawn by pdf.js, with
-  // company details for the preview to show.
+  // The document template's editor (6.5.0 Step 8): its sections, the client details' settings and
+  // the preview drawn by pdf.js with that section outlined, with company details for it to show.
   await api("PATCH", "/api/preferences", {
     companyName: "Maker Studio",
     companyAddressLine1: "12 Workshop Lane",
@@ -599,13 +599,18 @@ test("wiki screenshots", async ({ page, app }) => {
     companyEmail: "hello@example.com",
     companyVat: "PT500000000",
   });
-  await page.goto("/settings/documents");
-  await page.getByRole("button", { name: "Edit Quote" }).click();
-  await expect(
-    page.getByRole("dialog").getByRole("img", { name: /^Preview of Quote, page 1 of/ }),
-  ).toBeVisible({ timeout: 30_000 });
+  await page.goto("/settings/documents/builtin-quote");
+  const preview = page.getByRole("region", { name: "Preview" });
+  await expect(preview.getByRole("img", { name: /^Preview of Quote, page 1 of/ })).toBeVisible({
+    timeout: 30_000,
+  });
+  await page
+    .getByRole("region", { name: "Body", exact: true })
+    .getByRole("button", { name: /^Details/ })
+    .first()
+    .click();
+  await expect(page.getByRole("region", { name: "Details" })).toBeVisible();
   await page.screenshot({ path: `${IMAGES}/wiki-document-template.png` });
-  await page.keyboard.press("Escape");
   // Integrations with its cards open: an account's, and a slicer's install.
   await api("POST", "/api/integrations", { adapterId: "bambu-studio-server" });
   await page.goto("/settings/integrations");

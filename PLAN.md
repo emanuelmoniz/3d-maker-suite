@@ -6544,7 +6544,7 @@ Do Step 6c of the 6.5.0 plan in PLAN.md.
 Do Step 7 of the 6.5.0 plan in PLAN.md.
 ```
 
-### [ ] Step 8 - The template editor page  **[plan mode]**
+### [x] Step 8 - The template editor page  **[plan mode]**
 **Model:** Opus · **Effort:** High
 **Why:** a template built from sections needs room: the dialog (`DocumentTemplateDialog.tsx`) becomes a full page.
 **Scope:**

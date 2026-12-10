@@ -3,6 +3,7 @@ import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
 import { expect, test } from "./fixtures.ts";
 import type { Api } from "./helpers.ts";
 
+type Section = { id: string; type: string; content?: unknown };
 type Template = {
   id: string;
   name: string;
@@ -11,11 +12,12 @@ type Template = {
   isDefault: boolean;
   content: {
     page: { accent: string };
-    header: { sections: { id: string; type: string }[] };
+    header: { sections: Section[] };
+    body: { sections: Section[] };
     options: { genericClient: string };
   };
 };
-/** The stored templates (6.5.0 Step 2: their own API; every change in the table saves at once). */
+/** The stored templates (6.5.0 Step 2: their own API). */
 const templates = (api: Api) => api<Template[]>("GET", "/api/document-templates");
 const nameAndDefault = async (api: Api) => (await templates(api)).map((x) => [x.name, x.isDefault]);
 
@@ -26,7 +28,7 @@ const pageSize = async (file: string) => {
   return [Math.round(w ?? 0), Math.round(h ?? 0)];
 };
 
-test("document templates: a Letter template is made with a preview, and a quote picks it", async ({
+test("document templates: a template built from empty in the editor, and a quote uses it", async ({
   page,
   app,
 }) => {
@@ -36,27 +38,65 @@ test("document templates: a Letter template is made with a preview, and a quote 
   await expect(quoteRow).toHaveCount(1);
   await expect(quoteRow).toContainText(/Quote.*Quote.*A4.*EU envelope \(DL\).*Default/);
 
+  // New template asks where to start (6.5.0 Step 8).
   await page.getByRole("button", { name: "New template" }).click();
   const dialog = page.getByRole("dialog");
-  await dialog.getByLabel("Name", { exact: true }).fill("US letter");
-  await dialog.getByLabel("Paper").selectOption("LETTER");
-  await dialog.getByLabel("Accent color").fill("#aa3300");
+  await dialog.getByLabel("Start empty").check();
+  await dialog.getByRole("button", { name: "Continue" }).click();
+  await expect(page).toHaveURL(/\/settings\/documents\/new\?/);
+  await expect(page.getByRole("heading", { name: "New template" })).toBeVisible();
 
-  // The server's PDF, drawn on the page: one canvas per page.
-  const preview = dialog.getByRole("region", { name: "Preview" });
+  // Empty: the window its layout needs, the lines table and the totals.
+  const zone = (name: string) => page.getByRole("region", { name, exact: true });
+  const rows = (name: string) => zone(name).getByRole("listitem");
+  await expect(rows("Header")).toHaveText([/Envelope window/]);
+  await expect(rows("Body")).toHaveText([/Lines table/, /Totals/]);
+  await expect(rows("Footer")).toHaveCount(0);
+
+  await page.getByLabel("Name", { exact: true }).fill("US letter");
+  await page.getByLabel("Paper").selectOption("LETTER");
+  await page.getByLabel("Accent color").fill("#aa3300");
+
+  // A text section with a variable, added to the body: it comes last and opens its settings.
+  await zone("Body").getByLabel("Add a section to Body").click();
+  await zone("Body").getByRole("button", { name: "Text", exact: true }).click();
+  await expect(rows("Body")).toHaveText([/Lines table/, /Totals/, /Text/]);
+  const text = page.getByRole("textbox", { name: "Text of Text" });
+  await text.click();
+  await page.keyboard.type("Dear ");
+  await page.keyboard.type("{{client.name");
+  await page.keyboard.press("Enter");
+  await expect(text.locator("[data-variable]")).toHaveCount(1);
+
+  // Ordered with the buttons, then with the keyboard on its handle: Space, an arrow, Space.
+  await zone("Body").getByRole("button", { name: "Move Text up" }).click();
+  await expect(rows("Body")).toHaveText([/Lines table/, /Text/, /Totals/]);
+  await zone("Body").getByRole("button", { name: "Move Text", exact: true }).focus();
+  await page.keyboard.press("Space");
+  await page.keyboard.press("ArrowUp");
+  await page.keyboard.press("Space");
+  await expect(rows("Body")).toHaveText([/Text/, /Lines table/, /Totals/]);
+
+  // The preview: the server's PDF, drawn page by page, and its page count.
+  const preview = page.getByRole("region", { name: "Preview" });
   await expect(
     preview.getByRole("img", { name: /^Preview of US letter, page 1 of \d$/ }),
   ).toBeVisible();
-  await dialog.getByRole("button", { name: "Save" }).click();
-  // Saved at once: there is no page Save for templates.
-  await expect(dialog).toHaveCount(0);
-  await expect(table.getByRole("row").filter({ hasText: "US letter" })).toContainText("Letter");
-  // A new template starts from the built-in's sections (6.5.0 Step 5).
+  await expect(preview.getByTestId("preview-pages")).toHaveText("1 page");
+  // A click on the lines table in the preview selects it.
+  await preview.locator('[data-box="lines"]').first().click();
+  await expect(page.getByRole("region", { name: "Lines table" })).toBeVisible();
+
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page).toHaveURL(/\/settings\/documents\/(?!new)[\w-]+$/);
+  await expect(page.getByRole("status").filter({ hasText: "Saved" })).toBeVisible();
   const all = await templates(app.api);
   const own = all.find((x) => x.name === "US letter");
   expect(own).toMatchObject({ format: "LETTER", isDefault: false, layout: "euEnvelope" });
   expect(own?.content.page.accent).toBe("#aa3300");
-  expect(own?.content.header).toEqual(all.find((x) => x.name === "Quote")?.content.header);
+  const body = own?.content.body.sections ?? [];
+  expect(body.map((s) => s.type)).toEqual(["text", "linesTable", "totals"]);
+  expect(JSON.stringify(body[0]?.content)).toContain('"name":"client.name"');
 
   // A quote picks it; its document is on Letter paper.
   const q = await app.api<{ id: string }>("POST", "/api/costs/quotes", {
@@ -92,9 +132,14 @@ test("document templates: a Letter template is made with a preview, and a quote 
   expect(await pageSize((await (await again).path()) as string)).toEqual([612, 792]);
   await page.reload();
   await expect(page.getByLabel("Document template")).toHaveValue(own?.id ?? "");
+
+  // Edit template opens the template the quote picked in the editor.
+  await page.getByRole("link", { name: "Edit template" }).click();
+  await expect(page).toHaveURL(new RegExp(`/settings/documents/${own?.id}$`));
+  await expect(page.getByRole("heading", { name: "US letter" })).toBeVisible();
 });
 
-test("document templates: duplicate, make default, search, reset and remove", async ({
+test("document templates: edit in the page, duplicate, make default, search, reset and remove", async ({
   page,
   app,
 }) => {
@@ -102,18 +147,22 @@ test("document templates: duplicate, make default, search, reset and remove", as
   const table = page.getByRole("region", { name: "Document templates" });
   const dialog = page.getByRole("dialog");
   const generic = async () => (await templates(app.api))[0]?.content.options.genericClient;
+  const status = page.getByRole("status");
 
-  // Edit the built-in, then reset it to as shipped. Each change saves at once.
+  // Edit the built-in in its page; the table resets it to as shipped.
   await table.getByRole("button", { name: "Edit Quote" }).click();
-  await expect(dialog.getByLabel("Type")).toBeDisabled();
-  const client = dialog.getByLabel("Generic client name");
+  await expect(page).toHaveURL(/\/settings\/documents\/builtin-quote$/);
+  await expect(page.getByLabel("Type", { exact: true })).toBeDisabled();
+  const client = page.getByLabel("Generic client name");
   await client.fill(" ");
-  await dialog.getByRole("button", { name: "Save" }).click();
-  await expect(dialog.getByText("Give the generic client a name.")).toBeVisible();
+  await expect(page.getByText("Give the generic client a name.")).toBeVisible();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(status.filter({ hasText: "Check the highlighted page settings." })).toBeVisible();
   await client.fill("Walk-in customer");
-  await dialog.getByRole("button", { name: "Save" }).click();
-  await expect(dialog).toHaveCount(0);
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(status.filter({ hasText: "Saved" })).toBeVisible();
   await expect.poll(generic).toBe("Walk-in customer");
+  await page.goto("/settings/documents");
   await table.getByRole("button", { name: "Reset Quote to as shipped" }).click();
   await expect.poll(generic).toBe("Final consumer");
 
@@ -135,7 +184,22 @@ test("document templates: duplicate, make default, search, reset and remove", as
   await page.getByRole("button", { name: "Clear" }).click();
   await expect(table.getByRole("button", { name: /^Edit / })).toHaveCount(2);
 
+  // The editor's Default switch: on the built-in it makes it the default again.
+  await table.getByRole("button", { name: "Edit Quote", exact: true }).click();
+  await page.getByRole("switch", { name: "Default template of its type" }).check({ force: true });
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(status.filter({ hasText: "Saved" })).toBeVisible();
+  await expect
+    .poll(() => nameAndDefault(app.api))
+    .toEqual([
+      ["Quote", true],
+      ["Quote (copy)", false],
+    ]);
+  await expect(page.getByRole("switch", { name: "Default template of its type" })).toBeDisabled();
+  await page.goto("/settings/documents");
+
   // A built-in can't be removed; removing the default hands it back to the built-in.
+  await table.getByRole("button", { name: "Make Quote (copy) the default" }).click();
   await expect(table.getByRole("button", { name: "Remove Quote", exact: true })).toHaveCount(0);
   await table.getByRole("button", { name: "Remove Quote (copy)" }).click();
   await dialog.getByRole("button", { name: "Remove" }).click();
@@ -146,33 +210,52 @@ test("document templates: the layouts, the envelope's window kept or turned into
   page,
   app,
 }) => {
-  await page.goto("/settings/documents");
-  const table = page.getByRole("region", { name: "Document templates" });
-  const dialog = page.getByRole("dialog");
   const stored = async () => (await templates(app.api))[0];
   const header = async () => (await stored())?.content.header.sections.map((s) => s.type);
   const layout = async (label: string) => {
-    await table.getByRole("button", { name: "Edit Quote" }).click();
-    await dialog.getByLabel("Layout").selectOption({ label });
-    await dialog.getByRole("button", { name: "Save" }).click();
-    await expect(dialog).toHaveCount(0);
+    await page.getByLabel("Layout").selectOption({ label });
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(page.getByRole("status").filter({ hasText: "Saved" })).toBeVisible();
   };
 
-  await table.getByRole("button", { name: "Edit Quote" }).click();
-  await expect(dialog.getByLabel("Layout")).toHaveValue("euEnvelope");
-  await expect(dialog.getByText(/the left window of a US #10 envelope/)).toBeVisible();
-  await dialog.getByRole("button", { name: "Cancel" }).click();
+  await page.goto("/settings/documents/builtin-quote");
+  await expect(page.getByLabel("Layout")).toHaveValue("euEnvelope");
+  await expect(page.getByText(/the left window of a US #10 envelope/)).toBeVisible();
+  // The layout owns the window: it can't be removed or copied.
+  const window = page
+    .getByRole("region", { name: "Header", exact: true })
+    .getByRole("listitem")
+    .filter({ hasText: "Envelope window" });
+  await expect(window).toHaveCount(1);
+  await expect(window.getByRole("button", { name: /^Remove/ })).toHaveCount(0);
+  await expect(window.getByRole("button", { name: /^Duplicate/ })).toHaveCount(0);
+
+  // On a phone the list and the settings or the preview show, with a switch between them.
+  await page.setViewportSize({ width: 390, height: 800 });
+  const preview = page.getByRole("region", { name: "Preview" });
+  const sections = page.getByRole("navigation", { name: "Sections" });
+  await expect(preview).toBeHidden();
+  await expect(sections).toBeVisible();
+  await page.getByRole("button", { name: "Preview", exact: true }).click();
+  await expect(preview).toBeVisible();
+  await expect(sections).toBeHidden();
+  await page.getByRole("button", { name: "Edit", exact: true }).click();
+  await expect(sections).toBeVisible();
+  await page.setViewportSize({ width: 1280, height: 800 });
 
   await layout("US envelope (#10)");
   expect(await stored()).toMatchObject({ layout: "usEnvelope" });
   expect(await header()).toEqual(["image", "text", "envelopeWindow"]);
-  await expect(table.getByRole("row").filter({ hasText: "Built-in" })).toContainText(
-    "US envelope (#10)",
-  );
 
   // Blank: the window's text moves to the top of the page.
   await layout("Blank");
   expect(await stored()).toMatchObject({ layout: "blank" });
   expect(await header()).toEqual(["text", "image", "text"]);
-  await expect(table.getByRole("row").filter({ hasText: "Built-in" })).toContainText("Blank");
+  await page.goto("/settings/documents");
+  await expect(
+    page
+      .getByRole("region", { name: "Document templates" })
+      .getByRole("row")
+      .filter({ hasText: "Built-in" }),
+  ).toContainText("Blank");
 });

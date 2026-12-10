@@ -5,6 +5,7 @@ import {
   computeCost,
   DOCUMENT_TYPES,
   type DocumentPreviewInput,
+  type DocumentPreviewResult,
   estimateEnergyWh,
   type FilamentPreset,
   PLATE_COST_ITEMS,
@@ -39,7 +40,7 @@ import {
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { TFunction } from "i18next";
 import type { ListQuery } from "../components/DataTable.tsx";
-import { ApiError, api } from "./api.ts";
+import { api } from "./api.ts";
 import { formatCurrency } from "./format.ts";
 import { useListPage } from "./list.ts";
 import { usePreferences } from "./preferences.ts";
@@ -147,26 +148,20 @@ export const useSendQuote = () =>
 
 /**
  * A document template's preview (6.4.0 Step 22a): the PDF the server makes from the unsaved
- * template on sample data. The last one stays shown while the next is made.
+ * template on sample data, and since 6.5.0 Step 8 where each section was drawn. The last one stays
+ * shown while the next is made.
  */
 export const useDocumentPreview = (body: DocumentPreviewInput | null) =>
   useQuery({
     queryKey: ["costs", "document-preview", body],
     queryFn: async () => {
-      const res = await fetch("/api/costs/document-templates/preview", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify(body),
-      });
-      if (!res.ok)
-        throw new ApiError(
-          `preview failed: ${res.status}`,
-          undefined,
-          undefined,
-          undefined,
-          res.status,
-        );
-      return res.arrayBuffer();
+      const r = await api<DocumentPreviewResult>(
+        "POST",
+        "/api/costs/document-templates/preview",
+        body,
+      );
+      const bytes = Uint8Array.from(atob(r.pdf), (c) => c.charCodeAt(0));
+      return { data: bytes.buffer, page: r.page, boxes: r.boxes };
     },
     enabled: !!body,
     placeholderData: keepPreviousData,

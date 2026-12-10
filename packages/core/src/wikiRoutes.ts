@@ -182,6 +182,8 @@ export const WIKI_ROUTES = {
   "/settings": { page: "Settings-General", section: "general" },
   "/settings/accounting": { page: "Accounting-Settings", section: "accounting-tab" },
   "/settings/documents": { page: "Documents", section: "documents-tab" },
+  "/settings/documents/new": { page: "Documents", section: "the-editor" },
+  "/settings/documents/$id": { page: "Documents", section: "the-editor" },
   "/settings/emails": { page: "Emails", section: "emails-tab" },
   "/account": { page: "My-Account", section: "my-account" },
   "/login": { page: "Sign-In", section: "sign-in" },

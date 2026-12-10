@@ -378,10 +378,18 @@ export async function saveQuoteDoc(dataDir: string, id: string, pdf: Buffer) {
   await rename(`${file}.tmp`, file);
 }
 
+/** The quote's document, laid out by its template's sections, with where each section was drawn. */
+export function renderQuoteDocument(
+  m: QuoteDocumentModel,
+  warn: (message: string) => void = () => {},
+) {
+  return renderDocument(m, warn);
+}
+
 /** The quote's PDF, laid out by its template's sections. */
 export async function renderQuotePdf(
   m: QuoteDocumentModel,
   warn: (message: string) => void = () => {},
 ): Promise<Buffer> {
-  return (await renderDocument(m, warn)).pdf;
+  return (await renderQuoteDocument(m, warn)).pdf;
 }

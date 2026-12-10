@@ -64,6 +64,29 @@ export const documentPreviewInputSchema = z.object({
   }),
 });
 
+const points = z.number();
+
+/**
+ * The preview's answer (6.5.0 Step 8): the PDF in base64, the page's size and where each section was
+ * drawn, in points from the page's top left, one box per page a section is on. The editor outlines
+ * the selected section with them and selects the one clicked.
+ */
+export const documentPreviewResultSchema = z.object({
+  pdf: z.string(),
+  page: z.object({ width: points, height: points }),
+  boxes: z.array(
+    z.object({
+      sectionId: z.string(),
+      /** From 0. */
+      page: z.number().int().min(0),
+      x: points,
+      y: points,
+      width: points,
+      height: points,
+    }),
+  ),
+});
+
 /** Whether a quote has a document, and whether a save came after it. */
 export function quoteDocumentState(q: Pick<Quote, "documentAt" | "updatedAt">) {
   if (!q.documentAt) return "none" as const;
@@ -73,3 +96,5 @@ export function quoteDocumentState(q: Pick<Quote, "documentAt" | "updatedAt">) {
 export type QuoteDocumentLabels = z.infer<typeof quoteDocumentLabelsSchema>;
 export type QuoteDocumentInput = z.infer<typeof quoteDocumentInputSchema>;
 export type DocumentPreviewInput = z.infer<typeof documentPreviewInputSchema>;
+export type DocumentPreviewResult = z.infer<typeof documentPreviewResultSchema>;
+export type DocumentSectionBox = DocumentPreviewResult["boxes"][number];

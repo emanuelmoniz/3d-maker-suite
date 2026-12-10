@@ -718,8 +718,6 @@
     "new": "New template",
     "templates": {
       "title": "Document templates",
-      "add": "Add template",
-      "edit": "Edit template",
       "removeBody": "Quotes that picked it use the default template. Documents already made stay as they are.",
       "types": {
         "quote": "Quote"
@@ -745,7 +743,6 @@
       "genericClientHint": "Who a quote with no client is for: the document names them where it names the client.",
       "genericClientMissing": "Give the generic client a name.",
       "preview": "Preview",
-      "previewHint": "A sample client and quote, with your company details and logo.",
       "previewing": "Making the preview…",
       "previewError": "Couldn't make the preview. Check the fields.",
       "previewLabel": "Preview of {{name}}",
@@ -763,6 +760,183 @@
         "project2": "Phone stand",
         "notes": "Sample notes: delivery in 5 working days."
       }
+    },
+    "start": {
+      "builtIn": "Start from the built-in {{type}} template",
+      "builtInHint": "A full document to change.",
+      "empty": "Start empty",
+      "emptyHint": "Only what the layout needs: the envelope window if it has one, the lines table and the totals.",
+      "submit": "Continue",
+      "title": "Start from"
+    },
+    "editor": {
+      "align": {
+        "left": "Left",
+        "center": "Center",
+        "right": "Right"
+      },
+      "columns": {
+        "column": "Column {{n}}",
+        "content": "Text of column {{n}}",
+        "count": "Columns",
+        "gap": "Gap between columns (mm)",
+        "share": "Width share",
+        "shareHint": "Shares of 2 and 1 give two thirds and one third."
+      },
+      "common": {
+        "hideWhenEmpty": "Hide when empty",
+        "hideWhenEmptyHint": "The section is left out when all its variables are empty.",
+        "keepTogether": "Keep together on one page",
+        "spaceAbove": "Space above (mm)",
+        "spaceBelow": "Space below (mm)",
+        "title": "Spacing and placement",
+        "zone": "Zone",
+        "zoneHint": "Moving to another zone puts it at the end of that zone."
+      },
+      "details": {
+        "fieldAdd": "Add field",
+        "fieldRemove": "Remove field {{n}}",
+        "heading": "Heading",
+        "headingHint": "Shown over the row. Leave empty for no heading.",
+        "headingSize": "Heading size (pt)",
+        "label": "Label {{n}}",
+        "labelColor": "Label and heading color",
+        "labelSize": "Label size (pt)",
+        "row": "Row {{n}}",
+        "rowAdd": "Add row",
+        "rowDown": "Move row {{n}} down",
+        "rowUp": "Move row {{n}} up",
+        "rowRemove": "Remove row {{n}}",
+        "spaceBelow": "Space below the row (mm)",
+        "value": "Value {{n}}",
+        "valueSize": "Value size (pt)"
+      },
+      "divider": {
+        "color": "Line color",
+        "thickness": "Thickness (pt)"
+      },
+      "drag": {
+        "canceled": "Moving {{name}} canceled. It is back where it was.",
+        "end": "{{name}} dropped at position {{position}} of {{count}}.",
+        "instructions": "Press Space to pick up, arrow keys to move, Space to drop, Escape to cancel.",
+        "over": "{{name}} is at position {{position}} of {{count}}.",
+        "start": "Picked up {{name}}."
+      },
+      "edit": "Edit",
+      "fields": {
+        "range": "Enter a number from {{min}} to {{max}}."
+      },
+      "image": {
+        "align": "Alignment",
+        "auto": "Automatic",
+        "byHeight": "Set height",
+        "byWidth": "Set width",
+        "logoHint": "The logo comes from the company details in Settings → General.",
+        "mm": "Size (mm)",
+        "size": "Size",
+        "sizeHint": "Automatic never enlarges the logo. A set side keeps its shape."
+      },
+      "invalidPage": "Check the highlighted page settings.",
+      "invalidSection": "Check the settings of {{name}}.",
+      "lines": {
+        "hint": "The lines table shows the quote's lines. Choosing its columns comes in a later version."
+      },
+      "list": {
+        "add": "Add",
+        "addTo": "Add a section to {{zone}}",
+        "copy": "Duplicate",
+        "delete": "Remove",
+        "down": "Move down",
+        "up": "Move up",
+        "drag": "Move {{name}}",
+        "dragHint": "Drag, or press Space and use the arrow keys.",
+        "duplicate": "Duplicate {{name}}",
+        "empty": "No sections yet.",
+        "moveDown": "Move {{name}} down",
+        "moveUp": "Move {{name}} up",
+        "remove": "Remove {{name}}",
+        "title": "Sections"
+      },
+      "newTitle": "New template",
+      "page": {
+        "default": "Default template of its type",
+        "defaultFixed": "This is the default. Make another template the default to change it.",
+        "defaultHint": "Quotes that don't pick a template use the default.",
+        "fontSize": "Text size (pt)",
+        "fontSizeHint": "Used where a section doesn't set its own.",
+        "footerGap": "Space above the footer (mm)",
+        "footerGapHint": "Between where the body ends and the footer.",
+        "headerGap": "Space below the header (mm)",
+        "headerGapHint": "Between the header (or the envelope window, if lower) and the body.",
+        "headerRepeat": "Header on",
+        "logo": "Logo",
+        "logoAlt": "Your company logo",
+        "logoHint": "Size and alignment are set on the Logo section.",
+        "logoLink": "Change it in Settings → General",
+        "margin": {
+          "top": "Top (mm)",
+          "right": "Right (mm)",
+          "bottom": "Bottom (mm)",
+          "left": "Left (mm)"
+        },
+        "margins": "Margins",
+        "nameMissing": "Give the template a name.",
+        "noLogo": "No logo yet.",
+        "repeat": {
+          "every": "Every page",
+          "first": "The first page only"
+        },
+        "title": "Page"
+      },
+      "pageBreak": {
+        "hint": "What follows starts on a new page."
+      },
+      "preview": {
+        "fit": "Fit width",
+        "hint": "Sample client and quote with your company details. Click a section to select it.",
+        "invalid": "The preview waits until the highlighted field is fixed.",
+        "pages_one": "{{count}} page",
+        "pages_other": "{{count}} pages",
+        "zoom": "{{percent}}%",
+        "zoomIn": "Zoom in",
+        "zoomOut": "Zoom out"
+      },
+      "spacer": {
+        "height": "Height (mm)"
+      },
+      "text": {
+        "color": "Text color",
+        "content": "Text of {{name}}",
+        "fontSize": "Text size (pt)",
+        "fontSizeHint": "Empty uses the page's size.",
+        "inkColor": "Use the page's text color",
+        "pageSize": "Page's size",
+        "paragraphSpacing": "Space between paragraphs (mm)"
+      },
+      "totals": {
+        "hint": "Shows subtotal, discounts, taxes and total. Choosing rows comes in a later version."
+      },
+      "untitled": "Untitled template",
+      "window": {
+        "hint": "The envelope window keeps its place and size. What doesn't fit is cut."
+      },
+      "zones": {
+        "body": "Body",
+        "footer": "Footer",
+        "header": "Header"
+      }
+    },
+    "sections": {
+      "columns": "Columns",
+      "details": "Details",
+      "divider": "Divider",
+      "envelopeWindow": "Envelope window",
+      "image": "Logo",
+      "linesTable": "Lines table",
+      "pageBreak": "Page break",
+      "spacer": "Spacer",
+      "text": "Text",
+      "totals": "Totals"
     }
   },
   "templateTable": {

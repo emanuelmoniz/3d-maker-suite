@@ -279,9 +279,9 @@ Saving also keeps, for each line, what the [document](#the-quote-document) can s
 
 ![A quote document](../docs/images/quote-document.png)
 
-Under the save buttons of a saved quote, **Quote document** makes a PDF to hand to the client. It is made from the quote as saved, in your language, date format and currency, and laid out by a [document template](Documents.md#document-templates): its paper (A4 or Letter), title, colour and texts.
+Under the save buttons of a saved quote, **Quote document** makes a PDF to hand to the client. It is made from the quote as saved, in your language, date format and currency, and laid out by a [document template](Documents.md#document-templates): its paper (A4 or Letter), layout and sections.
 
-The quote uses the default template. When there is more than one quote template, the form has a **Document template** field: **Default (…)**, or one of the others. It is saved with the quote, so picking another one makes the document out of date until you generate it again. A quote whose template was removed uses the default.
+The quote uses the default template. When there is more than one quote template, the form has a **Document template** field: **Default (…)**, or one of the others. It is saved with the quote, so picking another one makes the document out of date until you generate it again. A quote whose template was removed uses the default. **Edit template**, under the field (or in its place when there is one template), opens the template the quote uses in [the template editor](Documents.md#the-editor), if your role has **Manage** on **Quotes, orders and clients**; leaving a quote with unsaved changes asks first.
 
 - **Generate document** makes it and downloads it. A new quote shows the button once it's saved.
 - **Download document** downloads it again. The line above says when it was made.

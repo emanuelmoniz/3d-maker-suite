@@ -496,6 +496,8 @@ function QuoteForm({ ctx, editing }: { ctx: CostContext; editing?: Quote }) {
   const client = clients.find((c) => c.id === clientId);
   // A reader sees a saved quote and may try numbers, but saves, uploads and slices nothing.
   const mayWrite = useCan("costs");
+  // The templates' editor is Quotes Manage, like Settings → Documents.
+  const mayManageTemplates = useCan("costs", "manage");
   const save = useSaveQuote();
   const patch = usePatchQuote();
   const qc = useQueryClient();
@@ -1367,6 +1369,16 @@ function QuoteForm({ ctx, editing }: { ctx: CostContext; editing?: Quote }) {
                   </select>
                 )}
               </FormField>
+            )}
+            {mayManageTemplates && (pickedTemplate || defaultTemplate) && (
+              // The picked template, or the default, in its editor (6.5.0 Step 8).
+              <Link
+                to="/settings/documents/$id"
+                params={{ id: pickedTemplate || defaultTemplate?.id || "" }}
+                className="-mt-2 justify-self-start text-accent hover:underline"
+              >
+                {t("costs:saved.editTemplate")}
+              </Link>
             )}
             <FormField label={t("costs:saved.notes")}>
               {(p) => (

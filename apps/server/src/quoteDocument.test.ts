@@ -713,9 +713,25 @@ describe("document templates (6.4.0 Step 22a)", () => {
       ...fromLegacy({ format: "LETTER", title: "Draft title" }),
     });
     expect(res.statusCode).toBe(200);
-    expect(res.headers["content-type"]).toBe("application/pdf");
-    expect(await sizeOf(res.rawPayload)).toEqual(LETTER);
-    const [page] = await pagesOf(res.rawPayload);
+    expect(res.headers["content-type"]).toMatch(/^application\/json/);
+    expect(res.headers["cache-control"]).toBe("no-store");
+    const body = res.json();
+    const pdf = Buffer.from(body.pdf, "base64");
+    expect(await sizeOf(pdf)).toEqual(LETTER);
+    expect(body.page).toEqual({ width: 612, height: 792 });
+    // Every section that drew something says where, for the editor (6.5.0 Step 8); the logo
+    // draws nothing here, with no company logo set.
+    const content = BUILT_IN.content;
+    const ids = new Set(body.boxes.map((b: { sectionId: string }) => b.sectionId));
+    for (const s of [...content.header.sections, ...content.footer.sections])
+      if (s.type !== "image") expect(ids).toContain(s.id);
+    expect(ids).toContain(content.body.sections.find((s) => s.type === "linesTable")?.id);
+    for (const b of body.boxes) {
+      expect(b.page).toBeGreaterThanOrEqual(0);
+      expect(b.x + b.width).toBeLessThanOrEqual(612 + 0.5);
+      expect(b.y + b.height).toBeLessThanOrEqual(792 + 0.5);
+    }
+    const [page] = await pagesOf(pdf);
     for (const text of ["Acme", "Sample Client", "Sampletown", "Draft title", "Desk lamp"])
       expect(page).toContain(squash(text));
     expect(page).toContain("Discountonproduction(10%)");

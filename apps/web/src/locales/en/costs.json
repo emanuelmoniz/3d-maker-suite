@@ -144,6 +144,7 @@
     "documentTemplate": "Document template",
     "documentTemplateHint": "How this quote's PDF looks. Templates are made in Documents settings.",
     "documentTemplateDefault": "Default ({{name}})",
+    "editTemplate": "Edit template",
     "noClient": "No client",
     "newClient": "New client",
     "createOrder": "Create order",

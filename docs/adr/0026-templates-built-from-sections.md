@@ -1,6 +1,6 @@
 # ADR-0026: Document templates built from sections
 
-- Status: Accepted (2026-12-10, Plan 6.5.0 Step 5; the lines table's values added in Step 6, outdated quotes in Step 6b, the rich-text editor and cell borders in Step 7). Amends ADR-0025 (document templates), see its 6.5.0 Step 5 amendment.
+- Status: Accepted (2026-12-10, Plan 6.5.0 Step 5; the lines table's values added in Step 6, outdated quotes in Step 6b, the rich-text editor and cell borders in Step 7, the editor page in Step 8). Amends ADR-0025 (document templates), see its 6.5.0 Step 5 amendment.
 - Date: 2026-12-10
 
 ## Context
@@ -71,10 +71,16 @@ A 6.4 document template is a fixed frame (logo, company, the envelope's window, 
 - The text is drawn on white paper in both themes, so a colour reads as it will print. The toolbar is a WAI-ARIA toolbar (one Tab stop, arrows, Alt+F10 from the text, Escape back).
 - Loaded only through `LazyRichTextEditor` (a `React.lazy` chunk with its `editor` i18n namespace): Tiptap isn't in the app's main bundle.
 
-### Until the section editor
-- The Documents editor changes the name, type, paper, layout, accent and generic client, keeps the sections as they are, and shows the preview. A new template starts from the built-in's sections. The Markdown fields, the variable chips and the logo size come back as sections in Steps 7-10.
+### The editor page (Step 8)
+- `/settings/documents/new` and `/settings/documents/$id` (Quotes Manage), a lazy route chunk (`lazyRouteComponent`), so `@dnd-kit` and Tiptap load only with it; opened from the Documents table and from **Edit template** under a quote's template picker. It replaced the dialog of Steps 22a-5.
+- **New template** asks where to start: a copy of the type's built-in, or empty (`emptyDocumentContent`: the built-in's page and options, the layout's window, the lines table and the totals).
+- The page holds one draft (name, type, paper, layout, content) and a **Default** switch that calls `POST /:id/default` after the save. One Save sends the whole input (POST, or PATCH with every field); `documentTemplateSchema` is checked first, and the first problem selects the section (or the page) it is in.
+- **Sections** are listed by zone; what a zone's **Add** offers, and what can be copied, removed or moved where, are core functions (`services/templateEditing.ts`: `addableSections` from the type's declared sections, the zone's rules and the one-only window, lines table and totals; `addSection`, `duplicateSection`, `removeSection`, `moveSection`, `moveToZone`), so the page can't build content `documentContentProblems` refuses. The window is never offered, copied or removed: the layout owns it. Order changes within a zone by dragging (`@dnd-kit/react` sortable, its keyboard sensor, announcements through i18n) or with up and down buttons; another zone through the section's **Zone** field (to its end), not by dragging.
+- A details field's value is one line of rich text: the same editor without headings, tables or images, its paragraphs joined by hard breaks (`LazyRichInlineEditor`).
+- **Preview:** since Step 8 the preview route answers JSON, `{ pdf (base64), page: { width, height }, boxes }` (`documentPreviewResultSchema`), the boxes being `renderDocument`'s. The page posts the draft 500 ms after the last change, only when it passes the schema; `PdfPages` draws each page with an overlay where each box is placed in percent of the page. A click selects the smallest box under the pointer; the selected section's boxes are outlined on every page. The overlay is a pointer shortcut: the list is the keyboard's way to the same sections.
+- Not yet in the page: the lines table's columns and totals rows (Step 9), placed sections, uploaded images and page rules (Step 10).
 
 ## Consequences
 - Templates can be any arrangement of sections; the type declares its data and the renderer stays type-agnostic, so orders and invoices add declarations, not drawing code.
 - Text and table layout are the app's own code: more to maintain than pdfkit's, but exact, testable per section, and able to report boxes.
-- A 6.4 template draws as before, and its texts can't be edited until Step 8, apart from resetting the built-in or copying it.
+- A 6.4 template draws as before; since Step 8 its sections are edited in the editor page like any other.

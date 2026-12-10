@@ -8,6 +8,7 @@ import {
   archivedFilter,
   costContextSchema,
   documentPreviewInputSchema,
+  documentPreviewResultSchema,
   type IntegrationAdapter,
   listQuery,
   newQuoteStatus,
@@ -46,6 +47,7 @@ import { deleteItem } from "../lib/dependents.ts";
 import { listPage } from "../lib/list.ts";
 import {
   quoteDocumentModel,
+  renderQuoteDocument,
   renderQuotePdf,
   sampleDocumentModel,
   saveQuoteDoc,
@@ -507,14 +509,21 @@ export const costsRoutes =
     );
 
     // A document template's preview (6.4.0 Step 22a): the unsaved template on sample data, through
-    // the same renderer; nothing is kept. Quotes Manage, like the templates (auth `RULES`).
+    // the same renderer; nothing is kept. Quotes Manage, like the templates (auth `RULES`). Since
+    // 6.5.0 Step 8 it answers JSON: the PDF and where each section was drawn, for the editor.
     app.post(
       "/document-templates/preview",
-      { schema: { body: documentPreviewInputSchema } },
+      {
+        schema: {
+          body: documentPreviewInputSchema,
+          response: { 200: documentPreviewResultSchema },
+        },
+      },
       async (req, reply) => {
         const model = sampleDocumentModel(db, dataDir, req.body, req.user?.id);
-        const pdf = await renderQuotePdf(model, (w) => req.log.warn(w));
-        return reply.type("application/pdf").header("cache-control", "no-store").send(pdf);
+        const { pdf, boxes, page } = await renderQuoteDocument(model, (w) => req.log.warn(w));
+        reply.header("cache-control", "no-store");
+        return { pdf: pdf.toString("base64"), page, boxes };
       },
     );
 

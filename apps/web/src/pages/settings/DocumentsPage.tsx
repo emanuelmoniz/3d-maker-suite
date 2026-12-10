@@ -1,29 +1,95 @@
-import { DOCUMENT_TEMPLATE_TYPES, type DocumentTemplateRow } from "@3d-maker-suite/core";
+import { DOCUMENT_TEMPLATE_TYPES, type DocumentTemplateType } from "@3d-maker-suite/core";
+import { useNavigate } from "@tanstack/react-router";
 import { Plus } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "../../components/Button.tsx";
+import { FormDialog } from "../../components/FormDialog.tsx";
 import { PageHeader } from "../../components/PageHeader.tsx";
 import { useDocumentTemplateActions, useDocumentTemplates } from "../../lib/templates.ts";
-import {
-  DOCUMENT_TYPE_LABELS,
-  DocumentTemplateDialog,
-  FORMAT_LABELS,
-  LAYOUT_LABELS,
-} from "./DocumentTemplateDialog.tsx";
+import type { StartFrom } from "./documents/DocumentTemplatePage.tsx";
+import { SelectField } from "./documents/fields.tsx";
+import { DOCUMENT_TYPE_LABELS, FORMAT_LABELS, LAYOUT_LABELS } from "./documents/labels.ts";
 import { TemplatesTable } from "./TemplatesTable.tsx";
+
+const START_LABELS = {
+  builtIn: "settings:documents.start.builtIn",
+  empty: "settings:documents.start.empty",
+} as const;
+const START_HINTS = {
+  builtIn: "settings:documents.start.builtInHint",
+  empty: "settings:documents.start.emptyHint",
+} as const;
+
+/** Where a new template starts (6.5.0 Step 8): its type, and its type's built-in or empty. */
+function NewTemplateDialog({ onCancel }: { onCancel: () => void }) {
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+  const [type, setType] = useState<DocumentTemplateType>("quote");
+  const [start, setStart] = useState<StartFrom>("builtIn");
+  return (
+    <FormDialog
+      open
+      title={t("settings:documents.new")}
+      submitLabel={t("settings:documents.start.submit")}
+      onCancel={onCancel}
+      onSubmit={() =>
+        navigate({
+          to: "/settings/documents/new",
+          search: { type, start } as never,
+        })
+      }
+    >
+      {DOCUMENT_TEMPLATE_TYPES.length > 1 && (
+        <SelectField
+          label={t("settings:documents.templates.type")}
+          value={type}
+          options={DOCUMENT_TEMPLATE_TYPES.map((x) => ({
+            value: x,
+            label: t(DOCUMENT_TYPE_LABELS[x]),
+          }))}
+          onChange={setType}
+        />
+      )}
+      <fieldset className="grid gap-2">
+        <legend className="mb-1 font-medium">{t("settings:documents.start.title")}</legend>
+        {(["builtIn", "empty"] as const).map((x) => (
+          <label
+            key={x}
+            className="flex cursor-pointer gap-3 rounded-md border border-border p-3 has-checked:border-accent has-checked:bg-accent-soft"
+          >
+            <input
+              type="radio"
+              name="start"
+              value={x}
+              checked={start === x}
+              onChange={() => setStart(x)}
+              className="mt-1 accent-accent"
+            />
+            <span className="grid gap-0.5">
+              <span className="font-medium">
+                {t(START_LABELS[x], { type: t(DOCUMENT_TYPE_LABELS[type]) })}
+              </span>
+              <span className="text-muted">{t(START_HINTS[x])}</span>
+            </span>
+          </label>
+        ))}
+      </fieldset>
+    </FormDialog>
+  );
+}
 
 /**
  * Settings → Documents (6.5.0 Step 2): everything about the documents the app makes, starting with
  * the document templates, which left Accounting. Type-agnostic: orders and invoices come here too.
+ * A template opens in its editor page (Step 8).
  */
 export function DocumentsPage() {
   const { t } = useTranslation();
+  const navigate = useNavigate();
   const list = useDocumentTemplates();
   const actions = useDocumentTemplateActions();
-  const [editing, setEditing] = useState<DocumentTemplateRow | "new" | null>(null);
-  const current = editing === "new" ? null : editing;
-  const save = current ? actions.patch : actions.create;
+  const [adding, setAdding] = useState(false);
   const typeLabel = (type: string) => t(DOCUMENT_TYPE_LABELS[type as "quote"]);
 
   return (
@@ -32,13 +98,7 @@ export function DocumentsPage() {
         title={t("settings:documents.title")}
         description={t("settings:documents.description")}
         actions={
-          <Button
-            variant="primary"
-            onClick={() => {
-              actions.create.reset();
-              setEditing("new");
-            }}
-          >
+          <Button variant="primary" onClick={() => setAdding(true)}>
             <Plus className="size-4" aria-hidden />
             {t("settings:documents.new")}
           </Button>
@@ -57,10 +117,7 @@ export function DocumentsPage() {
           typeLabel={typeLabel}
           actions={actions}
           removeBody={t("settings:documents.templates.removeBody")}
-          onEdit={(x) => {
-            actions.patch.reset();
-            setEditing(x);
-          }}
+          onEdit={(x) => navigate({ to: "/settings/documents/$id", params: { id: x.id } })}
           columns={[
             {
               id: "paper",
@@ -77,23 +134,7 @@ export function DocumentsPage() {
           ]}
         />
       )}
-      {editing && (
-        <DocumentTemplateDialog
-          template={current}
-          busy={save.isPending}
-          error={save.isError ? t("settings:templateTable.errors.save") : undefined}
-          onCancel={() => setEditing(null)}
-          onSave={(f) =>
-            (current
-              ? actions.patch.mutateAsync({ id: current.id, ...f })
-              : actions.create.mutateAsync(f)
-            ).then(
-              () => setEditing(null),
-              () => undefined,
-            )
-          }
-        />
-      )}
+      {adding && <NewTemplateDialog onCancel={() => setAdding(false)} />}
     </>
   );
 }
