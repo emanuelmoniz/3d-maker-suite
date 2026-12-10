@@ -2,6 +2,32 @@
 
 All notable changes are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [6.5.0-alpha.1] - 2026-12-10
+
+Pre-release, first of 6.5.0. Lists everything since 6.4.3. Back up before updating. Seven migrations (0168 to 0174). Updating keeps all data: every document and email template is kept and converted, and a quote's PDF and email look as before. Connectors update to the hub's version. This pre-release does not publish the wiki or the documentation site.
+
+### Added
+- **Settings → Documents**: document templates have their own tab, a table like every list (filters and sorting in the column headers, Edit, Duplicate, Make default, Reset and Remove at the end of each row). **Accounting** no longer holds them. The email templates on **Settings → Emails** are the same kind of table ([wiki/Documents.md](wiki/Documents.md), [wiki/Emails.md](wiki/Emails.md))
+- **The document template editor**: a page of its own with the page settings, sections in a header, body and footer (text, columns, details, image, envelope window, lines table, totals, spacer, divider, page break) that you add, copy, drag and move, and a live PDF preview where a click selects a section. A new template starts from the built-in one or empty ([wiki/Documents.md](wiki/Documents.md))
+- **Rich text with variables**: headings, bold, italic, underline, colours and sizes, alignment, lists, links, the company logo and tables with merged cells and borders per cell. Variables are chips, picked from a menu or typed as `{{` ([wiki/Documents.md](wiki/Documents.md))
+- **The lines table and the totals**: up to 12 columns chosen from every value of a quote line (grams, filament length, print time, colours, materials, the thumbnail, costs and more), each with its header, width, alignment and decimals, and the table's look. The totals' rows can be reordered, hidden, relabelled and made bold. Tables carry on over pages with their header ([wiki/Documents.md](wiki/Documents.md))
+- **Email templates on the same editor**: sections of text, columns, the company logo, a button, a divider and a spacer, with a preview at computer and phone width, dark mode and a plain-text part. An SVG logo is sent as a picture. Saved templates are converted, and the alert email gets an **Open the alert** button ([wiki/Emails.md](wiki/Emails.md))
+- **A sender name**: a default next to **From** in the mail server settings, one per email template, and a name the Send quote window can change for one send. The mailbox shows it before the address ([wiki/Emails.md](wiki/Emails.md))
+- **Default To, Cc and Bcc** on quote email templates, with `{{client.email}}` or `{{company.email}}`. The Send quote window starts with them. Saved quote templates get the client's email in To, so sending works as before ([wiki/Emails.md](wiki/Emails.md))
+- **Quote status**: Open, Sent, Accepted, Canceled or Expired. Sending makes a quote Sent, an order makes it Accepted, and the **Valid until** date makes it Expired; you can also set it by hand. The Quotes list has a **Status** column, and import and export a Status column ([wiki/Quotes.md](wiki/Quotes.md#quote-status))
+- **Outdated quotes**: a quote keeps the price it was saved with. When one of its projects changed since, the quote names it and offers **Update** or **Keep**, and the list marks it **Outdated** ([wiki/Quotes.md](wiki/Quotes.md))
+- **Client reference** on a quote: a form field, `{{quote.clientReference}}` in documents and quote emails, and an import and export column ([wiki/Quotes.md](wiki/Quotes.md))
+
+### Changed
+- **Settings tabs**: **Hub management** is now **Hub**, and **Users** and **Roles** are one **Users and roles** tab with two inner tabs. Old links to the roles page still work ([wiki/Users.md](wiki/Users.md), [wiki/Roles.md](wiki/Roles.md))
+- The mail server card on **Settings → Emails** is full width, its fields in two columns on a computer
+
+### Fixed
+- **Editing a print moved spool tags**: saving a print on its form gave each filament line the AMS slot of its place on the form, so a tray's RFID tag could move to another spool. **Loaded spools** then put that spool in the tag's slot, and a spool you picked didn't stay. A saved line now keeps its slot, tag, material and colour; a spool changed on a line learns the line's tag. A tag moved before this fix stays wrong until you press **Forget tag** on the spool's page, or change the spool on the print's line ([wiki/Prints.md](wiki/Prints.md#filament-used))
+- A project line with a typed price but no typed name had no name on the quote document; it takes the project's name
+- A quote with no production no longer shows an empty production line on its document
+- The email address fields showed two focus rings
+
 ## [6.4.3] - 2026-12-08
 
 Lists everything since 6.4.2. No migration. Updating keeps all data. Connectors update to the hub's version.

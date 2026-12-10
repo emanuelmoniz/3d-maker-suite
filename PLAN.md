@@ -6629,7 +6629,7 @@ Do Step 11 of the 6.5.0 plan in PLAN.md.
 
 ## Phase 82b - Pre-release
 
-### [ ] Step 11b - The print form keeps each line's slot, & v6.5.0-alpha.1
+### [x] Step 11b - The print form keeps each line's slot, & v6.5.0-alpha.1
 **Model:** Opus · **Effort:** Medium
 **Why:** a spool picked in a printer's Loaded spools didn't stay: the selector went back to **Nothing loaded**. The cause was found on 2026-12-10 in the dev hub's data. No code was written then. What was found:
 - The print's edit form sends each line's `slot` as the row's position in the form (`.map((r, slot) => …)` in `PrintFormPage.tsx`), not the AMS slot the line had.
@@ -6661,6 +6661,7 @@ Do Step 11 of the 6.5.0 plan in PLAN.md.
 - Commit on `dev` (the fix as its own `fix(prints): …` commit, then the release), push, tag `v6.5.0-alpha.1` on `dev`.
 
 **Done when:** editing a print keeps each line's slot, tag, material and colour; the production install's wrong tags are listed and cleared; every scenario worked; the tag is pushed and the workflow is green; the pre-release did not publish the wiki.
+**Done (2026-12-10):** the form sends each line's id; `syncUsages` matches by it. Production (6.4.3 backup): two wrong tags, both from one save of print #664 on 2026-12-10 (`6024…` grey on #015 Scarlet Red, `2B4A…` red on #045 Absolute Black), cleared by the user with **Forget tag**. Print #665 charged them through those tags: after updating, set its slot 0 line to #031 Nardo Gray and its slot 3 line to #015 Scarlet Red. Every scenario passed. On a copy of the 6.4.3 data, the upgrade read through the API, and quotes 001, 003 and 004 drew the same PDFs (only the made-on date and the fallback Valid until differ, by the same rule) and the same email words. The guide build failed on a bare `{{company.email}}` in `wiki/Emails.md`, and `guide-build.mjs` still exited 0, so the e2e run went on: fixed the page; the script's exit code is not.
 **Prompt:**
 ```
 Do Step 11b of the 6.5.0 plan in PLAN.md. Fix the print form first, then guide me through the production check and each scenario.
