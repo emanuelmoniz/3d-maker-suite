@@ -361,7 +361,10 @@ describe("costs", () => {
     const saved = (await send("POST", "/api/costs/quotes", body)).json();
     const read = (await app.inject(`/api/costs/quotes/${saved.id}`)).json();
     expect(read.form.overrides).toEqual(form.overrides);
-    expect(read.quote).toEqual(quote);
+    // As sent, plus the project as it was saved (6.5.0 Step 6).
+    const { details, ...rest } = read.quote;
+    expect(rest).toEqual(quote);
+    expect(details[lamp.id].project).toMatchObject({ name: "Lamp", number: lamp.number });
     // The overridden line is flat, the labour the typed total, the manual line adds its own.
     expect(read.quote).toMatchObject({
       lines: [

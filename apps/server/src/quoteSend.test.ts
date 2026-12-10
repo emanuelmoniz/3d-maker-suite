@@ -94,7 +94,7 @@ describe("send a quote (6.4.0 Step 23)", () => {
       })
     ).json().id;
     await send("POST", `/api/email-templates/${mine}/default`);
-    const id = await readyQuote({ validUntil: "2027-01-31" });
+    const id = await readyQuote({ validUntil: "2027-01-31", clientReference: "PO-77" });
     const info = (await app.inject(`/api/costs/quotes/${id}/send`)).json();
     const year = new Date().getFullYear();
     expect(info).toMatchObject({ smtp: true, attachment: `${year}-001.pdf` });
@@ -102,6 +102,7 @@ describe("send a quote (6.4.0 Step 23)", () => {
     expect(info.vars).toMatchObject({
       "company.name": "Acme",
       "quote.number": `${year}/001`,
+      "quote.clientReference": "PO-77",
       "client.name": "Zoë Client",
       "client.email": "zoe@client.test",
       "client.city": "Lisboa",

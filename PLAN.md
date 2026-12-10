@@ -6339,6 +6339,10 @@ How this plan works:
   - A **sender name** of the user's choice ("BEKKAS") instead of the bare address (`no-reply@domain.com`) the mailbox shows today: a default in the email settings, and a field on every email template to override it.
   - **To, Cc and Bcc** on email templates, as the defaults for those emails; the user changes them where a window shows the email before it is sent, like the Send quote window.
   - When an AMS is **drying**: read it from Bambu LAN, with the time left and the temperature, if the printer tells.
+- **Asked by the user (2026-12-10, Step 6 plan mode):**
+  - A quote keeps everything its lines show except pictures, as it was saved (Step 6). When a project changes after that, the quote says so when opened and offers to update or keep what it has; the Quotes table shows **Outdated** on a quote that is still valid (Step 6b).
+  - A quote **status** (open, sent, accepted, canceled, expired): set on the quote, and moved by sending, turning into an order and the validity date. It replaces the Quotes table's **Sent** column (Step 6c).
+  - A **client reference** on the quote, for documents and emails (Step 6).
 - **Decided with the user (2026-12-04):**
   - The approach: a template is built from **sections** the user adds, removes, orders and styles; the PDF stays made by `pdfkit` on the server (no HTML-to-PDF engine, no headless browser: too heavy for a NAS and the desktop installs, and it would lose the envelope window and the totals). A free drag-anywhere page builder was weighed and dropped for that reason.
   - A template first picks the **paper** (A4, Letter), then the **layout**: **EU envelope** (DL, window on the right, today's `brandingLeft`), **US envelope** (#10, window on the left, today's `brandingRight`) or **Blank**. An envelope layout has an **envelope window** section whose content is edited but whose position and size are fixed. Blank has no window and gives the most freedom.
@@ -6463,7 +6467,7 @@ Do Step 4 of the 6.5.0 plan in PLAN.md.
 Do Step 5 of the 6.5.0 plan in PLAN.md.
 ```
 
-### [ ] Step 6 - Every value of a quote line, for the lines table  **[plan mode]**
+### [x] Step 6 - Every value of a quote line, for the lines table  **[plan mode]**
 **Model:** Opus · **Effort:** High
 **Why:** a quote line (`QuoteDocumentLine`) only carries kind, name, quantity, hours, unit price, amount and tax. The user wants every value the quote holds per line usable as a column (decided 2026-12-04).
 **Scope:**
@@ -6478,6 +6482,46 @@ Do Step 5 of the 6.5.0 plan in PLAN.md.
 **Prompt:**
 ```
 Do Step 6 of the 6.5.0 plan in PLAN.md.
+```
+
+### [ ] Step 6b - Outdated quotes  **[plan mode]**
+**Model:** Opus · **Effort:** High
+**Why:** since Step 6 a quote keeps its projects and figures as saved, and a project can change after that. The user wants to see it and choose (asked 2026-12-10).
+**Scope:**
+- **Opening a saved quote** shows what it stored, no longer the price worked out again from today's data. When a project changed since the quote was saved, the page says so and offers:
+  - **Update**: take the project as it is now and work the price out again;
+  - **Keep**: the stored values.
+  - What counts as a change (the project's `updatedAt` in `quote.details`, its plates, slices, presets or spools, prices and rates) is decided in plan mode. Uploaded files and the print typed in by hand never go out of date.
+- **The Quotes table** shows a warning pill **Outdated** after the quote's number, with the hint "Project changed after quote was issued". Only while the quote is valid (today ≤ **Valid until**), worked out by the server so the list doesn't load every project.
+- Every label and hint is an i18n key.
+- Tests: a project renamed, re-sliced, a spool price changed; Update and Keep; the pill shown only while valid; a quote saved before Step 6 (no stored values).
+- Docs: `wiki/Quotes.md` (the page and the table) and its screenshots, ADR-0026, `docs/architecture.md`.
+
+**Done when:** an opened quote shows its stored values, says when a project changed, and updates only on Update; the table marks a valid outdated quote; tests, lint, `pnpm typecheck`, `pnpm i18n:check` and `pnpm wiki:check` pass.
+**Prompt:**
+```
+Do Step 6b of the 6.5.0 plan in PLAN.md.
+```
+
+### [ ] Step 6c - Quote status  **[plan mode]**
+**Model:** Opus · **Effort:** High
+**Why:** the Quotes table only says whether a quote was sent; the user wants a status for each quote (asked 2026-12-10).
+**Scope:**
+- A quote has a **status**: **Open**, **Sent**, **Accepted**, **Canceled** or **Expired**. The user sets it on the quote form.
+- **It also moves by itself:**
+  - **Sent** when the quote is emailed;
+  - **Accepted** when it is turned into an order;
+  - **Expired** once **Valid until** has passed. Plan mode decides whether this is worked out when read or set by a job, and what a hand-set status does after it.
+- A migration adds it, with a backfill: a quote with an order is **Accepted**, a sent one **Sent**, one past its date **Expired**, the rest **Open**.
+- **The Quotes table:** **Sent** becomes **Status**, with its filter and sort. The quotes export gets the column, and the import takes it.
+- Every status name is an i18n key.
+- Tests: each automatic move, a hand-set status, the backfill on old data read through the API, the filter and sort.
+- Docs: `wiki/Quotes.md` and its screenshots, `docs/architecture.md`, ADR-0025 where it describes sends.
+
+**Done when:** every quote has a status that sending, ordering and the date move, and the table shows and filters it; tests, lint, `pnpm typecheck`, `pnpm i18n:check` and `pnpm wiki:check` pass.
+**Prompt:**
+```
+Do Step 6c of the 6.5.0 plan in PLAN.md.
 ```
 
 ## Phase 81 - The editor

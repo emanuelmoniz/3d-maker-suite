@@ -517,6 +517,8 @@ describe("project access over HTTP", () => {
       "/api/orders",
       `/api/orders/${order.json().id}`,
       "/api/costs/quotes?sort=project",
+      // The projects as the quote saved them (6.5.0 Step 6) too.
+      `/api/costs/quotes/${quote.json().id}`,
       "/api/stats",
       "/api/tags",
     ]) {

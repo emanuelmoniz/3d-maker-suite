@@ -1133,6 +1133,8 @@ export const quotes = sqliteTable(
     // SQL only too: NOT NULL would rebuild the table, which empties `quote_projects` (see 0157).
     year: integer(),
     clientId: text().references((): AnySQLiteColumn => clients.id, { onDelete: "set null" }),
+    // The client's own reference for the quote, such as their order number (6.5.0 Step 6).
+    clientReference: text(),
     notes: text(),
     form: text({ mode: "json" }).notNull(),
     cost: text({ mode: "json" }).notNull(),

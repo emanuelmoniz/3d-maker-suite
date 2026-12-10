@@ -1,8 +1,18 @@
 import { describe, expect, it } from "vitest";
 import type { QuoteBreakdown, QuoteSettings } from "../schemas/cost.ts";
+import {
+  DOCUMENT_TYPES,
+  QUOTE_LINE_COLUMN_KEYS,
+  type QuoteLineColumnKey,
+} from "../schemas/documentTypes.ts";
 import { quoteDocumentState } from "../schemas/quoteDocument.ts";
 import { computeQuote } from "./cost.ts";
-import { quoteDocumentLines, quoteDocumentTotals } from "./quoteDocument.ts";
+import {
+  quoteDocumentLines,
+  quoteDocumentTotals,
+  quoteLineValues,
+  splitByWeight,
+} from "./quoteDocument.ts";
 
 const base: QuoteSettings = {
   laborHours: 0,
@@ -19,8 +29,16 @@ const projects = [
 const sum = (n: number[]) => n.reduce((a, b) => a + b, 0);
 
 /** The document's own arithmetic, whatever the quote: the lines, the discounts, the taxes. */
-function expectAddsUp(q: QuoteBreakdown, labor?: { hours: number; ratePerHour: number }) {
-  const lines = quoteDocumentLines(q, { projects, ...(labor && { labor }) });
+function expectAddsUp(
+  q: QuoteBreakdown,
+  labor?: { hours: number; ratePerHour: number },
+  priced?: string[],
+) {
+  const lines = quoteDocumentLines(q, {
+    projects,
+    ...(labor && { labor }),
+    ...(priced && { priced }),
+  });
   const t = quoteDocumentTotals(q);
   const linesSum = sum(lines.map((l) => l.amount));
   // With the quote's own lines (overrides): their amounts and the labour total; else the price
@@ -39,6 +57,27 @@ function expectAddsUp(q: QuoteBreakdown, labor?: { hours: number; ratePerHour: n
   if (t.net != null) expect(t.net + sum(t.taxes.map((r) => r.amount))).toBe(t.total);
   if (t.discounts.length) expect(t.subtotal).toBe(linesSum);
   else expect(t.subtotal).toBeUndefined();
+  // Every value around the price adds up too (6.5.0 Step 6): a calculated line's cost, failure
+  // margin and markup give its price; the shares give the quote's margin and markup, each
+  // target's discount and tax.
+  const calc = lines.filter((l) => l.failureMargin != null);
+  for (const l of calc) {
+    expect(l.failureMargin).toBeGreaterThanOrEqual(0);
+    expect(l.markup).toBeGreaterThanOrEqual(0);
+    expect((l.cost?.total ?? 0) + (l.failureMargin ?? 0) + (l.markup ?? 0)).toBe(l.unitPrice);
+  }
+  if (calc.length) {
+    expect(sum(calc.map((l) => l.failureMargin ?? 0))).toBe(q.failureMargin);
+    expect(sum(calc.map((l) => l.markup ?? 0))).toBe(q.markup);
+  }
+  for (const target of ["production", "labour"] as const) {
+    const of = lines.filter((l) => (l.kind === "labor" ? "labour" : "production") === target);
+    const d = q.discounts?.find((x) => x.target === target);
+    expect(sum(of.map((l) => l.discount?.amount ?? 0))).toBe(d?.amount ?? 0);
+    for (const l of of) expect(l.discount?.amount ?? 0).toBeLessThanOrEqual(l.amount);
+    const tx = q.tax?.lines.find((x) => x.target === target);
+    expect(sum(of.map((l) => l.tax?.amount ?? 0))).toBe(tx?.amount ?? 0);
+  }
   return { lines, t };
 }
 
@@ -196,9 +235,10 @@ describe("quoteDocumentLines", () => {
       },
     });
     const lines = quoteDocumentLines(q, { projects: [] });
+    // With its name and the line's share of its amount (6.5.0 Step 6).
     expect(lines.map((l) => l.tax)).toEqual([
-      { percent: 23, included: false },
-      { percent: 6, included: true },
+      { name: "VAT", percent: 23, included: false, amount: 23 },
+      { name: "Reduced", percent: 6, included: true, amount: 57 },
     ]);
     expect(quoteDocumentTotals(q).taxes.map((r) => r.name)).toEqual(["VAT", "Reduced"]);
   });
@@ -220,9 +260,10 @@ describe("quoteDocumentLines", () => {
     it("shows the quote's own lines, at their final prices", () => {
       const q = computeQuote(400, s, production, { prices: { a: 5000 } });
       const { lines } = expectAddsUp(q, { hours: 1, ratePerHour: 1000 });
-      // a is flat; the uploads ride the calculated base (100 + 110 + 20 = 230) over 3 prints.
+      // a is flat; the uploads ride the calculated base (100 + 110 + 20 = 230) over 3 prints. An
+      // overridden price keeps the project's name (6.5.0 Step 6; it was left empty before).
       expect(lines.map((l) => [l.kind, l.name, l.quantity, l.unitPrice, l.amount])).toEqual([
-        ["project", undefined, 1, 5000, 5000],
+        ["project", "Lamp", 1, 5000, 5000],
         ["uploads", undefined, 3, 230, 690],
         ["labor", undefined, 3, 1000, 3000],
       ]);
@@ -273,7 +314,8 @@ describe("quoteDocumentLines", () => {
         [{ projectId: "a", unitCost: 400 }],
         { prices: { a: 1000 } },
       );
-      const { lines } = expectAddsUp(q);
+      // One print: only the overrides tell an overridden line from a calculated one.
+      const { lines } = expectAddsUp(q, undefined, ["a"]);
       expect(lines[0]).toMatchObject({ tax: { percent: 23, included: false } });
       expect(q.total).toBe(1230);
     });
@@ -315,6 +357,221 @@ describe("quoteDocumentLines", () => {
       ["uploads", "Gifts"],
       ["labor", "Setup fee"],
     ]);
+  });
+});
+
+describe("every value of a line (6.5.0 Step 6)", () => {
+  const s: QuoteSettings = {
+    ...base,
+    laborHours: 1,
+    laborRatePerHour: 1000,
+    failureMarginPct: 10,
+    markupPct: 20,
+    quantity: 2,
+    taxes: { production: { on: true, tax: tax("VAT", 23), included: false } },
+    discounts: { production: { on: true, type: "percent", value: 10 } },
+  };
+  const lamp = {
+    project: {
+      name: "Lamp (saved)",
+      number: 7,
+      description: "A desk lamp",
+      tags: ["Gifts", "Home"],
+      updatedAt: "2026-12-01T10:00:00.000Z",
+    },
+    cost: { material: 400, energy: 100, wear: 150, maintenance: 50 },
+    plates: 2,
+    printTimeSeconds: 8100,
+    grams: 120,
+    meters: 40.25,
+    materials: [
+      { material: "PLA", colorName: "Black", colorHex: "#000000", grams: 100 },
+      { material: "PETG", colorName: null, colorHex: "#2f6fd6", grams: 20 },
+    ],
+  };
+  const uploads = {
+    cost: { material: 200, energy: 50, wear: 30, maintenance: 20 },
+    plates: 1,
+    printTimeSeconds: 600,
+    grams: 30,
+    meters: null,
+    materials: [{ material: "PLA", colorName: null, colorHex: null, grams: 30 }],
+  };
+  const quote = () => ({
+    ...computeQuote(1000, s, [
+      { projectId: "a", unitCost: 700 },
+      { projectId: null, unitCost: 300 },
+    ]),
+    details: { a: lamp, uploads },
+  });
+
+  it("gives each kind of line what applies to it", () => {
+    const q = quote();
+    const { lines } = expectAddsUp(q, { hours: 1, ratePerHour: 1000 });
+    const [project, files, labor] = lines;
+    // The project as saved: its name over the live one, its figures and its cost by part.
+    expect(project).toMatchObject({
+      kind: "project",
+      name: "Lamp (saved)",
+      project: {
+        name: "Lamp (saved)",
+        number: 7,
+        description: "A desk lamp",
+        tags: ["Gifts", "Home"],
+      },
+      plates: 2,
+      printTimeSeconds: 8100,
+      grams: 120,
+      meters: 40.25,
+      cost: { total: 700, parts: lamp.cost },
+      discount: { percent: 10 },
+      tax: { name: "VAT", percent: 23, included: false },
+    });
+    // Uploaded files: everything but a project.
+    expect(files).toMatchObject({ kind: "uploads", project: null, grams: 30, meters: null });
+    expect(files?.cost).toEqual({ total: 300, parts: uploads.cost });
+    // Labour: only the money; no discount or tax on its target here.
+    expect(labor).toMatchObject({
+      kind: "labor",
+      project: null,
+      cost: null,
+      grams: null,
+      failureMargin: null,
+      markup: null,
+      discount: null,
+      tax: null,
+    });
+    // The margin on labour rides on the production lines, as it does in the price.
+    expect(sum(lines.map((l) => l.failureMargin ?? 0))).toBe(Math.round((1000 + 1000) * 0.1));
+  });
+
+  it("a typed-in print keeps its figures as `production`; a manual line only its price", () => {
+    const typed = {
+      ...computeQuote(500, { ...base, quantity: 1 }),
+      details: { production: { grams: 50, printTimeSeconds: 3600, plates: null } },
+    };
+    expect(quoteDocumentLines(typed, { projects: [] })[0]).toMatchObject({
+      kind: "production",
+      grams: 50,
+      printTimeSeconds: 3600,
+      plates: null,
+    });
+    const priced = {
+      ...computeQuote(1000, s, [{ projectId: "a", unitCost: 1000 }], {
+        prices: { a: 5000 },
+        manual: [{ id: "m1", price: 900 }],
+      }),
+      details: { a: lamp },
+    };
+    const lines = quoteDocumentLines(priced, { projects, priced: ["a"] });
+    // Overridden: a flat total, so no margin or markup; its cost stays.
+    expect(lines[0]).toMatchObject({ cost: { total: 1000 }, failureMargin: null, markup: null });
+    expect(lines[1]).toMatchObject({ kind: "manual", cost: null, grams: null, project: null });
+    expect(sum(lines.map((l) => l.discount?.amount ?? 0))).toBe(priced.discounts?.[0]?.amount);
+  });
+
+  it("an older quote: no figures, the live name, the whole print's cost parts on its one line", () => {
+    const cost = { material: 300, energy: 100, wear: 70, maintenance: 30, total: 500 };
+    const one = computeQuote(500, { ...base, markupPct: 10 }, [{ projectId: "a", unitCost: 500 }]);
+    const [line] = quoteDocumentLines(one, { projects, cost });
+    expect(line).toMatchObject({
+      name: "Lamp",
+      project: null,
+      grams: null,
+      cost: { total: 500, parts: { material: 300, energy: 100, wear: 70, maintenance: 30 } },
+      failureMargin: 0,
+      markup: 50,
+    });
+    // Two lines can't share the whole print's parts out.
+    const two = computeQuote(500, base, [
+      { projectId: "a", unitCost: 300 },
+      { projectId: "b", unitCost: 200 },
+    ]);
+    expect(quoteDocumentLines(two, { projects, cost }).map((l) => l.cost)).toEqual([
+      { total: 300, parts: null },
+      { total: 200, parts: null },
+    ]);
+  });
+
+  it("splits the margin, markup, discount and tax without a cent lost, over awkward shares", () => {
+    const awkward = computeQuote(
+      1001,
+      {
+        ...base,
+        laborHours: 0.33,
+        laborRatePerHour: 1777,
+        failureMarginPct: 7.7,
+        markupPct: 13.3,
+        quantity: 3,
+        taxes: { production: { on: true, tax: tax("VAT", 23), included: true } },
+        discounts: { production: { on: true, type: "amount", value: 101 } },
+      },
+      [
+        { projectId: "a", unitCost: 333 },
+        { projectId: "b", unitCost: 334 },
+        { projectId: null, unitCost: 334 },
+      ],
+    );
+    expectAddsUp(awkward, { hours: 0.33, ratePerHour: 1777 });
+  });
+
+  it("gives every column the lines table offers a value of its declared kind", () => {
+    const q = quote();
+    const [project, , labor] = quoteDocumentLines(q, {
+      projects,
+      labor: { hours: 1, ratePerHour: 1000 },
+      clientReference: "PO-7",
+    });
+    const words = { production: "Production", uploadedFiles: "Uploaded files", labor: "Labor" };
+    const columns = DOCUMENT_TYPES.quote.tables.lines.columns;
+    expect(columns.map((c) => c.key).sort()).toEqual([...QUOTE_LINE_COLUMN_KEYS].sort());
+    if (!project || !labor) throw new Error("no lines");
+    const values = quoteLineValues(project, words);
+    for (const c of columns) {
+      // The project line fills every column, each in its column's kind.
+      expect(values[c.key as QuoteLineColumnKey], c.key).toMatchObject({ kind: c.kind });
+      expect(c.label, c.key).toMatch(/^costs:document\./);
+    }
+    expect(values.projectNumber).toEqual({ kind: "text", value: "007" });
+    expect(values.materials).toEqual({ kind: "list", value: ["PLA", "PETG"] });
+    expect(values.colors).toEqual({
+      kind: "colors",
+      value: [
+        { name: "Black", hex: "#000000" },
+        { name: null, hex: "#2f6fd6" },
+      ],
+    });
+    expect(values.clientReference).toEqual({ kind: "text", value: "PO-7" });
+    const l = quoteLineValues(labor, words);
+    expect(l.description).toEqual({ kind: "text", value: "Labor" });
+    expect(l.quantity).toEqual({ kind: "number", value: 2, hours: true });
+    expect(l.grams).toBeNull();
+    expect(l.materialCost).toBeNull();
+    // The defaults are the 6.4 document's five columns.
+    expect(DOCUMENT_TYPES.quote.tables.lines.defaultColumns).toEqual([
+      "description",
+      "quantity",
+      "unitPrice",
+      "tax",
+      "amount",
+    ]);
+  });
+});
+
+describe("splitByWeight", () => {
+  it("adds up exactly, never below zero, the whole on the last without weights", () => {
+    expect(splitByWeight(100, [1, 1, 1])).toEqual([33, 33, 34]);
+    expect(splitByWeight(7, [0, 5, 0, 5])).toEqual([0, 3, 0, 4]);
+    expect(splitByWeight(9, [0, 0])).toEqual([0, 9]);
+    for (const [total, weights] of [
+      [101, [333, 334, 334]],
+      [1, [1, 1, 1, 1]],
+      [0, [5, 7]],
+    ] as const) {
+      const shares = splitByWeight(total, [...weights]);
+      expect(sum(shares)).toBe(total);
+      for (const x of shares) expect(x).toBeGreaterThanOrEqual(0);
+    }
   });
 });
 

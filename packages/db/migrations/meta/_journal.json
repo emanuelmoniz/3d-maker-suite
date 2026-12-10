@@ -1205,6 +1205,13 @@
       "when": 1796862518763,
       "tag": "0171_document_layouts",
       "breakpoints": true
+    },
+    {
+      "idx": 172,
+      "version": "6",
+      "when": 1796865925245,
+      "tag": "0172_quote_client_reference",
+      "breakpoints": true
     }
   ]
 }

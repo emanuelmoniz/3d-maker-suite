@@ -56,6 +56,8 @@ test("quotes: list, new quote page with a client made in place, edit page, shown
   // A quote has no name: it goes by its year and number (6.4.0 Step 22).
   await expect(page.getByLabel("Quote name")).toHaveCount(0);
   await page.getByLabel("Notes").fill("Matte black");
+  // The client's own reference (6.5.0 Step 6).
+  await page.getByLabel("Client reference").fill("PO-1042");
   await page.getByRole("button", { name: "Save quote" }).click();
   // Saved: its own page.
   await expect(page.getByRole("heading", { name: `${Y}/001`, level: 1 })).toBeVisible();
@@ -81,6 +83,7 @@ test("quotes: list, new quote page with a client made in place, edit page, shown
   await table.getByRole("link", { name: `${Y}/001` }).click();
   await expect(page.getByRole("heading", { name: `${Y}/001`, level: 1 })).toBeVisible();
   await expect(page.getByLabel("Notes")).toHaveValue("Matte white");
+  await expect(page.getByLabel("Client reference")).toHaveValue("PO-1042");
   await expect(page.getByLabel("Prints")).toHaveValue("3");
   for (const name of ["001-Lamp", "002-Shade", "Uploaded files"])
     await expect(page.getByRole("region", { name })).toBeVisible();

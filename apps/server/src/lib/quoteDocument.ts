@@ -13,17 +13,20 @@ import {
   fillTemplate,
   formatDayIn,
   formatMinorIn,
-  formatNumberIn,
   formatPercentIn,
   localDay,
   type Preferences,
+  QUOTE_LABOR_LINE_KEY,
   type Quote,
   type QuoteDocumentLabels,
   type QuoteDocumentLine,
   type QuoteDocumentTotals,
+  type QuoteLineColumnKey,
   quoteDocumentLines,
   quoteDocumentTotals,
+  quoteLineValues,
   quoteOverridesSchema,
+  splitByWeight,
   toMinor,
 } from "@3d-maker-suite/core";
 import { type Db, schema } from "@3d-maker-suite/db";
@@ -33,7 +36,7 @@ import type { Logo } from "./document/logo.ts";
 import { type DocumentInput, renderDocument } from "./document/renderDocument.ts";
 import type { TotalsRow } from "./document/sections.ts";
 import { readPreferences } from "./preferences.ts";
-import { quoteDocPath, quoteTitle } from "./quotes.ts";
+import { quoteDocPath, quoteTitle, withProjectDetails } from "./quotes.ts";
 import { documentTemplatesOf } from "./templates.ts";
 
 const { projects, clients } = schema;
@@ -63,38 +66,20 @@ const companyLogo = (dataDir: string): Logo | null => {
     : null;
 };
 
-/** The lines as the table shows them: the description, quantity, unit price, tax and amount. */
-function linesText(p: Preferences, labels: QuoteDocumentLabels, lines: QuoteDocumentLine[]) {
-  const fill = (text: string, vars: Record<string, string>) => fillTemplate(text, vars).text;
-  const money = (minor: number) => formatMinorIn(p.language, minor, p.currency);
-  const percent = (n: number) => formatPercentIn(p.language, n);
-  const columns = DOCUMENT_TYPES.quote.tables.lines.columns;
+/**
+ * The lines table: the columns the template shows (the type's defaults until Step 9), their headers
+ * in the labels' words, and each line's raw values for them (6.5.0 Step 6); the renderer formats.
+ */
+function linesTable(labels: QuoteDocumentLabels, lines: QuoteDocumentLine[]) {
+  const table = DOCUMENT_TYPES.quote.tables.lines;
+  const columns = table.defaultColumns.flatMap((key) => table.columns.filter((c) => c.key === key));
   return {
     columns,
-    header: columns.map((c) => labels[c.key as keyof QuoteDocumentLabels]),
-    rows: lines.map((l) => [
-      l.kind === "labor"
-        ? // An override names the labour line; without one it stays "Labor".
-          (l.name ?? labels.labor)
-        : l.kind === "uploads"
-          ? // An override names the uploads line; without one it stays "Uploaded files".
-            (l.name ?? labels.uploadedFiles)
-          : l.kind === "production"
-            ? labels.production
-            : (l.name ?? ""),
-      l.hours
-        ? fill(labels.hours, {
-            hours: formatNumberIn(p.language, l.quantity, { maximumFractionDigits: 2 }),
-          })
-        : formatNumberIn(p.language, l.quantity),
-      money(l.unitPrice),
-      l.tax
-        ? l.tax.included
-          ? fill(labels.taxIncluded, { percent: percent(l.tax.percent) })
-          : percent(l.tax.percent)
-        : "",
-      money(l.amount),
-    ]),
+    header: columns.map((c) => labels.columns[c.key as QuoteLineColumnKey]),
+    rows: lines.map((l) => {
+      const values = quoteLineValues(l, labels);
+      return columns.map((c) => values[c.key as QuoteLineColumnKey]);
+    }),
   };
 }
 
@@ -145,6 +130,7 @@ function documentModel(
     date: string;
     validUntil: string;
     client: Party | null;
+    clientReference: string | null;
     lines: QuoteDocumentLine[];
     totals: QuoteDocumentTotals;
     notes: string | null;
@@ -174,9 +160,16 @@ function documentModel(
       "quote.validUntil": day(d.validUntil),
       "quote.total": formatMinorIn(p.language, d.totals.total, p.currency),
       "quote.notes": d.notes ?? "",
+      "quote.clientReference": d.clientReference ?? "",
     },
     logo,
-    lines: linesText(p, labels, d.lines),
+    lines: linesTable(labels, d.lines),
+    formatting: {
+      locale: p.language,
+      currency: p.currency,
+      hours: labels.hours,
+      taxIncluded: labels.taxIncluded,
+    },
     totals: totalsText(p, labels, d.totals),
   };
 }
@@ -236,16 +229,28 @@ export function quoteDocumentModel(
         ...overrides.data.names,
       }
     : undefined;
+  // A quote saved before Step 6 has no copy of its projects: they are read as they are now.
+  const missing = q.projectIds.filter((id) => !q.quote.details?.[id]?.project);
+  const live = withProjectDetails(db, { ...q.quote, details: {} }, missing).details ?? {};
+  const details = { ...q.quote.details };
+  for (const [id, d] of Object.entries(live)) details[id] = { ...details[id], ...d };
   return documentModel(p, template, labels, companyLogo(dataDir), {
     number: quoteTitle(q),
     date: today,
     validUntil: q.validUntil ?? addDays(today, p.quoteValidityDays),
     client,
-    lines: quoteDocumentLines(q.quote, {
-      projects: ordered,
-      ...(names && { names }),
-      ...(hours != null && rate != null && { labor: { hours, ratePerHour: toMinor(rate) } }),
-    }),
+    clientReference: q.clientReference,
+    lines: quoteDocumentLines(
+      { ...q.quote, details },
+      {
+        projects: ordered,
+        ...(names && { names }),
+        ...(overrides.success && { priced: Object.keys(overrides.data.prices ?? {}) }),
+        ...(hours != null && rate != null && { labor: { hours, ratePerHour: toMinor(rate) } }),
+        cost: q.cost,
+        clientReference: q.clientReference,
+      },
+    ),
     totals: quoteDocumentTotals(q.quote),
     notes: q.notes,
   });
@@ -264,42 +269,96 @@ export function sampleDocumentModel(
 ): QuoteDocumentModel {
   const p = readPreferences(db, userId);
   const tax = p.taxesEnabled ? p.taxes[0] : undefined;
-  const lineTax = tax ? { percent: tax.percent, included: false } : null;
   const quantity = 2;
-  const lines: QuoteDocumentLine[] = [
-    ...input.sample.projects.map((name, i) => {
-      const unitPrice = Math.max(100, 1250 - i * 420);
-      return {
-        kind: "project" as const,
-        name,
-        quantity,
-        hours: false,
-        unitPrice,
-        amount: unitPrice * quantity,
-        tax: lineTax,
-      };
-    }),
-    {
-      kind: "labor",
-      quantity: 1.5,
-      hours: true,
-      unitPrice: 2000,
-      amount: 3000,
-      tax: lineTax,
-    },
-  ];
-  const production = lines.filter((l) => l.kind === "project").reduce((n, l) => n + l.amount, 0);
-  const subtotal = lines.reduce((n, l) => n + l.amount, 0);
+  const clientReference = "PO-1042";
+  // Every value a line can show (6.5.0 Step 6), made up around the prices the preview always had.
+  const projectLines = input.sample.projects.map((name, i): QuoteDocumentLine => {
+    const unitPrice = Math.max(100, 1250 - i * 420);
+    const cost = Math.round(unitPrice * 0.6);
+    const failureMargin = Math.round(unitPrice * 0.1);
+    const material = Math.round(cost * 0.6);
+    const energy = Math.round(cost * 0.15);
+    const wear = Math.round(cost * 0.15);
+    const grams = 80 + i * 35;
+    return {
+      kind: "project",
+      key: `sample-${i + 1}`,
+      name,
+      quantity,
+      hours: false,
+      unitPrice,
+      amount: unitPrice * quantity,
+      discount: null,
+      tax: null,
+      project: { name, number: i + 1, description: null, tags: [] },
+      clientReference,
+      plates: 1 + (i % 3),
+      materials: [
+        { material: "PLA", colorName: "Black", colorHex: "#1a1a1a", grams: grams - 20 },
+        { material: "PETG", colorName: null, colorHex: "#2f6fd6", grams: 20 },
+      ],
+      grams,
+      meters: Math.round(grams * 33.5) / 100,
+      printTimeSeconds: 3600 * (2 + i) + 900,
+      cost: {
+        total: cost,
+        parts: { material, energy, wear, maintenance: cost - material - energy - wear },
+      },
+      failureMargin,
+      markup: unitPrice - cost - failureMargin,
+    };
+  });
+  const labor: QuoteDocumentLine = {
+    kind: "labor",
+    key: QUOTE_LABOR_LINE_KEY,
+    quantity: 1.5,
+    hours: true,
+    unitPrice: 2000,
+    amount: 3000,
+    discount: null,
+    tax: null,
+    project: null,
+    clientReference,
+    plates: null,
+    materials: null,
+    grams: null,
+    meters: null,
+    printTimeSeconds: null,
+    cost: null,
+    failureMargin: null,
+    markup: null,
+  };
+  const production = projectLines.reduce((n, l) => n + l.amount, 0);
+  const subtotal = production + labor.amount;
   const discount = Math.round(production / 10);
   const net = subtotal - discount;
   const taxAmount = tax ? Math.round((net * tax.percent) / 100) : 0;
+  // The discount over the projects, the tax over every line, each adding up as a quote's do.
+  const off = splitByWeight(
+    discount,
+    projectLines.map((l) => l.amount),
+  );
+  const lines = [...projectLines, labor].map((l, i) => ({
+    ...l,
+    ...(l.kind === "project" && { discount: { amount: off[i] ?? 0, percent: 10 } }),
+  }));
+  const taxes = splitByWeight(
+    taxAmount,
+    lines.map((l) => l.amount - (l.discount?.amount ?? 0)),
+  );
   const s = input.sample.client;
   return documentModel(p, input.template, input.labels, companyLogo(dataDir), {
     number: `${today.slice(0, 4)}/001`,
     date: today,
     validUntil: addDays(today, p.quoteValidityDays),
     client: s,
-    lines,
+    clientReference,
+    lines: lines.map((l, i) => ({
+      ...l,
+      tax: tax
+        ? { name: tax.name, percent: tax.percent, included: false, amount: taxes[i] ?? 0 }
+        : null,
+    })),
     totals: {
       subtotal,
       discounts: [{ target: "production", type: "percent", value: 10, amount: discount }],

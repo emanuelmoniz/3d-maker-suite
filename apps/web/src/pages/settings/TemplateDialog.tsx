@@ -57,6 +57,7 @@ function useSampleVars(): Record<string, string> {
     "quote.number": `${new Date().getFullYear()}/042`,
     "quote.total": formatCurrency(123.45, p.currency),
     "quote.validUntil": formatDate(Date.now() + p.quoteValidityDays * 86_400_000),
+    "quote.clientReference": t("emails:sample.clientReference"),
     "client.name": t("emails:sample.clientName"),
     // The document templates' sample client (6.4.0 Step 23 added these to quote emails).
     "client.email": t("settings:documents.templates.sample.clientEmail"),

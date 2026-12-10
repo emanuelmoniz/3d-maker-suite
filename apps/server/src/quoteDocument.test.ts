@@ -13,6 +13,7 @@ import {
   sectionsFromLegacy,
 } from "@3d-maker-suite/core";
 import { openDb } from "@3d-maker-suite/db";
+import { sql } from "drizzle-orm";
 import { getDocument, OPS } from "pdfjs-dist/legacy/build/pdf.mjs";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { buildApp } from "./app.ts";
@@ -420,12 +421,74 @@ describe("quote document", () => {
     expect(made.statusCode).toBe(200);
   });
 
+  it("keeps each project as quoted and the client's reference; an older quote still makes its document", async () => {
+    const lamp = (
+      await send("POST", "/api/projects", { name: "Lamp", description: "A desk lamp" })
+    ).json();
+    const tags = await Promise.all(
+      ["Home", "Gifts"].map(
+        async (name) => (await send("POST", "/api/tags", { name, color: "#ff0000" })).json().id,
+      ),
+    );
+    expect(
+      (await send("PUT", `/api/tags/taggings/project/${lamp.id}`, { tagIds: tags })).statusCode,
+    ).toBe(200);
+    const figures = { grams: 120, printTimeSeconds: 8100, plates: 2, meters: null };
+    const made = await send("POST", "/api/costs/quotes", {
+      ...QUOTE_BODY,
+      projectIds: [lamp.id],
+      clientReference: "  PO-77 ",
+      quote: { ...QUOTE_BODY.quote, details: { [lamp.id]: figures } },
+    });
+    expect(made.statusCode, made.body).toBe(201);
+    const q = made.json();
+    expect(q.clientReference).toBe("PO-77");
+    // The browser's figures, and the project as it was when saved (tags by name).
+    expect(q.quote.details[lamp.id]).toEqual({
+      ...figures,
+      project: {
+        name: "Lamp",
+        number: lamp.number,
+        description: "A desk lamp",
+        tags: ["Gifts", "Home"],
+        updatedAt: expect.any(String),
+      },
+    });
+    const line = async () => {
+      await generate(q.id);
+      return (await pagesOf((await download(q.id)).rawPayload))[0] ?? "";
+    };
+    // Renamed after the quote: the document says what was quoted, until the price is saved again.
+    await send("PATCH", `/api/projects/${lamp.id}`, { name: "Desk lamp" });
+    expect(await line()).toContain("Lamp1€0.02");
+    expect(await line()).not.toContain("Desklamp");
+    const again = await send("PATCH", `/api/costs/quotes/${q.id}`, { quote: QUOTE_BODY.quote });
+    expect(again.json().quote.details[lamp.id].project.name).toBe("Desk lamp");
+    expect(await line()).toContain("Desklamp1€0.02");
+    // Emptied: no reference.
+    expect(
+      (await send("PATCH", `/api/costs/quotes/${q.id}`, { clientReference: " " })).json(),
+    ).toMatchObject({ clientReference: null });
+
+    // As a quote saved before 6.5.0 Step 6 is stored: no details, no reference.
+    db.run(sql`UPDATE quotes SET quote = json_remove(quote, '$.details'), client_reference = NULL`);
+    const old = await app.inject(`/api/costs/quotes/${q.id}`);
+    expect(old.statusCode).toBe(200);
+    expect(old.json()).toMatchObject({ clientReference: null });
+    expect(old.json().quote.details).toBeUndefined();
+    // Its line takes the project as it is now.
+    expect(await line()).toContain("Desklamp1€0.02");
+  });
+
   it("refuses labels it doesn't know or misses", async () => {
     const q = (await send("POST", "/api/costs/quotes", QUOTE_BODY)).json();
-    const { description: _, ...missing } = LABELS;
-    expect(
-      (await send("POST", `/api/costs/quotes/${q.id}/document`, { labels: missing })).statusCode,
-    ).toBe(400);
+    const { labor: _, ...missing } = LABELS;
+    // A column's header too (6.5.0 Step 6): every column the type offers has one.
+    const { grams: __, ...columns } = LABELS.columns;
+    for (const labels of [missing, { ...LABELS, columns }])
+      expect(
+        (await send("POST", `/api/costs/quotes/${q.id}/document`, { labels })).statusCode,
+      ).toBe(400);
     expect(
       (await send("POST", `/api/costs/quotes/${q.id}/document`, { labels: { ...LABELS, x: "y" } }))
         .statusCode,

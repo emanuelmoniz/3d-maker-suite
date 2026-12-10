@@ -1,6 +1,6 @@
 # ADR-0026: Document templates built from sections
 
-- Status: Accepted (2026-12-10, Plan 6.5.0 Step 5). Amends ADR-0025 (document templates), see its 6.5.0 Step 5 amendment.
+- Status: Accepted (2026-12-10, Plan 6.5.0 Step 5; the lines table's values added in Step 6). Amends ADR-0025 (document templates), see its 6.5.0 Step 5 amendment.
 - Date: 2026-12-10
 
 ## Context
@@ -33,6 +33,25 @@ A 6.4 document template is a fixed frame (logo, company, the envelope's window, 
 - The content can't be converted in SQL (Markdown), so `upgradeDocumentTemplates` converts it when the server starts, before the built-ins are checked. It converts every row without `content.version`, keeps the row's Updated date, and finds nothing to do the next time. A field missing or not valid takes the 6.4 built-in's value.
 - `sectionsFromLegacy` (core `services/legacyTemplate.ts`) puts each field where the 6.4 frame drew it: the Markdown blocks become rich text (lines to hard breaks, a blank line to a new paragraph, `-` and `1.` to lists, escapes, links, bold and italic), with the 6.4 "strong" colour on the company's and footer's bold runs and links. The title becomes a heading, the logo size an image section, the client details switch the second details row, and the generic client an option. Labels the 6.4 renderer took from the UI language (Number, Date, Valid until, Client details, VAT number, Email, Phone, Notes, Page n of m) become the template's English text, as the built-in data is English (ADR-0025).
 - The built-in quote is the same conversion of the 6.4 built-in. A test renders four 6.4 cases (DL window with every detail, several pages, a US #10 template with Markdown, no client and no logo) with the new renderer and compares every run of text with a fixture recorded from the 6.4 renderer: same pages, same places within 1.5 pt.
+
+### Lines table values (6.5.0 Step 6)
+- **Every value a quote line holds** can be a column (agreed with the user in plan mode). The quote's declaration lists them in `DOCUMENT_TYPES.quote.tables.lines.columns`. Each column has a key, the i18n key of its header (`label`; the web app sends the words in `QuoteDocumentLabels.columns`), a value kind (`text`, `number`, `money`, `percent`, `duration`, `weight`, `length`, `list`, `colors`), a default width and an alignment.
+  - The columns are: description, quantity, unit price, tax, amount; tax name, rate and amount; discount and discount percent; project name, number, description and tags; the client's reference; plates, materials, colours, filament grams, length and print time; production cost and its material, energy, wear and maintenance parts; failure margin and markup.
+  - `defaultColumns` are the 6.4 document's five columns, which every template shows until Step 9 lets it pick. No picture column: the user left pictures out.
+- **Raw values, formatted by the renderer.** `quoteDocumentLines` (core) returns each line with its raw values: money in minor units, figures per print, null where the line has none. `quoteLineValues` maps a line to `{ kind, value }` per column. The renderer (`document/format.ts`) writes them in the user's language and currency: money and percent as the app does, `Intl` units for g, m, h and min, lists without "and", and colours by name, else hex. The words for a quantity of hours and an included tax come from the labels.
+- **Stored with the quote, not read later.** Everything a line shows except pictures is stored when the quote is saved, so a document always says what was quoted:
+  - The browser works out each line's figures with the price and saves them in `quote.details`, keyed like the lines (a project's id, `uploads`, `production` for the print typed in by hand). Per print, these are the cost by part, the plates, the print time, the grams, the length and the materials with their colours.
+  - Colours: the spool's, else the 3MF slot's.
+  - Length: from the slot preset's density and diameter, else at the 3MF's metres per gram for that slot, else unknown.
+  - On every save that carries the price, the server adds each project's name, number, description, tags and `updatedAt` (`withProjectDetails`). A project changed later changes the document only once the quote is saved again (Step 6b warns about it).
+  - The quote routes leave out the saved name, number, description and tags of a project the caller can't see (ADR-0014, `withVisibleDetails`). The figures stay.
+  - **Older quotes** have no details: their lines show the project as it is now, no figures, and, when the quote has a single production line, the cost parts of the whole print (`quote.cost`, which every quote keeps).
+- **Splitting money across lines** (`splitByWeight`: running floors, so the shares add up exactly and none goes below zero):
+  - A calculated line's price above its cost is its failure margin and markup. The quote's margin is split over those lines by that amount, and the markup is what is left.
+  - The margin on labour rides on the production lines, as it already does in the price.
+  - An overridden or manual line has neither. An overridden line keeps its part's cost; a manual line has no cost.
+  - Each target's discount is split over its lines by amount, and its tax over its lines by what the discount leaves. The lines stay at full price.
+- **The client's reference** is a quote field (`quotes.client_reference`, migration 0172). It appears as the `{{quote.clientReference}}` variable in documents and quote emails, and as a column on every line.
 
 ### Until the section editor
 - The Documents editor changes the name, type, paper, layout, accent and generic client, keeps the sections as they are, and shows the preview. A new template starts from the built-in's sections. The Markdown fields, the variable chips and the logo size come back as sections in Steps 7-10.

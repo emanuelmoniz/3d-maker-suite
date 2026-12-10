@@ -114,6 +114,49 @@ export const quoteBreakdownLineSchema = z.object({
   quantity: z.number().int().positive(),
 });
 
+/** The line key of the print typed in by hand (no files), as `quoteLinePrices` keys it. */
+export const QUOTE_PRODUCTION_LINE_KEY = "production";
+
+/**
+ * A quote line's project as the quote was saved (6.5.0 Step 6): the server copies it from the
+ * project on every save, so the document shows what was quoted. `updatedAt` is the project's.
+ */
+export const quoteLineProjectSchema = z.object({
+  name: z.string(),
+  /** Nullable in SQL only, as the project's own. */
+  number: z.number().int().positive().nullable(),
+  description: z.string().nullable(),
+  tags: z.array(z.string()),
+  updatedAt: isoDate,
+});
+
+/** A material of a quote line, per print: its colour from the spool, else from the 3MF. */
+export const quoteLineMaterialSchema = z.object({
+  material: z.string(),
+  colorName: z.string().nullable(),
+  colorHex: z.string().nullable(),
+  grams: z.number().nonnegative(),
+});
+
+/**
+ * What a production line held when the quote was saved (6.5.0 Step 6), per print. The browser
+ * works the figures out with the price; the server adds `project`. Quotes saved before have none.
+ */
+export const quoteLineDetailSchema = z.object({
+  project: quoteLineProjectSchema.nullable().optional(),
+  /** The line's production cost by part, minor units; they add up to its `unitCost`. */
+  cost: z
+    .object({ material: minor, energy: minor, wear: minor, maintenance: minor })
+    .nullable()
+    .optional(),
+  plates: z.number().int().nonnegative().nullable().optional(),
+  printTimeSeconds: z.number().nonnegative().nullable().optional(),
+  grams: z.number().nonnegative().nullable().optional(),
+  /** Filament length; null when no slot's density and diameter are known. */
+  meters: z.number().nonnegative().nullable().optional(),
+  materials: z.array(quoteLineMaterialSchema).nullable().optional(),
+});
+
 export const quoteBreakdownSchema = z.object({
   /** Production cost of one print (material, energy, wear, maintenance). */
   unitCost: minor,
@@ -143,6 +186,11 @@ export const quoteBreakdownSchema = z.object({
   lines: z.array(quoteBreakdownLineSchema).optional(),
   /** The labour target's total before its discount and tax; absent: `labor` × `quantity`. */
   laborTotal: minor.optional(),
+  /**
+   * Each production line's values as saved (6.5.0 Step 6), by line key: a project's id,
+   * `QUOTE_UPLOADS_LINE_KEY`, or `QUOTE_PRODUCTION_LINE_KEY`. Absent in older quotes.
+   */
+  details: z.record(z.string(), quoteLineDetailSchema).optional(),
 });
 
 /** A saved quote. `form` is the calculator state, restored as-is when the quote is reopened. */
@@ -158,6 +206,8 @@ export const quoteSchema = z.object({
   /** Its projects, in the order added (6.4.0 Step 20; one `projectId` before). */
   projectIds: z.array(id),
   clientId: id.nullable(),
+  /** The client's own reference for it, such as their order number (6.5.0 Step 6). */
+  clientReference: z.string().nullable(),
   notes: z.string().nullable(),
   /** The last day the offer holds, `YYYY-MM-DD` (6.4.0 Step 22). Null in quotes saved before. */
   validUntil: z.iso.date().nullable(),
@@ -185,6 +235,12 @@ export const quoteInputSchema = z.object({
     .transform((v) => v || null),
   projectIds: projectIdList.default([]),
   clientId: id.nullable().optional(),
+  clientReference: z
+    .string()
+    .trim()
+    .max(120)
+    .nullish()
+    .transform((v) => v || null),
   validUntil: quoteSchema.shape.validUntil.optional(),
   documentTemplateId: quoteSchema.shape.documentTemplateId.optional(),
   form: quoteSchema.shape.form,
@@ -312,6 +368,8 @@ export type QuoteDiscountLine = z.infer<typeof quoteDiscountLineSchema>;
 export type QuoteTaxChoice = z.infer<typeof quoteTaxChoiceSchema>;
 export type QuoteTaxLine = z.infer<typeof quoteTaxLineSchema>;
 export type QuoteBreakdown = z.infer<typeof quoteBreakdownSchema>;
+export type QuoteLineDetail = z.infer<typeof quoteLineDetailSchema>;
+export type QuoteLineMaterial = z.infer<typeof quoteLineMaterialSchema>;
 export type Quote = z.infer<typeof quoteSchema>;
 export type QuoteInput = z.input<typeof quoteInputSchema>;
 export type QuotePatch = z.input<typeof quotePatchSchema>;

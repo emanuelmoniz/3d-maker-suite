@@ -3,6 +3,7 @@ import {
   type CostContext,
   type CostRates,
   computeCost,
+  DOCUMENT_TYPES,
   type DocumentPreviewInput,
   estimateEnergyWh,
   type FilamentPreset,
@@ -14,10 +15,13 @@ import {
   type ProjectModel,
   plateCostLeftOut,
   plateRates,
+  QUOTE_UPLOADS_LINE_KEY,
   type Quote,
   type QuoteBreakdown,
   type QuoteDocumentLabels,
   type QuoteInput,
+  type QuoteLineDetail,
+  type QuoteLineMaterial,
   type QuotePatch,
   type QuotePlateInput,
   type QuoteSend,
@@ -89,11 +93,10 @@ export const useUploadQuoteFile = () =>
 export const documentLabels = (t: TFunction): QuoteDocumentLabels => {
   const keep = (...names: string[]) => Object.fromEntries(names.map((n) => [n, `{{${n}}}`]));
   return {
-    description: t("costs:document.description"),
-    quantity: t("costs:document.quantity"),
-    unitPrice: t("costs:document.unitPrice"),
-    tax: t("costs:document.tax"),
-    amount: t("costs:document.amount"),
+    // Every column the lines table offers (6.5.0 Step 6), by the label key the type declares.
+    columns: Object.fromEntries(
+      DOCUMENT_TYPES.quote.tables.lines.columns.map((c) => [c.key, t(c.label)]),
+    ) as QuoteDocumentLabels["columns"],
     production: t("costs:document.production"),
     uploadedFiles: t("costs:form.uploadedFiles"),
     labor: t("costs:quote.labor"),
@@ -292,35 +295,64 @@ export type SlicedEstimate = {
   materials: { material: string; grams: number }[];
   /** The production cost items some sliced plate switched off (6.4.0 Step 23d). */
   leftOut: PlateCostItem[];
+  /** Sliced plates counted (6.5.0 Step 6). */
+  plates: number;
+  /** Filament grams over the sliced plates. */
+  grams: number;
+  /** Filament length; null when a slot's isn't known (no preset, no length in its 3MF). */
+  meters: number | null;
+  /** Grams per material and colour: the spool's colour, else the 3MF slot's. */
+  filaments: QuoteLineMaterial[];
 };
 
-/**
- * One print of a project: its sliced plates, each on its own printer (else `fallbackPrinterId`).
- * A slot costs its spool's price, else its material's (`materialPrice`); its material is the
- * spool's, else the slot preset's, else the one the slicer reports.
- */
 /** The plates one print takes: not those of a file the project no longer lists (state "missing"). */
 export function currentPlates<T extends { state: PlateSetup["state"] }>(plates: T[]): T[] {
   return plates.filter((p) => p.state !== "missing");
 }
 
-type EstimatedPlate = Pick<PlateSetup, "printerId" | "result" | "spools" | "filaments" | "cost">;
+type EstimatedPlate = Pick<PlateSetup, "printerId" | "result" | "spools" | "filaments" | "cost"> &
+  Partial<Pick<PlateSetup, "file" | "plate">> & { projectId?: string | null };
 
+/** Metres of filament in `grams`, from its density (g/cm³) and diameter (mm). */
+export const filamentMeters = (grams: number, densityGcm3: number, diameterMm: number) =>
+  grams / densityGcm3 / (Math.PI * (diameterMm / 20) ** 2) / 100;
+
+export type EstimateCatalog = {
+  spools: Spool[];
+  presets: FilamentPreset[];
+  fallbackPrinterId?: string;
+  /** A plate as its 3MF describes it, for the slots' colours and lengths (6.5.0 Step 6). */
+  plateOf?: (p: EstimatedPlate) => Plate | undefined;
+};
+
+/**
+ * One print of a project: its sliced plates, each on its own printer (else `fallbackPrinterId`).
+ * A slot costs its spool's price, else its material's (`materialPrice`); its material is the
+ * spool's, else the slot preset's, else the one the slicer reports. Its colour is the spool's,
+ * else the 3MF's; its length from the preset's density and diameter, else at the 3MF's metres
+ * per gram for that slot.
+ */
 export function estimateSlicedPlates(
   plates: EstimatedPlate[],
   ctx: CostContext,
-  catalog: { spools: Spool[]; presets: FilamentPreset[]; fallbackPrinterId?: string },
+  catalog: EstimateCatalog,
 ): SlicedEstimate {
   const spools = new Map<string, { spool: Spool; grams: number }>();
   const materials = new Map<string, number>();
+  const byColor = new Map<string, QuoteLineMaterial>();
   const leftOut = new Set<PlateCostItem>();
   let printTimeSeconds = 0;
+  let count = 0;
+  let grams = 0;
+  let meters: number | null = 0;
   const costs = plates.flatMap((p) => {
     if (!p.result) return [];
+    count++;
     for (const item of plateCostLeftOut(p.cost)) leftOut.add(item);
     const { printer, rates } = printerRates(p.printerId ?? catalog.fallbackPrinterId, ctx, p.cost);
     const seconds = p.result.printTimeSeconds;
     printTimeSeconds += seconds;
+    const model = catalog.plateOf?.(p);
     const filaments = p.result.filaments.map((f) => {
       const spool = catalog.spools.find((s) => s.id === p.spools[f.slot - 1]);
       const preset = catalog.presets.find((x) => x.id === p.filaments[f.slot - 1]);
@@ -330,6 +362,19 @@ export function estimateSlicedPlates(
         spools.set(spool.id, { spool, grams: seen.grams + f.grams });
       }
       if (material) materials.set(material, (materials.get(material) ?? 0) + f.grams);
+      const slot = model?.filaments.find((x) => x.slot === f.slot);
+      const colorName = spool?.colorName ?? null;
+      const colorHex = spool?.colorHex ?? slot?.color ?? null;
+      const key = `${material}|${colorName}|${colorHex}`;
+      const seen = byColor.get(key) ?? { material, colorName, colorHex, grams: 0 };
+      byColor.set(key, { ...seen, grams: seen.grams + f.grams });
+      grams += f.grams;
+      const length = preset
+        ? filamentMeters(f.grams, preset.densityGcm3, preset.diameterMm)
+        : slot?.meters && slot.grams
+          ? (f.grams * slot.meters) / slot.grams
+          : null;
+      meters = meters == null || length == null ? null : meters + length;
       const own = spool && spoolPricePerKg(spool, undefined);
       return { grams: f.grams, pricePerKg: own ?? materialPrice(ctx, material) };
     });
@@ -350,6 +395,10 @@ export function estimateSlicedPlates(
     spools: [...spools.values()],
     materials: [...materials].map(([material, grams]) => ({ material, grams })),
     leftOut: PLATE_COST_ITEMS.filter((item) => leftOut.has(item)),
+    plates: count,
+    grams,
+    meters,
+    filaments: [...byColor.values()],
   };
 }
 
@@ -361,7 +410,7 @@ export function estimateByProject(
   plates: (EstimatedPlate & { projectId: string | null })[],
   parts: (string | null)[],
   ctx: CostContext,
-  catalog: { spools: Spool[]; presets: FilamentPreset[]; fallbackPrinterId?: string },
+  catalog: EstimateCatalog,
 ): QuoteBreakdown["production"] {
   return parts.map((projectId) => ({
     projectId,
@@ -371,4 +420,43 @@ export function estimateByProject(
       catalog,
     ).cost.total,
   }));
+}
+
+/** A line's figures as the quote keeps them (6.5.0 Step 6), from one print's estimate. */
+export const lineDetail = (e: SlicedEstimate): QuoteLineDetail => ({
+  cost: {
+    material: e.cost.material,
+    energy: e.cost.energy,
+    wear: e.cost.wear,
+    maintenance: e.cost.maintenance,
+  },
+  plates: e.plates,
+  printTimeSeconds: e.printTimeSeconds,
+  grams: e.grams,
+  meters: e.meters,
+  materials: e.filaments,
+});
+
+/**
+ * Each part's figures per print (6.5.0 Step 6), by line key: a project's id, or
+ * `QUOTE_UPLOADS_LINE_KEY` for the uploaded files. The server adds each project's own details.
+ */
+export function detailsByProject(
+  plates: (EstimatedPlate & { projectId: string | null })[],
+  parts: (string | null)[],
+  ctx: CostContext,
+  catalog: EstimateCatalog,
+): Record<string, QuoteLineDetail> {
+  return Object.fromEntries(
+    parts.map((projectId) => [
+      projectId ?? QUOTE_UPLOADS_LINE_KEY,
+      lineDetail(
+        estimateSlicedPlates(
+          plates.filter((p) => p.projectId === projectId),
+          ctx,
+          catalog,
+        ),
+      ),
+    ]),
+  );
 }

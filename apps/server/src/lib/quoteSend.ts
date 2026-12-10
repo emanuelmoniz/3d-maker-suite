@@ -48,6 +48,7 @@ export function quoteEmailVars(db: Db, q: Quote, userId?: string): Record<string
       p.dateFormat,
       q.validUntil ?? addDays(made, p.quoteValidityDays),
     ),
+    "quote.clientReference": q.clientReference ?? "",
     // As the document names a quote with no client.
     "client.name":
       client?.name ??

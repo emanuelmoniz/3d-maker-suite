@@ -1,0 +1,1 @@
+ALTER TABLE `quotes` ADD `client_reference` text;

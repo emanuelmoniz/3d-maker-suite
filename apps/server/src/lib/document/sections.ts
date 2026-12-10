@@ -3,6 +3,7 @@ import {
   type DocumentSection,
   type DocumentSectionOf,
   type DocumentTableColumn,
+  type DocumentValue,
   fillInlines,
   fillRichText,
   type RichDoc,
@@ -10,6 +11,7 @@ import {
 } from "@3d-maker-suite/core";
 import { type Box, spaceBox } from "./flow.ts";
 import { faceOf } from "./fonts.ts";
+import { formatValue, type ValueFormat } from "./format.ts";
 import { type Logo, logoImageBox } from "./logo.ts";
 import { plainTableBoxes, tableBoxes } from "./tables.ts";
 import {
@@ -41,8 +43,16 @@ export interface TotalsRow {
 export interface SectionData {
   vars: Record<string, string>;
   logo: Logo | null;
-  /** The lines table's header and rows, as text; its columns from the type's declaration. */
-  lines: { columns: readonly DocumentTableColumn[]; header: string[]; rows: string[][] };
+  /**
+   * The lines table: its columns from the type's declaration, their header in words, and each
+   * line's raw values in the columns' order (6.5.0 Step 6), formatted here with `formatting`.
+   */
+  lines: {
+    columns: readonly DocumentTableColumn[];
+    header: string[];
+    rows: (DocumentValue | null)[][];
+  };
+  formatting: ValueFormat;
   totals: TotalsRow[];
 }
 
@@ -227,7 +237,7 @@ export function linesBoxes(ctx: SectionContext, width: number): Box[] {
         align: c.align,
       })),
       header: l.header,
-      rows: l.rows,
+      rows: l.rows.map((row) => row.map((v) => formatValue(v, ctx.data.formatting))),
       style: {
         padding: 5,
         header: { size: 9.5, color: MUTED, bold: true, italic: false },

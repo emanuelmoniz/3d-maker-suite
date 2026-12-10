@@ -144,6 +144,7 @@ export const EMAIL_VARIABLES: Record<EmailTemplateType, readonly string[]> = {
     "quote.number",
     "quote.total",
     "quote.validUntil",
+    "quote.clientReference",
     "client.name",
     "client.email",
     ...addressVarNames("client"),

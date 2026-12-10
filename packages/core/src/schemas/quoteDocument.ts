@@ -1,22 +1,21 @@
 import { z } from "zod";
 import type { Quote } from "./cost.ts";
 import { documentTemplateSchema } from "./documentTemplates.ts";
+import { QUOTE_LINE_COLUMN_KEYS } from "./documentTypes.ts";
 
 const label = z.string().max(300);
 
 /**
  * The quote document's words (6.4.0 Step 22), in the language of whoever makes it. The web app fills
- * them from its translation keys (`costs:document.*`), since the server keeps none. `{{name}}`
+ * them from its translation keys (`costs:document.*`; the columns' from `DOCUMENT_TYPES`), since
+ * the server keeps none. `{{name}}`
  * variables are filled on the server with `fillTemplate`. Since 6.5.0 Step 5 the words around the
  * lines and totals (the details' labels, "Notes", the page number) are the template's own text.
  */
 export const quoteDocumentLabelsSchema = z
   .object({
-    description: label,
-    quantity: label,
-    unitPrice: label,
-    tax: label,
-    amount: label,
+    /** The lines table's headers, one per column the type offers (6.5.0 Step 6). */
+    columns: z.record(z.enum(QUOTE_LINE_COLUMN_KEYS), label),
     /** Production of a print typed in by hand, with no project. */
     production: label,
     uploadedFiles: label,

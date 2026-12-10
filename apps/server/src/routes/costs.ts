@@ -58,6 +58,8 @@ import {
   quoteSentAt,
   quoteYear,
   setQuoteProjects,
+  withProjectDetails,
+  withVisibleDetails,
 } from "../lib/quotes.ts";
 import { projectFile } from "../projects/rootFs.ts";
 import {
@@ -109,6 +111,9 @@ export const costsRoutes =
       if (!q) throw new HttpError(404, "not_found", "Quote not found");
       return q;
     };
+    /** A quote as `user` reads it: no saved details of a project hidden from them. */
+    const read = (id: string, user: Rights | undefined) =>
+      withVisibleDetails(db, user, [get(id)])[0] as Quote;
     /** A project the quote already has stays allowed, even if archived or hidden since. */
     const checkProjects = (user: Rights | undefined, ids?: string[], was: string[] = []) => {
       if (ids?.some((id) => !was.includes(id) && !canReferenceProject(db, user, id)))
@@ -364,7 +369,11 @@ export const costsRoutes =
         );
         return {
           ...page,
-          items: page.items.map((q) => ({ ...q, projectIds: projectIds(q.id) })),
+          items: withVisibleDetails(
+            db,
+            req.user,
+            page.items.map((q) => ({ ...q, projectIds: projectIds(q.id) }) as Quote),
+          ),
         } as Page<Quote>;
       },
     );
@@ -385,20 +394,25 @@ export const costsRoutes =
         const id = db.transaction((tx) => {
           const row = tx
             .insert(quotes)
-            .values({ ...fields, year, number: nextQuoteNumber(year) })
+            .values({
+              ...fields,
+              quote: withProjectDetails(tx, fields.quote, projectIds),
+              year,
+              number: nextQuoteNumber(year),
+            })
             .returning()
             .get();
           setQuoteProjects(tx, row.id, projectIds);
           return row.id;
         });
-        return reply.status(201).send(get(id));
+        return reply.status(201).send(read(id, req.user));
       },
     );
 
     app.get(
       "/quotes/:id",
       { schema: { params, response: { 200: quoteSchema, ...notFound } } },
-      async (req) => get(req.params.id),
+      async (req) => read(req.params.id, req.user),
     );
 
     app.patch(
@@ -423,6 +437,10 @@ export const costsRoutes =
             tx.update(quotes)
               .set({
                 ...fields,
+                // A new price carries the projects as they are now (6.5.0 Step 6).
+                ...(fields.quote && {
+                  quote: withProjectDetails(tx, fields.quote, projectIds ?? cur.projectIds),
+                }),
                 archivedAt: archivedAtOf(archived),
                 updatedAt: changed ? new Date().toISOString() : sql`${quotes.updatedAt}`,
               })
@@ -430,7 +448,7 @@ export const costsRoutes =
               .run();
           if (projectIds) setQuoteProjects(tx, req.params.id, projectIds);
         });
-        return get(req.params.id);
+        return read(req.params.id, req.user);
       },
     );
 
@@ -454,7 +472,7 @@ export const costsRoutes =
           .set({ documentAt: at, updatedAt: sql`${quotes.updatedAt}` })
           .where(eq(quotes.id, q.id))
           .run();
-        return get(q.id);
+        return read(q.id, req.user);
       },
     );
 

@@ -17,10 +17,12 @@ import {
   plateCostOnPrinter,
   plateRates,
   QUOTE_LABOR_LINE_KEY,
+  QUOTE_PRODUCTION_LINE_KEY,
   QUOTE_UPLOAD_PREFIX,
   QUOTE_UPLOADS_LINE_KEY,
   type Quote,
   type QuoteBreakdownLine,
+  type QuoteLineDetail,
   type QuoteManualLine,
   type QuoteOverrides,
   type QuoteTarget,
@@ -65,8 +67,10 @@ import { useCan } from "../../lib/auth.ts";
 import { useClient, useClients } from "../../lib/clients.ts";
 import {
   changePlates,
+  detailsByProject,
   estimateByProject,
   estimateSlicedPlates,
+  filamentMeters,
   type QuotePlate,
   quoteFileUrl,
   quoteName,
@@ -475,6 +479,8 @@ function QuoteForm({ ctx, editing }: { ctx: CostContext; editing?: Quote }) {
   const showTaxes = !!prefs?.taxesEnabled || !!editing?.quote.tax;
   const [f, setF] = useState<Form>(() => restore(ctx, editing));
   const [notes, setNotes] = useState(editing?.notes ?? "");
+  // The client's own reference, such as their order number (6.5.0 Step 6).
+  const [clientReference, setClientReference] = useState(editing?.clientReference ?? "");
   // Null until typed: then today plus the validity days, also for a quote saved before the field.
   const [validUntil, setValidUntil] = useState(editing?.validUntil ?? null);
   const defaultUntil =
@@ -590,11 +596,15 @@ function QuoteForm({ ctx, editing }: { ctx: CostContext; editing?: Quote }) {
 
   // One print: every plate on its own printer, or the print typed in when there are no files.
   const fallback = ctx.printers.find((p) => p.id === defaultPrinterId) ?? ctx.printers[0];
-  const sliced = estimateSlicedPlates(plates, ctx, {
-    spools,
-    presets,
-    fallbackPrinterId: fallback?.id,
-  });
+  // A plate as its 3MF describes it: the slots' colours and lengths for the lines (6.5.0 Step 6).
+  const plateOf = (p: { projectId?: string | null; file?: string; plate?: number }) => {
+    const models = p.projectId
+      ? allProjects.find((x) => x.id === p.projectId)?.meta.models
+      : f.uploads.map((u) => u.model);
+    return models?.find((m) => m.file === p.file)?.plates.find((x) => x.index === p.plate);
+  };
+  const catalog = { spools, presets, fallbackPrinterId: fallback?.id, plateOf };
+  const sliced = estimateSlicedPlates(plates, ctx, catalog);
   const platesCost = sliced.cost;
   const typedGrams = new Map<string, number>();
   for (const r of f.filaments)
@@ -619,13 +629,37 @@ function QuoteForm({ ctx, editing }: { ctx: CostContext; editing?: Quote }) {
   const cost = byHand ? typedCost : platesCost;
   const leftOut = byHand ? plateCostLeftOut(printer && f.cost) : sliced.leftOut;
   // One print's production cost per project, then for the uploaded files (6.4.0 Step 20).
-  const production = byHand
-    ? []
-    : estimateByProject(plates, [...f.projectIds, ...(f.uploads.length ? [null] : [])], ctx, {
-        spools,
-        presets,
-        fallbackPrinterId: fallback?.id,
-      });
+  const parts = [...f.projectIds, ...(f.uploads.length ? [null] : [])];
+  const production = byHand ? [] : estimateByProject(plates, parts, ctx, catalog);
+  // Each line's figures per print, kept with the quote (6.5.0 Step 6); the server adds the
+  // projects' own details. The typed-in print's from what was typed.
+  const typedMeters = f.filaments.reduce<number | null>((n, r) => {
+    if (n == null || !(r.grams > 0)) return n;
+    const preset = presets.find((p) => p.material.toUpperCase() === r.label.trim().toUpperCase());
+    return preset ? n + filamentMeters(r.grams, preset.densityGcm3, preset.diameterMm) : null;
+  }, 0);
+  const details: Record<string, QuoteLineDetail> = byHand
+    ? {
+        [QUOTE_PRODUCTION_LINE_KEY]: {
+          cost: {
+            material: typedCost.material,
+            energy: typedCost.energy,
+            wear: typedCost.wear,
+            maintenance: typedCost.maintenance,
+          },
+          plates: null,
+          printTimeSeconds: durationSec,
+          grams: f.filaments.reduce((n, r) => n + Math.max(0, r.grams), 0),
+          meters: typedMeters,
+          materials: [...typedGrams].map(([material, grams]) => ({
+            material,
+            colorName: null,
+            colorHex: null,
+            grams,
+          })),
+        },
+      }
+    : detailsByProject(plates, parts, ctx, catalog);
   const settings = {
     laborHours: f.laborHours,
     laborRatePerHour: toMinor(f.laborRate),
@@ -747,16 +781,17 @@ function QuoteForm({ ctx, editing }: { ctx: CostContext; editing?: Quote }) {
   const body = {
     notes,
     clientId: clientId || null,
+    clientReference: clientReference.trim() || null,
     validUntil: validUntil || defaultUntil || null,
     documentTemplateId: pickedTemplate || null,
     projectIds: f.projectIds,
     form: { ...f, plates },
     cost,
-    quote,
+    quote: { ...quote, details },
   };
   // What the user changed since the quote was opened or saved, so the document waits for a save.
   // Not the price: it is worked out again from today's prices without any edit.
-  const content = JSON.stringify([notes, clientId, validUntil, pickedTemplate, f]);
+  const content = JSON.stringify([notes, clientId, clientReference, validUntil, pickedTemplate, f]);
   const [savedContent, setSavedContent] = useState(content);
   const dirty = !!editing && content !== savedContent;
   const sliceStatus =
@@ -1028,6 +1063,20 @@ function QuoteForm({ ctx, editing }: { ctx: CostContext; editing?: Quote }) {
                   picker
                 );
               }}
+            </FormField>
+            <FormField
+              label={t("costs:saved.clientReference")}
+              hint={t("costs:saved.clientReferenceHint")}
+            >
+              {(p) => (
+                <input
+                  {...p}
+                  className={inputClass}
+                  maxLength={120}
+                  value={clientReference}
+                  onChange={(e) => setClientReference(e.target.value)}
+                />
+              )}
             </FormField>
             <FormField label={t("costs:saved.validUntil")} hint={t("costs:saved.validUntilHint")}>
               {(p) => (

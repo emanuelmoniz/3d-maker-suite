@@ -84,6 +84,12 @@ async function render(c: DocumentContent, over: Partial<DocumentInput> = {}) {
     vars: {},
     logo: null,
     lines: { columns: DOCUMENT_TYPES.quote.tables.lines.columns, header: [], rows: [] },
+    formatting: {
+      locale: "en",
+      currency: "EUR",
+      hours: "{{hours}} h",
+      taxIncluded: "{{percent}} incl.",
+    },
     totals: [],
     ...over,
   });

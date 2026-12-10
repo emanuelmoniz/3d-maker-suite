@@ -217,6 +217,7 @@ With a typed price or labour in [Quote lines](#quote-lines), the card shows the 
 | Field | What it means | Required | Example |
 |---|---|---|---|
 | **Client** | **No client** or one of your clients. **New client** adds one without leaving the form. A client's [default discount](#a-clients-default-discount) fills in | No | `Ana Pereira` |
+| **Client reference** | The client's own reference for this quote, such as their order number, up to 120 characters. Templates can show it as `{{quote.clientReference}}` in the [document](#the-quote-document) and the [email](Emails.md#variables) | No | `PO-1042` |
 | **Valid until** | The last day the offer holds, in your date format. A new quote starts at today plus the **Validity (days)** of [Accounting settings](Accounting-Settings.md#quotes). A quote saved before this field shows that too, and keeps it on its next save | No | `2027-01-02` |
 | **Quote lines** | The quote's lines with their names and prices, prefilled with the calculated values. The last row is labour: its price is the total for the whole quote. Type over any of them, or **Add line** — see [Quote lines](#quote-lines) | No | `Table lamp` `50.00` |
 | **Document template** | The [document template](Documents.md#document-templates) its PDF uses: **Default (…)** or another quote template. Shown when there is more than one | No | `US letter` |
@@ -246,6 +247,8 @@ The header has **Create order**, and **Archive** and **Delete** with **Write**. 
 
 The list shows the total you saved. Opening a quote works its cost out again from today's prices and rates, so the page can differ from the list. Pressing **Save changes** saves the new numbers.
 
+Saving also keeps, for each line, what the [document](#the-quote-document) can show about it: the project's name, number, description and tags as they are at that moment, and one print's plates, filament (grams, length, materials and colours), print time and production cost by part. A project renamed or changed later changes the document only after you save the quote again. A quote saved before version 6.5 shows its projects as they are now.
+
 ### The quote document
 
 ![A quote document](../docs/images/quote-document.png)
@@ -271,7 +274,7 @@ What the built-in template holds (a template can change the paper, layout and co
 | **Quote** | The template's title, then on one line the **Number** (`2026/001`) on the left, the **Date** it was made in the middle and **Valid until** on the right margin |
 | **Client details** | The client's **VAT number**, **Email** and **Phone** (its mobile), on one line laid out the same way. Not shown with **No client**, or when a template made before version 6.5 turned it off |
 | Text above the lines | The template's text, if it has one |
-| Lines | One per project, named after it (no project number) or after its [typed name](#quote-lines), then **Uploaded files**, then any [added lines](#quote-lines), then **Labor** — or the labour row's typed name. A print typed in by hand has one **Production** line. The columns are **Description**, **Qty** (the prints, or the labor hours), **Unit price**, **Tax** (the line's percent, with **incl.** when the price holds it) and **Amount** |
+| Lines | One per project, named after it as the quote was saved (no project number) or after its [typed name](#quote-lines), then **Uploaded files**, then any [added lines](#quote-lines), then **Labor** — or the labour row's typed name. A print typed in by hand has one **Production** line. The columns are **Description**, **Qty** (the prints, or the labor hours), **Unit price**, **Tax** (the line's percent, with **incl.** when the price holds it) and **Amount** |
 | Totals | With a discount: **Subtotal** (the lines) and one row per discount. With taxes: **Net**, one row per tax, then **Total**. The lines stay at full price |
 | **Notes** | The quote's notes, over as many pages as they need |
 | Footer | The template's footer and the page number, on every page |

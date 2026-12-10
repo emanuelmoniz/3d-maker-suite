@@ -293,6 +293,7 @@
       "failureMarginPct": "Failure margin (%)",
       "markupPct": "Markup (%)",
       "validUntil": "Valid until",
+      "clientReference": "Client reference",
       "notes": "Notes",
       "sentAt": "Last sent",
       "sentTo": "Last sent to"

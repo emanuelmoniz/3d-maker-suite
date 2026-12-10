@@ -3,9 +3,12 @@ import { expect, test } from "vitest";
 import {
   changePlates,
   currentPlates,
+  detailsByProject,
   estimateByProject,
   estimateSlicedPlates,
+  filamentMeters,
   keepResults,
+  type Plate,
 } from "./cost.ts";
 
 const ctx: CostContext = {
@@ -191,6 +194,58 @@ test("keeps one print's cost per project and for the uploaded files, adding up t
   ]);
   const whole = estimateSlicedPlates(plates, ctx, catalog).cost.total;
   expect(parts.reduce((n, p) => n + p.unitCost, 0)).toBe(whole);
+});
+
+test("keeps each line's figures: plates, grams, length and colours (6.5.0 Step 6)", () => {
+  // PLA 1.24 g/cm³ at 1.75 mm: about 335 m a kilogram.
+  const pla = { id: "pla", material: "PLA", densityGcm3: 1.24, diameterMm: 1.75 } as FilamentPreset;
+  const black = {
+    ...spool("black", "PLA", 2000),
+    colorName: "Black",
+    colorHex: "#000000",
+  } as Spool;
+  // The 3MF's own slots: slot 2 is blue, at 0.4 m a gram; slot 3 tells no length.
+  const model = {
+    index: 1,
+    filaments: [
+      { slot: 2, type: "PETG", color: "#2f6fd6", preset: null, grams: 10, meters: 4 },
+      { slot: 3, type: "PLA", color: "#ff0000", preset: null, grams: 10, meters: null },
+    ],
+  } as unknown as Plate;
+  const catalog = {
+    spools: [black],
+    presets: [pla],
+    fallbackPrinterId: "cheap",
+    plateOf: (p: { file?: string }) => (p.file === "a.3mf" ? model : undefined),
+  };
+  const a = {
+    ...plate({ file: "a.3mf", plate: 1, filaments: ["pla"], spools: ["black"] }, [
+      [1, 100, "PLA"],
+      [2, 20, "PETG"],
+    ]),
+    projectId: "a",
+  };
+  const b = { ...plate({ file: "a.3mf", plate: 1 }, [[3, 5, "PLA"]]), projectId: "b" };
+  const out = estimateSlicedPlates([a], ctx, catalog);
+  expect(out).toMatchObject({ plates: 1, grams: 120 });
+  // 100 g by the preset, 20 g at the 3MF's 0.4 m a gram.
+  expect(out.meters).toBeCloseTo(filamentMeters(100, 1.24, 1.75) + 8, 6);
+  expect(filamentMeters(1000, 1.24, 1.75)).toBeCloseTo(335.3, 0);
+  expect(out.filaments).toEqual([
+    { material: "PLA", colorName: "Black", colorHex: "#000000", grams: 100 },
+    { material: "PETG", colorName: null, colorHex: "#2f6fd6", grams: 20 },
+  ]);
+  const details = detailsByProject([a, b], ["a", "b", null], ctx, catalog);
+  expect(details.a).toMatchObject({ plates: 1, grams: 120, printTimeSeconds: 3600 });
+  expect(details.a?.cost).toEqual({
+    material: out.cost.material,
+    energy: out.cost.energy,
+    wear: out.cost.wear,
+    maintenance: out.cost.maintenance,
+  });
+  // A slot with no preset and no length in its 3MF: the length isn't known.
+  expect(details.b).toMatchObject({ grams: 5, meters: null });
+  expect(details.uploads).toMatchObject({ plates: 0, grams: 0, materials: [] });
 });
 
 test("each plate costs with its own production cost options, on its own printer (Step 23d)", () => {
