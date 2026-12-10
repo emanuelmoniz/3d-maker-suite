@@ -168,7 +168,7 @@ An empty field fills in as nothing, and a line of a text whose variables are all
 ### Get a copy of every quote you send
 
 1. In **Email templates**, press the pencil on **Quote**.
-2. Under **Bcc**, press **+ {{company.email}}**, or type another address. `{{company.email}}` is the email of [Company branding](Settings-General.md#company-branding).
+2. Under **Bcc**, press **+ `{{company.email}}`**, or type another address. `{{company.email}}` is the email of [Company branding](Settings-General.md#company-branding).
 3. Press **Save** at the bottom of the editor. The **Send quote** window now starts with it in **Bcc**.
 
 ### Change what alert emails say
