@@ -6440,7 +6440,7 @@ Do Step 4 of the 6.5.0 plan in PLAN.md.
 
 ## Phase 80 - Templates built from sections
 
-### [ ] Step 5 - The section model and its PDF renderer  **[plan mode]**
+### [x] Step 5 - The section model and its PDF renderer  **[plan mode]**
 **Model:** Opus · **Effort:** High
 **Why:** today's template is a fixed frame with four Markdown blocks (`documentTemplateSchema`, `quoteDocument.ts`); a template the user builds needs a model of its own and a renderer that draws it.
 **Scope:**

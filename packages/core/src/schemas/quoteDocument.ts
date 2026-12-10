@@ -7,18 +7,11 @@ const label = z.string().max(300);
 /**
  * The quote document's words (6.4.0 Step 22), in the language of whoever makes it. The web app fills
  * them from its translation keys (`costs:document.*`), since the server keeps none. `{{name}}`
- * variables are filled on the server with `fillTemplate`.
+ * variables are filled on the server with `fillTemplate`. Since 6.5.0 Step 5 the words around the
+ * lines and totals (the details' labels, "Notes", the page number) are the template's own text.
  */
 export const quoteDocumentLabelsSchema = z
   .object({
-    number: label,
-    date: label,
-    validUntil: label,
-    /** The line under the quote's details: the client's VAT number, email and phone. */
-    clientDetails: label,
-    clientVat: label,
-    email: label,
-    phone: label,
     description: label,
     quantity: label,
     unitPrice: label,
@@ -41,9 +34,6 @@ export const quoteDocumentLabelsSchema = z
     /** "{{percent}} incl.": a line whose price holds its tax. */
     taxIncluded: label,
     total: label,
-    notes: label,
-    /** "Page {{page}} of {{pages}}" */
-    page: label,
   })
   .strict();
 

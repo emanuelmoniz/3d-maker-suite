@@ -1,10 +1,12 @@
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { addDays, localDay, type QuoteDocumentLabels } from "@3d-maker-suite/core";
+import { addDays, localDay } from "@3d-maker-suite/core";
 import { openDb, schema } from "@3d-maker-suite/db";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { buildApp } from "./app.ts";
+// The document's words: their values don't matter here.
+import { DOCUMENT_LABELS as LABELS } from "./testLabels.ts";
 import { signedIn } from "./testRealDb.ts";
 import { QUOTE_BODY } from "./testSeed.ts";
 
@@ -26,38 +28,6 @@ afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
 const send = (method: "GET" | "POST" | "PATCH" | "PUT" | "DELETE", url: string, payload?: object) =>
   app.inject({ method, url, payload });
-
-// The document's words: their values don't matter here.
-const LABELS = Object.fromEntries(
-  [
-    "number",
-    "date",
-    "validUntil",
-    "clientDetails",
-    "clientVat",
-    "email",
-    "phone",
-    "description",
-    "quantity",
-    "unitPrice",
-    "tax",
-    "amount",
-    "production",
-    "uploadedFiles",
-    "labor",
-    "hours",
-    "subtotal",
-    "discountProduction",
-    "discountLabour",
-    "discountPercent",
-    "net",
-    "taxLine",
-    "taxIncluded",
-    "total",
-    "notes",
-    "page",
-  ].map((k) => [k, k]),
-) as QuoteDocumentLabels;
 
 const smtpOn = () =>
   send("PUT", "/api/alerts/channels/email", {

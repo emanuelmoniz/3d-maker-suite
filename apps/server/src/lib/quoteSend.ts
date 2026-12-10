@@ -51,7 +51,8 @@ export function quoteEmailVars(db: Db, q: Quote, userId?: string): Record<string
     // As the document names a quote with no client.
     "client.name":
       client?.name ??
-      documentTemplateFor(documentTemplatesOf(db), "quote", q.documentTemplateId).genericClient,
+      documentTemplateFor(documentTemplatesOf(db), "quote", q.documentTemplateId).content.options
+        .genericClient,
     "client.email": client?.email ?? "",
     ...addressVars("client", client ?? {}),
     "project.names": new Intl.ListFormat(p.language, { type: "conjunction" }).format(

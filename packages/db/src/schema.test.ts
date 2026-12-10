@@ -3136,13 +3136,18 @@ describe("migration 0168", () => {
       footer: "F",
     };
     const { layout: _, logoSize: __, ...old } = { ...doc, id: "old", name: "Old" };
-    const now = migrateAcross(167, (sqlite) => {
-      fill("documentTemplates", [doc, letter, old])(sqlite);
-      sqlite.exec(`
+    // Up to 0170: 0171 renames the layouts (6.5.0 Step 5).
+    const now = migrateAcross(
+      167,
+      (sqlite) => {
+        fill("documentTemplates", [doc, letter, old])(sqlite);
+        sqlite.exec(`
         insert into quotes (id, number, year, document_template_id, form, cost, quote, created_at, updated_at)
           values ('q', 1, 2026, 'letter', '{}', '{}', '{}', 'x', 'x');
       `);
-    });
+      },
+      170,
+    );
     const rows = now.select().from(s.documentTemplates).orderBy(s.documentTemplates.id).all();
     expect(rows).toEqual([
       expect.objectContaining({
@@ -3300,6 +3305,28 @@ describe("migration 0170", () => {
       { id: "builtin-quote", to: client, cc: [], bcc: [] },
       { id: "builtin-test", to: [], cc: [], bcc: [] },
       { id: "mine", to: client, cc: [], bcc: [] },
+    ]);
+  });
+});
+
+describe("migration 0171", () => {
+  it("names the layouts for their envelope, the content left for the server (6.5.0 Step 5)", () => {
+    const content = '{"title":"Quote","company":"**{{company.name}}**"}';
+    const now = migrateAcross(170, (sqlite) => {
+      const add = sqlite.prepare(`insert into document_templates
+        (id, name, type, is_default, format, layout, content, created_at, updated_at)
+        values (?, ?, 'quote', 0, 'A4', ?, ?, 'x', 'x')`);
+      add.run("left", "Left", "brandingLeft", content);
+      add.run("right", "Right", "brandingRight", content);
+      add.run("odd", "Odd", "sideways", content);
+    });
+    const t = s.documentTemplates;
+    expect(
+      now.select({ id: t.id, layout: t.layout, content: t.content }).from(t).orderBy(t.id).all(),
+    ).toEqual([
+      { id: "left", layout: "euEnvelope", content: JSON.parse(content) },
+      { id: "odd", layout: "euEnvelope", content: JSON.parse(content) },
+      { id: "right", layout: "usEnvelope", content: JSON.parse(content) },
     ]);
   });
 });

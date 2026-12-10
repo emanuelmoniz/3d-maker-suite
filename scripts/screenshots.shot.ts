@@ -588,7 +588,7 @@ test("wiki screenshots", async ({ page, app }) => {
     ["hub-settings-off", "/hub/settings"],
   ]);
   await shoot([["settings", "/settings"]], true);
-  // The document template editor beside its preview (6.4.0 Step 22a), drawn by pdf.js, with
+  // The document template's page settings over its preview (6.5.0 Step 5), drawn by pdf.js, with
   // company details for the preview to show.
   await api("PATCH", "/api/preferences", {
     companyName: "Maker Studio",

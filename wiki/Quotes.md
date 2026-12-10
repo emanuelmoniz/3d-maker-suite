@@ -262,14 +262,14 @@ The quote uses the default template. When there is more than one quote template,
 - **Send quote** shows after **Generate again** once the document is up to date: see [Send a quote](#send-a-quote).
 - **Couldn't make the document.** means the server refused it. Try again.
 
-What the built-in template holds (yours can change the title, colour, logo and texts):
+What the built-in template holds (a template can change the paper, layout and colour; one made before version 6.5 also keeps its own title, logo size and texts):
 
 | Part | What it shows |
 |---|---|
-| Company, top left | Your company logo, then under it the template's company block (on the right with the **Branding on the right** layout). The built-in one has, from [Company branding](Settings-General.md#company-branding): the company name, the address lines, the postal code and city (`1000-001 Lisbon`), the country, the NIF (as **VAT**), then the email, phone and website. Empty fields are left out |
-| Client, right | The template's client block: the client's name and address (the two lines, postal code and city, and country), placed for the right window of a DL envelope (110 mm from the left, 50 mm from the top, 85 × 40 mm), so a folded printout can be posted as it is. With **Branding on the right**, on the left for a US #10 envelope's window. What doesn't fit in the window is cut. With **No client**, the template's **Generic client name** |
+| Company, top left | Your company logo, then under it the template's company block (right of the window with the **US envelope (#10)** layout). The built-in one has, from [Company branding](Settings-General.md#company-branding): the company name, the address lines, the postal code and city (`1000-001 Lisbon`), the country, the NIF (as **VAT**), then the email, phone and website. Empty fields are left out |
+| Client, right | The template's client block: the client's name and address (the two lines, postal code and city, and country), placed for the right window of a DL envelope (110 mm from the left, 50 mm from the top, 85 × 40 mm), so a folded printout can be posted as it is. With **US envelope (#10)**, on the left for a US #10 envelope's window; with **Blank**, at the top of the page, above the logo. What doesn't fit in the window is cut. With **No client**, the template's **Generic client name** |
 | **Quote** | The template's title, then on one line the **Number** (`2026/001`) on the left, the **Date** it was made in the middle and **Valid until** on the right margin |
-| **Client details** | The client's **VAT number**, **Email** and **Phone** (its mobile), on one line laid out the same way. Not shown with **No client**, or when the template turns it off |
+| **Client details** | The client's **VAT number**, **Email** and **Phone** (its mobile), on one line laid out the same way. Not shown with **No client**, or when a template made before version 6.5 turned it off |
 | Text above the lines | The template's text, if it has one |
 | Lines | One per project, named after it (no project number) or after its [typed name](#quote-lines), then **Uploaded files**, then any [added lines](#quote-lines), then **Labor** — or the labour row's typed name. A print typed in by hand has one **Production** line. The columns are **Description**, **Qty** (the prints, or the labor hours), **Unit price**, **Tax** (the line's percent, with **incl.** when the price holds it) and **Amount** |
 | Totals | With a discount: **Subtotal** (the lines) and one row per discount. With taxes: **Net**, one row per tax, then **Total**. The lines stay at full price |

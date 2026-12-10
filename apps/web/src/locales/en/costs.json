@@ -220,13 +220,6 @@
     "generateAgain": "Generate again",
     "download": "Download document",
     "error": "Couldn't make the document.",
-    "number": "Number",
-    "date": "Date",
-    "validUntil": "Valid until",
-    "clientDetails": "Client details",
-    "clientVat": "VAT number",
-    "email": "Email",
-    "phone": "Phone",
     "description": "Description",
     "quantity": "Qty",
     "unitPrice": "Unit price",
@@ -236,7 +229,6 @@
     "hours": "{{hours}} h",
     "subtotal": "Subtotal",
     "taxIncluded": "{{percent}} incl.",
-    "total": "Total",
-    "page": "Page {{page}} of {{pages}}"
+    "total": "Total"
   }
 }

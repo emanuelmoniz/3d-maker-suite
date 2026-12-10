@@ -84,18 +84,11 @@ export const useUploadQuoteFile = () =>
 
 /**
  * The quote document's words in the UI language (6.4.0 Step 22): the server keeps no translations.
- * `{{…}}` stay for the server to fill.
+ * `{{…}}` stay for the server to fill. The other words are the template's own (6.5.0 Step 5).
  */
 export const documentLabels = (t: TFunction): QuoteDocumentLabels => {
   const keep = (...names: string[]) => Object.fromEntries(names.map((n) => [n, `{{${n}}}`]));
   return {
-    number: t("costs:document.number"),
-    date: t("costs:document.date"),
-    validUntil: t("costs:document.validUntil"),
-    clientDetails: t("costs:document.clientDetails"),
-    clientVat: t("costs:document.clientVat"),
-    email: t("costs:document.email"),
-    phone: t("costs:document.phone"),
     description: t("costs:document.description"),
     quantity: t("costs:document.quantity"),
     unitPrice: t("costs:document.unitPrice"),
@@ -113,8 +106,6 @@ export const documentLabels = (t: TFunction): QuoteDocumentLabels => {
     taxLine: t("costs:quote.taxLine", keep("name", "percent")),
     taxIncluded: t("costs:document.taxIncluded", keep("percent")),
     total: t("costs:document.total"),
-    notes: t("costs:saved.notes"),
-    page: t("costs:document.page", keep("page", "pages")),
   };
 };
 

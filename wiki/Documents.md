@@ -34,7 +34,7 @@ The table starts with the built-in **Quote** template, on A4. Above it, **Search
 | **Name** | The template's name, with a **Built-in** badge on a shipped template |
 | **Type** | What it is for: **Quote** |
 | **Paper** | **A4** or **Letter** |
-| **Layout** | **Branding on the left** or **Branding on the right** |
+| **Layout** | **EU envelope (DL)**, **US envelope (#10)** or **Blank** |
 | **Default** | A **Default** badge on the default of its type |
 | **Updated** | When the template last changed |
 | **Actions** | The buttons below |
@@ -51,85 +51,28 @@ Click a column's header to sort by it.
 
 Every change is saved at once: there is no **Save** at the bottom of this tab.
 
-![The document template editor beside its preview](../docs/images/wiki-document-template.png)
+![The document template editor, its settings over the preview](../docs/images/wiki-document-template.png)
 
 ### The editor
 
-The editor has the fields on the left and a **Preview** on the right. On a narrow screen, **Write** and **Preview** switch between them. The preview is the real PDF, made from the template as you type. It uses a sample client and quote, with your [company details and logo](Settings-General.md#company-branding). **Save** in the editor stores the template and closes it.
+The editor has the template's settings at the top and a **Preview** under them. The preview is the real PDF, made from the template as you change it. It uses a sample client and quote, with your [company details and logo](Settings-General.md#company-branding). **Save** in the editor stores the template and closes it.
 
 | Field | What it means | Required | Example |
 |---|---|---|---|
 | **Name** | What the table calls it, up to 100 characters | Yes | `US letter` |
 | **Type** | What it is for. A built-in template keeps its type | Yes | `Quote` |
 | **Paper** | **A4** or **Letter** | Yes | `Letter` |
-| **Layout** | Where your branding and the client go. **Branding on the left** (the default): your logo and company on the left, the client on the right, for the right window of a European DL envelope (110 mm from the left, 50 mm from the top, 85 × 40 mm). **Branding on the right**: your logo and company on the right, the client on the left, for the left window of a US #10 envelope with the page folded in three (7/8 in from the left, 2 in from the top, 4 1/2 × 1 1/8 in). On the right, the company block's lines end on the right margin | Yes | `Branding on the right` |
+| **Layout** | Where the client's address goes. **EU envelope (DL)** (the default): in the right window of a European DL envelope (110 mm from the left, 50 mm from the top, 85 × 40 mm), with your logo and company on the left. **US envelope (#10)**: in the left window of a US #10 envelope with the page folded in three (7/8 in from the left, 2 in from the top, 4 1/2 × 1 1/8 in), with your logo and company on its right. **Blank**: no window; the client's address moves to the top of the page, above your logo. What doesn't fit in a window is cut: the US window holds about five lines | Yes | `US envelope (#10)` |
+| **Generic client name** | Who the document is for when the quote has no client: the document names them where it names the client. Starts as `Final consumer` | Yes | `Walk-in` |
 | **Accent color** | The colour of the title, the line under the table's header and the line over the total. Starts black | Yes | Blue |
-| **Title** | One line at the top, up to 120 characters. Variables work; Markdown doesn't. Empty leaves the title out | No | `Quote {{quote.number}}` |
-| **Show the company logo** | Whether the [company logo](Settings-General.md#company-branding) is at the top, on the branding's side. Starts on | No | On |
-| **Logo size** | **Automatic** keeps the logo small (up to about 64 × 25 mm) and never enlarges a picture. **Width** or **Height** sets that side in **Size**, and the other follows the logo's shape. A logo too wide for its column, or higher than 60 mm (2.4 in), is made smaller. Starts as **Automatic** | No | `Height` |
-| **Size (mm)** or **Size (in)** | The logo's width or height, in the [units of Settings → General](Settings-General.md): from 5 to 150 mm, or 0.2 to 5.9 in. Shown with **Width** or **Height** | Yes | `25` |
-| **Show the client details line** | The client's VAT number, email and phone under the quote's number and dates. A quote with no client never has it. Starts on | No | On |
-| **Generic client name** | Who the document is for when the quote has no client. The client block shows it as `{{client.name}}`. Starts as `Final consumer` | Yes | `Walk-in` |
-| **Company block** | Your company's details, under the logo | No | See below |
-| **Client block** | The client's name and address, in the envelope's window of the **Layout**. What doesn't fit is cut: the US window holds about five lines | No | See below |
-| **Text above the lines** | A text between the quote's details and its lines | No | `Dear {{client.name}},` |
-| **Footer** | A text at the foot of every page, beside the page number. What doesn't fit in a few lines is cut | No | `This document is not an invoice.` |
 
-The built-in **Company block** is:
+The editor changes these settings only. A new template starts with the built-in one's texts and logo. A template made before version 6.5 keeps its own: its title, texts, logo size and client details line, as you left them.
 
-```
-**{{company.name}}**
-{{company.addressLine1}}
-{{company.addressLine2}}
-{{company.postalCode}} {{company.city}}
-{{company.country}}
-VAT: {{company.vat}}
-{{company.email}}
-{{company.phone}}
-{{company.website}}
-```
+### What the built-in template shows
 
-and its **Client block** is:
+From the top: your [company logo](Settings-General.md#company-branding) and your company's details (name, address, VAT number, email, phone and website), the client's name and address in the envelope's window, the title **Quote**, the quote's **Number**, **Date** and **Valid until**, the client's **VAT number**, **Email** and **Phone** under **Client details**, the lines, the totals, and the quote's notes under **Notes**. At the foot of every page: **This document is not an invoice.** and **Page 1 of 2**.
 
-```
-**{{client.name}}**
-{{client.addressLine1}}
-{{client.addressLine2}}
-{{client.postalCode}} {{client.city}}
-{{client.country}}
-```
-
-Remove a line you don't want, move a variable, or add your own.
-
-### Variables
-
-Click a variable to put it where the cursor is, in the last text box you were in. A name the type doesn't know stays as written, and the editor warns about it.
-
-| Variable | What it gives |
-|---|---|
-| `{{company.name}}`, `{{company.vat}}`, `{{company.email}}`, `{{company.phone}}`, `{{company.website}}` | Your [company details](Settings-General.md#company-branding) |
-| `{{company.addressLine1}}`, `{{company.addressLine2}}`, `{{company.postalCode}}`, `{{company.city}}`, `{{company.country}}` | Your company's address, one variable per field |
-| `{{client.name}}`, `{{client.vat}}`, `{{client.email}}`, `{{client.phone}}` | The quote's [client](Clients.md#add-or-edit-a-client). With no client, the name is the **Generic client name** and the rest is empty |
-| `{{client.addressLine1}}`, `{{client.addressLine2}}`, `{{client.postalCode}}`, `{{client.city}}`, `{{client.country}}` | The client's address, one variable per field |
-| `{{quote.number}}` | The quote's number, `2026/001` |
-| `{{quote.date}}`, `{{quote.validUntil}}` | The day the document is made and its **Valid until**, in your date format |
-| `{{quote.total}}` | The quote's total, in your currency |
-
-A line whose variables are all empty is left out, so `VAT: {{company.vat}}` disappears when you have no VAT number.
-
-### Markdown
-
-The blocks, the text above the lines and the footer take some Markdown:
-
-| Write | You get |
-|---|---|
-| `**bold**` | **bold** |
-| `*italic*` | *italic* |
-| `- item` | A bullet list |
-| `1. item` | A numbered list |
-| `[text](https://example.com)` | A link. Only `https:`, `http:`, `mailto:` and `tel:` links; others show as their text |
-
-Every line break is kept, and a blank line starts a new paragraph. Headings, tables and images are not drawn. What a variable puts in is always plain text.
+A line whose values are all empty is left out: **VAT:** disappears when you have no VAT number, and a quote with no client or no notes has no **Client details** or **Notes**.
 
 A change to a template shows on the next document you make. Documents made before keep what they said; **Generate again** on the quote makes a new one.
 
@@ -155,10 +98,10 @@ A change to a template shows on the next document you make. Documents made befor
 
 ## Limits and tips
 
-- Pick the **Layout** for your envelopes, whatever the paper: a DL envelope takes **Branding on the left**, a US #10 window envelope **Branding on the right**.
+- Pick the **Layout** for your envelopes, whatever the paper: a DL window envelope takes **EU envelope (DL)**, a US #10 window envelope **US envelope (#10)**. **Blank** is for a document you don't post in a window envelope.
 - Up to 100 document templates, the built-in one counted.
 - The fonts print €, accents and most Latin letters. Other scripts (Greek, Cyrillic, Chinese) are not drawn.
-- Templates saved before version 6.5 were moved here when the app updated, as they were.
+- Templates saved before version 6.5 were moved here when the app updated, and make the same document as before. **Branding on the left** is now **EU envelope (DL)**, **Branding on the right** **US envelope (#10)**.
 
 ## Problems and fixes
 
@@ -168,7 +111,7 @@ A change to a template shows on the next document you make. Documents made befor
 | **The template couldn't be saved. Try again.** | Check the connection to the server, then save again |
 | **There are 100 templates of this kind already. Remove one first.** | Remove a template you don't use |
 | **Couldn't make the preview. Check the fields.** | Give the template a **Generic client name**, then check the connection to the server |
-| A variable shows as `{{…}}` in the document | It is misspelled, or the type has no such variable. The editor lists the ones it knows |
+| A variable shows as `{{…}}` in the document | A template made before version 6.5 has it misspelled, or the type has no such variable. This version's editor can't change a template's texts: use a copy of the built-in **Quote** for now |
 | A line is missing from the document | Its variables are all empty. Fill in the [company details](Settings-General.md#company-branding) or the client's |
 
 ## Related pages

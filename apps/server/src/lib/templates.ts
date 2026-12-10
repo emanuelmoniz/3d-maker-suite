@@ -1,13 +1,19 @@
 import {
+  applyLayout,
   BUILT_IN_DOCUMENT_TEMPLATES,
   BUILT_IN_EMAIL_TEMPLATES,
+  DOCUMENT_CONTENT_VERSION,
+  type DocumentContent,
+  type DocumentLayout,
   type DocumentTemplateInput,
   type DocumentTemplateRow,
+  documentContentProblems,
   type EmailTemplateInput,
   type EmailTemplateRow,
   type EmailTemplateType,
   isBuiltInTemplate,
   MAX_RECIPIENTS,
+  sectionsFromLegacy,
   TEMPLATE_RECIPIENTS,
   TEMPLATES_MAX,
 } from "@3d-maker-suite/core";
@@ -37,25 +43,23 @@ interface Kind<T extends { id: string; type: string; isDefault: boolean }, I> {
 const documentKind: Kind<DocumentTemplateRow, DocumentTemplateInput> = {
   table: documentTemplates,
   builtIns: BUILT_IN_DOCUMENT_TEMPLATES.en as DocumentTemplateRow[],
-  model: (row) => {
-    const { content, ...r } = row as DocRow;
-    return {
-      logoSize: null,
-      ...(content as object),
-      ...r,
-      builtIn: isBuiltInTemplate(r.id),
-    } as DocumentTemplateRow;
-  },
+  model: (row) =>
+    ({ ...(row as DocRow), builtIn: isBuiltInTemplate(row.id) }) as DocumentTemplateRow,
+  // 6.5.0 Step 5: the content is the template's sections, replaced as a whole; a change of layout
+  // alone fits the content to it (the envelope's window kept, added or turned into text).
   values: (input, current) => {
-    const { name, type, format, layout, ...content } = input;
-    const before = (current as DocRow | undefined)?.content ?? {};
-    return {
-      name,
-      type,
-      format,
-      layout,
-      ...(Object.keys(content).length || !current ? { content: { ...before, ...content } } : {}),
-    };
+    const row = current as DocRow | undefined;
+    const layout = (input.layout ?? row?.layout) as DocumentLayout;
+    const content =
+      input.content ??
+      (input.layout && row && input.layout !== row.layout
+        ? applyLayout(row.content as unknown as DocumentContent, input.layout)
+        : undefined);
+    if (content) {
+      const problems = documentContentProblems(layout, content);
+      if (problems.length) throw new HttpError(400, "template_content", problems.join("; "));
+    }
+    return { ...input, ...(content && { content }) };
   },
 };
 
@@ -219,8 +223,36 @@ export const documentTemplatesOf = (db: Db) => documentTemplateStore(db).list();
 /** Every email template, built-ins included. */
 export const emailTemplatesOf = (db: Db) => emailTemplateStore(db).list();
 
+/**
+ * At start (6.5.0 Step 5): a document template saved as the 6.4 frame and its Markdown blocks
+ * becomes sections that draw the same (`sectionsFromLegacy`); Markdown can't be read in SQL, so
+ * this is done here, not in a migration. Its Updated date stays: the person didn't change it.
+ * Returns how many were converted.
+ */
+export function upgradeDocumentTemplates(db: Db) {
+  let n = 0;
+  db.transaction((tx) => {
+    for (const row of tx.select().from(documentTemplates).all()) {
+      if ((row.content as { version?: unknown }).version === DOCUMENT_CONTENT_VERSION) continue;
+      tx.update(documentTemplates)
+        .set({
+          content: sectionsFromLegacy(row.content, row.layout) as unknown as Record<
+            string,
+            unknown
+          >,
+          updatedAt: sql`${documentTemplates.updatedAt}`,
+        })
+        .where(eq(documentTemplates.id, row.id))
+        .run();
+      n++;
+    }
+  });
+  return n;
+}
+
 /** At start: the built-ins a database lacks (a new one, or one migrated from 6.4) are added. */
 export function ensureBuiltInTemplates(db: Db) {
+  upgradeDocumentTemplates(db);
   documentTemplateStore(db).ensure();
   emailTemplateStore(db).ensure();
 }

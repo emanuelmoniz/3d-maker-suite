@@ -6,14 +6,18 @@ import {
   addDays,
   BUILT_IN_DOCUMENT_TEMPLATES,
   computeQuote,
+  type DocumentLogoSize,
   type DocumentTemplate,
+  legacyLayout,
   localDay,
-  type QuoteDocumentLabels,
+  sectionsFromLegacy,
 } from "@3d-maker-suite/core";
 import { openDb } from "@3d-maker-suite/db";
 import { getDocument, OPS } from "pdfjs-dist/legacy/build/pdf.mjs";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { buildApp } from "./app.ts";
+import { LEGACY_BUILT_IN } from "./testDocumentGolden.ts";
+import { DOCUMENT_LABELS as LABELS } from "./testLabels.ts";
 import { signedIn } from "./testRealDb.ts";
 import { QUOTE_BODY } from "./testSeed.ts";
 
@@ -28,36 +32,6 @@ beforeEach(async () => {
 });
 afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
-// What the web app sends from `costs:document.*`.
-const LABELS: QuoteDocumentLabels = {
-  number: "Number",
-  date: "Date",
-  validUntil: "Valid until",
-  clientDetails: "Client details",
-  clientVat: "VAT number",
-  email: "Email",
-  phone: "Phone",
-  description: "Description",
-  quantity: "Qty",
-  unitPrice: "Unit price",
-  tax: "Tax",
-  amount: "Amount",
-  production: "Production",
-  uploadedFiles: "Uploaded files",
-  labor: "Labor",
-  hours: "{{hours}} h",
-  subtotal: "Subtotal",
-  discountProduction: "Discount on production",
-  discountLabour: "Discount on labor",
-  discountPercent: "{{label}} ({{percent}})",
-  net: "Net",
-  taxLine: "{{name}} ({{percent}})",
-  taxIncluded: "{{percent}} incl.",
-  total: "Total",
-  notes: "Notes",
-  page: "Page {{page}} of {{pages}}",
-};
-
 const send = (method: "POST" | "PATCH" | "DELETE" | "PUT", url: string, payload?: object) =>
   app.inject({ method, url, payload });
 const generate = (id: string) =>
@@ -65,23 +39,35 @@ const generate = (id: string) =>
 const download = (id: string) => app.inject(`/api/costs/quotes/${id}/document`);
 
 const BUILT_IN = BUILT_IN_DOCUMENT_TEMPLATES.en[0] as DocumentTemplate;
-/** A template's fields without the id and default, which the server keeps (6.5.0 Step 2). */
-const fields = ({ id: _, isDefault: __, ...x }: Partial<DocumentTemplate>) => x;
+/** The 6.4 template's fields, which these tests change: since 6.5.0 Step 5 they become sections. */
+type Legacy = Partial<Omit<typeof LEGACY_BUILT_IN, "logoSize">> & {
+  logoSize?: DocumentLogoSize | null;
+};
+/** A template as the API takes it, from the 6.4 built-in changed by `edits`. */
+const fromLegacy = (edits: Legacy) => {
+  const old = { ...LEGACY_BUILT_IN, ...edits };
+  return {
+    format: old.format,
+    layout: legacyLayout(old.layout),
+    content: sectionsFromLegacy(old, old.layout),
+  };
+};
 /**
- * The built-in quote template as shipped, changed by `edits`, and new ones from `more` (6.4.0 Step
- * 22a; through the templates' API since 6.5.0 Step 2). Returns the new ones' ids.
+ * The built-in quote template changed by `edits` (6.4 fields, as sections), and new ones from
+ * `more` (6.4.0 Step 22a; through the templates' API since 6.5.0 Step 2). Returns the new ones' ids.
  */
-async function templates(edits: Partial<DocumentTemplate>, ...more: Partial<DocumentTemplate>[]) {
+async function templates(edits: Legacy, ...more: Legacy[]) {
   await send("POST", `/api/document-templates/${BUILT_IN.id}/reset`);
-  await send("PATCH", `/api/document-templates/${BUILT_IN.id}`, fields(edits));
+  const res = await send("PATCH", `/api/document-templates/${BUILT_IN.id}`, fromLegacy(edits));
+  expect(res.statusCode, res.body).toBe(200);
   const ids: string[] = [];
   for (const [i, x] of more.entries())
     ids.push(
       (
         await send("POST", "/api/document-templates", {
-          ...fields(BUILT_IN),
           name: `T${i}`,
-          ...fields(x),
+          type: "quote",
+          ...fromLegacy(x),
         })
       ).json().id,
     );
@@ -436,7 +422,7 @@ describe("quote document", () => {
 
   it("refuses labels it doesn't know or misses", async () => {
     const q = (await send("POST", "/api/costs/quotes", QUOTE_BODY)).json();
-    const { number: _, ...missing } = LABELS;
+    const { description: _, ...missing } = LABELS;
     expect(
       (await send("POST", `/api/costs/quotes/${q.id}/document`, { labels: missing })).statusCode,
     ).toBe(400);
@@ -470,7 +456,7 @@ describe("document templates (6.4.0 Step 22a)", () => {
     projects: ["Desk lamp", "Phone stand"],
     notes: "Sample notes.",
   };
-  const preview = (template: DocumentTemplate, headers: Record<string, string> = {}) =>
+  const preview = (template: object, headers: Record<string, string> = {}) =>
     app.inject({
       method: "POST",
       url: "/api/costs/document-templates/preview",
@@ -634,7 +620,7 @@ describe("document templates (6.4.0 Step 22a)", () => {
       payload: PNG,
     });
     const q = (await send("POST", "/api/costs/quotes", QUOTE_BODY)).json();
-    const logo = async (edits: Partial<DocumentTemplate>) => {
+    const logo = async (edits: Legacy) => {
       await templates(edits);
       await generate(q.id);
       const [image] = await imagesOf((await download(q.id)).rawPayload);
@@ -657,7 +643,10 @@ describe("document templates (6.4.0 Step 22a)", () => {
 
   it("previews an unsaved template on sample data with the real company, keeping nothing", async () => {
     await send("PATCH", "/api/preferences", { companyName: "Acme" });
-    const res = await preview({ ...BUILT_IN, format: "LETTER", title: "Draft title" });
+    const res = await preview({
+      ...BUILT_IN,
+      ...fromLegacy({ format: "LETTER", title: "Draft title" }),
+    });
     expect(res.statusCode).toBe(200);
     expect(res.headers["content-type"]).toBe("application/pdf");
     expect(await sizeOf(res.rawPayload)).toEqual(LETTER);
@@ -678,7 +667,7 @@ describe("document templates (6.4.0 Step 22a)", () => {
       app.inject({
         method: "PATCH",
         url: `/api/document-templates/${BUILT_IN.id}`,
-        payload: { title: "Offer" },
+        payload: { name: "Offer" },
         headers: { cookie },
       });
     expect((await preview(BUILT_IN, { cookie: writer.cookie })).statusCode).toBe(403);

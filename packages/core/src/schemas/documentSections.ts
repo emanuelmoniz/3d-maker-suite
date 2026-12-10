@@ -1,0 +1,340 @@
+import { z } from "zod";
+import {
+  type RichDoc,
+  type RichInline,
+  richDoc,
+  richDocSchema,
+  richInlineSchema,
+} from "./richText.ts";
+
+/**
+ * A document template built from sections (6.5.0 Step 5, ADR-0026): the page, then three zones
+ * (a header, the body that flows over the pages, a footer) holding the sections the user adds,
+ * orders and styles. Lengths are millimetres, font sizes points.
+ */
+
+/**
+ * Where the client's address goes, if anywhere (ADR-0026): the right window of a European DL
+ * envelope, the left window of a US #10 envelope, or no window at all.
+ */
+export const DOCUMENT_LAYOUTS = ["euEnvelope", "usEnvelope", "blank"] as const;
+export type DocumentLayout = (typeof DOCUMENT_LAYOUTS)[number];
+
+/**
+ * The envelope windows, from the page's top left corner, in mm (6.4.0 Step 22 and 22a): DL 110 mm
+ * in, 50 mm down, 85 × 40 mm; #10, the page folded in three, 7/8 in in, 2 in down, 4 1/2 × 1 1/8 in.
+ */
+export const ENVELOPE_WINDOWS: Record<
+  Exclude<DocumentLayout, "blank">,
+  { x: number; y: number; width: number; height: number }
+> = {
+  euEnvelope: { x: 110, y: 50, width: 85, height: 40 },
+  usEnvelope: { x: 0.875 * 25.4, y: 2 * 25.4, width: 4.5 * 25.4, height: 1.125 * 25.4 },
+};
+export const hasWindow = (layout: DocumentLayout): layout is "euEnvelope" | "usEnvelope" =>
+  layout !== "blank";
+
+export const DOCUMENT_SECTION_TYPES = [
+  "text",
+  "columns",
+  "details",
+  "image",
+  "envelopeWindow",
+  "linesTable",
+  "totals",
+  "spacer",
+  "divider",
+  "pageBreak",
+] as const;
+export type DocumentSectionType = (typeof DOCUMENT_SECTION_TYPES)[number];
+
+/** The sections that only the body takes: they flow with the document. */
+export const BODY_ONLY_SECTIONS: readonly DocumentSectionType[] = [
+  "linesTable",
+  "totals",
+  "pageBreak",
+];
+
+const hex = z.string().regex(/^#[0-9a-f]{6}$/i);
+const mm = (max: number) => z.number().min(0).max(max);
+const points = z.number().min(4).max(72);
+
+/** The logo's size: one side in millimetres, the other following the logo's shape. */
+export const documentLogoSizeSchema = z.object({
+  by: z.enum(["width", "height"]),
+  mm: z.number().min(5).max(150),
+});
+export type DocumentLogoSize = z.infer<typeof documentLogoSizeSchema>;
+
+const base = {
+  /** Unique in the template; the editor (Step 8) finds the section drawn at a place by it. */
+  id: z.string().regex(/^[\w-]{1,64}$/),
+  spaceAbove: mm(200),
+  spaceBelow: mm(200),
+  /** Moved to the next page whole rather than split, when it fits on one. */
+  keepTogether: z.boolean(),
+  /** Left out when it has variables and all of them are empty. */
+  hideWhenEmpty: z.boolean(),
+};
+/** How text sections write: null takes the page's size and the ink colour. */
+const textStyle = {
+  fontSize: points.nullable(),
+  color: hex.nullable(),
+  /** Between two paragraphs, a paragraph and a list, or a list and a paragraph. */
+  paragraphSpacing: mm(50),
+};
+
+export const textSectionSchema = z.object({
+  ...base,
+  type: z.literal("text"),
+  ...textStyle,
+  content: richDocSchema,
+});
+export const columnsSectionSchema = z.object({
+  ...base,
+  type: z.literal("columns"),
+  ...textStyle,
+  gap: mm(100),
+  columns: z
+    .array(
+      z.object({
+        /** The column's share of the width: 2 and 1 give two thirds and one third. */
+        share: z.number().min(1).max(12),
+        content: richDocSchema,
+      }),
+    )
+    .min(2)
+    .max(3),
+});
+
+/** A labelled value: "Number" over "2026/001". */
+export const detailsFieldSchema = z.object({
+  label: z.string().max(120),
+  value: z.array(richInlineSchema).max(50),
+});
+export const detailsRowSchema = z.object({
+  /** Over the row ("Client details"); empty: none. */
+  heading: z.string().max(120),
+  fields: z.array(detailsFieldSchema).min(1).max(4),
+  valueSize: points,
+  spaceBelow: mm(100),
+});
+/**
+ * Rows of labelled values (asked in 6.5.0 Step 5 planning): the first field starts on the left, the
+ * last ends on the right, the ones between share a start across the rows, centred on the widest.
+ * A row whose values are all empty is left out; an empty value in a row that shows reads "—".
+ */
+export const detailsSectionSchema = z.object({
+  ...base,
+  type: z.literal("details"),
+  labelSize: points,
+  headingSize: points,
+  /** The labels and headings; the values are in ink. */
+  labelColor: hex,
+  rows: z.array(detailsRowSchema).min(1).max(10),
+});
+
+export const imageSectionSchema = z.object({
+  ...base,
+  type: z.literal("image"),
+  source: z.literal("companyLogo"),
+  /** Null: automatic, never enlarging a picture, within 180 × 70 pt. */
+  size: documentLogoSizeSchema.nullable(),
+  align: z.enum(["left", "center", "right"]),
+});
+/** The client's address where the envelope's window shows it; what doesn't fit is cut. */
+export const envelopeWindowSectionSchema = z.object({
+  ...base,
+  type: z.literal("envelopeWindow"),
+  ...textStyle,
+  content: richDocSchema,
+});
+/** The document's lines; their columns and style become the user's in Step 9. */
+export const linesTableSectionSchema = z.object({ ...base, type: z.literal("linesTable") });
+/** The subtotal, discounts, net, taxes and total, kept together on the right. */
+export const totalsSectionSchema = z.object({ ...base, type: z.literal("totals") });
+export const spacerSectionSchema = z.object({
+  ...base,
+  type: z.literal("spacer"),
+  height: mm(300),
+});
+export const dividerSectionSchema = z.object({
+  ...base,
+  type: z.literal("divider"),
+  color: hex,
+  /** Points. */
+  thickness: z.number().min(0.1).max(5),
+});
+export const pageBreakSectionSchema = z.object({ ...base, type: z.literal("pageBreak") });
+
+export const documentSectionSchema = z.discriminatedUnion("type", [
+  textSectionSchema,
+  columnsSectionSchema,
+  detailsSectionSchema,
+  imageSectionSchema,
+  envelopeWindowSectionSchema,
+  linesTableSectionSchema,
+  totalsSectionSchema,
+  spacerSectionSchema,
+  dividerSectionSchema,
+  pageBreakSectionSchema,
+]);
+export type DocumentSection = z.infer<typeof documentSectionSchema>;
+export type DocumentSectionOf<T extends DocumentSectionType> = Extract<
+  DocumentSection,
+  { type: T }
+>;
+
+const sections = (max: number) => z.array(documentSectionSchema).max(max);
+
+export const DOCUMENT_CONTENT_VERSION = 1;
+
+/** A template's content: everything but its name, type, paper and layout, which are columns. */
+export const documentContentSchema = z.object({
+  version: z.literal(DOCUMENT_CONTENT_VERSION),
+  page: z.object({
+    margins: z.object({ top: mm(60), right: mm(60), bottom: mm(60), left: mm(60) }),
+    /** The text's size where a section doesn't set its own. */
+    fontSize: z.number().min(6).max(16),
+    /** Headings, the line under the lines' header and the one over the total. */
+    accent: hex,
+  }),
+  header: z.object({
+    /** On the first page only, or on every page. */
+    repeat: z.enum(["first", "every"]),
+    /** Between the header (or the envelope's window, if lower) and the body. */
+    gap: mm(100),
+    sections: sections(30),
+  }),
+  body: z.object({ sections: sections(80) }),
+  /**
+   * In the bottom margin, `gap` under where the body ends; a footer too tall for the margin moves
+   * the body's end up rather than being cut.
+   */
+  footer: z.object({ gap: mm(100), sections: sections(20) }),
+  /** What the template's type asks for besides its sections (the quote: the generic client). */
+  options: z.object({
+    /** Who `{{client.name}}` names when the quote has no client. */
+    genericClient: z.string().trim().min(1).max(120),
+  }),
+});
+export type DocumentContent = z.infer<typeof documentContentSchema>;
+export type DocumentZone = "header" | "body" | "footer";
+export const DOCUMENT_ZONES: readonly DocumentZone[] = ["header", "body", "footer"];
+
+/**
+ * What `content` breaks with `layout`: an envelope layout has one window, in the header; Blank has
+ * none; the lines table, totals and page breaks are in the body, at most one lines table and one
+ * totals; ids are unique. Empty when it fits.
+ */
+export function documentContentProblems(layout: DocumentLayout, content: DocumentContent) {
+  const problems: string[] = [];
+  const ids = new Set<string>();
+  const count: Partial<Record<DocumentSectionType, number>> = {};
+  for (const zone of DOCUMENT_ZONES)
+    for (const s of content[zone].sections) {
+      if (ids.has(s.id)) problems.push(`Section id ${s.id} is used twice`);
+      ids.add(s.id);
+      count[s.type] = (count[s.type] ?? 0) + 1;
+      if (zone !== "body" && BODY_ONLY_SECTIONS.includes(s.type))
+        problems.push(`A ${s.type} section goes in the body`);
+      if (zone !== "header" && s.type === "envelopeWindow")
+        problems.push("The envelope window goes in the header");
+    }
+  if (hasWindow(layout) && count.envelopeWindow !== 1)
+    problems.push("An envelope layout has one envelope window");
+  if (!hasWindow(layout) && count.envelopeWindow)
+    problems.push("A blank layout has no envelope window");
+  if ((count.linesTable ?? 0) > 1) problems.push("At most one lines table");
+  if ((count.totals ?? 0) > 1) problems.push("At most one totals section");
+  return problems;
+}
+
+const sectionBase = (id: string) => ({
+  id,
+  spaceAbove: 0,
+  spaceBelow: 0,
+  keepTogether: false,
+  hideWhenEmpty: false,
+});
+
+/** A new section of `type` with nothing in it yet. */
+export function newSection<T extends DocumentSectionType>(
+  type: T,
+  id: string,
+): DocumentSectionOf<T> {
+  const b = sectionBase(id);
+  const text = { fontSize: null, color: null, paragraphSpacing: 1.5 };
+  const made: Record<DocumentSectionType, DocumentSection> = {
+    text: { ...b, type: "text", ...text, content: richDoc() },
+    columns: {
+      ...b,
+      type: "columns",
+      ...text,
+      gap: 5,
+      columns: [
+        { share: 1, content: richDoc() },
+        { share: 1, content: richDoc() },
+      ],
+    },
+    details: {
+      ...b,
+      type: "details",
+      labelSize: 8.5,
+      headingSize: 9,
+      labelColor: "#666666",
+      rows: [{ heading: "", fields: [{ label: "", value: [] }], valueSize: 10.5, spaceBelow: 0 }],
+    },
+    image: { ...b, type: "image", source: "companyLogo", size: null, align: "left" },
+    envelopeWindow: { ...b, type: "envelopeWindow", ...text, content: richDoc() },
+    linesTable: { ...b, type: "linesTable" },
+    totals: { ...b, type: "totals" },
+    spacer: { ...b, type: "spacer", height: 5 },
+    divider: { ...b, type: "divider", color: "#d9d9d9", thickness: 0.6 },
+    pageBreak: { ...b, type: "pageBreak" },
+  };
+  return made[type] as DocumentSectionOf<T>;
+}
+
+/** An id no section of `content` has yet, from `prefix`. */
+export function freeSectionId(content: DocumentContent, prefix: string) {
+  const used = new Set(DOCUMENT_ZONES.flatMap((z) => content[z].sections.map((s) => s.id)));
+  if (!used.has(prefix)) return prefix;
+  let n = 2;
+  while (used.has(`${prefix}-${n}`)) n++;
+  return `${prefix}-${n}`;
+}
+
+/**
+ * `content` for `layout`: going from one envelope to the other keeps the window as it is; to Blank,
+ * the window's text becomes a text section at the top of the header, so nothing is lost; from Blank
+ * to an envelope, an empty window is added to the header.
+ */
+export function applyLayout(content: DocumentContent, layout: DocumentLayout): DocumentContent {
+  const header = content.header.sections;
+  const window = header.find((s) => s.type === "envelopeWindow");
+  if (hasWindow(layout)) {
+    if (window) return content;
+    return {
+      ...content,
+      header: {
+        ...content.header,
+        sections: [...header, newSection("envelopeWindow", freeSectionId(content, "window"))],
+      },
+    };
+  }
+  if (!window) return content;
+  const { type: _, content: text, ...rest } = window;
+  const kept: DocumentSection[] = text.content.length
+    ? [{ ...rest, type: "text", content: text }]
+    : [];
+  return {
+    ...content,
+    header: {
+      ...content.header,
+      sections: [...kept, ...header.filter((s) => s !== window)],
+    },
+  };
+}
+
+export type { RichDoc, RichInline };

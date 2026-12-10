@@ -1,83 +1,60 @@
 import { z } from "zod";
-import { addressVarNames } from "../services/address.ts";
+import { quoteFrame } from "../services/legacyTemplate.ts";
+import {
+  DOCUMENT_LAYOUTS,
+  type DocumentContent,
+  documentContentProblems,
+  documentContentSchema,
+} from "./documentSections.ts";
+import { DOCUMENT_TEMPLATE_TYPES, type DocumentTemplateType } from "./documentTypes.ts";
 import type { LANGUAGES } from "./preferences.ts";
+import type { RichBlock, RichInline, RichMark } from "./richText.ts";
 import { withBuiltInsFrom } from "./templates.ts";
-
-/** What a document template is for (6.4.0 Step 22a); `order` comes later. */
-export const DOCUMENT_TEMPLATE_TYPES = ["quote"] as const;
-export type DocumentTemplateType = (typeof DOCUMENT_TEMPLATE_TYPES)[number];
 
 /** Paper sizes the renderer knows; a document template picks one. */
 export const DOCUMENT_FORMATS = ["A4", "LETTER"] as const;
 export type DocumentFormat = (typeof DOCUMENT_FORMATS)[number];
 
 /**
- * Where the branding and the client go (6.4.0 Step 22a, asked by the user): the logo and company
- * on the left with the client in the right window of a European DL envelope, or mirrored, the
- * client in the left window of a US #10 envelope.
+ * A document template (ADR-0025, ADR-0026): its name and type, the paper, the layout (where the
+ * envelope's window is, if anywhere) and its content, the sections it is built from (6.5.0 Step 5).
  */
-export const DOCUMENT_LAYOUTS = ["brandingLeft", "brandingRight"] as const;
-export type DocumentLayout = (typeof DOCUMENT_LAYOUTS)[number];
-
-/** The logo's size: one side in millimetres, the other following the logo's shape. */
-export const documentLogoSizeSchema = z.object({
-  by: z.enum(["width", "height"]),
-  mm: z.number().min(5).max(150),
-});
-export type DocumentLogoSize = z.infer<typeof documentLogoSizeSchema>;
-
-/** A text block: Markdown (a subset, see `documentText`) with `{{variables}}`. */
-const block = z.string().max(5000);
-
-/**
- * How a document looks (ADR-0025, 6.4.0 Step 22a). The page's frame is fixed (the logo, the
- * envelope window, the lines, the totals, the page numbers); the template picks the paper, the
- * title, the colour, and writes the blocks around it.
- */
-export const documentTemplateSchema = z.object({
+const templateShape = z.object({
   id: z.string().min(1).max(64),
   name: z.string().trim().min(1).max(100),
   type: z.enum(DOCUMENT_TEMPLATE_TYPES),
   isDefault: z.boolean(),
   format: z.enum(DOCUMENT_FORMATS),
-  /** A template saved before this field was moved with branding on the left (migration 0168). */
   layout: z.enum(DOCUMENT_LAYOUTS),
-  /** One line of plain text with variables: "Quote". */
-  title: z.string().trim().max(120),
-  showLogo: z.boolean(),
-  /** Null: automatic, small and never enlarged. Kept inside the branding's column either way. */
-  logoSize: documentLogoSizeSchema.nullable(),
-  /** The title, the line under the table's header and the one over the total. */
-  accent: z.string().regex(/^#[0-9a-f]{6}$/i),
-  /** The line with the client's VAT number, email and phone under the quote's details. */
-  clientDetails: z.boolean(),
-  /** Who the client block names when the quote has no client. */
-  genericClient: z.string().trim().min(1).max(120),
-  /** Under the logo, left of the envelope window. */
-  company: block,
-  /** In the envelope window; what doesn't fit is cut. */
-  client: block,
-  /** Above the lines. */
-  intro: block,
-  /** At the bottom of every page. */
-  footer: z.string().max(1000),
+  content: documentContentSchema,
 });
-export type DocumentTemplate = z.infer<typeof documentTemplateSchema>;
+
+/** The content has to fit the layout: an envelope's window, or none on a blank page. */
+const fitsLayout = (
+  t: { layout?: (typeof DOCUMENT_LAYOUTS)[number]; content?: DocumentContent },
+  ctx: z.RefinementCtx,
+) => {
+  if (!t.layout || !t.content) return;
+  for (const message of documentContentProblems(t.layout, t.content))
+    ctx.addIssue({ code: "custom", path: ["content"], message });
+};
+
+export const documentTemplateSchema = templateShape.superRefine(fitsLayout);
+export type DocumentTemplate = z.infer<typeof templateShape>;
 
 /**
  * A new or changed template (6.5.0 Step 2): the server gives the id, and the default changes only
  * through `POST /api/document-templates/:id/default`. No field has a `.default()`, so a PATCH
- * leaves out what it doesn't change.
+ * leaves out what it doesn't change; a PATCH's `content` replaces the whole content, and one that
+ * changes only the layout gets the content fitted to it (`applyLayout`).
  */
-export const documentTemplateInputSchema = documentTemplateSchema.omit({
-  id: true,
-  isDefault: true,
-});
-export type DocumentTemplateInput = z.infer<typeof documentTemplateInputSchema>;
-export const documentTemplatePatchSchema = documentTemplateInputSchema.partial().strict();
+const inputShape = templateShape.omit({ id: true, isDefault: true });
+export const documentTemplateInputSchema = inputShape.superRefine(fitsLayout);
+export type DocumentTemplateInput = z.infer<typeof inputShape>;
+export const documentTemplatePatchSchema = inputShape.partial().strict();
 
 /** A template as the API returns it: a row of `document_templates`. */
-export const documentTemplateRowSchema = documentTemplateSchema.extend({
+export const documentTemplateRowSchema = templateShape.extend({
   /** A shipped template (`builtin-<type>`): it can be reset, not removed, and keeps its type. */
   builtIn: z.boolean(),
   createdAt: z.string(),
@@ -85,26 +62,23 @@ export const documentTemplateRowSchema = documentTemplateSchema.extend({
 });
 export type DocumentTemplateRow = z.infer<typeof documentTemplateRowSchema>;
 
-/** The variables each type offers, in the order the editor lists them. */
-export const DOCUMENT_VARIABLES: Record<DocumentTemplateType, readonly string[]> = {
-  quote: [
-    "company.name",
-    ...addressVarNames("company"),
-    "company.vat",
-    "company.email",
-    "company.phone",
-    "company.website",
-    "client.name",
-    ...addressVarNames("client"),
-    "client.vat",
-    "client.email",
-    "client.phone",
-    "quote.number",
-    "quote.date",
-    "quote.validUntil",
-    "quote.total",
-  ],
-};
+// The built-in quote's text, written out (ADR-0025: English data a person edits, not translation
+// keys); the frame around it is the 6.4 document's (`quoteFrame`).
+const v = (name: string, marks?: RichMark[]): RichInline => ({
+  type: "variable",
+  attrs: { name },
+  ...(marks && { marks }),
+});
+const txt = (text: string, marks?: RichMark[]): RichInline => ({
+  type: "text",
+  text,
+  ...(marks && { marks }),
+});
+const br: RichInline = { type: "hardBreak" };
+const lines = (...rows: RichInline[][]): RichInline[] =>
+  rows.flatMap((r, i) => (i ? [br, ...r] : r));
+const paragraph = (content: RichInline[]): RichBlock => ({ type: "paragraph", content });
+const strong: RichMark[] = [{ type: "bold" }, { type: "textStyle", attrs: { color: "#111111" } }];
 
 /**
  * The shipped templates, per language (ADR-0025: English data a person edits, not translation keys).
@@ -118,33 +92,50 @@ export const BUILT_IN_DOCUMENT_TEMPLATES: Record<(typeof LANGUAGES)[number], Doc
       type: "quote",
       isDefault: true,
       format: "A4",
-      layout: "brandingLeft",
-      title: "Quote",
-      showLogo: true,
-      logoSize: null,
-      accent: "#111111",
-      clientDetails: true,
-      genericClient: "Final consumer",
-      company: [
-        "**{{company.name}}**",
-        "{{company.addressLine1}}",
-        "{{company.addressLine2}}",
-        "{{company.postalCode}} {{company.city}}",
-        "{{company.country}}",
-        "VAT: {{company.vat}}",
-        "{{company.email}}",
-        "{{company.phone}}",
-        "{{company.website}}",
-      ].join("\n"),
-      client: [
-        "**{{client.name}}**",
-        "{{client.addressLine1}}",
-        "{{client.addressLine2}}",
-        "{{client.postalCode}} {{client.city}}",
-        "{{client.country}}",
-      ].join("\n"),
-      intro: "",
-      footer: "This document is not an invoice.",
+      layout: "euEnvelope",
+      content: quoteFrame({
+        layout: "euEnvelope",
+        accent: "#111111",
+        title: [txt("Quote")],
+        showLogo: true,
+        logoSize: null,
+        company: {
+          type: "doc",
+          content: [
+            paragraph(
+              lines(
+                [v("company.name", strong)],
+                [v("company.addressLine1")],
+                [v("company.addressLine2")],
+                [v("company.postalCode"), txt(" "), v("company.city")],
+                [v("company.country")],
+                [txt("VAT: "), v("company.vat")],
+                [v("company.email")],
+                [v("company.phone")],
+                [v("company.website")],
+              ),
+            ),
+          ],
+        },
+        client: {
+          type: "doc",
+          content: [
+            paragraph(
+              lines(
+                [v("client.name", [{ type: "bold" }])],
+                [v("client.addressLine1")],
+                [v("client.addressLine2")],
+                [v("client.postalCode"), txt(" "), v("client.city")],
+                [v("client.country")],
+              ),
+            ),
+          ],
+        },
+        intro: { type: "doc", content: [] },
+        footer: { type: "doc", content: [paragraph([txt("This document is not an invoice.")])] },
+        clientDetails: true,
+        genericClient: "Final consumer",
+      }),
     },
   ],
 };

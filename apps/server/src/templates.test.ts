@@ -2,11 +2,15 @@ import {
   BUILT_IN_DOCUMENT_TEMPLATES,
   BUILT_IN_EMAIL_TEMPLATES,
   type DocumentTemplate,
+  sectionsFromLegacy,
   TEMPLATES_MAX,
 } from "@3d-maker-suite/core";
-import { openDb } from "@3d-maker-suite/db";
+import { openDb, schema } from "@3d-maker-suite/db";
+import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import { buildApp } from "./app.ts";
+import { upgradeDocumentTemplates } from "./lib/templates.ts";
+import { LEGACY_BUILT_IN } from "./testDocumentGolden.ts";
 import { signedIn } from "./testRealDb.ts";
 
 // Templates in their own tables (6.5.0 Step 2, ADR-0025): the built-ins are there from the start,
@@ -72,14 +76,14 @@ describe("document and email templates (6.5.0 Step 2)", () => {
   });
 
   it("create one; a change writes only the fields it was sent", async () => {
-    const created = await req("POST", DOCS, documentInput({ name: "Colour", footer: "F" }));
+    const created = await req("POST", DOCS, documentInput({ name: "Colour", format: "LETTER" }));
     expect(created.statusCode).toBe(201);
     const made = created.json();
     expect(made).toMatchObject({ name: "Colour", isDefault: false, builtIn: false });
     expect(made.id).not.toBe(QUOTE.id);
 
-    const patched = (await req("PATCH", `${DOCS}/${made.id}`, { title: "Offer" })).json();
-    expect(patched).toEqual({ ...made, title: "Offer", updatedAt: expect.any(String) });
+    const patched = (await req("PATCH", `${DOCS}/${made.id}`, { name: "Offer" })).json();
+    expect(patched).toEqual({ ...made, name: "Offer", updatedAt: expect.any(String) });
   });
 
   it("make default: one default per type", async () => {
@@ -157,10 +161,110 @@ describe("document and email templates (6.5.0 Step 2)", () => {
 
   it("an unknown id is not found", async () => {
     expect(codeOf(await req("GET", `${DOCS}/missing`))).toEqual([404, "not_found"]);
-    expect((await req("PATCH", `${DOCS}/missing`, { title: "x" })).statusCode).toBe(404);
+    expect((await req("PATCH", `${DOCS}/missing`, { name: "x" })).statusCode).toBe(404);
     expect((await req("POST", `${DOCS}/missing/default`)).statusCode).toBe(404);
     expect((await req("POST", `${MAIL}/missing/reset`)).statusCode).toBe(404);
     expect((await req("DELETE", `${MAIL}/missing`)).statusCode).toBe(404);
+  });
+});
+
+describe("templates built from sections (6.5.0 Step 5)", () => {
+  const { documentTemplates } = schema;
+  const OLD = "2026-01-02T03:04:05.000Z";
+  /** The 6.4 built-in's content, as a 6.4 database holds it (format and layout are columns). */
+  const { format: _, layout: __, ...legacyContent } = LEGACY_BUILT_IN;
+  const edited = {
+    ...legacyContent,
+    title: "Offer {{quote.number}}",
+    accent: "#aa3300",
+    clientDetails: false,
+    company: "**{{company.name}}**\n- one\n- two",
+    footer: "Thanks, [us](https://example.test)",
+  };
+
+  it("converts the 6.4 templates at start, keeping their Updated date", async () => {
+    db.update(documentTemplates)
+      .set({ content: legacyContent, updatedAt: OLD })
+      .where(eq(documentTemplates.id, QUOTE.id))
+      .run();
+    // 0171 has already renamed the layout; content saved before some 6.4 fields keeps their default.
+    db.insert(documentTemplates)
+      .values({
+        id: "old",
+        name: "Old",
+        type: "quote",
+        format: "LETTER",
+        layout: "usEnvelope",
+        content: edited,
+        createdAt: OLD,
+        updatedAt: OLD,
+      })
+      .run();
+    db.insert(documentTemplates)
+      .values({
+        id: "bare",
+        name: "Bare",
+        type: "quote",
+        format: "A4",
+        layout: "euEnvelope",
+        content: {},
+      })
+      .run();
+
+    expect(upgradeDocumentTemplates(db)).toBe(3);
+    expect(upgradeDocumentTemplates(db)).toBe(0);
+
+    const list: (DocumentTemplate & { updatedAt: string })[] = (await req("GET", DOCS)).json();
+    const byId = (id: string) => list.find((t) => t.id === id);
+    expect(byId(QUOTE.id)).toMatchObject({ content: QUOTE.content, updatedAt: OLD });
+    expect(byId("old")).toMatchObject({
+      layout: "usEnvelope",
+      content: sectionsFromLegacy(edited, "usEnvelope"),
+      updatedAt: OLD,
+    });
+    expect(byId("bare")?.content).toEqual(QUOTE.content);
+    expect(byId("old")?.content.body.sections.find((s) => s.id === "details")).toMatchObject({
+      rows: [expect.anything()],
+    });
+  });
+
+  it("a change of layout alone fits the content to it; content that doesn't fit is refused", async () => {
+    const url = `${DOCS}/${QUOTE.id}`;
+    const blank = (await req("PATCH", url, { layout: "blank" })).json();
+    const header = blank.content.header.sections;
+    expect(header.map((s: { id: string; type: string }) => [s.id, s.type])).toEqual([
+      ["window", "text"],
+      ["logo", "image"],
+      ["company", "text"],
+    ]);
+    // Back to an envelope: the text stays, an empty window is added.
+    const eu = (await req("PATCH", url, { layout: "euEnvelope" })).json();
+    expect(eu.content.header.sections.at(-1)).toMatchObject({
+      id: "window-2",
+      type: "envelopeWindow",
+      content: { type: "doc", content: [] },
+    });
+    // US keeps the window as it is.
+    const us = (await req("PATCH", url, { layout: "usEnvelope" })).json();
+    expect(us.content).toEqual(eu.content);
+
+    expect(codeOf(await req("PATCH", url, { layout: "blank", content: QUOTE.content }))).toEqual([
+      400,
+      "template_content",
+    ]);
+    const twice = {
+      ...QUOTE.content,
+      body: {
+        sections: [...QUOTE.content.body.sections, ...QUOTE.content.body.sections.slice(0, 1)],
+      },
+    };
+    const res = await req("POST", DOCS, documentInput({ content: twice }));
+    // A whole template is checked by its schema, the reason with the field.
+    expect(codeOf(res)).toEqual([400, "validation_error"]);
+    expect(JSON.stringify(res.json().error.details)).toContain("is used twice");
+
+    const reset = (await req("POST", `${url}/reset`)).json();
+    expect(reset).toMatchObject({ layout: QUOTE.layout, content: QUOTE.content });
   });
 });
 
