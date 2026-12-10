@@ -45,11 +45,18 @@ export function TemplatePreview({
   const scroller = useRef<HTMLDivElement>(null);
   const at = ZOOMS.indexOf(zoom as (typeof ZOOMS)[number]);
 
-  // The selected section's first box comes into view, if the preview scrolled away from it.
+  // The selected section's first box comes into view inside the preview, if it scrolled away from
+  // it. Only the preview's box scrolls: the page stays where the user is (`scrollIntoView` would
+  // also scroll the page down to the preview).
   useEffect(() => {
-    if (!selected) return;
-    const el = scroller.current?.querySelector(`[data-box="${CSS.escape(selected)}"]`);
-    el?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+    const box = scroller.current;
+    if (!selected || !box) return;
+    const el = box.querySelector(`[data-box="${CSS.escape(selected)}"]`);
+    if (!el) return;
+    const at = el.getBoundingClientRect();
+    const view = box.getBoundingClientRect();
+    if (at.top < view.top || at.bottom > view.bottom) box.scrollTop += at.top - view.top - 12;
+    if (at.left < view.left || at.right > view.right) box.scrollLeft += at.left - view.left - 12;
   }, [selected]);
 
   const overlay = (page: number) => {

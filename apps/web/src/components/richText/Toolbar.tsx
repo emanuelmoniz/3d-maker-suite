@@ -124,7 +124,8 @@ type CellAttrs = {
   backgroundColor?: string | null;
 };
 
-function useToolbarState(editor: Editor) {
+/** What the toolbar shows. Table commands exist only when the editor has tables. */
+function useToolbarState(editor: Editor, tables: boolean) {
   return useEditorState({
     editor,
     selector: ({ editor: e }) => {
@@ -149,8 +150,8 @@ function useToolbarState(editor: Editor) {
         link: e.isActive("link"),
         inTable: e.isActive("table"),
         headerRow: inHeader,
-        canMerge: e.can().mergeCells(),
-        canSplit: e.can().splitCell(),
+        canMerge: tables && e.can().mergeCells(),
+        canSplit: tables && e.can().splitCell(),
         borders: cell.borders ?? [...RICH_CELL_SIDES],
         borderColor: cell.borderColor ?? null,
         shading: cell.backgroundColor ?? null,
@@ -175,7 +176,7 @@ export function Toolbar({
   onLink: () => void;
 }) {
   const { t } = useTranslation();
-  const s = useToolbarState(editor);
+  const s = useToolbarState(editor, features.tables);
   const root = useRef<HTMLDivElement>(null);
   const active = useRef(0);
 

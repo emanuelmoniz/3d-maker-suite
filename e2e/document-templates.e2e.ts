@@ -162,6 +162,23 @@ test("document templates: edit in the page, duplicate, make default, search, res
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(status.filter({ hasText: "Saved" })).toBeVisible();
   await expect.poll(generic).toBe("Walk-in customer");
+
+  // Selecting a section opens its settings where the user is: the page doesn't scroll down to the
+  // preview, and the details' one-line value editors (no tables) draw without an error.
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await expect(
+    page.getByRole("region", { name: "Preview" }).getByRole("img", { name: /^Preview of Quote/ }),
+  ).toBeVisible({ timeout: 30_000 });
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page
+    .getByRole("region", { name: "Body", exact: true })
+    .getByRole("button", { name: /^Details/ })
+    .click();
+  const details = page.getByRole("region", { name: "Details", exact: true });
+  await expect(details.locator("[contenteditable='true']").first()).toBeVisible();
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  expect(errors).toEqual([]);
   await page.goto("/settings/documents");
   await table.getByRole("button", { name: "Reset Quote to as shipped" }).click();
   await expect.poll(generic).toBe("Final consumer");

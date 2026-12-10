@@ -6,6 +6,7 @@ import { act, StrictMode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { loadNamespace } from "../../i18n.ts";
+import type { RichTextFeatures } from "./extensions.ts";
 import RichTextEditor from "./RichTextEditor.tsx";
 import { stubLayout } from "./testEditor.ts";
 
@@ -29,7 +30,7 @@ afterEach(() => {
   document.body.replaceChildren();
 });
 
-function mount(value: RichDoc = DOC) {
+function mount(value: RichDoc = DOC, features?: RichTextFeatures) {
   const changes: RichDoc[] = [];
   const qc = new QueryClient();
   qc.setQueryData(["branding"], { logo: null, favicon: null, "company-logo": null });
@@ -47,6 +48,7 @@ function mount(value: RichDoc = DOC) {
             onChange={(d) => changes.push(d)}
             variables={DOCUMENT_TYPES.quote.variables}
             label="Intro"
+            features={features}
           />
         </QueryClientProvider>
       </StrictMode>,
@@ -75,6 +77,21 @@ describe("RichTextEditor", () => {
       expect(c.getAttribute("aria-label") || c.textContent?.trim(), c.outerHTML).toBeTruthy();
     expect(text.getAttribute("role")).toBe("textbox");
     expect(text.getAttribute("aria-label")).toBe("Intro");
+  });
+
+  it("draws and edits without tables, headings or images (a details value)", () => {
+    // The toolbar's state asked for table commands the editor doesn't have: the page broke.
+    const { editor, byName, changes } = mount(DOC, {
+      headings: false,
+      tables: false,
+      images: false,
+    });
+    act(() => {
+      editor.commands.setTextSelection({ from: 1, to: 6 });
+      editor.commands.toggleBold();
+    });
+    expect(byName("Bold").getAttribute("aria-pressed")).toBe("true");
+    expect(changes.length).toBeGreaterThan(0);
   });
 
   it("has one Tab stop, and arrows, Home and End move along it", () => {
