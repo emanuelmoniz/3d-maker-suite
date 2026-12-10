@@ -6345,6 +6345,10 @@ How this plan works:
   - A **client reference** on the quote, for documents and emails (Step 6).
 - **Asked by the user (2026-12-10, Step 9):**
   - A line added by hand to a quote has a **kind**: **Production**, **Labor** or **Other**. Production gets the production discount and tax, Labor the labor discount and tax, Other is a final value with only its own tax. The failure margin applies to production only, so a quote with no production has none. The Taxes card gets a **tax on other**, and Accounting an **Include tax in price on other** (Step 12b).
+- **Asked by the user (2026-12-10, after swapping AMS spools):**
+  - New spools from Bambu Cloud come in with their colour, not grey, and stop showing as changed on every review (Step 12c).
+  - A spool swapped in the AMS leaves its slot, even one the user set. When nothing matches, the slot is left empty and the app asks, and an unmatched new spool raises an alert (Step 12d).
+  - **Don't track** on a print's filament leaves a line on the print with no spool selected (Step 12e).
 - **Decided with the user (2026-12-04):**
   - The approach: a template is built from **sections** the user adds, removes, orders and styles; the PDF stays made by `pdfkit` on the server (no HTML-to-PDF engine, no headless browser: too heavy for a NAS and the desktop installs, and it would lose the envelope window and the totals). A free drag-anywhere page builder was weighed and dropped for that reason.
   - A template first picks the **paper** (A4, Letter), then the **layout**: **EU envelope** (DL, window on the right, today's `brandingLeft`), **US envelope** (#10, window on the left, today's `brandingRight`) or **Blank**. An envelope layout has an **envelope window** section whose content is edited but whose position and size are fixed. Blank has no window and gives the most freedom.
@@ -6669,6 +6673,76 @@ Do Step 12 of the 6.5.0 plan in PLAN.md. Guide me through the drying check on th
 Do Step 12b of the 6.5.0 plan in PLAN.md.
 ```
 
+## Phase 84b - Spools in the AMS and on prints
+
+Asked by the user on 2026-12-10, after swapping spools in the AMS 2 Pro. The causes below were found that day by reading the code and the dev hub's data. No code was written then.
+
+### [ ] Step 12c - Bambu Cloud spools keep their colour  **[plan mode]**
+**Model:** Opus · **Effort:** High
+**Why:** 7 of the 17 spools in the user's Bambu Cloud filament manager come into the app grey (`#808080`). These are the spools newly put in the AMS. Every import or review shows them as changed, even after the user matched one to a spool entered by hand. What was found:
+- `toSpool` (`packages/adapters/bambu/src/index.ts`) only reads a colour written `#RRGGBB[AA]` and turns anything else into `#808080`. That format came from Studio's sources, not from a recorded response. The same adapter reads the printer's `tray_color` and a task's `targetColor` without a `#`. So the cloud most likely stores a spool the AMS added by itself as `RRGGBBAA`, or with no `color` at all. The zod schema drops every other field, so the response wasn't seen. The raw value wasn't checked: reading the cloud with the stored token was not allowed in that session.
+- The grey is then treated as a real value. The review compares it with the spool's own colour (`diffValues`), so a spool matched to it is **Changed** on every run, and accepting the change paints the user's spool grey. A new spool is created grey. The AMS slot then never matches it: `matchSpool` needs the exact material and colour, and the tray reports the real one.
+- The dev hub's sync of 2026-12-10 17:55 left four spools for review, all `Bambu Lab PLA Matte/Pure #808080`.
+
+**Scope:**
+- **Check first** (read-only, with the user): list the filament manager the way the sync does, from a scratch script that never prints the token. The user must OK reading the stored Bambu Cloud token. For one grey spool and one good spool, write down the raw `color` and every other field that could hold a colour. Save a trimmed fixture with ids and names changed (`packages/adapters/bambu/fixtures/cloud/filament-v2.json`) and notes on its source.
+- `toSpool` reads what the check found: a hex with or without `#`, of 6 or 8 digits, and any other colour field. When the colour still can't be read, the spool has **no colour** (`colorHex` optional on `LibrarySpool`), not grey. An empty source value is never a difference (`diffValues`), so such a spool is never Changed and never overwrites the user's colour.
+- **A new spool without a colour:** plan mode decides. Options: it waits for a person, who fills in the colour like a `held` row; or it is created as "colour not known" and takes the colour the printer reads the first time it sits in a slot.
+- **Spools already imported grey:** the next sync with the real colour shows them as Changed once. Plan mode decides whether a spool whose last-seen value (`import_snapshots`) is `#808080` and whose own colour is also `#808080` takes the real colour without asking.
+- **Tests:** `toSpool` with each format the check found and with none; the review of a spool whose source has no colour (identical, not changed); a new spool without a colour; the matched spool from the report (no longer Changed).
+- **Docs:** wiki `Bambu-Cloud.md` (what is read, a spool without a colour), ADR-0019 if it lists the fields.
+
+**Done when:** every spool in the user's filament manager comes in with its real colour, or with none, never grey; a matched spool is no longer Changed on every run; the check's finding is saved with the fixture; tests, lint, `pnpm typecheck`, `pnpm i18n:check` and `pnpm wiki:check` pass.
+**Prompt:**
+```
+Do Step 12c of the 6.5.0 plan in PLAN.md. Ask me before the read-only cloud check.
+```
+
+### [ ] Step 12d - A spool swapped in the AMS leaves its slot, and the app asks  **[plan mode]**
+**Model:** Opus · **Effort:** High
+**Why:** slot 4 held **Charcoal**. The user put in **Ice Blue**. The printer page shows the printer's Ice Blue reading, but the slot's selector still says Charcoal, and nothing asks about it. In another swap of three spools, the app only showed "Probably …" and later raised "1 filament slot waits for a spool". What was found:
+- `autoLoad` (`apps/server/src/integrations/autoLoad.ts`) never touches a spool a person set (`loadedBy: "user"`), and both a pick and an **Accept** of a suggestion count as a person's. Only a tag the app already knows replaces it (`rfid`, learned when a print is charged to the spool), and a new spool has none yet. So Charcoal stays.
+- A print on that slot is then charged to Charcoal without asking: `matchPrint` treats the loaded spool as sure when the material is the same, whatever the colour (`packages/core/src/services/spoolMatch.ts`).
+- A spool the printer loaded is unloaded when the reading changes. That was the case of the three spools: the slot was empty, with a suggestion when several spools fit. "Probably X" sits under an empty selector and reads like a value.
+- No alert says an AMS slot has no spool. "1 filament slot waits for a spool" counts the filament lines of recorded **prints** that have no spool (Filament to review), not AMS slots. That's why it came after a print, not after the swap.
+- New spools also missed their automatic match because they came in grey (Step 12c).
+
+**Scope:**
+- **A person's spool leaves the slot when the printer reads another spool there.** The slot's reading at the time it was set (material, colour, tag) is stored with it and survives a restart. A different reading unloads it, and the slot is then matched like any other: one sure match loads that spool; otherwise the slot stays empty with its suggestions. The same reading never unloads it, so a spool entered by hand whose colour is a little off from the tray's keeps its slot. Plan mode decides where the reading is stored (for example a column next to `loaded_by`) and what a spool set before this step counts as.
+- **An alert for a slot with no spool:** a physical slot that the printer reads with no spool loaded raises one alert per printer, with the count. It links to the printer's Loaded spools and resolves when a spool is loaded or the tray is emptied. It follows the alert settings like the other kinds. Plan mode checks how long a slot waits before the alert (a swap just done, the match still running).
+- **The print alert's text says it is about prints** (today "{{count}} filament slot waits for a spool"). Plan mode picks the words, for example "Filament of {{count}} print waits for a spool".
+- **The slot row:** an empty slot shows **Nothing loaded** in the selector. A suggestion is shown as one ("Suggested: X" with **Accept**), so it can't be read as the loaded spool.
+- **`matchPrint`:** a loaded spool is sure only when the slot's reading at the print's start fits it, by material and, when both are known, by colour. Otherwise it is a guess that waits in Filament to review. Plan mode decides how close the colour must be (OKLab distance, as `closestSpool` does), because a hand-made spool has a typed colour.
+- **Tests:**
+  - `autoLoad`: a person's spool is unloaded by a new reading, kept by the same reading, and the rule holds across a restart.
+  - The new alert opens and resolves.
+  - `matchPrint` with a loaded spool of another colour.
+  - The e2e spec of the printer page with the mock printer swapping a tray.
+- **Docs:** wiki `Printers.md` (Loaded spools), `Bambu-LAN.md`, `Alerts.md`, `Filament-Review.md` and `Prints.md` (the alert's new text), ADR-0015 amended (a spool you set leaves when the printer reads another one).
+
+**Done when:** swapping a spool in the AMS clears a slot set by a person, loads the sure match or leaves the slot empty with its suggestion and an alert; a print on a slot whose loaded spool doesn't fit the reading waits for review; tests, lint, `pnpm typecheck`, `pnpm i18n:check` and `pnpm wiki:check` pass.
+**Prompt:**
+```
+Do Step 12d of the 6.5.0 plan in PLAN.md.
+```
+
+### [ ] Step 12e - A filament line without a spool shows on the print's form
+**Model:** Sonnet · **Effort:** Medium
+**Why:** after **Don't track** in Filament to review, the user wants the print to keep a line for that filament with no spool selected. What was found: the line is kept (`dismissed: true`, no spool), the grams stay on the print, and the print's page lists it as **Not tracked**. The print's edit form leaves out every line without a spool (`PrintFormPage.tsx`, "slots without a spool live in the review queue"). Saving the form keeps those lines (`apps/server/src/lib/prints.ts`), but they can't be seen or given a spool there. The Don't track window also says "This can't be undone".
+
+**Scope:**
+- The print's form shows each line without a spool as a row with no spool selected. The row shows its grams, its material and colour as a hint, and **Not tracked** or **Waiting for review**.
+- Picking a spool there books the grams on that spool, like **Assign** in Filament to review, and the line leaves the review queue. Left empty, the line stays as it was. Removing the row removes the line. Plan mode checks the API shape: `usages` today only takes lines with a spool.
+- The Don't track window stops saying it can't be undone, and says a spool can still be given on the print.
+- **Tests:** the form with a waiting line and a not-tracked line (shown, kept on save, booked when a spool is picked); the route; the e2e spec of the print form.
+- **Docs:** wiki `Filament-Review.md` (Don't track) and `Prints.md` (editing a print).
+
+**Done when:** a not-tracked or waiting line shows on the print's form with no spool, can get one there, and is kept when left empty; tests, lint, `pnpm typecheck`, `pnpm i18n:check` and `pnpm wiki:check` pass.
+**Prompt:**
+```
+Do Step 12e of the 6.5.0 plan in PLAN.md.
+```
+
 ## Phase 85 - Release
 
 ### [ ] Step 13 - Real test, docs, push & v6.5.0-alpha.1
@@ -6686,6 +6760,9 @@ Do Step 12b of the 6.5.0 plan in PLAN.md.
   - the editor on a phone
   - the AMS 2 Pro drying: shown on the dashboard and the printer page, time left counting down, gone when it ends
   - a quote with an added line of each kind (Production, Labor, Other) and a tax on other: the price, the PDF's lines and totals; a labor-only quote has no failure margin; a quote saved in 6.4.0 keeps its price
+  - a new Bambu spool put in the AMS: it comes from Bambu Cloud with its colour and loads in its slot; the 7 spools that were grey come in with their colours
+  - a spool you set in a slot, swapped in the AMS for another: the slot clears, loads the new spool or suggests it, and an alert names the slot; a print on it waits for review instead of charging the old spool
+  - Don't track on a print's filament, then the print's form: the line is there with no spool, and picking one books it
 - Fix anything found. Docs and wiki as named in each step, README feature list, CHANGELOG, version `6.5.0-alpha.1`, `pnpm version:check`, `pnpm wiki:check`, the full suite by the timeout rules.
 - Commit on `dev`, push, tag `v6.5.0-alpha.1` on `dev`.
 
@@ -6851,6 +6928,9 @@ Then fast-forward main to dev, push, push the v6.5.0 tag and confirm the release
 | document templates: lines table with any value of the quote, own tables, totals | 6.5 · 6, 9 |
 | document and email templates: rich-text editor with variables and a live preview | 6.5 · 7, 8, 11 |
 | AMS drying from Bambu LAN: time left and temperature | 6.5 · 12 |
+| new AMS spools come from Bambu Cloud grey (#808080) and show as changed on every review | 6.5 · 12c |
+| a spool swapped in the AMS: clear the slot's old spool, ask when no match, alert for unmatched new spools | 6.5 · 12d |
+| Don't track in a print's spool review: the print keeps a line with no spool | 6.5 · 12e |
 
 ---
 
