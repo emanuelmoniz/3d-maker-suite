@@ -37,8 +37,17 @@ const OUTCOMES = {
   unknown: "prints:outcomes.unknown",
 } as const;
 
-/** `id`: the print's line the row shows; a row added here has none. */
-type Row = { key: number; id?: string; spoolId: string; grams: string };
+/**
+ * `id`: the print's line the row shows; a row added here has none. `loose`: that line has no spool
+ * yet (waiting for review, or not tracked).
+ */
+type Row = {
+  key: number;
+  id?: string;
+  spoolId: string;
+  grams: string;
+  loose?: PrintDetail["usages"][number];
+};
 
 function PrintForm({ print }: { print?: PrintDetail }) {
   // Adding a spool is filament write's (6.2.0 Step 3f).
@@ -81,16 +90,15 @@ function PrintForm({ print }: { print?: PrintDetail }) {
   ).filter((mp) => mp.printerModelId === modelId || mp.id === print?.machinePresetId);
   const [machinePresetId, setMachinePresetId] = useState(print?.machinePresetId ?? "");
   // The filament row a new spool is for.
-  const [addSpoolTo, setAddSpoolTo] = useState<number | null>(null);
+  const [addSpoolTo, setAddSpoolTo] = useState<Row | null>(null);
   const [rows, setRows] = useState<Row[]>(
-    (print?.usages ?? [])
-      .filter((u) => u.spoolId) // slots without a spool live in the review queue
-      .map((u, key) => ({
-        key,
-        id: u.id,
-        spoolId: u.spoolId ?? "",
-        grams: String(u.grams),
-      })),
+    (print?.usages ?? []).map((u, key) => ({
+      key,
+      id: u.id,
+      spoolId: u.spoolId ?? "",
+      grams: String(u.grams ?? ""),
+      loose: u.spoolId ? undefined : u,
+    })),
   );
   const [estimated, setEstimated] = useState(print?.durationEstimated ?? false);
   const [nextKey, setNextKey] = useState(rows.length);
@@ -110,6 +118,22 @@ function PrintForm({ print }: { print?: PrintDetail }) {
     );
   const setRow = (key: number, p: Partial<Row>) =>
     setRows((rs) => rs.map((r) => (r.key === key ? { ...r, ...p } : r)));
+  // What the printer said about a line without a spool, and why it has none.
+  const looseHint = (u: NonNullable<Row["loose"]>) => (
+    <span className="inline-flex items-center gap-2">
+      {u.colorHex && (
+        <span
+          aria-hidden
+          className="size-4 rounded-full border border-border"
+          style={{ background: u.colorHex }}
+        />
+      )}
+      {t("prints:form.looseHint", {
+        filament: [u.material, u.colorHex].filter(Boolean).join(" ") || t("prints:review.unknown"),
+        state: t(u.dismissed ? "prints:detail.untracked" : "prints:detail.waiting"),
+      })}
+    </span>
+  );
   const spoolLabel = (s: Spool) =>
     t("prints:form.spoolOption", {
       name: spoolName(t, s),
@@ -140,6 +164,7 @@ function PrintForm({ print }: { print?: PrintDetail }) {
       failureReason: hasReason(outcome) ? text(f, "failureReason") || null : null,
       notes: text(f, "notes") || null,
       energyWh: text(f, "energy") ? Number(text(f, "energy")) : null,
+      // A line without a spool left empty is not sent: the server keeps it as it is.
       usages: rows
         .filter((r) => r.spoolId && Number(r.grams) > 0)
         // Each line keeps its own slot and tag on the server; a new row has neither.
@@ -155,9 +180,16 @@ function PrintForm({ print }: { print?: PrintDetail }) {
       left && mayChangeOrder && accounting
         ? await projectLeft.confirm(left.orderId, left.projectId, print?.id ?? "")
         : false;
+    // Rows of lines without a spool that were taken off the form.
+    const removedUsages = (print?.usages ?? [])
+      .filter((u) => !u.spoolId && !rows.some((r) => r.id === u.id))
+      .map((u) => u.id);
     // mutateAsync, not mutate's callbacks: saving an edit remounts this form (see PrintEditPage),
     // which would drop them.
-    const saved = (await save.mutateAsync(body).catch(() => null)) as PrintDetail | null;
+    const saved = (await (print
+      ? patch.mutateAsync({ ...body, removedUsages })
+      : create.mutateAsync(body)
+    ).catch(() => null)) as PrintDetail | null;
     if (!saved) return;
     await tags.persist(saved.id);
     if (drop && left?.projectId) await projectLeft.drop(left.orderId, left.projectId);
@@ -310,12 +342,12 @@ function PrintForm({ print }: { print?: PrintDetail }) {
           {rows.map((r) => (
             <div key={r.key} className="flex items-end gap-2">
               <div className="min-w-0 flex-1">
-                <FormField label={t("prints:form.spool")}>
+                <FormField label={t("prints:form.spool")} hint={r.loose && looseHint(r.loose)}>
                   {(p) => {
                     const picker = (
                       <Combobox
                         {...p}
-                        required
+                        required={!r.loose}
                         value={r.spoolId}
                         onChange={(v) => setRow(r.key, { spoolId: v })}
                         options={[
@@ -331,7 +363,7 @@ function PrintForm({ print }: { print?: PrintDetail }) {
                     return canAddSpool ? (
                       <PickerWithAdd
                         label={t("prints:form.newSpool")}
-                        onAdd={() => setAddSpoolTo(r.key)}
+                        onAdd={() => setAddSpoolTo(r)}
                       >
                         {picker}
                       </PickerWithAdd>
@@ -347,6 +379,9 @@ function PrintForm({ print }: { print?: PrintDetail }) {
                     <input
                       {...p}
                       required
+                      // Without a spool the line stays as it is, grams included.
+                      disabled={!!r.loose && !r.spoolId}
+                      placeholder={r.loose ? t("prints:review.gramsUnknown") : undefined}
                       type="number"
                       min={0.01}
                       step={0.01}
@@ -470,9 +505,14 @@ function PrintForm({ print }: { print?: PrintDetail }) {
         {projectLeft.dialog}
       </form>
       <NewSpoolDialog
-        open={addSpoolTo === null ? null : {}}
+        open={
+          addSpoolTo && {
+            colorHex: addSpoolTo.loose?.colorHex ?? undefined,
+            filament: addSpoolTo.loose?.material ?? undefined,
+          }
+        }
         onClose={() => setAddSpoolTo(null)}
-        onSaved={(sp) => addSpoolTo !== null && setRow(addSpoolTo, { spoolId: sp.id })}
+        onSaved={(sp) => addSpoolTo && setRow(addSpoolTo.key, { spoolId: sp.id })}
       />
     </>
   );

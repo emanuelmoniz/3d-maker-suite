@@ -17,7 +17,7 @@ export function FormField({
   children,
 }: {
   label: string;
-  hint?: string;
+  hint?: ReactNode;
   error?: string;
   /** Spans both columns of a `formGrid`. */
   wide?: boolean;

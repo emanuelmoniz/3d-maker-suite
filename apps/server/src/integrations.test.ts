@@ -1606,6 +1606,41 @@ describe("filament matching of imported prints", () => {
     ]);
   });
 
+  it("a print's edit keeps a line without a spool, books it, or removes it", async () => {
+    const a = await spool("#00ff00"); // no match: every slot waits
+    await syncNow();
+    const [first, second] = await queue();
+    const lines = async (id: string) => (await get(`/api/prints/${id}`)).usages;
+    await send("POST", "/api/prints/filament-review/dismiss", { usageIds: [second.usageId] });
+
+    // Nothing named: both stay as they are.
+    for (const q of [first, second])
+      await send("PATCH", `/api/prints/${q.printId}`, { usages: [], removedUsages: [] });
+    expect(await lines(first.printId)).toMatchObject([{ id: first.usageId, dismissed: false }]);
+    expect(await lines(second.printId)).toMatchObject([{ id: second.usageId, dismissed: true }]);
+
+    // A row naming the line books it, as Assign does, and it leaves the queue.
+    for (const q of [first, second])
+      await send("PATCH", `/api/prints/${q.printId}`, {
+        usages: [{ id: q.usageId, spoolId: a.id, grams: q.grams }],
+      });
+    expect(await left(a.id)).toBe(1000 - first.grams - second.grams);
+    expect(await queue()).toHaveLength(1);
+    expect(await lines(second.printId)).toMatchObject([
+      { spoolId: a.id, grams: second.grams, dismissed: false, material: second.material },
+    ]);
+    expect(await lines(second.printId)).toHaveLength(1);
+
+    // Removing deletes a line without a spool only: a booked one's id is ignored.
+    const [third] = await queue();
+    const [booked] = await lines(first.printId);
+    await send("PATCH", `/api/prints/${first.printId}`, { removedUsages: [booked.id] });
+    expect(await lines(first.printId)).toHaveLength(1);
+    await send("PATCH", `/api/prints/${third.printId}`, { removedUsages: [third.usageId] });
+    expect(await lines(third.printId)).toEqual([]);
+    expect(await left(a.id)).toBe(1000 - first.grams - second.grams);
+  });
+
   it("refuses to assign more than the spool holds", async () => {
     await syncNow();
     const small = await spool("#123456", 1);

@@ -55,11 +55,20 @@ export const printInputSchema = base.refine(
   successHasNoReason,
 );
 
-/** Any subset. Sending `usages` replaces the whole list. */
+/**
+ * Any subset. Sending `usages` replaces the list of lines that have a spool. A line without one
+ * (waiting for review, or not tracked) is kept unless a row names it (`id`), which books it on
+ * that row's spool, or `removedUsages` does, which deletes it.
+ */
 export const printPatchSchema = base
   .partial()
   // Without the default: a patch that leaves `usages` out keeps them.
-  .extend({ usages: base.shape.usages.unwrap().optional(), archived: z.boolean().optional() })
+  .extend({
+    usages: base.shape.usages.unwrap().optional(),
+    /** Ids of lines without a spool to delete; the id of a line with one is ignored. */
+    removedUsages: z.array(id).max(64).optional(),
+    archived: z.boolean().optional(),
+  })
   .strict()
   .refine((p) => p.outcome !== "success" || !p.failureReason, successHasNoReason);
 

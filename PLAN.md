@@ -6790,7 +6790,7 @@ Do Step 12d of the 6.5.0 plan in PLAN.md.
 Do Step 12f of the 6.5.0 plan in PLAN.md. Ask me before the read-only check on the A1.
 ```
 
-### [ ] Step 12e - A filament line without a spool shows on the print's form
+### [x] Step 12e - A filament line without a spool shows on the print's form
 **Model:** Sonnet · **Effort:** Medium
 **Why:** after **Don't track** in Filament to review, the user wants the print to keep a line for that filament with no spool selected. What was found: the line is kept (`dismissed: true`, no spool), the grams stay on the print, and the print's page lists it as **Not tracked**. The print's edit form leaves out every line without a spool (`PrintFormPage.tsx`, "slots without a spool live in the review queue"). Saving the form keeps those lines (`apps/server/src/lib/prints.ts`), but they can't be seen or given a spool there. The Don't track window also says "This can't be undone". Since Step 11b, each row of the form keeps its line's slot and tag. A row added here for a line without a spool keeps that line's slot, tag, material and colour too.
 
@@ -6802,6 +6802,7 @@ Do Step 12f of the 6.5.0 plan in PLAN.md. Ask me before the read-only check on t
 - **Docs:** wiki `Filament-Review.md` (Don't track) and `Prints.md` (editing a print).
 
 **Done when:** a not-tracked or waiting line shows on the print's form with no spool, can get one there, and is kept when left empty; tests, lint, `pnpm typecheck`, `pnpm i18n:check` and `pnpm wiki:check` pass.
+**Done (2026-12-11):** every line of the print shows on its form; one without a spool has an empty picker, its colour and material with **Waiting for review** or **Not tracked**, and grams that open once a spool is picked. API: `usages` is unchanged (lines with a spool); a row naming a spool-less line's `id` books it, and the patch's new `removedUsages` deletes the rows taken off the form, so a line neither names is kept. The Don't track window says a spool can still be picked on the print's edit form. Plan mode wasn't used.
 **Prompt:**
 ```
 Do Step 12e of the 6.5.0 plan in PLAN.md.

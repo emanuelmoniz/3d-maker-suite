@@ -84,13 +84,17 @@ Failed or cancelled prints still use filament, so enter the partial amount. Each
 
 - **Add spool** adds a line. **Remove spool** (the trash button) removes it.
 - The plus beside a spool opens **New spool** to add a spool without leaving the form.
-- A line with no spool or no grams is not saved.
+- A line you add with no spool or no grams is not saved.
 
 The weights of the spools go down when you save.
 
 A line a printer reported keeps what the printer read when you save: its AMS slot, the spool's RFID tag, the material and the colour. If you change the spool on such a line, the new spool learns the line's tag (its [RFID tag](Filament.md#spool-details-card) row). A line you add on the form has no slot and no tag.
 
-Slots of an imported print that wait for a spool don't show on the form. They are in [Filament review](Filament-Review.md).
+A line with no spool, which an imported print can have, shows on the form with no spool picked. Under it are the material and colour the printer reported, and **Waiting for review** or **Not tracked**.
+
+- Pick a spool and save to take the grams from it, as **Assign** does in [Filament review](Filament-Review.md). A waiting line then leaves that page. **Grams** opens once a spool is picked. If it said **Unknown**, type the grams.
+- Leave the spool empty and the line stays as it is.
+- **Remove spool** removes the line from the print.
 
 ### Estimated durations
 

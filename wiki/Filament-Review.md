@@ -55,7 +55,7 @@ The list holds the spools that were opened on or before the print's day. Spools 
 | **Accept** | Shown when the picked spool is the app's suggestion. It takes the grams from that spool |
 | **Assign** | Shown when you picked another spool. It takes the grams from that one. It is off until a spool is picked |
 | **Add new spool** | Opens the new spool form with the colour and material filled in. The new spool is picked for the row, and you press **Assign** |
-| **Don't track** | Skips this slot. The grams stay on the print, but no spool is deducted |
+| **Don't track** | Skips this slot. The grams stay on the print, but no spool is deducted. You can still pick a spool on [the print's form](Prints.md#filament-used) |
 
 If it fails, the page says **Couldn't assign that spool. Check that it has enough filament left.**
 
@@ -67,7 +67,7 @@ Tick rows, or the box in the header, and a bar shows the count with three button
 |---|---|
 | **Accept suggestions** | Accepts each row's own suggestion at once |
 | **Assign a spool…** | Opens **Assign a spool to N slots**. Pick one **Spool** for all of them and press **Assign**. Slots the spool doesn't fit are left as they are and listed afterwards |
-| **Don't track** | Asks **Don't track N slots?** and says **The grams stay on the prints, but no spool is deducted. This can't be undone.** Confirm with **Don't track** |
+| **Don't track** | Asks **Don't track N slots?** and says **The grams stay on the prints, but no spool is deducted. You can still pick a spool on each print's edit form.** Confirm with **Don't track** |
 
 After **Assign** or **Accept suggestions**, if some rows were blocked, the page says **Assigned X of Y** and lists each blocked row with the reason. Those rows stay ticked, so you can try another spool. A row with **Unknown** grams is always blocked here (**Type the grams used first**): type its grams and assign it on its own row.
 
@@ -123,7 +123,7 @@ A Bambu LAN print whose job file couldn't be read gets its grams from the [Bambu
 ## Limits and tips
 
 - Nothing is charged until you decide. Weights in [Filament](Filament.md) stay as they were until then.
-- **Don't track** can't be undone. A print that is not tracked says **Not tracked** on its page.
+- A line you chose **Don't track** for does not come back to this page. The print says **Not tracked** on its page, and you can still pick a spool for it on [the print's form](Prints.md#filament-used).
 - A spool learns its tag the first time a slot with that tag is charged to it. Picking the right spool here fixes a wrong one.
 - To stop waiting for every print, set the review level to **Never** or switch **Track usage** off on a source. A slot with unknown grams, or of a print with an unknown outcome, still waits, so no spool is charged 0 g, or for a print that may have failed, by mistake.
 

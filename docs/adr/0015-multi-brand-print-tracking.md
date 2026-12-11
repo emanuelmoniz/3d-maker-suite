@@ -183,6 +183,8 @@ New kinds in the kind catalog (ADR-0016):
 ### Printers with no network
 Manual logging from a project plate's slice result, as today.
 
+**A line without a spool on the print's form (amendment, 6.5.0 Step 12e).** A waiting or not-tracked line was invisible on the print's edit form, so **Don't track** couldn't be taken back. `PATCH /api/prints/:id` still takes only lines with a spool in `usages`. A row naming such a line's `id` books it (it keeps its slot, tag, material and colour), `removedUsages` deletes such lines, and a line neither names is kept, so a client that sends only spooled lines loses nothing.
+
 ## Rejected options
 - **A Home Assistant bridge as the main path:** it needs Home Assistant, and every HA integration names its entities differently. It stays a later adapter for brands nobody else covers.
 - **Printer control (pause, stop, start):** safety, and a much bigger scope. The app records; it doesn't drive the printer.

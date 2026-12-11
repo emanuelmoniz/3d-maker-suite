@@ -6,7 +6,7 @@ import {
   usableOn,
 } from "@3d-maker-suite/core";
 import { type Db, schema } from "@3d-maker-suite/db";
-import { and, eq, gt, isNotNull, ne, sum } from "drizzle-orm";
+import { and, eq, gt, inArray, isNotNull, ne, or, sum } from "drizzle-orm";
 import { HttpError } from "../errors.ts";
 import { spoolName } from "./catalog.ts";
 import { readPreferences } from "./preferences.ts";
@@ -104,6 +104,7 @@ export const bookOrLink = (
  * (append-only: an edit or delete adds a "print" entry, it never rewrites history).
  * With `ledger` false (a backlog import whose spools are already up to date) the rows are saved
  * but no spool weight is touched.
+ * A line without a spool (waiting or not tracked) stays unless a row names its `id`.
  * Throws inside the caller's transaction, which rolls everything back.
  */
 export const syncUsages = (
@@ -129,7 +130,7 @@ export const syncUsages = (
   const old = tx
     .select()
     .from(printFilamentUsages)
-    .where(and(eq(printFilamentUsages.printId, printId), isNotNull(printFilamentUsages.spoolId)))
+    .where(eq(printFilamentUsages.printId, printId))
     .all();
   const net = new Map<string, number>(); // spoolId -> grams to give back (+) or take (-)
   if (ledger)
@@ -152,9 +153,15 @@ export const syncUsages = (
     if (remaining < 0) throw shortOf(tx, spoolId, title, -grams);
     if (round(grams) !== 0) setRemaining(tx, spoolId, "print", remaining, title);
   }
-  // Slots without a spool (the review queue) are kept: the edit form doesn't show them.
+  // A line without a spool goes only when a row names it: that row is the line, now on a spool.
+  const named = next.flatMap((u) => u.id ?? []);
   tx.delete(printFilamentUsages)
-    .where(and(eq(printFilamentUsages.printId, printId), isNotNull(printFilamentUsages.spoolId)))
+    .where(
+      and(
+        eq(printFilamentUsages.printId, printId),
+        or(isNotNull(printFilamentUsages.spoolId), inArray(printFilamentUsages.id, named)),
+      ),
+    )
     .run();
   // An edit form doesn't carry what the printer read: a row naming its line (`id`, never the slot,
   // which two lines can share) keeps the line's slot, tag, material and colour, and what its spool

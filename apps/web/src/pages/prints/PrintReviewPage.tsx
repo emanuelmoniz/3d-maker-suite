@@ -35,7 +35,7 @@ import { NewSpoolDialog } from "../filament/NewSpoolDialog.tsx";
 
 /**
  * The bar over ticked rows: one spool for all of them, or none tracked. Assign runs at once and
- * lists the rows it couldn't do, which stay selected; Don't track can't be undone, so it asks.
+ * lists the rows it couldn't do, which stay selected; Don't track takes rows off this page, so it asks.
  */
 function ReviewBar({
   rows,

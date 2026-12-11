@@ -43,3 +43,61 @@ test("the print form keeps each line's slot", async ({ page, app }) => {
   await expect(page).toHaveURL(new RegExp(`/prints/${print.id}$`));
   expect(await slots()).toEqual([2, 4, null]);
 });
+
+// 6.5.0 Step 12e: a line without a spool (waiting, or not tracked) shows on the form.
+test("the print form shows a line without a spool and books it", async ({ page, app }) => {
+  const { id } = await app.api<{ id: string }>("POST", "/api/integrations", {
+    adapterId: "mock",
+    secrets: { token: "t" },
+  });
+  // No spool matches the mock prints' orange PLA: their slots wait.
+  await app.api("PATCH", `/api/integrations/${id}`, {
+    policies: [{ type: "prints", mode: "auto", frequency: "1h" }],
+  });
+  await app.api("POST", `/api/integrations/${id}/sync`, { type: "printers" });
+  await app.api("POST", `/api/integrations/${id}/sync`, { type: "prints" });
+  const spool = await app.api<{ id: string }>("POST", "/api/filament/spools", {
+    ...filamentOf(await seedFilament(app.api)),
+    colorHex: "#00aa00",
+    initialGrams: 1000,
+  });
+  const queue = async () =>
+    (
+      await app.api<{ items: { usageId: string; printId: string }[] }>(
+        "GET",
+        "/api/prints/filament-review",
+      )
+    ).items;
+  const [waiting, untracked] = await queue();
+  if (!waiting || !untracked) throw new Error("expected two waiting slots");
+  await app.api("POST", "/api/prints/filament-review/dismiss", { usageIds: [untracked.usageId] });
+  const usages = async (printId: string) =>
+    (await app.api<PrintDetail>("GET", `/api/prints/${printId}`)).usages;
+  const picker = page.getByRole("combobox", { name: "Spool" });
+  const save = async (printId: string) => {
+    await page.getByRole("button", { name: "Save print" }).click();
+    await expect(page).toHaveURL(new RegExp(`/prints/${printId}$`));
+  };
+
+  // Left empty, the waiting line is kept.
+  await page.goto(`/prints/${waiting.printId}/edit`);
+  await expect(page.getByText("Waiting for review")).toBeVisible();
+  await expect(page.getByLabel("Grams")).toBeDisabled();
+  await page.getByLabel("Name", { exact: true }).fill("Kept");
+  await save(waiting.printId);
+  expect(await usages(waiting.printId)).toMatchObject([{ spoolId: null, dismissed: false }]);
+
+  // A spool picked books it and takes it off the queue.
+  await page.goto(`/prints/${waiting.printId}/edit`);
+  await pick(picker, 1);
+  await save(waiting.printId);
+  expect(await usages(waiting.printId)).toMatchObject([{ spoolId: spool.id }]);
+  expect((await queue()).map((q) => q.usageId)).not.toContain(waiting.usageId);
+
+  // A line not tracked shows too; removing its row removes it.
+  await page.goto(`/prints/${untracked.printId}/edit`);
+  await expect(page.getByText("Not tracked")).toBeVisible();
+  await page.getByRole("button", { name: "Remove spool" }).click();
+  await save(untracked.printId);
+  expect(await usages(untracked.printId)).toEqual([]);
+});

@@ -451,12 +451,13 @@ export const printsRoutes =
       },
       async (req) => {
         const cur = detail(req.params.id);
-        const { usages, energyWh, archived, ...fields } = req.body;
+        const { usages, removedUsages, energyWh, archived, ...fields } = req.body;
         // Archiving alone writes nothing else: the estimates below follow today's printer, and
         // the stats must not move (ADR-0018).
         if (
           archived !== undefined &&
           !usages &&
+          !removedUsages &&
           energyWh === undefined &&
           !Object.keys(fields).length
         ) {
@@ -498,6 +499,16 @@ export const printsRoutes =
             .where(eq(prints.id, cur.id))
             .run();
           joinOrder(tx, merged);
+          if (removedUsages)
+            tx.delete(printFilamentUsages)
+              .where(
+                and(
+                  eq(printFilamentUsages.printId, cur.id),
+                  isNull(printFilamentUsages.spoolId),
+                  inArray(printFilamentUsages.id, removedUsages),
+                ),
+              )
+              .run();
           if (usages) syncUsages(tx, cur.id, merged.title, usages);
           // A new start date can put the print before a spool it keeps was opened.
           else if (fields.startedAt)

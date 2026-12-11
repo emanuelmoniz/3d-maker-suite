@@ -52,6 +52,7 @@
     "spool": "Spool",
     "grams": "Grams",
     "addSpool": "Add spool",
+    "looseHint": "{{filament}} · {{state}}",
     "newSpool": "New spool",
     "removeSpool": "Remove spool",
     "spoolOption": "{{name}} · {{weight}} left",
@@ -89,7 +90,7 @@
       "blocked": "The ones below stay selected, so you can try another spool.",
       "dismissTitle_one": "Don't track {{count, number}} slot?",
       "dismissTitle_other": "Don't track {{count, number}} slots?",
-      "dismissBody": "The grams stay on the prints, but no spool is deducted. This can't be undone."
+      "dismissBody": "The grams stay on the prints, but no spool is deducted. You can still pick a spool on each print's edit form."
     },
     "emptyTitle": "Nothing to review",
     "emptyBody": "Every imported print is matched to a spool.",
