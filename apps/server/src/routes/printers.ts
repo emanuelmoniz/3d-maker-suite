@@ -2,6 +2,7 @@ import {
   apiErrorSchema,
   archivedFilter,
   dateRangeQuery,
+  hasLevel,
   type IntegrationAdapter,
   isNetworkPrinter,
   listQuery,
@@ -13,6 +14,7 @@ import {
   type PrinterDetail,
   type PrinterPatch,
   type PrinterRow,
+  type PrinterStatus,
   pageOf,
   printerCommentSchema,
   printerConnectionSchema,
@@ -24,6 +26,7 @@ import {
   printerSchema,
   printerSortFields,
   printStatsSchema,
+  readingOf,
   readsPrinterSerial,
   spoolLoadSchema,
   summarizePrints,
@@ -77,6 +80,11 @@ export const printersRoutes =
     adapters: IntegrationAdapter[] = [],
     /** Only to name the secrets a source has stored. */
     key?: Buffer,
+    /** What an online printer physically reads in a slot now (`autoLoad.slotAt`, 6.5.0 Step 12d). */
+    slotAt: (
+      printerId: string,
+      slot: number,
+    ) => PrinterStatus["snapshot"]["slots"][number] | undefined = () => undefined,
   ): FastifyPluginAsyncZod =>
   async (app) => {
     /**
@@ -370,19 +378,29 @@ export const printersRoutes =
         schema: {
           params,
           body: spoolLoadSchema,
-          response: { 204: z.null(), 400: apiErrorSchema, ...notFound },
+          response: { 204: z.null(), 400: apiErrorSchema, 403: apiErrorSchema, ...notFound },
         },
       },
       async (req, reply) => {
         const printer = get(req.params.id);
-        const { slot, spoolId } = req.body;
+        const { slot, spoolId, useSlotColor } = req.body;
         if (spoolId) {
           const s = db.select().from(spools).where(eq(spools.id, spoolId)).get();
           if (!s || s.archivedAt)
             throw new HttpError(400, "invalid_reference", "Unknown or archived spool");
         }
-        // Yours from now on: only a tag the printer reads replaces it (Step 19b).
-        loadSpool(db, printer.id, slot, spoolId, "user");
+        // A spool's colour is the spool's: changing it is a spool edit.
+        if (useSlotColor && req.user && !hasLevel(req.user.rights.permissions, "filament", "write"))
+          throw new HttpError(
+            403,
+            "forbidden",
+            "Changing a spool's colour needs Filament at Write",
+          );
+        // Yours, under what the slot reads now: another reading there unloads it (6.5.0 Step 12d).
+        const r = slotAt(printer.id, slot);
+        if (spoolId && useSlotColor && r?.colorHex)
+          db.update(spools).set({ colorHex: r.colorHex }).where(eq(spools.id, spoolId)).run();
+        loadSpool(db, printer.id, slot, spoolId, "user", r ? readingOf(r) : null);
         return reply.status(204).send(null);
       },
     );

@@ -689,9 +689,13 @@ export const spools = sqliteTable(
     loadedPrinterId: text().references(() => printers.id, { onDelete: "set null" }),
     loadedSlot: integer(),
     loadedAt: text(),
-    // Who loaded it (Step 19b): `printer` = the printer's reading of the slot, which may replace or
-    // unload it; `user` = you, which only a tag replaces. Null when not loaded.
+    // Who loaded it (Step 19b): `printer` = the printer's reading of the slot, `user` = you. Null
+    // when not loaded.
     loadedBy: text({ enum: SPOOL_LOADERS }),
+    // What the printer read in the slot when it was loaded (`readingOf`, 6.5.0 Step 12d): another
+    // reading there, or the tray emptied, unloads it, also one you set. Null = loaded with no
+    // reading (before 12d, or the printer didn't read the slot): it stays if it fits the next one.
+    loadedReading: text(),
     // The tag a printer read on it (Bambu AMS `tray_uuid`), learned the first time a slot with
     // that tag is charged to it; a print naming the tag is then this spool for sure (ADR-0015).
     rfid: text(),

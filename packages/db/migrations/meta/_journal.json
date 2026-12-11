@@ -1233,6 +1233,13 @@
       "when": 1796947289328,
       "tag": "0175_quote_line_kinds",
       "breakpoints": true
+    },
+    {
+      "idx": 176,
+      "version": "6",
+      "when": 1796959442259,
+      "tag": "0176_slot_without_spool",
+      "breakpoints": true
     }
   ]
 }

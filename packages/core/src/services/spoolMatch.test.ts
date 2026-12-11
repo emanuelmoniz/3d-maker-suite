@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
   closestSpool,
+  fitsReading,
   matchLoaded,
   matchPrint,
   matchSpool,
+  readingOf,
   type SpoolCandidate,
   type SpoolMatchMode,
   usableOn,
@@ -122,7 +124,7 @@ describe("matchPrint", () => {
   });
 
   it("takes a slot's loaded spool for sure; as a guess when the printer reported another material", () => {
-    const loaded = (s: number | null | undefined) => (s === 0 ? "b" : undefined);
+    const loaded = (s: number | null | undefined) => (s === 0 ? { id: "b" } : undefined);
     const two = [spool("a"), spool("b")];
     // Two of one colour would be a guess; the loaded one is sure, and no other slot takes it (the
     // slot without a loaded spool stays a guess).
@@ -154,8 +156,25 @@ describe("matchPrint", () => {
     expect(matchPrint([{ ...slot, slot: 0 }], [spool("a")], () => [], loaded)).toEqual([sure("a")]);
   });
 
+  it("a spool loaded under a reading is sure only for its colour or that reading (6.5.0 Step 12d)", () => {
+    const at0 = { ...slot, slot: 0 };
+    const two = [spool("a"), spool("b")];
+    const under = (reading: string) => (s: number | null | undefined) =>
+      s === 0 ? { id: "b", reading } : undefined;
+    // Loaded under an earlier reading of the same colour: sure.
+    expect(matchPrint([at0], two, () => [], under("pla|#ff8800||"))).toEqual([sure("b")]);
+    // The slot now reads another colour (the spool was swapped): a guess a person checks.
+    const blue = { ...at0, colorHex: "#00ccff" };
+    expect(matchPrint([blue], two, () => [], under("pla|#ff8800||"))).toEqual([guess("b")]);
+    // Another colour, but the very reading a person loaded it under: their word, sure.
+    expect(matchPrint([blue], two, () => [], under(readingOf(blue)))).toEqual([sure("b")]);
+    // Loaded with no reading (a printer that doesn't read its slots): the material alone.
+    const none = (s: number | null | undefined) => (s === 0 ? { id: "b" } : undefined);
+    expect(matchPrint([blue], two, () => [], none)).toEqual([sure("b")]);
+  });
+
   it("takes the spool that carries the slot's tag first, before the loaded one", () => {
-    const loaded = () => "b";
+    const loaded = () => ({ id: "b" });
     const spools = [spool("a", { rfid: "T1" }), spool("b"), spool("c")];
     expect(matchPrint([{ ...slot, slot: 0, rfid: "T1" }], spools, () => [], loaded)).toEqual([
       sure("a"),
@@ -183,11 +202,32 @@ describe("matchPrint", () => {
         [{ ...slot, slot: 0, spoolId: "spoolman:3" }],
         spools,
         () => [],
-        () => "b",
+        () => ({ id: "b" }),
       ),
     ).toEqual([sure("a")]);
     // One the app doesn't have: the colour match, and the named one isn't taken by another slot.
     expect(matchPrint([{ ...slot, spoolId: "spoolman:9" }], [spool("b")])).toEqual([sure("b")]);
+  });
+});
+
+describe("fitsReading and readingOf", () => {
+  it("fits only the exact material and colour, ignoring case and what isn't read", () => {
+    const pla = { material: "PLA", colorHex: "#FF8800" };
+    expect(fitsReading(pla, { material: "pla", colorHex: "#ff8800" })).toBe(true);
+    expect(fitsReading(pla, { material: "PLA", colorHex: "#ff8801" })).toBe(false);
+    expect(fitsReading(pla, { material: "PETG", colorHex: "#ff8800" })).toBe(false);
+    expect(fitsReading(pla, { material: "PLA" })).toBe(true);
+    expect(fitsReading(pla, {})).toBe(true);
+  });
+
+  it("one key per reading, the same whatever the case", () => {
+    expect(readingOf({ material: "PLA", colorHex: "#FF8800", rfid: "T1" })).toBe("pla|#ff8800|t1|");
+    expect(readingOf({ material: "pla", colorHex: "#ff8800", rfid: "t1", spoolId: null })).toBe(
+      "pla|#ff8800|t1|",
+    );
+    expect(readingOf({ material: "PLA", colorHex: "#ff8800" })).not.toBe(
+      readingOf({ material: "PLA", colorHex: "#00ccff" }),
+    );
   });
 });
 

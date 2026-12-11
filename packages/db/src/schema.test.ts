@@ -931,8 +931,9 @@ describe("migration 0088", () => {
     });
     // The 15 kinds of 0088, the two preset kinds 0090 adds and 0101's, 0127's three printer kinds,
     // 0130's filament_review, 0134's printer_unreachable, 0147's slicer_reinstall_failed,
-    // 0152's accessory_found, 0153's print_cancelled and 0155's print_unknown.
-    expect(Object.keys(off.admin ?? {})).toHaveLength(27);
+    // 0152's accessory_found, 0153's print_cancelled, 0155's print_unknown and 0176's
+    // slot_without_spool.
+    expect(Object.keys(off.admin ?? {})).toHaveLength(28);
     expect([off.editor, off.viewer, off.nf]).toEqual([{}, {}, {}]);
 
     const on = kinds({ price: true, openDate: true });
@@ -3477,5 +3478,52 @@ describe("migration 0175", () => {
     expect(rows.map((r) => r.updatedAt)).toEqual(["saved", "saved", "saved"]);
     expect(rows[1]?.form).toEqual({ quantity: 1 });
     expect(rows[2]?.form).toEqual({ overrides: { manual: [] } });
+  });
+});
+
+describe("migration 0176", () => {
+  it("adds slot_without_spool, notify for Admin, keeps alert states and loaded spools (6.5.0 Step 12d)", () => {
+    const now = migrateAcross(175, (sqlite) => {
+      const run = (q: string) => sqlite.prepare(q).run();
+      run(
+        `insert into users (id, email, display_name, password_hash, role_id, created_at, updated_at) values ('u', 'u@x.io', 'u', 'x', '${BUILT_IN_ROLE_IDS.admin}', 'x', 'x')`,
+      );
+      run(
+        "insert into alerts (id, kind, severity, module, task, entity_type, entity_id, created_at) values ('a', 'filament_review', 'warning', 'filament', 't', 'filament_review', 'queue', 'x')",
+      );
+      run(
+        "insert into alert_states (alert_id, user_id, read_at, updated_at) values ('a', 'u', 'r', 'x')",
+      );
+      run("insert into printers (id, name, created_at, updated_at) values ('p', 'P', 'x', 'x')");
+      run(
+        "insert into filament_materials (id, name, created_at, updated_at) values ('m', 'PLA', 'x', 'x')",
+      );
+      run(
+        "insert into spools (id, number, material_id, loaded_printer_id, loaded_slot, loaded_at, loaded_by, created_at, updated_at) values ('s', 1, 'm', 'p', 3, 'x', 'user', 'x', 'x')",
+      );
+    });
+    expect(now.select().from(s.alertStates).all()).toEqual([
+      expect.objectContaining({ alertId: "a", readAt: "r" }),
+    ]);
+    const kinds = Object.fromEntries(
+      now
+        .select()
+        .from(s.roles)
+        .all()
+        .map((r) => [r.builtIn, r.alertKinds.slot_without_spool]),
+    );
+    expect(kinds).toEqual({ admin: "notify", editor: undefined, viewer: undefined });
+    // A spool loaded before has no reading: it stays if it fits the next one.
+    expect(now.select().from(s.spools).get()).toMatchObject({
+      loadedPrinterId: "p",
+      loadedSlot: 3,
+      loadedBy: "user",
+      loadedReading: null,
+    });
+    now.$client
+      .prepare(
+        "insert into alerts (id, kind, severity, module, task, entity_type, entity_id, created_at) values ('b', 'slot_without_spool', 'warning', 'printers', 't', 'printer', 'p', 'x')",
+      )
+      .run();
   });
 });

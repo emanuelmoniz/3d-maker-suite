@@ -207,7 +207,7 @@ test("roles: viewer and editor see only what they can do; logs show the actor", 
 
   // The same from the alerts: the waiting filament opens its queue, Open sources the sync.
   await page.goto("/alerts");
-  const waiting = /filament slots? waits? for a spool/;
+  const waiting = /prints? (has|have) filament waiting for a spool/;
   await page.getByRole("listitem").filter({ hasText: waiting }).getByRole("link").click();
   await page.getByRole("link", { name: waiting }).click();
   await expect(page).toHaveURL(/\/prints\/review/);

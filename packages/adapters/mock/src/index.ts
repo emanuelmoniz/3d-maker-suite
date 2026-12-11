@@ -189,6 +189,17 @@ export function mockAdapter(state: MockState = fixture()): IntegrationAdapter {
       liveCycleSec: z.number().int().min(20).max(3600).optional(),
       // The live printer reports an AMS Lite with this serial (6.4.0 Step 13); unset, none.
       moduleSerial: z.string().min(1).optional(),
+      // The trays the live printer physically reads (6.5.0 Step 12d); unset, the job's one slot.
+      // e2e swaps a spool by editing them.
+      trays: z
+        .array(
+          z.object({
+            slot: z.number().int().min(0),
+            material: z.string().min(1),
+            colorHex: z.string().regex(/^#[0-9a-f]{6}$/i),
+          }),
+        )
+        .optional(),
     }),
     // No real program runs; the integration still needs a `slicerPath` that exists (any file).
     slicer: {
@@ -200,12 +211,28 @@ export function mockAdapter(state: MockState = fixture()): IntegrationAdapter {
     },
     secretsSchema: z.object({ token: z.string().min(1) }),
     create: ({ config, secrets }) => {
-      const { label, liveCycleSec, moduleSerial } = config as {
+      const { label, liveCycleSec, moduleSerial, trays } = config as {
         label?: string;
         liveCycleSec?: number;
         moduleSerial?: string;
+        trays?: { slot: number; material: string; colorHex: string }[];
       };
-      const live = liveSource(liveCycleSec ?? LIVE_CYCLE_SEC);
+      const source = liveSource(liveCycleSec ?? LIVE_CYCLE_SEC);
+      const live = (): PrinterSnapshot => {
+        const s = source();
+        if (!trays) return s;
+        return {
+          ...s,
+          physicalSlots: true,
+          slots: trays.map((t) => ({
+            ...t,
+            unit: 0,
+            ...(s.slots[0]?.slot === t.slot && s.slots[0]),
+            material: t.material,
+            colorHex: t.colorHex.toLowerCase(),
+          })),
+        };
+      };
       const modules = moduleSerial
         ? [
             {

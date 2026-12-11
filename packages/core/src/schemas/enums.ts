@@ -44,6 +44,7 @@ export const ALERT_KINDS = [
   "printer_unreachable",
   "filament_review",
   "accessory_found",
+  "slot_without_spool",
 ] as const;
 export const ALERT_SEVERITIES = ["error", "warning", "success"] as const;
 // Who gets a kind (ADR-0016): not at all, in the app, or in the app and on their channels.

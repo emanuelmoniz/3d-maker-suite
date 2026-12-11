@@ -1,33 +1,45 @@
-import { PRINT_MAX_SLOTS, type PrinterStatus } from "@3d-maker-suite/core";
+import { PRINT_MAX_SLOTS, type PrinterStatus, type Spool } from "@3d-maker-suite/core";
 import { Link } from "@tanstack/react-router";
-import { Plus, RefreshCw } from "lucide-react";
+import { Lightbulb, Plus, RefreshCw } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "../../components/Button.tsx";
 import { Combobox } from "../../components/Combobox.tsx";
+import { ConfirmDialog } from "../../components/ConfirmDialog.tsx";
 import { Section } from "../../components/Section.tsx";
+import { Swatch } from "../../components/Swatch.tsx";
 import { ApiError } from "../../lib/api.ts";
 import { useCan } from "../../lib/auth.ts";
 import { textLink } from "../../lib/cx.ts";
 import { spoolName, useLoadSpool, useSpools } from "../../lib/filament.ts";
 import { formatWeight } from "../../lib/format.ts";
 import { slotName, useReadPrinter } from "../../lib/printerStatus.ts";
+import { NewSpoolDialog } from "../filament/NewSpoolDialog.tsx";
 
 /** How long "Read just now" stays. */
 const READ_MS = 5000;
 
 const same = (a?: string, b?: string) => !!a && !!b && a.toLowerCase() === b.toLowerCase();
 
+type Reading = PrinterStatus["snapshot"]["slots"][number];
+/** A spool you pick whose colour isn't the slot's: whether it takes the slot's colour. */
+type Picked = { slot: number; label: string; spool: Spool; colorHex: string };
+
 /**
  * The spool in each slot (ADR-0015): a new print on a slot charges it. The slots the printer
  * reports, those with a spool, and at least one; slots of a unit up to the last of them. A printer
  * that reads its slots loads its spools itself (Step 19b), or suggests one where several fit, and
- * can be asked to report them again (**Read from printer**).
+ * can be asked to report them again (**Read from printer**). A slot it reads with no spool can
+ * have one picked, or a new one added from what it reads (6.5.0 Step 12d).
  */
 export function LoadedSpools({ printerId, live }: { printerId: string; live?: PrinterStatus }) {
   const { t } = useTranslation();
   const can = useCan("printers.loadSpools");
+  const canEditSpools = useCan("filament");
   const load = useLoadSpool(printerId);
+  const [picked, setPicked] = useState<Picked | null>(null);
+  const [takeColor, setTakeColor] = useState(true);
+  const [adding, setAdding] = useState<{ slot: number; r: Reading } | null>(null);
   const spools = (useSpools().data?.items ?? []).filter(
     (s) => !s.archivedAt && s.status !== "empty",
   );
@@ -103,7 +115,9 @@ export function LoadedSpools({ printerId, live }: { printerId: string; live?: Pr
       )}
       <ul className="grid gap-3">
         {slots.map((slot) => {
+          // What the printer physically reads there: a job file's colour (Moonraker) is no spool.
           const r = reported.find((s) => s.slot === slot);
+          const inTray = live?.snapshot.physicalSlots ? r : undefined;
           const spool = spools.find(
             (s) => s.loadedPrinterId === printerId && s.loadedSlot === slot,
           );
@@ -111,10 +125,25 @@ export function LoadedSpools({ printerId, live }: { printerId: string; live?: Pr
             ? undefined
             : spools.find((s) => s.id === suggestions.find((x) => x.slot === slot)?.spoolId);
           const label = slotName(t, slot);
-          // The material the printer reports for the slot first.
-          const options = [...spools].sort(
-            (a, b) => Number(same(b.material, r?.material)) - Number(same(a.material, r?.material)),
-          );
+          // The spools that are what the printer reads first, then those of its material.
+          const rank = (s: Spool) =>
+            Number(same(s.material, r?.material)) +
+            Number(same(s.material, r?.material) && same(s.colorHex, r?.colorHex));
+          const options = [...spools].sort((a, b) => rank(b) - rank(a));
+          const pick = (id: string) => {
+            const s = spools.find((x) => x.id === id);
+            // Another colour than the slot reads: it may take the slot's, so it loads by itself next.
+            if (s && inTray?.colorHex && canEditSpools && !same(s.colorHex, inTray.colorHex)) {
+              setTakeColor(true);
+              return setPicked({ slot, label, spool: s, colorHex: inTray.colorHex });
+            }
+            load.mutate({ slot, spoolId: id || null });
+          };
+          const option = (s: Spool) =>
+            t("prints:form.spoolOption", {
+              name: spoolName(t, s),
+              weight: formatWeight(s.remainingGrams),
+            });
           return (
             <li key={slot} className="grid items-center gap-2 sm:grid-cols-[7rem_10rem_1fr_auto]">
               <span className="font-medium">{label}</span>
@@ -134,17 +163,10 @@ export function LoadedSpools({ printerId, live }: { printerId: string; live?: Pr
                     aria-label={t("printers:loaded.pick", { slot: label })}
                     value={spool?.id ?? ""}
                     disabled={load.isPending}
-                    onChange={(v) => load.mutate({ slot, spoolId: v || null })}
+                    onChange={pick}
                     options={[
                       { value: "", label: t("printers:loaded.none") },
-                      ...options.map((s) => ({
-                        value: s.id,
-                        color: s.colorHex,
-                        label: t("prints:form.spoolOption", {
-                          name: spoolName(t, s),
-                          weight: formatWeight(s.remainingGrams),
-                        }),
-                      })),
+                      ...options.map((s) => ({ value: s.id, color: s.colorHex, label: option(s) })),
                     ]}
                   />
                 ) : spool ? (
@@ -157,25 +179,31 @@ export function LoadedSpools({ printerId, live }: { printerId: string; live?: Pr
                 {spool?.loadedBy === "printer" && (
                   <span className="text-muted text-sm">{t("printers:loaded.byPrinter")}</span>
                 )}
+                {/* A suggestion, apart from the value, so it can't be read as the loaded spool. */}
                 {idea && (
-                  <span className="text-muted text-sm">
-                    {t("printers:loaded.suggested", { name: spoolName(t, idea) })}
-                  </span>
+                  <div className="flex flex-wrap items-center gap-2 rounded-md border border-dashed border-border px-2 py-1 text-sm">
+                    <Lightbulb className="size-4 shrink-0 text-muted" aria-hidden />
+                    <Swatch hex={idea.colorHex} />
+                    <span className="min-w-0 flex-1 wrap-anywhere">
+                      {t("printers:loaded.suggested", { name: option(idea) })}
+                    </span>
+                    {can && (
+                      <Button
+                        variant="ghost"
+                        disabled={load.isPending}
+                        aria-label={t("printers:loaded.acceptSlot", {
+                          slot: label,
+                          name: spoolName(t, idea),
+                        })}
+                        onClick={() => load.mutate({ slot, spoolId: idea.id })}
+                      >
+                        {t("printers:loaded.accept")}
+                      </Button>
+                    )}
+                  </div>
                 )}
               </div>
-              {can && idea ? (
-                <Button
-                  variant="ghost"
-                  disabled={load.isPending}
-                  aria-label={t("printers:loaded.acceptSlot", {
-                    slot: label,
-                    name: spoolName(t, idea),
-                  })}
-                  onClick={() => load.mutate({ slot, spoolId: idea.id })}
-                >
-                  {t("printers:loaded.accept")}
-                </Button>
-              ) : can && spool ? (
+              {can && spool ? (
                 <Button
                   variant="ghost"
                   disabled={load.isPending}
@@ -184,6 +212,15 @@ export function LoadedSpools({ printerId, live }: { printerId: string; live?: Pr
                 >
                   {t("printers:loaded.clear")}
                 </Button>
+              ) : can && canEditSpools && inTray?.material ? (
+                <Button
+                  variant="ghost"
+                  aria-label={t("printers:loaded.addFromSlotIn", { slot: label })}
+                  onClick={() => setAdding({ slot, r: inTray })}
+                >
+                  <Plus className="size-4" aria-hidden />
+                  {t("printers:loaded.addFromSlot")}
+                </Button>
               ) : (
                 <span />
               )}
@@ -191,6 +228,46 @@ export function LoadedSpools({ printerId, live }: { printerId: string; live?: Pr
           );
         })}
       </ul>
+      <ConfirmDialog
+        open={!!picked}
+        title={
+          picked
+            ? t("printers:loaded.colorTitle", {
+                name: spoolName(t, picked.spool),
+                slot: picked.label,
+              })
+            : ""
+        }
+        description={t("printers:loaded.colorDescription")}
+        confirmLabel={t("printers:loaded.load")}
+        busy={load.isPending}
+        onCancel={() => setPicked(null)}
+        onConfirm={() => {
+          if (!picked) return;
+          load.mutate(
+            { slot: picked.slot, spoolId: picked.spool.id, useSlotColor: takeColor },
+            { onSettled: () => setPicked(null) },
+          );
+        }}
+      >
+        {picked && (
+          <label className="flex items-center gap-2">
+            <input
+              type="checkbox"
+              className="accent-accent"
+              checked={takeColor}
+              onChange={(e) => setTakeColor(e.target.checked)}
+            />
+            <Swatch hex={picked.colorHex} />
+            {t("printers:loaded.useSlotColor", { color: picked.colorHex })}
+          </label>
+        )}
+      </ConfirmDialog>
+      <NewSpoolDialog
+        open={adding && { colorHex: adding.r.colorHex, filament: adding.r.material }}
+        onClose={() => setAdding(null)}
+        onSaved={(s) => adding && load.mutate({ slot: adding.slot, spoolId: s.id })}
+      />
     </Section>
   );
 }

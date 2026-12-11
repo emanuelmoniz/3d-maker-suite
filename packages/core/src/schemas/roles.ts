@@ -346,6 +346,12 @@ export const ALERT_KIND_CATALOG: Record<AlertKind, KindRule> = {
     condition: false,
     default: "app",
   },
+  // A slot the printer reads with no spool loaded (6.5.0 Step 12d): who can load one.
+  slot_without_spool: {
+    needs: (p) => p["printers.loadSpools"],
+    condition: true,
+    default: "app",
+  },
 };
 
 const subscription = z.enum(ALERT_SUBSCRIPTIONS);

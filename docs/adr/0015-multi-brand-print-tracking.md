@@ -116,18 +116,28 @@ A cancelled or failed print whose printer doesn't report the grams really used g
 ### Which spool
 The first that answers wins:
 1. the printer says: AMS or CFS RFID, the Spoolman spool a Moonraker job names. A spool learns its tag the first time a slot with it is charged to it (a sure match, a loaded spool, a person's pick in the review, or a spool changed on a line of the print's form); the latest charge wins, so a wrong pick is mended by the next. An edit on the print's form names each line by its id, never by its slot, and the line keeps its slot, tag, material and colour (amended in 6.5.0 Step 11b: the form sent each row's place as its slot, so a save moved a tray's tag to another spool);
-2. the **loaded spool per printer slot**, which the user sets on the printer page, or the printer loads by itself (amended in 6.0.0 Step 19b, below). One whose material differs from what the printer reported for the slot isn't sure;
+2. the **loaded spool per printer slot**, which the user sets on the printer page, or the printer loads by itself (amended in 6.0.0 Step 19b, below). One whose material differs from what the printer reported for the slot isn't sure; nor, when it was loaded under a reading, one whose colour differs from the slot's at the print's start, unless that is the very reading it was loaded under (amended in 6.5.0 Step 12d);
 3. a sure material + colour match, as Bambu Cloud prints are matched today (`matchPrint`);
 4. the review queue (Filament to review): a `print_filament_usages` row with `spoolId` null, as today.
 
 **Loaded by the printer (amendment, 6.0.0 Step 19b).** A printer that reports what is in each slot no longer needs a spool picked by hand. Any adapter that fills the live slots gets this, also through a connector. The slot numbers are any the adapter reports (0-255): Bambu's back spool is 254, an AMS HT 128 and up. A snapshot flag (`physicalSlots`) says the slots are what is physically loaded and the list is complete (Bambu LAN). While a printer is online, the server works out each reported slot against the database:
 - A tag or library spool match is loaded by the printer, from any other slot, replacing any spool there, also one the user set.
-- A spool the user set stays otherwise. A material mismatch is handled at print end, as before.
+- A spool the user set stays otherwise. A material mismatch is handled at print end, as before. *(Superseded on physical slots by 6.5.0 Step 12d, below.)*
 - One sure material + colour match among spools not loaded elsewhere is loaded, for physical slots only. A job file's colours (Moonraker) say nothing of the spool.
 - Several fit: a suggestion in the live status, accepted with one click as the user's.
-- A tray that went empty unloads a spool the printer loaded, never one the user set.
+- A tray that went empty unloads a spool the printer loaded, never one the user set. *(Superseded by 6.5.0 Step 12d, below.)*
 
 `spools.loaded_by` (`user` | `printer`) tells the two apart. A tag is still learned only when a slot is charged, so a wrong load never teaches a tag.
+
+**A swapped spool leaves its slot (amendment, 6.5.0 Step 12d).** A spool the user set stayed when the AMS read another spool in its slot (Charcoal under an Ice Blue reading), and the next print was charged to it for sure. Now each load stores the slot's reading (`spools.loaded_reading`: material, colour, tag and library spool as one key, `readingOf`), taken from the live status when the user loads it and when the printer does. On a physical slot:
+- The same reading keeps the spool, also one the user set: their word holds for that reading, even when the spool's colour is another.
+- Another reading unloads it, and the slot is matched like an empty one in the same pass.
+- A spool loaded with no reading (before this step, or on an empty tray) stays only if it fits the next reading exactly (`fitsReading`: material and colour, the tag when both have one), and takes it.
+- A tray that went empty unloads any spool loaded under a reading there; one set on an empty tray waits for the spool to go in.
+- A fit is exact material and colour, never a near colour: a spool without a tag is known by these two alone, so the user gives it the slot's colour (offered when they pick it) or adds it from the slot.
+- Spools of the same material and colour are never loaded by themselves; the slot gets a suggestion. The tag rule is unchanged.
+
+At print end, a loaded spool loaded under a reading is sure only when the slot's reading at the print's start has its colour, or is that reading. A spool loaded with no reading (a printer that doesn't read its slots, Bambu Cloud alone) is held to the material only, as before. A slot read with no spool for 2 minutes raises `slot_without_spool` (Alerts, below).
 
 **Review policy** `never` · `unmatched` · `always` (in the UI: Never · When unsure · Always), set globally and overridden per source and per printer; the most specific setting wins. It applies to prints recorded automatically, from any source.
 - **Unsure** means: no spool, a guess among several, a loaded spool that contradicts the printer, or estimated grams.
@@ -142,7 +152,8 @@ The first that answers wins:
 New kinds in the kind catalog (ADR-0016):
 - `print_finished`, `print_failed`, `print_cancelled` and (6.4.0 Step 15d) `print_unknown`: event kinds, one per print the tracker saw end or lost; a backfilled one raises none. A cancelled print raised none until 6.4.0 Step 14, which added its kind and a per-source switch for the three (ADR-0008).
 - `printer_offline`: a condition kind, raised when a printer stops answering during a print and resolved when it answers. A printer that is off while idle raises nothing.
-- `filament_review`: a condition kind with the count of slots waiting in Filament to review, resolved when the queue is empty. It replaces `sync_pending` for automatic print runs.
+- `filament_review`: a condition kind with the count of prints with filament waiting in Filament to review (slots until 6.5.0 Step 12d), resolved when the queue is empty. It replaces `sync_pending` for automatic print runs.
+- `slot_without_spool` (6.5.0 Step 12d): a condition kind, one per printer, with the count of physical slots the printer reads with no spool loaded for 2 minutes (`AutoLoad.unloaded`, in memory; a slot the user cleared doesn't count). It resolves when a spool is loaded or the tray empties. It needs `printers.loadSpools`.
 - `printer_unreachable` (6.0.0 Step 14): a condition kind for a printer reached through a connector, raised when the connector goes offline during a print for as long as `printer_offline` waits, and resolved when the printer answers again. It names the machine: the printer may be fine, the way to it isn't.
 
 ### Spoolman, two-way

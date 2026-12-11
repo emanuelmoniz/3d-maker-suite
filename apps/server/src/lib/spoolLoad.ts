@@ -10,6 +10,7 @@ export const UNLOADED = {
   loadedSlot: null,
   loadedAt: null,
   loadedBy: null,
+  loadedReading: null,
 } as const;
 
 /**
@@ -17,7 +18,8 @@ export const UNLOADED = {
  * leaves it, and the spool leaves the slot it was in (one place at a time). `by` says who: you
  * (`PUT /printers/:id/slots`) or the printer's reading of the slot (`autoLoad`, Step 19b). A spool
  * already there keeps its `loadedAt`, so the prints since still charge it; one you confirm becomes
- * yours. False when nothing changed.
+ * yours. `reading` is what the printer reads in the slot now (`readingOf`, 6.5.0 Step 12d), null
+ * when it reads nothing there. False when nothing changed.
  */
 export function loadSpool(
   db: Db,
@@ -25,12 +27,22 @@ export function loadSpool(
   slot: number,
   spoolId: string | null,
   by: SpoolLoader,
+  reading: string | null = null,
 ): boolean {
   const inSlot = and(eq(spools.loadedPrinterId, printerId), eq(spools.loadedSlot, slot));
-  const there = db.select({ id: spools.id, by: spools.loadedBy }).from(spools).where(inSlot).get();
+  const there = db
+    .select({ id: spools.id, by: spools.loadedBy, reading: spools.loadedReading })
+    .from(spools)
+    .where(inSlot)
+    .get();
   if (there?.id === spoolId) {
-    if (!spoolId || by !== "user" || there?.by === "user") return false;
-    db.update(spools).set({ loadedBy: "user" }).where(eq(spools.id, spoolId)).run();
+    // You confirm it under what the slot reads now; the printer's own load keeps whose it is.
+    const whose = by === "user" ? "user" : there.by;
+    if (!spoolId || (there.by === whose && there.reading === reading)) return false;
+    db.update(spools)
+      .set({ loadedReading: reading, loadedBy: whose })
+      .where(eq(spools.id, spoolId))
+      .run();
     return true;
   }
   db.transaction((tx) => {
@@ -42,6 +54,7 @@ export function loadSpool(
           loadedSlot: slot,
           loadedAt: new Date().toISOString(),
           loadedBy: by,
+          loadedReading: reading,
         })
         .where(eq(spools.id, spoolId))
         .run();

@@ -321,10 +321,10 @@
   },
   "loaded": {
     "title": "Loaded spools",
-    "description": "A new print on a slot uses up the spool loaded in it. If the printer reports another material for the slot, the print waits in Filament to review. A printer that reads its slots loads the matching spool itself; a spool you pick stays until the printer reads another spool's tag there.",
+    "description": "A new print on a slot uses up the spool loaded in it. If the slot read something else when the print started, the print waits in Filament to review. A printer that reads its slots loads the spool of exactly that material and colour itself, and suggests one when several fit. A spool you pick stays until the printer reads another spool in that slot, the tray is emptied, or another slot reads the spool's tag.",
     "slot": "Slot {{slot}}",
     "byPrinter": "Loaded by the printer",
-    "suggested": "Probably {{name}}",
+    "suggested": "Suggested: {{name}}",
     "accept": "Accept",
     "acceptSlot": "Accept {{name}} in {{slot}}",
     "pick": "Spool in {{slot}}",
@@ -336,6 +336,12 @@
     "readDone": "Read just now",
     "readOffline": "The printer is offline, so it couldn't be read.",
     "readFailed": "The printer couldn't be read. Check its connection in Integrations.",
-    "error": "That didn't work. Try again."
+    "error": "That didn't work. Try again.",
+    "addFromSlot": "Add as a new spool",
+    "addFromSlotIn": "Add as a new spool in {{slot}}",
+    "colorTitle": "Load {{name}} in {{slot}}",
+    "colorDescription": "The printer reads another colour in this slot. A spool loads by itself only when its colour is exactly the one the printer reads.",
+    "useSlotColor": "Use the slot's colour ({{color}}) on this spool",
+    "load": "Load"
   }
 }

@@ -31,7 +31,8 @@ Nothing. Alerts are raised by the app itself. The menu item shows a count of the
 | **Printer unreachable** | The connector of a printer went offline during a print | **Printers** read |
 | **Accessory found on a printer** | A printer reports a part with a serial number, such as an AMS, that isn't an accessory on that printer yet. One alert per serial number. It says **New accessory found**, or that the accessory is on another printer or not installed. See [Accessories](Accessories.md#accessories-the-printer-reports) | **Printers** read |
 | **Print finished**, **Print failed**, **Print cancelled**, **Print ended unseen** | One alert per print a printer source tracks as it ends: a success, an error, a warning, and a warning for a print with an [unknown outcome](Prints.md#a-print-with-an-unknown-outcome). Imported history raises none. Each can be [switched off per printer source](Sources-and-Sync.md#alerts-for-a-printers-prints) | **Prints** read |
-| **Filament to review** | Filament slots wait for a spool. One alert with the count | **Prints** write |
+| **Filament to review** | Recorded prints have filament waiting for a spool. One alert with the number of prints | **Prints** write |
+| **Slot without a spool** | A printer reads a spool in a slot that has no spool loaded, for 2 minutes. One alert per printer with the number of slots. See [Loaded spools](Printers.md#loaded-spools) | **Load spools into printers** |
 | **Sync needs review** | A sync left rows for you to check | **Review imports** |
 | **Sync finished**, **Sync failed** | A sync ended | **Run syncs** |
 | **Print setup changed**, **Auto slice failed** | A project file changed its plates or filament, or slicing again failed | **Projects** read, and the project visible |
@@ -44,7 +45,7 @@ Nothing. Alerts are raised by the app itself. The menu item shows a count of the
 
 Most are **In app** by default. **Spool without price** and **Spool without open date** are **Off** by default. **Admin** gets every kind as **Notify**.
 
-A **condition** alert (a spool, maintenance, a warranty, printer offline, sync needs review, filament to review, connector outdated, deletes held) closes by itself for everyone when the cause is fixed. An **event** alert (a failed sync, a finished print) stays until each person dismisses it. **Accessory found on a printer** closes by itself once an accessory with that serial number is on that printer. Until then it stays until you dismiss it, and a dismissed one is never raised again for that serial number.
+A **condition** alert (a spool, maintenance, a warranty, printer offline, sync needs review, filament to review, slot without a spool, connector outdated, deletes held) closes by itself for everyone when the cause is fixed. An **event** alert (a failed sync, a finished print) stays until each person dismisses it. **Accessory found on a printer** closes by itself once an accessory with that serial number is on that printer. Until then it stays until you dismiss it, and a dismissed one is never raised again for that serial number.
 
 ## Alerts list
 

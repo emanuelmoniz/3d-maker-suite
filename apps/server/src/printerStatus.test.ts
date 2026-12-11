@@ -461,26 +461,127 @@ describe("spools loaded by the printer (Step 19b)", () => {
     expect((await statuses())[0]?.suggestions).toBeUndefined();
   });
 
-  it("a spool set by hand is replaced only by a tag, from wherever the tagged one is", async () => {
+  it("a spool you set stays while the slot reads what it read then; another reading unloads it (6.5.0 Step 12d)", async () => {
+    const [mine, a] = [await spool("#0000ff"), await spool("#ff8800")];
+    // The printer reads green; you say it is your blue spool: your word, under that reading.
+    await trays(tray(0, { colorHex: "#00ff00" }));
+    await load(0, mine.id);
+    expect(placeOf(mine.id)).toEqual([0, "user"]);
+    expect(row(mine.id)?.loadedReading).toBe("pla|#00ff00||");
+    await trays(tray(0, { colorHex: "#00ff00" }));
+    expect(placeOf(mine.id)).toEqual([0, "user"]);
+    // Swapped for an orange spool: yours leaves, and the only orange one is loaded.
+    await trays(tray(0));
+    expect(placeOf(mine.id)).toEqual([null, null]);
+    expect(placeOf(a.id)).toEqual([0, "printer"]);
+    expect(row(mine.id)?.loadedReading).toBeNull();
+  });
+
+  it("a swapped slot where several fit is left empty with a suggestion, never loaded", async () => {
+    const [mine, a, b] = [await spool("#0000ff"), await spool("#ff8800"), await spool("#ff8800")];
+    await trays(tray(0, { colorHex: "#0000ff" }));
+    await load(0, mine.id);
+    await trays(tray(0));
+    expect([placeOf(mine.id), placeOf(a.id), placeOf(b.id)]).toEqual([
+      [null, null],
+      [null, null],
+      [null, null],
+    ]);
+    expect([a.id, b.id]).toContain((await statuses())[0]?.suggestions?.[0]?.spoolId);
+  });
+
+  it("a tag still wins, from wherever the tagged spool is", async () => {
     const [mine, tagged] = [await spool("#0000ff"), await spool("#ff8800")];
+    await trays(tray(0), tray(1, { colorHex: "#00ff00" }));
     await load(0, mine.id);
     await load(1, tagged.id);
-    // Another colour, no tag: yours stays.
-    await trays(tray(0), tray(1, { colorHex: "#00ff00" }));
-    expect(placeOf(mine.id)).toEqual([0, "user"]);
     tag(tagged.id, "T1");
-    await trays(tray(0, { rfid: "T1" }));
+    await trays(tray(0, { rfid: "T1" }), tray(1, { colorHex: "#00ff00" }));
     expect(placeOf(tagged.id)).toEqual([0, "printer"]);
     expect(placeOf(mine.id)).toEqual([null, null]);
   });
 
-  it("an emptied tray unloads only a spool the printer loaded", async () => {
+  it("a spool loaded before the slot was read stays only if it is exactly what the printer reads", async () => {
+    const [fits, other] = [await spool("#0000ff"), await spool("#123456")];
+    // Loaded with no reading, as before 6.5.0 Step 12d.
+    await load(0, fits.id);
+    await load(1, other.id);
+    expect(row(fits.id)?.loadedReading).toBeNull();
+    await trays(tray(0, { colorHex: "#0000FF" }), tray(1, { colorHex: "#123457" }));
+    expect(placeOf(fits.id)).toEqual([0, "user"]);
+    expect(row(fits.id)?.loadedReading).toBe("pla|#0000ff||");
+    expect(placeOf(other.id)).toEqual([null, null]);
+  });
+
+  it("an emptied tray unloads a spool loaded under a reading; one set on an empty tray waits", async () => {
     const [a, mine] = [await spool("#ff8800"), await spool("#0000ff")];
     await trays(tray(0));
     await load(1, mine.id);
     await trays();
     expect(placeOf(a.id)).toEqual([null, null]);
     expect(placeOf(mine.id)).toEqual([1, "user"]);
+    // It goes in: it fits, so it stays and takes the reading; out again, it leaves.
+    await trays(tray(1, { colorHex: "#0000ff" }));
+    expect(placeOf(mine.id)).toEqual([1, "user"]);
+    await trays();
+    expect(placeOf(mine.id)).toEqual([null, null]);
+    // Back in, the only one that fits: loaded again.
+    await trays(tray(1, { colorHex: "#0000ff" }));
+    expect(placeOf(mine.id)).toEqual([1, "printer"]);
+  });
+
+  it("the reading a spool was set under survives a restart", async () => {
+    const mine = await spool("#0000ff");
+    await trays(tray(0, { colorHex: "#00ff00" }));
+    await load(0, mine.id);
+    await app.close();
+    app = await build();
+    app.printerStatus.refresh();
+    await trays(tray(0, { colorHex: "#00ff00" }));
+    expect(placeOf(mine.id)).toEqual([0, "user"]);
+    await trays(tray(0, { colorHex: "#ff0000" }));
+    expect(placeOf(mine.id)).toEqual([null, null]);
+  });
+
+  it("a spool you load can take the slot's colour, so it loads by itself next time", async () => {
+    const mine = await spool("#0000ff");
+    await trays(tray(0, { colorHex: "#00ccff" }));
+    const res = await app.inject({
+      method: "PUT",
+      url: `/api/printers/${printerId()}/slots`,
+      payload: { slot: 0, spoolId: mine.id, useSlotColor: true },
+    });
+    expect(res.statusCode).toBe(204);
+    expect(row(mine.id)).toMatchObject({ colorHex: "#00ccff", loadedSlot: 0, loadedBy: "user" });
+    await trays();
+    await trays(tray(0, { colorHex: "#00ccff" }));
+    expect(placeOf(mine.id)).toEqual([0, "printer"]);
+  });
+
+  it("a slot read with no spool raises one alert per printer after a while, gone once loaded", async () => {
+    const a = await spool("#123456");
+    await trays(tray(0), tray(1, { colorHex: "#00ff00" }));
+    expect(app.autoLoad.unloaded()).toEqual([]);
+    const later = Date.now() + 2 * 60_000;
+    expect(app.autoLoad.unloaded(later)).toEqual([{ printerId: printerId(), count: 2 }]);
+    const log = { warn: () => {} };
+    const key = Buffer.alloc(32);
+    const open = () =>
+      db
+        .select()
+        .from(schema.alerts)
+        .all()
+        .filter((x) => x.kind === "slot_without_spool");
+    await evaluateAlerts(db, key, log, undefined, undefined, [], "", app.autoLoad.unloaded(later));
+    expect(open()).toMatchObject([
+      { entityId: printerId(), context: { count: 2, name: expect.any(String) }, resolvedAt: null },
+    ]);
+    // A slot you cleared on purpose isn't waiting; one you load isn't either.
+    await load(1, null);
+    await load(0, a.id);
+    expect(app.autoLoad.unloaded(later)).toEqual([]);
+    await evaluateAlerts(db, key, log, undefined, undefined, [], "", app.autoLoad.unloaded(later));
+    expect(open()[0]?.resolvedAt).not.toBeNull();
   });
 
   it("a slot you empty stays empty until the printer reads something else there", async () => {

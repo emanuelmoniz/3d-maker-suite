@@ -39,6 +39,7 @@ const KIND_LABELS: Record<AlertKind, string> = {
   printer_unreachable: "alerts:kindNames.printer_unreachable",
   filament_review: "alerts:kindNames.filament_review",
   accessory_found: "alerts:kindNames.accessory_found",
+  slot_without_spool: "alerts:kindNames.slot_without_spool",
 };
 const SUB_LABELS: Record<AlertSubscription, string> = {
   off: "users:alerts.sub.off",

@@ -21,7 +21,7 @@ import { evaluateAlerts } from "./alerts/evaluate.ts";
 import { runAutoBackup } from "./backup/backup.ts";
 import { type Config, connectorAddress, linkBase } from "./config.ts";
 import { HttpError } from "./errors.ts";
-import { createAutoLoad } from "./integrations/autoLoad.ts";
+import { type AutoLoad, createAutoLoad } from "./integrations/autoLoad.ts";
 import { createDeviceCatalog } from "./integrations/deviceCatalog.ts";
 import { createSlicerInstaller, linkLibraries } from "./integrations/managedSlicer.ts";
 import { rebuildLibraries, recheckRemovals } from "./integrations/presetLibrary.ts";
@@ -36,6 +36,7 @@ declare module "fastify" {
   interface FastifyInstance {
     printerStatus: PrinterStatusRunner;
     spoolPush: SpoolPush;
+    autoLoad: AutoLoad;
   }
 }
 
@@ -413,7 +414,12 @@ export async function buildApp(
   await app.register(fsRoutes(db, hub), { prefix: "/api/fs" });
   await app.register(brandingRoutes(db, dataDir), { prefix: "/api/branding" });
   const adapters = opts.adapters ?? [];
-  await app.register(printersRoutes(db, dataDir, adapters, key), { prefix: "/api/printers" });
+  // The slot a printer reads, from `autoLoad` once it runs (below): a spool you load keeps it.
+  let slotAt: AutoLoad["slotAt"] = () => undefined;
+  await app.register(
+    printersRoutes(db, dataDir, adapters, key, (id, slot) => slotAt(id, slot)),
+    { prefix: "/api/printers" },
+  );
   await app.register(accessoriesRoutes(db, dataDir), { prefix: "/api/accessories" });
   await app.register(clientsRoutes(db), { prefix: "/api/clients" });
   await app.register(ordersRoutes(db), { prefix: "/api/orders" });
@@ -520,7 +526,11 @@ export async function buildApp(
   // A spool a printer's host reports to (Moonraker to Spoolman) waits while it prints.
   printerStatus.subscribe((all) => spoolPush.watch(all));
   // The spools a printer reads in its slots are loaded with no click (Step 19b).
-  const autoLoad = createAutoLoad(db, logFor("integrations"));
+  // A slot read with no spool for a while raises its alert (6.5.0 Step 12d).
+  const autoLoad = createAutoLoad(db, logFor("integrations"), () => void evaluate());
+  slotAt = autoLoad.slotAt;
+  app.decorate("autoLoad", autoLoad);
+  app.addHook("onClose", async () => autoLoad.close());
   printerStatus.annotate(autoLoad.annotate);
   const reload = (all: PrinterStatus[]) => {
     if (autoLoad.watch(all)) printerStatus.changed();
@@ -679,7 +689,16 @@ export async function buildApp(
   const evaluate = () =>
     (queue = queue
       .then(() =>
-        evaluateAlerts(db, key, alertsLog, link(), undefined, printerStatus.offline(), dataDir),
+        evaluateAlerts(
+          db,
+          key,
+          alertsLog,
+          link(),
+          undefined,
+          printerStatus.offline(),
+          dataDir,
+          autoLoad.unloaded(),
+        ),
       )
       .catch((err) => alertsLog.error({ err }, "alert check failed")));
   await app.register(alertsRoutes(db, key, evaluate, link, dataDir), { prefix: "/api/alerts" });

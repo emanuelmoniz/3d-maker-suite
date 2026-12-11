@@ -23,7 +23,7 @@ Without **Write**, the table shows only **Print**, **Started**, **Filament** and
 ## Where it opens from
 
 - On **Prints**, the line **N filament slots from imported prints need a spool.** has a **Review** link.
-- Filament to review is also an alert, see the alerts settings, opened with the gear on **Alerts**.
+- Filament to review is also an alert, **1 print has filament waiting for a spool**, see the alerts settings, opened with the gear on **Alerts**.
 
 The page is called **Filament to review**. **Back to prints** returns to the list.
 

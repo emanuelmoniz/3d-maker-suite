@@ -84,7 +84,8 @@
     "printer_offline": "Printer offline",
     "printer_unreachable": "Printer unreachable",
     "filament_review": "Filament to review",
-    "accessory_found": "Accessory found on a printer"
+    "accessory_found": "Accessory found on a printer",
+    "slot_without_spool": "Slot without a spool"
   },
   "status": {
     "snoozed": "Snoozed",
@@ -138,8 +139,10 @@
     "print_unknown": "{{title}} ended on {{printer}} while nobody watched: check how it ended",
     "printer_offline": "{{name}} stopped answering during a print",
     "printer_unreachable": "{{name}} can't be reached during a print: the connector on {{device}} is offline",
-    "filament_review_one": "{{count}} filament slot waits for a spool",
-    "filament_review_other": "{{count}} filament slots wait for a spool",
+    "filament_review_one": "{{count}} print has filament waiting for a spool",
+    "filament_review_other": "{{count}} prints have filament waiting for a spool",
+    "slot_without_spool_one": "{{count}} slot on {{name}} has no spool loaded",
+    "slot_without_spool_other": "{{count}} slots on {{name}} have no spool loaded",
     "preset_held_one": "{{name}} removed {{count}} slicer preset at once",
     "preset_held_other": "{{name}} removed {{count}} slicer presets at once",
     "accessory_found_new": "New accessory found: {{name}} (serial {{serial}}) on {{printer}}",

@@ -397,7 +397,7 @@ test("filament_review alert: raised by an automatic run, opens the queue, resolv
   await app.api("POST", `/api/integrations/${id}/sync`, { type: "prints" });
 
   await page.goto("/alerts");
-  const text = "3 filament slots wait for a spool";
+  const text = "3 prints have filament waiting for a spool";
   const row = page.getByRole("listitem").filter({ hasText: text });
   await expect(row).toHaveCount(1);
   // One alert for the whole queue, and no print is left for a review.

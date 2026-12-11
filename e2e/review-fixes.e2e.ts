@@ -28,7 +28,9 @@ for (const { name, width, height } of WIDTHS) {
 
     // The alert's own view: what it is about, and a button to the queue.
     await page.goto("/alerts");
-    await page.getByRole("link", { name: /filament slots wait for a spool/ }).click();
+    await page
+      .getByRole("link", { name: /prints? (has|have) filament waiting for a spool/ })
+      .click();
     await expect(page.locator("dd", { hasText: /^Filament to review$/ })).toBeVisible();
     await page.getByRole("link", { name: "Review filament" }).click();
     await expect(page).toHaveURL(/\/prints\/review$/);

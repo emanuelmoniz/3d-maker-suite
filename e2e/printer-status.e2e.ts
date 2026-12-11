@@ -1,6 +1,6 @@
 import { testTimeout } from "../test-timeout.ts";
 import { expect, test } from "./fixtures.ts";
-import { pick, seedSpool } from "./helpers.ts";
+import { filamentOf, pick, seedFilament, seedSpool } from "./helpers.ts";
 
 // Plan 6.0.0 Step 3: the mock printer prints in a loop (here every 20 s); its card on the
 // dashboard and printer page shows it live, and each print it finishes lands in Prints.
@@ -117,4 +117,82 @@ test("without a live source the dashboard says where to connect one", async ({ p
   await page.goto("/");
   await expect(page.getByText("No printer reports what it is doing yet.")).toBeVisible();
   await expect(page.getByRole("link", { name: "Connect one in Integrations" })).toBeVisible();
+});
+
+// Plan 6.5.0 Step 12d: a spool swapped in the AMS leaves its slot, also one a person set; the slot
+// then suggests the spools that fit, and one it reads with nothing that fits can add a new spool.
+test("a spool swapped in a tray leaves its slot, and the slot asks", async ({ page, app }) => {
+  test.setTimeout(testTimeout(120_000, 0));
+  const tray = (slot: number, colorHex: string) => ({ slot, material: "PLA", colorHex });
+  const { id } = await app.api<{ id: string }>("POST", "/api/integrations", {
+    adapterId: "mock",
+    config: { liveCycleSec: 3600, trays: [tray(0, "#ff0000")] },
+    secrets: { token: "t" },
+  });
+  await app.api("POST", `/api/integrations/${id}/sync`, { type: "printers" });
+  const filament = await seedFilament(app.api);
+  const add = (colorHex: string, colorName: string) =>
+    app.api<{ id: string }>("POST", "/api/filament/spools", {
+      ...filamentOf(filament),
+      colorHex,
+      colorName,
+      initialGrams: 1000,
+    });
+  const red = await add("#ff0000", "Red");
+  const green = await add("#00ff00", "Green");
+  await add("#00ccff", "Ice Blue");
+  await add("#00ccff", "Ice Blue");
+  const placeOf = async (spoolId: string) => {
+    const s = await app.api<{ loadedSlot: number | null; loadedBy: string | null }>(
+      "GET",
+      `/api/filament/spools/${spoolId}`,
+    );
+    return [s.loadedSlot, s.loadedBy];
+  };
+  const swap = (...trays: ReturnType<typeof tray>[]) =>
+    app.api("PATCH", `/api/integrations/${id}`, { config: { liveCycleSec: 3600, trays } });
+  const [printer] = (await app.api<{ items: { id: string }[] }>("GET", "/api/printers")).items;
+  // The server looks for new sources every 10 s; the only red spool is loaded with no click.
+  await expect
+    .poll(() => placeOf(red.id), { timeout: testTimeout(30_000, 0) })
+    .toEqual([0, "printer"]);
+
+  await page.goto(`/printers/${printer?.id}`);
+  const card = page.getByRole("region", { name: "Loaded spools" });
+  const slot1 = card.getByRole("combobox", { name: "Spool in Slot 1" });
+  await expect(slot1).toHaveValue(/Red/);
+  // A green spool in a slot that reads red: it may take the slot's colour; here it doesn't.
+  await slot1.click();
+  await page.getByRole("listbox").getByRole("option").filter({ hasText: "Green" }).click();
+  const dialog = page.getByRole("dialog", { name: /^Load .*Green in Slot 1$/ });
+  await expect(dialog).toBeVisible();
+  const takeColor = dialog.getByRole("checkbox", { name: /Use the slot's colour/ });
+  await expect(takeColor).toBeChecked();
+  await takeColor.uncheck();
+  await dialog.getByRole("button", { name: "Load" }).click();
+  await expect(dialog).toBeHidden();
+  await expect.poll(() => placeOf(green.id)).toEqual([0, "user"]);
+
+  // Swapped for an ice blue spool: the green one leaves. Two fit, so one is only suggested.
+  await swap(tray(0, "#00ccff"));
+  await expect
+    .poll(() => placeOf(green.id), { timeout: testTimeout(30_000, 0) })
+    .toEqual([null, null]);
+  await expect(slot1).toHaveValue("Nothing loaded");
+  const accept = card.getByRole("button", { name: /^Accept .*Ice Blue in Slot 1$/ });
+  await expect(card.getByText(/^Suggested: .*Ice Blue/)).toBeVisible();
+  await accept.click();
+  await expect(slot1).toHaveValue(/Ice Blue/);
+
+  // A second tray with a colour no spool has: it can be added from there, and is loaded.
+  await swap(tray(0, "#00ccff"), tray(1, "#123456"));
+  const addNew = card.getByRole("button", { name: "Add as a new spool in Slot 2" });
+  await expect(addNew).toBeVisible({ timeout: testTimeout(30_000, 0) });
+  await addNew.click();
+  const form = page.getByRole("dialog", { name: "Add spool" });
+  await expect(form.getByLabel("Material", { exact: true })).toHaveValue("PLA");
+  await form.getByLabel("Color name").fill("Navy");
+  await form.getByRole("button", { name: "Save spool" }).click();
+  await expect(form).toBeHidden();
+  await expect(card.getByRole("combobox", { name: "Spool in Slot 2" })).toHaveValue(/Navy/);
 });

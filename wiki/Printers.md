@@ -138,12 +138,15 @@ The numbers for the printer: **Prints**, **Print time**, **Energy** and **Succes
 
 ### Loaded spools
 
-For each filament slot, the spool loaded in it. A new print on a slot uses up the spool loaded in it. If the printer reports another material for the slot, the print waits in **Filament to review**.
+For each filament slot, the spool loaded in it. A new print on a slot uses up the spool loaded in it. If the slot read something else when the print started (another material, or another colour than the spool's), the print waits in **Filament to review** with the loaded spool suggested.
 
-- Pick a spool in a slot (the list shows each spool's color), **Clear** it, or add **Another slot** for a printer with no slot list.
-- A printer that reads its slots loads the matching spool itself. The slot then says **Loaded by the printer**.
-- When several spools fit, the slot says **Probably …**, and **Accept** loads it as your choice.
-- A spool you picked stays until the printer reads another spool's tag in that slot.
+- Pick a spool in a slot (the list shows each spool's color, and the spools that are exactly what the slot reads come first), **Clear** it, or add **Another slot** for a printer with no slot list. An empty slot says **Nothing loaded**.
+- A printer that reads its slots loads the spool of exactly that material and colour itself. The slot then says **Loaded by the printer**. A spool with a Bambu tag is known by its tag; one without a tag (not Bambu's) only by the material and colour you set for the slot on the printer or in Bambu Studio, so give the spool exactly that colour in the app.
+- When several spools fit, nothing is loaded: the slot shows **Suggested: …** with the spool's number and weight left, and **Accept** loads it as your choice. Spools of the same material and colour can't be told apart without a tag, so the app never picks one of them by itself.
+- A spool you picked stays while the slot reads what it read when you picked it. When the printer reads another spool there, or the tray is emptied, it leaves the slot and the slot is matched again. A spool whose tag another slot reads moves there. A spool you pick for an empty tray waits for the spool to go in, and stays if it is exactly what the printer then reads.
+- If you pick a spool whose colour isn't the one the slot reads, a window asks whether to **Use the slot's colour on this spool** (ticked). Then the spool loads by itself the next time it is in a tray. Changing the colour needs **Filament** at Write.
+- A slot the printer reads with no spool that fits has **Add as a new spool**: the spool form opens with the slot's material and colour, and the spool you save is loaded in that slot. It needs **Filament** at Write.
+- A slot the printer reads with nothing loaded for 2 minutes raises the alert **Slot without a spool**, one per printer with the count. It closes when a spool is loaded or the tray is emptied. A slot you cleared doesn't count. See [Alerts](Alerts.md).
 - **Read from printer** asks the printer to report its slots again, for example after you edit your spools. It shows for a printer read by [Bambu LAN](Bambu-LAN.md), on your network or through a connector. The card then says **Read just now** and the slots are matched again. A printer that is off says **The printer is offline, so it couldn't be read.** A slot you cleared stays empty until the printer reads something else in it.
 
 Slots are named as the printer numbers them: **Slot 1** and up, **Single-slot unit 1** and up for a unit with one slot, and **External spool** for the spool outside any unit. Setting a loaded spool and reading the printer need the **Load spools into printers** right, see [Roles](Roles.md#modules). Without it, the card shows the loaded spools read-only. This card is not shown on an archived printer.

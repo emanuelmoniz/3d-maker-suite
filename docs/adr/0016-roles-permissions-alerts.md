@@ -117,6 +117,7 @@ Alerts are still raised once per condition, and their rows are shared.
 | `update_available` | `settings.server` | event, resolved by the update check |
 | `slicer_update` | `integrations.manage` | event, resolved by the slicer check |
 | `connector_outdated`, `hub_mass_delete` | `hub.manage` | condition |
+| `slot_without_spool` (6.5.0 Step 12d) | `printers.loadSpools` | condition |
 
 New kinds (Plan 6.0.0 and later) join this table with their permission, or they are Admin-role only.
 

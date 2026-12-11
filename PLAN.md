@@ -6740,7 +6740,7 @@ Asked by the user on 2026-12-10, after swapping spools in the AMS 2 Pro. The cau
 Do Step 12c of the 6.5.0 plan in PLAN.md. Ask me before the read-only cloud check.
 ```
 
-### [ ] Step 12d - A spool swapped in the AMS leaves its slot, and the app asks  **[plan mode]**
+### [x] Step 12d - A spool swapped in the AMS leaves its slot, and the app asks  **[plan mode]**
 **Model:** Opus · **Effort:** High
 **Why:** slot 4 held **Charcoal**. The user put in **Ice Blue**. The printer page shows the printer's Ice Blue reading, but the slot's selector still says Charcoal, and nothing asks about it. In another swap of three spools, the app only showed "Probably …" and later raised "1 filament slot waits for a spool". What was found:
 - `autoLoad` (`apps/server/src/integrations/autoLoad.ts`) never touches a spool a person set (`loadedBy: "user"`), and both a pick and an **Accept** of a suggestion count as a person's. Only a tag the app already knows replaces it (`rfid`, learned when a print is charged to the spool), and a new spool has none yet. So Charcoal stays.
@@ -6750,23 +6750,43 @@ Do Step 12c of the 6.5.0 plan in PLAN.md. Ask me before the read-only cloud chec
 - New spools also missed their automatic match because they came in grey (Step 12c).
 - A spool you pick also leaves your slot when another slot reads a tag the spool learned: a tag read anywhere wins (`matchLoaded`, `tagged`). The rule is right when the tag is. A wrong tag, moved by the print form, made a pick of Scarlet Red #015 not stay (fixed in Step 11b). The section's description ("a spool you pick stays until the printer reads another spool's tag there") says only half of it: reword it with this step's rule.
 
-**Scope:**
-- **A person's spool leaves the slot when the printer reads another spool there.** The slot's reading at the time it was set (material, colour, tag) is stored with it and survives a restart. A different reading unloads it, and the slot is then matched like any other: one sure match loads that spool; otherwise the slot stays empty with its suggestions. The same reading never unloads it, so a spool entered by hand whose colour is a little off from the tray's keeps its slot. Plan mode decides where the reading is stored (for example a column next to `loaded_by`) and what a spool set before this step counts as.
-- **An alert for a slot with no spool:** a physical slot that the printer reads with no spool loaded raises one alert per printer, with the count. It links to the printer's Loaded spools and resolves when a spool is loaded or the tray is emptied. It follows the alert settings like the other kinds. Plan mode checks how long a slot waits before the alert (a swap just done, the match still running).
-- **The print alert's text says it is about prints** (today "{{count}} filament slot waits for a spool"). Plan mode picks the words, for example "Filament of {{count}} print waits for a spool".
-- **The slot row:** an empty slot shows **Nothing loaded** in the selector. A suggestion is shown as one ("Suggested: X" with **Accept**), so it can't be read as the loaded spool.
-- **`matchPrint`:** a loaded spool is sure only when the slot's reading at the print's start fits it, by material and, when both are known, by colour. Otherwise it is a guess that waits in Filament to review. Plan mode decides how close the colour must be (OKLab distance, as `closestSpool` does), because a hand-made spool has a typed colour.
-- **Tests:**
-  - `autoLoad`: a person's spool is unloaded by a new reading, kept by the same reading, and the rule holds across a restart.
-  - The new alert opens and resolves.
-  - `matchPrint` with a loaded spool of another colour.
-  - The e2e spec of the printer page with the mock printer swapping a tray.
-- **Docs:** wiki `Printers.md` (Loaded spools), `Bambu-LAN.md`, `Alerts.md`, `Filament-Review.md` and `Prints.md` (the alert's new text), ADR-0015 amended (a spool you set leaves when the printer reads another one).
+**Scope** (decided in plan mode with the user on 2026-12-11):
+- **A spool fits a slot's reading only with exactly the same material and colour.** No near colour: a spool without a tag (not Bambu's) is known by these two alone. The tag rule is unchanged: a tag read anywhere wins.
+- **The reading a spool was loaded under is stored** (`spools.loaded_reading`, the slot's material, colour, tag and library spool as one key), when a person sets it and when the printer loads it, and survives a restart. On a physical slot the same reading keeps the spool, also one a person set; another reading unloads it and the slot is matched again in the same pass. A spool loaded before this step, or set while the slot read nothing, stays only if it fits the next reading exactly, and takes it.
+- **Identical spools: always suggest, never load by itself.** Several spools that fit give a suggestion. **An emptied tray now unloads a person's spool too** (one loaded under a reading); put back, the only one that fits loads again, identical ones are only suggested.
+- **The slot row:** an empty slot shows **Nothing loaded**. A suggestion is a line of its own, "Suggested: X · N g left" with **Accept**. The spools that are exactly what the slot reads sort first.
+- **A pick of another colour than the slot reads** opens a window with **Use the slot's colour on this spool** (ticked), so it loads by itself next time (`useSlotColor` on `PUT /printers/:id/slots`, needs Filament write).
+- **Add as a new spool** on a slot read with no spool: the spool form in a window, filled with the slot's material and colour; the saved spool is loaded there.
+- **An alert for a slot with no spool** (`slot_without_spool`): a physical slot read with no spool loaded for 2 minutes, one alert per printer with the count. A slot a person cleared doesn't count. It links to the printer page and resolves when a spool is loaded or the tray is emptied. It needs **Load spools into printers**; Admin gets it as notify.
+- **The print alert counts prints:** "{{count}} print has filament waiting for a spool".
+- **`matchPrint`:** a loaded spool loaded under a reading is sure only when the slot's reading at the print's start has its colour, or is that very reading (a person's word); else a guess that waits in Filament to review. One loaded with no reading (a printer that doesn't read its slots) is held to the material only, as before.
+- **The slot's filament preset** (`tray_info_idx`) is matched in Step 12f.
+- **Tests:** `autoLoad` (a new reading unloads, the same keeps, a legacy spool, an emptied tray, a restart, the slot's colour), the alert opens and resolves, `matchPrint` with a loaded spool of another colour, the migration, and the e2e spec of the printer page with the mock printer swapping a tray.
+- **Docs:** wiki `Printers.md` (Loaded spools), `Bambu-LAN.md`, `Alerts.md`, `Filament-Review.md`, ADR-0015 amended, ADR-0016's kind table, `docs/architecture.md`.
 
 **Done when:** swapping a spool in the AMS clears a slot set by a person, loads the sure match or leaves the slot empty with its suggestion and an alert; a print on a slot whose loaded spool doesn't fit the reading waits for review; tests, lint, `pnpm typecheck`, `pnpm i18n:check` and `pnpm wiki:check` pass.
 **Prompt:**
 ```
 Do Step 12d of the 6.5.0 plan in PLAN.md.
+```
+
+### [ ] Step 12f - The slot's filament preset: match spools on it too  **[plan mode]**
+**Model:** Opus · **Effort:** High
+**Why:** decided in Step 12d's plan mode (2026-12-11). A spool without a tag is known only by the material and colour set for the AMS slot, so two spools of one colour and different filaments can't be told apart. The printer also reports the filament preset set for the slot (`tray_info_idx`, Bambu's `filament_id`, e.g. `GFA00` Bambu PLA Basic, `GFL99` Generic PLA), which the app doesn't read. The app's filament presets know their source only by name (`sourcePreset`), not by `filament_id`.
+
+**Scope:**
+- **Check first** (read-only, with the user's OK): what the A1 reports in `tray_info_idx` for a Bambu spool, for a spool without a tag set to a system preset, and for one set to the user's own preset (its own id, its parent's, or a generic one).
+- Bambu's `filament_id` stored on the app's filament presets, read from the preset's file at import (a user preset may inherit it).
+- The LAN adapter reads `tray_info_idx` into the slot; it is part of the slot's reading.
+- **A spool fits a slot only when its preset matches too, when both are known.** Presets must be equal: a slot set to a Generic preset does not fit a spool with a specific preset. A spool with no preset (automatic) is matched on material and colour.
+- **Add as a new spool** fills in the slot's preset when the Catalog has it.
+- **Tests:** the adapter's mapping, the match with and without presets, a Generic slot.
+- **Docs:** wiki `Printers.md` (Loaded spools), `Bambu-LAN.md`, ADR-0015.
+
+**Done when:** a spool loads by itself only when its preset is the slot's (when both are known); the check's finding is written down; tests, lint, `pnpm typecheck`, `pnpm i18n:check` and `pnpm wiki:check` pass.
+**Prompt:**
+```
+Do Step 12f of the 6.5.0 plan in PLAN.md. Ask me before the read-only check on the A1.
 ```
 
 ### [ ] Step 12e - A filament line without a spool shows on the print's form

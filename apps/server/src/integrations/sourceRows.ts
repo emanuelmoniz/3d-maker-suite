@@ -137,7 +137,8 @@ export const activeSpools = (db: Db) =>
 
 /**
  * The spool loaded in a printer slot for a print, for `matchPrint`: loaded before the print ended,
- * so an older print synced later isn't charged to it, and one running while you set it is.
+ * so an older print synced later isn't charged to it, and one running while you set it is. With
+ * the reading it was loaded under (6.5.0 Step 12d).
  */
 export function loadedSpools(db: Db) {
   const rows = db
@@ -146,16 +147,19 @@ export function loadedSpools(db: Db) {
       printerId: spools.loadedPrinterId,
       slot: spools.loadedSlot,
       at: spools.loadedAt,
+      reading: spools.loadedReading,
     })
     .from(spools)
     .where(isNotNull(spools.loadedPrinterId))
     .all();
   return (printerId: string | undefined, startedAt: string, durationSec?: number | null) => {
     const end = Date.parse(startedAt) + (durationSec ?? 0) * 1000;
-    return (slot: number | null | undefined) =>
-      rows.find(
+    return (slot: number | null | undefined) => {
+      const r = rows.find(
         (r) => r.printerId === printerId && r.slot === slot && !!r.at && Date.parse(r.at) <= end,
-      )?.id;
+      );
+      return r && { id: r.id, reading: r.reading };
+    };
   };
 }
 

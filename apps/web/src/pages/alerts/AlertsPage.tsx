@@ -259,6 +259,8 @@ export function Title({ a, inList }: { a: Alert; inList?: boolean }) {
     printer_unreachable: () =>
       t("alerts:kinds.printer_unreachable", { name: c.name, device: c.device }),
     filament_review: () => t("alerts:kinds.filament_review", { count: Number(c.count) }),
+    slot_without_spool: () =>
+      t("alerts:kinds.slot_without_spool", { name: c.name, count: Number(c.count) }),
     accessory_found: () =>
       t(
         c.case === "moved"
@@ -320,6 +322,7 @@ export function Title({ a, inList }: { a: Alert; inList?: boolean }) {
       );
     case "printer_offline":
     case "printer_unreachable":
+    case "slot_without_spool":
       return (
         <Link to="/printers/$id" params={{ id: a.entityId }} className={textLink}>
           {text}
@@ -579,6 +582,7 @@ const KIND_NAMES: Record<AlertKind, string> = {
   printer_offline: "alerts:kindNames.printer_offline",
   printer_unreachable: "alerts:kindNames.printer_unreachable",
   filament_review: "alerts:kindNames.filament_review",
+  slot_without_spool: "alerts:kindNames.slot_without_spool",
 };
 const STATUS: Record<AlertStatus, string> = {
   snoozed: "alerts:status.snoozed",

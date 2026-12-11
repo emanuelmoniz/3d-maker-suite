@@ -94,6 +94,11 @@ export const spoolAdjustSchema = z.object({
 export const spoolLoadSchema = z.object({
   slot: z.number().int().nonnegative().max(PRINTER_MAX_SLOT),
   spoolId: id.nullable(),
+  /**
+   * The spool takes the colour the printer reads in the slot (6.5.0 Step 12d), so it loads by
+   * itself the next time; ignored when the slot has no reading.
+   */
+  useSlotColor: z.boolean().optional(),
 });
 
 export const filamentPresetSortFields = [

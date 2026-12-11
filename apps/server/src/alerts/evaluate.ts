@@ -15,7 +15,7 @@ import {
 import { type Db, schema } from "@3d-maker-suite/db";
 import {
   and,
-  count,
+  countDistinct,
   desc,
   eq,
   gt,
@@ -28,6 +28,7 @@ import {
   sql,
 } from "drizzle-orm";
 import { accessoryInPlace } from "../integrations/accessoryModules.ts";
+import type { EmptySlots } from "../integrations/autoLoad.ts";
 import { raisesSeverity } from "../integrations/capabilities.ts";
 import type { Silent } from "../integrations/printerStatus.ts";
 import { accountsOn, alertVisible } from "../lib/auth.ts";
@@ -147,7 +148,7 @@ type Found = Map<string, Raised>;
 export const raise = (db: Db, a: Raised) => db.insert(alerts).values(a).onConflictDoNothing().run();
 
 /** Everything that is wrong right now, keyed like the alerts table's open-row unique index. */
-function conditions(db: Db, now: Date, offline: Silent[]): Found {
+function conditions(db: Db, now: Date, offline: Silent[], emptySlots: EmptySlots[]): Found {
   const prefs = readPreferences(db);
   const found: Found = new Map();
   const add = (a: Raised) => found.set(`${a.kind}|${a.entityType}|${a.entityId}`, a);
@@ -305,11 +306,25 @@ function conditions(db: Db, now: Date, offline: Silent[]): Found {
       context: { name: printerTitle(p), ...(reason === "connector" && { device: device ?? "" }) },
     });
   }
-  // Slots of recorded prints that wait for a spool (Filament to review): one alert with their
-  // count, open until the queue is empty.
+  // Slots a printer reads with no spool loaded, for a while (6.5.0 Step 12d): one per printer.
+  for (const { printerId, count: n } of emptySlots) {
+    const p = db.select().from(printers).where(eq(printers.id, printerId)).get();
+    if (!p || p.archivedAt) continue;
+    add({
+      kind: "slot_without_spool",
+      severity: "warning",
+      module: "printers",
+      task: `printer-slots:${p.id}`,
+      entityType: "printer",
+      entityId: p.id,
+      context: { name: printerTitle(p), count: n },
+    });
+  }
+  // Recorded prints with filament that waits for a spool (Filament to review): one alert with how
+  // many prints, open until the queue is empty.
   const waiting =
     db
-      .select({ n: count() })
+      .select({ n: countDistinct(printFilamentUsages.printId) })
       .from(printFilamentUsages)
       .where(and(isNull(printFilamentUsages.spoolId), eq(printFilamentUsages.dismissed, false)))
       .get()?.n ?? 0;
@@ -487,7 +502,15 @@ function textOf(a: typeof alerts.$inferSelect): { title: string; body: string } 
         body: `${c.name} can't be reached during a print: its connector ${c.device} is offline`,
       };
     case "filament_review":
-      return { title: "Filament to review", body: `${c.count} filament slots wait for a spool` };
+      return {
+        title: "Filament to review",
+        body: `${c.count} ${c.count === 1 ? "print has" : "prints have"} filament waiting for a spool`,
+      };
+    case "slot_without_spool":
+      return {
+        title: "Slot without a spool",
+        body: `${c.count} ${c.count === 1 ? "slot" : "slots"} on ${c.name} ${c.count === 1 ? "has" : "have"} no spool loaded`,
+      };
     case "accessory_found":
       return {
         title:
@@ -577,9 +600,11 @@ export async function evaluateAlerts(
   offline: Silent[] = [],
   /** Where the company logo is, for emails (6.5.0 Step 11); none = emails without it. */
   dataDir = "",
+  /** Printers with slots read with no spool for a while (`AutoLoad.unloaded`, 6.5.0 Step 12d). */
+  emptySlots: EmptySlots[] = [],
 ) {
   const stamp = now.toISOString();
-  const found = conditions(db, now, offline);
+  const found = conditions(db, now, offline, emptySlots);
 
   db.transaction((tx) => {
     for (const a of tx.select().from(alerts).where(isNull(alerts.resolvedAt)).all()) {

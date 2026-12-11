@@ -113,6 +113,33 @@ function taggedIn<T extends SpoolCandidate>(
   );
 }
 
+/**
+ * What a printer reads in a slot, as one key (6.5.0 Step 12d): material, colour, tag and library
+ * spool. The same key is the same reading; a spool you load keeps the key it was loaded under.
+ */
+export const readingOf = (s: {
+  material?: string | null;
+  colorHex?: string | null;
+  rfid?: string | null;
+  spoolId?: string | null;
+}) =>
+  [s.material, s.colorHex, s.rfid, s.spoolId]
+    .map((v) => v?.trim() ?? "")
+    .join("|")
+    .toLowerCase();
+
+/**
+ * Whether a spool is what a printer reads in a slot: exactly the same material and colour (no near
+ * colour: a spool without a tag is known by these two alone). What the printer doesn't say isn't
+ * held against it.
+ */
+export const fitsReading = (
+  spool: { material: string; colorHex?: string | null },
+  r: { material?: string | null; colorHex?: string | null },
+) =>
+  (!r.material || same(spool.material, r.material)) &&
+  (!r.colorHex || !spool.colorHex || same(spool.colorHex, r.colorHex));
+
 /** A slot as the printer reports it now, in its live status. */
 export type LoadedSlot = {
   material?: string;
@@ -150,21 +177,30 @@ export function matchLoaded(
  * The spool whose tag the printer read, or that was imported from the library spool it named, comes
  * first (ADR-0015): sure, or only a guess when it can't hold the grams (the app's count is off; a
  * person checks). Then a slot's `loaded` spool, when it
- * is one of `spools`: sure, unless the printer reported another material for the slot (then it is
- * only a guess a person checks) or it can't hold the grams (then nothing is picked).
+ * is one of `spools`: sure when it fits what the printer read for the slot at the print's start
+ * (`fitsReading`), or when that is the reading a person loaded it under (6.5.0 Step 12d); else only
+ * a guess a person checks. Nothing is picked when it can't hold the grams. A spool loaded with no
+ * reading (a printer that doesn't read its slots) is held to the material only, as a job file's
+ * colour says nothing of the spool.
  */
 export function matchPrint(
   slots: (SlotToMatch & { slot?: number | null })[],
   spools: SpoolCandidate[],
   recent: (slot: number | null | undefined) => string[] = () => [],
-  loaded: (slot: number | null | undefined) => string | undefined = () => undefined,
+  loaded: (
+    slot: number | null | undefined,
+  ) => { id: string; reading?: string | null } | undefined = () => undefined,
 ): SpoolMatch[] {
   const taggedOf = (s: SlotToMatch) => taggedIn(s, spools);
   const loadedOf = (s: { slot?: number | null }) => {
-    const id = loaded(s.slot);
-    return id ? spools.find((c) => c.id === id) : undefined;
+    const l = loaded(s.slot);
+    const spool = l && spools.find((c) => c.id === l.id);
+    return spool && { spool, reading: l.reading ?? null };
   };
-  const taken = new Set(slots.flatMap((s) => (taggedOf(s) ?? loadedOf(s))?.id ?? []));
+  const fits = (s: SlotToMatch, l: NonNullable<ReturnType<typeof loadedOf>>) =>
+    (!s.material || same(l.spool.material, s.material)) &&
+    (!l.reading || readingOf(s) === l.reading || fitsReading(l.spool, { colorHex: s.colorHex }));
+  const taken = new Set(slots.flatMap((s) => (taggedOf(s) ?? loadedOf(s)?.spool)?.id ?? []));
   const key = (s: SlotToMatch) => `${s.material?.toLowerCase()}|${s.colorHex?.toLowerCase()}`;
   return slots.map((s, i) => {
     const t = taggedOf(s);
@@ -172,8 +208,8 @@ export function matchPrint(
       return { id: t.id, sure: t.remainingGrams == null || t.remainingGrams >= (s.grams ?? 0) };
     const l = loadedOf(s);
     if (l)
-      return l.remainingGrams == null || l.remainingGrams >= (s.grams ?? 0)
-        ? { id: l.id, sure: !s.material || same(l.material, s.material) }
+      return l.spool.remainingGrams == null || l.spool.remainingGrams >= (s.grams ?? 0)
+        ? { id: l.spool.id, sure: fits(s, l) }
         : { id: null, sure: false };
     const m = matchSpool(
       s,
