@@ -6588,7 +6588,7 @@ Do Step 8 of the 6.5.0 plan in PLAN.md.
 Do Step 9 of the 6.5.0 plan in PLAN.md.
 ```
 
-### [ ] Step 10 - Layouts, placed sections and page rules
+### [x] Step 10 - Layouts, placed sections and page rules
 **Model:** Opus · **Effort:** High
 **Why:** the layout decides the envelope window (decided 2026-12-04); Blank is the layout with the most freedom.
 **Scope:**

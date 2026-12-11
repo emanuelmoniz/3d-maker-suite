@@ -29,12 +29,14 @@ export type EmailSectionType = (typeof EMAIL_SECTION_TYPES)[number];
 
 const hex = z.string().regex(/^#[0-9a-f]{6}$/i);
 const noKeep = { keepTogether: true } as const;
+/** An email flows: nothing is placed on a page (6.5.0 Step 10). */
+const flows = { keepTogether: true, place: true } as const;
 
-export const emailTextSectionSchema = textSectionSchema.omit(noKeep);
-export const emailColumnsSectionSchema = columnsSectionSchema.omit(noKeep);
-export const emailImageSectionSchema = imageSectionSchema.omit(noKeep);
+export const emailTextSectionSchema = textSectionSchema.omit(flows);
+export const emailColumnsSectionSchema = columnsSectionSchema.omit(flows);
+export const emailImageSectionSchema = imageSectionSchema.omit(flows);
 export const emailSpacerSectionSchema = spacerSectionSchema.omit(noKeep);
-export const emailDividerSectionSchema = dividerSectionSchema.omit(noKeep);
+export const emailDividerSectionSchema = dividerSectionSchema.omit(flows);
 
 /** Where a link of the email may go: the web, mail, phone, or a variable that gives one. */
 export const emailHrefSchema = z
@@ -75,7 +77,7 @@ export const emailSectionSchema = z.discriminatedUnion("type", [
 ]);
 export type EmailSection = z.infer<typeof emailSectionSchema>;
 export type EmailSectionOf<T extends EmailSectionType> = Extract<EmailSection, { type: T }>;
-/** Where an email's image comes from: the company logo for now; uploads come with Step 10. */
+/** Where an email's image comes from: the company logo or, since Step 10, an uploaded image. */
 export type EmailImageSource = EmailSectionOf<"image">["source"];
 
 export const EMAIL_CONTENT_VERSION = 1;

@@ -27,8 +27,11 @@ export interface TextContext {
   paragraphSpacing: number;
   /** A paragraph's alignment when it doesn't say. */
   align?: Align;
-  /** An image of the rich text (the company logo, Step 5): its box, or null when there is none. */
-  image?: (widthMm: number | null, align: Align, width: number) => Box | null;
+  /**
+   * An image of the rich text (the company logo, Step 5; an uploaded one, Step 10): its box, or
+   * null when there is none.
+   */
+  image?: (source: string, widthMm: number | null, align: Align, width: number) => Box | null;
 }
 
 export type Align = "left" | "center" | "right";
@@ -375,6 +378,7 @@ function blockBoxes(
     }
     case "image": {
       const box = ctx.image?.(
+        block.attrs.src,
         block.attrs.width ?? null,
         block.attrs.align ?? ctx.align ?? "left",
         ctx.width,

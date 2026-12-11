@@ -165,6 +165,9 @@ const RULES: [RegExp, string, Need][] = [
   [p("document-templates"), "R", at("costs", "read")],
   [p("document-templates"), "W", at("costs", "manage")],
   [p("email-templates"), "*", on("settings.emails")],
+  // Pictures in either kind of template (6.5.0 Step 10): who edits one uploads, anyone may see them.
+  [p("template-images"), "R", SESSION],
+  [p("template-images"), "W", either(at("costs", "manage"), on("settings.emails"))],
   [p("costs|orders|clients"), "R", at("costs", "read")],
   [p("costs|orders|clients"), "W", at("costs", "write")],
   [p("stats"), "R", at("stats", "read")],

@@ -77,6 +77,8 @@ const MATRIX: Record<string, [viewer: string, editor: string]> = {
   // Quotes Read lists them (a quote picks one); changing one is Manage (6.5.0 Step 2).
   "/api/document-templates": ["R", "R"],
   "/api/email-templates": ["-", "-"],
+  // Pictures for templates (6.5.0 Step 10): seen by anyone, uploaded by who edits templates.
+  "/api/template-images": ["R", "R"],
   "/api/accessories/abc/installs": ["R", "RW"],
   "/api/maintenance/tasks": ["R", "RW"],
   "/api/maintenance/tasks/abc": ["R", "RW"],

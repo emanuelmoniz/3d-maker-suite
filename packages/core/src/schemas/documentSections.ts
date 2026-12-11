@@ -6,6 +6,7 @@ import {
   defaultTotals,
 } from "./documentTypes.ts";
 import {
+  imageSourceSchema,
   type RichDoc,
   type RichInline,
   richDoc,
@@ -68,6 +69,28 @@ const base = {
   /** Left out when it has variables and all of them are empty. */
   hideWhenEmpty: z.boolean(),
 };
+/**
+ * Where a placed section goes on the first page (6.5.0 Step 10): its top left corner from the
+ * page's, and its width, in mm. A section without one flows in its zone.
+ */
+export const sectionPlaceSchema = z.object({
+  x: mm(400),
+  y: mm(400),
+  width: z.number().min(5).max(400),
+});
+export type SectionPlacement = z.infer<typeof sectionPlaceSchema>;
+/** Absent: the section flows. */
+const place = { place: sectionPlaceSchema.optional() };
+
+/** The sections that can be placed: the ones that draw something of their own. */
+export const PLACEABLE_SECTIONS: readonly DocumentSectionType[] = [
+  "text",
+  "columns",
+  "details",
+  "image",
+  "divider",
+];
+
 /** How text sections write: null takes the page's size and the ink colour. */
 const textStyle = {
   fontSize: points.nullable(),
@@ -78,12 +101,14 @@ const textStyle = {
 
 export const textSectionSchema = z.object({
   ...base,
+  ...place,
   type: z.literal("text"),
   ...textStyle,
   content: richDocSchema,
 });
 export const columnsSectionSchema = z.object({
   ...base,
+  ...place,
   type: z.literal("columns"),
   ...textStyle,
   gap: mm(100),
@@ -118,6 +143,7 @@ export const detailsRowSchema = z.object({
  */
 export const detailsSectionSchema = z.object({
   ...base,
+  ...place,
   type: z.literal("details"),
   labelSize: points,
   headingSize: points,
@@ -128,8 +154,10 @@ export const detailsSectionSchema = z.object({
 
 export const imageSectionSchema = z.object({
   ...base,
+  ...place,
   type: z.literal("image"),
-  source: z.literal("companyLogo"),
+  /** The company logo, or an uploaded image (6.5.0 Step 10). */
+  source: imageSourceSchema,
   /** Null: automatic, never enlarging a picture, within 180 × 70 pt. */
   size: documentLogoSizeSchema.nullable(),
   align: z.enum(["left", "center", "right"]),
@@ -254,6 +282,7 @@ export const spacerSectionSchema = z.object({
 });
 export const dividerSectionSchema = z.object({
   ...base,
+  ...place,
   type: z.literal("divider"),
   color: hex,
   /** Points. */
@@ -320,7 +349,7 @@ export const DOCUMENT_ZONES: readonly DocumentZone[] = ["header", "body", "foote
 /**
  * What `content` breaks with `layout`: an envelope layout has one window, in the header; Blank has
  * none; the lines table, totals and page breaks are in the body, at most one lines table and one
- * totals; ids are unique. Empty when it fits.
+ * totals; a placed section isn't in the footer; ids are unique. Empty when it fits.
  */
 export function documentContentProblems(layout: DocumentLayout, content: DocumentContent) {
   const problems: string[] = [];
@@ -335,6 +364,9 @@ export function documentContentProblems(layout: DocumentLayout, content: Documen
         problems.push(`A ${s.type} section goes in the body`);
       if (zone !== "header" && s.type === "envelopeWindow")
         problems.push("The envelope window goes in the header");
+      // The footer is on every page; a placed section is on the first (6.5.0 Step 10).
+      if (zone === "footer" && "place" in s && s.place)
+        problems.push("A placed section is in the header or the body");
     }
   if (hasWindow(layout) && count.envelopeWindow !== 1)
     problems.push("An envelope layout has one envelope window");
@@ -434,6 +466,26 @@ export function applyLayout(content: DocumentContent, layout: DocumentLayout): D
       sections: [...kept, ...header.filter((s) => s !== window)],
     },
   };
+}
+
+/** What `applyLayout` does to the window, for the editor to say (6.5.0 Step 10). */
+export type LayoutChange = "windowMoves" | "windowAdded" | "windowToText" | "windowRemoved";
+
+/**
+ * What going from layout `from` to `to` does to `content`, as `applyLayout` does it: between the
+ * envelopes the window moves with its content; to Blank its text becomes a text section (or it goes,
+ * when empty); from Blank an empty window is added. Null when the layout stays.
+ */
+export function layoutChange(
+  content: DocumentContent,
+  from: DocumentLayout,
+  to: DocumentLayout,
+): LayoutChange | null {
+  if (from === to) return null;
+  if (hasWindow(to)) return hasWindow(from) ? "windowMoves" : "windowAdded";
+  const window = content.header.sections.find((s) => s.type === "envelopeWindow");
+  if (!window) return null;
+  return window.content.content.length ? "windowToText" : "windowRemoved";
 }
 
 /**

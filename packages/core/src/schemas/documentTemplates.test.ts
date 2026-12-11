@@ -8,6 +8,7 @@ import {
   documentContentProblems,
   documentContentSchema,
   type LinesColumn,
+  layoutChange,
   newSection,
   upgradeDocumentContent,
 } from "./documentSections.ts";
@@ -290,6 +291,79 @@ describe("the lines table and totals (6.5.0 Step 9)", () => {
     const up = upgradeDocumentContent(v1, "quote");
     expect(up).toEqual(builtIn.content);
     expect(documentContentSchema.safeParse(up).success).toBe(true);
+  });
+});
+
+describe("layouts, placed sections and images (6.5.0 Step 10)", () => {
+  const blank = applyLayout(builtIn.content, "blank");
+  const placed = (zone: "header" | "body" | "footer"): DocumentContent => ({
+    ...blank,
+    [zone]: {
+      ...blank[zone],
+      sections: [
+        ...blank[zone].sections,
+        { ...newSection("text", "pinned"), place: { x: 120, y: 30, width: 70 } },
+      ],
+    },
+  });
+
+  it("a section is placed in the header or the body, never in the footer, which every page has", () => {
+    expect(documentContentProblems("blank", placed("header"))).toEqual([]);
+    expect(documentContentProblems("blank", placed("body"))).toEqual([]);
+    expect(documentContentProblems("blank", placed("footer"))).toEqual([
+      "A placed section is in the header or the body",
+    ]);
+    // A place out of range, or on a section that can't have one, isn't kept.
+    const bad = documentContentSchema.safeParse({
+      ...placed("body"),
+      body: {
+        sections: [{ ...newSection("text", "t"), place: { x: -1, y: 0, width: 50 } }],
+      },
+    });
+    expect(bad.success).toBe(false);
+    const lines = documentContentSchema.parse({
+      ...blank,
+      body: { sections: [{ ...newSection("linesTable", "l"), place: { x: 1, y: 1, width: 50 } }] },
+    });
+    expect(lines.body.sections[0]).not.toHaveProperty("place");
+  });
+
+  it("layoutChange says what applyLayout does to the window", () => {
+    const c = builtIn.content;
+    expect(layoutChange(c, "euEnvelope", "euEnvelope")).toBeNull();
+    expect(layoutChange(c, "euEnvelope", "usEnvelope")).toBe("windowMoves");
+    expect(layoutChange(c, "euEnvelope", "blank")).toBe("windowToText");
+    expect(layoutChange(blank, "blank", "usEnvelope")).toBe("windowAdded");
+    const empty = applyLayout(blank, "euEnvelope");
+    expect(layoutChange(empty, "euEnvelope", "blank")).toBe("windowRemoved");
+    expect(applyLayout(empty, "blank").header.sections).toEqual(blank.header.sections);
+  });
+
+  it("an image is the company logo or an uploaded image, by its file's name", () => {
+    const image = (source: string) => ({ ...newSection("image", "i"), source });
+    const parse = (source: string) =>
+      documentContentSchema.safeParse({ ...blank, body: { sections: [image(source)] } }).success;
+    expect(parse("companyLogo")).toBe(true);
+    expect(parse(`image:${"a1".repeat(16)}.png`)).toBe(true);
+    expect(parse(`image:${"a1".repeat(16)}.svg`)).toBe(true);
+    for (const bad of [
+      "image:../../secrets.png",
+      `image:${"a1".repeat(16)}.webp`,
+      "https://example.test/x.png",
+      `image:${"A1".repeat(16)}.png`,
+    ])
+      expect(parse(bad)).toBe(false);
+    const rich = (src: string) =>
+      documentContentSchema.safeParse({
+        ...blank,
+        body: {
+          sections: [
+            { ...newSection("text", "t"), content: doc({ type: "image", attrs: { src } }) },
+          ],
+        },
+      }).success;
+    expect(rich(`image:${"0f".repeat(16)}.jpg`)).toBe(true);
+    expect(rich("/etc/passwd")).toBe(false);
   });
 });
 

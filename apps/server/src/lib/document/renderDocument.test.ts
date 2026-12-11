@@ -86,7 +86,7 @@ async function render(
       locale: "en",
       info: { title: "Test", name: "Test" },
       vars: {},
-      logo: null,
+      image: () => null,
       lines: { header: [], rows: [] },
       totals: [],
       ...over,
@@ -206,7 +206,10 @@ describe("document renderer (6.5.0 Step 5)", () => {
         ],
         body: [text("after", p(t("Body")))],
       }),
-      { layout: "euEnvelope", logo: { data: PNG, type: "png" } },
+      {
+        layout: "euEnvelope",
+        image: (src) => (src === "companyLogo" ? { data: PNG, type: "png" } : null),
+      },
     );
     const w = ENVELOPE_WINDOWS.euEnvelope;
     expect(r.images).toEqual([{ page: 1, x: 56.69, y: 56.69, width: 85.04, height: 85.04 }]);
@@ -492,5 +495,130 @@ describe("lines table, totals and tables over pages (6.5.0 Step 9)", () => {
     );
     expect(warnings).toEqual(["A table row taller than a page was cut at the page's end"]);
     expect(r.find("After").page).toBe(2);
+  });
+});
+
+describe("layouts, placed sections and page rules (6.5.0 Step 10)", () => {
+  const client = () => ({
+    ...newSection("envelopeWindow", "window"),
+    content: doc(p(t("Client"))),
+  });
+
+  it("each layout puts the window where its envelope shows it; Blank has none", async () => {
+    for (const layout of ["euEnvelope", "usEnvelope"] as const) {
+      const w = ENVELOPE_WINDOWS[layout];
+      const r = await render(content({ header: [client()], body: [text("b", p(t("Body")))] }), {
+        layout,
+      });
+      // Kept inside the margins: 20 mm here cuts the DL window's right side.
+      const x = Math.max(w.x * MM, MARGIN);
+      expect(r.window).toEqual({
+        x,
+        y: w.y * MM,
+        width: Math.min(w.width * MM, RIGHT - x),
+        height: w.height * MM,
+      });
+      expect(r.find("Client").x0).toBeCloseTo(Math.max(w.x * MM, MARGIN), 0);
+      expect(r.find("Client").y).toBeGreaterThan(w.y * MM);
+      expect(r.find("Client").y).toBeLessThan((w.y + w.height) * MM);
+      expect(r.find("Body").y).toBeGreaterThan((w.y + w.height) * MM);
+    }
+    const blank = await render(
+      content({ header: [text("client", p(t("Client")))], body: [text("b", p(t("Body")))] }),
+    );
+    expect(blank.window).toBeNull();
+    // At the top of the page, not where a window would be.
+    expect(blank.find("Client").y).toBeLessThan(MARGIN + 15);
+    expect(blank.find("Client").x0).toBeCloseTo(MARGIN, 0);
+  });
+
+  it("a placed section is drawn where it was put, and the body flows under it", async () => {
+    const stamp = {
+      ...text("stamp", p(t("Stamp"))),
+      place: { x: 120, y: 100, width: 60 },
+    } as DocumentSection;
+    const r = await render(
+      content({
+        header: [text("head", p(t("Head")))],
+        body: [text("first", p(t("First"))), stamp, text("next", p(t("Next")))],
+      }),
+    );
+    expect(r.find("Stamp").x0).toBeCloseTo(120 * MM, 0);
+    expect(r.find("Stamp").y).toBeGreaterThan(100 * MM);
+    expect(r.find("Stamp").y).toBeLessThan(100 * MM + 15);
+    const box = r.boxes.find((b) => b.sectionId === "stamp");
+    expect(box).toMatchObject({ page: 0, x: 120 * MM, y: 100 * MM, width: 60 * MM });
+    // The body starts under the lowest placed box (and the header's gap), in its order.
+    const bottom = (box?.y ?? 0) + (box?.height ?? 0);
+    expect(r.find("First").y).toBeGreaterThan(bottom + 5 * MM);
+    expect(r.find("Next").y).toBeGreaterThan(r.find("First").y);
+    expect(r.find("Head").y).toBeLessThan(MARGIN + 15);
+  });
+
+  it("placed in the margin above the body: the body still starts at the margin", async () => {
+    const r = await render(
+      content({
+        body: [
+          { ...text("mark", p(t("Mark"))), place: { x: 5, y: 2, width: 40 } } as DocumentSection,
+          text("b", p(t("Body"))),
+        ],
+      }),
+    );
+    expect(r.find("Mark").y).toBeLessThan(MARGIN);
+    expect(r.find("Body").y).toBeGreaterThan(MARGIN);
+    expect(r.find("Body").y).toBeLessThan(MARGIN + 15);
+  });
+
+  it("page numbers in the header and the footer over three pages, the first included", async () => {
+    const numbers = (id: string) =>
+      text(id, p(t(`${id} `), v("page.number"), t("/"), v("page.count")));
+    const r = await render(
+      content({
+        repeat: "every",
+        header: [numbers("head")],
+        body: [
+          text("one", p(t("One"))),
+          section("pageBreak", "b1"),
+          text("two", p(t("Two"))),
+          section("pageBreak", "b2"),
+          text("three", p(t("Three"))),
+        ],
+        footer: [numbers("foot")],
+      }),
+    );
+    expect(r.pages.length).toBe(3);
+    for (const n of [1, 2, 3]) {
+      expect(r.find(`head${n}/3`).page).toBe(n);
+      expect(r.find(`foot${n}/3`).page).toBe(n);
+    }
+  });
+
+  it("an uploaded image by its source; a lines table without lines hidden when asked", async () => {
+    const source = `image:${"ab".repeat(16)}.png`;
+    const asked: string[] = [];
+    const r = await render(
+      content({
+        body: [
+          section("image", "pic", { source, size: { by: "width", mm: 20 } }),
+          { ...newSection("linesTable", "lines"), hideWhenEmpty: true },
+          text("after", p(t("After"))),
+        ],
+      }),
+      {
+        image: (src) => {
+          asked.push(src);
+          return src === source ? { data: PNG, type: "png" } : null;
+        },
+      },
+    );
+    expect(asked).toContain(source);
+    expect(r.images).toHaveLength(1);
+    expect(r.images[0]?.width).toBeCloseTo(20 * MM, 1);
+    expect(r.boxes.filter((b) => b.sectionId === "lines")).toEqual([]);
+    const shown = await render(
+      content({ body: [newSection("linesTable", "lines"), text("after", p(t("After")))] }),
+      { lines: { header: [[t("Desc")]], rows: [] } },
+    );
+    expect(shown.boxes.filter((b) => b.sectionId === "lines")).toHaveLength(1);
   });
 });

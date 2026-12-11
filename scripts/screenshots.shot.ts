@@ -634,6 +634,16 @@ test("wiki screenshots", async ({ page, app }) => {
   const lines = page.getByRole("region", { name: "Lines table", exact: true });
   await expect(lines.getByRole("group", { name: "Column 1: Description" })).toBeVisible();
   await lines.screenshot({ path: `${IMAGES}/wiki-document-lines.png` });
+  // An image placed on the first page (6.5.0 Step 10): its picture and its position. The draft
+  // isn't saved.
+  await page
+    .getByRole("region", { name: "Header", exact: true })
+    .getByRole("button", { name: /^Image/ })
+    .click();
+  const image = page.getByRole("region", { name: "Image", exact: true });
+  await image.getByRole("switch", { name: "Place on the first page" }).check({ force: true });
+  await expect(image.getByLabel(/^From the left edge/)).toBeVisible();
+  await image.screenshot({ path: `${IMAGES}/wiki-document-placing.png` });
   // The email template's editor (6.5.0 Step 11): the alert's sections, its button's settings and
   // the preview, the email's own HTML in a sandboxed frame, with its plain-text part under it.
   await page.goto("/settings/emails/templates/builtin-alert");

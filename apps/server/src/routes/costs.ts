@@ -521,9 +521,11 @@ export const costsRoutes =
       },
       async (req, reply) => {
         const model = sampleDocumentModel(db, dataDir, req.body, req.user?.id);
-        const { pdf, boxes, page } = await renderQuoteDocument(model, (w) => req.log.warn(w));
+        const { pdf, boxes, page, window } = await renderQuoteDocument(model, (w) =>
+          req.log.warn(w),
+        );
         reply.header("cache-control", "no-store");
-        return { pdf: pdf.toString("base64"), page, boxes };
+        return { pdf: pdf.toString("base64"), page, window, boxes };
       },
     );
 

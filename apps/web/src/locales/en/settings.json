@@ -737,7 +737,7 @@
         "usEnvelope": "US envelope (#10)",
         "blank": "Blank"
       },
-      "layoutHint": "EU envelope: the client in the right window of a European DL envelope, your logo and company beside it. US envelope: the client in the left window of a US #10 envelope. Blank: no window; what it held moves to the top of the page.",
+      "layoutHint": "EU envelope: the client in the right window of a European DL envelope, your logo and company beside it. US envelope: the client in the left window of a US #10 envelope. Blank: no window, and the most room for placed sections.",
       "accent": "Accent color",
       "accentHint": "Headings, the line under the table's header and the one over the total.",
       "genericClient": "Generic client name",
@@ -786,7 +786,7 @@
       },
       "common": {
         "hideWhenEmpty": "Hide when empty",
-        "hideWhenEmptyHint": "The section is left out when all its variables are empty.",
+        "hideWhenEmptyHint": "The section is left out when all its variables are empty; a lines table, when the document has no lines.",
         "keepTogether": "Keep together on one page",
         "spaceAbove": "Space above (mm)",
         "spaceBelow": "Space below (mm)",
@@ -832,10 +832,15 @@
         "auto": "Automatic",
         "byHeight": "Set height",
         "byWidth": "Set width",
-        "logoHint": "The logo comes from the company details in Settings → General.",
+        "logoHint": "The company logo comes from Settings → General. An uploaded PNG, JPEG or SVG is kept with the template.",
         "mm": "Size (mm)",
         "size": "Size",
-        "sizeHint": "Automatic never enlarges the logo. A set side keeps its shape."
+        "sizeHint": "Automatic never enlarges the picture. A set side keeps its shape.",
+        "source": "Picture",
+        "upload": "Upload image",
+        "uploadError": "The image couldn't be uploaded. Use a PNG, JPEG or SVG file of up to 5 MB.",
+        "uploadedAlt": "The uploaded image",
+        "useLogo": "Use the company logo"
       },
       "invalidPage": "Check the highlighted page settings.",
       "invalidSection": "Check the settings of {{name}}.",
@@ -920,7 +925,7 @@
         "headerRepeat": "Header on",
         "logo": "Logo",
         "logoAlt": "Your company logo",
-        "logoHint": "Size and alignment are set on the Logo section.",
+        "logoHint": "Size and alignment are set on the Image section.",
         "logoLink": "Change it in Settings → General",
         "margin": {
           "top": "Top (mm)",
@@ -935,7 +940,13 @@
           "every": "Every page",
           "first": "The first page only"
         },
-        "title": "Page"
+        "title": "Page",
+        "layoutChange": {
+          "windowAdded": "{{layout}} has a window: an empty Envelope window section was added to the header. Fill in what it shows.",
+          "windowMoves": "The window moved to where the {{layout}} has it. Its content is kept.",
+          "windowRemoved": "Blank has no window: the empty window was removed.",
+          "windowToText": "Blank has no window: what it showed is now a Text section at the top of the header."
+        }
       },
       "pageBreak": {
         "hint": "What follows starts on a new page."
@@ -948,7 +959,8 @@
         "pages_other": "{{count}} pages",
         "zoom": "{{percent}}%",
         "zoomIn": "Zoom in",
-        "zoomOut": "Zoom out"
+        "zoomOut": "Zoom out",
+        "window": "Envelope window"
       },
       "spacer": {
         "height": "Height (mm)"
@@ -996,12 +1008,27 @@
       },
       "untitled": "Untitled template",
       "window": {
-        "hint": "The envelope window keeps its place and size. What doesn't fit is cut."
+        "hint": "The envelope window keeps the place and size the layout gives it, shown dashed in the preview. Only what it shows is edited here; what doesn't fit is cut."
       },
       "zones": {
         "body": "Body",
         "footer": "Footer",
         "header": "Header"
+      },
+      "place": {
+        "hint": "Drawn on the first page where you put it, out of the flow. The body starts under the lowest placed section.",
+        "on": "Place on the first page",
+        "title": "Position",
+        "width": "Width ({{unit}})",
+        "x": "From the left edge ({{unit}})",
+        "y": "From the top edge ({{unit}})"
+      },
+      "warnings": {
+        "named": "{{name}} ({{about}})",
+        "offPage": "{{name}} goes past the page's edge.",
+        "overlap": "{{a}} and {{b}} overlap.",
+        "title": "Check the first page",
+        "window": "{{name}} covers the envelope window."
       }
     },
     "sections": {
@@ -1009,7 +1036,7 @@
       "details": "Details",
       "divider": "Divider",
       "envelopeWindow": "Envelope window",
-      "image": "Logo",
+      "image": "Image",
       "linesTable": "Lines table",
       "pageBreak": "Page break",
       "spacer": "Spacer",

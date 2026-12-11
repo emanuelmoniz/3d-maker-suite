@@ -17,6 +17,7 @@ import {
   Columns3,
   Heading,
   Image,
+  ImageUp,
   Italic,
   Link,
   List,
@@ -165,6 +166,7 @@ export function Toolbar({
   variables,
   features,
   onLink,
+  onUploadImage,
   textId,
 }: {
   editor: Editor;
@@ -172,6 +174,8 @@ export function Toolbar({
   textId: string;
   variables: readonly VariableItem[];
   features: RichTextFeatures;
+  /** Opens the file picker for an image to upload and insert (6.5.0 Step 10). */
+  onUploadImage?: () => void;
   /** Opens the link form under the toolbar. */
   onLink: () => void;
 }) {
@@ -435,6 +439,9 @@ export function Toolbar({
               label={t("editor:logo.insert")}
               onClick={() => chain().insertCompanyLogo().run()}
             />
+          )}
+          {features.images && onUploadImage && (
+            <Tool icon={ImageUp} label={t("editor:image.upload")} onClick={onUploadImage} />
           )}
           {features.tables && (
             <Tool

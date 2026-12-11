@@ -74,13 +74,13 @@ On a wide screen the list of **Sections** and the settings of what you selected 
 | **Type** | What it is for. A built-in template keeps its type | Yes | `Quote` |
 | **Default template of its type** | Quotes that don't pick a template use this one. On the default it stays on: make another template the default to change it | No | On |
 | **Paper** | **A4** or **Letter** | Yes | `Letter` |
-| **Layout** | Where the client's address goes. **EU envelope (DL)** (the default): in the right window of a European DL envelope (110 mm from the left, 50 mm from the top, 85 × 40 mm). **US envelope (#10)**: in the left window of a US #10 envelope with the page folded in three (7/8 in from the left, 2 in from the top, 4 1/2 × 1 1/8 in). **Blank**: no window; what the window held becomes a text section at the top of the header | Yes | `US envelope (#10)` |
+| **Layout** | Where the client's address goes. **EU envelope (DL)** (the default): in the right window of a European DL envelope (110 mm from the left, 50 mm from the top, 85 × 40 mm). **US envelope (#10)**: in the left window of a US #10 envelope with the page folded in three (7/8 in from the left, 2 in from the top, 4 1/2 × 1 1/8 in). **Blank**: no window, and the most room for [placed sections](#placing-a-section). When you change it, a note under the field says what happened to the window: between the envelopes it moves and keeps its text; to **Blank** its text becomes a **Text** section at the top of the header; from **Blank** an empty **Envelope window** section is added to the header | Yes | `US envelope (#10)` |
 | **Margins** | **Top**, **Right**, **Bottom** and **Left**, in mm, from 0 to 60 | Yes | `20` |
 | **Text size** | In points, from 6 to 16: the size of every text that doesn't set its own | Yes | `9.5` |
 | **Accent color** | The colour of headings, the line under the lines table's header and the line over the total | Yes | Blue |
 | **Generic client name** | Who the document is for when the quote has no client: the document names them where it names the client. Starts as `Final consumer` | Yes | `Walk-in` |
-| **Logo** | Your [company logo](Settings-General.md#company-branding), with a link to change it. Its size and place are set on the **Logo** section | No | |
-| **Header on** | **The first page only** or **Every page** | Yes | `Every page` |
+| **Logo** | Your [company logo](Settings-General.md#company-branding), with a link to change it. Its size and place are set on the **Image** section | No | |
+| **Header on** | **The first page only** or **Every page**. Either way, [page numbers](#page-numbers) in it are the page's own | Yes | `Every page` |
 | **Space below the header** | In mm, between the header (or the envelope's window, if lower) and the body | Yes | `8` |
 | **Space above the footer** | In mm, between where the body ends and the footer | Yes | `4` |
 
@@ -88,7 +88,7 @@ On a wide screen the list of **Sections** and the settings of what you selected 
 
 A template is made of sections in three zones, listed under **Page**:
 
-- **Header**: at the top of the first page, or of every page. In an envelope layout it holds the **Envelope window**, and the other header sections sit beside it.
+- **Header**: at the top of the first page, or of every page. In an envelope layout it holds the **Envelope window**, and the other header sections sit beside it. The window's place and size are fixed by the layout and drawn dashed in the preview: you edit only what it shows.
 - **Body**: flows from page to page, as long as the quote needs.
 - **Footer**: at the bottom of every page.
 
@@ -99,7 +99,7 @@ A template is made of sections in three zones, listed under **Page**:
 | **Text** | Rich text: headings, bold, colours, lists, links, tables and variables, with the editor described in [Writing text](#writing-text) | All |
 | **Columns** | Two or three texts side by side, each with its share of the width | All |
 | **Details** | Rows of labelled values, such as **Number** over the quote's number | All |
-| **Logo** | Your company logo | All |
+| **Image** | Your company logo, or a picture you upload | All |
 | **Envelope window** | The client's address where the envelope's window shows it. Only in an envelope layout, and only one | Header |
 | **Lines table** | The quote's lines. Only one | Body |
 | **Totals** | The subtotal, discounts, taxes and total. Only one | Body |
@@ -116,20 +116,36 @@ Each section in the list has these buttons:
 | Copy | Adds a copy under it. Not on the window, the lines table or the totals |
 | Bin | Removes the section. Not on the envelope window: the layout decides it |
 
-Click a section's name to open its settings. Every section has **Space above (mm)**, **Space below (mm)**, **Keep together on one page** (moved to the next page whole rather than split), **Hide when empty** (left out when all its variables are empty) and, where it can go elsewhere, **Zone**, which moves it to the end of another zone.
+Click a section's name to open its settings. Every section has **Space above (mm)**, **Space below (mm)**, **Keep together on one page** (moved to the next page whole rather than split), **Hide when empty** (left out when all its variables are empty; a lines table, when the quote has no lines) and, where it can go elsewhere, **Zone**, which moves it to the end of another zone. Text, columns, details, images and dividers in the header or the body also have **Place on the first page**, see [Placing a section](#placing-a-section).
 
 | Section | Its own settings |
 |---|---|
 | **Text** | The text, **Text size (pt)** (empty uses the page's), **Text color** (or **Use the page's text color**), **Space between paragraphs (mm)** |
 | **Columns** | **Columns** (2 or 3), **Gap between columns (mm)**, and per column its **Width share** (2 and 1 give two thirds and one third) and its text. The text size and colour, as for **Text** |
 | **Details** | **Label size**, **Heading size**, **Label and heading color**; then the rows, each with a **Heading** (empty for none), **Value size**, **Space below the row** and up to four fields, each a **Label** and a value with variables. **Add row**, **Add field**, and the arrows and bins move and remove them |
-| **Logo** | **Size**: **Automatic** (never enlarged), **Set width** or **Set height** in mm, the other side following the logo's shape; **Alignment** |
-| **Envelope window** | Its text, size and colour, as for **Text**. Its place and size are fixed; what doesn't fit is cut: the US window holds about five lines |
+| **Image** | **Picture**: the company logo, or **Upload image** to pick a PNG, JPEG or SVG of up to 5 MB (**Use the company logo** goes back). **Size**: **Automatic** (never enlarged), **Set width** or **Set height** in mm, the other side following the picture's shape; **Alignment** |
+| **Envelope window** | Its text, size and colour, as for **Text**. Its place and size are fixed by the layout; what doesn't fit is cut: the US window holds about five lines |
 | **Spacer** | **Height (mm)** |
 | **Divider** | **Line color** and **Thickness (pt)** |
 | **Lines table** | Its columns and look, see [Lines table](#lines-table) |
 | **Totals** | Its rows and look, see [Totals](#totals) |
 | **Page break** | Only the settings every section has |
+
+#### Placing a section
+
+A section that flows sits under the one before it. A placed section is drawn on the first page exactly where you put it, out of the flow: a stamp, a second logo, a note beside the address. Switch on **Place on the first page** in its settings, then set:
+
+![An Image section's settings: its picture, then its position on the first page](../docs/images/wiki-document-placing.png)
+
+| Field | What it means | Example |
+|---|---|---|
+| **From the left edge** | From the page's left edge to the section's left side | `150` |
+| **From the top edge** | From the page's top edge to the section's top | `20` |
+| **Width** | How wide the section is; its height follows what it holds | `40` |
+
+The three are in mm, or in inches with [Imperial units](Settings-General.md#general). Switched on, the section starts where the preview drew it, so nothing moves until you change a number. The body starts under the lowest placed section; a placed section in the header shows on the first page only, even when the header repeats. The footer, which every page has, holds no placed sections: moving one there makes it flow again. The lines table, the totals, spacers, page breaks and the envelope window are never placed. Placing works in every layout; **Blank** leaves the most room for it.
+
+Under the preview, **Check the first page** lists what to look at: two sections drawn over each other, a section over the envelope's window, or a section past the page's edge. Those sections are outlined in the preview; click a line to select the section.
 
 #### Lines table
 
@@ -188,13 +204,19 @@ The built-in template shows every row in this order, the net and the total in bo
 
 Texts are written as in a word processor, with a toolbar above them. **Variable** in the toolbar, or typing `{{`, adds a value of the quote as a chip, such as the client's name or the quote's number, filled in when the document is made. A chip with a warning sign names a variable the document doesn't know: remove it and pick one from the list.
 
+**Company logo** in the toolbar adds your logo as a block, and **Upload image** a PNG, JPEG or SVG of your own. Select a picture to set its **Alignment** and **Width (mm)**; an empty width is its own size.
+
 A text can hold tables of your own. The toolbar's table tools add and remove rows and columns, merge and split cells, make the first row a header, and set each cell's background, its lines and their color; drag a column's edge to change its width. Cells can hold variables. A table goes on over as many pages as it needs: its header row repeats at the top of each page, and a row, or rows a merged cell spans, is never split. A row taller than a whole page is cut at the page's end.
+
+#### Page numbers
+
+In the header and the footer, **Variable** offers the **Page** group: **Page number** (`{{page.number}}`) and **Page count** (`{{page.count}}`). Each page gets its own number, the first included, and the count is the document's: `Page {{page.number}} of {{page.count}}` writes **Page 1 of 3**, **Page 2 of 3** and **Page 3 of 3**.
 
 #### Preview
 
 The **Preview** is the real PDF, made again a moment after each change, with a sample client and quote and your [company details and logo](Settings-General.md#company-branding). Above it are the number of pages, and the zoom: minus, plus and **Fit width**.
 
-Click a section in the preview to select it: its settings open, and it is outlined in the preview wherever it is drawn. While a field holds a value the template can't take, the preview waits and says so.
+Click a section in the preview to select it: its settings open, and it is outlined in the preview wherever it is drawn. In an envelope layout the window is drawn dashed where the envelope shows the page; clicking it selects the **Envelope window** section. While a field holds a value the template can't take, the preview waits and says so.
 
 A new template starts with the built-in one's texts and logo, or empty, as you chose. A template made before version 6.5 keeps its own: its title, texts, logo size and client details, as you left them, now as sections you can change.
 
@@ -222,6 +244,14 @@ A change to a template shows on the next document you make. Documents made befor
 3. Write the note. Press **Variable** to add the client's name.
 4. The text comes last; if it isn't under **Totals**, move it with the arrows. Check the preview, then press **Save**.
 
+### Put a picture at a set place on the first page
+
+1. Open the template in the editor.
+2. Press **Add** next to **Header** and pick **Image**.
+3. Under **Picture**, press **Upload image** and pick a PNG, JPEG or SVG.
+4. Switch on **Place on the first page**, and type how far from the left and top edges it goes, and its width.
+5. If **Check the first page** lists it, move it until the list is gone. Press **Save**.
+
 ### Start over from the shipped template
 
 1. Open **Settings**, then **Documents**.
@@ -237,7 +267,9 @@ A change to a template shows on the next document you make. Documents made befor
 
 - Pick the **Layout** for your envelopes, whatever the paper: a DL window envelope takes **EU envelope (DL)**, a US #10 window envelope **US envelope (#10)**. **Blank** is for a document you don't post in a window envelope.
 - Up to 100 document templates, the built-in one counted. A template holds up to 30 sections in the header, 80 in the body and 20 in the footer.
-- A lines table holds up to 12 columns. Placing a section anywhere on the first page and pictures of your own come in a later version.
+- A lines table holds up to 12 columns.
+- Pictures are PNG, JPEG or SVG files of up to 5 MB. An SVG draws only pictures stored inside it, not ones it links to. An uploaded picture no template uses is removed a day later, when the app starts.
+- Placed sections are on the first page only. The body starts under the lowest one, so a section placed near the bottom sends the body to the second page.
 - A row taller than a page, in the lines table or a table of your own, is cut at the page's end: shorten its text or widen its column.
 - The fonts print €, accents and most Latin letters. Other scripts (Greek, Cyrillic, Chinese) are not drawn.
 - Templates saved before version 6.5 were moved here when the app updated, and make the same document as before. **Branding on the left** is now **EU envelope (DL)**, **Branding on the right** **US envelope (#10)**.
@@ -255,6 +287,9 @@ A change to a template shows on the next document you make. Documents made befor
 | A variable shows as `{{…}}` in the document | It is misspelled, or the type has no such variable: its chip has a warning sign in the editor. Remove it and pick one from **Variable** |
 | A line is missing from the document | Its variables are all empty. Fill in the [company details](Settings-General.md#company-branding) or the client's |
 | A total row is missing | The row is off under **Show**, or has nothing to show: the subtotal needs a discount, the net needs taxes |
+| **Check the first page** lists sections | Two sections overlap, one covers the envelope window, or one goes past the edge: select it and change its place or width, or switch off **Place on the first page** |
+| **The image couldn't be uploaded. Use a PNG, JPEG or SVG file of up to 5 MB.** | The file is another type or too large: save it as PNG, JPEG or SVG, smaller |
+| The body starts on the second page | A placed section sits low on the first page: move it up, or switch off **Place on the first page** |
 | A column is too narrow and its text wraps | Give it **Automatic** or a bigger **Fixed** width, or a larger **Share** |
 
 ## Related pages

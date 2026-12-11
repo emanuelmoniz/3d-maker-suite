@@ -180,12 +180,28 @@ export const richTableSchema = z.object({
 export type RichTableCell = z.infer<typeof richTableCellSchema>;
 export type RichTable = z.infer<typeof richTableSchema>;
 
-/** An image: for now the company logo (ADR-0025's rules); uploads come with 6.5.0 Step 10. */
+/**
+ * An image uploaded for templates (6.5.0 Step 10): `image:` and the name the server gave its file,
+ * 32 hex characters and its type. The name can't reach outside the server's folder for them.
+ */
+export const UPLOADED_IMAGE = /^image:[a-f0-9]{32}\.(png|jpg|svg)$/;
+/** Every uploaded image named in `text` (a template's content as JSON), once each. */
+export const uploadedImagesIn = (text: string) => [
+  ...new Set(text.match(/image:[a-f0-9]{32}\.(?:png|jpg|svg)/g) ?? []),
+];
+/** Where an image comes from: the company logo, or an uploaded image (6.5.0 Step 10). */
+export const imageSourceSchema = z.union([
+  z.literal("companyLogo"),
+  z.string().regex(UPLOADED_IMAGE),
+]);
+export type ImageSource = z.infer<typeof imageSourceSchema>;
+
+/** An image: the company logo (ADR-0025's rules) or, since 6.5.0 Step 10, an uploaded one. */
 export const richImageSchema = z.object({
   type: z.literal("image"),
   attrs: z.object({
-    src: z.literal("companyLogo"),
-    /** Millimetres; null: the logo's automatic size. */
+    src: imageSourceSchema,
+    /** Millimetres; null: the image's automatic size. */
     width: z.number().min(5).max(300).nullish(),
     align: align.nullish(),
   }),

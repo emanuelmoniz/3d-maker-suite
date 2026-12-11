@@ -67,6 +67,8 @@ const LINES = sectionOf(BUILT_IN.content, "linesTable");
 let root: Root | null = null;
 let calls: { method: string; url: string; body: unknown }[] = [];
 let stored: DocumentTemplateRow = ROW;
+/** The preview's window and extra boxes, for a test that needs them (Step 10). */
+let previewExtra: { window: object | null; boxes: object[] } = { window: null, boxes: [] };
 
 beforeAll(() =>
   Promise.all(["settings", "common", "costs", "users"].map((ns) => loadNamespace(ns))),
@@ -76,6 +78,7 @@ afterEach(() => {
   root = null;
   document.body.replaceChildren();
   vi.unstubAllGlobals();
+  previewExtra = { window: null, boxes: [] };
 });
 
 const json = (body: unknown, status = 200) =>
@@ -101,9 +104,11 @@ function serve() {
         return json({
           pdf: btoa("%PDF"),
           page: { width: 595.28, height: 841.89 },
+          window: previewExtra.window,
           boxes: [
             { sectionId: WINDOW.id, page: 0, x: 311, y: 141, width: 241, height: 113 },
             { sectionId: LINES.id, page: 0, x: 57, y: 400, width: 481, height: 120 },
+            ...previewExtra.boxes,
           ],
         });
       return json({ error: { code: "not_found" } }, 404);
@@ -393,5 +398,87 @@ describe("the template editor page", () => {
     ]);
     expect(saved.rows.find((r) => r.key === "net")?.show).toBe(false);
     expect(saved.rows.find((r) => r.key === "taxes")?.label).toBe("VAT {{tax.rate}}");
+  });
+
+  it("places a section on the first page, starting where the preview draws it (Step 10)", async () => {
+    const text = sectionOf(BUILT_IN.content, "text");
+    // 56.69 pt from the left, 141.73 down and 170.08 wide: 20, 50 and 60 mm.
+    previewExtra.boxes = [
+      { sectionId: text.id, page: 0, x: 56.69, y: 141.73, width: 170.08, height: 40 },
+    ];
+    const { host } = await open(`/settings/documents/${ROW.id}`);
+    await until(() => host.querySelector(`[data-box="${text.id}"]`));
+    click(rowButton(host, text.id));
+    const toggle = Array.from(host.querySelectorAll("label")).find(
+      (l) => l.textContent === "Place on the first page",
+    );
+    click(toggle ?? null);
+    const x = field<HTMLInputElement>(host, "From the left edge (mm)");
+    expect(x.value).toBe("20");
+    expect(field<HTMLInputElement>(host, "From the top edge (mm)").value).toBe("50");
+    expect(field<HTMLInputElement>(host, "Width (mm)").value).toBe("60");
+    set(x, "120");
+    set(field<HTMLInputElement>(host, "From the top edge (mm)"), "30");
+    set(field<HTMLInputElement>(host, "Width (mm)"), "70");
+    const content = await save(host);
+    const placed = sectionOf(content, "text");
+    expect(placed).toMatchObject({ id: text.id, place: { x: 120, y: 30, width: 70 } });
+
+    click(rowButton(host, LINES.id));
+    expect(
+      Array.from(host.querySelectorAll("label")).some(
+        (l) => l.textContent === "Place on the first page",
+      ),
+    ).toBe(false);
+  });
+
+  it("warns about overlaps and the window covered, and a warning selects its section (Step 10)", async () => {
+    const text = sectionOf(BUILT_IN.content, "text");
+    previewExtra = {
+      window: { x: 311, y: 141, width: 241, height: 113 },
+      boxes: [
+        { sectionId: text.id, page: 0, x: 300, y: 380, width: 100, height: 40 },
+        { sectionId: "logo", page: 0, x: 400, y: 200, width: 60, height: 30 },
+      ],
+    };
+    const { host } = await open(`/settings/documents/${ROW.id}`);
+    const warnings = await until(() =>
+      Array.from(host.querySelectorAll<HTMLElement>('[role="status"]')).find((el) =>
+        el.textContent?.startsWith("Check the first page"),
+      ),
+    );
+    const items = Array.from(warnings.querySelectorAll("li")).map((li) => li.textContent);
+    expect(items).toEqual([
+      expect.stringMatching(/^Lines table and Text \(.+\) overlap\.$/),
+      "Image covers the envelope window.",
+    ]);
+    expect(host.querySelector(`[data-box="${text.id}"]`)?.className).toContain("outline-warn");
+    // The window is drawn where it is fixed, and a click on it selects its section.
+    click(host.querySelector("[data-window]"));
+    expect(selected(host)).toBe(WINDOW.id);
+    click(warnings.querySelectorAll("button")[1] ?? null);
+    expect(selected(host)).toBe("logo");
+  });
+
+  it("says what a layout change does to the window (Step 10)", async () => {
+    const { host } = await open(`/settings/documents/${ROW.id}`);
+    const layout = field<HTMLSelectElement>(host, "Layout");
+    const said = () =>
+      Array.from(host.querySelectorAll('[role="status"]'))
+        .map((el) => el.textContent)
+        .find((x) => x?.includes("window"));
+    set(layout, "usEnvelope");
+    expect(said()).toBe(
+      "The window moved to where the US envelope (#10) has it. Its content is kept.",
+    );
+    set(layout, "blank");
+    expect(said()).toBe(
+      "Blank has no window: what it showed is now a Text section at the top of the header.",
+    );
+    // The window's text, kept as a Text section at the top of the header.
+    expect(order(host, "Header")[0]).toBe(WINDOW.id);
+    expect(rowButton(host, WINDOW.id)?.querySelector("span")?.textContent).toBe("Text");
+    set(layout, "euEnvelope");
+    expect(said()).toMatch(/^EU envelope \(DL\) has a window: an empty Envelope window section/);
   });
 });

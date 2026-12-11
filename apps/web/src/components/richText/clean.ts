@@ -4,6 +4,7 @@ import {
   type RichDoc,
   richDocSchema,
   SAFE_LINK,
+  UPLOADED_IMAGE,
   VARIABLE_FIRST,
   VARIABLE_NAME,
 } from "@3d-maker-suite/core";
@@ -216,13 +217,20 @@ function cleanBlock(node: JsonNode, place: Place): JsonNode[] {
       return rows.length ? [{ type: "table", content: rows }] : [];
     }
     case "image": {
-      if (place !== "doc" || node.attrs?.src !== "companyLogo") return [];
+      const src = node.attrs?.src;
+      // The logo or an uploaded image only: a picture from elsewhere isn't one the documents keep.
+      if (
+        place !== "doc" ||
+        typeof src !== "string" ||
+        (src !== "companyLogo" && !UPLOADED_IMAGE.test(src))
+      )
+        return [];
       const w = node.attrs?.width;
       return [
         {
           type: "image",
           attrs: {
-            src: "companyLogo",
+            src,
             width: typeof w === "number" && w >= 5 && w <= 300 ? w : null,
             align: align(node.attrs?.align),
           },

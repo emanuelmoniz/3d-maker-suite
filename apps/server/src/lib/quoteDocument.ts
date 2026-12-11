@@ -44,6 +44,7 @@ import { type DocumentInput, renderDocument } from "./document/renderDocument.ts
 import type { SectionData, TotalsRow } from "./document/sections.ts";
 import { readPreferences } from "./preferences.ts";
 import { quoteDocPath, quoteTitle, withProjectDetails } from "./quotes.ts";
+import { templateImageFile } from "./templateImages.ts";
 import { documentTemplatesOf } from "./templates.ts";
 
 const { projects, clients } = schema;
@@ -63,14 +64,27 @@ export interface Party extends Address {
 
 const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : null);
 
-const companyLogo = (dataDir: string): Logo | null => {
-  const file = brandingFile(dataDir, "company-logo");
-  return file
-    ? {
-        data: readFileSync(file),
-        type: file.endsWith(".svg") ? "svg" : file.endsWith(".png") ? "png" : "jpg",
-      }
-    : null;
+/**
+ * The images a document can show, read once each when first drawn: the company logo, and since
+ * 6.5.0 Step 10 the images uploaded for templates.
+ */
+const documentImages = (dataDir: string): SectionData["image"] => {
+  const read = new Map<string, Logo | null>();
+  return (source) => {
+    if (read.has(source)) return read.get(source) ?? null;
+    const file =
+      source === "companyLogo"
+        ? brandingFile(dataDir, "company-logo")
+        : templateImageFile(dataDir, source);
+    const image: Logo | null = file
+      ? {
+          data: readFileSync(file),
+          type: file.endsWith(".svg") ? "svg" : file.endsWith(".png") ? "png" : "jpg",
+        }
+      : null;
+    read.set(source, image);
+    return image;
+  };
 };
 
 const words = (text: string): RichInline[] => (text ? [{ type: "text", text }] : []);
@@ -190,7 +204,7 @@ function documentModel(
   p: Preferences,
   t: DocumentTemplate,
   labels: QuoteDocumentLabels,
-  logo: Logo | null,
+  image: SectionData["image"],
   d: {
     number: string;
     date: string;
@@ -229,7 +243,7 @@ function documentModel(
     locale: p.language,
     info: { title: d.number, author: p.companyName, name: t.name },
     vars,
-    logo,
+    image,
     lines: linesTable(sectionOf(t, "linesTable"), labels, d.lines, vars, {
       locale: p.language,
       currency: p.currency,
@@ -301,7 +315,7 @@ export function quoteDocumentModel(
   const live = withProjectDetails(db, { ...q.quote, details: {} }, missing).details ?? {};
   const details = { ...q.quote.details };
   for (const [id, d] of Object.entries(live)) details[id] = { ...details[id], ...d };
-  return documentModel(p, template, labels, companyLogo(dataDir), {
+  return documentModel(p, template, labels, documentImages(dataDir), {
     number: quoteTitle(q),
     date: today,
     validUntil: q.validUntil ?? addDays(today, p.quoteValidityDays),
@@ -416,7 +430,7 @@ export function sampleDocumentModel(
     lines.map((l) => l.amount - (l.discount?.amount ?? 0)),
   );
   const s = input.sample.client;
-  return documentModel(p, input.template, input.labels, companyLogo(dataDir), {
+  return documentModel(p, input.template, input.labels, documentImages(dataDir), {
     number: `${today.slice(0, 4)}/001`,
     date: today,
     validUntil: addDays(today, p.quoteValidityDays),

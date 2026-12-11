@@ -51,7 +51,7 @@ Every email the app sends, alerts, tests and quotes, goes out from the **From ad
 
 ### Email templates
 
-Each email is built from a template: a **Subject** and a **Message** made of sections (text, columns, the logo, a button), both with variables such as `{{alert.title}}`. Templates have a **type**, and each type can have several. The one marked **Default** is the one the app uses.
+Each email is built from a template: a **Subject** and a **Message** made of sections (text, columns, an image, a button), both with variables such as `{{alert.title}}`. Templates have a **type**, and each type can have several. The one marked **Default** is the one the app uses.
 
 | Type | Used for |
 |---|---|
@@ -108,7 +108,7 @@ The editor is a page of its own, **Settings** → **Emails** → a template. On 
 |---|---|---|
 | **Text** | Rich text with variables, written as in a document, see [Writing text](Documents.md#writing-text) | **Text size (pt)**, **Text color**, **Space between paragraphs (mm)** |
 | **Columns** | Two or three texts side by side. On a phone they show one under the other | **Columns**, **Gap between columns (mm)**, each column's **Width share** and text |
-| **Logo** | Your [company logo](Settings-General.md#company-branding). Mail apps that block images show the company name instead | **Size**: **Automatic** (never enlarged) or a set width or height; **Alignment** |
+| **Image** | Your [company logo](Settings-General.md#company-branding), or a picture you upload. Mail apps that block images show the company name for the logo, and nothing for an uploaded picture | **Picture**: the company logo, or **Upload image** for a PNG, JPEG or SVG of up to 5 MB (**Use the company logo** goes back); **Size**: **Automatic** (never enlarged) or a set width or height; **Alignment** |
 | **Button** | A link drawn as a button, such as **Open the alert** | **Button text** (one line, variables allowed), **Link** (an `https://`, `http://` or `mailto:` address, or one that starts with a variable such as `{{alert.link}}`), **Alignment**, **Button color** or **Use the accent color** |
 | **Divider** | A line across the message | **Line color**, **Thickness (pt)** |
 | **Spacer** | Empty room | **Height (mm)** |
@@ -188,7 +188,7 @@ A change typed in the **Send quote** window goes into that one email only.
 ### Add your logo and a button
 
 1. Set your logo in [Company branding](Settings-General.md#company-branding).
-2. Open a template, click the section the logo goes under (or **Email** to add it last), and in **Message** press **Add**, then **Logo**.
+2. Open a template, click the section the logo goes under (or **Email** to add it last), and in **Message** press **Add**, then **Image**. It shows the company logo; **Upload image** under **Picture** takes another picture instead.
 3. Press **Add**, then **Button**. Fill **Button text** and **Link**, such as `https://example.com/shop`.
 4. Check the **Preview**, press **Save**, then **Send test** on the tab to see it in your mailbox.
 
@@ -201,8 +201,8 @@ A change typed in the **Send quote** window goes into that one email only.
 
 - Up to 100 email templates, the built-in ones counted, with a subject up to 300 characters and up to 50 sections.
 - Templates saved before version 6.5 were moved into the table when the app updated, as they were. In 6.5 their Markdown message became a text section with the same words, bold, italics, lists and links; built-in templates you hadn't changed got the new built-in, with its **Open the alert** button. Sender names and recipients stayed.
-- Emails show only the company logo for now; other pictures can't be added yet.
-- A logo in SVG is sent as a PNG picture, because mail apps don't show SVG. The logo goes inside the email, not as a link, so it shows without loading anything from your server.
+- Pictures are the company logo or PNG, JPEG and SVG files you upload, up to 5 MB each.
+- A picture in SVG is sent as a PNG, because mail apps don't show SVG. Pictures go inside the email, not as links, so they show without loading anything from your server.
 - Mail apps in dark mode show the message dark, with light text. Some change your colors there too; check the **Send test** email in yours.
 - Links in emails point to the app's public address. Set it in **Settings**, see [Public access](Public-Access.md).
 - The built-in templates ship in English. Edit them to write in your language.

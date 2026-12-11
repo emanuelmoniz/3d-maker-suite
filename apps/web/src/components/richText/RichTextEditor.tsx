@@ -13,6 +13,11 @@ import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { useBrandingUrl } from "../../lib/branding.ts";
 import { cx } from "../../lib/cx.ts";
+import {
+  TEMPLATE_IMAGE_ACCEPT,
+  templateImageUrl,
+  useUploadTemplateImage,
+} from "../../lib/templateImages.ts";
 import { Button } from "../Button.tsx";
 import { inputClass } from "../FormField.tsx";
 import { toRichDoc } from "./clean.ts";
@@ -78,6 +83,8 @@ export default function RichTextEditor({
   const [issues, setIssues] = useState<string[] | null>(null);
   const [linkOpen, setLinkOpen] = useState(false);
   const toolbar = useRef<HTMLDivElement>(null);
+  const picker = useRef<HTMLInputElement>(null);
+  const upload = useUploadTemplateImage();
 
   const editor = useEditor({
     extensions: richTextExtensions({
@@ -89,8 +96,9 @@ export default function RichTextEditor({
         views,
       },
       logo: {
-        url: () => live.current.logoUrl,
-        label: () => live.current.t("editor:logo.label"),
+        url: (src) => (src === "companyLogo" ? live.current.logoUrl : templateImageUrl(src)),
+        label: (src) =>
+          live.current.t(src === "companyLogo" ? "editor:logo.label" : "editor:image.label"),
         views,
       },
     }),
@@ -164,8 +172,11 @@ export default function RichTextEditor({
     editor,
     selector: ({ editor: e }) => ({
       variable: selectedVariable(e),
-      logo: e.isActive("image")
-        ? ((e.getAttributes("image").width as number | null) ?? null)
+      image: e.isActive("image")
+        ? {
+            width: (e.getAttributes("image").width as number | null) ?? null,
+            align: (e.getAttributes("image").align as Align | null) ?? null,
+          }
         : undefined,
     }),
   });
@@ -185,8 +196,32 @@ export default function RichTextEditor({
           variables={items}
           features={features}
           onLink={() => setLinkOpen(true)}
+          onUploadImage={() => picker.current?.click()}
         />
       </div>
+      {features.images && (
+        <input
+          ref={picker}
+          type="file"
+          accept={TEMPLATE_IMAGE_ACCEPT}
+          className="sr-only"
+          tabIndex={-1}
+          aria-hidden
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            e.target.value = "";
+            if (file)
+              upload.mutate(file, {
+                onSuccess: (src) => editor.chain().focus().insertImage(src).run(),
+              });
+          }}
+        />
+      )}
+      {upload.isError && (
+        <p role="alert" className="border-b border-border px-3 py-2 text-sm text-bad">
+          {t("editor:image.uploadError")}
+        </p>
+      )}
       <p id={hintId} className="sr-only">
         {t("editor:toolbarHint")}
       </p>
@@ -203,10 +238,11 @@ export default function RichTextEditor({
           }
         />
       )}
-      {selection.logo !== undefined && (
-        <LogoWidthField
-          initial={selection.logo}
-          onSave={(width) => editor.chain().updateAttributes("image", { width }).run()}
+      {selection.image !== undefined && (
+        <ImageFields
+          key={`${selection.image.width}:${selection.image.align}`}
+          initial={selection.image}
+          onSave={(attrs) => editor.chain().updateAttributes("image", attrs).run()}
         />
       )}
       <EditorContent editor={editor} />
@@ -360,22 +396,38 @@ function FallbackField({ initial, onSave }: { initial: string; onSave: (v: strin
   );
 }
 
-function LogoWidthField({
+type Align = "left" | "center" | "right";
+
+/** A selected image's width (mm, empty: its own size) and alignment (6.5.0 Step 10). */
+function ImageFields({
   initial,
   onSave,
 }: {
-  initial: number | null;
-  onSave: (v: number | null) => void;
+  initial: { width: number | null; align: Align | null };
+  onSave: (attrs: { width?: number | null; align?: Align | null }) => void;
 }) {
   const { t } = useTranslation();
   const id = useId();
-  const [v, setV] = useState(initial == null ? "" : String(initial));
+  const [v, setV] = useState(initial.width == null ? "" : String(initial.width));
   const save = () => {
     const n = Number.parseFloat(v);
-    onSave(v.trim() && Number.isFinite(n) ? Math.min(300, Math.max(5, n)) : null);
+    onSave({ width: v.trim() && Number.isFinite(n) ? Math.min(300, Math.max(5, n)) : null });
   };
   return (
     <div className={BAR}>
+      <label className="grid gap-1 text-sm" htmlFor={`${id}-align`}>
+        {t("editor:image.align")}
+        <select
+          id={`${id}-align`}
+          className={inputClass}
+          value={initial.align ?? "left"}
+          onChange={(e) => onSave({ align: e.target.value as Align })}
+        >
+          <option value="left">{t("editor:align.left")}</option>
+          <option value="center">{t("editor:align.center")}</option>
+          <option value="right">{t("editor:align.right")}</option>
+        </select>
+      </label>
       <label className="grid w-40 gap-1 text-sm" htmlFor={id}>
         {t("editor:logo.width")}
         <input

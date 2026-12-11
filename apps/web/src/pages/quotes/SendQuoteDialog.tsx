@@ -10,6 +10,7 @@ import {
   type RichDoc,
   renderEmail,
   senderNameSchema,
+  uploadedImagesIn,
 } from "@3d-maker-suite/core";
 import { Link } from "@tanstack/react-router";
 import { Paperclip } from "lucide-react";
@@ -179,6 +180,7 @@ function SendForm({
   };
   const images = useEmailImages(
     info.vars["company.name"] || info.vars["app.name"] || t("common:appName"),
+    uploadedImagesIn(JSON.stringify(content)),
   );
   const out = renderEmail({ subject, content }, {}, { images });
   const sections = partsOf(content);

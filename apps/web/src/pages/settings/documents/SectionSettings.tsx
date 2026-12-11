@@ -1,4 +1,5 @@
 import {
+  canPlace,
   DOCUMENT_TYPES,
   type DocumentLogoSize,
   type DocumentSection,
@@ -8,6 +9,7 @@ import {
   type DocumentZone,
   type RichDoc,
   richDoc,
+  type SectionPlacement,
   zonesFor,
 } from "@3d-maker-suite/core";
 import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
@@ -17,7 +19,8 @@ import { Button } from "../../../components/Button.tsx";
 import { FormField, inputClass } from "../../../components/FormField.tsx";
 import { LazyRichInlineEditor, LazyRichTextEditor } from "../../../components/richText/index.tsx";
 import { Switch } from "../../../components/Switch.tsx";
-import { ColorField, fieldGrid, NumberField, Panel, SelectField } from "./fields.tsx";
+import { ColorField, fieldGrid, LengthField, NumberField, Panel, SelectField } from "./fields.tsx";
+import { ImageSourceField } from "./ImageSourceField.tsx";
 import { LinesTableSettings } from "./LinesTableSettings.tsx";
 import { ALIGN, ALIGN_LABELS, SECTION_LABELS, ZONE_LABELS } from "./labels.ts";
 import { TotalsSettings } from "./TotalsSettings.tsx";
@@ -352,7 +355,7 @@ function Rows({
 }
 
 export function ImageSettings<
-  S extends { size: DocumentLogoSize | null; align: "left" | "center" | "right" },
+  S extends { source: string; size: DocumentLogoSize | null; align: "left" | "center" | "right" },
 >({
   section,
   hint,
@@ -367,6 +370,11 @@ export function ImageSettings<
   const size = section.size;
   return (
     <div className={fieldGrid}>
+      <ImageSourceField
+        value={section.source}
+        hint={hint}
+        onChange={(source) => onChange((s) => ({ ...s, source }))}
+      />
       <SelectField
         label={t("settings:documents.editor.image.size")}
         hint={t("settings:documents.editor.image.sizeHint")}
@@ -400,7 +408,6 @@ export function ImageSettings<
         options={ALIGN.map((a) => ({ value: a, label: t(ALIGN_LABELS[a]) }))}
         onChange={(align) => onChange((s) => ({ ...s, align }))}
       />
-      <p className="text-muted sm:col-span-2">{hint}</p>
     </div>
   );
 }
@@ -530,16 +537,75 @@ export function Common<
   );
 }
 
+/**
+ * Where a section goes (6.5.0 Step 10): flowing in its zone, or placed on the first page at a
+ * position and width typed in mm or inches; the body starts under the lowest placed section.
+ */
+export function Placement({
+  place,
+  start,
+  onChange,
+}: {
+  place: SectionPlacement | undefined;
+  /** Where it starts when it is first placed: where it is drawn now. */
+  start: () => SectionPlacement;
+  onChange: (place: SectionPlacement | undefined) => void;
+}) {
+  const { t } = useTranslation();
+  const set = (patch: Partial<SectionPlacement>) => place && onChange({ ...place, ...patch });
+  return (
+    <fieldset className="grid gap-3 border-t border-border pt-4">
+      <legend className="sr-only">{t("settings:documents.editor.place.title")}</legend>
+      <div className="grid gap-1">
+        <Switch
+          label={t("settings:documents.editor.place.on")}
+          checked={!!place}
+          onChange={(e) => onChange(e.target.checked ? start() : undefined)}
+        />
+        <p className="text-muted">{t("settings:documents.editor.place.hint")}</p>
+      </div>
+      {place && (
+        <div className={fieldGrid}>
+          <LengthField
+            label={(unit) => t("settings:documents.editor.place.x", { unit })}
+            value={place.x}
+            min={0}
+            max={400}
+            onChange={(x) => set({ x })}
+          />
+          <LengthField
+            label={(unit) => t("settings:documents.editor.place.y", { unit })}
+            value={place.y}
+            min={0}
+            max={400}
+            onChange={(y) => set({ y })}
+          />
+          <LengthField
+            label={(unit) => t("settings:documents.editor.place.width", { unit })}
+            value={place.width}
+            min={5}
+            max={400}
+            onChange={(width) => set({ width })}
+          />
+        </div>
+      )}
+    </fieldset>
+  );
+}
+
 export function SectionSettings({
   section,
   zone,
   type,
+  placeStart,
   onChange,
   onMoveTo,
 }: {
   section: DocumentSection;
   zone: DocumentZone;
   type: DocumentTemplateType;
+  /** Where the section is drawn now on the first page, in mm: where placing it starts. */
+  placeStart: () => SectionPlacement;
   onChange: (fn: (s: DocumentSection) => DocumentSection) => void;
   onMoveTo: (zone: DocumentZone) => void;
 }) {
@@ -617,6 +683,18 @@ export function SectionSettings({
   return (
     <Panel title={name}>
       {own}
+      {canPlace(section, zone) && (
+        <Placement
+          place={"place" in section ? section.place : undefined}
+          start={placeStart}
+          onChange={(place) =>
+            onChange((s) => {
+              const { place: _, ...flowing } = s as DocumentSection & { place?: unknown };
+              return (place ? { ...flowing, place } : flowing) as DocumentSection;
+            })
+          }
+        />
+      )}
       <Common
         section={section}
         zone={zone}

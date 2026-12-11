@@ -10,8 +10,9 @@ import type {
 /**
  * The images an email shows (6.5.0 Step 11, ADR-0026): sent with it as inline attachments, which
  * its HTML names by `cid:`, so a local install needs no public address for them. For now the
- * company logo; uploads come with Step 10. Email clients don't show SVG (Gmail, Outlook): an SVG
- * logo is sent as a PNG, drawn by resvg, which is loaded only when an email needs it.
+ * company logo, and since Step 10 the images uploaded for templates. Email clients don't show SVG
+ * (Gmail, Outlook): an SVG is sent as a PNG, drawn by resvg, which is loaded only when an email
+ * needs it.
  */
 
 const FONT = fileURLToPath(new URL("../../assets/fonts/Inter-Regular.ttf", import.meta.url));
@@ -58,13 +59,8 @@ async function svgToPng(svg: Buffer): Promise<Loaded> {
 
 const cache = new Map<string, Loaded>();
 
-/** The company logo as an email can show it, or null when there is none or it can't be read. */
-async function loadLogo(dataDir: string, log?: Log): Promise<Loaded | null> {
-  if (!dataDir) return null;
-  // Loaded here, not at the top: the alerts' channels use this module, and the branding routes
-  // reach them through the integrations.
-  const { brandingFile } = await import("../routes/branding.ts");
-  const file = brandingFile(dataDir, "company-logo");
+/** An image file as an email can show it, or null when there is none or it can't be read. */
+async function loadImage(file: string | null | undefined, log?: Log): Promise<Loaded | null> {
   if (!file) return null;
   try {
     const st = statSync(file);
@@ -83,41 +79,68 @@ async function loadLogo(dataDir: string, log?: Log): Promise<Loaded | null> {
     cache.set(key, loaded);
     return loaded;
   } catch (err) {
-    // The email goes without its logo rather than not at all.
-    log?.warn({ err }, "company logo can't go in the email");
+    // The email goes without the image rather than not at all.
+    log?.warn({ err }, "an image can't go in the email");
     return null;
   }
 }
 
 type Log = { warn: (o: object, m: string) => void };
 
-const CID: Record<EmailImageSource, string> = { companyLogo: "company-logo" };
+/** The Content-ID an image is attached by: the logo's, or one per uploaded image. */
+const cidOf = (source: EmailImageSource) =>
+  source === "companyLogo" ? "company-logo" : `image-${source.slice("image:".length, -4)}`;
 
 /**
  * The images of `dataDir` for `renderEmail` (`resolve`), and the attachments for those an email
- * used. `alt`: what the reader sees with images blocked (the company's name).
+ * used: the company logo, and the uploaded images in `sources` (6.5.0 Step 10: those the email's
+ * content names, `uploadedImagesIn`). `alt`: what the reader sees with the logo blocked (the
+ * company's name); an uploaded image has none of its own, so it is left empty, as decoration.
  */
-export async function loadEmailImages(dataDir: string, o: { alt: string; log?: Log }) {
-  const logo = await loadLogo(dataDir, o.log);
-  const resolve: EmailImageResolver = (source) =>
-    source === "companyLogo" && logo
+export async function loadEmailImages(
+  dataDir: string,
+  o: { alt: string; log?: Log; sources?: readonly string[] },
+) {
+  const loaded = new Map<EmailImageSource, Loaded>();
+  if (dataDir) {
+    // Loaded here, not at the top: the alerts' channels use this module, and the branding routes
+    // reach them through the integrations.
+    const { brandingFile } = await import("../routes/branding.ts");
+    const { templateImageFile } = await import("./templateImages.ts");
+    const wanted: EmailImageSource[] = ["companyLogo", ...(o.sources ?? [])];
+    for (const source of new Set(wanted)) {
+      const file =
+        source === "companyLogo"
+          ? brandingFile(dataDir, "company-logo")
+          : templateImageFile(dataDir, source);
+      const image = await loadImage(file, o.log);
+      if (image) loaded.set(source, image);
+    }
+  }
+  const resolve: EmailImageResolver = (source) => {
+    const image = loaded.get(source);
+    return image
       ? ({
-          src: `cid:${CID.companyLogo}`,
-          width: logo.width,
-          height: logo.height,
-          alt: o.alt,
+          src: `cid:${cidOf(source)}`,
+          width: image.width,
+          height: image.height,
+          alt: source === "companyLogo" ? o.alt : "",
         } satisfies EmailImage)
       : null;
+  };
   const attachments = (used: readonly EmailImageSource[]): MailAttachment[] =>
-    used.includes("companyLogo") && logo
-      ? [
-          {
-            filename: `logo.${logo.type}`,
-            content: logo.data,
-            contentType: logo.type === "png" ? "image/png" : "image/jpeg",
-            cid: CID.companyLogo,
-          },
-        ]
-      : [];
+    [...new Set(used)].flatMap((source) => {
+      const image = loaded.get(source);
+      return image
+        ? [
+            {
+              filename: `${source === "companyLogo" ? "logo" : cidOf(source)}.${image.type}`,
+              content: image.data,
+              contentType: image.type === "png" ? "image/png" : "image/jpeg",
+              cid: cidOf(source),
+            },
+          ]
+        : [];
+    });
   return { resolve, attachments };
 }

@@ -162,7 +162,7 @@ export const useDocumentPreview = (body: DocumentPreviewInput | null) =>
         body,
       );
       const bytes = Uint8Array.from(atob(r.pdf), (c) => c.charCodeAt(0));
-      return { data: bytes.buffer, page: r.page, boxes: r.boxes };
+      return { data: bytes.buffer, page: r.page, window: r.window, boxes: r.boxes };
     },
     enabled: !!body,
     placeholderData: keepPreviousData,

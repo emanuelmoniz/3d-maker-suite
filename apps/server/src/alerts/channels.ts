@@ -10,6 +10,7 @@ import {
   renderEmail,
   resolveSenderName,
   senderNameSchema,
+  uploadedImagesIn,
 } from "@3d-maker-suite/core";
 import { type Db, schema } from "@3d-maker-suite/db";
 import { encrypt, readStored, type Secrets } from "@3d-maker-suite/host";
@@ -293,6 +294,7 @@ export async function mailOf(
   const template = defaultTemplate(emailTemplatesOf(db), type);
   const images = await loadEmailImages(dataDir, {
     alt: prefs.companyName || prefs.appName || DEFAULT_APP_NAME,
+    sources: uploadedImagesIn(JSON.stringify(template.content)),
   });
   const out = renderEmail(
     template,

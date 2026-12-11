@@ -42,8 +42,8 @@
   "logo": {
     "insert": "Company logo",
     "label": "Company logo",
-    "width": "Logo width (mm)",
-    "widthHint": "Empty: the logo's own size."
+    "width": "Width (mm)",
+    "widthHint": "Empty: the picture's own size."
   },
   "variable": {
     "insert": "Variable",
@@ -142,5 +142,11 @@
     "user": {
       "name": "Your name"
     }
+  },
+  "image": {
+    "align": "Alignment",
+    "label": "Uploaded image",
+    "upload": "Upload image",
+    "uploadError": "The image couldn't be uploaded. Use a PNG, JPEG or SVG file of up to 5 MB."
   }
 }

@@ -4,9 +4,13 @@ import {
   DOCUMENT_LAYOUTS,
   DOCUMENT_TEMPLATE_TYPES,
   type DocumentContent,
+  type DocumentLayout,
   type DocumentTemplateInput,
+  type LayoutChange,
+  layoutChange,
 } from "@3d-maker-suite/core";
 import { Link } from "@tanstack/react-router";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { FormField, inputClass } from "../../../components/FormField.tsx";
 import { Switch } from "../../../components/Switch.tsx";
@@ -20,6 +24,14 @@ const MARGIN_LABELS = {
   bottom: "settings:documents.editor.page.margin.bottom",
   left: "settings:documents.editor.page.margin.left",
 } as const;
+
+/** What a new layout did to the window, in words (6.5.0 Step 10). */
+const LAYOUT_CHANGE_TEXT: Record<LayoutChange, string> = {
+  windowMoves: "settings:documents.editor.page.layoutChange.windowMoves",
+  windowAdded: "settings:documents.editor.page.layoutChange.windowAdded",
+  windowToText: "settings:documents.editor.page.layoutChange.windowToText",
+  windowRemoved: "settings:documents.editor.page.layoutChange.windowRemoved",
+};
 
 /**
  * The template's **Page** settings (6.5.0 Step 8): its name, type, whether it is the default,
@@ -57,6 +69,8 @@ export function PageSettings({
       page: { ...x.page, margins: { ...x.page.margins, [side]: mm } },
     }));
   const genericMissing = !c.options.genericClient.trim();
+  // What the last layout change did, said under the layout until the next one.
+  const [changed, setChanged] = useState<{ what: LayoutChange; to: DocumentLayout } | null>(null);
 
   return (
     <Panel title={t("settings:documents.editor.page.title")}>
@@ -116,11 +130,21 @@ export function PageSettings({
           hint={t("settings:documents.templates.layoutHint")}
           value={draft.layout}
           options={DOCUMENT_LAYOUTS.map((x) => ({ value: x, label: t(LAYOUT_LABELS[x]) }))}
-          // The window kept, added or turned into text, as the server does it.
-          onChange={(layout) =>
-            onChange((d) => ({ ...d, layout, content: applyLayout(d.content, layout) }))
-          }
+          // The window kept, added or turned into text, as the server does it, and said so.
+          onChange={(layout) => {
+            const what = layoutChange(draft.content, draft.layout, layout);
+            setChanged(what && { what, to: layout });
+            onChange((d) => ({ ...d, layout, content: applyLayout(d.content, layout) }));
+          }}
         />
+        {changed && (
+          <p
+            role="status"
+            className="rounded-md border border-border bg-surface-2 px-3 py-2 sm:col-span-2"
+          >
+            {t(LAYOUT_CHANGE_TEXT[changed.what], { layout: t(LAYOUT_LABELS[changed.to]) })}
+          </p>
+        )}
       </div>
 
       <fieldset className="grid gap-3">

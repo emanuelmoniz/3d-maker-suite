@@ -42,7 +42,11 @@ export interface TotalsRow {
 /** What the sections draw from: the document's words and values, worked out by its type. */
 export interface SectionData {
   vars: Record<string, string>;
-  logo: Logo | null;
+  /**
+   * An image by its source (core `imageSourceSchema`): the company logo or an uploaded one (6.5.0
+   * Step 10); null when there is none.
+   */
+  image: (source: string) => Logo | null;
   /**
    * The lines table's cells in the order of the template's columns (6.5.0 Step 9): the header's,
    * then each line's, written out by the type (values formatted, text columns filled).
@@ -72,17 +76,19 @@ function textContext(
     base: { size: s.fontSize ?? ctx.fontSize, color: s.color ?? INK, bold: false, italic: false },
     accent: ctx.accent,
     paragraphSpacing: s.paragraphSpacing * MM,
-    image: (widthMm, align, w) =>
-      ctx.data.logo
+    image: (source, widthMm, align, w) => {
+      const img = ctx.data.image(source);
+      return img
         ? logoImageBox(
             ctx.doc,
-            ctx.data.logo,
+            img,
             widthMm == null ? null : { by: "width", mm: widthMm },
             align,
             w,
             ctx.warn,
           )
-        : null,
+        : null;
+    },
   };
 }
 
@@ -366,8 +372,9 @@ export function sectionBoxes(
     case "details":
       return detailsBoxes(ctx, s, width, vars);
     case "image": {
-      if (!ctx.data.logo) return [];
-      const box = logoImageBox(ctx.doc, ctx.data.logo, s.size, s.align, width, ctx.warn);
+      const img = ctx.data.image(s.source);
+      if (!img) return [];
+      const box = logoImageBox(ctx.doc, img, s.size, s.align, width, ctx.warn);
       return box ? [box] : [];
     }
     case "linesTable":
@@ -383,10 +390,19 @@ export function sectionBoxes(
   }
 }
 
-/** Whether a section asks to be left out: it hides when empty, and its variables all are. */
-export function hiddenWhenEmpty(s: DocumentSection, vars: Record<string, string>) {
+/**
+ * Whether a section asks to be left out: it hides when empty, and its variables all are; a lines
+ * table, when the document has no lines (6.5.0 Step 10).
+ */
+export function hiddenWhenEmpty(
+  s: DocumentSection,
+  vars: Record<string, string>,
+  data?: Pick<SectionData, "lines">,
+) {
   if (!s.hideWhenEmpty) return false;
   switch (s.type) {
+    case "linesTable":
+      return !!data && !data.lines.rows.length;
     case "text":
     case "envelopeWindow":
       return allVariablesEmpty(s.content, vars);

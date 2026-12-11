@@ -49,6 +49,7 @@ import { readPreferences } from "./lib/preferences.ts";
 import { savedPublicUrl } from "./lib/publicUrl.ts";
 import { expireQuotes } from "./lib/quotes.ts";
 import { pruneSessions } from "./lib/session.ts";
+import { pruneTemplateImages } from "./lib/templateImages.ts";
 import { ensureBuiltInTemplates } from "./lib/templates.ts";
 import { autoSlice, autoSliceSlicer } from "./projects/autoSlice.ts";
 import { createDeviceFiles } from "./projects/deviceFiles.ts";
@@ -102,6 +103,7 @@ import { serverSystemRoutes } from "./routes/serverSystem.ts";
 import { slicerZipRoutes } from "./routes/slicerZip.ts";
 import { statsRoutes } from "./routes/stats.ts";
 import { tagsRoutes } from "./routes/tags.ts";
+import { templateImageRoutes } from "./routes/templateImages.ts";
 import { documentTemplatesRoutes, emailTemplatesRoutes } from "./routes/templates.ts";
 import { updatesRoutes } from "./routes/updates.ts";
 import { usersRoutes } from "./routes/users.ts";
@@ -189,6 +191,8 @@ export async function buildApp(
 ) {
   // The built-in templates are rows (6.5.0 Step 2): a new or migrated database gets the missing ones.
   ensureBuiltInTemplates(db);
+  // Uploaded template images no template names any more (6.5.0 Step 10).
+  pruneTemplateImages(db, dataDir);
   // Any logger also feeds the `logs` table (Settings -> Logs decides what is kept).
   const loggerOpts = logger === true ? {} : logger;
   const sink = loggerOpts && createLogSink(db, loggerOpts.stream ?? process.stdout);
@@ -413,6 +417,7 @@ export async function buildApp(
   });
   await app.register(fsRoutes(db, hub), { prefix: "/api/fs" });
   await app.register(brandingRoutes(db, dataDir), { prefix: "/api/branding" });
+  await app.register(templateImageRoutes(dataDir), { prefix: "/api/template-images" });
   const adapters = opts.adapters ?? [];
   // The slot a printer reads, from `autoLoad` once it runs (below): a spool you load keeps it.
   let slotAt: AutoLoad["slotAt"] = () => undefined;

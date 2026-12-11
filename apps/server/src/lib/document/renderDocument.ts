@@ -47,11 +47,15 @@ export interface SectionBox {
   height: number;
 }
 
-/** The PDF, where each section was drawn, and the page's size in points (every page is the same). */
+/**
+ * The PDF, where each section was drawn, the page's size in points (every page is the same), and
+ * the envelope's window on the first page, null without one (6.5.0 Step 10).
+ */
 export interface RenderedDocument {
   pdf: Buffer;
   boxes: SectionBox[];
   page: { width: number; height: number };
+  window: { x: number; y: number; width: number; height: number } | null;
 }
 
 /** Room between the envelope's window and the header beside it, in points. */
@@ -105,12 +109,25 @@ export function renderDocument(
   const boxes: SectionBox[] = [];
   const report = (s: DocumentSection, page: number, x: number, y: number, w: number, h: number) =>
     boxes.push({ sectionId: s.id, page, x, y, width: w, height: h });
+  const isPlaced = (s: DocumentSection) => "place" in s && !!s.place;
+  // What flows in a zone: not hidden, not placed.
   const visible = (sections: DocumentSection[], vars: Record<string, string>) =>
-    sections.filter((s) => !hiddenWhenEmpty(s, vars));
+    sections.filter((s) => !isPlaced(s) && !hiddenWhenEmpty(s, vars, input));
   const pageVars = (page: number, count: number) => ({
     ...input.vars,
     "page.number": String(page + 1),
     "page.count": String(count),
+  });
+
+  // Placed sections (6.5.0 Step 10) leave their zone's flow: each is drawn on the first page where
+  // it was put, as wide as it was set, kept on the page.
+  const pinned = [...c.header.sections, ...c.body.sections].flatMap((s) => {
+    if (!("place" in s) || !s.place || hiddenWhenEmpty(s, input.vars, input)) return [];
+    const x = Math.min(Math.max(0, s.place.x * MM), W - 5 * MM);
+    const w = Math.min(s.place.width * MM, W - x);
+    const y = Math.min(Math.max(0, s.place.y * MM), H);
+    const height = stackHeight(sectionBoxes(ctx, s, w, pageVars(0, 1)));
+    return height > 0 ? [{ s, x, y, width: w, height }] : [];
   });
 
   // The envelope's window, kept inside the margins, and the header's column on its other side.
@@ -167,23 +184,18 @@ export function renderDocument(
   const bodyBottom =
     H - (footerHeight ? Math.max(m.bottom, footerGap + footerHeight + FOOTER_EDGE) : m.bottom);
 
-  // The header, on the first page or on each; an envelope's window on the first page only.
+  // The header, on the first page or on each; an envelope's window and the placed sections on the
+  // first page only. Measured here with one page.
   const headerGap = c.header.gap * MM;
   const header0 = stackZone(c.header.sections, pageVars(0, 1), column.width);
-  header0.draw(0, column.x, m.top);
-  const windowSection = c.header.sections.find((s) => s.type === "envelopeWindow");
-  if (win && windowSection && !hiddenWhenEmpty(windowSection, input.vars)) {
-    const content = sectionBoxes(ctx, windowSection, win.width, pageVars(0, 1));
-    // What doesn't fit in the window is cut.
-    const end = stack(content, win.x, win.y, win.y + win.height);
-    report(windowSection, 0, win.x, win.y, win.width, end - win.y);
-  }
   const headerEnd = m.top + header0.height;
-  const firstTop = win
-    ? Math.max(headerEnd, win.y + win.height) + headerGap
-    : header0.empty
-      ? m.top
-      : headerEnd + headerGap;
+  // The body starts under the header, the window and the lowest placed section.
+  const ends = [
+    ...(header0.empty ? [] : [headerEnd]),
+    ...(win ? [win.y + win.height] : []),
+    ...pinned.map((p) => p.y + p.height),
+  ];
+  const firstTop = ends.length ? Math.max(m.top, Math.max(...ends) + headerGap) : m.top;
   const every = c.header.repeat === "every" && !header0.empty;
   const top = (page: number) => (page === 0 ? firstTop : every ? headerEnd + headerGap : m.top);
   const flow = new Flow(
@@ -193,6 +205,32 @@ export function renderDocument(
     firstTop,
     () => warn("A table row taller than a page was cut at the page's end"),
   );
+  // The first page's header, window and placed sections, before the body: the PDF's reading order.
+  // When they show the page count, which only the body's end gives, they are drawn last (Step 10).
+  const drawFirstPage = (count: number) => {
+    doc.switchToPage(0);
+    const vars0 = pageVars(0, count);
+    stackZone(c.header.sections, vars0, column.width).draw(0, column.x, m.top);
+    const windowSection = c.header.sections.find((s) => s.type === "envelopeWindow");
+    if (win && windowSection && !hiddenWhenEmpty(windowSection, input.vars)) {
+      const content = sectionBoxes(ctx, windowSection, win.width, vars0);
+      // What doesn't fit in the window is cut.
+      const end = stack(content, win.x, win.y, win.y + win.height);
+      report(windowSection, 0, win.x, win.y, win.width, end - win.y);
+    }
+    for (const at of pinned) {
+      const b = sectionBoxes(ctx, at.s, at.width, vars0);
+      stack(b, at.x, at.y);
+      report(at.s, 0, at.x, at.y, at.width, stackHeight(b));
+    }
+  };
+  const countFirst = JSON.stringify([c.header.sections, pinned.map((p) => p.s)]).includes(
+    '"name":"page.count"',
+  );
+  if (!countFirst) drawFirstPage(1);
+  // Placed sections low on the page leave the body no room there: it starts on the next.
+  if (bodyBottom - firstTop < 2 * c.page.fontSize && visible(c.body.sections, input.vars).length)
+    flow.nextPage();
 
   // The body: each section where the flow is, over as many pages as it needs.
   let pending = 0;
@@ -243,6 +281,7 @@ export function renderDocument(
 
   // On every page: the footer, and the header again if it repeats, with the page's numbers.
   const count = doc.bufferedPageRange().count;
+  if (countFirst) drawFirstPage(count);
   for (let p = 0; p < count; p++) {
     doc.switchToPage(p);
     if (p > 0 && every)
@@ -250,7 +289,7 @@ export function renderDocument(
     footerAt(p, count).draw(p, left, bodyBottom + footerGap);
   }
   doc.end();
-  return done.then((pdf) => ({ pdf, boxes, page: { width: W, height: H } }));
+  return done.then((pdf) => ({ pdf, boxes, page: { width: W, height: H }, window: win }));
 }
 
 /** Boxes drawn as one: kept on one page when they fit on one. */

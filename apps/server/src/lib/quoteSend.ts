@@ -16,6 +16,7 @@ import {
   quoteStatusOnSend,
   renderEmail,
   resolveSenderName,
+  uploadedImagesIn,
 } from "@3d-maker-suite/core";
 import { type Db, schema } from "@3d-maker-suite/db";
 import { desc, eq } from "drizzle-orm";
@@ -128,6 +129,7 @@ export async function sendQuote(
   const prefs = readPreferences(db, userId);
   const images = await loadEmailImages(dataDir, {
     alt: prefs.companyName || prefs.appName || DEFAULT_APP_NAME,
+    sources: uploadedImagesIn(JSON.stringify(input.content)),
   });
   const out = renderEmail(
     { subject: input.subject, content: input.content },

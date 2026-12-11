@@ -117,3 +117,44 @@ describe("email images (6.5.0 Step 11)", () => {
     expect(raw).toContain("cid:company-logo");
   });
 });
+
+describe("uploaded images in emails (6.5.0 Step 10)", () => {
+  const source = `image:${"cd".repeat(16)}.png`;
+  const upload = (data: Buffer) =>
+    writeFileSync(join(dir, "photos", `template-${"cd".repeat(16)}.png`), data);
+
+  it("attaches each uploaded image the email shows, by its own Content-ID, with an empty alt", async () => {
+    upload(PNG);
+    const images = await loadEmailImages(dir, { alt: "Acme", sources: [source] });
+    expect(images.resolve(source)).toEqual({
+      src: `cid:image-${"cd".repeat(16)}`,
+      width: 1,
+      height: 1,
+      alt: "",
+    });
+    const image = { ...newEmailSection("image", "pic"), source };
+    const out = renderEmail(
+      { subject: "Hi", content: { ...emailContentFromMarkdown("Hello"), sections: [image] } },
+      {},
+      { images: images.resolve },
+    );
+    expect(out.images).toEqual([source]);
+    expect(out.html).toContain(`cid:image-${"cd".repeat(16)}`);
+    expect(images.attachments(out.images)).toEqual([
+      expect.objectContaining({
+        filename: `image-${"cd".repeat(16)}.png`,
+        cid: `image-${"cd".repeat(16)}`,
+        contentType: "image/png",
+      }),
+    ]);
+  });
+
+  it("an image not loaded, gone or not an upload shows nothing", async () => {
+    upload(PNG);
+    expect((await loadEmailImages(dir, { alt: "Acme" })).resolve(source)).toBeNull();
+    const gone = `image:${"ef".repeat(16)}.png`;
+    const images = await loadEmailImages(dir, { alt: "Acme", sources: [gone, "../x.png"] });
+    expect(images.resolve(gone)).toBeNull();
+    expect(images.resolve("../x.png")).toBeNull();
+  });
+});

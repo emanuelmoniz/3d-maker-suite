@@ -15,10 +15,12 @@ import {
   addableSections,
   addSection,
   canDuplicate,
+  canPlace,
   canRemove,
   duplicateSection,
   emptyDocumentContent,
   findSection,
+  layoutWarnings,
   moveSection,
   moveToZone,
   removeSection,
@@ -172,5 +174,82 @@ describe("template editing", () => {
     moveSection(builtIn.content, text.id, 0);
     moveToZone(builtIn.content, text.id, "body");
     expect(builtIn.content).toEqual(before);
+  });
+});
+
+describe("placed sections and the first page's warnings (6.5.0 Step 10)", () => {
+  it("only sections that draw something of their own are placed, and never in the footer", () => {
+    const c = builtIn.content;
+    const text = inZone(c, "body", "text");
+    expect(canPlace(text, "body")).toBe(true);
+    expect(canPlace(text, "header")).toBe(true);
+    expect(canPlace(text, "footer")).toBe(false);
+    expect(canPlace(inZone(c, "body", "linesTable"), "body")).toBe(false);
+    expect(canPlace(inZone(c, "header", "envelopeWindow"), "header")).toBe(false);
+  });
+
+  it("moving a placed section to the footer makes it flow", () => {
+    const c = builtIn.content;
+    const text = inZone(c, "body", "text");
+    const placed: DocumentContent = {
+      ...c,
+      body: {
+        sections: c.body.sections.map((s) =>
+          s.id === text.id ? { ...s, place: { x: 10, y: 10, width: 50 } } : s,
+        ),
+      },
+    };
+    const header = moveToZone(placed, text.id, "header");
+    expect(findSection(header, text.id)?.section).toHaveProperty("place");
+    const footer = moveToZone(placed, text.id, "footer");
+    expect(findSection(footer, text.id)?.section).not.toHaveProperty("place");
+    expect(documentContentProblems(builtIn.layout, footer)).toEqual([]);
+  });
+
+  it("layoutWarnings: overlaps, the window covered, past the edge; the first page only, each once", () => {
+    const page = { width: 595, height: 842 };
+    const box = (
+      sectionId: string,
+      x: number,
+      y: number,
+      width: number,
+      height: number,
+      p = 0,
+    ) => ({
+      sectionId,
+      page: p,
+      x,
+      y,
+      width,
+      height,
+    });
+    const window = { x: 300, y: 140, width: 240, height: 110 };
+    const boxes = [
+      box("window", 300, 140, 240, 60),
+      box("logo", 50, 50, 100, 40),
+      box("stamp", 120, 70, 80, 40),
+      box("note", 280, 200, 100, 20),
+      box("edge", 500, 800, 120, 60),
+      // Touching edges and later pages don't count.
+      box("below", 50, 90, 60, 20),
+      box("later", 120, 70, 80, 40, 1),
+      box("later2", 50, 50, 100, 40, 1),
+    ];
+    expect(layoutWarnings(boxes, page, window, "window")).toEqual([
+      { kind: "overlap", sections: ["logo", "stamp"] },
+      { kind: "window", section: "note" },
+      { kind: "offPage", section: "edge" },
+    ]);
+    // Over the window's section too: said once, as the window.
+    expect(
+      layoutWarnings(
+        [box("window", 300, 140, 240, 60), box("note", 280, 150, 100, 20)],
+        page,
+        window,
+        "window",
+      ),
+    ).toEqual([{ kind: "window", section: "note" }]);
+    // Blank: no window to cover.
+    expect(layoutWarnings([box("note", 280, 200, 100, 20)], page, null, null)).toEqual([]);
   });
 });

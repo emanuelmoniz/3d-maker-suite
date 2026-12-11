@@ -134,7 +134,7 @@ test("emails: edit, preview and send the test email, with the logo inline", asyn
     await page.getByRole("button", { name: "Edit Test email", exact: true }).click();
     await expect(page).toHaveURL(/\/settings\/emails\/templates\/builtin-test$/);
     await selectSection(page, 0);
-    await addSection(page, "Logo");
+    await addSection(page, "Image");
     await addSection(page, "Button");
     await page.getByLabel("Button text").fill("Open the app");
     await page.getByLabel("Link", { exact: true }).fill("https://example.com/app");

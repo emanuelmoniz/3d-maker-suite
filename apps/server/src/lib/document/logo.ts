@@ -4,7 +4,7 @@ import SVGtoPDF from "svg-to-pdfkit";
 import type { Box } from "./flow.ts";
 import type { Align } from "./textLayout.ts";
 
-/** The company logo (ADR-0025): PNG, JPEG or SVG. */
+/** The company logo (ADR-0025) or an uploaded image (6.5.0 Step 10): PNG, JPEG or SVG. */
 export interface Logo {
   data: Buffer;
   type: "png" | "jpg" | "svg";
@@ -101,10 +101,10 @@ export function logoImageBox(
               preserveAspectRatio: `${align === "right" ? "xMax" : align === "center" ? "xMid" : "xMin"}YMin meet`,
               imageCallback: svgImage,
               fontCallback: (_family: string, bold: boolean) => (bold ? "Inter-SemiBold" : "Inter"),
-              warningCallback: (w: string) => warn(`company logo: ${w}`),
+              warningCallback: (w: string) => warn(`image: ${w}`),
             });
           } catch (e) {
-            warn(`company logo left out: ${(e as Error).message}`);
+            warn(`image left out: ${(e as Error).message}`);
           }
         },
       };
@@ -120,7 +120,7 @@ export function logoImageBox(
       },
     };
   } catch (e) {
-    warn(`company logo left out: ${(e as Error).message}`);
+    warn(`image left out: ${(e as Error).message}`);
     return null;
   }
 }

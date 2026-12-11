@@ -3,7 +3,13 @@ import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
 import { expect, test } from "./fixtures.ts";
 import type { Api } from "./helpers.ts";
 
-type Section = { id: string; type: string; content?: unknown };
+type Section = {
+  id: string;
+  type: string;
+  content?: unknown;
+  source?: string;
+  place?: { x: number; y: number; width: number };
+};
 type Template = {
   id: string;
   name: string;
@@ -295,14 +301,52 @@ test("document templates: the layouts, the envelope's window kept or turned into
   await expect(sections).toBeVisible();
   await page.setViewportSize({ width: 1280, height: 800 });
 
+  // The window is drawn where the layout fixes it (6.5.0 Step 10).
+  await expect(preview.locator("[data-window]")).toBeVisible({ timeout: 30_000 });
+  const said = page.getByRole("status").filter({ hasText: /^(The window|Blank has no window)/ });
   await layout("US envelope (#10)");
+  await expect(said).toHaveText(
+    "The window moved to where the US envelope (#10) has it. Its content is kept.",
+  );
   expect(await stored()).toMatchObject({ layout: "usEnvelope" });
   expect(await header()).toEqual(["image", "text", "envelopeWindow"]);
 
   // Blank: the window's text moves to the top of the page.
   await layout("Blank");
+  await expect(said).toHaveText(
+    "Blank has no window: what it showed is now a Text section at the top of the header.",
+  );
   expect(await stored()).toMatchObject({ layout: "blank" });
   expect(await header()).toEqual(["text", "image", "text"]);
+  await expect(preview.locator("[data-window]")).toHaveCount(0);
+
+  // A section placed on the first page: drawn where it is put, the body under it.
+  await page
+    .getByRole("region", { name: "Header", exact: true })
+    .getByRole("button", { name: /^Image/ })
+    .click();
+  const image = page.getByRole("region", { name: "Image", exact: true });
+  await image.getByRole("switch", { name: "Place on the first page" }).check({ force: true });
+  await image.getByLabel("From the left edge (mm)").fill("150");
+  await image.getByLabel("From the top edge (mm)").fill("20");
+  await image.getByLabel("Width (mm)").fill("40");
+  // A picture uploaded for it: PNG, JPEG or SVG.
+  await image.getByLabel("Upload image").setInputFiles({
+    name: "stamp.svg",
+    mimeType: "image/svg+xml",
+    buffer: Buffer.from(
+      '<svg xmlns="http://www.w3.org/2000/svg" width="80" height="40"><rect width="80" height="40" fill="#aa3300"/></svg>',
+    ),
+  });
+  await expect(image.getByRole("img", { name: "The uploaded image" })).toBeVisible();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Saved" })).toBeVisible();
+  const placed = (await stored())?.content.header.sections.find((s) => s.type === "image");
+  expect(placed?.place).toEqual({ x: 150, y: 20, width: 40 });
+  expect(placed?.source).toMatch(/^image:[a-f0-9]{32}\.svg$/);
+  // 150 mm from the left edge: three quarters of the way across the A4 page.
+  const box = preview.locator(`[data-box="${placed?.id}"]`).first();
+  await expect(box).toHaveAttribute("style", /left: 71\.4\d*%/, { timeout: 30_000 });
   await page.goto("/settings/documents");
   await expect(
     page

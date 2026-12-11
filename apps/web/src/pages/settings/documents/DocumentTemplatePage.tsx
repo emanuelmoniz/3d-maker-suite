@@ -12,9 +12,12 @@ import {
   emptyDocumentContent,
   findSection,
   isBuiltInTemplate,
+  type LayoutWarning,
+  layoutWarnings,
   moveSection,
   moveToZone,
   removeSection,
+  type SectionPlacement,
 } from "@3d-maker-suite/core";
 import { useNavigate, useParams, useRouterState, useSearch } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
@@ -28,7 +31,7 @@ import { same } from "../../../lib/same.ts";
 import { useDocumentTemplateActions, useDocumentTemplates } from "../../../lib/templates.ts";
 import { previewSample, SECTION_LABELS } from "./labels.ts";
 import { PageSettings } from "./PageSettings.tsx";
-import { SectionList, type Selection } from "./SectionList.tsx";
+import { SectionList, type Selection, sectionSummary } from "./SectionList.tsx";
 import { SectionSettings } from "./SectionSettings.tsx";
 import { TemplatePreview } from "./TemplatePreview.tsx";
 
@@ -67,6 +70,10 @@ export function newDraft(type: DocumentTemplateType, start: StartFrom): Document
     content: start === "empty" ? emptyDocumentContent(type, built.layout) : rest.content,
   };
 }
+
+const MM_PER_PT = 25.4 / 72;
+const PAPER_WIDTH_MM = { A4: 210, LETTER: 215.9 } as const;
+const tenth = (n: number) => Math.round(n * 10) / 10;
 
 /** Where a check of the whole template says the problem is: a section, or the page. */
 function problemAt(path: readonly PropertyKey[], content: DocumentContent): Selection {
@@ -137,6 +144,63 @@ function Editor({ row, start }: { row: DocumentTemplateRow | null; start: StartF
       ? { template: checked.data, labels: documentLabels(t), sample: previewSample(t) }
       : null,
   );
+
+  // The first page's warnings (6.5.0 Step 10): sections over each other or over the window, or past
+  // the page's edge; only those still in the draft.
+  const windowSection =
+    draft.content.header.sections.find((s) => s.type === "envelopeWindow")?.id ?? null;
+  const warnings = preview.data
+    ? layoutWarnings(
+        preview.data.boxes,
+        preview.data.page,
+        preview.data.window,
+        windowSection,
+      ).filter((w) =>
+        (w.kind === "overlap" ? w.sections : [w.section]).every((id) =>
+          findSection(draft.content, id),
+        ),
+      )
+    : [];
+  const flagged = new Set(
+    warnings.flatMap((w) => (w.kind === "overlap" ? w.sections : [w.section])),
+  );
+  const titleOf = (id: string) => {
+    const at = findSection(draft.content, id);
+    if (!at) return id;
+    const about = sectionSummary(at.section);
+    const name = nameOf(at.section);
+    return about ? t("settings:documents.editor.warnings.named", { name, about }) : name;
+  };
+  const warningText = (w: LayoutWarning) =>
+    w.kind === "overlap"
+      ? t("settings:documents.editor.warnings.overlap", {
+          a: titleOf(w.sections[0]),
+          b: titleOf(w.sections[1]),
+        })
+      : t(
+          w.kind === "window"
+            ? "settings:documents.editor.warnings.window"
+            : "settings:documents.editor.warnings.offPage",
+          { name: titleOf(w.section) },
+        );
+
+  // Where a section starts when it is placed: where the preview draws it on the first page, else
+  // at the top left margin across the page.
+  const placeStart = (id: string) => (): SectionPlacement => {
+    const m = draft.content.page.margins;
+    const box = preview.data?.boxes.find((b) => b.sectionId === id && b.page === 0);
+    if (box)
+      return {
+        x: tenth(box.x * MM_PER_PT),
+        y: tenth(box.y * MM_PER_PT),
+        width: Math.max(5, tenth(box.width * MM_PER_PT)),
+      };
+    return {
+      x: m.left,
+      y: m.top,
+      width: Math.max(5, PAPER_WIDTH_MM[draft.format] - m.left - m.right),
+    };
+  };
 
   const submit = async () => {
     setSaved(false);
@@ -261,6 +325,7 @@ function Editor({ row, start }: { row: DocumentTemplateRow | null; start: StartF
               section={place.section}
               zone={place.zone}
               type={draft.type}
+              placeStart={placeStart(place.section.id)}
               onChange={(fn) =>
                 content((c) => {
                   const at = findSection(c, place.section.id);
@@ -294,12 +359,42 @@ function Editor({ row, start }: { row: DocumentTemplateRow | null; start: StartF
             failed={preview.isError}
             invalid={!checked.success}
             selected={place ? place.section.id : null}
+            windowSection={windowSection}
+            flagged={flagged}
             // On a phone, a section picked in the preview opens its settings.
             onSelect={(id) => {
               setSelected(id);
               setView("edit");
             }}
-          />
+          >
+            {warnings.length > 0 && (
+              <div
+                role="status"
+                className="grid gap-1 rounded-md border border-warn/40 bg-warn/10 px-3 py-2"
+              >
+                <p className="font-medium">{t("settings:documents.editor.warnings.title")}</p>
+                <ul className="grid gap-1">
+                  {warnings.map((w) => {
+                    const id = w.kind === "overlap" ? w.sections[0] : w.section;
+                    return (
+                      <li key={`${w.kind}:${w.kind === "overlap" ? w.sections.join("|") : id}`}>
+                        <button
+                          type="button"
+                          className="text-left hover:underline"
+                          onClick={() => {
+                            setSelected(id);
+                            setView("edit");
+                          }}
+                        >
+                          {warningText(w)}
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            )}
+          </TemplatePreview>
         </div>
       </div>
       <div className="mt-4">

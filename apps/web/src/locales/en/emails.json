@@ -71,7 +71,7 @@
     "accentHint": "Headings' rules, links and buttons without a color of their own.",
     "background": "Background color",
     "columnsHint": "On a phone, the columns show one under the other.",
-    "logoHint": "Emails show only the company logo for now. Mail apps that block images show its alt text, the company name."
+    "logoHint": "The company logo, or an uploaded PNG, JPEG or SVG; an SVG is sent as a PNG. Mail apps that block images show the company name for the logo."
   },
   "button": {
     "label": "Button text",

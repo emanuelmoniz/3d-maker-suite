@@ -8,6 +8,7 @@ import {
   type DocumentZone,
   freeSectionId,
   newSection,
+  PLACEABLE_SECTIONS,
 } from "../schemas/documentSections.ts";
 import { BUILT_IN_DOCUMENT_TEMPLATES } from "../schemas/documentTemplates.ts";
 import {
@@ -15,6 +16,7 @@ import {
   type DocumentSectionType,
   type DocumentTemplateType,
 } from "../schemas/documentTypes.ts";
+import type { DocumentRect, DocumentSectionBox } from "../schemas/quoteDocument.ts";
 
 /**
  * What the template editor (6.5.0 Step 8) does to a template's sections: add, duplicate, remove,
@@ -125,7 +127,10 @@ export function moveSection(content: DocumentContent, id: string, to: number): D
   return withZone(content, place.zone, list);
 }
 
-/** The section moved to the end of another zone, if it can be there. */
+/**
+ * The section moved to the end of another zone, if it can be there. In the footer, which is on
+ * every page, a placed section flows again (6.5.0 Step 10).
+ */
 export function moveToZone(
   content: DocumentContent,
   id: string,
@@ -138,7 +143,72 @@ export function moveToZone(
     place.zone,
     content[place.zone].sections.filter((s) => s.id !== id),
   );
-  return withZone(moved, zone, [...moved[zone].sections, place.section]);
+  let section = place.section;
+  if (zone === "footer" && "place" in section && section.place) {
+    const { place: _, ...flowing } = section;
+    section = flowing as DocumentSection;
+  }
+  return withZone(moved, zone, [...moved[zone].sections, section]);
+}
+
+/** Whether `s` can be placed where it is (6.5.0 Step 10): its type draws something, not in the footer. */
+export const canPlace = (s: DocumentSection, zone: DocumentZone) =>
+  zone !== "footer" && PLACEABLE_SECTIONS.includes(s.type);
+
+/** What the editor warns about in a preview's first page (6.5.0 Step 10). */
+export type LayoutWarning =
+  /** Two sections drawn over each other. */
+  | { kind: "overlap"; sections: [string, string] }
+  /** A section over the envelope's window. */
+  | { kind: "window"; section: string }
+  /** A section past the page's edge. */
+  | { kind: "offPage"; section: string };
+
+/** Room two boxes may share before they count as overlapping, in points (a rounding, a hairline). */
+const TOUCH = 0.5;
+const crosses = (a: DocumentRect, b: DocumentRect) =>
+  Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x) > TOUCH &&
+  Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y) > TOUCH;
+
+/**
+ * The first page's problems from where the renderer drew each section (`boxes`, in points): two
+ * sections over each other, anything over the envelope's window but its own section, and a section
+ * past the page's edge. Placed sections are drawn on the first page only, so later pages, which
+ * only flow, have none. Each pair or section once, in the order drawn.
+ */
+export function layoutWarnings(
+  boxes: readonly DocumentSectionBox[],
+  page: { width: number; height: number },
+  window: DocumentRect | null,
+  windowSection: string | null,
+): LayoutWarning[] {
+  const first = boxes.filter((b) => b.page === 0 && b.width > 0 && b.height > 0);
+  const out: LayoutWarning[] = [];
+  const seen = new Set<string>();
+  const once = (key: string, w: LayoutWarning) => {
+    if (seen.has(key)) return;
+    seen.add(key);
+    out.push(w);
+  };
+  for (const [i, a] of first.entries()) {
+    if (window && a.sectionId !== windowSection && crosses(a, window))
+      once(`w:${a.sectionId}`, { kind: "window", section: a.sectionId });
+    if (
+      a.x < -TOUCH ||
+      a.y < -TOUCH ||
+      a.x + a.width > page.width + TOUCH ||
+      a.y + a.height > page.height + TOUCH
+    )
+      once(`p:${a.sectionId}`, { kind: "offPage", section: a.sectionId });
+    for (const b of first.slice(i + 1)) {
+      // Over the window's own section: the window warning says it.
+      if (a.sectionId === b.sectionId || !crosses(a, b)) continue;
+      if (window && (a.sectionId === windowSection || b.sectionId === windowSection)) continue;
+      const pair = [a.sectionId, b.sectionId].sort() as [string, string];
+      once(`o:${pair.join("|")}`, { kind: "overlap", sections: [a.sectionId, b.sectionId] });
+    }
+  }
+  return out;
 }
 
 /**

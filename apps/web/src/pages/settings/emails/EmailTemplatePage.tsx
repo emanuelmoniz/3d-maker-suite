@@ -19,6 +19,7 @@ import {
   moveEmailSection,
   removeEmailSection,
   renderEmail,
+  uploadedImagesIn,
 } from "@3d-maker-suite/core";
 import { useNavigate, useParams, useRouterState, useSearch } from "@tanstack/react-router";
 import { Mail } from "lucide-react";
@@ -123,7 +124,10 @@ function Editor({ row, start }: { row: EmailTemplateRow | null; start: EmailStar
   const settled = useSettled(draft);
   const sample = useSampleVars();
   const company = usePreferences().data?.values.companyName;
-  const images = useEmailImages(company || t("common:appName"));
+  const images = useEmailImages(
+    company || t("common:appName"),
+    uploadedImagesIn(JSON.stringify(settled.content)),
+  );
   const known = Object.fromEntries(EMAIL_VARIABLES[settled.type].map((v) => [v, sample[v] ?? ""]));
   const out = renderEmail(settled, known, { images });
   const valid = emailTemplateSchema.safeParse({ ...settled, id: "p", isDefault: false }).success;
