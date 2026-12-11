@@ -98,6 +98,8 @@ The remaining weight Bambu reports is an estimate, not a measurement:
 
 A spool can be in several libraries at once, for example here and in [Spoolman](Spoolman.md). It is one spool in the app, linked to each.
 
+**A spool's colour.** Each spool comes in with the colour Bambu keeps for it, in any of the forms the cloud uses (with or without `#`). If a spool's colour can't be read, the spool is never brought in with a made-up colour. A new one waits in **Review and import** with its colour cell empty: fill in the colour, set it to **Create**, and import it. A spool you already have keeps its own colour. Versions before 6.5.0 brought some spools in grey (`#808080`). The next sync gives those spools their real colour, unless you changed the colour yourself; then the new colour is offered as a change to review.
+
 ## Common tasks
 
 ### Bring in your Bambu printers and history

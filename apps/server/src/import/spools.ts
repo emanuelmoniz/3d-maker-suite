@@ -184,6 +184,8 @@ export const spoolImport = {
   // Two spools of one library are two rolls; a spool another library brought in can be this one.
   // A change to a spool you have follows the sync type's `merge` (default: you review it).
   exclusive: heldBy,
+  // A spool from a library whose colour couldn't be read is never created grey: a person fills it.
+  requiredNew: ["colorHex"],
 
   create(db: Db, v: ImportValues, row: WriteRow) {
     // No weight = not known yet (a synced spool you weigh later).

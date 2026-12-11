@@ -6719,7 +6719,7 @@ Do Step 12b of the 6.5.0 plan in PLAN.md.
 
 Asked by the user on 2026-12-10, after swapping spools in the AMS 2 Pro. The causes below were found that day by reading the code and the dev hub's data. No code was written then.
 
-### [ ] Step 12c - Bambu Cloud spools keep their colour  **[plan mode]**
+### [x] Step 12c - Bambu Cloud spools keep their colour  **[plan mode]**
 **Model:** Opus · **Effort:** High
 **Why:** 7 of the 17 spools in the user's Bambu Cloud filament manager come into the app grey (`#808080`). These are the spools newly put in the AMS. Every import or review shows them as changed, even after the user matched one to a spool entered by hand. What was found:
 - `toSpool` (`packages/adapters/bambu/src/index.ts`) only reads a colour written `#RRGGBB[AA]` and turns anything else into `#808080`. That format came from Studio's sources, not from a recorded response. The same adapter reads the printer's `tray_color` and a task's `targetColor` without a `#`. So the cloud most likely stores a spool the AMS added by itself as `RRGGBBAA`, or with no `color` at all. The zod schema drops every other field, so the response wasn't seen. The raw value wasn't checked: reading the cloud with the stored token was not allowed in that session.

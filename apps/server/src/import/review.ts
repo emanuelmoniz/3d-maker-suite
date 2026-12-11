@@ -138,6 +138,12 @@ export type ImportHandler = {
   /** A row you imported is yours: a change at the source is offered, never suggested. */
   handsOff?: boolean;
   /**
+   * Columns a new source row must have before it is created, though a file may leave them out: a
+   * spool's colour the vendor's data didn't tell (6.5.0 Step 12c). Without one the row is invalid
+   * until a person fills it in.
+   */
+  requiredNew?: readonly string[];
+  /**
    * Every row is a new one: not even an export's `id` makes it an update (quotes, numbered by the
    * server, 6.4.0 Step 22).
    */
@@ -430,6 +436,9 @@ export function createReview(db: Db, dataDir: string) {
           ? { candidates: [hit], targetId: hit }
           : (matchOf.get(p.row) ?? { candidates: [], targetId: null });
         const target = (m.targetId && byId.get(m.targetId)?.values) || null;
+        if (sourced && !m.candidates.length && !p.errors.length)
+          for (const column of handler.requiredNew ?? [])
+            if (p.values[column] == null) p.errors.push({ column, code: "required" });
         // Spools without "Track usage": one you have (linked or matched) keeps its weight and
         // usage, so they are never a change to review or write.
         if (target && sync && !sync.trackUsage && stored.entity === "spools")

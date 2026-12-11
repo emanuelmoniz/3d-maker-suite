@@ -134,7 +134,10 @@ const spoolsResponse = z.object({
       filamentVendor: z.string().nullish(),
       filamentType: z.string().nullish(),
       filamentName: z.string().nullish(),
-      color: z.string().nullish(), // #RRGGBBAA
+      // Read on a real account (fixtures/cloud): `RRGGBBAA` for a spool the AMS added, else
+      // `#RRGGBB` or `#RRGGBBAA`. `colors` holds the same value, or is null.
+      color: z.string().nullish(),
+      colors: z.array(z.string()).nullish(),
       netWeight: z.number().nullish(), // grams left
       totalNetWeight: z.number().nullish(), // grams on a full spool
     }),
@@ -214,23 +217,30 @@ export async function readColorNames(dirs: string[]): Promise<ColorNames> {
   return new Map();
 }
 
+/** A cloud colour as `#rrggbb`: with or without `#`, 6 or 8 digits (the alpha is dropped). */
+const cloudHex = (v?: string | null) => {
+  const m = v?.trim().match(/^#?([0-9a-f]{6})(?:[0-9a-f]{2})?$/i);
+  return m?.[1] ? `#${m[1].toLowerCase()}` : undefined;
+};
+
 export function toSpool(
   s: z.infer<typeof spoolsResponse>["hits"][number],
   colorNames: ColorNames = new Map(),
 ): LibrarySpool | undefined {
   const material = s.filamentType?.trim();
   if (!material) return;
-  const color = s.color ?? "";
-  const colorHex = /^#[0-9a-f]{6}/i.test(color) ? color.slice(0, 7).toLowerCase() : "#808080";
+  // A colour that can't be read is none, never a made-up grey: the spool then waits for a person.
+  const colorHex = cloudHex(s.color) ?? cloudHex(s.colors?.[0]);
   const name = s.filamentName || material;
   const initialGrams = s.totalNetWeight && s.totalNetWeight > 0 ? s.totalNetWeight : 1000;
   const remainingGrams = Math.min(Math.max(s.netWeight ?? 0, 0), initialGrams);
   return {
     spoolId: String(s.id),
     filament: { brand: s.filamentVendor ?? "", material, name },
-    colorHex,
-    colorName:
-      colorNames.get(`${name.toLowerCase()}|${colorHex}`) ?? colorNames.get(colorHex) ?? null,
+    ...(colorHex && { colorHex }),
+    colorName: colorHex
+      ? (colorNames.get(`${name.toLowerCase()}|${colorHex}`) ?? colorNames.get(colorHex) ?? null)
+      : null,
     initialGrams,
     remainingGrams,
     emptyWeightGrams: null, // the cloud doesn't keep the empty spool's weight

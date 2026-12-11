@@ -1851,6 +1851,8 @@ describe("filament matching of imported prints", () => {
 });
 
 describe("spool rows from a vendor", () => {
+  const statuses = async (url: string) =>
+    ((await review.open(url)).json() as ImportPreview).rows.map((r) => r.status);
   const vendor = (spoolId: string) => ({
     spoolId,
     filament: { brand: "", material: "PLA", name: "PLA" },
@@ -1923,6 +1925,81 @@ describe("spool rows from a vendor", () => {
     expect(db.select().from(deletedSources).all()).toEqual([]);
   });
 
+  it("a spool whose colour the vendor didn't tell waits until a person fills it in", async () => {
+    const { colorHex: _, ...noColour } = vendor("mock:1");
+    state.spools = [noColour];
+    const { id } = await create();
+    const { spools } = schema;
+    const url = `/api/import/integration/${id}/spools`;
+    // Never created grey: it waits for a person.
+    expect(await syncType(id, "spools")).toMatchObject({ created: 0, pending: 1 });
+    expect(db.select().from(spools).all()).toEqual([]);
+    const p = (await review.open(url)).json() as ImportPreview;
+    expect(p.rows[0]).toMatchObject({
+      status: "invalid",
+      auto: "wait",
+      errors: [{ column: "colorHex", code: "required" }],
+    });
+    // The colour filled in, it is created with it.
+    const done = await app.inject({
+      method: "POST",
+      url: "/api/import/spools/apply",
+      payload: {
+        uploadId: p.uploadId,
+        policy: "overwrite",
+        decisions: [{ row: p.rows[0]?.row, action: "create", values: { colorHex: "#00ff00" } }],
+      },
+    });
+    expect(done.json()).toMatchObject({ created: 1 });
+    expect(db.select().from(spools).get()?.colorHex).toBe("#00ff00");
+    // Linked, a source without a colour is no difference: it never changes yours.
+    expect(await statuses(url)).toEqual(["identical"]);
+    expect(await syncType(id, "spools")).toMatchObject({ pending: 0 });
+    expect(db.select().from(spools).get()?.colorHex).toBe("#00ff00");
+  });
+
+  it("a spool brought in grey takes its real colour, unless you changed it (6.5.0 Step 12c)", async () => {
+    const { spools } = schema;
+    const set = (colorHex: string) => {
+      state.spools = [{ ...vendor("mock:1"), colorHex }];
+    };
+    // As 6.4 read a cloud colour without `#`.
+    set("#808080");
+    const { id } = await create();
+    const url = `/api/import/integration/${id}/spools`;
+    expect(await syncType(id, "spools")).toMatchObject({ created: 1 });
+    const colour = () => db.select().from(spools).get()?.colorHex;
+    expect(colour()).toBe("#808080");
+
+    // Untouched since: the next sync paints it, nothing to review.
+    set("#de4343");
+    expect(await syncType(id, "spools")).toMatchObject({ pending: 0 });
+    expect(colour()).toBe("#de4343");
+    expect(await statuses(url)).toEqual(["identical"]);
+  });
+
+  it("a spool you coloured yourself is never painted by the grey repair", async () => {
+    const { spools } = schema;
+    state.spools = [{ ...vendor("mock:1"), colorHex: "#808080" }];
+    const { id } = await create();
+    const url = `/api/import/integration/${id}/spools`;
+    await syncType(id, "spools");
+    const recolour = (colorHex: string) => db.update(spools).set({ colorHex }).run();
+    const colour = () => db.select().from(spools).get()?.colorHex;
+
+    // The report's spool: matched to a grey import, the same colour as the real one. Not changed.
+    recolour("#757575");
+    state.spools = [{ ...vendor("mock:1"), colorHex: "#757575" }];
+    expect(await statuses(url)).toEqual(["identical"]);
+
+    // Another colour than the source's: yours, offered as a change to review.
+    recolour("#123456");
+    state.spools = [{ ...vendor("mock:1"), colorHex: "#de4343" }];
+    await syncType(id, "spools");
+    expect(colour()).toBe("#123456");
+    expect(await statuses(url)).toEqual(["changed"]);
+  });
+
   it("spell a short name like the catalog only when one name fits", () => {
     const names = ["Bambu PLA Basic", "Generic PLA Basic", "Bambu PLA Matte"];
     expect(catalogName("pla matte", names)).toBe("Bambu PLA Matte");
@@ -1970,6 +2047,9 @@ describe("spool rows from a vendor", () => {
     });
     expect(rows("review", "unset").map((r) => r.hold)).toEqual([true, true]);
     expect(rows("import", "review").map((r) => r.hold)).toEqual([true, true]);
+    // A colour the vendor didn't tell: held whatever the policy.
+    const { colorHex: _, ...noColour } = vendor("mock:7");
+    expect(spoolRows(db, [noColour])[0]?.raw.hold).toBe(true);
   });
 });
 

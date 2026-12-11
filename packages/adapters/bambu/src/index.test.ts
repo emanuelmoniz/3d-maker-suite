@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { type IntegrationContext, type SecretStore, USER_PRESET_TYPES } from "@3d-maker-suite/core";
@@ -372,12 +372,37 @@ it("lists the cloud filament manager's spools, page by page", async () => {
     emptyWeightGrams: null,
     status: "in_use",
   });
-  expect(spools[100]).toMatchObject({
-    colorHex: "#808080",
-    colorName: null,
-    remainingGrams: 0,
-    status: "empty",
-  });
+  // No colour is no colour, never a made-up grey.
+  expect(spools[100]).toMatchObject({ colorName: null, remainingGrams: 0, status: "empty" });
+  expect(spools[100]).not.toHaveProperty("colorHex");
+});
+
+it("reads a cloud spool's colour in every format the cloud sends", () => {
+  const hit = (color: unknown, colors?: unknown) => ({ id: 1, filamentType: "PLA", color, colors });
+  const hex = (color: unknown, colors?: unknown) =>
+    toSpool(hit(color, colors) as Parameters<typeof toSpool>[0])?.colorHex;
+  // A spool the AMS added: no `#` (fixtures/cloud/SOURCE.md).
+  expect(hex("DE4343FF")).toBe("#de4343");
+  expect(hex("#F7D959")).toBe("#f7d959");
+  expect(hex("#FFFFFFFF")).toBe("#ffffff");
+  expect(hex("a3d8e1")).toBe("#a3d8e1");
+  expect(hex(null, ["757575FF"])).toBe("#757575");
+  for (const none of [null, "", "#FFF", "red", "#12345", "1234567"])
+    expect(hex(none)).toBeUndefined();
+});
+
+it("reads every spool of a real filament manager with its colour", async () => {
+  const body = JSON.parse(
+    readFileSync(new URL("../fixtures/cloud/filament-v2.json", import.meta.url), "utf8"),
+  );
+  queue(json(200, body));
+  const spools = (await instance("tok").spools?.listSpools()) ?? [];
+  expect(spools.map((s) => [s.spoolId, s.filament.name, s.colorHex])).toEqual([
+    ["1001", "PLA Matte", "#de4343"],
+    ["1002", "PLA Matte", "#f7d959"],
+    ["1003", "PLA Basic", "#ffffff"],
+    ["1004", "PLA Matte", "#ae96d4"],
+  ]);
 });
 
 // Recorded from a real account (ADR-0019), trimmed: ids, names and times changed.

@@ -160,7 +160,10 @@ export const librarySourceSchema = z.object({
   detectedDir: z.string().nullable(),
 });
 
-/** A spool from an integration's inventory, with the filament it describes. */
+/**
+ * A spool from an integration's inventory, with the filament it describes. No `colorHex` = the
+ * vendor's colour couldn't be read: never a difference, and a new spool waits for a person.
+ */
 export const librarySpoolSchema = spoolSchema
   .pick({
     colorHex: true,
@@ -170,7 +173,7 @@ export const librarySpoolSchema = spoolSchema
     emptyWeightGrams: true,
     status: true,
   })
-  .partial({ colorName: true })
+  .partial({ colorHex: true, colorName: true })
   .extend({
     /** The vendor's id; the server prefixes it with the adapter id (`bambu-cloud:123`). */
     spoolId: z.string().min(1),

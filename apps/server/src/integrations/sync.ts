@@ -95,6 +95,7 @@ import {
   loadedSpools,
   printerRows,
   printRows,
+  repairGreySpools,
   reviewLevels,
   spoolHistory,
   spoolRows,
@@ -1206,7 +1207,10 @@ export function createSyncer(
     }
     if (type === "spools") {
       const policy = policyOf(db, row.id, "spools");
-      const rows = spoolRows(db, instance ? await readSpools(row, instance) : [], policy);
+      const items = instance ? await readSpools(row, instance) : [];
+      const fixed = repairGreySpools(db, row.id, items);
+      if (fixed) log.info({ integrationId: row.id, fixed }, "grey spools took their real colour");
+      const rows = spoolRows(db, items, policy);
       return { entity: type, ignoredHeaders: [], from, rows };
     }
     if (type === "prints") {

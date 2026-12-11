@@ -25,7 +25,8 @@ import { spoolKeys } from "../lib/spoolSources.ts";
 import { catalogName } from "./imports.ts";
 import { printersOfSource } from "./printerSources.ts";
 
-const { brands, printerModels, printers, printFilamentUsages, prints, spools } = schema;
+const { brands, importSnapshots, printerModels, printers, printFilamentUsages, prints, spools } =
+  schema;
 
 export type LibraryType = (typeof SLICER_ZIP_TYPES)[number];
 type Row = Omit<StoredRow, "n">;
@@ -640,6 +641,60 @@ export function printerRows(db: Db, integrationId: string, items: ExternalPrinte
   );
 }
 
+const GREY = "#808080";
+
+/**
+ * ponytail: before 6.5.0 a Bambu Cloud colour without `#` came in as grey (6.5.0 Step 12c). A
+ * spool still grey as that import left it takes the real colour without asking; one you
+ * recoloured is yours and is reviewed as usual. Drop once no install has such spools.
+ * Returns how many spools it fixed.
+ */
+export function repairGreySpools(db: Db, integrationId: string, items: LibrarySpool[]) {
+  const linked = spoolImport.bySource(db);
+  const seen = new Map(
+    db
+      .select({ rowId: importSnapshots.rowId, values: importSnapshots.values })
+      .from(importSnapshots)
+      .where(
+        and(eq(importSnapshots.integrationId, integrationId), eq(importSnapshots.entity, "spools")),
+      )
+      .all()
+      .map((s) => [s.rowId, s.values] as const),
+  );
+  let fixed = 0;
+  db.transaction(() => {
+    for (const s of items) {
+      const id = linked.get(s.spoolId);
+      const last = id && seen.get(id);
+      if (!id || !last || !s.colorHex || s.colorHex === GREY || last.colorHex !== GREY) continue;
+      const spool = db
+        .select({ colorHex: spools.colorHex, colorName: spools.colorName })
+        .from(spools)
+        .where(eq(spools.id, id))
+        .get();
+      if (spool?.colorHex !== GREY) continue;
+      const colorName = s.colorName ?? null;
+      db.update(spools)
+        .set({ colorHex: s.colorHex, colorName: spool.colorName || colorName })
+        .where(eq(spools.id, id))
+        .run();
+      // The last import is now what the source has: nothing left to review about the colour.
+      db.update(importSnapshots)
+        .set({ values: { ...last, colorHex: s.colorHex, colorName } })
+        .where(
+          and(
+            eq(importSnapshots.integrationId, integrationId),
+            eq(importSnapshots.entity, "spools"),
+            eq(importSnapshots.rowId, id),
+          ),
+        )
+        .run();
+      fixed++;
+    }
+  });
+  return fixed;
+}
+
 /** What a sync does with a spool it brings in for the first time (the spools policy). */
 export type NewSpools = { newWeight: NewSpoolField; newOpenedAt: NewSpoolField };
 
@@ -672,8 +727,9 @@ export function spoolRows(
       // Only a spool in use was opened; a sealed one has no open date to guess.
       const opened =
         policy.newOpenedAt === "import" && s.status === "in_use" ? { openedAt: today } : {};
-      // "Let me review": an auto run leaves the spool for a person to fill in.
-      const hold = policy.newWeight === "review" || policy.newOpenedAt === "review";
+      // "Let me review", or a colour the vendor didn't tell: an auto run leaves the spool for a
+      // person to fill in.
+      const hold = policy.newWeight === "review" || policy.newOpenedAt === "review" || !s.colorHex;
       return {
         source: spoolId,
         raw: { ...filament, ...rest, ...weight, ...opened, ...(hold && { hold: true }) },
