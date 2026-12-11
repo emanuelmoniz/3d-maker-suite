@@ -94,3 +94,13 @@ Checked on 2026-12-11 on the same A1 with its AMS 2 Pro (printer firmware 01.09.
 - **No target temperature, duration or filament.** A full report while drying has the same fields as an idle one: no `dry_setting` object, where Bambu Studio and ha-bambulab read `dry_temperature`, `dry_duration` and `dry_filament`. Only `temp`, the temperature inside now, moves (23 to 45 °C in about 6 min), and `humidity_raw` (41 to 31 in 15 min).
 - **The stop sends an impossible time.** Within 5 s: `info: "142003"` (off, fans still on) with `dry_time` still 705, then `2003` with `dry_time: 71582` (about 2^32 ms in minutes), then `dry_time: 0`. ha-bambulab reports 715827 after a repeated drying command. The app takes nothing past 24 h.
 - Not checked: a cycle that runs to its end, a cooling state, an AMS HT, and a printer that sends `dry_setting`.
+
+## Filament preset per slot (6.5.0 Step 12f)
+
+Not checked live: the A1 was printing during the step (open as R14 in PLAN.md). What the files already show:
+
+- **Every loaded tray has `tray_info_idx`,** the `filament_id` of the filament preset set for it: `GFA01` (Bambu PLA Matte) and `GFA19` (Bambu PLA Pure) for the Bambu spools of `pushall-idle.json`, `pushall-finish.json` and `pushall-drying.json`, read from their tags. An empty tray has no `tray_info_idx`; the empty back spool (`vt_tray`) has `""`.
+- **Bambu Studio's presets** (the author's PC, 2026-12-11): the system `Bambu PLA Pure @base` has `filament_id: "GFA19"`, `Generic PLA @base` has `GFL99`, and the per-printer presets (`@BBL A1`) inherit it. The user's two presets (`Bambu PLA Pure Flow Rate Calibrated`, `Generic PLA Flow Rate Calibrated`) have no `filament_id` of their own, so through `inherits` they are `GFA19` and `GFL99`.
+- Bambu Cloud's preset API gives a user preset's `filament_id` beside its `setting` (`GFA00` for one based on Bambu PLA Basic, `index.test.ts`): its parent's.
+
+Not seen: what the printer reports for a spool without a tag set by hand to a system preset, and to a user preset.

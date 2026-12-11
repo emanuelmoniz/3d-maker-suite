@@ -121,6 +121,8 @@ export const syncUsages = (
     /** As `rfid`: what the printer named and whether its host charged it; unset keeps the slot's. */
     sourceSpool?: string | null;
     chargedAtSource?: boolean;
+    /** The filament preset the printer had set for the slot; unset keeps the slot's. */
+    presetCode?: string | null;
   })[],
   ledger = true,
 ) => {
@@ -174,6 +176,7 @@ export const syncUsages = (
       gramsEstimated: u.gramsEstimated ?? (sameGrams ? was.gramsEstimated : false),
       rfid: u.rfid ?? was?.rfid ?? null,
       sourceSpool: u.sourceSpool ?? was?.sourceSpool ?? null,
+      presetCode: u.presetCode ?? was?.presetCode ?? null,
       chargedAtSource: u.chargedAtSource ?? was?.chargedAtSource ?? !ledger,
     };
   });
@@ -192,6 +195,7 @@ export const syncUsages = (
           gramsEstimated: u.gramsEstimated,
           rfid: u.rfid,
           sourceSpool: u.sourceSpool,
+          presetCode: u.presetCode,
           chargedAtSource: u.chargedAtSource || !ledger,
         })),
       )

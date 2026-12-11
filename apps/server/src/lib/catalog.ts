@@ -252,6 +252,11 @@ const { accessories, orders, quotes, spools, spoolSources, printers, projects, p
 export const spoolBrand = sql<string>`coalesce((SELECT ${filamentBrands.name} FROM ${filamentBrands} WHERE ${filamentBrands.id} = ${spools.brandId}), '')`;
 export const spoolMaterial = sql<string>`(SELECT ${filamentMaterials.name} FROM ${filamentMaterials} WHERE ${filamentMaterials.id} = ${spools.materialId})`;
 
+/** The slicer's id of a spool's filament preset (`presetCode`, 6.5.0 Step 12f); null = none. */
+export const spoolPresetCode = sql<
+  string | null
+>`(SELECT ${filamentPresets.presetCode} FROM ${filamentPresets} WHERE ${filamentPresets.id} = ${spools.presetId})`;
+
 /**
  * "Bambu Lab PLA Basic": the brand, then the name, with the material in front unless the name
  * starts with it (no name = the material). The web's `filamentName()` builds the same.

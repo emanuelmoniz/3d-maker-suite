@@ -53,6 +53,7 @@ import { and, asc, desc, eq, isNull, like, notInArray, sql } from "drizzle-orm";
 import type { FastifyBaseLogger } from "fastify";
 import { raise } from "../alerts/evaluate.ts";
 import { HttpError } from "../errors.ts";
+import { missingPresetCodes, storePresetCodes } from "../import/filamentPresets.ts";
 import { freedRows, goneRows, isPresetKind, PRESET_KINDS } from "../import/gone.ts";
 import { createReview, type Stored, untracked } from "../import/review.ts";
 import type { Rights } from "../lib/auth.ts";
@@ -717,6 +718,8 @@ export function createSyncer(
    * only recorded, and a type never imported stays silent: someone who only slices has nothing to
    * review.
    */
+  /** Libraries read once since the start for filament ids (`missingPresetCodes`). */
+  const codesRead = new Set<string>();
   async function checkCatalogs() {
     const rows = db.select().from(integrations).orderBy(asc(integrations.createdAt)).all();
     for (const row of rows) {
@@ -737,6 +740,16 @@ export function createSyncer(
       if (!dir) continue;
       if (running.has(row.id)) continue;
       try {
+        // Presets imported before their filament id was read (6.5.0 Step 12f) get it from one
+        // read of the library, once per start: the fingerprint below only moves when it changes.
+        if (
+          types.includes("filamentPresets") &&
+          !codesRead.has(lib.id) &&
+          missingPresetCodes(db, lib.id)
+        ) {
+          codesRead.add(lib.id);
+          storePresetCodes(db, await libraryRows(lib, dir, "filamentPresets", { dataDir }));
+        }
         const now = await lib.catalogFingerprint?.(dir);
         if (!now || now === row.catalogFingerprint) continue;
         const seenBefore = row.catalogFingerprint ? types : [];
@@ -772,6 +785,7 @@ export function createSyncer(
             dir,
             rows: await libraryRows(lib, dir, type, { dataDir, scope: "system" }),
           };
+          if (type === "filamentPresets") storePresetCodes(db, stored.rows);
           const { rows: read } = review.preview(stored);
           const gone = goneRows(db, review, stored);
           // A user preset's row marks its type imported too: none of these rows being yours, the
@@ -1144,6 +1158,7 @@ export function createSyncer(
           startedAt,
           rfid: u.rfid,
           spoolId: u.sourceSpool,
+          presetCode: u.presetCode,
         }));
         const matches = matchPrint(
           slots,
@@ -1228,6 +1243,7 @@ export function createSyncer(
         ? await fetchCloudPresets(db, dataDir, adapters, row, type, cloud)
         : libraryOf(db, adapters, row.id, type, dataDir);
       const read = await libraryRows(lib, dir, entity, { dataDir, scope: "user" });
+      if (entity === "filamentPresets") storePresetCodes(db, read);
       // One route per preset (ADR-0019): an account takes the ones it lists.
       const rows = ownRows(db, row.id, entity, read, { take: !!cloud });
       return { entity, type, ignoredHeaders: [], from, dir, rows };
@@ -1236,6 +1252,7 @@ export function createSyncer(
     // Catalog rows read both: a user preset's brand is one to pick too.
     const scope = (SLICER_PRESET_TYPES as readonly string[]).includes(type) ? "system" : undefined;
     const rows = await libraryRows(lib, dir, type, { dataDir, scope });
+    if (type === "filamentPresets") storePresetCodes(db, rows);
     return { entity: type, ignoredHeaders: [], from, dir, rows };
   }
 

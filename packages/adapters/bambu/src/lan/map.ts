@@ -121,6 +121,8 @@ const traySchema = z.object({
   tray_type: z.string().optional(),
   tray_color: z.string().optional(),
   tray_uuid: z.string().optional(),
+  /** The filament preset set for the tray: its `filament_id` (`GFA00`); empty when none. */
+  tray_info_idx: z.string().optional(),
 });
 const amsSchema = z.object({
   ams: z
@@ -155,11 +157,13 @@ function slot(
   const color = /^[0-9a-f]{6}/i.exec(t.tray_color ?? "")?.[0];
   // A spool without Bambu's tag reads as zeros.
   const rfid = t.tray_uuid && /[1-9a-f]/i.test(t.tray_uuid) ? t.tray_uuid : undefined;
+  const presetCode = t.tray_info_idx?.trim();
   return {
     slot: n,
     material: t.tray_type,
     ...(color && { colorHex: `#${color.toLowerCase()}` }),
     ...(rfid && { rfid }),
+    ...(presetCode && { presetCode }),
     ...(now === n && { active: true }),
     ...(unit != null && { unit }),
   };

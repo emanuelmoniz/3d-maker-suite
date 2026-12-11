@@ -197,6 +197,8 @@ export function mockAdapter(state: MockState = fixture()): IntegrationAdapter {
             slot: z.number().int().min(0),
             material: z.string().min(1),
             colorHex: z.string().regex(/^#[0-9a-f]{6}$/i),
+            // The filament preset set for the tray (6.5.0 Step 12f).
+            presetCode: z.string().min(1).optional(),
           }),
         )
         .optional(),
@@ -215,7 +217,7 @@ export function mockAdapter(state: MockState = fixture()): IntegrationAdapter {
         label?: string;
         liveCycleSec?: number;
         moduleSerial?: string;
-        trays?: { slot: number; material: string; colorHex: string }[];
+        trays?: { slot: number; material: string; colorHex: string; presetCode?: string }[];
       };
       const source = liveSource(liveCycleSec ?? LIVE_CYCLE_SEC);
       const live = (): PrinterSnapshot => {

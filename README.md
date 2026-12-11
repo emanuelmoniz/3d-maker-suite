@@ -91,7 +91,7 @@ A printer on your network is added by its address (and key) in Integrations, lin
 | Printer | Source | Live status | Prints recorded | Grams | Spool |
 |---|---|---|---|---|---|
 | Klipper | [Moonraker](https://emanuelmoniz.github.io/3d-maker-suite/Moonraker) | yes | live, and its history | file totals per tool; the length really extruded for a cancelled print | the Spoolman spool a job names |
-| Bambu Lab | [Bambu LAN](https://emanuelmoniz.github.io/3d-maker-suite/Bambu-LAN) | yes | live | the job's 3MF, per AMS slot | AMS RFID tag; trays loaded by themselves |
+| Bambu Lab | [Bambu LAN](https://emanuelmoniz.github.io/3d-maker-suite/Bambu-LAN) | yes | live | the job's 3MF, per AMS slot | AMS RFID tag; trays loaded by themselves, by tag or by material, colour and filament preset |
 | Bambu Lab | [Bambu Cloud](https://emanuelmoniz.github.io/3d-maker-suite/Bambu-Cloud) | no | history | from the cloud | the cloud's filament manager |
 | Prusa (MK4, XL, MINI, MK3) | [PrusaLink](https://emanuelmoniz.github.io/3d-maker-suite/PrusaLink) | yes | live | the job file's totals | loaded spool |
 | Any printer behind OctoPrint | [OctoPrint](https://emanuelmoniz.github.io/3d-maker-suite/OctoPrint) | yes | live | the job file's totals | loaded spool |

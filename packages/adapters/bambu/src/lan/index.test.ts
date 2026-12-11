@@ -187,7 +187,14 @@ describe("Bambu LAN, the A1 fixtures through the job tracker", () => {
       durationSec: 1200,
       outcome: "success",
       filaments: [
-        { slot: 0, material: "PLA", colorHex: "#f7d959", rfid: "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB1" },
+        {
+          slot: 0,
+          material: "PLA",
+          colorHex: "#f7d959",
+          rfid: "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB1",
+          // The filament preset set for the tray (6.5.0 Step 12f).
+          presetCode: "GFA01",
+        },
       ],
     });
     expect(p?.partial).toBe(false);
@@ -491,6 +498,20 @@ describe("toSnapshot's slots", () => {
     expect(s.slots.map((t) => t.unit)).toEqual([0, 128, undefined]);
     // A report without its trays yet says nothing of them.
     expect(toSnapshot(SERIAL, { gcode_state: "IDLE" }, s.at, {}).physicalSlots).toBeUndefined();
+  });
+
+  it("carry the filament preset set for each tray, none when it is empty (6.5.0 Step 12f)", () => {
+    const at = "2026-12-11T10:00:00.000Z";
+    const { slots } = toSnapshot(SERIAL, json("pushall-drying.json").print, at, {});
+    expect(slots.map((t) => [t.slot, t.presetCode])).toEqual([
+      [0, "GFA01"],
+      [2, "GFA19"],
+      [3, "GFA01"],
+    ]);
+    const back = { vt_tray: { tray_type: "PLA", tray_color: "FFFFFFFF", tray_info_idx: "" } };
+    expect(toSnapshot(SERIAL, back, at, {}).slots).toEqual([
+      { slot: 254, material: "PLA", colorHex: "#ffffff" },
+    ]);
   });
 });
 

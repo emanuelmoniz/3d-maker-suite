@@ -373,6 +373,13 @@ describe("filament library", () => {
     });
     expect(db.select().from(schema.filamentBrands).all()).toMatchObject([{ name: "Acme" }]);
     expect(db.select().from(schema.filamentMaterials).all()).toMatchObject([{ name: "PLA" }]);
+    // The API gives each preset's filament id, none when its library has none (6.5.0 Step 12f).
+    const listed = (await app.inject("/api/filament/presets")).json().items;
+    expect(listed.map((p: { presetCode: string | null }) => p.presetCode)).toEqual([
+      null,
+      null,
+      null,
+    ]);
     expect(await policy(slicerId, "filamentPresets")).toMatchObject({ pending: 0 });
     expect(db.select().from(schema.importRuns).all()).toMatchObject([
       { source: "integration", type: "filamentPresets", created: 3, backup: null },

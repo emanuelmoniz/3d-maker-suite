@@ -99,6 +99,11 @@ export const spoolLoadSchema = z.object({
    * itself the next time; ignored when the slot has no reading.
    */
   useSlotColor: z.boolean().optional(),
+  /**
+   * The spool takes the Catalog's preset for the filament preset the printer reads in the slot
+   * (`presetForCode`, 6.5.0 Step 12f); ignored when the slot has none or the Catalog has none.
+   */
+  useSlotPreset: z.boolean().optional(),
 });
 
 export const filamentPresetSortFields = [
@@ -157,6 +162,8 @@ export const libraryPresetSchema = filamentPresetSchema
     /** Stable within one library, e.g. `user/My PLA`. */
     presetId: z.string().min(1),
     scope: z.enum(["user", "system"]),
+    /** As `filamentPresetSchema.presetCode`: its own, else the one it inherits. */
+    presetCode: z.string().min(1).optional(),
   });
 
 export const librarySourceSchema = z.object({

@@ -462,6 +462,12 @@ export const filamentPresetSchema = z.object({
   bedTempC: z.number().int().nonnegative().nullable(),
   /** Preset this preset was imported from, `<library>:<preset id>`; null for an older hand-made one. */
   sourcePreset: z.string().nullable(),
+  /**
+   * The slicer's id of the filament (Bambu's `filament_id`, e.g. `GFA00`), read from the preset's
+   * file (or the parent it inherits from) at import: what a printer reports for a slot set to this
+   * preset (6.5.0 Step 12f). Null = not known.
+   */
+  presetCode: z.string().nullable(),
   archivedAt: isoDate.nullable(),
   source: catalogSource,
   use: presetUse,

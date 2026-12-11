@@ -18,7 +18,14 @@ import { type Db, schema } from "@3d-maker-suite/db";
 import { and, eq, inArray, isNotNull, isNull, ne } from "drizzle-orm";
 import type { StoredRow } from "../import/review.ts";
 import { spoolImport } from "../import/spools.ts";
-import { presetName, presetNames, printerLabel, spoolMaterial, spoolName } from "../lib/catalog.ts";
+import {
+  presetName,
+  presetNames,
+  printerLabel,
+  spoolMaterial,
+  spoolName,
+  spoolPresetCode,
+} from "../lib/catalog.ts";
 import { readPreferences } from "../lib/preferences.ts";
 import { energyFor } from "../lib/prints.ts";
 import { spoolKeys } from "../lib/spoolSources.ts";
@@ -129,6 +136,7 @@ export const activeSpools = (db: Db) =>
       remainingGrams: spools.remainingGrams,
       rfid: spools.rfid,
       sources: spoolKeys,
+      presetCode: spoolPresetCode,
       label: spoolName,
     })
     .from(spools)
@@ -590,6 +598,7 @@ export function printRows(
                     colorHex: u.colorHex,
                     rfid: u.rfid,
                     sourceSpool: u.sourceSpool,
+                    presetCode: u.presetCode,
                     chargedAtSource: u.chargedAtSource,
                     gramsSource: u.gramsSource,
                     gramsEstimated: u.gramsEstimated,
@@ -604,6 +613,7 @@ export function printRows(
               colorHex: f.colorHex,
               ...(f.rfid && { rfid: f.rfid }),
               ...(f.spoolId && { sourceSpool: f.spoolId }),
+              ...(f.presetCode && { presetCode: f.presetCode }),
               ...(f.chargedAtSource && { chargedAtSource: true }),
               gramsSource: f.grams == null ? null : (f.gramsSource ?? (twin ? "cloud" : "printer")),
               gramsEstimated: f.gramsEstimated ?? false,

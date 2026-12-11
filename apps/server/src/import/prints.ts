@@ -197,6 +197,8 @@ type Reported = {
   /** The spool library's spool the printer named, and that its host charged it already. */
   sourceSpool?: string;
   chargedAtSource?: boolean;
+  /** The filament preset the printer had set for the slot (6.5.0 Step 12f). */
+  presetCode?: string;
   /** An automatic print's slot that isn't charged (ADR-0015): what it waits with, or not tracked. */
   suggestedSpoolId?: string | null;
   dismissed?: boolean;
@@ -247,6 +249,7 @@ function useFilament(
       gramsEstimated: said.gramsEstimated ?? false,
       rfid: said.rfid ?? null,
       sourceSpool: said.sourceSpool ?? null,
+      presetCode: said.presetCode ?? null,
       chargedAtSource: said.chargedAtSource ?? false,
     };
     if (spoolId) booked.push({ spoolId, grams: typed, ...as });

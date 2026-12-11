@@ -86,6 +86,40 @@ describe("bambu studio library", () => {
     expect(items).toHaveLength(2);
   });
 
+  it("reads the filament id a printer reports, a user preset's own or its parent's (6.5.0 Step 12f)", async () => {
+    // As Studio's `Generic PLA @base` (GFL99) and a user preset of the user's that inherits it.
+    put(`${sys}/Acme PLA @base.json`, {
+      name: "Acme PLA @base",
+      inherits: "fdm_filament_pla",
+      instantiation: "false",
+      filament_vendor: ["Acme"],
+      filament_id: "GFL99",
+    });
+    put("user/123/filament/base/Mine.json", { name: "Mine", inherits: "Acme PLA @BBL A1" });
+    put("user/123/filament/base/Own id.json", {
+      name: "Own id",
+      inherits: "Acme PLA @BBL A1",
+      filament_id: "P1a2b3c",
+    });
+    const codes = (await read(true)).map((i) => [i.presetId, i.presetCode]);
+    expect(codes).toEqual(
+      expect.arrayContaining([
+        ["system/Acme PLA", "GFL99"],
+        ["user/Mine", "GFL99"],
+        ["user/Own id", "P1a2b3c"],
+      ]),
+    );
+    // None in the chain: none.
+    put(`${sys}/Acme PLA @base.json`, {
+      name: "Acme PLA @base",
+      inherits: "fdm_filament_pla",
+      instantiation: "false",
+    });
+    expect((await read(false)).find((i) => i.presetId === "user/Mine")).not.toHaveProperty(
+      "presetCode",
+    );
+  });
+
   it("knows where each OS keeps its config", () => {
     expect(studioDefaultDirs("win32", { APPDATA: "C:A" }, "/h")[0]).toMatch(/BambuStudio$/);
     expect(studioDefaultDirs("darwin", {}, "/h")).toEqual([

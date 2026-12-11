@@ -1,4 +1,11 @@
-import { PRINT_MAX_SLOTS, type PrinterStatus, type Spool } from "@3d-maker-suite/core";
+import {
+  type FilamentPreset,
+  PRINT_MAX_SLOTS,
+  type PrinterStatus,
+  presetForCode,
+  type Spool,
+  samePreset,
+} from "@3d-maker-suite/core";
 import { Link } from "@tanstack/react-router";
 import { Lightbulb, Plus, RefreshCw } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -11,7 +18,7 @@ import { Swatch } from "../../components/Swatch.tsx";
 import { ApiError } from "../../lib/api.ts";
 import { useCan } from "../../lib/auth.ts";
 import { textLink } from "../../lib/cx.ts";
-import { spoolName, useLoadSpool, useSpools } from "../../lib/filament.ts";
+import { spoolName, useFilamentPresets, useLoadSpool, useSpools } from "../../lib/filament.ts";
 import { formatWeight } from "../../lib/format.ts";
 import { slotName, useReadPrinter } from "../../lib/printerStatus.ts";
 import { NewSpoolDialog } from "../filament/NewSpoolDialog.tsx";
@@ -22,8 +29,17 @@ const READ_MS = 5000;
 const same = (a?: string, b?: string) => !!a && !!b && a.toLowerCase() === b.toLowerCase();
 
 type Reading = PrinterStatus["snapshot"]["slots"][number];
-/** A spool you pick whose colour isn't the slot's: whether it takes the slot's colour. */
-type Picked = { slot: number; label: string; spool: Spool; colorHex: string };
+/**
+ * A spool you pick whose colour isn't the slot's, or whose filament preset isn't the one set for
+ * the slot (6.5.0 Step 12f): whether it takes the slot's.
+ */
+type Picked = {
+  slot: number;
+  label: string;
+  spool: Spool;
+  colorHex?: string;
+  preset?: FilamentPreset;
+};
 
 /**
  * The spool in each slot (ADR-0015): a new print on a slot charges it. The slots the printer
@@ -39,10 +55,14 @@ export function LoadedSpools({ printerId, live }: { printerId: string; live?: Pr
   const load = useLoadSpool(printerId);
   const [picked, setPicked] = useState<Picked | null>(null);
   const [takeColor, setTakeColor] = useState(true);
+  const [takePreset, setTakePreset] = useState(true);
   const [adding, setAdding] = useState<{ slot: number; r: Reading } | null>(null);
   const spools = (useSpools().data?.items ?? []).filter(
     (s) => !s.archivedAt && s.status !== "empty",
   );
+  const presets = useFilamentPresets().data?.items ?? [];
+  /** The slicer's filament id of a spool's preset; none for no preset or one not known. */
+  const codeOf = (s: Spool) => presets.find((p) => p.id === s.presetId)?.presetCode;
   const reported = live?.snapshot.slots ?? [];
   const suggestions = live?.suggestions ?? [];
   const [more, setMore] = useState(0);
@@ -125,17 +145,38 @@ export function LoadedSpools({ printerId, live }: { printerId: string; live?: Pr
             ? undefined
             : spools.find((s) => s.id === suggestions.find((x) => x.slot === slot)?.spoolId);
           const label = slotName(t, slot);
-          // The spools that are what the printer reads first, then those of its material.
-          const rank = (s: Spool) =>
-            Number(same(s.material, r?.material)) +
-            Number(same(s.material, r?.material) && same(s.colorHex, r?.colorHex));
+          // The spools that are what the printer reads first (material, colour and the preset when
+          // both have one), then those of its material.
+          const rank = (s: Spool) => {
+            const material = same(s.material, r?.material);
+            const color = material && same(s.colorHex, r?.colorHex);
+            return (
+              Number(material) +
+              Number(color) +
+              Number(color && samePreset(codeOf(s), r?.presetCode))
+            );
+          };
           const options = [...spools].sort((a, b) => rank(b) - rank(a));
+          // The Catalog's preset for the filament preset set for the slot.
+          const slotPreset = presetForCode(
+            presets.filter((p) => !p.archivedAt),
+            inTray?.presetCode,
+          );
           const pick = (id: string) => {
             const s = spools.find((x) => x.id === id);
-            // Another colour than the slot reads: it may take the slot's, so it loads by itself next.
-            if (s && inTray?.colorHex && canEditSpools && !same(s.colorHex, inTray.colorHex)) {
+            // Another colour than the slot reads, or another preset than the one set for it: it may
+            // take the slot's, so it loads by itself next time.
+            const color =
+              inTray?.colorHex && s && !same(s.colorHex, inTray.colorHex)
+                ? inTray.colorHex
+                : undefined;
+            const code = s && codeOf(s);
+            const preset =
+              slotPreset && code && !samePreset(code, inTray?.presetCode) ? slotPreset : undefined;
+            if (s && canEditSpools && (color || preset)) {
               setTakeColor(true);
-              return setPicked({ slot, label, spool: s, colorHex: inTray.colorHex });
+              setTakePreset(true);
+              return setPicked({ slot, label, spool: s, colorHex: color, preset });
             }
             load.mutate({ slot, spoolId: id || null });
           };
@@ -238,19 +279,30 @@ export function LoadedSpools({ printerId, live }: { printerId: string; live?: Pr
               })
             : ""
         }
-        description={t("printers:loaded.colorDescription")}
+        description={t(
+          picked?.colorHex && picked.preset
+            ? "printers:loaded.colorPresetDescription"
+            : picked?.preset
+              ? "printers:loaded.presetDescription"
+              : "printers:loaded.colorDescription",
+        )}
         confirmLabel={t("printers:loaded.load")}
         busy={load.isPending}
         onCancel={() => setPicked(null)}
         onConfirm={() => {
           if (!picked) return;
           load.mutate(
-            { slot: picked.slot, spoolId: picked.spool.id, useSlotColor: takeColor },
+            {
+              slot: picked.slot,
+              spoolId: picked.spool.id,
+              ...(picked.colorHex && { useSlotColor: takeColor }),
+              ...(picked.preset && { useSlotPreset: takePreset }),
+            },
             { onSettled: () => setPicked(null) },
           );
         }}
       >
-        {picked && (
+        {picked?.colorHex && (
           <label className="flex items-center gap-2">
             <input
               type="checkbox"
@@ -262,9 +314,26 @@ export function LoadedSpools({ printerId, live }: { printerId: string; live?: Pr
             {t("printers:loaded.useSlotColor", { color: picked.colorHex })}
           </label>
         )}
+        {picked?.preset && (
+          <label className="flex items-center gap-2">
+            <input
+              type="checkbox"
+              className="accent-accent"
+              checked={takePreset}
+              onChange={(e) => setTakePreset(e.target.checked)}
+            />
+            {t("printers:loaded.useSlotPreset", { name: picked.preset.name })}
+          </label>
+        )}
       </ConfirmDialog>
       <NewSpoolDialog
-        open={adding && { colorHex: adding.r.colorHex, filament: adding.r.material }}
+        open={
+          adding && {
+            colorHex: adding.r.colorHex,
+            filament: adding.r.material,
+            presetCode: adding.r.presetCode,
+          }
+        }
         onClose={() => setAdding(null)}
         onSaved={(s) => adding && load.mutate({ slot: adding.slot, spoolId: s.id })}
       />

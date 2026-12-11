@@ -68,6 +68,8 @@ export const externalPrintSchema = z.object({
        */
       rfid: z.string().min(1).optional(),
       spoolId: z.string().min(1).optional(),
+      /** The filament preset the printer had set for the slot, as the slot's `presetCode`. */
+      presetCode: z.string().min(1).optional(),
       /**
        * The printer's host already took this slot's usage off its spool library's spool (Moonraker
        * reporting to Spoolman): the app charges its own spool, never that library's again.
@@ -182,6 +184,11 @@ export const printerSnapshotSchema = z.object({
         /** As `externalPrintSchema`'s filament `spoolId` and `chargedAtSource`. */
         spoolId: z.string().min(1).optional(),
         chargedAtSource: z.boolean().optional(),
+        /**
+         * The filament preset set for the slot, as the slicer names it (Bambu's `tray_info_idx`, its
+         * `filament_id`: `GFA00`, `GFL99`); matched to the Catalog's `presetCode` (6.5.0 Step 12f).
+         */
+        presetCode: z.string().min(1).optional(),
         /** Feeding the nozzle now. */
         active: z.boolean().optional(),
         /** The spool unit holding it, as `units[].id`; unset = the printer's own (a back spool). */

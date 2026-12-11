@@ -16,6 +16,7 @@ import {
   type PrinterRow,
   type PrinterStatus,
   pageOf,
+  presetForCode,
   printerCommentSchema,
   printerConnectionSchema,
   printerDetailSchema,
@@ -64,6 +65,7 @@ const {
   processPresets,
   prints,
   accessoryInstalls,
+  filamentPresets,
   spools,
 } = schema;
 const { machinePresets } = schema;
@@ -383,23 +385,46 @@ export const printersRoutes =
       },
       async (req, reply) => {
         const printer = get(req.params.id);
-        const { slot, spoolId, useSlotColor } = req.body;
+        const { slot, spoolId, useSlotColor, useSlotPreset } = req.body;
         if (spoolId) {
           const s = db.select().from(spools).where(eq(spools.id, spoolId)).get();
           if (!s || s.archivedAt)
             throw new HttpError(400, "invalid_reference", "Unknown or archived spool");
         }
-        // A spool's colour is the spool's: changing it is a spool edit.
-        if (useSlotColor && req.user && !hasLevel(req.user.rights.permissions, "filament", "write"))
+        // A spool's colour and preset are the spool's: changing them is a spool edit.
+        if (
+          (useSlotColor || useSlotPreset) &&
+          req.user &&
+          !hasLevel(req.user.rights.permissions, "filament", "write")
+        )
           throw new HttpError(
             403,
             "forbidden",
-            "Changing a spool's colour needs Filament at Write",
+            "Changing a spool's colour or preset needs Filament at Write",
           );
         // Yours, under what the slot reads now: another reading there unloads it (6.5.0 Step 12d).
         const r = slotAt(printer.id, slot);
         if (spoolId && useSlotColor && r?.colorHex)
           db.update(spools).set({ colorHex: r.colorHex }).where(eq(spools.id, spoolId)).run();
+        // The Catalog's preset for the slot's filament id, so it loads by itself next time (Step 12f).
+        const preset =
+          spoolId && useSlotPreset
+            ? presetForCode(
+                db
+                  .select({
+                    id: filamentPresets.id,
+                    presetCode: filamentPresets.presetCode,
+                    sourcePreset: filamentPresets.sourcePreset,
+                    createdAt: filamentPresets.createdAt,
+                  })
+                  .from(filamentPresets)
+                  .where(isNull(filamentPresets.archivedAt))
+                  .all(),
+                r?.presetCode,
+              )
+            : undefined;
+        if (spoolId && preset)
+          db.update(spools).set({ presetId: preset.id }).where(eq(spools.id, spoolId)).run();
         loadSpool(db, printer.id, slot, spoolId, "user", r ? readingOf(r) : null);
         return reply.status(204).send(null);
       },

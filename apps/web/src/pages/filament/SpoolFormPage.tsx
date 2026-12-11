@@ -36,15 +36,19 @@ const float = (v: string) => (v ? Number(v) : null);
 export function SpoolForm({
   spool,
   colorHex,
+  brandId,
   materialId,
+  presetId,
   openedAt,
   onSaved,
   onCancel,
 }: {
   spool?: Spool;
-  /** The new spool's colour, material and opening day to start from. */
+  /** The new spool's colour, brand, material, filament preset and opening day to start from. */
   colorHex?: string;
+  brandId?: string;
   materialId?: string;
+  presetId?: string;
   openedAt?: string;
   onSaved?: (spool: Spool) => void;
   onCancel?: () => void;
@@ -58,7 +62,7 @@ export function SpoolForm({
   const save = spool ? patch : create;
   const tags = useTagEditor("spool", spool?.id);
   const prefs = usePreferences().data?.values;
-  const preset = usePresetPick(spool, materialId);
+  const preset = usePresetPick(spool, { brandId, materialId, presetId });
   const onSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const form = e.currentTarget;
@@ -131,7 +135,7 @@ export function SpoolForm({
         name="brandId"
         label={t("filament:spools.brand")}
         addLabel={t("filament:catalog.brands.add")}
-        defaultValue={spool?.brandId}
+        defaultValue={spool?.brandId ?? brandId}
         onPick={(r) => preset.setBrandId(r?.id ?? "")}
       />
       <CatalogSelect
@@ -263,7 +267,10 @@ export function SpoolForm({
  * the slice setup's automatic match, named in the hint; one of another material drops out, so
  * changing the material empties it.
  */
-function usePresetPick(spool: Spool | undefined, materialId: string | undefined) {
+function usePresetPick(
+  spool: Spool | undefined,
+  start: { brandId?: string; materialId?: string; presetId?: string },
+) {
   const { t } = useTranslation();
   const all = useFilamentPresets().data?.items ?? [];
   // The one the spool keeps stays listed once archived.
@@ -272,10 +279,10 @@ function usePresetPick(spool: Spool | undefined, materialId: string | undefined)
   const presets = kept && !active.some((p) => p.id === kept.id) ? [...active, kept] : active;
   const brands = useCatalogWithArchived("filament-brands").data ?? [];
   const materials = useCatalogWithArchived("filament-materials").data ?? [];
-  const [brandId, setBrandId] = useState(spool?.brandId ?? "");
-  const [material, setMaterialId] = useState(spool?.materialId ?? materialId ?? "");
+  const [brandId, setBrandId] = useState(spool?.brandId ?? start.brandId ?? "");
+  const [material, setMaterialId] = useState(spool?.materialId ?? start.materialId ?? "");
   const [name, setName] = useState(spool?.name ?? "");
-  const [presetId, setPresetId] = useState(spool?.presetId ?? "");
+  const [presetId, setPresetId] = useState(spool?.presetId ?? start.presetId ?? "");
 
   const library = (source: string | null) => source?.split(":")[0] ?? "";
   const ofMaterial = presets

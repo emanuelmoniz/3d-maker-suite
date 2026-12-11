@@ -241,6 +241,26 @@ describe("prints from the job tracker", () => {
     ]);
   });
 
+  it("a slot keeps the filament preset the printer had set for it (6.5.0 Step 12f)", async () => {
+    const orange = await spool("#ff8800");
+    const slots = [
+      {
+        slot: 0,
+        material: "PLA",
+        colorHex: "#ff8800",
+        presetCode: "GFA00",
+        active: true,
+        gramsUsed: 4,
+      },
+    ];
+    const end = snap(70, { state: "finished", job: { id: "j1" }, slots });
+    await reads([snap(0, { state: "idle", job: undefined })], [snap(10, { slots })], [end]);
+    const [print] = tracked();
+    expect(usagesOf(print?.id ?? "")).toMatchObject([
+      { slot: 0, spoolId: orange.id, presetCode: "GFA00" },
+    ]);
+  });
+
   it("its project is the one its title names", async () => {
     const project = db
       .insert(schema.projects)
@@ -467,7 +487,7 @@ describe("spools loaded by the printer (Step 19b)", () => {
     await trays(tray(0, { colorHex: "#00ff00" }));
     await load(0, mine.id);
     expect(placeOf(mine.id)).toEqual([0, "user"]);
-    expect(row(mine.id)?.loadedReading).toBe("pla|#00ff00||");
+    expect(row(mine.id)?.loadedReading).toBe("pla|#00ff00|||");
     await trays(tray(0, { colorHex: "#00ff00" }));
     expect(placeOf(mine.id)).toEqual([0, "user"]);
     // Swapped for an orange spool: yours leaves, and the only orange one is loaded.
@@ -509,7 +529,7 @@ describe("spools loaded by the printer (Step 19b)", () => {
     expect(row(fits.id)?.loadedReading).toBeNull();
     await trays(tray(0, { colorHex: "#0000FF" }), tray(1, { colorHex: "#123457" }));
     expect(placeOf(fits.id)).toEqual([0, "user"]);
-    expect(row(fits.id)?.loadedReading).toBe("pla|#0000ff||");
+    expect(row(fits.id)?.loadedReading).toBe("pla|#0000ff|||");
     expect(placeOf(other.id)).toEqual([null, null]);
   });
 
@@ -556,6 +576,101 @@ describe("spools loaded by the printer (Step 19b)", () => {
     await trays();
     await trays(tray(0, { colorHex: "#00ccff" }));
     expect(placeOf(mine.id)).toEqual([0, "printer"]);
+  });
+
+  describe("the slot's filament preset (6.5.0 Step 12f)", () => {
+    /** A Catalog preset with the slicer's filament id, as an import of Studio's presets stores it. */
+    const preset = (code: string, source: string) => {
+      const materialId = db.select().from(schema.filamentMaterials).get()?.id ?? "";
+      return db
+        .insert(schema.filamentPresets)
+        .values({
+          materialId,
+          name: source,
+          densityGcm3: 1.24,
+          sourcePreset: source,
+          presetCode: code,
+        })
+        .returning()
+        .get().id;
+    };
+    const black = async (presetCode?: string, source = `bambu-studio:system/${presetCode}`) => {
+      const s = await spool("#000000");
+      if (presetCode)
+        db.update(schema.spools)
+          .set({ presetId: preset(presetCode, source) })
+          .where(eq(schema.spools.id, s.id))
+          .run();
+      return s;
+    };
+    const set = (presetCode: string) => tray(0, { colorHex: "#000000", presetCode });
+
+    it("of two black PLA spools, the one of the slot's preset loads by itself", async () => {
+      const [basic, generic] = [await black("GFA00"), await black("GFL99")];
+      await trays(set("GFL99"));
+      expect(placeOf(generic.id)).toEqual([0, "printer"]);
+      expect(placeOf(basic.id)).toEqual([null, null]);
+      expect(row(generic.id)?.loadedReading).toBe("pla|#000000|||gfl99");
+      // The other spool goes in, set to its preset: it takes the slot.
+      await trays(set("GFA00"));
+      expect(placeOf(basic.id)).toEqual([0, "printer"]);
+      expect(placeOf(generic.id)).toEqual([null, null]);
+    });
+
+    it("a Generic slot doesn't take a spool of a specific preset; one with none fits", async () => {
+      const basic = await black("GFA00");
+      await trays(set("GFL99"));
+      expect(placeOf(basic.id)).toEqual([null, null]);
+      expect((await statuses())[0]?.suggestions).toBeUndefined();
+      const auto = await black();
+      await trays(set("GFL99"));
+      expect(placeOf(auto.id)).toEqual([0, "printer"]);
+    });
+
+    it("two trays of one colour and other presets are no twins: each loads its own", async () => {
+      const [basic, generic] = [await black("GFA00"), await black("GFL99")];
+      await trays(set("GFA00"), { ...set("GFL99"), slot: 1 });
+      expect([placeOf(basic.id), placeOf(generic.id)]).toEqual([
+        [0, "printer"],
+        [1, "printer"],
+      ]);
+    });
+
+    it("a spool set under a reading of before the preset stays and takes the full one", async () => {
+      const mine = await black("GFA00");
+      await trays(tray(0, { colorHex: "#000000" }));
+      await load(0, mine.id);
+      // As Step 12d stored it, 4 parts.
+      db.update(schema.spools)
+        .set({ loadedReading: "pla|#000000||" })
+        .where(eq(schema.spools.id, mine.id))
+        .run();
+      await trays(set("GFA00"));
+      expect(placeOf(mine.id)).toEqual([0, "user"]);
+      expect(row(mine.id)?.loadedReading).toBe("pla|#000000|||gfa00");
+      // From now on another preset is another reading, and a spool of another preset leaves.
+      await trays(set("GFL99"));
+      expect(placeOf(mine.id)).toEqual([null, null]);
+    });
+
+    it("a spool you load can take the Catalog's preset for the slot's, its slicer's first", async () => {
+      const basic = await black("GFA00");
+      const mine = preset("GFL99", "bambu-studio:user/Generic PLA Flow Rate Calibrated");
+      const generic = preset("GFL99", "bambu-studio:system/Generic PLA");
+      await trays(set("GFL99"));
+      expect(placeOf(basic.id)).toEqual([null, null]);
+      const res = await app.inject({
+        method: "PUT",
+        url: `/api/printers/${printerId()}/slots`,
+        payload: { slot: 0, spoolId: basic.id, useSlotPreset: true },
+      });
+      expect(res.statusCode).toBe(204);
+      expect(row(basic.id)).toMatchObject({ presetId: generic, loadedSlot: 0, loadedBy: "user" });
+      expect(row(basic.id)?.presetId).not.toBe(mine);
+      await trays();
+      await trays(set("GFL99"));
+      expect(placeOf(basic.id)).toEqual([0, "printer"]);
+    });
   });
 
   it("a slot read with no spool raises one alert per printer after a while, gone once loaded", async () => {

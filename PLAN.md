@@ -6770,7 +6770,7 @@ Do Step 12c of the 6.5.0 plan in PLAN.md. Ask me before the read-only cloud chec
 Do Step 12d of the 6.5.0 plan in PLAN.md.
 ```
 
-### [ ] Step 12f - The slot's filament preset: match spools on it too  **[plan mode]**
+### [x] Step 12f - The slot's filament preset: match spools on it too  **[plan mode]**
 **Model:** Opus · **Effort:** High
 **Why:** decided in Step 12d's plan mode (2026-12-11). A spool without a tag is known only by the material and colour set for the AMS slot, so two spools of one colour and different filaments can't be told apart. The printer also reports the filament preset set for the slot (`tray_info_idx`, Bambu's `filament_id`, e.g. `GFA00` Bambu PLA Basic, `GFL99` Generic PLA), which the app doesn't read. The app's filament presets know their source only by name (`sourcePreset`), not by `filament_id`.
 
@@ -6784,6 +6784,7 @@ Do Step 12d of the 6.5.0 plan in PLAN.md.
 - **Docs:** wiki `Printers.md` (Loaded spools), `Bambu-LAN.md`, ADR-0015.
 
 **Done when:** a spool loads by itself only when its preset is the slot's (when both are known); the check's finding is written down; tests, lint, `pnpm typecheck`, `pnpm i18n:check` and `pnpm wiki:check` pass.
+**Done (2026-12-11):** the slot's preset (`presetCode`, from `tray_info_idx`) is part of its reading; the Catalog's filament presets store the slicer's `filament_id` (`preset_code`, own or inherited), written by source key on every library read and caught up once per start for presets imported before; a spool fits a slot only with the slot's preset when both are known (`samePreset`), in auto-load, print matching and the twin check; readings stored by Step 12d are compared on their 4 parts and rewritten, so the upgrade unloads nothing; print lines keep the preset; a pick of another preset offers **Use the slot's filament preset** (`useSlotPreset`), and **Add as a new spool** starts on it. **Not done, agreed with the user (the A1 was printing): the live check.** What is known: the recorded reports give `GFA01`/`GFA19` for Bambu spools, and the user's two Studio presets have no `filament_id` of their own and inherit `GFA19` / `GFL99` from `@base`. The rest is **R14** under "Open real-world tests". The Bambu Cloud user presets' top-level `filament_id` isn't kept: their file inherits its system parent, which gives the same id.
 **Prompt:**
 ```
 Do Step 12f of the 6.5.0 plan in PLAN.md. Ask me before the read-only check on the A1.
@@ -6819,6 +6820,7 @@ Do Step 12e of the 6.5.0 plan in PLAN.md.
   - a quote with an added line of each kind (Production, Labor, Other) and a tax on other: the price, the PDF's lines and totals; a labor-only quote has no failure margin; a quote saved in 6.4.0 keeps its price
   - a new Bambu spool put in the AMS: it comes from Bambu Cloud with its colour and loads in its slot; the 7 spools that were grey come in with their colours
   - a spool you set in a slot, swapped in the AMS for another: the slot clears, loads the new spool or suggests it, and an alert names the slot; a print on it waits for review instead of charging the old spool
+  - two spools of one colour on different filament presets: each loads in the slot set to its preset (R14, Step 12f)
   - Don't track on a print's filament, then the print's form: the line is there with no spool, and picking one books it
 - Fix anything found. Docs and wiki as named in each step, README feature list, CHANGELOG `6.5.0-alpha.2` listing every change since `6.5.0-alpha.1`, version `6.5.0-alpha.2`, `pnpm version:check`, `pnpm wiki:check`, the full suite by the timeout rules.
 - Commit on `dev`, push, tag `v6.5.0-alpha.2` on `dev`.
@@ -7016,6 +7018,7 @@ How to use this section:
 | [ ] | **R11** Grams of a Bambu LAN print that ended while the app restarted | The A1 and a Bambu LAN source (here or on a connector) | Open (6.4.0 Step 15b) |
 | [ ] | **R12** A Bambu printer at its connection limit | The A1, a hub and a connector on its network | Open (6.4.0 Step 15c) |
 | [ ] | **R13** A Bambu LAN print that ended while the app was down, with the next one running | The A1 and a Bambu LAN source (here or on a connector) | Open (6.4.0 Step 15d) |
+| [ ] | **R14** The filament preset an AMS slot reports, for a spool without a tag | The A1 with its AMS, Bambu Studio, two spools without a tag | Open (6.5.0 Step 12f) |
 
 The Phase 67b and Hub scenarios of 6.3.0 Step 9 (backups before migrations, restore on a new install, **Uninstall…**, the first admin from another device, the hub moved to a new address, a connector replaced or removed) stay in Step 9: they depend on steps not built yet, and Step 9 lists them. Two additions to Step 9 from this section: the first-admin check in Docker (R5, step 9) and the `PUID` check on a real NAS (R5).
 
@@ -7244,3 +7247,14 @@ docker run --rm --network host -v "$PWD/listen.mjs:/listen.mjs:ro" node:22-trixi
 - [ ] **The Cloud twin.** With a Bambu Cloud source of the printer, press **Sync now** on it. Pass: the first print takes the cloud's outcome.
 
 **Write down:** a line in the CHANGELOG's next entry ("Tested by hand: a Bambu LAN print that ended while the app was down, with the next one running"), or the failure as a fix or plan step.
+
+## R14 - The filament preset an AMS slot reports, for a spool without a tag
+**Why open:** Step 12f reads the preset set for each tray (`tray_info_idx`) and matches it to the Catalog's presets. The recorded reports only have Bambu spools (`GFA01`, `GFA19`, read from their tags). The A1 was printing during the step, so a spool without a tag set to a preset by hand wasn't read. Bambu Studio's files say a user preset with no `filament_id` of its own takes its parent's (`Generic PLA Flow Rate Calibrated` → `GFL99`); what the printer reports for it is not seen yet.
+
+**Have ready:** the A1 idle, its Bambu LAN source on the dev hub, Bambu Studio, two spools without a tag of one material and colour, and in the app two spools of that colour, one on **Bambu PLA Basic** (or another system preset) and one on **Generic PLA**, both presets imported from Studio. Never change anything on the printer other than the tray's filament.
+
+- [ ] **What it reports.** Set slot 1 to a system preset (e.g. Generic PLA) and slot 2 to one of your own presets (e.g. Generic PLA Flow Rate Calibrated) in Bambu Studio, then run the read-only check (`get_version`, `pushall`) that prints each tray's `tray_info_idx`. Pass: slot 1 reports `GFL99`, and slot 2 reports its parent's id (`GFL99`), or its own one if the preset file has one.
+- [ ] **The right spool loads.** Pass: in the app the spool on Generic PLA loads by itself in slot 1, and the Bambu PLA Basic one doesn't. Set slot 1 to Bambu PLA Basic: the Generic spool leaves and the other one loads.
+- [ ] **A user preset.** Pass: slot 2 (your own preset) takes the spool whose preset has the id it reports.
+
+**Write down:** what the printer reported in `packages/adapters/bambu/fixtures/lan/SOURCE.md` (a section "Filament preset per slot (6.5.0 Step 12f)"), ADR-0015's Step 12f amendment's last line, and a line in the CHANGELOG's next entry ("Tested by hand: the filament preset of a tray without a tag"), or the failure as a fix or plan step. If the printer reports an id the preset's file doesn't give, a preset must also accept its parent's id: that is a fix.

@@ -85,6 +85,9 @@ export function toPreset(
   const density = num(get("filament_density"));
   const nozzle = num(get("nozzle_temperature"));
   const bed = num(get("hot_plate_temp"));
+  // The id a printer reports for a slot set to this preset (6.5.0 Step 12f). A user preset
+  // usually has none of its own and inherits its parent's (`GFL99` from `Generic PLA @base`).
+  const presetCode = get("filament_id")?.trim();
   return {
     scope,
     brand: get("filament_vendor") ?? "",
@@ -94,6 +97,7 @@ export function toPreset(
     densityGcm3: density && density > 0 ? density : DEFAULT_DENSITY,
     nozzleTempC: nozzle && nozzle > 0 ? Math.round(nozzle) : null,
     bedTempC: bed !== undefined && bed >= 0 ? Math.round(bed) : null,
+    ...(presetCode && { presetCode }),
   };
 }
 

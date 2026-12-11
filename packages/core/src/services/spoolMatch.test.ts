@@ -5,9 +5,11 @@ import {
   matchLoaded,
   matchPrint,
   matchSpool,
+  presetForCode,
   readingOf,
   type SpoolCandidate,
   type SpoolMatchMode,
+  sameReading,
   usableOn,
 } from "./spoolMatch.ts";
 
@@ -221,9 +223,11 @@ describe("fitsReading and readingOf", () => {
   });
 
   it("one key per reading, the same whatever the case", () => {
-    expect(readingOf({ material: "PLA", colorHex: "#FF8800", rfid: "T1" })).toBe("pla|#ff8800|t1|");
+    expect(readingOf({ material: "PLA", colorHex: "#FF8800", rfid: "T1" })).toBe(
+      "pla|#ff8800|t1||",
+    );
     expect(readingOf({ material: "pla", colorHex: "#ff8800", rfid: "t1", spoolId: null })).toBe(
-      "pla|#ff8800|t1|",
+      "pla|#ff8800|t1||",
     );
     expect(readingOf({ material: "PLA", colorHex: "#ff8800" })).not.toBe(
       readingOf({ material: "PLA", colorHex: "#00ccff" }),
@@ -264,6 +268,94 @@ describe("matchLoaded", () => {
   it("a spool bought after today doesn't fit", () => {
     const later = spool("a", { purchasedAt: "2026-03-01T12:00:00.000Z" });
     expect(matchLoaded(tray, [later], [], now)).toEqual(match(guess(null)));
+  });
+});
+
+describe("filament presets (6.5.0 Step 12f)", () => {
+  const black = { ...slot, colorHex: "#000000" };
+  const blackSpool = (id: string, presetCode?: string, over: Partial<SpoolCandidate> = {}) =>
+    spool(id, { colorHex: "#000000", presetCode, ...over });
+
+  it("a slot's known preset picks the spool of that preset alone", () => {
+    const two = [blackSpool("a", "GFA00"), blackSpool("b", "GFL99")];
+    expect(matchSpool({ ...black, presetCode: "GFA00" }, two)).toEqual(sure("a"));
+    expect(matchSpool({ ...black, presetCode: "gfl99" }, two)).toEqual(sure("b"));
+    // A slot set to Generic doesn't fit a spool of Bambu PLA Basic.
+    expect(matchSpool({ ...black, presetCode: "GFL99" }, [blackSpool("a", "GFA00")])).toEqual(
+      guess(null),
+    );
+  });
+
+  it("a preset not known on either side is matched on material and colour alone", () => {
+    // A spool with no preset fits any slot's preset.
+    expect(matchSpool({ ...black, presetCode: "GFL99" }, [blackSpool("a")])).toEqual(sure("a"));
+    // A slot with no preset fits both: the oldest, not for sure.
+    const two = [blackSpool("a", "GFA00", { number: 7 }), blackSpool("b", "GFL99", { number: 3 })];
+    expect(matchSpool(black, two)).toEqual(guess("b"));
+  });
+
+  it("fitsReading needs the same preset when both are known", () => {
+    const pla = { material: "PLA", colorHex: "#FF8800", presetCode: "GFA00" };
+    const read = { material: "pla", colorHex: "#ff8800" };
+    expect(fitsReading(pla, { ...read, presetCode: "gfa00" })).toBe(true);
+    expect(fitsReading(pla, { ...read, presetCode: "GFL99" })).toBe(false);
+    expect(fitsReading(pla, read)).toBe(true);
+    expect(fitsReading({ material: "PLA", colorHex: "#FF8800" }, { presetCode: "GFL99" })).toBe(
+      true,
+    );
+  });
+
+  it("a reading's fifth part is the preset; one stored before it is compared on four", () => {
+    const now = readingOf({ ...slot, presetCode: "GFA00" });
+    expect(now).toBe("pla|#ff8800|||gfa00");
+    expect(sameReading("pla|#ff8800||", now)).toBe(true);
+    expect(sameReading("pla|#ff8800||", readingOf({ ...slot, colorHex: "#00ccff" }))).toBe(false);
+    expect(sameReading(now, now)).toBe(true);
+    expect(sameReading(now, readingOf({ ...slot, presetCode: "GFL99" }))).toBe(false);
+    expect(sameReading(now, readingOf(slot))).toBe(false);
+  });
+
+  it("two slots of one colour and other presets are no twins: each spool is sure", () => {
+    expect(
+      matchPrint(
+        [
+          { ...black, slot: 0, presetCode: "GFA00" },
+          { ...black, slot: 1, presetCode: "GFL99" },
+        ],
+        [blackSpool("a", "GFA00"), blackSpool("b", "GFL99")],
+      ),
+    ).toEqual([sure("a"), sure("b")]);
+  });
+
+  it("a loaded spool of another preset than the slot's at the print is a guess", () => {
+    const at0 = { ...slot, slot: 0, presetCode: "GFA00" };
+    const spools = [spool("a"), spool("b", { presetCode: "GFL99" })];
+    const under = (reading: string) => (s: number | null | undefined) =>
+      s === 0 ? { id: "b", reading } : undefined;
+    expect(matchPrint([at0], spools, () => [], under("pla|#ff8800|||gfl99"))).toEqual([guess("b")]);
+    // The very reading a person loaded it under: their word, sure.
+    expect(matchPrint([at0], spools, () => [], under(readingOf(at0)))).toEqual([sure("b")]);
+    // Loaded under a reading of before Step 12f that the slot still reads: sure, as it was.
+    expect(matchPrint([at0], spools, () => [], under("pla|#ff8800||"))).toEqual([sure("b")]);
+  });
+
+  it("presetForCode: the slicer's own preset first, else the oldest", () => {
+    const p = (id: string, presetCode: string | null, sourcePreset: string | null, at: string) => ({
+      id,
+      presetCode,
+      sourcePreset,
+      createdAt: `2026-01-0${at}T00:00:00.000Z`,
+    });
+    const presets = [
+      p("mine", "GFA00", "bambu-studio:user/Bambu PLA Basic - Test", "1"),
+      p("basic", "GFA00", "bambu-studio:system/Bambu PLA Basic", "3"),
+      p("old", "GFL99", "bambu-studio:user/Generic PLA A", "2"),
+      p("new", "GFL99", null, "4"),
+    ];
+    expect(presetForCode(presets, "gfa00")?.id).toBe("basic");
+    expect(presetForCode(presets, "GFL99")?.id).toBe("old");
+    expect(presetForCode(presets, "GFB00")).toBeUndefined();
+    expect(presetForCode(presets, undefined)).toBeUndefined();
   });
 });
 

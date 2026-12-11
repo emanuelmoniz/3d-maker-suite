@@ -6,7 +6,7 @@ import {
   matchRowsOn,
 } from "@3d-maker-suite/core";
 import { type Db, schema } from "@3d-maker-suite/db";
-import { and, eq, isNotNull, isNull } from "drizzle-orm";
+import { and, eq, isNotNull, isNull, like, ne, or } from "drizzle-orm";
 import { presetKey } from "../integrations/imports.ts";
 import {
   filamentBrandIdFor,
@@ -14,10 +14,14 @@ import {
   findFilamentPreset,
   presetColumns,
 } from "../lib/catalog.ts";
-import { keyLibrary, type WriteRow } from "./review.ts";
+import { keyLibrary, type StoredRow, type WriteRow } from "./review.ts";
 import { distinct, num, spoolImport, str } from "./spools.ts";
 
 const { filamentBrands, filamentMaterials, filamentPresets } = schema;
+
+/** The slicer's filament id a library row carries (`LibraryPreset.presetCode`). */
+const codeOf = (row: StoredRow) =>
+  typeof row.raw.presetCode === "string" && row.raw.presetCode ? row.raw.presetCode : null;
 
 const names = (db: Db, table: typeof filamentBrands | typeof filamentMaterials) =>
   new Set(
@@ -151,6 +155,7 @@ export const filamentPresetImport = {
         nozzleTempC: num(v.nozzleTempC),
         bedTempC: num(v.bedTempC),
         sourcePreset: row.source,
+        presetCode: codeOf(row),
       })
       .run();
   },
@@ -175,3 +180,43 @@ export const filamentPresetImport = {
       .run();
   },
 };
+
+/**
+ * The slicer's filament id (`presetCode`, 6.5.0 Step 12f) of the presets a library read, written on
+ * the ones you have by their source key whenever it is read. An id, not a setting: it never shows
+ * in the review, so a preset imported before it was read gets it without coming back as changed.
+ */
+export function storePresetCodes(db: Db, rows: StoredRow[]) {
+  db.transaction((tx) => {
+    for (const row of rows) {
+      const { source } = row;
+      const code = codeOf(row);
+      if (!source) continue;
+      tx.update(filamentPresets)
+        .set({ presetCode: code })
+        .where(
+          and(
+            eq(filamentPresets.sourcePreset, source),
+            code
+              ? or(isNull(filamentPresets.presetCode), ne(filamentPresets.presetCode, code))
+              : isNotNull(filamentPresets.presetCode),
+          ),
+        )
+        .run();
+    }
+  });
+}
+
+/** Whether a library's active presets include one imported before its filament id was read. */
+export const missingPresetCodes = (db: Db, library: string) =>
+  !!db
+    .select({ id: filamentPresets.id })
+    .from(filamentPresets)
+    .where(
+      and(
+        like(filamentPresets.sourcePreset, `${library}:%`),
+        isNull(filamentPresets.presetCode),
+        isNull(filamentPresets.archivedAt),
+      ),
+    )
+    .get();

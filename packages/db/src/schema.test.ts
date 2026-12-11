@@ -3527,3 +3527,32 @@ describe("migration 0176", () => {
       .run();
   });
 });
+
+describe("migration 0177", () => {
+  it("adds the filament id to presets and print lines, and keeps a spool's stored reading (6.5.0 Step 12f)", () => {
+    const now = migrateAcross(176, (sqlite) => {
+      sqlite.exec(`
+        insert into printers (id, name, created_at, updated_at) values ('p', 'P', 'x', 'x');
+        insert into filament_materials (id, name, created_at, updated_at) values ('m', 'PLA', 'x', 'x');
+        insert into filament_presets (id, material_id, name, density_gcm3, source_preset, created_at, updated_at) values ('f', 'm', 'Generic PLA', 1.24, 'bambu-studio:system/Generic PLA', 'x', 'x');
+        insert into spools (id, number, material_id, preset_id, loaded_printer_id, loaded_slot, loaded_at, loaded_by, loaded_reading, created_at, updated_at) values ('s', 1, 'm', 'f', 'p', 0, 'x', 'user', 'pla|#000000||', 'x', 'x');
+        insert into prints (id, number, printer_id, title, started_at, outcome, origin, created_at, updated_at) values ('r', 1, 'p', 'T', 'x', 'success', 'integration', 'x', 'x');
+        insert into print_filament_usages (id, print_id, spool_id, grams, slot, material, color_hex, rfid, dismissed) values ('u', 'r', 's', 12, 0, 'PLA', '#000000', 'T1', 0);
+      `);
+    });
+    // Not known until the slicer's presets are read again (the catalog check's catch-up).
+    expect(now.select().from(s.filamentPresets).all()).toMatchObject([
+      { id: "f", sourcePreset: "bambu-studio:system/Generic PLA", presetCode: null },
+    ]);
+    expect(now.select().from(s.printFilamentUsages).all()).toMatchObject([
+      { id: "u", spoolId: "s", slot: 0, rfid: "T1", presetCode: null },
+    ]);
+    // A reading of 4 parts: compared on those (`sameReading`), so the spool stays loaded.
+    expect(now.select().from(s.spools).get()).toMatchObject({
+      presetId: "f",
+      loadedSlot: 0,
+      loadedBy: "user",
+      loadedReading: "pla|#000000||",
+    });
+  });
+});

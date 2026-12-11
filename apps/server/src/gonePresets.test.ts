@@ -418,3 +418,48 @@ describe("in use, by ADR-0019's stricter rule", () => {
     ]);
   });
 });
+
+describe("a filament preset's filament id (6.5.0 Step 12f)", () => {
+  const codes = () =>
+    Object.fromEntries(
+      db
+        .select()
+        .from(filamentPresets)
+        .all()
+        .map((p) => [p.name, p.presetCode]),
+    );
+
+  it("is stored on import and kept up to date, never as a change to review", async () => {
+    state.presets = [{ ...filament("A"), presetCode: "GFA00" }, filament("B")];
+    expect((await run("filamentPresets")).json()).toMatchObject({ created: 2 });
+    expect(codes()).toEqual({ A: "GFA00", B: null });
+    state.presets = [{ ...filament("A"), presetCode: "GFA01" }, filament("B")];
+    expect((await run("filamentPresets")).json()).toMatchObject({ created: 0, updated: 0 });
+    expect(codes()).toEqual({ A: "GFA01", B: null });
+    expect((await open("filamentPresets")).rows.map((r) => r.status)).toEqual([
+      "identical",
+      "identical",
+    ]);
+  });
+
+  it("a preset imported before it was read gets it at the next check, once per start", async () => {
+    await run("filamentPresets");
+    await syncer().checkCatalogs();
+    expect(codes()).toEqual({ A: null, B: null });
+    // The slicer's files are the same (same fingerprint): only the catch-up reads them.
+    state.presets = [{ ...filament("A"), presetCode: "GFA00" }, filament("B")];
+    const s = syncer();
+    await s.checkCatalogs();
+    expect(codes()).toEqual({ A: "GFA00", B: null });
+    // B has none to give: read again only after a restart.
+    state.presets = [
+      { ...filament("A"), presetCode: "GFA00" },
+      { ...filament("B"), presetCode: "GFL99" },
+    ];
+    await s.checkCatalogs();
+    expect(codes()).toEqual({ A: "GFA00", B: null });
+    await syncer().checkCatalogs();
+    expect(codes()).toEqual({ A: "GFA00", B: "GFL99" });
+    expect(pendingOf("filamentPresets")).toBe(0);
+  });
+});

@@ -1,6 +1,6 @@
 import { testTimeout } from "../test-timeout.ts";
 import { expect, test } from "./fixtures.ts";
-import { filamentOf, pick, seedFilament, seedSpool } from "./helpers.ts";
+import { filamentOf, insertPreset, pick, seedFilament, seedSpool } from "./helpers.ts";
 
 // Plan 6.0.0 Step 3: the mock printer prints in a loop (here every 20 s); its card on the
 // dashboard and printer page shows it live, and each print it finishes lands in Prints.
@@ -191,6 +191,98 @@ test("a spool swapped in a tray leaves its slot, and the slot asks", async ({ pa
   await addNew.click();
   const form = page.getByRole("dialog", { name: "Add spool" });
   await expect(form.getByLabel("Material", { exact: true })).toHaveValue("PLA");
+  await form.getByLabel("Color name").fill("Navy");
+  await form.getByRole("button", { name: "Save spool" }).click();
+  await expect(form).toBeHidden();
+  await expect(card.getByRole("combobox", { name: "Spool in Slot 2" })).toHaveValue(/Navy/);
+});
+
+// Plan 6.5.0 Step 12f: a spool loads by itself only when its filament preset is the one set for
+// the slot (Bambu's `tray_info_idx`); a pick of another preset may take the slot's; a spool added
+// from the slot starts with the Catalog's preset for it.
+test("a slot's filament preset picks the spool of that preset", async ({ page, app }) => {
+  test.setTimeout(testTimeout(120_000, 0));
+  const tray = (slot: number, colorHex: string, presetCode: string) => ({
+    slot,
+    material: "PLA",
+    colorHex,
+    presetCode,
+  });
+  const { id } = await app.api<{ id: string }>("POST", "/api/integrations", {
+    adapterId: "mock",
+    config: { liveCycleSec: 3600, trays: [tray(0, "#000000", "GFL99")] },
+    secrets: { token: "t" },
+  });
+  await app.api("POST", `/api/integrations/${id}/sync`, { type: "printers" });
+  const filament = await seedFilament(app.api);
+  const basic = insertPreset(app, "filament_presets", {
+    ...filament,
+    name: "Basic",
+    presetCode: "GFA00",
+  });
+  const generic = insertPreset(app, "filament_presets", {
+    ...filament,
+    name: "Generic PLA",
+    presetCode: "GFL99",
+  });
+  const add = (presetId: string, colorName: string) =>
+    app.api<{ id: string }>("POST", "/api/filament/spools", {
+      ...filamentOf(filament),
+      colorHex: "#000000",
+      colorName,
+      presetId,
+      initialGrams: 1000,
+    });
+  const onBasic = await add(basic.id, "Basic Black");
+  const onGeneric = await add(generic.id, "Generic Black");
+  const spoolOf = (spoolId: string) =>
+    app.api<{ loadedSlot: number | null; loadedBy: string | null; presetId: string | null }>(
+      "GET",
+      `/api/filament/spools/${spoolId}`,
+    );
+  const placeOf = async (spoolId: string) => {
+    const s = await spoolOf(spoolId);
+    return [s.loadedSlot, s.loadedBy];
+  };
+  // Two black PLA spools: the one of the slot's preset is loaded with no click.
+  await expect
+    .poll(() => placeOf(onGeneric.id), { timeout: testTimeout(30_000, 0) })
+    .toEqual([0, "printer"]);
+  expect(await placeOf(onBasic.id)).toEqual([null, null]);
+
+  const [printer] = (await app.api<{ items: { id: string }[] }>("GET", "/api/printers")).items;
+  await page.goto(`/printers/${printer?.id}`);
+  const card = page.getByRole("region", { name: "Loaded spools" });
+  const slot1 = card.getByRole("combobox", { name: "Spool in Slot 1" });
+  await expect(slot1).toHaveValue(/Generic Black/);
+  // The other preset's spool, picked by hand: it may take the slot's preset, not its colour.
+  await slot1.click();
+  await page.getByRole("listbox").getByRole("option").filter({ hasText: "Basic Black" }).click();
+  const dialog = page.getByRole("dialog", { name: /^Load .*Basic Black in Slot 1$/ });
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByRole("checkbox", { name: /Use the slot's colour/ })).toHaveCount(0);
+  const takePreset = dialog.getByRole("checkbox", {
+    name: "Use the slot's filament preset (Generic PLA) on this spool",
+  });
+  await expect(takePreset).toBeChecked();
+  await dialog.getByRole("button", { name: "Load" }).click();
+  await expect(dialog).toBeHidden();
+  await expect.poll(() => placeOf(onBasic.id)).toEqual([0, "user"]);
+  expect((await spoolOf(onBasic.id)).presetId).toBe(generic.id);
+
+  // A second tray set to Basic in a colour no spool has: added from there with that preset.
+  await app.api("PATCH", `/api/integrations/${id}`, {
+    config: {
+      liveCycleSec: 3600,
+      trays: [tray(0, "#000000", "GFL99"), tray(1, "#123456", "GFA00")],
+    },
+  });
+  const addNew = card.getByRole("button", { name: "Add as a new spool in Slot 2" });
+  await expect(addNew).toBeVisible({ timeout: testTimeout(30_000, 0) });
+  await addNew.click();
+  const form = page.getByRole("dialog", { name: "Add spool" });
+  await expect(form.getByLabel("Material", { exact: true })).toHaveValue("PLA");
+  await expect(form.getByLabel("Filament preset", { exact: true })).toHaveValue("Basic");
   await form.getByLabel("Color name").fill("Navy");
   await form.getByRole("button", { name: "Save spool" }).click();
   await expect(form).toBeHidden();

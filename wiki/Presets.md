@@ -71,6 +71,8 @@ The table **Filament presets** under **Catalog → Filament**.
 | **In use** | **In use** or **Unused** |
 | The last column | **Archive** or **Restore**, and the selection checkbox |
 
+A preset imported from a slicer also keeps the slicer's id for the filament, such as Bambu's `GFA00` for Bambu PLA Basic. It isn't shown. A printer that reads its slots reports the same id for the preset set for each slot, and the app uses it to [load the right spool](Printers.md#loaded-spools).
+
 ### What In use means
 
 **In use** means a plate, a printer, a print or an older version of a slicer file still uses the preset. **Unused** means nothing does. You can filter by it to find presets that are safe to archive.

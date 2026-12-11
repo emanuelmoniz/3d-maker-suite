@@ -644,6 +644,11 @@ export const filamentPresets = sqliteTable(
     nozzleTempC: integer(),
     bedTempC: integer(),
     sourcePreset: text(),
+    /**
+     * The slicer's id of the filament (Bambu's `filament_id`, e.g. `GFA00`), the one a printer
+     * reports for a slot set to this preset (6.5.0 Step 12f); null = not known.
+     */
+    presetCode: text(),
     archivedAt: text(),
     ...timestamps,
   },
@@ -1011,6 +1016,8 @@ export const printFilamentUsages = sqliteTable(
     rfid: text(),
     /** The spool library's spool the printer named (`<adapter>:<id>`, Moonraker's Spoolman one). */
     sourceSpool: text(),
+    /** The filament preset the printer had set for the slot (`presetCode`, 6.5.0 Step 12f). */
+    presetCode: text(),
     /**
      * The library already holds this slot's usage: the printer's host reported it (Moonraker to
      * Spoolman), or a backlog import whose spools were up to date. Never written back to it.

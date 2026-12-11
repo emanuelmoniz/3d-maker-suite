@@ -1008,6 +1008,11 @@ describe("roles and overrides (ADR-0016)", () => {
       permissions: { "printers.loadSpools": true },
     });
     expect(await load(viewer, spool.id)).toBe(204);
+    // Taking the slot's colour or filament preset edits the spool: Filament at Write.
+    for (const take of [{ useSlotColor: true }, { useSlotPreset: true }])
+      expect(
+        (await viewer.s.send("PUT", url, { slot: 0, spoolId: spool.id, ...take })).statusCode,
+      ).toBe(403);
     await admin.send("PATCH", `/api/users/${editor.id}`, {
       permissions: { "printers.loadSpools": false },
     });

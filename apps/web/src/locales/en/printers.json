@@ -321,7 +321,7 @@
   },
   "loaded": {
     "title": "Loaded spools",
-    "description": "A new print on a slot uses up the spool loaded in it. If the slot read something else when the print started, the print waits in Filament to review. A printer that reads its slots loads the spool of exactly that material and colour itself, and suggests one when several fit. A spool you pick stays until the printer reads another spool in that slot, the tray is emptied, or another slot reads the spool's tag.",
+    "description": "A new print on a slot uses up the spool loaded in it. If the slot read something else when the print started, the print waits in Filament to review. A printer that reads its slots loads the spool of exactly that material and colour itself, and of that filament preset when the slot and the spool both have one. It suggests a spool when several fit. A spool you pick stays until the printer reads another spool in that slot, the tray is emptied, or another slot reads the spool's tag.",
     "slot": "Slot {{slot}}",
     "byPrinter": "Loaded by the printer",
     "suggested": "Suggested: {{name}}",
@@ -341,7 +341,10 @@
     "addFromSlotIn": "Add as a new spool in {{slot}}",
     "colorTitle": "Load {{name}} in {{slot}}",
     "colorDescription": "The printer reads another colour in this slot. A spool loads by itself only when its colour is exactly the one the printer reads.",
+    "presetDescription": "The slot is set to another filament preset. A spool loads by itself only when its preset is the slot's, when both have one.",
+    "colorPresetDescription": "The printer reads another colour in this slot, and the slot is set to another filament preset. A spool loads by itself only when its colour is exactly the one the printer reads, and its preset is the slot's.",
     "useSlotColor": "Use the slot's colour ({{color}}) on this spool",
+    "useSlotPreset": "Use the slot's filament preset ({{name}}) on this spool",
     "load": "Load"
   }
 }

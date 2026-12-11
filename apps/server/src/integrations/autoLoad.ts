@@ -1,4 +1,10 @@
-import { fitsReading, matchLoaded, type PrinterStatus, readingOf } from "@3d-maker-suite/core";
+import {
+  fitsReading,
+  matchLoaded,
+  type PrinterStatus,
+  readingOf,
+  sameReading,
+} from "@3d-maker-suite/core";
 import { type Db, schema } from "@3d-maker-suite/db";
 import { isNotNull } from "drizzle-orm";
 import type { FastifyBaseLogger } from "fastify";
@@ -12,10 +18,13 @@ import { activeSpools, spoolHistory } from "./sourceRows.ts";
 // - the spool whose tag the printer read, or the library spool it named: loaded by the printer,
 //   moved from any other slot, replacing whatever is there, also a spool you set;
 // - for a slot the printer physically reads (`physicalSlots`), a loaded spool stays while the slot
-//   reads what it was loaded under (`loadedReading`, 6.5.0 Step 12d), also one you set; one loaded
-//   with no reading stays if it fits the reading (`fitsReading`) and takes it. Another reading
-//   unloads it, and the slot is matched like an empty one:
-// - one sure material + colour match among spools not loaded elsewhere: loaded by the printer;
+//   reads what it was loaded under (`loadedReading`, 6.5.0 Step 12d: material, colour, tag, library
+//   spool and, since Step 12f, the slot's filament preset), also one you set; one loaded with no
+//   reading stays if it fits the reading (`fitsReading`) and takes it, and one loaded under a
+//   reading of before Step 12f (no preset) takes the full one. Another reading unloads it, and the
+//   slot is matched like an empty one:
+// - one sure material + colour (+ filament preset, when the slot and the spool both have one)
+//   match among spools not loaded elsewhere: loaded by the printer;
 // - several fit: a suggestion, kept here and sent with the live status, never loaded by itself;
 // - a tray that went empty unloads a spool loaded under a reading there, and any the printer loaded.
 // A slot the printer reads with no spool loaded for `SLOT_ALERT_MS` raises `slot_without_spool`.
@@ -31,7 +40,8 @@ export type EmptySlots = { printerId: string; count: number };
 type Suggestion = { slot: number; spoolId: string };
 type Slot = PrinterStatus["snapshot"]["slots"][number];
 
-const keyOf = (s: Slot) => `${s.material?.toLowerCase()}|${s.colorHex?.toLowerCase()}`;
+const keyOf = (s: Slot) =>
+  `${s.material?.toLowerCase()}|${s.colorHex?.toLowerCase()}|${s.presetCode?.toLowerCase() ?? ""}`;
 const sameTag = (a?: string | null, b?: string | null) => !a || !b || a === b;
 
 export function createAutoLoad(db: Db, log: FastifyBaseLogger, onAlerts: () => void = () => {}) {
@@ -122,15 +132,17 @@ export function createAutoLoad(db: Db, log: FastifyBaseLogger, onAlerts: () => v
           if (here) {
             const spool = active.find((s) => s.id === here.id);
             const stays = here.reading
-              ? here.reading === reading
+              ? sameReading(here.reading, reading)
               : !!spool && fitsReading(spool, r) && sameTag(spool.rfid, r.rfid);
             if (stays) {
-              // Loaded before it was read: it takes the reading, so the next one is compared.
-              if (!here.reading) loadSpool(db, printerId, r.slot, here.id, "printer", reading);
+              // Loaded before it was read, or under an older, shorter reading: it takes the
+              // reading, so the next one is compared (`loadSpool` keeps who loaded it).
+              if (here.reading !== reading)
+                loadSpool(db, printerId, r.slot, here.id, "printer", reading);
               continue;
             }
           }
-          // Two trays of one material + colour are two spools: neither is sure.
+          // Two trays of one material + colour (+ preset) are two spools: neither is sure.
           const twin = snapshot.slots.some((o) => o.slot !== r.slot && keyOf(o) === keyOf(r));
           if (m.id && m.sure && !twin) load(printerId, r.slot, m.id, reading);
           else {

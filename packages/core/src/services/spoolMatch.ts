@@ -17,6 +17,8 @@ export type SpoolCandidate = {
   rfid?: string | null;
   /** The spool libraries' spools it is linked to (`<adapter>:<id>`), one per library. */
   sources?: string[];
+  /** Its filament preset's `presetCode` (6.5.0 Step 12f); unset = no preset or not known. */
+  presetCode?: string | null;
 };
 
 export type SlotToMatch = {
@@ -29,12 +31,21 @@ export type SlotToMatch = {
   rfid?: string | null;
   /** The spool library's spool the printer named (Moonraker's Spoolman spool), as in `sources`. */
   spoolId?: string | null;
+  /** The filament preset the printer had set for the slot (`presetCode`). */
+  presetCode?: string | null;
 };
 
 /** The spool picked for a slot; `sure` = the only one that fits, else a person should check it. */
 export type SpoolMatch = { id: string | null; sure: boolean };
 
 const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+
+/**
+ * Whether a spool's filament preset is the one set for a slot (6.5.0 Step 12f): equal when both
+ * are known. A Generic slot (`GFL99`) doesn't fit a spool of Bambu PLA Basic (`GFA00`); a spool
+ * with no preset, or one whose code isn't known, is matched on material and colour alone.
+ */
+export const samePreset = (a?: string | null, b?: string | null) => !a || !b || same(a, b);
 
 /**
  * Whether a print that started at `startedAt` can have used the spool: not before the day it was
@@ -75,7 +86,7 @@ const oldest = (a: Age, b: Age) =>
 
 /**
  * Picks the spool an imported print's slot used. It needs the vendor's material and colour, and a
- * spool with that exact material + colour that was there on the print's day (not bought or opened
+ * spool with that exact material + colour (and filament preset, when both are known) that was there on the print's day (not bought or opened
  * later) and holds the slot's grams. One such spool is a sure match. Several: the first of them in `recent` (the spools the
  * printer used before, most likely first: a spool stays in the AMS until swapped), else the oldest;
  * not sure, so a person checks it. Pass active spools only (not archived or empty).
@@ -94,7 +105,8 @@ export function matchSpool(
       usableOn(s, startedAt) &&
       (s.remainingGrams == null || s.remainingGrams >= (slot.grams ?? 0)) &&
       same(s.material, material) &&
-      same(s.colorHex, colorHex),
+      same(s.colorHex, colorHex) &&
+      samePreset(s.presetCode, slot.presetCode),
   );
   if (hits.length === 1) return { id: hits[0]?.id ?? null, sure: true };
   const last = recent.find((id) => hits.some((s) => s.id === id));
@@ -114,31 +126,59 @@ function taggedIn<T extends SpoolCandidate>(
 }
 
 /**
- * What a printer reads in a slot, as one key (6.5.0 Step 12d): material, colour, tag and library
- * spool. The same key is the same reading; a spool you load keeps the key it was loaded under.
+ * What a printer reads in a slot, as one key (6.5.0 Step 12d): material, colour, tag, library
+ * spool and filament preset (Step 12f). The same key is the same reading; a spool you load keeps
+ * the key it was loaded under.
  */
 export const readingOf = (s: {
   material?: string | null;
   colorHex?: string | null;
   rfid?: string | null;
   spoolId?: string | null;
+  presetCode?: string | null;
 }) =>
-  [s.material, s.colorHex, s.rfid, s.spoolId]
+  [s.material, s.colorHex, s.rfid, s.spoolId, s.presetCode]
     .map((v) => v?.trim() ?? "")
     .join("|")
     .toLowerCase();
 
 /**
+ * Whether a spool loaded under `loadedUnder` is still under the reading `now`. A reading stored
+ * before Step 12f has 4 parts, no preset: it is compared on those, so an upgrade unloads nothing.
+ */
+export const sameReading = (loadedUnder: string, now: string) => {
+  const was = loadedUnder.split("|");
+  return was.length < 5
+    ? now.split("|").slice(0, was.length).join("|") === loadedUnder
+    : now === loadedUnder;
+};
+
+/**
  * Whether a spool is what a printer reads in a slot: exactly the same material and colour (no near
- * colour: a spool without a tag is known by these two alone). What the printer doesn't say isn't
- * held against it.
+ * colour: a spool without a tag is known by these two alone), and its filament preset when both
+ * are known (`samePreset`). What the printer doesn't say isn't held against it.
  */
 export const fitsReading = (
-  spool: { material: string; colorHex?: string | null },
-  r: { material?: string | null; colorHex?: string | null },
+  spool: { material: string; colorHex?: string | null; presetCode?: string | null },
+  r: { material?: string | null; colorHex?: string | null; presetCode?: string | null },
 ) =>
   (!r.material || same(spool.material, r.material)) &&
-  (!r.colorHex || !spool.colorHex || same(spool.colorHex, r.colorHex));
+  (!r.colorHex || !spool.colorHex || same(spool.colorHex, r.colorHex)) &&
+  samePreset(spool.presetCode, r.presetCode);
+
+/**
+ * The Catalog's preset for a slicer's filament id (`presetCode`), for a slot's spool to take: the
+ * slicer's own (system) preset first, as user presets that inherit it share its id; else the oldest.
+ */
+export function presetForCode<
+  P extends { presetCode: string | null; sourcePreset: string | null; createdAt: string },
+>(presets: P[], code?: string | null): P | undefined {
+  if (!code) return;
+  const system = (p: P) => Number(!!p.sourcePreset?.includes(":system/"));
+  return presets
+    .filter((p) => !!p.presetCode && same(p.presetCode, code))
+    .sort((a, b) => system(b) - system(a) || a.createdAt.localeCompare(b.createdAt))[0];
+}
 
 /** A slot as the printer reports it now, in its live status. */
 export type LoadedSlot = {
@@ -146,6 +186,7 @@ export type LoadedSlot = {
   colorHex?: string;
   rfid?: string | null;
   spoolId?: string | null;
+  presetCode?: string | null;
   /** What is physically in the slot (`physicalSlots`), not the job file's filament (Moonraker). */
   physical?: boolean;
 };
@@ -199,9 +240,12 @@ export function matchPrint(
   };
   const fits = (s: SlotToMatch, l: NonNullable<ReturnType<typeof loadedOf>>) =>
     (!s.material || same(l.spool.material, s.material)) &&
-    (!l.reading || readingOf(s) === l.reading || fitsReading(l.spool, { colorHex: s.colorHex }));
+    (!l.reading ||
+      sameReading(l.reading, readingOf(s)) ||
+      fitsReading(l.spool, { colorHex: s.colorHex, presetCode: s.presetCode }));
   const taken = new Set(slots.flatMap((s) => (taggedOf(s) ?? loadedOf(s)?.spool)?.id ?? []));
-  const key = (s: SlotToMatch) => `${s.material?.toLowerCase()}|${s.colorHex?.toLowerCase()}`;
+  const key = (s: SlotToMatch) =>
+    `${s.material?.toLowerCase()}|${s.colorHex?.toLowerCase()}|${s.presetCode?.toLowerCase() ?? ""}`;
   return slots.map((s, i) => {
     const t = taggedOf(s);
     if (t)
