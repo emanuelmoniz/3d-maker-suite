@@ -2,6 +2,19 @@
 
 All notable changes are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [6.5.0] - 2026-12-11
+
+Lists everything since 6.4.3. Back up before updating. Ten migrations (0168 to 0177). Updating keeps all data: every document and email template is kept and converted, a quote's PDF and email look as before, saved quotes keep their prices, their added lines become **Other**, and loaded spools stay as they are. Connectors update to the hub's version. Notes that name a 6.5.0 pre-release only matter if you ran it.
+
+### Added
+- **Layouts say what they change**: changing a document template's layout says what happened to the envelope window, and the preview draws the window dashed; a click selects it ([wiki/Documents.md](wiki/Documents.md))
+- **Placed sections**: text, columns, details, image and divider sections can go at a set spot on the first page. **Check the first page** lists boxes that overlap, cover the window or leave the paper ([wiki/Documents.md](wiki/Documents.md#placing-a-section))
+- **Your own pictures** in documents and emails: PNG, JPEG or SVG of up to 5 MB, in the **Image** section (the old **Logo** section) and in rich text ([wiki/Documents.md](wiki/Documents.md), [wiki/Emails.md](wiki/Emails.md))
+- **Page numbers**: **Page number** and **Page count** in a document's header and footer ([wiki/Documents.md](wiki/Documents.md#page-numbers))
+
+### Changed
+- **Hide when empty** also leaves out a lines table when the quote has no lines
+
 ## [6.5.0-alpha.2] - 2026-12-11
 
 Pre-release, second of 6.5.0. Lists everything since 6.5.0-alpha.1. Back up before updating. Three migrations (0175 to 0177). Updating keeps all data: saved quotes keep their prices, their added lines become **Other**, and loaded spools stay as they are. Connectors update to the hub's version. This pre-release does not publish the wiki or the documentation site.

@@ -131,7 +131,7 @@ The user guide is at [emanuelmoniz.github.io/3d-maker-suite](https://emanuelmoni
 
 ## Status
 
-Version 6.5.0-alpha.2. English only for now; the code is ready for more languages (see [CONTRIBUTING.md](CONTRIBUTING.md)).
+Version 6.5.0. English only for now; the code is ready for more languages (see [CONTRIBUTING.md](CONTRIBUTING.md)).
 
 ## License
 
