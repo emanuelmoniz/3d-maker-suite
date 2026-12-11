@@ -99,7 +99,7 @@ With a printer picked, a **Production cost** block under the printer works as a 
 |---|---|---|---|
 | **Labor (hours per print)** | Your time for one print | No | `0.5` |
 | **Labor rate per hour** | Starts at the default of the settings | No | `12.00` |
-| **Failure margin (%)** | Covers failed prints. Added on production cost plus labor | No | `5` |
+| **Failure margin (%)** | Covers failed prints. Added on production cost only, so a quote with nothing produced has none | No | `5` |
 | **Markup on production cost (%)** | Your profit. Added on production cost only | No | `30` |
 
 #### Discount
@@ -108,8 +108,10 @@ Under **Discount**, at the bottom of the **Pricing** card, a discount has two pa
 
 | Part | What the discount comes off |
 |---|---|
-| **Discount on production** | The production cost, the failure margin and the markup, over all the prints |
-| **Discount on labor** | The labor hours times the labor rate, over all the prints |
+| **Discount on production** | The production cost, the failure margin and the markup, over all the prints, and the [added lines](#quote-lines) of kind **Production** |
+| **Discount on labor** | The labor hours times the labor rate, over all the prints, and the added lines of kind **Labor** |
+
+An added line of kind **Other** never gets a discount.
 
 With a part on:
 
@@ -135,12 +137,13 @@ A client can have a [default discount](Clients.md#default-discount). Picking the
 
 ### Taxes
 
-The card shows while **Use taxes** is on in [Accounting settings](Accounting-Settings.md#taxes), and on a quote saved with a tax. It has two parts, each with its own switch. Both start off.
+The card shows while **Use taxes** is on in [Accounting settings](Accounting-Settings.md#taxes), and on a quote saved with a tax. It has three parts, each with its own switch. All start off.
 
 | Part | What the tax is charged on |
 |---|---|
-| **Tax on production** | The production cost, the failure margin and the markup, over all the prints |
-| **Tax on labor** | The labor hours times the labor rate, over all the prints |
+| **Tax on production** | The production cost, the failure margin and the markup, over all the prints, and the [added lines](#quote-lines) of kind **Production** |
+| **Tax on labor** | The labor hours times the labor rate, over all the prints, and the added lines of kind **Labor** |
+| **Tax on other** | The added lines of kind **Other** |
 
 With a part on:
 
@@ -181,7 +184,7 @@ The card is called **Price**:
 |---|---|
 | **Production cost** | The total cost above |
 | **Labor** | Hours times the labor rate |
-| **Failure margin** | The failure margin percent of production cost plus labor |
+| **Failure margin** | The failure margin percent of the production cost only |
 | **Markup** | The markup percent of the production cost only |
 | **Price per print** | The four lines added. With one print this is the total |
 | **Total for 3 prints** | The price per print times the number of prints |
@@ -201,12 +204,12 @@ With a tax on, the lines end like this instead:
 |---|---|
 | **Price for 3 prints** | The price per print times the number of prints. Left out with one print. With a discount, the discount lines above show instead |
 | **Net** | The price after discounts, without any tax |
-| **VAT (23%)** | One line per tax. Production and labor with the same tax are added up |
+| **VAT (23%)** | One line per tax. Production, labor and other with the same tax are added up |
 | **Total with tax** | **Net** plus the taxes: what the client pays |
 
 Taxes are worked out on the discounted prices.
 
-A tax added on top is the price times the percent ÷ 100. An included one is the price times the percent ÷ (100 + the percent), taken out of the price: at 23 %, `100.00` holds `18.70` of tax and `81.30` net. The failure margin and the markup count as production.
+A tax added on top is the price times the percent ÷ 100. An included one is the price times the percent ÷ (100 + the percent), taken out of the price: at 23 %, `100.00` holds `18.70` of tax and `81.30` net. The failure margin and the markup count as production. An added line counts as its kind.
 
 Every line is rounded to the smallest coin on its own, so the lines add up to the total you see.
 
@@ -253,10 +256,20 @@ Between **Valid until** and **Notes**, the **Quote lines** block lists the quote
 - A field left as it is (or emptied) keeps the calculated value; a typed one is used instead, on the **Price** card and on the [document](#the-quote-document).
 - A typed price is the line's **final total**: the number of prints does not multiply it, and the line carries no failure margin or markup. The margin and the markup ride on the calculated lines only. The labour price works the same way for the whole quote.
 - **Discounts** still come off the typed prices, and **taxes** follow each target's settings: an included tax leaves the typed price as what the client pays, an added one goes on top.
+- Each added line has a **kind**, picked next to its price. It decides the discount and tax the line takes:
+
+  | Kind | Discount | Tax |
+  |---|---|---|
+  | **Production** (a new line starts here) | **Discount on production** | **Tax on production** |
+  | **Labor** | **Discount on labor** | **Tax on labor** |
+  | **Other** | None: the price is final | **Tax on other** |
+
+  An added line never carries a failure margin or markup, whatever its kind. The [document](#the-quote-document) can show the kind in a **Type** column.
 - A row you typed over shows a **reset** button that puts the calculated value back; on the labour row it clears the typed name too.
 - **Add line** adds a free line with a name and a price and no project or file, after the production lines. Every added line needs a name (**Every added line needs a name.**) until you type one or remove the line; its remove button takes it back.
 - The typed names and prices are saved with the quote, and a quote opened later shows them again. A quote made by [importing a file](Import-and-Export.md) has none.
 - A print priced by hand has no project rows here: its one production line stays calculated. Its labour and any added lines can still be typed.
+- Quotes saved before version 6.5 priced an added line as production. Updating made those lines **Other**, and gave the quote a **Tax on other** like its tax on production. The quote keeps the price it was saved with until you change its pricing; then the line is priced as **Other**. Change the kind back to **Production** to price it as before.
 
 ### A saved quote's page
 
@@ -357,29 +370,31 @@ A 2 hour print that uses 50 g of PLA, `0.5` hours of labor, for 3 prints:
 | **Printer wear** | 360.00 ÷ 3000 h = 0.12 per hour × 2 h | 0.24 |
 | **Production cost** | 1.00 + 0.07 + 0.24 | 1.31 |
 | **Labor** | 0.5 h × 12.00 | 6.00 |
-| **Failure margin** | 5 % of (1.31 + 6.00) = 0.3655 | 0.37 |
+| **Failure margin** | 5 % of 1.31 = 0.0655 | 0.07 |
 | **Markup** | 30 % of 1.31 = 0.393 | 0.39 |
-| **Price per print** | 1.31 + 6.00 + 0.37 + 0.39 | 8.07 |
-| **Total for 3 prints** | 8.07 × 3 | 24.21 |
+| **Price per print** | 1.31 + 6.00 + 0.07 + 0.39 | 7.77 |
+| **Total for 3 prints** | 7.77 × 3 | 23.31 |
 
-With a `23` percent tax added on both production and labor, labor is 3 × 6.00 = 18.00 and production is the rest, 24.21 − 18.00 = 6.21:
-
-| Line | Working | Result |
-|---|---|---|
-| **Net** | The price | 24.21 |
-| **VAT (23%)** | 23 % of 6.21 = 1.43, and of 18.00 = 4.14 | 5.57 |
-| **Total with tax** | 24.21 + 5.57 | 29.78 |
-
-With also a `10` percent discount on production and a discount of `3.00` on labor, production is 6.21 − 0.62 = 5.59 and labor is 18.00 − 3.00 = 15.00:
+With a `23` percent tax added on both production and labor, labor is 3 × 6.00 = 18.00 and production is the rest, 23.31 − 18.00 = 5.31:
 
 | Line | Working | Result |
 |---|---|---|
-| **Price for 3 prints before discount** | 8.07 × 3 | 24.21 |
-| **Discount on production (10%)** | 10 % of 6.21 = 0.621 | −0.62 |
+| **Net** | The price | 23.31 |
+| **VAT (23%)** | 23 % of 5.31 = 1.22, and of 18.00 = 4.14 | 5.36 |
+| **Total with tax** | 23.31 + 5.36 | 28.67 |
+
+With also a `10` percent discount on production and a discount of `3.00` on labor, production is 5.31 − 0.53 = 4.78 and labor is 18.00 − 3.00 = 15.00:
+
+| Line | Working | Result |
+|---|---|---|
+| **Price for 3 prints before discount** | 7.77 × 3 | 23.31 |
+| **Discount on production (10%)** | 10 % of 5.31 = 0.531 | −0.53 |
 | **Discount on labor** | The amount, once | −3.00 |
-| **Net** | 24.21 − 0.62 − 3.00 | 20.59 |
-| **VAT (23%)** | 23 % of 5.59 = 1.29, and of 15.00 = 3.45 | 4.74 |
-| **Total with tax** | 20.59 + 4.74 | 25.33 |
+| **Net** | 23.31 − 0.53 − 3.00 | 19.78 |
+| **VAT (23%)** | 23 % of 4.78 = 1.10, and of 15.00 = 3.45 | 4.55 |
+| **Total with tax** | 19.78 + 4.55 | 24.33 |
+
+With an added line **Shipping** of kind **Other** at `5.00` and a `6` percent **Tax on other** added on top, the total grows by 5.00 and 0.30: no discount comes off it, and no failure margin or markup is added.
 
 ## Common tasks
 
@@ -438,7 +453,7 @@ For a client who always gets one, set it on the client instead: see [Give a clie
 ### Charge your own price for a line
 
 1. Open the quote, or fill in a new one, and find the **Quote lines** block under **Valid until**.
-2. Type the line's name and price. The labour row's price sets the labour for the whole quote; **Add line** adds a line with no project or file.
+2. Type the line's name and price. The labour row's price sets the labour for the whole quote; **Add line** adds a line with no project or file. Pick its kind: **Production**, **Labor** or **Other** (see [Quote lines](#quote-lines)).
 3. Press **Save quote**. The **Price** card and the [document](#the-quote-document) use the typed values.
 
 To go back to the calculated price, press the row's reset button, or empty the field.
@@ -462,7 +477,7 @@ To go back to the calculated price, press the row's reset button, or empty the f
 - Only plates that are sliced count. With some plates unsliced, the cost is too low, so slice them all first.
 - A spool or material with no price counts as free, and the cost shows the warning. Set the price for a true total.
 - A quote made by [importing a file](Import-and-Export.md) has no discount, no tax and no typed [lines](#quote-lines). A file that changes the pricing of a saved quote works both out again: the same discounts, and taxes with the same name and percent.
-- The failure margin covers labor too, but the markup doesn't. Use the markup for your profit on the production cost.
+- The failure margin and the markup are both on the production cost, never on labor or on [added lines](#quote-lines). A quote with only labor and added lines has neither.
 - Files you add are kept only with the quote. They don't become a project.
 - Money is shown in the currency of the settings. Changing the currency later changes the symbol only, not the amounts.
 - A [template](Documents.md) changes the paper, the layout, the parts and their order, the texts, the lines table's columns and the totals' rows. The table above is the built-in template.

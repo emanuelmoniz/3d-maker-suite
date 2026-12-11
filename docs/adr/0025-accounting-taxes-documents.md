@@ -43,6 +43,7 @@ Quotes, orders and clients are always in the menu, also for someone who only pri
 - **Include tax in price** per target. Included: tax = price × rate ÷ (100 + rate), and the total stays the price. Not included: tax = price × rate ÷ 100, added to the total. Each target is rounded on its own to minor units, in integers. The preferences `taxProductionIncluded` and `taxLabourIncluded` (off, Quotes Manage) are what a new quote starts with.
 - The quote keeps its choice in `form.taxes` (a copy of the tax per target) and the result in `quote.tax`: `net` and one line per taxed target (`target`, `id`, `name`, `percent`, `included`, `amount`). `quote.total` is what the client pays, so the list's sort, an order's price and later the document and email use it as is. Without a tax there is no `quote.tax`, which is also every older quote; no migration.
 - Quote import and export don't carry taxes. A file that changes a saved quote's pricing works its kept taxes out again.
+- **Amended, 6.5.0 Step 12b:** a third tax target, `other` (`QUOTE_TAX_TARGETS`), for the lines added by hand as Other, with the preference `taxOtherIncluded` (off) for a new quote. `quote.tax.lines` can have a line with `target: "other"`; the document's `taxes` totals row adds it up with the others by rate.
 
 ### Discounts on a quote (amended, Step 21b)
 - One discount per target, the two of the taxes: `production` and `labour`, each `{ on, type, value }`. `percent` is 0 to 100; `amount` is minor units, taken once from the whole quote, not each print.
@@ -50,6 +51,7 @@ Quotes, orders and clients are always in the menu, also for someone who only pri
 - The quote keeps its choice in `form.discounts` and the result in `quote.discounts`: one line per target with a discount switched on and a value (`target`, `type`, `value`, `amount`). `quote.total` is after discount. Without one there is no `quote.discounts`, which is also every older quote; no migration.
 - Quote import and export don't carry discounts. A file that changes a saved quote's pricing works its kept ones out again.
 - `discountSchema` (core) and `DiscountFields` (web) are also what a client's default discount uses (Step 21c).
+- Discounts keep their two targets (`QUOTE_TARGETS`) after 6.5.0 Step 12b: a line added as Other never gets one.
 
 ### A client's default discount (amended, Step 21c)
 - `clients.discounts`: one nullable JSON column holding both targets (`discountsSchema`, in `schemas/discounts.ts` with the targets and types). A patch that leaves it out keeps it.
@@ -114,6 +116,12 @@ Quotes, orders and clients are always in the menu, also for someone who only pri
 - `computeQuote` takes `QuotePriceOverrides` (minor units): overridden and manual lines are at their final totals — no failure margin, no markup, and the prints do not multiply them — while the margin and markup ride on the calculated part only. Discounts and taxes are per target as before, so a discount still comes off a typed price and an included tax leaves it as the total.
 - The breakdown carries `lines` (key, kind, unit price, quantity) and `laborTotal` only when an override changes the price; without them it is the calculated price as before, and every older quote stays valid. The quotes list and order creation read `total`, so they follow on their own.
 - The document uses `q.lines` when it is there: one line per entry at its typed amount (Qty 1), labour flat from `laborTotal`, and the subtotal the lines plus labour. Line names take the overrides (typed name, a manual line's own) over the project names read live, so the PDF shows what the form shows.
+
+### Added lines with a kind, margin on production (amended, 6.5.0 Step 12b)
+- **The failure margin is on the production cost only**: `round(base × %)` in `computeQuote` and `quoteLinePrices`, where it was `(base + labour) × %`. A quote with no production has no margin. New and recomputed quotes change price; saved ones keep their stored breakdown until their pricing changes (Step 6b).
+- **A manual line has a kind** (`form.overrides.manual[].kind`: `production`, `labour` or `other`), picked on the form next to its price; a new line is `production`. Production joins the production target (its discount and tax), Labor the labour target (`laborTotal` stays the labour line's own total; the target is that plus the Labor lines), Other a target of its own with no discount and the tax on other. No kind carries margin or markup. The breakdown's manual lines carry the kind as `target`.
+- **Saved quotes**: migration 0175 makes every manual line `other` and copies `form.taxes.production` to `form.taxes.other`, without touching `quote` or `updated_at`. A stored manual line without `target` was priced as production, so the document splits the stored production tax over it; once the pricing changes, the form's kind and copied tax apply. The web form's `restore()` applies the same copy to a form that misses it.
+- **Documents**: every document line has a `target`, and the lines table offers a `kind` column (**Type**: Production, Labor or Other, with `line.kind`), not in the built-in template's default columns.
 
 ### Sending a quote (amended, Step 23)
 - **Send quote** on a quote's page emails its PDF through the `email` channel's server, from its `from`; the channel's own `to` doesn't apply. It is offered only while the document is fresh and the form has no unsaved changes, and the server refuses a stale or missing document (409 `document_stale`), so the client always gets what the quote says. The channel must be on and complete (`emailReady`), else 409 `smtp_missing` and the window links to Settings → Emails.

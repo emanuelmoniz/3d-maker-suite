@@ -17,6 +17,7 @@ import { usePrefsDraft } from "../../lib/preferences.ts";
 const INCLUDED = [
   ["taxProductionIncluded", "settings:accounting.taxProductionIncluded"],
   ["taxLabourIncluded", "settings:accounting.taxLabourIncluded"],
+  ["taxOtherIncluded", "settings:accounting.taxOtherIncluded"],
 ] as const;
 
 /**

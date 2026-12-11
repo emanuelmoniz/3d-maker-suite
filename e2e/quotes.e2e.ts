@@ -132,6 +132,7 @@ test("quotes: tax on production and labour, kept after the tax is edited", async
     taxesEnabled: true,
     taxes: [vat, low],
     taxProductionIncluded: true,
+    taxOtherIncluded: true,
     markupPct: 0,
     failureMarginPct: 0,
   });
@@ -154,6 +155,13 @@ test("quotes: tax on production and labour, kept after the tax is edited", async
   await labour.getByRole("switch", { name: "Tax on labor" }).click({ force: true });
   await pick(labour.getByRole("combobox", { name: "Tax" }), "Reduced (6%)");
   await expect(labour.getByRole("switch", { name: "Include tax in price" })).not.toBeChecked();
+  // The third target, for the lines added as Other (6.5.0 Step 12b): its own default too.
+  const other = page.getByRole("group", { name: "Tax on other" });
+  const otherSwitch = other.getByRole("switch", { name: "Tax on other" });
+  await otherSwitch.click({ force: true });
+  await expect(other.getByRole("switch", { name: "Include tax in price" })).toBeChecked();
+  await otherSwitch.click({ force: true });
+  await expect(otherSwitch).not.toBeChecked();
   // 100.00 holds 18.70 of tax; 50.00 gets 3.00 on top.
   const totals = async () => {
     await expect(price).toContainText("Net€131.30");
@@ -365,12 +373,23 @@ test("quotes: the line overrides block — labour, a manual line, reset, saved w
   await expect(page.getByRole("button", { name: "Save quote" })).toBeEnabled();
   await expect(price).toContainText("Assembly€7.50");
   await expect(price).toContainText("Total for 1 print€19.50");
+  // A new line is Production; each one can be Labor or Other (6.5.0 Step 12b).
+  const assemblyKind = lines.getByRole("combobox", { name: "Kind of Assembly" });
+  await expect(assemblyKind).toHaveValue("Production");
+  await pick(assemblyKind, "Labor");
+  await page.getByRole("button", { name: "Add line" }).click();
+  await lines.getByLabel("Name of New line", { exact: true }).fill("Shipping");
+  await expect(lines.getByRole("combobox", { name: "Kind of Shipping" })).toHaveValue("Production");
+  await pick(lines.getByRole("combobox", { name: "Kind of Shipping" }), "Other");
+  await lines.getByLabel("Price of Shipping", { exact: true }).fill("5");
+  await expect(price).toContainText("Shipping€5.00");
+  await expect(price).toContainText("Total for 1 print€24.50");
 
   await page.getByRole("button", { name: "Save quote" }).click();
   await expect(page.getByRole("heading", { name: `${Y}/001`, level: 1 })).toBeVisible();
   await page.goto("/quotes");
   const row = page.getByRole("row").filter({ hasText: `${Y}/001` });
-  await expect(row).toContainText("€19.50");
+  await expect(row).toContainText("€24.50");
 
   // Reopened, the overrides are back; the labour is at its calculated value again, named as typed.
   await row.getByRole("link", { name: `${Y}/001` }).click();
@@ -378,6 +397,8 @@ test("quotes: the line overrides block — labour, a manual line, reset, saved w
   await expect(laborName).toHaveValue("Setup fee");
   await expect(lines.getByLabel("Name of Assembly", { exact: true })).toHaveValue("Assembly");
   await expect(lines.getByLabel("Price of Assembly", { exact: true })).toHaveValue("7.5");
+  await expect(lines.getByRole("combobox", { name: "Kind of Assembly" })).toHaveValue("Labor");
+  await expect(lines.getByRole("combobox", { name: "Kind of Shipping" })).toHaveValue("Other");
   // The document is made from the saved quote with its overrides.
   const doc = page.getByRole("region", { name: "Quote document" });
   const made = page.waitForEvent("download");

@@ -99,29 +99,35 @@ async function fullQuote(inject: Inject, more: object = {}) {
     city: "Lisboa",
     country: "Portugal",
   });
-  const quote = computeQuote(
-    1234,
-    {
-      laborHours: 1.5,
-      laborRatePerHour: 1500,
-      failureMarginPct: 10,
-      markupPct: 30,
-      quantity: 3,
-      taxes: {
-        production: { on: true, tax: tax("IVA", 23), included: false },
-        labour: { on: true, tax: tax("Reduced", 6), included: true },
-      },
-      discounts: {
-        production: { on: true, type: "percent" as const, value: 10 },
-        labour: { on: true, type: "amount" as const, value: 500 },
-      },
-    },
-    [
+  // The breakdown as 6.4 worked it out and stored it, so the document is the one recorded: cost
+  // 1234, labor 1.5 h × 15.00, margin 10 % (then on production and labor), markup 30 %, 3 prints,
+  // 10 % off production and 5.00 off labor, IVA 23 % on production and Reduced 6 % in labor.
+  const quote = {
+    unitCost: 1234,
+    labor: 2250,
+    failureMargin: 348,
+    subtotal: 3832,
+    markup: 370,
+    unitPrice: 4202,
+    quantity: 3,
+    total: 12732,
+    production: [
       { projectId: lamp.id, unitCost: 700 },
       { projectId: vase.id, unitCost: 334 },
       { projectId: null, unitCost: 200 },
     ],
-  );
+    discounts: [
+      { target: "production", type: "percent", value: 10, amount: 586 },
+      { target: "labour", type: "amount", value: 500, amount: 500 },
+    ],
+    tax: {
+      net: 11166,
+      lines: [
+        { ...tax("IVA", 23), target: "production", included: false, amount: 1212 },
+        { ...tax("Reduced", 6), target: "labour", included: true, amount: 354 },
+      ],
+    },
+  };
   return made(inject, "/api/costs/quotes", {
     ...QUOTE_BODY,
     notes: "Delivery in 5 days.\nPayment on collection.",

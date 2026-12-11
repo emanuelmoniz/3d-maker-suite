@@ -89,6 +89,8 @@ const shape = {
   /** "Include tax in price", per target: what a new quote starts with (6.4.0 Step 21). */
   taxProductionIncluded: z.boolean(),
   taxLabourIncluded: z.boolean(),
+  /** The same for the lines added by hand as Other (6.5.0 Step 12b). */
+  taxOtherIncluded: z.boolean(),
   /** How long a quote holds (ADR-0025): a new quote's Valid until is today plus these days. */
   quoteValidityDays: z.number().int().min(1).max(3650),
   // The email and document templates were preferences until 6.5.0 Step 2; now their own tables.
@@ -189,6 +191,7 @@ export const PREFERENCE_DEFAULTS: z.infer<typeof preferencesSchema> = {
   taxes: [],
   taxProductionIncluded: false,
   taxLabourIncluded: false,
+  taxOtherIncluded: false,
   quoteValidityDays: 30,
   projectScanMaxFiles: 1000,
   deviceFolderMaxMb: 32,

@@ -6,7 +6,7 @@ import {
   type QuoteBreakdown,
   type QuoteDiscountLine,
 } from "../schemas/cost.ts";
-import type { QuoteTarget } from "../schemas/discounts.ts";
+import { QUOTE_TAX_TARGETS, type QuoteTaxTarget } from "../schemas/discounts.ts";
 import type { DocumentValue, QuoteLineColumnKey } from "../schemas/documentTypes.ts";
 import { taxByRate } from "./cost.ts";
 
@@ -26,6 +26,11 @@ export interface QuoteDocumentMaterial {
 export interface QuoteDocumentLine {
   /** A project (named), the uploaded files, a print typed in by hand, a line added by hand, or labor. */
   kind: "project" | "uploads" | "production" | "manual" | "labor";
+  /**
+   * The discount and tax it takes (6.5.0 Step 12b): `labour` for labor, a manual line's kind, else
+   * `production`. A manual line priced before Step 12b has no kind: it was production then.
+   */
+  target: QuoteTaxTarget;
   /** The line key: a project's id, `uploads`, `production`, a manual line's id, or `labor`. */
   key: string;
   name?: string;
@@ -94,16 +99,13 @@ export function splitByWeight(total: number, weights: number[]): number[] {
 
 type Base = Pick<
   QuoteDocumentLine,
-  "kind" | "key" | "name" | "quantity" | "hours" | "unitPrice" | "amount"
+  "kind" | "target" | "key" | "name" | "quantity" | "hours" | "unitPrice" | "amount"
 > & {
   /** The part's production cost per print, when the line is a production one. */
   unitCost: number | null;
   /** Priced by the quote's maths: it carries a share of the margin and the markup. */
   calculated: boolean;
 };
-
-const targetOf = (kind: QuoteDocumentLine["kind"]): QuoteTarget =>
-  kind === "labor" ? "labour" : "production";
 
 /** The lines' prices as the quote set them; the values around them come after. */
 function baseLines(
@@ -124,6 +126,7 @@ function baseLines(
           null);
     const lines: Base[] = q.lines.map((l) => ({
       kind: l.kind,
+      target: l.kind === "manual" ? (l.target ?? "production") : "production",
       key: l.key,
       ...named(l.key, l.kind),
       quantity: l.quantity,
@@ -141,6 +144,7 @@ function baseLines(
       const byHours = !!l && l.hours > 0 && Math.round(l.hours * l.ratePerHour) === q.labor;
       lines.push({
         kind: "labor",
+        target: "labour",
         key: QUOTE_LABOR_LINE_KEY,
         ...named(QUOTE_LABOR_LINE_KEY, "labor"),
         quantity: byHours ? l.hours * q.quantity : 1,
@@ -176,6 +180,7 @@ function baseLines(
     left -= unitPrice;
     return {
       kind: p.kind,
+      target: "production",
       key: p.key,
       ...named(p.key, p.kind),
       quantity: q.quantity,
@@ -192,6 +197,7 @@ function baseLines(
     const byHours = !!l && l.hours > 0 && Math.round(l.hours * l.ratePerHour) === q.labor;
     lines.push({
       kind: "labor",
+      target: "labour",
       key: QUOTE_LABOR_LINE_KEY,
       // A name-only override still names the labour line (the quote keeps no lines then).
       ...named(QUOTE_LABOR_LINE_KEY, "labor"),
@@ -235,10 +241,11 @@ export interface QuoteDocumentLinesInput {
  *
  * The values around the price (`splitByWeight`, so each adds up exactly):
  * - a calculated line's price above its cost is its failure margin and markup: the quote's margin
- *   split over those lines by that amount, the markup the rest. The margin on labour rides on the
- *   production lines, as it does in the price. An overridden or manual line has neither.
+ *   split over those lines by that amount, the markup the rest. An overridden or manual line has
+ *   neither. (A quote priced before 6.5.0 Step 12b had margin on labour too; it rides on the
+ *   production lines, as it did in the price.)
  * - each target's discount is split over its lines by amount, its tax over its lines by what is
- *   left after the discount.
+ *   left after the discount. A manual line is in the target of its kind.
  * - the figures (project, cost parts, plates, grams, length, print time, materials) are the quote's
  *   `details`, per print; a quote saved without them takes the cost parts of its one line from `o.cost`.
  */
@@ -275,8 +282,8 @@ export function quoteDocumentLines(
   // Each target's discount and tax, split over its lines.
   const discountOf = new Map<Base, QuoteDocumentLine["discount"]>();
   const taxOf = new Map<Base, QuoteDocumentLine["tax"]>();
-  for (const target of ["production", "labour"] as const) {
-    const lines = base.filter((l) => targetOf(l.kind) === target);
+  for (const target of QUOTE_TAX_TARGETS) {
+    const lines = base.filter((l) => l.target === target);
     if (!lines.length) continue;
     const d = q.discounts?.find((x) => x.target === target);
     const off = d
@@ -353,6 +360,8 @@ export interface QuoteLineWords {
   production: string;
   uploadedFiles: string;
   labor: string;
+  /** A line added by hand as Other, in the `kind` column (6.5.0 Step 12b). */
+  other: string;
 }
 
 /**
@@ -387,8 +396,10 @@ export function quoteLineValues(
     .map((m) => ({ name: m.colorName, hex: m.colorHex }));
   const unique = <T>(xs: T[], key: (x: T) => string) =>
     xs.filter((x, i) => xs.findIndex((y) => key(y) === key(x)) === i);
+  const kindWord = { production: words.production, labour: words.labor, other: words.other };
   return {
     description: { kind: "text", value: description },
+    kind: { kind: "text", value: kindWord[l.target] },
     quantity: { kind: "number", value: l.quantity, ...(l.hours && { hours: true }) },
     unitPrice: money(l.unitPrice),
     tax: l.tax

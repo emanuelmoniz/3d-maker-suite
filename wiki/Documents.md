@@ -141,7 +141,7 @@ Under **Columns**, each column is a box with its number and what it shows. The a
 
 | Field | What it means | Example |
 |---|---|---|
-| **Shows** | One of the line's values, or **Text with variables**. The values: description, quantity, unit price, tax, amount, the tax's name, rate and amount, the discount and its percent, the project's name, number, description and tags, the client's reference, plates, materials, colors, filament weight and length, print time, the production cost and its material, energy, wear and maintenance parts, the failure margin and the markup | `Print time` |
+| **Shows** | One of the line's values, or **Text with variables**. The values: description, quantity, unit price, tax, amount, the tax's name, rate and amount, the discount and its percent, the project's name, number, description and tags, the client's reference, plates, materials, colors, filament weight and length, print time, the production cost and its material, energy, wear and maintenance parts, the failure margin and the markup, and the line's type (**Production**, **Labor** or **Other**: a project's line is Production, the labor line Labor, an [added line](Quotes.md#quote-lines) its kind) | `Print time` |
 | **Header** | The column's title. Empty: the value's name in your language | `Time` |
 | **Width** | **Automatic**: as wide as its widest cell. **Fixed**: the width you type, in mm, or in inches with [Imperial units](Settings-General.md#general). **Share**: a share of what the other columns leave, 2 and 1 giving two thirds and one third | `Share`, `1` |
 | **Alignment** | **Left**, **Center** or **Right** | `Right` |

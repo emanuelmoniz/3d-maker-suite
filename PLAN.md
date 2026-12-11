@@ -6688,7 +6688,7 @@ Do Step 12 of the 6.5.0 plan in PLAN.md. Guide me through the drying check on th
 
 ## Phase 84 - Quote prices
 
-### [ ] Step 12b - Added lines with a kind: production, labor, other  **[plan mode]**
+### [x] Step 12b - Added lines with a kind: production, labor, other  **[plan mode]**
 **Model:** Opus · **Effort:** High
 **Why:** a line added by hand is priced like production today (the production discount and tax). The failure margin is worked out on production and labor together, so a quote with only labor and added lines still gets a margin. The user wants each added line to say what it is, and the margin only where something is produced (asked 2026-12-10, while testing Step 9).
 **Scope (decided with the user, 2026-12-10):**

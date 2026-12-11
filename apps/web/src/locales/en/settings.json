@@ -709,6 +709,7 @@
     "validity": "Validity (days)",
     "taxProductionIncluded": "Include tax in price on production",
     "taxLabourIncluded": "Include tax in price on labor",
+    "taxOtherIncluded": "Include tax in price on other",
     "taxIncludedHint": "What a new quote starts with. On: the price already holds the tax. Off: the tax is added to it.",
     "quotes": "Quotes"
   },

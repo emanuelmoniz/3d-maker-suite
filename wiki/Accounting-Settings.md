@@ -23,7 +23,7 @@ The **Accounting** switch must be on. It is on by default.
 
 ### Taxes
 
-The taxes a [quote can charge](Quotes.md#taxes) on its production price and on its labor.
+The taxes a [quote can charge](Quotes.md#taxes) on its production price, on its labor, and on the lines added to it as **Other**.
 
 | Field | What it means | Required | Example |
 |---|---|---|---|
@@ -32,6 +32,7 @@ The taxes a [quote can charge](Quotes.md#taxes) on its production price and on i
 | **Percent** | From `0` to `100`, with up to three decimals | Yes | `23` |
 | **Include tax in price on production** | What a new quote starts with for production. On: the price already holds the tax. Off: the tax is added to it. Starts off | No | Off |
 | **Include tax in price on labor** | The same for labor. Starts off | No | Off |
+| **Include tax in price on other** | The same for the [added lines](Quotes.md#quote-lines) of kind **Other**. Starts off | No | Off |
 
 **Add tax** adds one. The pencil changes it, and the bin removes it after you confirm. You can keep up to 50. The list changes on the page, and is stored with the page's **Save**.
 

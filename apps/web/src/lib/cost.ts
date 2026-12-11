@@ -102,6 +102,7 @@ export const documentLabels = (t: TFunction): QuoteDocumentLabels => {
     production: t("costs:document.production"),
     uploadedFiles: t("costs:form.uploadedFiles"),
     labor: t("costs:quote.labor"),
+    other: t("costs:overrides.kinds.other"),
     hours: t("costs:document.hours", keep("hours")),
     subtotal: t("costs:document.subtotal"),
     discountProduction: t("costs:form.discountProduction"),

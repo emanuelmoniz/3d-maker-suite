@@ -118,12 +118,14 @@ test("accounting: taxes and the quote validity are saved", async ({ page, app })
   expect((await values()).taxes).toEqual([{ id, name: "VAT", percent: 13.5 }]);
 
   await page.getByRole("switch", { name: "Include tax in price on labor" }).click({ force: true });
+  await page.getByRole("switch", { name: "Include tax in price on other" }).click({ force: true });
   await page.getByLabel("Validity (days)").fill("15");
   await saveChanges(page);
   await expect.poll(values).toMatchObject({
     taxesEnabled: true,
     taxProductionIncluded: false,
     taxLabourIncluded: true,
+    taxOtherIncluded: true,
     quoteValidityDays: 15,
   });
 

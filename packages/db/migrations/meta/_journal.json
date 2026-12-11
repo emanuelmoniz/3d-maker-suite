@@ -1226,6 +1226,13 @@
       "when": 1796931823877,
       "tag": "0174_email_template_content",
       "breakpoints": true
+    },
+    {
+      "idx": 175,
+      "version": "6",
+      "when": 1796947289328,
+      "tag": "0175_quote_line_kinds",
+      "breakpoints": true
     }
   ]
 }

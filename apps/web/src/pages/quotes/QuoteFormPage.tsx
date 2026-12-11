@@ -19,6 +19,7 @@ import {
   QUOTE_LABOR_LINE_KEY,
   QUOTE_PRODUCTION_LINE_KEY,
   QUOTE_STATUSES,
+  QUOTE_TAX_TARGETS,
   QUOTE_UPLOAD_PREFIX,
   QUOTE_UPLOADS_LINE_KEY,
   type Quote,
@@ -27,8 +28,8 @@ import {
   type QuoteManualLine,
   type QuoteOverrides,
   type QuoteStatus,
-  type QuoteTarget,
   type QuoteTaxChoice,
+  type QuoteTaxTarget,
   type QuoteUpload,
   quoteLinePrices,
   quoteOverridesSchema,
@@ -133,8 +134,8 @@ type Form = {
   markupPct: number;
   /** Per target; an amount in minor units (6.4.0 Step 21b). */
   discounts: Discounts;
-  /** Per target, with a copy of the picked tax (6.4.0 Step 21). */
-  taxes: Record<QuoteTarget, QuoteTaxChoice>;
+  /** Per tax target, with a copy of the picked tax (6.4.0 Step 21; `other` since 6.5.0 Step 12b). */
+  taxes: Record<QuoteTaxTarget, QuoteTaxChoice>;
   /**
    * Line names and prices typed over the calculated ones, in major units (what people type);
    * absent in quotes saved before overrides. Money is minor units in the maths (`computeQuote`).
@@ -168,6 +169,15 @@ const pricingOf = (f: Form) =>
     f.overrides,
   ]);
 const isUpload = (file: string) => file.startsWith(QUOTE_UPLOAD_PREFIX);
+/** An added line's kinds (6.5.0 Step 12b). */
+const KIND_LABELS = {
+  production: "costs:overrides.kinds.production",
+  labour: "costs:overrides.kinds.labour",
+  other: "costs:overrides.kinds.other",
+} as const satisfies Record<QuoteTaxTarget, string>;
+/** A row of the Quote lines block: name, kind (added lines only, Step 12b), price, action. */
+const lineGrid =
+  "grid grid-cols-[minmax(0,1fr)_7rem_auto] items-center gap-2 sm:grid-cols-[minmax(0,1fr)_9rem_7rem_auto]";
 /** A plate on the quote: its project (none for uploads), file and plate. */
 const sliceKey = (p: { projectId: string | null; file: string; plate: number }) =>
   `${p.projectId ?? ""}|${plateKey(p)}`;
@@ -189,6 +199,7 @@ const initial = (ctx: CostContext): Form => ({
   taxes: {
     production: { on: false, tax: null, included: ctx.quoteDefaults.taxProductionIncluded },
     labour: { on: false, tax: null, included: ctx.quoteDefaults.taxLabourIncluded },
+    other: { on: false, tax: null, included: ctx.quoteDefaults.taxOtherIncluded },
   },
 });
 
@@ -217,9 +228,18 @@ function restore(ctx: CostContext, saved: Quote | undefined): Form {
     .filter((p) => (p.projectId ? projectIds.includes(p.projectId) : isUpload(p.file)));
   // Typed overrides, as saved; a quote from before them, or one with junk there, has none.
   const overrides = quoteOverridesSchema.safeParse(_savedOverrides);
+  const fresh = initial(ctx);
+  // A form saved before the tax on other (6.5.0 Step 12b) starts it as a copy of its production
+  // tax, as migration 0175 does; one before taxes takes the defaults.
+  const taxes = rest.taxes && {
+    ...fresh.taxes,
+    ...rest.taxes,
+    other: rest.taxes.other ?? rest.taxes.production ?? fresh.taxes.other,
+  };
   return {
-    ...initial(ctx),
+    ...fresh,
     ...rest,
+    ...(taxes && { taxes }),
     plates,
     projectIds,
     ...(overrides.success && { overrides: overrides.data }),
@@ -742,7 +762,11 @@ function QuoteForm({ ctx, editing }: { ctx: CostContext; editing?: Quote }) {
         f.overrides.prices &&
         Object.fromEntries(Object.entries(f.overrides.prices).map(([k, v]) => [k, toMinor(v)])),
       labor: f.overrides.labor != null ? toMinor(f.overrides.labor) : null,
-      manual: f.overrides.manual?.map((m) => ({ id: m.id, price: toMinor(m.price) })),
+      manual: f.overrides.manual?.map((m) => ({
+        id: m.id,
+        price: toMinor(m.price),
+        kind: m.kind,
+      })),
     },
   );
   const quote = stored && pricingOf(f) === opened.pricing ? stored.quote : computed;
@@ -821,7 +845,11 @@ function QuoteForm({ ctx, editing }: { ctx: CostContext; editing?: Quote }) {
   const addLine = () =>
     setOverrides((cur) => ({
       ...cur,
-      manual: [...(cur.manual ?? []), { id: crypto.randomUUID(), name: "", price: 0 }],
+      // A new line is Production, priced as added lines were before 6.5.0 Step 12b.
+      manual: [
+        ...(cur.manual ?? []),
+        { id: crypto.randomUUID(), name: "", price: 0, kind: "production" },
+      ],
     }));
   const setLine = (id: string, patch: Partial<QuoteManualLine>) =>
     setOverrides((cur) => ({
@@ -1243,10 +1271,7 @@ function QuoteForm({ ctx, editing }: { ctx: CostContext; editing?: Quote }) {
                     : undefined;
                 const label = row.name || t("costs:overrides.newLine");
                 return (
-                  <div
-                    key={row.key}
-                    className="grid grid-cols-[minmax(0,1fr)_7rem_auto] items-center gap-2"
-                  >
+                  <div key={row.key} className={lineGrid}>
                     <input
                       aria-label={t("costs:overrides.nameOf", { name: label })}
                       className={inputClass}
@@ -1261,6 +1286,23 @@ function QuoteForm({ ctx, editing }: { ctx: CostContext; editing?: Quote }) {
                           : setName(row.key, row.name, e.target.value)
                       }
                     />
+                    {row.kind === "manual" ? (
+                      // Its kind says the discount and tax it takes (6.5.0 Step 12b); on a
+                      // narrow screen it goes under the name and price.
+                      <div className="order-last col-span-3 sm:order-0 sm:col-span-1">
+                        <Combobox
+                          aria-label={t("costs:overrides.kindOf", { name: label })}
+                          value={line?.kind ?? "production"}
+                          onChange={(kind) => setLine(row.key, { kind: kind as QuoteTaxTarget })}
+                          options={QUOTE_TAX_TARGETS.map((k) => ({
+                            value: k,
+                            label: t(KIND_LABELS[k]),
+                          }))}
+                        />
+                      </div>
+                    ) : (
+                      <span className="hidden sm:block" />
+                    )}
                     <input
                       aria-label={t("costs:overrides.priceOf", { name: label })}
                       type="number"
@@ -1302,13 +1344,14 @@ function QuoteForm({ ctx, editing }: { ctx: CostContext; editing?: Quote }) {
                   </div>
                 );
               })}
-              <div className="grid grid-cols-[minmax(0,1fr)_7rem_auto] items-center gap-2">
+              <div className={lineGrid}>
                 <input
                   aria-label={t("costs:overrides.nameOf", { name: laborDefault })}
                   className={inputClass}
                   value={laborName ?? laborDefault}
                   onChange={(e) => setName(QUOTE_LABOR_LINE_KEY, laborDefault, e.target.value)}
                 />
+                <span className="hidden sm:block" />
                 <input
                   aria-label={t("costs:overrides.labor")}
                   type="number"

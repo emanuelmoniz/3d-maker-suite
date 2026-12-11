@@ -93,7 +93,7 @@ A change applies to costs worked out from now on. A print's cost, and the cost o
 
 - Use the same currency for your prices, spools and what you charge. The app doesn't convert between currencies.
 - A lifetime of `0` turns wear off, which makes quotes cheaper than the real cost. Set a lifetime you believe.
-- The failure margin is a percent of production cost plus labor. The markup is a percent of production cost only.
+- The failure margin and the markup are percents of the production cost only, not of labor.
 
 ## Problems and fixes
 

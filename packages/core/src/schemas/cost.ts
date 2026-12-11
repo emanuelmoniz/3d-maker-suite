@@ -1,5 +1,11 @@
 import { z } from "zod";
-import { discountFields, discountSchema, percentInRange, QUOTE_TARGETS } from "./discounts.ts";
+import {
+  discountFields,
+  discountSchema,
+  percentInRange,
+  QUOTE_TARGETS,
+  QUOTE_TAX_TARGETS,
+} from "./discounts.ts";
 import { id, isoDate } from "./entities.ts";
 import { QUOTE_STATUSES } from "./enums.ts";
 import type { ColumnFilter } from "./list.ts";
@@ -44,7 +50,10 @@ export const quoteTaxChoiceSchema = z.object({
   included: z.boolean(),
 });
 
-/** `quantity` is the number of prints; labour and the failure margin are per print. */
+/**
+ * `quantity` is the number of prints; labour and the failure margin are per print. The failure
+ * margin is on the production cost only (6.5.0 Step 12b; on production and labour before).
+ */
 export const quoteSettingsSchema = z.object({
   laborHours: z.number().nonnegative(),
   /** Minor units per hour. */
@@ -52,8 +61,8 @@ export const quoteSettingsSchema = z.object({
   failureMarginPct: z.number().nonnegative(),
   markupPct: z.number().nonnegative(),
   quantity: z.number().int().positive(),
-  /** Absent: no tax. */
-  taxes: z.partialRecord(z.enum(QUOTE_TARGETS), quoteTaxChoiceSchema).optional(),
+  /** Absent: no tax. `other` is the lines added by hand as Other (6.5.0 Step 12b). */
+  taxes: z.partialRecord(z.enum(QUOTE_TAX_TARGETS), quoteTaxChoiceSchema).optional(),
   /** Absent: no discount. */
   discounts: z.partialRecord(z.enum(QUOTE_TARGETS), discountSchema).optional(),
 });
@@ -65,7 +74,7 @@ export const quoteDiscountLineSchema = z
 
 /** The tax charged on one target over all prints, with the name and percent it had. */
 export const quoteTaxLineSchema = taxSchema.extend({
-  target: z.enum(QUOTE_TARGETS),
+  target: z.enum(QUOTE_TAX_TARGETS),
   included: z.boolean(),
   amount: minor,
 });
@@ -76,12 +85,18 @@ export const QUOTE_UPLOADS_LINE_KEY = "uploads";
 /** The line key of the quote's labour line: its name can be typed over "Labor" like a project's. */
 export const QUOTE_LABOR_LINE_KEY = "labor";
 
-/** A line the user added to the quote by hand (no project, no file): a name and a final total. */
+/**
+ * A line the user added to the quote by hand (no project, no file): a name, a final total and its
+ * kind (6.5.0 Step 12b), which says the discount and tax it takes: production's, labour's, or none
+ * and the tax on other. Lines saved before had none and were made Other by migration 0175; the
+ * default only keeps a stray old one from dropping the quote's overrides when read.
+ */
 export const quoteManualLineSchema = z.object({
   id: z.string().min(1).max(64),
   name: z.string(),
   /** Major units; the final total for the line — the prints do not multiply it. */
   price: z.number().nonnegative(),
+  kind: z.enum(QUOTE_TAX_TARGETS).default("other"),
 });
 
 /**
@@ -110,6 +125,11 @@ export const quoteOverridesSchema = z.object({
 export const quoteBreakdownLineSchema = z.object({
   key: z.string(),
   kind: z.enum(["project", "uploads", "production", "manual"]),
+  /**
+   * A manual line's target, its kind as priced (6.5.0 Step 12b). Absent on the other lines
+   * (production), and on manual lines priced before: they were production then.
+   */
+  target: z.enum(QUOTE_TAX_TARGETS).optional(),
   unitPrice: minor,
   quantity: z.number().int().positive(),
 });
@@ -189,7 +209,10 @@ export const quoteBreakdownSchema = z.object({
    * then the price is the calculated one and the fields above describe it.
    */
   lines: z.array(quoteBreakdownLineSchema).optional(),
-  /** The labour target's total before its discount and tax; absent: `labor` × `quantity`. */
+  /**
+   * The labour line's total; absent: `labor` × `quantity`. The labour target is that plus the
+   * Labor lines added by hand, before its discount and tax.
+   */
   laborTotal: minor.optional(),
   /**
    * Each production line's values as saved (6.5.0 Step 6), by line key: a project's id,
@@ -326,6 +349,7 @@ export const costContextSchema = z.object({
     markupPct: z.number(),
     taxProductionIncluded: z.boolean(),
     taxLabourIncluded: z.boolean(),
+    taxOtherIncluded: z.boolean(),
   }),
   printers: z.array(
     z.object({

@@ -2,9 +2,16 @@ import { z } from "zod";
 
 /**
  * What a quote discounts and charges tax on (6.4.0 Steps 21 and 21b): `production` is the price
- * less labour (production cost, failure margin and markup), `labour` is hours × rate.
+ * less labour (production cost, failure margin and markup) and the Production lines added by hand,
+ * `labour` is hours × rate and the Labor lines added by hand.
  */
 export const QUOTE_TARGETS = ["production", "labour"] as const;
+
+/**
+ * What a quote charges tax on (6.5.0 Step 12b): the discount targets, and `other`, the lines added
+ * by hand as Other, final values with no discount. Also the kinds a line added by hand can be.
+ */
+export const QUOTE_TAX_TARGETS = [...QUOTE_TARGETS, "other"] as const;
 
 export const DISCOUNT_TYPES = ["percent", "amount"] as const;
 
@@ -28,6 +35,7 @@ export const discountSchema = z
 export const discountsSchema = z.object({ production: discountSchema, labour: discountSchema });
 
 export type QuoteTarget = (typeof QUOTE_TARGETS)[number];
+export type QuoteTaxTarget = (typeof QUOTE_TAX_TARGETS)[number];
 export type Discount = z.infer<typeof discountSchema>;
 export type Discounts = z.infer<typeof discountsSchema>;
 

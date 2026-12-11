@@ -20,6 +20,8 @@ export const quoteDocumentLabelsSchema = z
     production: label,
     uploadedFiles: label,
     labor: label,
+    /** A line added by hand as Other, in the lines table's Type column (6.5.0 Step 12b). */
+    other: label,
     /** "{{hours}} h": the labor line's quantity. */
     hours: label,
     subtotal: label,

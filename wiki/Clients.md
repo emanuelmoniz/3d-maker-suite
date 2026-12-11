@@ -65,8 +65,8 @@ Under **Default discount**, **Filled in when you pick this client on a quote.** 
 
 | Part | What the discount comes off on a quote |
 |---|---|
-| **Discount on production** | The production cost, the failure margin and the markup |
-| **Discount on labor** | The labor hours times the labor rate |
+| **Discount on production** | The production cost, the failure margin and the markup, and the quote's [added lines](Quotes.md#quote-lines) of kind **Production** |
+| **Discount on labor** | The labor hours times the labor rate, and the added lines of kind **Labor** |
 
 Each part has its own switch, and both start off. With a part on:
 

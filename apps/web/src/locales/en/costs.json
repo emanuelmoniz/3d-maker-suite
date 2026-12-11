@@ -61,7 +61,7 @@
   },
   "overrides": {
     "title": "Quote lines",
-    "hint": "Each line's name and price as the quote and its PDF show them. Leave a field as it is to keep the calculated value. A typed price is the line's final total: the print count does not multiply it, and it carries no failure margin or markup.",
+    "hint": "Each line's name and price as the quote and its PDF show them. Leave a field as it is to keep the calculated value. A typed price is the line's final total: the print count does not multiply it, and it carries no failure margin or markup. An added line's kind says which discount and tax it takes: Production and Labor take theirs, Other no discount and the tax on other.",
     "nameOf": "Name of {{name}}",
     "priceOf": "Price of {{name}}",
     "newLine": "New line",
@@ -69,7 +69,13 @@
     "reset": "Reset to the calculated value",
     "labor": "Labor (total)",
     "addLine": "Add line",
-    "nameRequired": "Every added line needs a name."
+    "nameRequired": "Every added line needs a name.",
+    "kindOf": "Kind of {{name}}",
+    "kinds": {
+      "production": "Production",
+      "labour": "Labor",
+      "other": "Other"
+    }
   },
   "form": {
     "print": "Print Setup",
@@ -120,6 +126,7 @@
     "taxes": "Taxes",
     "taxProduction": "Tax on production",
     "taxLabour": "Tax on labor",
+    "taxOther": "Tax on other",
     "tax": "Tax",
     "taxIncluded": "Include tax in price",
     "noTaxes": "There are no taxes to pick.",
@@ -278,7 +285,8 @@
       "wearCost": "Wear",
       "maintenanceCost": "Maintenance",
       "failureMargin": "Failure margin",
-      "markup": "Markup"
+      "markup": "Markup",
+      "kind": "Type"
     }
   }
 }

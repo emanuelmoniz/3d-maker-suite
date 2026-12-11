@@ -141,6 +141,8 @@ export const QUOTE_LINE_COLUMN_KEYS = [
   "maintenanceCost",
   "failureMargin",
   "markup",
+  // 6.5.0 Step 12b: Production, Labor or Other.
+  "kind",
 ] as const;
 export type QuoteLineColumnKey = (typeof QUOTE_LINE_COLUMN_KEYS)[number];
 
@@ -182,6 +184,7 @@ const QUOTE_LINE_COLUMNS: readonly DocumentTableColumn[] = [
   column("maintenanceCost", "costs:document.columns.maintenanceCost", "money", 80 * PT),
   column("failureMargin", "costs:document.columns.failureMargin", "money", 80 * PT),
   column("markup", "costs:document.columns.markup", "money", 80 * PT),
+  column("kind", "costs:document.columns.kind", "text", 70 * PT, "left"),
 ];
 
 export const DOCUMENT_TYPES: Record<DocumentTemplateType, DocumentTypeDeclaration> = {

@@ -3420,3 +3420,62 @@ describe("migration 0173", () => {
     ]);
   });
 });
+
+describe("migration 0175", () => {
+  it("makes the lines added by hand Other and copies the production tax to other (6.5.0 Step 12b)", () => {
+    const vat = { on: true, tax: { id: "vat", name: "VAT", percent: 23 }, included: true };
+    const breakdown = {
+      total: 2130,
+      lines: [{ key: "m1", kind: "manual", unitPrice: 900, quantity: 1 }],
+    };
+    const now = migrateAcross(174, (sqlite) => {
+      const quote = sqlite.prepare(`insert into quotes
+        (id, number, year, form, cost, quote, created_at, updated_at)
+        values (?, ?, 2026, ?, '{}', ?, 'x', 'saved')`);
+      quote.run(
+        "lines",
+        1,
+        JSON.stringify({
+          quantity: 2,
+          taxes: { production: vat, labour: { on: false, tax: null, included: false } },
+          overrides: {
+            names: { a: "Lamp" },
+            manual: [
+              { id: "m1", name: "Box", price: 9 },
+              { id: "m2", name: "Setup", price: 3 },
+            ],
+          },
+        }),
+        JSON.stringify(breakdown),
+      );
+      quote.run("plain", 2, JSON.stringify({ quantity: 1 }), "{}");
+      quote.run("noLines", 3, JSON.stringify({ overrides: { manual: [] } }), "{}");
+    });
+    const q = s.quotes;
+    const rows = now
+      .select({ form: q.form, quote: q.quote, updatedAt: q.updatedAt })
+      .from(q)
+      .orderBy(q.number)
+      .all();
+    expect(rows[0]?.form).toEqual({
+      quantity: 2,
+      taxes: {
+        production: vat,
+        labour: { on: false, tax: null, included: false },
+        other: vat,
+      },
+      overrides: {
+        names: { a: "Lamp" },
+        manual: [
+          { id: "m1", name: "Box", price: 9, kind: "other" },
+          { id: "m2", name: "Setup", price: 3, kind: "other" },
+        ],
+      },
+    });
+    // The stored prices and the Updated date stay as saved.
+    expect(rows[0]?.quote).toEqual(breakdown);
+    expect(rows.map((r) => r.updatedAt)).toEqual(["saved", "saved", "saved"]);
+    expect(rows[1]?.form).toEqual({ quantity: 1 });
+    expect(rows[2]?.form).toEqual({ overrides: { manual: [] } });
+  });
+});

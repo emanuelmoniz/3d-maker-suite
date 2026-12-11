@@ -21,6 +21,7 @@ const ctx: CostContext = {
     markupPct: 0,
     taxProductionIncluded: false,
     taxLabourIncluded: false,
+    taxOtherIncluded: false,
   },
   printers: [
     // 100 000 over 1000 h: 100 per hour.

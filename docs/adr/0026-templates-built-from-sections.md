@@ -36,7 +36,7 @@ A 6.4 document template is a fixed frame (logo, company, the envelope's window, 
 
 ### Lines table values (6.5.0 Step 6)
 - **Every value a quote line holds** can be a column (agreed with the user in plan mode). The quote's declaration lists them in `DOCUMENT_TYPES.quote.tables.lines.columns`. Each column has a key, the i18n key of its header (`label`; the web app sends the words in `QuoteDocumentLabels.columns`), a value kind (`text`, `number`, `money`, `percent`, `duration`, `weight`, `length`, `list`, `colors`), a default width and an alignment.
-  - The columns are: description, quantity, unit price, tax, amount; tax name, rate and amount; discount and discount percent; project name, number, description and tags; the client's reference; plates, materials, colours, filament grams, length and print time; production cost and its material, energy, wear and maintenance parts; failure margin and markup.
+  - The columns are: description, quantity, unit price, tax, amount; tax name, rate and amount; discount and discount percent; project name, number, description and tags; the client's reference; plates, materials, colours, filament grams, length and print time; production cost and its material, energy, wear and maintenance parts; failure margin and markup; and since 6.5.0 Step 12b the line's kind (**Type**: Production, Labor or Other), not a default column.
   - `defaultColumns` are the 6.4 document's five columns, which a new lines table shows (Step 9). No picture column: the user left pictures out.
 - **Raw values, formatted by the renderer.** `quoteDocumentLines` (core) returns each line with its raw values: money in minor units, figures per print, null where the line has none. `quoteLineValues` maps a line to `{ kind, value }` per column. The renderer (`document/format.ts`) writes them in the user's language and currency: money and percent as the app does, `Intl` units for g, m, h and min, lists without "and", and colours by name, else hex. The words for a quantity of hours and an included tax come from the labels.
 - **Stored with the quote, not read later.** Everything a line shows except pictures is stored when the quote is saved, so a document always says what was quoted:
@@ -48,7 +48,7 @@ A 6.4 document template is a fixed frame (logo, company, the envelope's window, 
   - **Older quotes** have no details: their lines show the project as it is now, no figures, and, when the quote has a single production line, the cost parts of the whole print (`quote.cost`, which every quote keeps).
 - **Splitting money across lines** (`splitByWeight`: running floors, so the shares add up exactly and none goes below zero):
   - A calculated line's price above its cost is its failure margin and markup. The quote's margin is split over those lines by that amount, and the markup is what is left.
-  - The margin on labour rides on the production lines, as it already does in the price.
+  - The margin on labour rides on the production lines, as it did in the price. Since 6.5.0 Step 12b the margin is on the production cost only, so this holds for quotes priced before.
   - An overridden or manual line has neither. An overridden line keeps its part's cost; a manual line has no cost.
   - Each target's discount is split over its lines by amount, and its tax over its lines by what the discount leaves. The lines stay at full price.
 - **The client's reference** is a quote field (`quotes.client_reference`, migration 0172). It appears as the `{{quote.clientReference}}` variable in documents and quote emails, and as a column on every line.
@@ -90,7 +90,7 @@ A 6.4 document template is a fixed frame (logo, company, the envelope's window, 
   - A row with nothing to show is left out, as before: the subtotal without discounts, the net without taxes, a discount the quote doesn't give, every tax row without taxes.
 - **Checked with the type:** `documentTypeProblems` (`documentTemplates.ts`), used by the input schemas and the store, refuses a value column whose key the type's lines don't have, and totals that don't hold each of the type's rows once. The content schema stays type-agnostic.
 - **Decided with the user:**
-  - The table shows every line the quote has, with no filter by kind. A quote with no project, files or typed-in print gets no empty production line (`quoteDocumentLines`); one that has only the failure margin on labour keeps it, as it carries that amount.
+  - The table shows every line the quote has, with no filter by kind. A quote with no project, files or typed-in print gets no empty production line (`quoteDocumentLines`); one priced before 6.5.0 Step 12b with only the failure margin on labour keeps it, as it carries that amount.
   - A text column uses the line's values as `line.<key>` variables (`DOCUMENT_LINE_VARIABLES`, formatted as their columns write them) besides the document's.
   - One totals row per discount and per tax rate, labelled by a pattern.
   - Empty headers and labels are the app's words in the reader's language, so the built-in stays translated.

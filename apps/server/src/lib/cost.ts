@@ -215,6 +215,7 @@ export function costContext(db: Db): CostContext {
       markupPct: prefs.markupPct,
       taxProductionIncluded: prefs.taxProductionIncluded,
       taxLabourIncluded: prefs.taxLabourIncluded,
+      taxOtherIncluded: prefs.taxOtherIncluded,
     },
     printers: list.map((p) => ({
       id: p.id,

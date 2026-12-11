@@ -1,7 +1,7 @@
 import {
-  QUOTE_TARGETS,
-  type QuoteTarget,
+  QUOTE_TAX_TARGETS,
   type QuoteTaxChoice,
+  type QuoteTaxTarget,
   type Tax,
 } from "@3d-maker-suite/core";
 import { Link } from "@tanstack/react-router";
@@ -13,16 +13,21 @@ import { useCan } from "../../lib/auth.ts";
 import { textLink } from "../../lib/cx.ts";
 import { formatPercent } from "../../lib/format.ts";
 
-type Choices = Record<QuoteTarget, QuoteTaxChoice>;
+type Choices = Record<QuoteTaxTarget, QuoteTaxChoice>;
 
-const LABELS = { production: "costs:form.taxProduction", labour: "costs:form.taxLabour" } as const;
+const LABELS = {
+  production: "costs:form.taxProduction",
+  labour: "costs:form.taxLabour",
+  other: "costs:form.taxOther",
+} as const;
 
 /** A tax as it was picked: an edited one is another option, so the quote's own stays on offer. */
 const keyOf = (x: Tax) => JSON.stringify([x.id, x.name, x.percent]);
 
 /**
  * The quote's "Taxes" section (6.4.0 Step 21): per target a switch, a tax from the settings' list
- * and "Include tax in price". The quote keeps a copy of the tax.
+ * and "Include tax in price". The quote keeps a copy of the tax. The third target, other, is the
+ * lines added by hand as Other (6.5.0 Step 12b).
  */
 export function QuoteTaxes({
   className,
@@ -52,8 +57,8 @@ export function QuoteTaxes({
           )}
         </p>
       )}
-      <div className="grid items-start gap-4 sm:grid-cols-2">
-        {QUOTE_TARGETS.map((target) => {
+      <div className="grid items-start gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {QUOTE_TAX_TARGETS.map((target) => {
           const c = value[target];
           const set = (patch: Partial<QuoteTaxChoice>) =>
             onChange({ ...value, [target]: { ...c, ...patch } });

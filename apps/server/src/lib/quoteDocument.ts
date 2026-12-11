@@ -349,6 +349,7 @@ export function sampleDocumentModel(
     const grams = 80 + i * 35;
     return {
       kind: "project",
+      target: "production",
       key: `sample-${i + 1}`,
       name,
       quantity,
@@ -377,6 +378,7 @@ export function sampleDocumentModel(
   });
   const labor: QuoteDocumentLine = {
     kind: "labor",
+    target: "labour",
     key: QUOTE_LABOR_LINE_KEY,
     quantity: 1.5,
     hours: true,

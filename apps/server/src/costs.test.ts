@@ -341,7 +341,7 @@ describe("costs", () => {
     const quote = computeQuote(600, settings, [{ projectId: lamp.id, unitCost: 600 }], {
       prices: { [lamp.id]: 5000 },
       labor: 2500,
-      manual: [{ id: "m1", price: 700 }],
+      manual: [{ id: "m1", price: 700, kind: "labour" }],
     });
     // What the form types: major units, in the quote's `form.overrides`.
     const form = {
@@ -349,7 +349,7 @@ describe("costs", () => {
         names: { [lamp.id]: "Table lamp" },
         prices: { [lamp.id]: 50 },
         labor: 25,
-        manual: [{ id: "m1", name: "Assembly", price: 7 }],
+        manual: [{ id: "m1", name: "Assembly", price: 7, kind: "labour" }],
       },
     };
     const body = {
@@ -369,8 +369,9 @@ describe("costs", () => {
     expect(read.quote).toMatchObject({
       lines: [
         { key: lamp.id, kind: "project", unitPrice: 5000, quantity: 1 },
-        { key: "m1", kind: "manual", unitPrice: 700, quantity: 1 },
+        { key: "m1", kind: "manual", target: "labour", unitPrice: 700, quantity: 1 },
       ],
+      // The labour line's own total; the Labor line joins its target beside it (Step 12b).
       laborTotal: 2500,
       total: 5000 + 700 + 2500,
     });
@@ -382,10 +383,12 @@ describe("costs", () => {
       taxesEnabled: true,
       taxes: [vat],
       taxLabourIncluded: true,
+      taxOtherIncluded: true,
     });
     expect((await app.inject("/api/costs/context")).json().quoteDefaults).toMatchObject({
       taxProductionIncluded: false,
       taxLabourIncluded: true,
+      taxOtherIncluded: true,
     });
     const settings = {
       laborHours: 0,

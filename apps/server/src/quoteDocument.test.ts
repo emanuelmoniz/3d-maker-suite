@@ -88,6 +88,13 @@ async function pagesOf(pdf: Buffer) {
 
 const squash = (text: string) => text.replace(/\s+/g, "");
 const tax = (name: string, percent: number) => ({ id: name, name, percent });
+const QUOTE_SETTINGS_NONE = {
+  laborHours: 0,
+  laborRatePerHour: 0,
+  failureMarginPct: 0,
+  markupPct: 0,
+  quantity: 1,
+};
 
 /** Two projects and uploads, labor, a discount on each target and two taxes (one included). */
 async function fullQuote() {
@@ -175,17 +182,17 @@ describe("quote document", () => {
       "Rua da Graça 1 1170-165 Lisboa Quote",
       "Client details VAT number 123456789 Email zoe@example.com Phone +351900000000",
       // Lines: each project at its share of the production price per print, then uploads, labor.
-      "Lamp 3 €11.07 23% €33.21",
-      "Vaso ő ł č 3 €5.28 23% €15.84",
-      "Uploaded files 3 €3.17 23% €9.51",
+      "Lamp 3 €9.79 23% €29.37",
+      "Vaso ő ł č 3 €4.67 23% €14.01",
+      "Uploaded files 3 €2.81 23% €8.43",
       "Labor 4.5 h €15.00 6% incl. €67.50",
-      "Subtotal€126.06",
-      "Discount on production (10%)-€5.86",
+      "Subtotal€119.31",
+      "Discount on production (10%)-€5.18",
       "Discount on labor-€5.00",
-      "Net€111.66",
-      "IVA (23%)€12.12",
+      "Net€105.59",
+      "IVA (23%)€10.72",
       "Reduced (6%)€3.54",
-      "Total€127.32",
+      "Total€119.85",
       "Delivery in 5 days.",
       "Not an invoice.",
       "Page 1 of 1",
@@ -213,7 +220,7 @@ describe("quote document", () => {
       {
         prices: { [lamp.id]: 5000, uploads: 1000 },
         labor: 2500,
-        manual: [{ id: "m1", price: 700 }],
+        manual: [{ id: "m1", price: 700, kind: "production" }],
       },
     );
     const q = (
@@ -227,7 +234,7 @@ describe("quote document", () => {
             names: { [lamp.id]: "Table lamp", uploads: "Gifts", labor: "Setup fee" },
             prices: { [lamp.id]: 50, uploads: 10 },
             labor: 25,
-            manual: [{ id: "m1", name: "Assembly", price: 7 }],
+            manual: [{ id: "m1", name: "Assembly", price: 7, kind: "production" }],
           },
         },
         quote,
@@ -480,6 +487,105 @@ describe("quote document", () => {
     expect(old.json().quote.details).toBeUndefined();
     // Its line takes the project as it is now.
     expect(await line()).toContain("Desklamp1€0.02");
+  });
+
+  it("prices and splits each added line by its kind (6.5.0 Step 12b)", async () => {
+    const quote = computeQuote(
+      0,
+      {
+        laborHours: 0,
+        laborRatePerHour: 0,
+        failureMarginPct: 10,
+        markupPct: 0,
+        quantity: 1,
+        discounts: { production: { on: true, type: "percent", value: 10 } },
+        taxes: {
+          production: { on: true, tax: tax("IVA", 23), included: false },
+          labour: { on: true, tax: tax("Reduced", 6), included: false },
+          other: { on: true, tax: tax("Zero", 5), included: false },
+        },
+      },
+      [],
+      {
+        manual: [
+          { id: "p", price: 1000, kind: "production" },
+          { id: "l", price: 500, kind: "labour" },
+          { id: "o", price: 900, kind: "other" },
+        ],
+      },
+    );
+    const q = (
+      await send("POST", "/api/costs/quotes", {
+        ...QUOTE_BODY,
+        form: {
+          overrides: {
+            manual: [
+              { id: "p", name: "Parts", price: 10, kind: "production" },
+              { id: "l", name: "Assembly", price: 5, kind: "labour" },
+              { id: "o", name: "Shipping", price: 9, kind: "other" },
+            ],
+          },
+        },
+        quote,
+      })
+    ).json();
+    await templates({});
+    await generate(q.id);
+    const [page] = await pagesOf((await download(q.id)).rawPayload);
+    // Production 10.00 less 10 %, IVA 23 % on 9.00; labor 5.00 at 6 %; other 9.00 at 5 %, no discount.
+    for (const text of [
+      "Parts 1 €10.00 23% €10.00",
+      "Assembly 1 €5.00 6% €5.00",
+      "Shipping 1 €9.00 5% €9.00",
+      "Discount on production (10%)-€1.00",
+      "IVA (23%)€2.07",
+      "Reduced (6%)€0.30",
+      "Zero (5%)€0.45",
+      "Total€25.82",
+    ])
+      expect(page).toContain(squash(text));
+  });
+
+  it("an added line saved before Step 12b: Other after the upgrade, its stored price kept", async () => {
+    const vat = { on: true, tax: tax("IVA", 23), included: false };
+    const quote = computeQuote(0, { ...QUOTE_SETTINGS_NONE, taxes: { production: vat } }, [], {
+      manual: [{ id: "m1", price: 900, kind: "production" }],
+    });
+    const q = (
+      await send("POST", "/api/costs/quotes", {
+        ...QUOTE_BODY,
+        form: {
+          taxes: { production: vat },
+          overrides: { manual: [{ id: "m1", name: "Box", price: 9, kind: "production" }] },
+        },
+        quote,
+      })
+    ).json();
+    // As 6.5.0-alpha.1 stored it: no kind on the line, no tax on other, no target in the prices.
+    db.run(sql`UPDATE quotes SET
+      form = json_remove(form, '$.overrides.manual[0].kind'),
+      quote = json_remove(quote, '$.lines[0].target')`);
+    const migration = readFileSync(
+      new URL("../../../packages/db/migrations/0175_quote_line_kinds.sql", import.meta.url),
+      "utf8",
+    );
+    for (const statement of migration.split("--> statement-breakpoint")) db.run(sql.raw(statement));
+
+    const res = await app.inject(`/api/costs/quotes/${q.id}`);
+    expect(res.statusCode).toBe(200);
+    const read = res.json();
+    expect(read.form.overrides.manual).toEqual([
+      { id: "m1", name: "Box", price: 9, kind: "other" },
+    ]);
+    expect(read.form.taxes.other).toEqual(vat);
+    // The prices as saved: the line was production then, under IVA; nothing went stale.
+    expect(read.quote.lines).toEqual([{ key: "m1", kind: "manual", unitPrice: 900, quantity: 1 }]);
+    expect(read.quote.total).toBe(900 + 207);
+    expect(read.updatedAt).toBe(q.updatedAt);
+    expect((await generate(q.id)).statusCode).toBe(200);
+    const [page] = await pagesOf((await download(q.id)).rawPayload);
+    for (const text of ["Box 1 €9.00 23% €9.00", "IVA (23%)€2.07", "Total€11.07"])
+      expect(page).toContain(squash(text));
   });
 
   it("refuses labels it doesn't know or misses", async () => {
