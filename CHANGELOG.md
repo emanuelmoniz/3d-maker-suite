@@ -2,6 +2,25 @@
 
 All notable changes are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [6.5.0-alpha.2] - 2026-12-11
+
+Pre-release, second of 6.5.0. Lists everything since 6.5.0-alpha.1. Back up before updating. Three migrations (0175 to 0177). Updating keeps all data: saved quotes keep their prices, their added lines become **Other**, and loaded spools stay as they are. Connectors update to the hub's version. This pre-release does not publish the wiki or the documentation site.
+
+### Added
+- **Added lines have a kind**: a line added by hand to a quote is **Production**, **Labor** or **Other**. Production and Labor get their own discount and tax; Other gets no discount and the new **Tax on other**. **Accounting** has **Include tax in price on other**, and the lines table of a document template can show the line's **Type** ([wiki/Quotes.md](wiki/Quotes.md))
+- **A drying AMS shows it**: the dashboard and the printer's page say that a unit is drying, with the time left, and the target temperature when the printer tells it (Bambu LAN, read only) ([wiki/Bambu-LAN.md](wiki/Bambu-LAN.md))
+- **A slot with no spool raises an alert**, one per printer, after 2 minutes. **Loaded spools** also has **Suggested** with **Accept**, **Add as a new spool**, and an offer to give a picked spool the slot's colour or filament preset ([wiki/Printers.md](wiki/Printers.md), [wiki/Alerts.md](wiki/Alerts.md))
+- **AMS slots are matched on the filament preset too**, so two spools of one colour on different filaments are told apart ([wiki/Printers.md](wiki/Printers.md))
+
+### Changed
+- **The failure margin applies to production only**: a quote with no production has none, and labour no longer carries it. It changes the price of new quotes and of quotes you work out again; saved quotes keep theirs
+- **A spool swapped in the AMS leaves its slot**, also one you picked. A spool loads by itself only with exactly the slot's material and colour; several that fit are suggested, never loaded. A print on a spool that doesn't fit what the slot reads waits in **Filament to review** ([wiki/Printers.md](wiki/Printers.md))
+- **A line without a spool shows on the print's form**: after **Don't track**, or while it waits for review, you can still pick its spool there ([wiki/Prints.md](wiki/Prints.md), [wiki/Filament-Review.md](wiki/Filament-Review.md))
+- The filament alert counts prints rather than filament lines
+
+### Fixed
+- **Bambu Cloud spools came in grey**: a spool the AMS had added by itself was read as grey and then showed as changed on every review. Its colour is now read, and spools still grey from an earlier import take the real colour on the next sync. A colour that can't be read waits for you to fill it in ([wiki/Bambu-Cloud.md](wiki/Bambu-Cloud.md))
+
 ## [6.5.0-alpha.1] - 2026-12-10
 
 Pre-release, first of 6.5.0. Lists everything since 6.4.3. Back up before updating. Seven migrations (0168 to 0174). Updating keeps all data: every document and email template is kept and converted, and a quote's PDF and email look as before. Connectors update to the hub's version. This pre-release does not publish the wiki or the documentation site.

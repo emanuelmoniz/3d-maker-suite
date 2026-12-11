@@ -6810,7 +6810,7 @@ Do Step 12e of the 6.5.0 plan in PLAN.md.
 
 ## Phase 85 - Release
 
-### [ ] Step 13 - Real test, docs, push & v6.5.0-alpha.2
+### [x] Step 13 - Real test, docs, push & v6.5.0-alpha.2
 **Model:** Sonnet · **Effort:** Medium
 **Scope:**
 - Real test with the user (what changed since `v6.5.0-alpha.1`, Step 11b):
@@ -6827,6 +6827,7 @@ Do Step 12e of the 6.5.0 plan in PLAN.md.
 - Commit on `dev`, push, tag `v6.5.0-alpha.2` on `dev`.
 
 **Done when:** every scenario worked; the tag is pushed and the workflow is green; the pre-release did not publish the wiki.
+**Done (2026-12-11):** the user skipped the real tests and chose to release without Step 10, still open (so no placed logo or overlap warning to test). Checked by the full unit and e2e suites, and by upgrading a copy of the dev hub's alpha.1-level data and reading it through the API (no server error). Nothing to fix. Envelopes on paper and a spool swap on the AMS are **R15**; the filament preset per slot is R14.
 **Prompt:**
 ```
 Do Step 13 of the 6.5.0 plan in PLAN.md. Guide me through each scenario, then fix what we find.
@@ -7020,6 +7021,7 @@ How to use this section:
 | [ ] | **R12** A Bambu printer at its connection limit | The A1, a hub and a connector on its network | Open (6.4.0 Step 15c) |
 | [ ] | **R13** A Bambu LAN print that ended while the app was down, with the next one running | The A1 and a Bambu LAN source (here or on a connector) | Open (6.4.0 Step 15d) |
 | [ ] | **R14** The filament preset an AMS slot reports, for a spool without a tag | The A1 with its AMS, Bambu Studio, two spools without a tag | Open (6.5.0 Step 12f) |
+| [ ] | **R15** Envelope windows on paper, and a real spool swap in the AMS | A printer, EU DL and US #10 window envelopes, the A1 with its AMS, a new Bambu spool, a Bambu Cloud source | Open (6.5.0 Step 13) |
 
 The Phase 67b and Hub scenarios of 6.3.0 Step 9 (backups before migrations, restore on a new install, **Uninstall…**, the first admin from another device, the hub moved to a new address, a connector replaced or removed) stay in Step 9: they depend on steps not built yet, and Step 9 lists them. Two additions to Step 9 from this section: the first-admin check in Docker (R5, step 9) and the `PUID` check on a real NAS (R5).
 
@@ -7259,3 +7261,14 @@ docker run --rm --network host -v "$PWD/listen.mjs:/listen.mjs:ro" node:22-trixi
 - [ ] **A user preset.** Pass: slot 2 (your own preset) takes the spool whose preset has the id it reports.
 
 **Write down:** what the printer reported in `packages/adapters/bambu/fixtures/lan/SOURCE.md` (a section "Filament preset per slot (6.5.0 Step 12f)"), ADR-0015's Step 12f amendment's last line, and a line in the CHANGELOG's next entry ("Tested by hand: the filament preset of a tray without a tag"), or the failure as a fix or plan step. If the printer reports an id the preset's file doesn't give, a preset must also accept its parent's id: that is a fix.
+
+## R15 - Envelope windows on paper, and a real spool swap in the AMS
+**Why open:** the user skipped the real tests of Step 13. The windows' positions, a swapped, suggested and unmatched spool, and the cloud's colours are covered by tests with a mock printer and recorded answers, not on paper or on the AMS.
+
+**Have ready:** the production or dev hub on 6.5.0, a quote with a client address, both kinds of window envelope, the A1 idle with its Bambu LAN and Bambu Cloud sources, a Bambu spool the app doesn't have yet.
+
+- [ ] **Envelopes.** Print a quote with an EU envelope template and one with a US envelope template at 100 % scale, fold each and put it in its envelope. Pass: the whole address shows in the window.
+- [ ] **A new Bambu spool.** Put it in the AMS and sync the cloud source. Pass: it comes in with its colour and loads in its slot. The spools that came in grey have their colours.
+- [ ] **A swap.** Pick a spool in a slot, then put another in that slot. Pass: the slot clears and loads or suggests the new one, or an alert names the slot after 2 minutes; a print on it waits in Filament to review and the old spool isn't charged.
+
+**Write down:** a line in the CHANGELOG's next entry ("Tested by hand: window envelopes, and a spool swap in the AMS"), or the failure as a fix or plan step.
