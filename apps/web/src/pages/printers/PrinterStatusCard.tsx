@@ -207,7 +207,7 @@ function SpoolUnit({
           (module?.name ?? (id < 128 ? t("printers:status.unit", { n: id + 1 }) : slotName(t, id)))
         )}
       </h4>
-      {u && (u.humidityPct != null || u.humidityLevel != null || u.temperature != null) && (
+      {u && (
         <dl className="flex flex-wrap gap-x-5 gap-y-1">
           {(u.humidityPct != null || u.humidityLevel != null) && (
             <div className="flex gap-1.5">
@@ -223,6 +223,21 @@ function SpoolUnit({
             <div className="flex gap-1.5">
               <dt className="text-muted">{t("printers:status.unitTemperature")}</dt>
               <dd>{celsius(u.temperature)}</dd>
+            </div>
+          )}
+          {u.drying && (
+            <div className="flex gap-1.5">
+              <dt className="text-muted">{t("printers:status.drying")}</dt>
+              <dd>
+                {u.drying.targetTemperature != null
+                  ? t("printers:status.dryingLeftAt", {
+                      temperature: celsius(u.drying.targetTemperature),
+                      left: formatDuration(u.drying.remainingMin * 60),
+                    })
+                  : t("printers:status.dryingLeft", {
+                      left: formatDuration(u.drying.remainingMin * 60),
+                    })}
+              </dd>
             </div>
           )}
         </dl>

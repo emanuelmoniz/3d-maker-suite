@@ -16,6 +16,7 @@ Captured 2026-11-14 for ADR-0015 (Plan 6.0.0 Step 1) with `spike/printers/bambu.
 | `print-1-finish.json` | the finished print, from the cloud's `project_file` command to the first messages after `FINISH`, with the time each arrived |
 | `print-2-failed.json` | the cancelled print, the same way |
 | `pushall-finish.json` | a full status about 45 min after a finished print, with an AMS 2 Pro (2026-12-03); its job is renamed to the one of `print-1-finish.json` |
+| `pushall-drying.json` | a full status about 5 min into a drying cycle on the AMS 2 Pro (2026-12-11), cut to the state and the AMS |
 | `job.bbl` | the note beside that job's file, renamed the same way, its size and MD5 not real |
 | `two-filaments.3mf` | only a `slice_info.config`, cut by hand to plate 3's two filaments of the job from 26 November |
 
@@ -82,3 +83,14 @@ Checked on 2026-12-03 on the same A1, read-only, while it showed a finished job:
 - **`/timelapse` and `/ipcam`:** timelapse and recording are off on this printer.
 
 With the new adapter and a tracker in memory holding print #642 while the printer showed #644: it read #642's `.3mf` (136 KB, 1.6 s) and its `.bbl` (470 B, 1 s) and gave 1.63 g on slot 3, what the app had stored for it.
+
+## AMS drying (6.5.0 Step 12)
+
+Checked on 2026-12-11 on the same A1 with its AMS 2 Pro (printer firmware 01.09.00.00, AMS 04.01.21.95), read-only: `get_version`, `pushall` about every 5 min, and everything the printer sent from an idle AMS through a cycle started and stopped by hand on the printer's side (12 h asked, stopped after 15 min).
+
+- **While printing, the A1 offers no drying:** the option is greyed out.
+- **`dry_time` is the time left in minutes,** 0 when the unit isn't drying. It started at 719 for a 12 h cycle and counts down by the minute. It is in every report, partial ones too.
+- **Bits 4-7 of `info` are the drying state:** `2003` idle, `2013` checking (2 s, `dry_time` still 0), `2023` drying. The names are Bambu Studio's (`DryStatus`: 0 off, 1 checking, 2 drying, 3 cooling, 4 stopping, 5 error). Bits 18-21 (`0x140000`) are its two drying fans.
+- **No target temperature, duration or filament.** A full report while drying has the same fields as an idle one: no `dry_setting` object, where Bambu Studio and ha-bambulab read `dry_temperature`, `dry_duration` and `dry_filament`. Only `temp`, the temperature inside now, moves (23 to 45 °C in about 6 min), and `humidity_raw` (41 to 31 in 15 min).
+- **The stop sends an impossible time.** Within 5 s: `info: "142003"` (off, fans still on) with `dry_time` still 705, then `2003` with `dry_time: 71582` (about 2^32 ms in minutes), then `dry_time: 0`. ha-bambulab reports 715827 after a repeated drying command. The app takes nothing past 24 h.
+- Not checked: a cycle that runs to its end, a cooling state, an AMS HT, and a printer that sends `dry_setting`.

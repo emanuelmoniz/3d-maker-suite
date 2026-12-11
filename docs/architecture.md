@@ -232,7 +232,8 @@ type PrinterSnapshot = {
     fileUnread?: { reason: 'not_found' | 'refused' | 'unreachable' | 'unplaced'; paths?: string[] };
   };
   temperatures?: { nozzle?: number; nozzleTarget?: number; bed?: number; bedTarget?: number; chamber?: number };
-  units?: { id: number; humidityPct?: number; humidityLevel?: number; temperature?: number }[];  // spool units that measure; level 1 wet to 5 dry
+  units?: { id: number; humidityPct?: number; humidityLevel?: number; temperature?: number;
+    drying?: { remainingMin: number; targetTemperature?: number } }[];  // spool units that measure or dry; level 1 wet to 5 dry
   modules?: { type: string; name: string; serial: string; firmware?: string }[];  // parts that can be accessories (an AMS), read at connect
   slots: {
     slot: number; material?: string; colorHex?: string; rfid?: string; spoolId?: string;

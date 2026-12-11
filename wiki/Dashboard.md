@@ -22,7 +22,7 @@ Each widget shows live data and, when it makes sense, a **View all** link to the
 
 | Widget | What it shows | Settings |
 |---|---|---|
-| **Live status** | One card per printer that reports what it is doing: state, progress, time left, temperatures, filament and what a spool unit (an AMS) measures inside. Takes the full width. See [Printer details](Printers.md#live-status) | None |
+| **Live status** | One card per printer that reports what it is doing: state, progress, time left, temperatures, filament and what a spool unit (an AMS) measures inside and whether it is drying. Takes the full width. See [Printer details](Printers.md#live-status) | None |
 | **Stat** | One number, such as the count of prints. Its small text says the period | **Metric**, **Period** |
 | **Chart over time** | Bars per day for the period. Takes the full width | **Metric**, **Period** |
 | **Printers** | Each printer with its state (**Working**, **Maintenance**, **Out of order**, **Retired**, or your own). The name opens the printer | None |

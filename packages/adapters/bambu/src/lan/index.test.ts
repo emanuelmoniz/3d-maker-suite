@@ -514,6 +514,32 @@ describe("toSnapshot's units (6.4.0 Step 12)", () => {
   it('an AMS Lite measures nothing: its "5", "0" and "0.0" are not values', () => {
     expect(of(json("pushall-idle.json").print)).toBeUndefined();
   });
+
+  // 6.5.0 Step 12.
+  const drying = (extra: Record<string, unknown>) =>
+    of({ ams: { ams: [{ ...pro, info: "2023", ...extra }] } })?.[0]?.drying;
+
+  it("an AMS drying on the A1 gives the minutes left and no target", () => {
+    expect(of(json("pushall-drying.json").print)).toEqual([
+      { id: 0, humidityPct: 39, temperature: 40.9, drying: { remainingMin: 715 } },
+    ]);
+  });
+  it("an AMS that isn't drying says nothing of it", () => {
+    expect(of(json("pushall-finish.json").print)?.[0]?.drying).toBeUndefined();
+  });
+  // Not from the A1: where Bambu Studio and ha-bambulab read the target from.
+  it("the target comes from dry_setting, when the printer tells one", () => {
+    expect(drying({ dry_time: 719, dry_setting: { dry_temperature: 55 } })).toEqual({
+      remainingMin: 719,
+      targetTemperature: 55,
+    });
+    expect(drying({ dry_time: 719, dry_setting: { dry_temperature: -1 } })).toEqual({
+      remainingMin: 719,
+    });
+  });
+  it.each([0, 1441, 71582, 715827, -5, 12.5, "abc"])("dry_time %s is no time left", (dryTime) => {
+    expect(drying({ dry_time: dryTime })).toBeUndefined();
+  });
 });
 
 describe("the printer's modules (6.4.0 Step 13)", () => {

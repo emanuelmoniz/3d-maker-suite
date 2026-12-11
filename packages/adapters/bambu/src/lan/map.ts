@@ -131,6 +131,8 @@ const amsSchema = z.object({
         humidity: z.unknown().optional(),
         humidity_raw: z.unknown().optional(),
         temp: z.unknown().optional(),
+        dry_time: z.unknown().optional(),
+        dry_setting: z.unknown().optional(),
       }),
     )
     .default([]),
@@ -175,10 +177,29 @@ export function slotsOf(r: Report): PrinterSnapshot["slots"] {
   return trays.filter((t) => !!t);
 }
 
+/** The longest an AMS dries in one go. Anything past it isn't a time left. */
+const MAX_DRY_MIN = 24 * 60;
+
+/**
+ * The unit's drying, while it dries: `dry_time` is the minutes left, 0 otherwise. A time no cycle
+ * can have (the A1 sends 71582 as a cycle is stopped) shows nothing. The target is in
+ * `dry_setting` (Bambu Studio reads it), which the A1 doesn't send (fixtures/lan/SOURCE.md).
+ */
+function dryingOf(timeLeft: unknown, setting: unknown) {
+  const remainingMin = num(timeLeft);
+  if (!remainingMin || !Number.isInteger(remainingMin)) return;
+  if (remainingMin < 0 || remainingMin > MAX_DRY_MIN) return;
+  const target = num(
+    (setting as { dry_temperature?: unknown } | null | undefined)?.dry_temperature,
+  );
+  return { remainingMin, ...(target != null && target > 0 && { targetTemperature: target }) };
+}
+
 /**
  * What each AMS measures: the percent (`humidity_raw`, AMS 2 Pro and HT), else the printer's level
  * (`humidity`, 1 wet to 5 dry), and the temperature. An AMS Lite has no sensor and still sends
  * `humidity: "5"`, `humidity_raw: "0"`, `temp: "0.0"`: a 0 is "not measured" (fixtures/lan/SOURCE.md).
+ * And whether it dries.
  */
 export function unitsOf(r: Report): NonNullable<PrinterSnapshot["units"]> {
   const ams = amsSchema.safeParse(r.ams ?? {});
@@ -190,13 +211,15 @@ export function unitsOf(r: Report): NonNullable<PrinterSnapshot["units"]> {
     const level = temperature != null && humidityPct == null ? num(a.humidity) : undefined;
     const humidityLevel =
       level && Number.isInteger(level) && level >= 1 && level <= 5 ? level : undefined;
-    if (temperature == null && humidityPct == null) return [];
+    const drying = dryingOf(a.dry_time, a.dry_setting);
+    if (temperature == null && humidityPct == null && !drying) return [];
     return [
       {
         id: a.id,
         ...(humidityPct != null && { humidityPct }),
         ...(humidityLevel && { humidityLevel }),
         ...(temperature != null && { temperature }),
+        ...(drying && { drying }),
       },
     ];
   });

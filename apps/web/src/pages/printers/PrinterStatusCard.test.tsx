@@ -69,6 +69,17 @@ test("shows no unit when none measures, or the printer is offline", () => {
   );
 });
 
+// 6.5.0 Step 12.
+test("a unit that dries shows its time left, and the target in front of it", () => {
+  expect(render({ units: [{ id: 0, humidityPct: 39, drying: { remainingMin: 200 } }] })).toContain(
+    "Drying 3h 20m left",
+  );
+  expect(
+    render({ units: [{ id: 0, drying: { remainingMin: 200, targetTemperature: 55 } }] }),
+  ).toContain("Drying 55°C · 3h 20m left");
+  expect(render({ units: [{ id: 0, humidityPct: 39 }] })).not.toContain("Drying");
+});
+
 // 6.4.0 Step 15: each unit is a section of its own, named after its accessory, with its spools;
 // the spool outside any unit stays with the printer.
 test("each unit has its own section with its spools, named and linked as its accessory", () => {

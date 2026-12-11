@@ -6669,7 +6669,7 @@ Do Step 11b of the 6.5.0 plan in PLAN.md. Fix the print form first, then guide m
 
 ## Phase 83 - What the printer tells
 
-### [ ] Step 12 - AMS drying: time left and temperature
+### [x] Step 12 - AMS drying: time left and temperature
 **Model:** Sonnet · **Effort:** High
 **Why:** an AMS 2 Pro (and an AMS HT) can dry its filament; the user wants to see it in the app, with the time left and the temperature, if Bambu LAN tells (asked by the user, 2026-12-08). Each AMS unit in a report already carries `dry_time` (0 in every capture so far, `fixtures/lan/SOURCE.md`), and the ha-bambulab integration shows a remaining drying time for the AMS 2 Pro and HT, and a drying temperature, duration and filament for the 2 Pro and HT: the fields are there, what they hold while drying isn't measured here yet.
 **Scope (proposed: live status only, read only, like 6.4.0 Step 12):**

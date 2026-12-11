@@ -192,8 +192,8 @@ export const printerSnapshotSchema = z.object({
     )
     .default([]),
   /**
-   * What the printer's spool units measure now (an AMS), only the units that measure something.
-   * Live status only: no history.
+   * What the printer's spool units measure now (an AMS), only the units that measure something or
+   * dry. Live status only: no history.
    */
   units: z
     .array(
@@ -206,6 +206,14 @@ export const printerSnapshotSchema = z.object({
         humidityLevel: z.number().int().min(1).max(5).optional(),
         /** °C. */
         temperature: z.number().optional(),
+        /** Set while the unit dries its spools. Read only: the app starts and stops nothing. */
+        drying: z
+          .object({
+            remainingMin: z.number().int().positive(),
+            /** °C, for a printer that says what it heats to. */
+            targetTemperature: z.number().positive().optional(),
+          })
+          .optional(),
       }),
     )
     .optional(),
