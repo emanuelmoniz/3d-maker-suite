@@ -27,8 +27,13 @@ test("the mock printer shows live and its print lands when it ends", async ({ pa
   const unit = card.getByRole("region", { name: "Unit 1" });
   await expect(unit).toContainText("32%");
   await expect(unit.getByRole("list", { name: "Filament" })).toContainText("PLA");
+  // 6.6.0 Step 2: the unit's status on its heading; the printing one feeds its slot, the drying
+  // one dries.
+  await expect(unit).toContainText("In use");
   // 6.5.0 Step 12: a unit that dries says so, with the target and the time left; the other doesn't.
-  await expect(card.getByRole("region", { name: "Unit 2" })).toContainText("55°C · 3h 20m left");
+  const drying = card.getByRole("region", { name: "Unit 2" });
+  await expect(drying).toContainText("55°C · 3h 20m left");
+  await expect(drying).toContainText("Drying");
   await expect(unit).not.toContainText("Drying");
 
   // A print ends every 20 s: it is recorded once, under its own title.

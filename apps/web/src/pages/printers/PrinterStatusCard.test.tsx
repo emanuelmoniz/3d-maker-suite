@@ -57,9 +57,9 @@ test("shows each unit's humidity, percent or level, and its temperature", () => 
       { id: 128, temperature: 30 },
     ],
   });
-  expect(text).toContain("Unit 1 Humidity 39% Temperature 22°C");
-  expect(text).toContain("Unit 2 Humidity 4 of 5 (5 is driest)");
-  expect(text).toContain("Single-slot unit 1 Temperature 30°C");
+  expect(text).toContain("Unit 1 Idle Humidity 39% Temperature 22°C");
+  expect(text).toContain("Unit 2 Idle Humidity 4 of 5 (5 is driest)");
+  expect(text).toContain("Single-slot unit 1 Idle Temperature 30°C");
 });
 
 test("shows no unit when none measures, or the printer is offline", () => {
@@ -78,6 +78,25 @@ test("a unit that dries shows its time left, and the target in front of it", () 
     render({ units: [{ id: 0, drying: { remainingMin: 200, targetTemperature: 55 } }] }),
   ).toContain("Drying 55°C · 3h 20m left");
   expect(render({ units: [{ id: 0, humidityPct: 39 }] })).not.toContain("Drying");
+});
+
+// 6.6.0 Step 2: the unit's status on its heading, like the printer's state.
+test("each unit shows Idle, In use while it feeds a print, or Drying while it dries", () => {
+  expect(render({ units: [{ id: 0, humidityPct: 39 }] })).toContain("Unit 1 Idle");
+  expect(
+    render({
+      state: "printing",
+      slots: [{ slot: 0, unit: 0, material: "PLA", active: true }],
+      units: [{ id: 0, humidityPct: 39 }],
+    }),
+  ).toContain("Unit 1 In use");
+  expect(
+    render({
+      state: "printing",
+      slots: [{ slot: 0, unit: 0, material: "PLA", active: true }],
+      units: [{ id: 0, drying: { remainingMin: 200 } }],
+    }),
+  ).toContain("Unit 1 Drying");
 });
 
 // 6.4.0 Step 15: each unit is a section of its own, named after its accessory, with its spools;
@@ -99,7 +118,7 @@ test("each unit has its own section with its spools, named and linked as its acc
   const html = render(snapshot, known, true);
   expect(html).toContain('href="/printers/accessories/acc-1"');
   const text = render(snapshot, known);
-  expect(text).toMatch(/A1 .*TPU .*02-AMS Pro 2 Humidity 39% PLA AMS Lite PETG/);
+  expect(text).toMatch(/A1 .*TPU .*02-AMS Pro 2 Idle Humidity 39% PLA AMS Lite Idle PETG/);
 });
 
 test("a slot's matched spool shows by name, linked, with what is left; an unmatched one as before", () => {

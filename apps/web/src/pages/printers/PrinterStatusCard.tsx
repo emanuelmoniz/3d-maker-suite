@@ -33,6 +33,12 @@ const LAYERS: Partial<Record<PrinterState, string>> = {
   cancelled: "bg-muted",
   error: "bg-bad",
 };
+/** A unit's status on its heading: what it does now, in the printer's words. */
+const UNIT_STATUS = {
+  idle: { label: "printers:status.states.idle", dot: "bg-muted" },
+  inUse: { label: "printers:status.inUse", dot: "bg-accent" },
+  drying: { label: "printers:status.drying", dot: "bg-warn" },
+} as const;
 /** Lines in the layer stack. */
 const LINES = 12;
 const RUNNING = new Set<PrinterState>(["preparing", "printing", "paused"]);
@@ -196,17 +202,33 @@ function SpoolUnit({
   const module = s.modules?.find((m) => m.unit === id);
   const accessory = module && accessories.get(module.serial.toLowerCase());
   const u = s.units?.find((x) => x.id === id);
+  const unitSlots = s.slots.filter((x) => x.unit === id);
+  // What the unit is doing, like the printer's state: drying while it dries its spools, feeding
+  // the print while it does, idle otherwise.
+  const status =
+    u?.drying != null
+      ? "drying"
+      : s.state === "printing" && unitSlots.some((x) => x.active)
+        ? "inUse"
+        : "idle";
   return (
     <section aria-labelledby={heading} className={cx("grid content-start gap-2", className)}>
-      <h4 id={heading} className="font-medium wrap-anywhere">
-        {accessory ? (
-          <Link to="/printers/accessories/$id" params={{ id: accessory.id }} className={textLink}>
-            {accessory.name}
-          </Link>
-        ) : (
-          (module?.name ?? (id < 128 ? t("printers:status.unit", { n: id + 1 }) : slotName(t, id)))
-        )}
-      </h4>
+      <div className="flex items-start justify-between gap-2">
+        <h4 id={heading} className="min-w-0 font-medium wrap-anywhere">
+          {accessory ? (
+            <Link to="/printers/accessories/$id" params={{ id: accessory.id }} className={textLink}>
+              {accessory.name}
+            </Link>
+          ) : (
+            (module?.name ??
+            (id < 128 ? t("printers:status.unit", { n: id + 1 }) : slotName(t, id)))
+          )}
+        </h4>
+        <p className="flex shrink-0 items-center gap-1.5 font-medium">
+          <span className={cx("size-2 rounded-full", UNIT_STATUS[status].dot)} aria-hidden />
+          {t(UNIT_STATUS[status].label)}
+        </p>
+      </div>
       {u && (
         <dl className="flex flex-wrap gap-x-5 gap-y-1">
           {(u.humidityPct != null || u.humidityLevel != null) && (
@@ -242,7 +264,7 @@ function SpoolUnit({
           )}
         </dl>
       )}
-      <Slots slots={s.slots.filter((x) => x.unit === id)} loaded={loaded} spools={spools} />
+      <Slots slots={unitSlots} loaded={loaded} spools={spools} />
     </section>
   );
 }

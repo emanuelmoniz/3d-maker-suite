@@ -6873,7 +6873,7 @@ How this plan works:
 Do Step 1 of the 6.6.0 plan in PLAN.md.
 ```
 
-### [ ] Step 2 - AMS unit status and its loaded spools on the printer page
+### [x] Step 2 - AMS unit status and its loaded spools on the printer page
 **Claude:** Haiku · Low · **Local:** off
 **Scope:**
 - A unit (AMS) section on `PrinterStatusCard` (`apps/web/src/pages/printers/PrinterStatusCard.tsx`) gets a status on the top right, like the printer's state: **Idle** when nothing is being done, **In use** when the printer is printing and the unit feeds a spool, **Drying** when the unit reports `drying`. New i18n keys for the two new labels (Idle and Drying reuse the printer's wording where it fits).
