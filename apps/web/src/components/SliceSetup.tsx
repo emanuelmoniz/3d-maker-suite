@@ -18,7 +18,7 @@ import {
   usableSpool,
 } from "@3d-maker-suite/core";
 import type { TFunction } from "i18next";
-import { ArrowRight, Plus, TriangleAlert } from "lucide-react";
+import { ArrowRight, Plus, Trash2, TriangleAlert } from "lucide-react";
 import { type ReactNode, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useCatalogWithArchived, useModelInfo } from "../lib/catalog.ts";
@@ -744,30 +744,37 @@ export function SliceSetup({
     ) : (
       <ReadOnly>{slicers.slicers[0]?.name}</ReadOnly>
     );
-  // The file picker: pick a file, Add puts all its plates on the list below (Step 4).
+  // The file picker: pick a file, Add puts all its plates on the list below (Step 4). The
+  // standard pick-and-add pattern: label, searchable Combobox, Add (the quote's Project field).
   const picker = (
-    <div className="flex max-w-2xl items-center gap-2">
-      <Combobox
-        aria-label={t("projects:slicing.pickFile")}
-        className="min-w-0 flex-1"
-        options={files.map((f) => ({ value: f.path, label: f.label }))}
-        value={toAdd}
-        disabled={disabled}
-        onChange={setToAdd}
-      />
-      <Button
-        disabled={disabled || !toAdd}
-        onClick={() => {
-          const f = files.find((x) => x.path === toAdd);
-          if (f) {
-            setFile(f, true);
-            setToAdd("");
-          }
-        }}
-      >
-        <Plus className="size-4" aria-hidden />
-        {t("projects:slicing.add")}
-      </Button>
+    <div className="grid max-w-md gap-1.5">
+      <label htmlFor={`${uid}-pick`} className="font-medium">
+        {t("projects:slicing.pickFile")}
+      </label>
+      <div className="flex gap-2">
+        <div className="min-w-0 flex-1">
+          <Combobox
+            id={`${uid}-pick`}
+            options={files.map((f) => ({ value: f.path, label: f.label }))}
+            value={toAdd}
+            disabled={disabled}
+            onChange={setToAdd}
+          />
+        </div>
+        <Button
+          disabled={disabled || !toAdd}
+          onClick={() => {
+            const f = files.find((x) => x.path === toAdd);
+            if (f) {
+              setFile(f, true);
+              setToAdd("");
+            }
+          }}
+        >
+          <Plus className="size-4" aria-hidden />
+          {t("projects:slicing.add")}
+        </Button>
+      </div>
     </div>
   );
   const rail = (
@@ -928,301 +935,333 @@ export function SliceSetup({
         </>
       )}
       {added.length > 0 && (
-        <div className="flex justify-end">
-          <Button variant="ghost" onClick={() => setOpen(new Set(allOpen ? [] : cards))}>
-            {t(allOpen ? "projects:slicing.collapseAll" : "projects:slicing.expandAll")}
-          </Button>
-        </div>
-      )}
-      {added.map((f) => {
-        const picked = value.filter((v) => v.file === f.path).length;
-        const fileId = `${uid}-${f.path}`;
-        return (
-          <fieldset key={f.path} className="min-w-0 rounded-lg border border-border bg-surface">
-            <legend className="sr-only">{f.label}</legend>
-            <FoldHeader
-              as={FileHeading}
-              headingId={`${fileId}-title`}
-              bodyId={`${fileId}-body`}
-              open={open.has(f.path)}
-              onToggle={() => toggle(f.path)}
-              title={f.label}
-              subtitle={t("projects:slicing.platesPicked", { picked, count: f.plates.length })}
-              start={
-                <PickBox
-                  label={t("projects:slicing.useFile", { file: f.label })}
-                  checked={picked > 0 && picked >= f.plates.length}
-                  indeterminate={picked > 0 && picked < f.plates.length}
-                  disabled={disabled || !f.plates.length}
-                  onChange={(on) => setFile(f, on)}
-                />
-              }
-              meta={
-                keysOf(f).some(attention) && (
-                  <span className="ml-auto flex shrink-0 text-warn">
-                    <TriangleAlert aria-hidden className="size-5" />
-                    <span className="sr-only">{t("projects:slicing.fileAttention")}</span>
-                  </span>
-                )
-              }
-            />
-            <ul
-              id={`${fileId}-body`}
-              hidden={!open.has(f.path)}
-              className="space-y-3 border-t border-border p-2 sm:p-3"
-            >
-              {f.plates.map((p) => {
-                const key = plateKey({ file: f.path, plate: p.index });
-                const setup = byKey.get(key);
-                const state = attention(key);
-                const name = p.name ?? t("projects:detail.plate", { index: p.index });
-                const plateId = `${uid}-${key}`;
-                const r = setup && resolved(f, setup);
-                const warning = setup && r && warningOf(f, setup, r);
-                const note = setup && foreignOf(setup);
-                const machines =
-                  setup &&
-                  r &&
-                  machineOptions(
-                    r,
-                    resolved(f, { ...setup, machinePresetId: null }).machine,
-                    fromFileLabel(f.machinePreset),
-                  );
-                return (
-                  <li key={key} className="rounded-lg border border-border">
-                    <FoldHeader
-                      as={PlateHeading}
-                      small
-                      headingId={`${plateId}-title`}
-                      bodyId={`${plateId}-body`}
-                      open={open.has(key)}
-                      onToggle={() => toggle(key)}
-                      title={name}
-                      start={
-                        <PickBox
-                          label={t("projects:slicing.usePlate", { plate: name })}
-                          checked={!!setup}
-                          disabled={disabled}
-                          onChange={(on) => setPlate(f, p, on)}
-                        />
-                      }
-                      icon={
-                        p.thumbnail && f.thumbnailUrl ? (
-                          <img
-                            src={f.thumbnailUrl(p.thumbnail)}
-                            alt=""
-                            loading="lazy"
-                            className="size-16 shrink-0 rounded bg-surface-2 object-contain"
-                          />
-                        ) : (
-                          <span className="size-16 shrink-0 rounded bg-surface-2" />
-                        )
-                      }
-                      subtitle={
-                        setup && (
-                          <>
-                            {state && (
-                              <span className="block text-warn">
-                                {state === "outdated"
-                                  ? t("projects:slicing.state.outdated")
-                                  : t("projects:slicing.state.missing")}
-                              </span>
-                            )}
-                            {plateInfo?.(key)}
-                            <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                              {r?.printer && <span>{printerName(t, r.printer)}</span>}
-                              <span aria-hidden className="flex flex-wrap gap-1">
-                                {p.filaments.map((x) => (
-                                  <Swatch key={x.slot} hex={x.color?.slice(0, 7)} />
-                                ))}
-                              </span>
-                            </span>
-                          </>
-                        )
-                      }
-                    />
-                    <div
-                      id={`${plateId}-body`}
-                      hidden={!open.has(key)}
-                      className="space-y-3 border-t border-border p-3"
-                    >
-                      {setup && r && machines ? (
-                        <>
-                          <SetupRail>
-                            {slicers.slicers.length > 0 && (
-                              <SetupRow
-                                first
-                                label={t("projects:slicing.slicer")}
-                                readOnly={slicers.slicers.length === 1}
-                              >
-                                {slicerLine(
-                                  t("projects:slicing.slicerOf", { plate: name }),
-                                  setup.slicerIntegrationId,
-                                  (id) => setOf(f, key, setup, slicerChange(setup, id)),
-                                  slicerOptions(f, setup),
-                                )}
-                              </SetupRow>
-                            )}
-                            <SetupRow
-                              first={!slicers.slicers.length}
-                              label={t("projects:slicing.printer")}
-                            >
-                              <Combobox
-                                aria-label={t("projects:slicing.printerOf", { plate: name })}
-                                options={printerOptions((x) => printerFitsFile(x, fileInfo(f)))}
-                                value={r.printer?.id ?? ""}
-                                disabled={disabled || !printers.length}
-                                onChange={(id) =>
-                                  setOf(f, key, setup, {
-                                    printerId: id,
-                                    machinePresetId: null,
-                                    cost: costOnPrinter(setup.cost, id),
-                                  })
-                                }
+        <Collapsible title={t("projects:slicing.files")}>
+          <div className="space-y-4">
+            <div className="flex justify-end">
+              <Button variant="ghost" onClick={() => setOpen(new Set(allOpen ? [] : cards))}>
+                {t(allOpen ? "projects:slicing.collapseAll" : "projects:slicing.expandAll")}
+              </Button>
+            </div>
+            {added.map((f) => {
+              const picked = value.filter((v) => v.file === f.path).length;
+              const fileId = `${uid}-${f.path}`;
+              return (
+                <fieldset
+                  key={f.path}
+                  className="min-w-0 rounded-lg border border-border bg-surface"
+                >
+                  <legend className="sr-only">{f.label}</legend>
+                  <FoldHeader
+                    as={FileHeading}
+                    headingId={`${fileId}-title`}
+                    bodyId={`${fileId}-body`}
+                    open={open.has(f.path)}
+                    onToggle={() => toggle(f.path)}
+                    title={f.label}
+                    subtitle={t("projects:slicing.platesPicked", {
+                      picked,
+                      count: f.plates.length,
+                    })}
+                    start={
+                      <PickBox
+                        label={t("projects:slicing.useFile", { file: f.label })}
+                        checked={picked > 0 && picked >= f.plates.length}
+                        indeterminate={picked > 0 && picked < f.plates.length}
+                        disabled={disabled || !f.plates.length}
+                        onChange={(on) => setFile(f, on)}
+                      />
+                    }
+                    meta={
+                      keysOf(f).some(attention) && (
+                        <span className="ml-auto flex shrink-0 text-warn">
+                          <TriangleAlert aria-hidden className="size-5" />
+                          <span className="sr-only">{t("projects:slicing.fileAttention")}</span>
+                        </span>
+                      )
+                    }
+                    end={
+                      // Remove a file added by mistake: its plates leave, the picker adds it back.
+                      <Button
+                        variant="ghost"
+                        aria-label={t("projects:slicing.removeFile", { file: f.label })}
+                        disabled={disabled}
+                        onClick={() => setFile(f, false)}
+                      >
+                        <Trash2 className="size-4 text-bad" aria-hidden />
+                      </Button>
+                    }
+                  />
+                  <ul
+                    id={`${fileId}-body`}
+                    hidden={!open.has(f.path)}
+                    className="space-y-3 border-t border-border p-2 sm:p-3"
+                  >
+                    {f.plates.map((p) => {
+                      const key = plateKey({ file: f.path, plate: p.index });
+                      const setup = byKey.get(key);
+                      const state = attention(key);
+                      const name = p.name ?? t("projects:detail.plate", { index: p.index });
+                      const plateId = `${uid}-${key}`;
+                      const r = setup && resolved(f, setup);
+                      const warning = setup && r && warningOf(f, setup, r);
+                      const note = setup && foreignOf(setup);
+                      const machines =
+                        setup &&
+                        r &&
+                        machineOptions(
+                          r,
+                          resolved(f, { ...setup, machinePresetId: null }).machine,
+                          fromFileLabel(f.machinePreset),
+                        );
+                      return (
+                        <li key={key} className="rounded-lg border border-border">
+                          <FoldHeader
+                            as={PlateHeading}
+                            small
+                            headingId={`${plateId}-title`}
+                            bodyId={`${plateId}-body`}
+                            open={open.has(key)}
+                            onToggle={() => toggle(key)}
+                            title={name}
+                            start={
+                              <PickBox
+                                label={t("projects:slicing.usePlate", { plate: name })}
+                                checked={!!setup}
+                                disabled={disabled}
+                                onChange={(on) => setPlate(f, p, on)}
                               />
-                            </SetupRow>
-                            <SetupRow
-                              label={t("projects:slicing.machinePreset")}
-                              readOnly={machines.length === 1}
-                            >
-                              {machines.length > 1 ? (
-                                <Combobox
-                                  aria-label={t("projects:slicing.machinePresetOf", {
-                                    plate: name,
-                                  })}
-                                  options={machines}
-                                  value={setup.machinePresetId ?? ""}
-                                  disabled={disabled}
-                                  onChange={(id) =>
-                                    setOf(f, key, setup, { machinePresetId: id || null })
-                                  }
+                            }
+                            icon={
+                              p.thumbnail && f.thumbnailUrl ? (
+                                <img
+                                  src={f.thumbnailUrl(p.thumbnail)}
+                                  alt=""
+                                  loading="lazy"
+                                  className="size-16 shrink-0 rounded bg-surface-2 object-contain"
                                 />
                               ) : (
-                                <ReadOnly>{machines[0]?.label}</ReadOnly>
-                              )}
-                            </SetupRow>
-                            <SetupRow last label={t("projects:slicing.processPreset")}>
-                              <Combobox
-                                aria-label={t("projects:slicing.processPresetOf", { plate: name })}
-                                aria-describedby={r.presetId ? `${plateId}-hint` : undefined}
-                                options={printOptions(
-                                  r,
-                                  libraryOf(slicerOf(setup)),
-                                  setup.processPresetId,
-                                  fromFileLabel(f.processPreset),
-                                )}
-                                value={printValue(setup, r)}
-                                disabled={disabled}
-                                onChange={(v) => patch(key, printPick(v))}
-                              />
-                              {r.presetId && (
-                                <p id={`${plateId}-hint`} className="mt-1 text-sm text-muted">
-                                  {t("projects:slicing.processPresetHint")}
-                                </p>
-                              )}
-                            </SetupRow>
-                          </SetupRail>
-                          <div className="grid gap-4 sm:grid-cols-2">
-                            {p.filaments.map((slot) => {
-                              const advice = adviceOf(key, setup, slot);
-                              const spool = spoolOf(setup, slot.slot);
-                              const adviceId = `${plateId}-slot${slot.slot}`;
-                              return (
-                                <div
-                                  key={slot.slot}
-                                  className="grid gap-2 sm:col-span-2 sm:grid-cols-2"
-                                >
-                                  <span
-                                    aria-hidden
-                                    data-slot-colors
-                                    className="flex items-center gap-2 text-sm text-muted sm:col-span-2"
-                                  >
-                                    <Swatch size="lg" hex={slot.color?.slice(0, 7)} />
-                                    {spool && (
-                                      <>
-                                        <ArrowRight className="size-4 shrink-0" />
-                                        <Swatch size="lg" hex={spool.colorHex} />
-                                      </>
-                                    )}
-                                    {t("projects:slicing.slot", {
-                                      slot: slot.slot,
-                                      material: slot.type ?? t("projects:detail.unknownMaterial"),
-                                    })}
-                                  </span>
-                                  <Combobox
-                                    aria-label={t("projects:slicing.presetOf", {
-                                      plate: name,
-                                      slot: slot.slot,
-                                    })}
-                                    aria-describedby={advice ? adviceId : undefined}
-                                    options={presetOptions(setup, slot)}
-                                    value={setup.filaments[slot.slot - 1] ?? ""}
-                                    disabled={disabled}
-                                    onChange={(v) => setSlot(key, setup, slot.slot, "filaments", v)}
-                                  />
-                                  <Combobox
-                                    aria-label={t("projects:slicing.spoolOf", {
-                                      plate: name,
-                                      slot: slot.slot,
-                                    })}
-                                    options={spoolOptions(setup)}
-                                    value={setup.spools[slot.slot - 1] ?? ""}
-                                    disabled={disabled}
-                                    onChange={(v) => setSlot(key, setup, slot.slot, "spools", v)}
-                                  />
-                                  {advice && (
-                                    <div className="flex flex-wrap items-center gap-2 sm:col-span-2">
-                                      <p
-                                        id={adviceId}
-                                        className={cx(
-                                          "text-sm",
-                                          advice.warn ? "text-warn" : "text-muted",
-                                        )}
-                                      >
-                                        {advice.message}
-                                      </p>
-                                      {advice.use && (
-                                        <Button disabled={disabled} onClick={advice.use}>
-                                          {t("projects:slicing.usePreset")}
-                                        </Button>
-                                      )}
-                                      <Button
-                                        variant="ghost"
-                                        disabled={disabled}
-                                        onClick={advice.keep}
-                                      >
-                                        {t("projects:slicing.keepPreset")}
-                                      </Button>
-                                    </div>
+                                <span className="size-16 shrink-0 rounded bg-surface-2" />
+                              )
+                            }
+                            subtitle={
+                              setup && (
+                                <>
+                                  {state && (
+                                    <span className="block text-warn">
+                                      {state === "outdated"
+                                        ? t("projects:slicing.state.outdated")
+                                        : t("projects:slicing.state.missing")}
+                                    </span>
                                   )}
+                                  {plateInfo?.(key)}
+                                  <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                                    {r?.printer && <span>{printerName(t, r.printer)}</span>}
+                                    <span aria-hidden className="flex flex-wrap gap-1">
+                                      {p.filaments.map((x) => (
+                                        <Swatch key={x.slot} hex={x.color?.slice(0, 7)} />
+                                      ))}
+                                    </span>
+                                  </span>
+                                </>
+                              )
+                            }
+                          />
+                          <div
+                            id={`${plateId}-body`}
+                            hidden={!open.has(key)}
+                            className="space-y-3 border-t border-border p-3"
+                          >
+                            {setup && r && machines ? (
+                              <>
+                                <SetupRail>
+                                  {slicers.slicers.length > 0 && (
+                                    <SetupRow
+                                      first
+                                      label={t("projects:slicing.slicer")}
+                                      readOnly={slicers.slicers.length === 1}
+                                    >
+                                      {slicerLine(
+                                        t("projects:slicing.slicerOf", { plate: name }),
+                                        setup.slicerIntegrationId,
+                                        (id) => setOf(f, key, setup, slicerChange(setup, id)),
+                                        slicerOptions(f, setup),
+                                      )}
+                                    </SetupRow>
+                                  )}
+                                  <SetupRow
+                                    first={!slicers.slicers.length}
+                                    label={t("projects:slicing.printer")}
+                                  >
+                                    <Combobox
+                                      aria-label={t("projects:slicing.printerOf", { plate: name })}
+                                      options={printerOptions((x) =>
+                                        printerFitsFile(x, fileInfo(f)),
+                                      )}
+                                      value={r.printer?.id ?? ""}
+                                      disabled={disabled || !printers.length}
+                                      onChange={(id) =>
+                                        setOf(f, key, setup, {
+                                          printerId: id,
+                                          machinePresetId: null,
+                                          cost: costOnPrinter(setup.cost, id),
+                                        })
+                                      }
+                                    />
+                                  </SetupRow>
+                                  <SetupRow
+                                    label={t("projects:slicing.machinePreset")}
+                                    readOnly={machines.length === 1}
+                                  >
+                                    {machines.length > 1 ? (
+                                      <Combobox
+                                        aria-label={t("projects:slicing.machinePresetOf", {
+                                          plate: name,
+                                        })}
+                                        options={machines}
+                                        value={setup.machinePresetId ?? ""}
+                                        disabled={disabled}
+                                        onChange={(id) =>
+                                          setOf(f, key, setup, { machinePresetId: id || null })
+                                        }
+                                      />
+                                    ) : (
+                                      <ReadOnly>{machines[0]?.label}</ReadOnly>
+                                    )}
+                                  </SetupRow>
+                                  <SetupRow last label={t("projects:slicing.processPreset")}>
+                                    <Combobox
+                                      aria-label={t("projects:slicing.processPresetOf", {
+                                        plate: name,
+                                      })}
+                                      aria-describedby={r.presetId ? `${plateId}-hint` : undefined}
+                                      options={printOptions(
+                                        r,
+                                        libraryOf(slicerOf(setup)),
+                                        setup.processPresetId,
+                                        fromFileLabel(f.processPreset),
+                                      )}
+                                      value={printValue(setup, r)}
+                                      disabled={disabled}
+                                      onChange={(v) => patch(key, printPick(v))}
+                                    />
+                                    {r.presetId && (
+                                      <p id={`${plateId}-hint`} className="mt-1 text-sm text-muted">
+                                        {t("projects:slicing.processPresetHint")}
+                                      </p>
+                                    )}
+                                  </SetupRow>
+                                </SetupRail>
+                                <div className="grid gap-4 sm:grid-cols-2">
+                                  {p.filaments.map((slot) => {
+                                    const advice = adviceOf(key, setup, slot);
+                                    const spool = spoolOf(setup, slot.slot);
+                                    const adviceId = `${plateId}-slot${slot.slot}`;
+                                    return (
+                                      <div
+                                        key={slot.slot}
+                                        className="grid gap-2 sm:col-span-2 sm:grid-cols-2"
+                                      >
+                                        <span
+                                          aria-hidden
+                                          data-slot-colors
+                                          className="flex items-center gap-2 text-sm text-muted sm:col-span-2"
+                                        >
+                                          <Swatch size="lg" hex={slot.color?.slice(0, 7)} />
+                                          {spool && (
+                                            <>
+                                              <ArrowRight className="size-4 shrink-0" />
+                                              <Swatch size="lg" hex={spool.colorHex} />
+                                            </>
+                                          )}
+                                          {t("projects:slicing.slot", {
+                                            slot: slot.slot,
+                                            material:
+                                              slot.type ?? t("projects:detail.unknownMaterial"),
+                                          })}
+                                        </span>
+                                        <Combobox
+                                          aria-label={t("projects:slicing.presetOf", {
+                                            plate: name,
+                                            slot: slot.slot,
+                                          })}
+                                          aria-describedby={advice ? adviceId : undefined}
+                                          options={presetOptions(setup, slot)}
+                                          value={setup.filaments[slot.slot - 1] ?? ""}
+                                          disabled={disabled}
+                                          onChange={(v) =>
+                                            setSlot(key, setup, slot.slot, "filaments", v)
+                                          }
+                                        />
+                                        <Combobox
+                                          aria-label={t("projects:slicing.spoolOf", {
+                                            plate: name,
+                                            slot: slot.slot,
+                                          })}
+                                          options={spoolOptions(setup)}
+                                          value={setup.spools[slot.slot - 1] ?? ""}
+                                          disabled={disabled}
+                                          onChange={(v) =>
+                                            setSlot(key, setup, slot.slot, "spools", v)
+                                          }
+                                        />
+                                        {advice && (
+                                          <div className="flex flex-wrap items-center gap-2 sm:col-span-2">
+                                            <p
+                                              id={adviceId}
+                                              className={cx(
+                                                "text-sm",
+                                                advice.warn ? "text-warn" : "text-muted",
+                                              )}
+                                            >
+                                              {advice.message}
+                                            </p>
+                                            {advice.use && (
+                                              <Button disabled={disabled} onClick={advice.use}>
+                                                {t("projects:slicing.usePreset")}
+                                              </Button>
+                                            )}
+                                            <Button
+                                              variant="ghost"
+                                              disabled={disabled}
+                                              onClick={advice.keep}
+                                            >
+                                              {t("projects:slicing.keepPreset")}
+                                            </Button>
+                                          </div>
+                                        )}
+                                      </div>
+                                    );
+                                  })}
                                 </div>
-                              );
-                            })}
+                                {warning && <p className="text-sm text-warn">{warning}</p>}
+                                {note && <p className="text-sm text-muted">{note}</p>}
+                                <div className="border-t border-border pt-3">
+                                  <PlateCostFields
+                                    as={CostHeading}
+                                    of={name}
+                                    printer={costPrinter(r.printer?.id)}
+                                    value={setup.cost}
+                                    disabled={disabled}
+                                    onChange={(cost) => patch(key, { cost })}
+                                  />
+                                </div>
+                              </>
+                            ) : (
+                              <p className="text-sm text-muted">
+                                {t("projects:slicing.tickPlate")}
+                              </p>
+                            )}
                           </div>
-                          {warning && <p className="text-sm text-warn">{warning}</p>}
-                          {note && <p className="text-sm text-muted">{note}</p>}
-                          <div className="border-t border-border pt-3">
-                            <PlateCostFields
-                              as={CostHeading}
-                              of={name}
-                              printer={costPrinter(r.printer?.id)}
-                              value={setup.cost}
-                              disabled={disabled}
-                              onChange={(cost) => patch(key, { cost })}
-                            />
-                          </div>
-                        </>
-                      ) : (
-                        <p className="text-sm text-muted">{t("projects:slicing.tickPlate")}</p>
-                      )}
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
-          </fieldset>
-        );
-      })}
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </fieldset>
+              );
+            })}
+          </div>
+        </Collapsible>
+      )}
     </div>
   );
 }

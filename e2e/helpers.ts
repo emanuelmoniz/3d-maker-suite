@@ -261,9 +261,12 @@ export const openSections = async (page: Page, ...names: string[]) => {
   for (const name of names) await page.getByRole("heading", { name, exact: true }).click();
 };
 
-/** Opens every file and plate card of a print setup (they start closed). */
-export const expandPlates = (within: Page | Locator) =>
-  within.getByRole("button", { name: "Expand all" }).click();
+/** Opens the Files section (if closed) and every file and plate card of a print setup. */
+export const expandPlates = async (within: Page | Locator) => {
+  const files = within.getByRole("button", { name: "Files", exact: true });
+  if ((await files.getAttribute("aria-expanded")) === "false") await files.click();
+  await within.getByRole("button", { name: "Expand all" }).click();
+};
 
 /** Adds a file to a print setup with the picker: picks it by label, clicks Add (6.6.0 Step 4). */
 export const addFile = async (within: Page | Locator, name: string) => {

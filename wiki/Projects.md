@@ -297,7 +297,7 @@ When the project's folder is on another computer, **Files** is a flat list of wh
 
 ## Print setup
 
-Print setup tells the app how to slice the project, so it can show print time, weight and cost. It is on the edit page, in the **Print setup** card, which only shows for a project with `.3mf` files in a working folder. The card says **Pick the plates one print of this project takes, and the process preset and filaments for each.** The card's sections collapse: **Add files** (the file picker), **Defaults** (the project-wide settings and the defaults for all plates), and a card per file you added.
+Print setup tells the app how to slice the project, so it can show print time, weight and cost. It is on the edit page, in the **Print setup** card, which only shows for a project with `.3mf` files in a working folder. The card says **Pick the plates one print of this project takes, and the process preset and filaments for each.** The card's sections collapse: **Add files** (the file picker), **Defaults** (the project-wide settings and the defaults for all plates) and **Files** (the cards of the files you added).
 
 ### Project-wide settings
 
@@ -314,7 +314,7 @@ These two save with the project's **Save**, like the rest of the setup. **Slice*
 
 ### Plates
 
-A file gets a card only once you add it. In **Add files**, pick a file from the list and press **Add**: its card appears in the file list below, with all its plates ticked. Add as many files as you like; a folder with many files stays short because only the added ones are listed.
+A file gets a card only once you add it. In **Add files**, pick a file (**Pick a file**, searchable as every dropdown in the app) and press **Add**: its card appears in the **Files** section, with all its plates ticked. Add as many files as you like; a folder with many files stays short because only the added ones are listed. Each file's card has a remove button (a trash icon) on its right, for a file added by mistake: its plates leave the setup, and the picker adds it back.
 
 Each added file is a card with its plates inside, and each plate is a card of its own. Cards start closed, except those of a file or plate that changed or is gone. Press a card's header to open or close it, or use **Expand all** and **Collapse all** above the files.
 

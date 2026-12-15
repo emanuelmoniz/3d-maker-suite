@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { expect, test } from "../e2e/fixtures.ts";
 import {
   addRoots,
+  expandPlates,
   filamentOf,
   insertPreset,
   openSources,
@@ -270,7 +271,7 @@ test("README screenshots", async ({ page, app }) => {
   await page.goto(`/projects/${dragon.id}/edit`);
   await page.getByRole("heading", { name: "Print setup", exact: true }).click();
   const setup = page.getByRole("region", { name: "Print setup" });
-  await setup.getByRole("button", { name: "Expand all" }).click();
+  await expandPlates(setup);
   await page.waitForLoadState("networkidle");
   await setup.screenshot({ path: `${IMAGES}/wiki-print-setup.png` });
 

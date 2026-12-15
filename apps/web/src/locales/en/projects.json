@@ -216,6 +216,8 @@
     "addFiles": "Add files",
     "pickFile": "Pick a file",
     "add": "Add",
+    "files": "Files",
+    "removeFile": "Remove {{file}}",
     "configurations": "Configurations",
     "reset": "Reset values defaults",
     "expandAll": "Expand all",

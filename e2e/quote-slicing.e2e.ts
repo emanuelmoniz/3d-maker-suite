@@ -6,6 +6,7 @@ import {
   addRoots,
   expandPlates,
   insertPreset,
+  openSections,
   pick,
   seedModel,
   seedSpool,
@@ -82,8 +83,8 @@ test("quote from a project: filled, preset changed, sliced, file added, saved, r
   await expect(page.getByLabel("Print time (minutes)")).toBeVisible();
   await pick(page.getByRole("combobox", { name: "Project", exact: true }), "001-Benchy");
   await page.getByRole("button", { name: "Add project" }).click();
-  await expect(file).toBeChecked();
   await expandPlates(page);
+  await expect(file).toBeChecked();
   await expect(page.getByText(/^1h · \d+ g$/).first()).toBeVisible();
   await expect(energy).toHaveText(/1[.,]00/);
   await expect(block("Material usage")).toHaveText(projectUsage ?? "");
@@ -96,6 +97,7 @@ test("quote from a project: filled, preset changed, sliced, file added, saved, r
   await file.click();
   await expect(page.getByLabel("Print time (minutes)")).toBeVisible();
   await addFile(page, "benchy.3mf");
+  await openSections(page, "Files");
   await expect(page.getByText(/^1h · \d+ g$/).first()).toBeVisible();
   await expect(page.getByText("Needs slicing", { exact: true })).toHaveCount(0);
   await expect(energy).toHaveText(/1[.,]00/);
@@ -115,7 +117,7 @@ test("quote from a project: filled, preset changed, sliced, file added, saved, r
     buffer: readFileSync(fixture),
   });
   await addFile(page.getByRole("region", { name: "Uploaded files" }), "Second.3mf");
-  await expandPlates(page);
+  await expandPlates(page.getByRole("region", { name: "Uploaded files" }));
   await page.getByRole("button", { name: "Slice" }).click();
   await expect(page.getByText("Every plate is sliced and up to date.")).toBeVisible();
   await expect(energy).toHaveText(/2[.,]50/);
@@ -144,6 +146,7 @@ test("quote from a project: filled, preset changed, sliced, file added, saved, r
   await expect(page.getByLabel("Prints")).toHaveValue("2");
   await expect(cost).toHaveText(saved.cost ?? "");
   await expect(price).toHaveText(saved.price ?? "");
+  await expandPlates(page.getByRole("region", { name: "Uploaded files" }));
   await expect(page.getByRole("checkbox", { name: /Second\.3mf/ })).toBeChecked();
 });
 

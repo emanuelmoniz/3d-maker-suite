@@ -77,7 +77,7 @@ test("project slicing setup: defaults from the default printer, saves, reloads, 
 
   appendFileSync(file, "changed");
   await page.reload();
-  await openSections(page, "Print setup");
+  await openSections(page, "Print setup", "Files");
   // An outdated plate's file and card start open, with a mark on the file.
   await expect(
     section.getByText("The file changed since this setup was saved").first(),
@@ -88,6 +88,7 @@ test("project slicing setup: defaults from the default printer, saves, reloads, 
   // Deep link: the project page opens the edit page at Print setup, already open; the rest is closed.
   await page.goto(`/projects/${project.id}`);
   await page.getByRole("link", { name: "Print setup" }).click();
+  await openSections(page, "Files");
   await expect(section.getByRole("checkbox", { name: /benchy\.3mf/ })).toBeVisible();
   await expect(page.getByRole("textbox", { name: "Name" })).toBeHidden();
 });
@@ -565,6 +566,7 @@ test("files and plates fold; only a checkbox picks, and a picked spool shows its
   // No file card before adding: the picker lists the file.
   await expect(fileHeader).toHaveCount(0);
   await addFile(section, "two.3mf");
+  await openSections(page, "Files");
   // The card appears closed, with every plate ticked.
   await expect(fileHeader).toHaveAttribute("aria-expanded", "false");
   await expect(fileHeader).toContainText("2 of 2 plates");
@@ -604,6 +606,7 @@ test("files and plates fold; only a checkbox picks, and a picked spool shows its
   await file.click();
   await expect(fileHeader).toHaveCount(0);
   await addFile(section, "two.3mf");
+  await openSections(page, "Files");
   await expect(file).toBeChecked();
 
   await section.getByRole("button", { name: "Expand all" }).click();
