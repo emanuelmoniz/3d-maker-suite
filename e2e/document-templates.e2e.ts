@@ -115,16 +115,20 @@ test("document templates: a template built from empty in the editor, and a quote
   const linesPanel = page.getByRole("region", { name: "Lines table" });
   await expect(linesPanel).toBeVisible();
 
-  // A column added in the lines table's settings shows in the preview (6.5.0 Step 9).
+  // A column added in the lines table's settings shows in the preview (6.5.0 Step 9). Each
+  // column folds, the first open, the rest when opened (6.6.0 Step 5).
   await linesPanel.getByRole("button", { name: "Add column" }).click();
-  const added = linesPanel.getByRole("group", { name: "Column 6: Tax name" });
+  const added = linesPanel.getByRole("region", { name: "Column 6: Tax name", exact: true });
+  await added.getByRole("button", { name: "Column 6: Tax name", exact: true }).click();
   const previewed = page.waitForResponse(
     (r) =>
       r.url().endsWith("/api/costs/document-templates/preview") &&
       (r.request().postData() ?? "").includes('"key":"printTime"'),
   );
   await added.getByLabel("Shows").selectOption("printTime");
-  await expect(linesPanel.getByRole("group", { name: "Column 6: Print time" })).toBeVisible();
+  await expect(
+    linesPanel.getByRole("region", { name: "Column 6: Print time", exact: true }),
+  ).toBeVisible();
   const { pdf } = (await (await previewed).json()) as { pdf: string };
   expect(await pdfText(new Uint8Array(Buffer.from(pdf, "base64")))).toContain("Printtime");
 

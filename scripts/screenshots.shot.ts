@@ -633,7 +633,10 @@ test("wiki screenshots", async ({ page, app }) => {
     .getByRole("button", { name: /^Lines table/ })
     .click();
   const lines = page.getByRole("region", { name: "Lines table", exact: true });
-  await expect(lines.getByRole("group", { name: "Column 1: Description" })).toBeVisible();
+  // Each column folds (6.6.0 Step 5): the first is open at first.
+  await expect(
+    lines.getByRole("region", { name: "Column 1: Description", exact: true }),
+  ).toBeVisible();
   await lines.screenshot({ path: `${IMAGES}/wiki-document-lines.png` });
   // An image placed on the first page (6.5.0 Step 10): its picture and its position. The draft
   // isn't saved.

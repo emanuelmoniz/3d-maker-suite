@@ -326,7 +326,11 @@ describe("the template editor page", () => {
   it("builds the lines table: columns added, moved, removed, a fixed width in inches (Step 9)", async () => {
     const { host } = await open(`/settings/documents/${ROW.id}`, "imperial");
     click(rowButton(host, LINES.id));
-    const columns = () => legends(host).filter((l) => l?.startsWith("Column "));
+    // Each column folds: its title is its fold button's text (6.6.0 Step 5).
+    const columns = () =>
+      Array.from(host.querySelectorAll("button"))
+        .map((b) => b.textContent)
+        .filter((t) => t?.startsWith("Column "));
     expect(columns()).toEqual([
       "Column 1: Description",
       "Column 2: Qty",

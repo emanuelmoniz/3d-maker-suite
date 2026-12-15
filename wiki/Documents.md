@@ -155,7 +155,7 @@ The lines table shows every line of the quote, one row each: the projects, the u
 
 ![The lines table's settings: its columns, then its look](../docs/images/wiki-document-lines.png)
 
-Under **Columns**, each column is a box with its number and what it shows. The arrows move it left or right in the table, the bin removes it (a table keeps at least one column), and **Add column** adds the first value the table doesn't show yet, up to 12 columns.
+Under **Columns**, each column folds — its title its number and what it shows, the first open, the rest when you need them. The arrows move it left or right in the table, the bin removes it (a table keeps at least one column), and **Add column** adds the first value the table doesn't show yet, up to 12 columns.
 
 | Field | What it means | Example |
 |---|---|---|

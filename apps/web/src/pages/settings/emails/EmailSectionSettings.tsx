@@ -188,7 +188,8 @@ export function EmailSectionSettings({
   return (
     <Panel title={name}>
       <Collapsible title={t("settings:documents.editor.blocks.content")} className="" defaultOpen>
-        {own}
+        {/* The block's own settings keep the panel's spacing between them (6.6.0 Step 5). */}
+        <div className="grid gap-4">{own}</div>
       </Collapsible>
       <Collapsible title={t("settings:documents.editor.common.title")} className="">
         <Common section={section} onChange={onChange} />

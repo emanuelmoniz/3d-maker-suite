@@ -6953,6 +6953,21 @@ Do Step 4 of the 6.6.0 plan in PLAN.md.
 Do Step 5 of PLAN.md. Make template sections collapsible like columns, first one open, rest closed.
 ```
 
+### [ ] Step 6 - Hints as a (i) icon: survey, then convert
+**Claude:** Haiku · Low · **Local:** off
+**Scope:**
+- Survey: review all pages of the app (and the web UI strings) and list every hint, by type — hints about form fields vs hints not about a form field. Report first.
+- After the user decides what to convert: move the chosen hints into a small "(i)" icon next to the section or field it explains; the hint text shows on hover or click. All hints in the app become this pattern (the user may limit it to the form-field ones in the survey).
+- Add a new design specification (docs) so future hints follow this pattern.
+- Update the wiki pages the changed screens describe.
+
+**Done when:** the survey is reported; converted hints appear behind an (i) icon (hover or click); the design spec exists; wiki updated.
+**Prompt:**
+```
+Do Step 6 of PLAN.md: survey every hint in the app, report it by type (form-field or not);
+after the user decides, convert the chosen ones to a (i) icon (hover/click), and add a design spec for future hints.
+```
+
 ## Release
 
 ### [ ] Release 6.6.0 - Docs, push & stable release (unnumbered)

@@ -10,6 +10,7 @@ import {
 import { Plus } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Button } from "../../../components/Button.tsx";
+import { Collapsible } from "../../../components/Collapsible.tsx";
 import { FormField, inputClass } from "../../../components/FormField.tsx";
 import { LazyRichInlineEditor } from "../../../components/richText/index.tsx";
 import { Switch } from "../../../components/Switch.tsx";
@@ -98,141 +99,149 @@ export function LinesTableSettings({
   return (
     <>
       <h3 className="font-semibold">{t("settings:documents.editor.lines.columns")}</h3>
-      {section.columns.map((c, i) => {
-        const n = i + 1;
-        const value = c.source.type === "value" ? c.source.key : null;
-        const of = declared.find((d) => d.key === value);
-        const name = of ? t(of.label) : textLabel;
-        return (
-          <fieldset key={c.id} className="grid gap-3 rounded-md border border-border p-3">
-            <legend className="px-1 font-medium">
-              {t("settings:documents.editor.lines.column", { n, name })}
-            </legend>
-            <ListButtons
-              index={i}
-              count={section.columns.length}
-              upLabel={t("settings:documents.editor.lines.columnUp", { n })}
-              downLabel={t("settings:documents.editor.lines.columnDown", { n })}
-              removeLabel={t("settings:documents.editor.lines.columnRemove", { n })}
-              onMove={(to) => columns((cs) => moved(cs, i, to))}
-              onRemove={() => columns((cs) => cs.filter((_, j) => j !== i))}
-            />
-            <div className={fieldGrid}>
-              <SelectField
-                label={t("settings:documents.editor.lines.shows")}
-                value={value ?? "text"}
-                options={shows}
-                onChange={(v) =>
-                  column(i, (x) =>
-                    v === "text"
-                      ? { ...x, source: { type: "text", content: [] }, decimals: null }
-                      : { ...linesColumnFor(type, v, x.id), header: x.header },
-                  )
-                }
-              />
-              <FormField
-                label={t("settings:documents.editor.lines.header")}
-                hint={of ? t("settings:documents.editor.lines.headerHint") : undefined}
-              >
-                {(p) => (
-                  <input
-                    {...p}
-                    className={inputClass}
-                    value={c.header}
-                    placeholder={of ? name : undefined}
-                    maxLength={120}
-                    onChange={(e) => {
-                      const header = e.target.value;
-                      column(i, (x) => ({ ...x, header }));
-                    }}
+      {/* Each column folds, the first open, the rest closed (6.6.0 Step 5). */}
+      <div className="grid gap-3">
+        {section.columns.map((c, i) => {
+          const n = i + 1;
+          const value = c.source.type === "value" ? c.source.key : null;
+          const of = declared.find((d) => d.key === value);
+          const name = of ? t(of.label) : textLabel;
+          return (
+            <Collapsible
+              key={c.id}
+              title={t("settings:documents.editor.lines.column", { n, name })}
+              className=""
+              defaultOpen={i === 0}
+            >
+              <div className="grid gap-3">
+                <ListButtons
+                  index={i}
+                  count={section.columns.length}
+                  upLabel={t("settings:documents.editor.lines.columnUp", { n })}
+                  downLabel={t("settings:documents.editor.lines.columnDown", { n })}
+                  removeLabel={t("settings:documents.editor.lines.columnRemove", { n })}
+                  onMove={(to) => columns((cs) => moved(cs, i, to))}
+                  onRemove={() => columns((cs) => cs.filter((_, j) => j !== i))}
+                />
+                <div className={fieldGrid}>
+                  <SelectField
+                    label={t("settings:documents.editor.lines.shows")}
+                    value={value ?? "text"}
+                    options={shows}
+                    onChange={(v) =>
+                      column(i, (x) =>
+                        v === "text"
+                          ? { ...x, source: { type: "text", content: [] }, decimals: null }
+                          : { ...linesColumnFor(type, v, x.id), header: x.header },
+                      )
+                    }
                   />
+                  <FormField
+                    label={t("settings:documents.editor.lines.header")}
+                    hint={of ? t("settings:documents.editor.lines.headerHint") : undefined}
+                  >
+                    {(p) => (
+                      <input
+                        {...p}
+                        className={inputClass}
+                        value={c.header}
+                        placeholder={of ? name : undefined}
+                        maxLength={120}
+                        onChange={(e) => {
+                          const header = e.target.value;
+                          column(i, (x) => ({ ...x, header }));
+                        }}
+                      />
+                    )}
+                  </FormField>
+                  <SelectField
+                    label={t("settings:documents.editor.lines.width")}
+                    hint={t("settings:documents.editor.lines.widthHint")}
+                    value={c.width.type}
+                    options={WIDTHS.map((w) => ({ value: w, label: t(WIDTH_LABELS[w]) }))}
+                    onChange={(w) =>
+                      column(i, (x) => ({
+                        ...x,
+                        width:
+                          w === "fixed"
+                            ? { type: "fixed", mm: of?.width ?? 25 }
+                            : w === "share"
+                              ? { type: "share", share: 1 }
+                              : { type: "auto" },
+                      }))
+                    }
+                  />
+                  {c.width.type === "fixed" && (
+                    <LengthField
+                      label={(unit) =>
+                        t(
+                          unit === "in"
+                            ? "settings:documents.editor.lines.widthIn"
+                            : "settings:documents.editor.lines.widthMm",
+                        )
+                      }
+                      value={c.width.mm}
+                      min={3}
+                      max={300}
+                      onChange={(mm) => column(i, (x) => ({ ...x, width: { type: "fixed", mm } }))}
+                    />
+                  )}
+                  {c.width.type === "share" && (
+                    <NumberField
+                      label={t("settings:documents.editor.lines.share")}
+                      value={c.width.share}
+                      min={1}
+                      max={12}
+                      step={1}
+                      onChange={(share) =>
+                        share != null &&
+                        column(i, (x) => ({ ...x, width: { type: "share", share } }))
+                      }
+                    />
+                  )}
+                  <SelectField
+                    label={t("settings:documents.editor.lines.align")}
+                    value={c.align}
+                    options={ALIGN.map((a) => ({ value: a, label: t(ALIGN_LABELS[a]) }))}
+                    onChange={(align) => column(i, (x) => ({ ...x, align }))}
+                  />
+                  {of && WITH_DECIMALS.has(of.kind) && (
+                    <SelectField
+                      label={t("settings:documents.editor.lines.decimals")}
+                      hint={
+                        of.kind === "duration"
+                          ? t("settings:documents.editor.lines.decimalsHint")
+                          : undefined
+                      }
+                      value={c.decimals == null ? "auto" : String(c.decimals)}
+                      options={DECIMALS.map((d) => ({
+                        value: d,
+                        label: d === "auto" ? t("settings:documents.editor.lines.decimalsAuto") : d,
+                      }))}
+                      onChange={(d) =>
+                        column(i, (x) => ({ ...x, decimals: d === "auto" ? null : Number(d) }))
+                      }
+                    />
+                  )}
+                </div>
+                {c.source.type === "text" && (
+                  <>
+                    <LazyRichInlineEditor
+                      value={c.source.content}
+                      variables={variables}
+                      label={t("settings:documents.editor.lines.textContent", { n })}
+                      onChange={(content) =>
+                        column(i, (x) => ({ ...x, source: { type: "text", content } }))
+                      }
+                    />
+                    <p className="text-muted">{t("settings:documents.editor.lines.textHint")}</p>
+                  </>
                 )}
-              </FormField>
-              <SelectField
-                label={t("settings:documents.editor.lines.width")}
-                hint={t("settings:documents.editor.lines.widthHint")}
-                value={c.width.type}
-                options={WIDTHS.map((w) => ({ value: w, label: t(WIDTH_LABELS[w]) }))}
-                onChange={(w) =>
-                  column(i, (x) => ({
-                    ...x,
-                    width:
-                      w === "fixed"
-                        ? { type: "fixed", mm: of?.width ?? 25 }
-                        : w === "share"
-                          ? { type: "share", share: 1 }
-                          : { type: "auto" },
-                  }))
-                }
-              />
-              {c.width.type === "fixed" && (
-                <LengthField
-                  label={(unit) =>
-                    t(
-                      unit === "in"
-                        ? "settings:documents.editor.lines.widthIn"
-                        : "settings:documents.editor.lines.widthMm",
-                    )
-                  }
-                  value={c.width.mm}
-                  min={3}
-                  max={300}
-                  onChange={(mm) => column(i, (x) => ({ ...x, width: { type: "fixed", mm } }))}
-                />
-              )}
-              {c.width.type === "share" && (
-                <NumberField
-                  label={t("settings:documents.editor.lines.share")}
-                  value={c.width.share}
-                  min={1}
-                  max={12}
-                  step={1}
-                  onChange={(share) =>
-                    share != null && column(i, (x) => ({ ...x, width: { type: "share", share } }))
-                  }
-                />
-              )}
-              <SelectField
-                label={t("settings:documents.editor.lines.align")}
-                value={c.align}
-                options={ALIGN.map((a) => ({ value: a, label: t(ALIGN_LABELS[a]) }))}
-                onChange={(align) => column(i, (x) => ({ ...x, align }))}
-              />
-              {of && WITH_DECIMALS.has(of.kind) && (
-                <SelectField
-                  label={t("settings:documents.editor.lines.decimals")}
-                  hint={
-                    of.kind === "duration"
-                      ? t("settings:documents.editor.lines.decimalsHint")
-                      : undefined
-                  }
-                  value={c.decimals == null ? "auto" : String(c.decimals)}
-                  options={DECIMALS.map((d) => ({
-                    value: d,
-                    label: d === "auto" ? t("settings:documents.editor.lines.decimalsAuto") : d,
-                  }))}
-                  onChange={(d) =>
-                    column(i, (x) => ({ ...x, decimals: d === "auto" ? null : Number(d) }))
-                  }
-                />
-              )}
-            </div>
-            {c.source.type === "text" && (
-              <>
-                <LazyRichInlineEditor
-                  value={c.source.content}
-                  variables={variables}
-                  label={t("settings:documents.editor.lines.textContent", { n })}
-                  onChange={(content) =>
-                    column(i, (x) => ({ ...x, source: { type: "text", content } }))
-                  }
-                />
-                <p className="text-muted">{t("settings:documents.editor.lines.textHint")}</p>
-              </>
-            )}
-          </fieldset>
-        );
-      })}
+              </div>
+            </Collapsible>
+          );
+        })}
+      </div>
       {section.columns.length < LINES_COLUMNS_MAX ? (
         <Button className="justify-self-start" onClick={add}>
           <Plus className="size-4" aria-hidden />
