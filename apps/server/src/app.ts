@@ -554,7 +554,20 @@ export async function buildApp(
   });
   if (opts.printerStatus) app.addHook("onReady", async () => printerStatus.start());
   app.addHook("onClose", async () => printerStatus.close());
-  await app.register(printerStatusRoutes(printerStatus), { prefix: "/api/printers/status" });
+  // Your read now: the slots you emptied are read again, and the matching runs even when the
+  // printer says the same as its last read (the deduped notify would skip it).
+  await app.register(
+    printerStatusRoutes({
+      ...printerStatus,
+      readNow: async (printerId: string) => {
+        const read = await printerStatus.readNow(printerId);
+        autoLoad.release(printerId);
+        reload(printerStatus.all());
+        return read;
+      },
+    }),
+    { prefix: "/api/printers/status" },
+  );
   const projectsLog = logFor("projects");
   const sliceQueue = createSliceQueue(projectsLog);
   await app.register(costsRoutes(db, dataDir, syncer.adapters, sliceQueue), {

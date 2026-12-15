@@ -233,6 +233,14 @@ export function createAutoLoad(db: Db, log: FastifyBaseLogger, onAlerts: () => v
     if (r) emptied.set(`${printerId}:${slot}`, readingOf(r));
   }
 
+  /**
+   * You asked it to report again now (`POST /printers/status/:id/read`): its emptied slots are read
+   * again, so the read places or replaces what it can.
+   */
+  function release(printerId: string) {
+    for (const key of [...emptied.keys()]) if (key.startsWith(`${printerId}:`)) emptied.delete(key);
+  }
+
   /** What a printer's live status carries of its spools: who loaded what, and the suggestions. */
   function annotate() {
     const loaded = loadedRows();
@@ -253,6 +261,7 @@ export function createAutoLoad(db: Db, log: FastifyBaseLogger, onAlerts: () => v
     watch,
     annotate,
     cleared,
+    release,
     slotAt,
     unloaded,
     close: () => clearTimeout(timer),

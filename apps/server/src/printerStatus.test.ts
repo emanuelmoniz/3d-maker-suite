@@ -710,6 +710,20 @@ describe("spools loaded by the printer (Step 19b)", () => {
     expect(placeOf(a.id)).toEqual([0, "printer"]);
   });
 
+  it("your read now reads the slots you emptied again, also when nothing changed", async () => {
+    const a = await spool("#ff8800");
+    await trays(tray(0));
+    expect(placeOf(a.id)).toEqual([0, "printer"]);
+    await load(0, null);
+    // The printer says the same: the slot stays empty, the read places it again.
+    const res = await app.inject({
+      method: "POST",
+      url: `/api/printers/status/${printerId()}/read`,
+    });
+    expect(res.statusCode).toBe(204);
+    expect(placeOf(a.id)).toEqual([0, "printer"]);
+  });
+
   it("a job file's colours (Moonraker) load nothing; its Spoolman spool does", async () => {
     const a = await spool("#ff8800");
     await reads([snap(0, { slots: [tray(0)] })]);
