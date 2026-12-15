@@ -115,7 +115,7 @@ A cancelled or failed print whose printer doesn't report the grams really used g
 
 ### Which spool
 The first that answers wins:
-1. the printer says: AMS or CFS RFID, the Spoolman spool a Moonraker job names. A spool learns its tag the first time a slot with it is charged to it (a sure match, a loaded spool, a person's pick in the review, or a spool changed on a line of the print's form); the latest charge wins, so a wrong pick is mended by the next. An edit on the print's form names each line by its id, never by its slot, and the line keeps its slot, tag, material and colour (amended in 6.5.0 Step 11b: the form sent each row's place as its slot, so a save moved a tray's tag to another spool);
+1. the printer says: AMS or CFS RFID, the Spoolman spool a Moonraker job names. A spool learns its tag the first time a slot with it is charged to it (a sure match, a loaded spool, a person's pick in the review, a spool changed on a line of the print's form, or a fitting spool loaded into a slot read by its tag); the latest charge wins, so a wrong pick is mended by the next. An edit on the print's form names each line by its id, never by its slot, and the line keeps its slot, tag, material and colour (amended in 6.5.0 Step 11b: the form sent each row's place as its slot, so a save moved a tray's tag to another spool);
 2. the **loaded spool per printer slot**, which the user sets on the printer page, or the printer loads by itself (amended in 6.0.0 Step 19b, below). One whose material differs from what the printer reported for the slot isn't sure; nor, when it was loaded under a reading, one whose colour differs from the slot's at the print's start, unless that is the very reading it was loaded under (amended in 6.5.0 Step 12d);
 3. a sure material + colour match, as Bambu Cloud prints are matched today (`matchPrint`);
 4. the review queue (Filament to review): a `print_filament_usages` row with `spoolId` null, as today.
@@ -127,7 +127,7 @@ The first that answers wins:
 - Several fit: a suggestion in the live status, accepted with one click as the user's.
 - A tray that went empty unloads a spool the printer loaded, never one the user set. *(Superseded by 6.5.0 Step 12d, below.)*
 
-`spools.loaded_by` (`user` | `printer`) tells the two apart. A tag is still learned only when a slot is charged, so a wrong load never teaches a tag.
+`spools.loaded_by` (`user` | `printer`) tells the two apart. A tag is learned when a slot is charged, and when a spool that fits the slot's reading and has no other tag is loaded into it (amended in a 6.5.0 dev fix), so a wrong load never teaches a tag.
 
 **A swapped spool leaves its slot (amendment, 6.5.0 Step 12d).** A spool the user set stayed when the AMS read another spool in its slot (Charcoal under an Ice Blue reading), and the next print was charged to it for sure. Now each load stores the slot's reading (`spools.loaded_reading`: material, colour, tag and library spool as one key, `readingOf`), taken from the live status when the user loads it and when the printer does. On a physical slot:
 - The same reading keeps the spool, also one the user set: their word holds for that reading, even when the spool's colour is another.

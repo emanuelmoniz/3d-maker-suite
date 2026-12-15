@@ -28,7 +28,8 @@ import { activeSpools, spoolHistory } from "./sourceRows.ts";
 // - several fit: a suggestion, kept here and sent with the live status, never loaded by itself;
 // - a tray that went empty unloads a spool loaded under a reading there, and any the printer loaded.
 // A slot the printer reads with no spool loaded for `SLOT_ALERT_MS` raises `slot_without_spool`.
-// A tag is still learned when a slot is charged, not here.
+// A tag is learned when a slot is charged, and when a fitting spool is loaded into a slot read
+// by its tag (the route), not here.
 
 const { spools } = schema;
 

@@ -2,6 +2,7 @@ import {
   apiErrorSchema,
   archivedFilter,
   dateRangeQuery,
+  fitsReading,
   hasLevel,
   type IntegrationAdapter,
   isNetworkPrinter,
@@ -39,6 +40,7 @@ import { z } from "zod";
 import { HttpError } from "../errors.ts";
 import { sourcesOfPrinter, syncOnlyPrinters } from "../integrations/printerSources.ts";
 import { readSecrets } from "../integrations/secrets.ts";
+import { activeSpools } from "../integrations/sourceRows.ts";
 import {
   alertTasks,
   archivedAtOf,
@@ -54,6 +56,7 @@ import { dateRange, listPage, taggedWith } from "../lib/list.ts";
 import { printerUsageColumns, usageRoutes } from "../lib/maintenance.ts";
 import { assertNumberFree, nextNumber } from "../lib/numbers.ts";
 import { readPreferences } from "../lib/preferences.ts";
+import { learnTag } from "../lib/prints.ts";
 import { loadSpool } from "../lib/spoolLoad.ts";
 
 const {
@@ -426,6 +429,14 @@ export const printersRoutes =
         if (spoolId && preset)
           db.update(spools).set({ presetId: preset.id }).where(eq(spools.id, spoolId)).run();
         loadSpool(db, printer.id, slot, spoolId, "user", r ? readingOf(r) : null);
+        // Your word on the slot, under what it reads: when the spool fits that reading and has no
+        // other tag, the slot's tag becomes the spool's, as a print charge learns it — so a read
+        // places it again by tag, and a colour with two spools stops being ambiguous.
+        if (spoolId && r?.rfid) {
+          const s = activeSpools(db).find((x) => x.id === spoolId);
+          if (s && fitsReading(s, r) && (!s.rfid || s.rfid === r.rfid))
+            learnTag(db, spoolId, r.rfid);
+        }
         return reply.status(204).send(null);
       },
     );

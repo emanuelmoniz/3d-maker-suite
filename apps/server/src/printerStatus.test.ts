@@ -724,6 +724,20 @@ describe("spools loaded by the printer (Step 19b)", () => {
     expect(placeOf(a.id)).toEqual([0, "printer"]);
   });
 
+  it("loading a fitting spool into a slot read by tag learns the tag, when the spool has none", async () => {
+    const a = await spool("#ff8800");
+    const b = await spool("#0000ff");
+    await trays(tray(0, { rfid: "T1" }));
+    await load(0, a.id);
+    expect(row(a.id)?.rfid).toBe("T1");
+    // A spool that doesn't fit the reading learns nothing; one with another tag keeps it.
+    await load(0, b.id);
+    expect(row(b.id)?.rfid).toBeNull();
+    tag(b.id, "T2");
+    await load(0, b.id);
+    expect(row(b.id)?.rfid).toBe("T2");
+  });
+
   it("a job file's colours (Moonraker) load nothing; its Spoolman spool does", async () => {
     const a = await spool("#ff8800");
     await reads([snap(0, { slots: [tray(0)] })]);

@@ -124,7 +124,7 @@ A Bambu LAN print whose job file couldn't be read gets its grams from the [Bambu
 
 - Nothing is charged until you decide. Weights in [Filament](Filament.md) stay as they were until then.
 - A line you chose **Don't track** for does not come back to this page. The print says **Not tracked** on its page, and you can still pick a spool for it on [the print's form](Prints.md#filament-used).
-- A spool learns its tag the first time a slot with that tag is charged to it. Picking the right spool here fixes a wrong one.
+- A spool learns its tag the first time a slot with that tag is charged to it, or when you load a spool that fits the slot's reading and has no other tag into it. Picking the right spool here fixes a wrong one.
 - To stop waiting for every print, set the review level to **Never** or switch **Track usage** off on a source. A slot with unknown grams, or of a print with an unknown outcome, still waits, so no spool is charged 0 g, or for a print that may have failed, by mistake.
 
 ## Problems and fixes
