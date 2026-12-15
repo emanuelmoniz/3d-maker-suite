@@ -82,15 +82,13 @@ An admin account shows **This is an admin account. Only admins change it.** to a
 
 ### Rights
 
-Below the fields, the page lists every right of the [role form](Roles.md#what-every-right-allows). The text says **Same as role follows the role, also when the role changes later. Pick a step to give this user more or less.**
+Below the fields, the page lists every right of the [role form](Roles.md#what-every-right-allows). The (i) icon says **Same as role follows the role, also when the role changes later. Pick a step to give this user more or less.**
 
 - Each row starts on **Same as role**, and shows **From the role:** with the role's value.
 - Pick another step, or **Allow** or **Deny** for an on and off right, to change it for this person alone. The row shows **Changed**, and **The role has** with what the role gives.
 - Pick **Same as role** again to follow the role.
 
 For example, **Load spools into printers** set to **Allow** lets one Viewer load and clear spools in printers, or **Deny** keeps one Editor from it. A user who had their own **Printers and accessories** step before version 6.4.0 got this right set to match it: **Allow** at **Write** or **Manage**, **Deny** below.
-
-For someone in the **Admin** role the page says **Admins have every permission. The only thing to change is whether they edit files on other people's workstations.**
 
 ### My alerts
 

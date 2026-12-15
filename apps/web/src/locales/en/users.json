@@ -104,8 +104,7 @@
     "enabledHint": "Switching this off signs them out everywhere.",
     "ownAccount": "You can't change your own role or rights. Another user manager can.",
     "adminOnly": "This is an admin account. Only admins change it.",
-    "rightsHint": "Same as role follows the role, also when the role changes later. Pick a step to give this user more or less.",
-    "adminRights": "Admins have every permission. The only thing to change is whether they edit files on other people's workstations."
+    "rightsHint": "Same as role follows the role, also when the role changes later. Pick a step to give this user more or less."
   },
   "roles": {
     "label": "Roles",

@@ -131,7 +131,7 @@ function UserForm({ user, roles }: { user: User; roles: Role[] }) {
           </div>
         )}
       </section>
-      <HintIcon text={isAdminRole ? t("users:edit.adminRights") : t("users:edit.rightsHint")} />
+      {!isAdminRole && <HintIcon text={t("users:edit.rightsHint")} />}
       {role && (
         <RightsEditor
           base={isAdminRole ? ADMIN_EFFECTIVE : role}
