@@ -82,7 +82,8 @@
   "dateInput": {
     "invalid": "Enter a valid date as {{format}}",
     "openPicker": "Open calendar",
-    "time": "Time"
+    "time": "Time",
+    "useToday": "Use today"
   },
   "timeInput": {
     "hour": "Hour",

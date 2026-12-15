@@ -85,6 +85,25 @@ test("add a spool", async ({ page, app }) => {
   await expect(page.getByText("750").first()).toBeVisible();
 });
 
+test("the spool form is two by two on a desktop, and Use today fills a date", async ({
+  page,
+  app,
+}) => {
+  await seedPreset(app);
+  await page.goto("/filament/spools/new");
+  // Number and Brand share a row; Material sits under Number.
+  const number = await page.getByLabel("Number", { exact: true }).boundingBox();
+  const brand = await page.getByLabel("Brand", { exact: true }).boundingBox();
+  const material = await page.getByLabel("Material", { exact: true }).boundingBox();
+  expect(number && brand && Math.abs(number.y - brand.y)).toBeLessThan(20);
+  expect(number && material && material.y > number.y + number.height);
+  // "Use today" under Purchased fills it with today's date.
+  const d = new Date();
+  const today = `${d.getFullYear()}/${String(d.getMonth() + 1).padStart(2, "0")}/${String(d.getDate()).padStart(2, "0")}`;
+  await page.getByRole("button", { name: "Use today" }).first().click();
+  await expect(page.getByLabel("Purchased", { exact: true })).toHaveValue(today);
+});
+
 test("a spool keeps the filament preset you pick; empty names the automatic match", async ({
   page,
   app,

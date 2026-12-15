@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import { Button } from "../../components/Button.tsx";
 import { Combobox } from "../../components/Combobox.tsx";
 import { DateInput } from "../../components/DateInput.tsx";
-import { FormField, inputClass } from "../../components/FormField.tsx";
+import { FormField, formGrid, fullRow, inputClass } from "../../components/FormField.tsx";
 import { ItemMissing } from "../../components/ItemMissing.tsx";
 import { PageHeader } from "../../components/PageHeader.tsx";
 import { SaveBar, useBack, useFormDirty } from "../../components/SaveBar.tsx";
@@ -31,7 +31,8 @@ const float = (v: string) => (v ? Number(v) : null);
 /**
  * Create, or edit `spool`. The remaining weight only changes through "Adjust weight". With
  * `onSaved` (a dialog) it hands the saved spool back instead of leaving the page, with the dialog's
- * Save and Cancel; on a page, the save bar.
+ * Save and Cancel; on a page, the save bar. On a page, `twoColumns` lays the fields out two by two
+ * on a desktop; the dialog keeps one column.
  */
 export function SpoolForm({
   spool,
@@ -42,6 +43,7 @@ export function SpoolForm({
   openedAt,
   onSaved,
   onCancel,
+  twoColumns,
 }: {
   spool?: Spool;
   /** The new spool's colour, brand, material, filament preset and opening day to start from. */
@@ -52,6 +54,8 @@ export function SpoolForm({
   openedAt?: string;
   onSaved?: (spool: Spool) => void;
   onCancel?: () => void;
+  /** Fields two by two on a desktop (`formGrid`); the dialog leaves it off. */
+  twoColumns?: boolean;
 }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -108,22 +112,34 @@ export function SpoolForm({
   const field = (
     name: string,
     key: string,
-    props: React.ComponentProps<"input"> = {},
+    props: React.ComponentProps<"input"> & { useToday?: boolean } = {},
     hint?: string,
-  ) => (
-    <FormField label={t(key)} hint={hint}>
-      {(p) =>
-        props.type === "date" ? (
-          <DateInput {...p} name={name} defaultValue={props.defaultValue as string} />
-        ) : (
-          <input {...p} name={name} className={inputClass} {...props} />
-        )
-      }
-    </FormField>
-  );
+  ) => {
+    const { useToday, ...rest } = props;
+    return (
+      <FormField label={t(key)} hint={hint}>
+        {(p) =>
+          rest.type === "date" ? (
+            <DateInput
+              {...p}
+              name={name}
+              defaultValue={rest.defaultValue as string}
+              useToday={useToday}
+            />
+          ) : (
+            <input {...p} name={name} className={inputClass} {...rest} />
+          )
+        }
+      </FormField>
+    );
+  };
   const grams = { type: "number", min: 0, step: 0.01 } as const;
   return (
-    <form ref={form.ref} onSubmit={onSubmit} className="grid gap-4 sm:max-w-md">
+    <form
+      ref={form.ref}
+      onSubmit={onSubmit}
+      className={twoColumns ? formGrid : "grid gap-4 sm:max-w-md"}
+    >
       {field(
         "number",
         "filament:spools.number",
@@ -228,17 +244,23 @@ export function SpoolForm({
       {field("purchasedAt", "filament:spools.purchasedAt", {
         type: "date",
         defaultValue: isoToDateInput(spool?.purchasedAt ?? null),
+        useToday: true,
       })}
       {field("openedAt", "filament:spools.openedAt", {
         type: "date",
         defaultValue: isoToDateInput(spool?.openedAt ?? openedAt ?? null),
+        useToday: true,
       })}
       {field("location", "filament:spools.locationLabel", {
         defaultValue: spool?.location ?? "",
       })}
-      <TagPicker value={tags.value} onChange={tags.onChange} />
+      <TagPicker
+        value={tags.value}
+        onChange={tags.onChange}
+        className={twoColumns ? fullRow : undefined}
+      />
       {save.isError && (
-        <p role="alert" className="text-bad">
+        <p role="alert" className={twoColumns ? `text-bad ${fullRow}` : "text-bad"}>
           {t(isConflict(save.error) ? "filament:spools.numberTaken" : "filament:spools.error")}
         </p>
       )}
@@ -250,13 +272,15 @@ export function SpoolForm({
           <Button onClick={onCancel}>{t("common:actions.cancel")}</Button>
         </div>
       ) : (
-        <SaveBar
-          dirty={form.dirty || tags.dirty}
-          busy={save.isPending}
-          isNew={!spool}
-          saveLabel={t("filament:spools.save")}
-          onCancel={back}
-        />
+        <div className={twoColumns ? fullRow : undefined}>
+          <SaveBar
+            dirty={form.dirty || tags.dirty}
+            busy={save.isPending}
+            isNew={!spool}
+            saveLabel={t("filament:spools.save")}
+            onCancel={back}
+          />
+        </div>
       )}
     </form>
   );
@@ -330,7 +354,7 @@ export function SpoolCreatePage() {
   return (
     <>
       <PageHeader title={t("filament:spools.addTitle")} backTo={{ to: "/filament" }} />
-      <SpoolForm />
+      <SpoolForm twoColumns />
     </>
   );
 }
@@ -347,7 +371,7 @@ export function SpoolEditPage() {
         backTo={{ to: "/filament/spools/$id", params: { id } }}
       />
       {/* key: the form is uncontrolled, so remount when the saved spool arrives */}
-      {data && <SpoolForm key={data.updatedAt} spool={data} />}
+      {data && <SpoolForm key={data.updatedAt} spool={data} twoColumns />}
     </>
   );
 }

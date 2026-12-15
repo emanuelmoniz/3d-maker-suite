@@ -6887,6 +6887,21 @@ Do Step 1 of the 6.6.0 plan in PLAN.md.
 Do Step 2 of the 6.6.0 plan in PLAN.md.
 ```
 
+### [x] Step 3 - Filament edit form: two columns on desktop, and "Use today" on its dates
+**Claude:** Haiku · Low · **Local:** off
+**Scope:**
+- `SpoolForm` (`apps/web/src/pages/filament/SpoolFormPage.tsx`) is one narrow column (`grid gap-4 sm:max-w-md`), leaving too much space on the right on desktop. Make it two columns on desktop, the way the other edit forms across the app lay out (e.g. ClientFormPage's `grid gap-4 sm:grid-cols-2` pattern), on the edit page and the create page. The dialog use (`NewSpoolDialog`) keeps its current single-column width.
+- Add a **Use today** button on each date field of the spool form (Purchased at, Opened at): one press fills the field with today's date. `DateInput` is shared by 13 files, so the button comes as an opt-in prop of `DateInput` (or sits in the form's date field wrapper) and only the spool form passes it.
+- New i18n keys for **Use today** (and any label change); no hard-coded strings.
+- Wiki: the Filament page describes the spool form; update it and its screenshots when the layout changes.
+- Checks: affected tests (`vitest related`), `pnpm lint`, `pnpm typecheck`, `pnpm i18n:check`; the filament e2e covers the spool form - cover the two-column layout and the button there.
+
+**Done when:** the spool edit and create pages are two columns on desktop; each date field has a working **Use today** button; wiki, screenshots and checks updated and passing.
+**Prompt:**
+```
+Do Step 3 of the 6.6.0 plan in PLAN.md.
+```
+
 ## Release
 
 ### [ ] Release 6.6.0 - Docs, push & stable release (unnumbered)

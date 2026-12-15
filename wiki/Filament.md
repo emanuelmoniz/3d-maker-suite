@@ -50,7 +50,7 @@ Press a column header to sort. The list is sorted by **Remaining** at first. **F
 
 ![The add spool form](../docs/images/wiki-spool-new.png)
 
-**Add spool** opens the form. On a spool's page, **Edit** opens the same form with its values, and the page's title says **Edit spool**. **Save spool** opens the spool's page, or the list for a new spool. **Cancel** goes back.
+**Add spool** opens the form. On a spool's page, **Edit** opens the same form with its values, and the page's title says **Edit spool**. **Save spool** opens the spool's page, or the list for a new spool. **Cancel** goes back. On a desktop the form lays its fields out two by two.
 
 ### Fields
 
@@ -74,6 +74,8 @@ Press a column header to sort. The list is sorted by **Remaining** at first. **F
 | **Opened** | The day you opened it | No | `2026-05-10` |
 | **Location** | Where you keep it | No | `Shelf 2` |
 | **Tags** | Your own labels, when tags are on | No | `silk` |
+
+Under **Purchased** and **Opened**, **Use today** fills the field with today's date.
 
 On an existing spool the remaining weight is not on the form. Change it with [**Adjust weight**](#adjust-the-weight) so the change is written in the history. If you change the initial weight, the remaining weight moves by the same amount.
 
