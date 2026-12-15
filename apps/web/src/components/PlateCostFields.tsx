@@ -87,6 +87,7 @@ export function PlateCostFields({
   disabled,
   as: Heading = "h5",
   of,
+  hideHeading,
 }: {
   /** The plate's printer in the cost context; none: nothing to show. */
   printer: CostContextPrinter | undefined;
@@ -96,6 +97,8 @@ export function PlateCostFields({
   as?: "h4" | "h5" | "h6";
   /** Whose options these are, e.g. the plate's name, for the section's name. */
   of?: string;
+  /** Its heading is shown by the section around it (6.6.0 Step 4). */
+  hideHeading?: boolean;
 }) {
   const { t } = useTranslation();
   const id = useId();
@@ -127,14 +130,16 @@ export function PlateCostFields({
   const under = "flex basis-full flex-wrap items-center gap-x-3 gap-y-1 pl-11";
   return (
     <section
-      aria-labelledby={of ? undefined : id}
+      aria-labelledby={of || hideHeading ? undefined : id}
       aria-label={of ? t("costs:options.titleOf", { name: of }) : undefined}
       className="grid gap-2"
     >
       <div>
-        <Heading id={id} className="font-medium">
-          {t("costs:options.title")}
-        </Heading>
+        {!hideHeading && (
+          <Heading id={id} className="font-medium">
+            {t("costs:options.title")}
+          </Heading>
+        )}
         <p className="text-sm text-muted">{t("costs:options.hint")}</p>
       </div>
       <ul className="grid gap-1">

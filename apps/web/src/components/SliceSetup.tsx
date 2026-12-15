@@ -18,7 +18,7 @@ import {
   usableSpool,
 } from "@3d-maker-suite/core";
 import type { TFunction } from "i18next";
-import { ArrowRight, TriangleAlert } from "lucide-react";
+import { ArrowRight, Plus, TriangleAlert } from "lucide-react";
 import { type ReactNode, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useCatalogWithArchived, useModelInfo } from "../lib/catalog.ts";
@@ -29,6 +29,7 @@ import { formatDuration, formatList, formatWeight } from "../lib/format.ts";
 import { useSlicers } from "../lib/integrations.ts";
 import { printerName, usePrinters } from "../lib/printers.ts";
 import { Button } from "./Button.tsx";
+import { Collapsible } from "./Collapsible.tsx";
 import { Combobox, type ComboOption } from "./Combobox.tsx";
 import { FoldHeader } from "./FoldHeader.tsx";
 import { PlateCostFields } from "./PlateCostFields.tsx";
@@ -67,6 +68,10 @@ export type SliceSetupProps = {
   projectSlicerId?: string | null;
   /** The heading level of the files; the plates are one below. A quote nests them deeper. */
   headingLevel?: "h3" | "h5";
+  /** The project edit page: collapsable Add files and Defaults sections (6.6.0 Step 4). */
+  fold?: boolean;
+  /** The project's slicer and auto slice picks, inside the Defaults section when `fold`. */
+  projectControls?: ReactNode;
 };
 
 export const plateKey = (p: { file: string; plate: number }) => `${p.file}#${p.plate}`;
@@ -292,6 +297,8 @@ export function SliceSetup({
   plateInfo,
   projectSlicerId,
   headingLevel: FileHeading = "h3",
+  fold,
+  projectControls,
 }: SliceSetupProps) {
   const { t } = useTranslation();
   const uid = useId();
@@ -307,13 +314,15 @@ export function SliceSetup({
     const state = states[key];
     return byKey.has(key) && state !== "ok" ? state : undefined;
   };
+  // Only the added files (a plate ticked) get a card; the picker lists them all (6.6.0 Step 4).
+  const added = files.filter((f) => value.some((v) => v.file === f.path));
   const keysOf = (f: SliceSetupFile) =>
     f.plates.map((p) => plateKey({ file: f.path, plate: p.index }));
   // The open cards, files by path and plates by `plateKey`. Ticking never folds or unfolds one.
   const [open, setOpen] = useState<ReadonlySet<string>>(
     () =>
       new Set(
-        files.flatMap((f) => {
+        added.flatMap((f) => {
           const look = keysOf(f).filter(attention);
           return look.length ? [f.path, ...look] : [];
         }),
@@ -324,7 +333,7 @@ export function SliceSetup({
     if (!next.delete(key)) next.add(key);
     setOpen(next);
   };
-  const cards = files.flatMap((f) => [f.path, ...keysOf(f)]);
+  const cards = added.flatMap((f) => [f.path, ...keysOf(f)]);
   const allOpen = cards.every((k) => open.has(k));
   const PlateHeading = FileHeading === "h3" ? "h4" : "h6";
   const CostHeading = FileHeading === "h3" ? "h5" : "h6";
@@ -652,6 +661,8 @@ export function SliceSetup({
   const [defaultsCost, setDefaultsCost] = useState<PlateCost>({});
   const [spoolChoice, setSpoolChoice] = useState<SpoolChoice>("keep");
   const [oneSpoolId, setOneSpoolId] = useState("");
+  // The file the picker has selected, before its Add (6.6.0 Step 4).
+  const [toAdd, setToAdd] = useState("");
   const oneSpool = usableSpools.find((s) => s.id === oneSpoolId) ?? usableSpools[0];
   /** How many slots the last Apply found no spool for. */
   const [unmatched, setUnmatched] = useState(0);
@@ -700,6 +711,20 @@ export function SliceSetup({
     );
     setUnmatched(missed);
   };
+  /** Back to what the settings say, in both collapsable sections; applies nothing (Step 4). */
+  const resetDefaults = () => {
+    setDefaults({
+      slicerIntegrationId: null,
+      printerId: null,
+      machinePresetId: null,
+      processPresetId: null,
+      useDefaultProcessPreset: false,
+    });
+    setDefaultsCost({});
+    setSpoolChoice("keep");
+    setOneSpoolId("");
+    setUnmatched(0);
+  };
 
   if (!files.length) return <p className="text-muted">{t("projects:slicing.noFiles")}</p>;
   const slicerLine = (
@@ -719,130 +744,197 @@ export function SliceSetup({
     ) : (
       <ReadOnly>{slicers.slicers[0]?.name}</ReadOnly>
     );
+  // The file picker: pick a file, Add puts all its plates on the list below (Step 4).
+  const picker = (
+    <div className="flex max-w-2xl items-center gap-2">
+      <Combobox
+        aria-label={t("projects:slicing.pickFile")}
+        className="min-w-0 flex-1"
+        options={files.map((f) => ({ value: f.path, label: f.label }))}
+        value={toAdd}
+        disabled={disabled}
+        onChange={setToAdd}
+      />
+      <Button
+        disabled={disabled || !toAdd}
+        onClick={() => {
+          const f = files.find((x) => x.path === toAdd);
+          if (f) {
+            setFile(f, true);
+            setToAdd("");
+          }
+        }}
+      >
+        <Plus className="size-4" aria-hidden />
+        {t("projects:slicing.add")}
+      </Button>
+    </div>
+  );
+  const rail = (
+    <SetupRail>
+      {slicers.slicers.length > 0 && (
+        <SetupRow
+          first
+          label={t("projects:slicing.slicer")}
+          readOnly={slicers.slicers.length === 1}
+        >
+          {slicerLine(
+            t("projects:slicing.slicer"),
+            defaults.slicerIntegrationId,
+            (id) => setDefault({ slicerIntegrationId: id, machinePresetId: null }),
+            [
+              { value: "", label: inheritedLabel },
+              ...slicers.slicers.map((s) => ({ value: s.id, label: s.name })),
+            ],
+          )}
+        </SetupRow>
+      )}
+      <SetupRow first={!slicers.slicers.length} label={t("projects:slicing.printer")}>
+        <Combobox
+          aria-label={t("projects:slicing.printer")}
+          options={printerOptions((p) => pickedFiles.some((f) => printerFitsFile(p, fileInfo(f))))}
+          value={defaultsPrinter?.id ?? ""}
+          disabled={disabled || !printers.length}
+          onChange={(id) => {
+            setDefault({ printerId: id, machinePresetId: null });
+            setDefaultsCost((c) => costOnPrinter(c, id) ?? {});
+          }}
+        />
+      </SetupRow>
+      <SetupRow label={t("projects:slicing.machinePreset")} readOnly={defaultMachines.length === 1}>
+        {defaultMachines.length > 1 ? (
+          <Combobox
+            aria-label={t("projects:slicing.machinePreset")}
+            options={defaultMachines}
+            value={defaults.machinePresetId ?? ""}
+            disabled={disabled}
+            onChange={(id) => setDefault({ machinePresetId: id || null })}
+          />
+        ) : (
+          <ReadOnly>{defaultMachines[0]?.label}</ReadOnly>
+        )}
+      </SetupRow>
+      <SetupRow label={t("projects:slicing.processPreset")}>
+        <Combobox
+          aria-label={t("projects:slicing.processPreset")}
+          options={printOptions(
+            dr,
+            libraryOf(defaultsSlicer),
+            defaults.processPresetId,
+            fromFileWhere,
+          )}
+          value={printValue(defaults, dr)}
+          disabled={disabled}
+          onChange={(v) => setDefaults((d) => ({ ...d, ...printPick(v) }))}
+        />
+      </SetupRow>
+      <SetupRow last label={t("projects:slicing.defaults.spools.label")}>
+        <div className="grid gap-2">
+          <Combobox
+            aria-label={t("projects:slicing.defaults.spools.label")}
+            options={Object.entries(SPOOL_CHOICES)
+              .filter(([choice]) => choice !== "one" || usableSpools.length > 0)
+              .map(([choice, key]) => ({ value: choice, label: t(key) }))}
+            value={spoolChoice}
+            disabled={disabled}
+            onChange={(v) => {
+              setSpoolChoice(v as SpoolChoice);
+              setUnmatched(0);
+            }}
+          />
+          {spoolChoice === "one" && oneSpool && (
+            <Combobox
+              aria-label={t("projects:slicing.defaults.spools.spool")}
+              options={usableSpools.map(spoolOption)}
+              value={oneSpool.id}
+              disabled={disabled}
+              onChange={setOneSpoolId}
+            />
+          )}
+        </div>
+      </SetupRow>
+    </SetupRail>
+  );
+  const defaultsSection =
+    value.length > 0 ? (
+      <section
+        aria-labelledby={`${uid}-defaults`}
+        className="rounded-lg border border-border bg-surface p-3"
+      >
+        <FileHeading id={`${uid}-defaults`} className="font-medium">
+          {t("projects:slicing.defaults.title")}
+        </FileHeading>
+        <p className="mb-3 text-sm text-muted">{t("projects:slicing.defaults.hint")}</p>
+        {fold ? (
+          <>
+            <Collapsible title={t("projects:slicing.configurations")} className="mb-3">
+              {rail}
+            </Collapsible>
+            <Collapsible title={t("costs:options.title")} className="mb-3">
+              <PlateCostFields
+                as={PlateHeading}
+                hideHeading
+                printer={costPrinter(defaultsPrinter?.id)}
+                value={defaultsCost}
+                disabled={disabled}
+                onChange={setDefaultsCost}
+              />
+            </Collapsible>
+            <div className="flex flex-wrap items-center gap-2">
+              <Button disabled={disabled} onClick={applyDefaults}>
+                {t("projects:slicing.defaults.apply", { count: value.length })}
+              </Button>
+              <Button variant="ghost" disabled={disabled} onClick={resetDefaults}>
+                {t("projects:slicing.reset")}
+              </Button>
+            </div>
+          </>
+        ) : (
+          <>
+            {rail}
+            <div className="mb-3 border-t border-border pt-3">
+              <PlateCostFields
+                as={PlateHeading}
+                printer={costPrinter(defaultsPrinter?.id)}
+                value={defaultsCost}
+                disabled={disabled}
+                onChange={setDefaultsCost}
+              />
+            </div>
+            <Button className="mt-1" disabled={disabled} onClick={applyDefaults}>
+              {t("projects:slicing.defaults.apply", { count: value.length })}
+            </Button>
+          </>
+        )}
+        <p role="status" className="text-sm text-warn">
+          {unmatched > 0 && t("projects:slicing.defaults.spools.unmatched", { count: unmatched })}
+        </p>
+      </section>
+    ) : null;
   return (
     <div className="space-y-4">
-      {value.length > 0 && (
-        <section
-          aria-labelledby={`${uid}-defaults`}
-          className="rounded-lg border border-border bg-surface p-3"
-        >
-          <FileHeading id={`${uid}-defaults`} className="font-medium">
-            {t("projects:slicing.defaults.title")}
-          </FileHeading>
-          <p className="mb-3 text-sm text-muted">{t("projects:slicing.defaults.hint")}</p>
-          <SetupRail>
-            {slicers.slicers.length > 0 && (
-              <SetupRow
-                first
-                label={t("projects:slicing.slicer")}
-                readOnly={slicers.slicers.length === 1}
-              >
-                {slicerLine(
-                  t("projects:slicing.slicer"),
-                  defaults.slicerIntegrationId,
-                  (id) => setDefault({ slicerIntegrationId: id, machinePresetId: null }),
-                  [
-                    { value: "", label: inheritedLabel },
-                    ...slicers.slicers.map((s) => ({ value: s.id, label: s.name })),
-                  ],
-                )}
-              </SetupRow>
-            )}
-            <SetupRow first={!slicers.slicers.length} label={t("projects:slicing.printer")}>
-              <Combobox
-                aria-label={t("projects:slicing.printer")}
-                options={printerOptions((p) =>
-                  pickedFiles.some((f) => printerFitsFile(p, fileInfo(f))),
-                )}
-                value={defaultsPrinter?.id ?? ""}
-                disabled={disabled || !printers.length}
-                onChange={(id) => {
-                  setDefault({ printerId: id, machinePresetId: null });
-                  setDefaultsCost((c) => costOnPrinter(c, id) ?? {});
-                }}
-              />
-            </SetupRow>
-            <SetupRow
-              label={t("projects:slicing.machinePreset")}
-              readOnly={defaultMachines.length === 1}
-            >
-              {defaultMachines.length > 1 ? (
-                <Combobox
-                  aria-label={t("projects:slicing.machinePreset")}
-                  options={defaultMachines}
-                  value={defaults.machinePresetId ?? ""}
-                  disabled={disabled}
-                  onChange={(id) => setDefault({ machinePresetId: id || null })}
-                />
-              ) : (
-                <ReadOnly>{defaultMachines[0]?.label}</ReadOnly>
-              )}
-            </SetupRow>
-            <SetupRow label={t("projects:slicing.processPreset")}>
-              <Combobox
-                aria-label={t("projects:slicing.processPreset")}
-                options={printOptions(
-                  dr,
-                  libraryOf(defaultsSlicer),
-                  defaults.processPresetId,
-                  fromFileWhere,
-                )}
-                value={printValue(defaults, dr)}
-                disabled={disabled}
-                onChange={(v) => setDefaults((d) => ({ ...d, ...printPick(v) }))}
-              />
-            </SetupRow>
-            <SetupRow last label={t("projects:slicing.defaults.spools.label")}>
-              <div className="grid gap-2">
-                <Combobox
-                  aria-label={t("projects:slicing.defaults.spools.label")}
-                  options={Object.entries(SPOOL_CHOICES)
-                    .filter(([choice]) => choice !== "one" || usableSpools.length > 0)
-                    .map(([choice, key]) => ({ value: choice, label: t(key) }))}
-                  value={spoolChoice}
-                  disabled={disabled}
-                  onChange={(v) => {
-                    setSpoolChoice(v as SpoolChoice);
-                    setUnmatched(0);
-                  }}
-                />
-                {spoolChoice === "one" && oneSpool && (
-                  <Combobox
-                    aria-label={t("projects:slicing.defaults.spools.spool")}
-                    options={usableSpools.map(spoolOption)}
-                    value={oneSpool.id}
-                    disabled={disabled}
-                    onChange={setOneSpoolId}
-                  />
-                )}
-              </div>
-            </SetupRow>
-          </SetupRail>
-          <div className="mb-3 border-t border-border pt-3">
-            <PlateCostFields
-              as={PlateHeading}
-              printer={costPrinter(defaultsPrinter?.id)}
-              value={defaultsCost}
-              disabled={disabled}
-              onChange={setDefaultsCost}
-            />
-          </div>
-          <Button className="mt-1" disabled={disabled} onClick={applyDefaults}>
-            {t("projects:slicing.defaults.apply", { count: value.length })}
-          </Button>
-          <p role="status" className="text-sm text-warn">
-            {unmatched > 0 && t("projects:slicing.defaults.spools.unmatched", { count: unmatched })}
-          </p>
-        </section>
+      {fold ? (
+        <>
+          <Collapsible title={t("projects:slicing.addFiles")}>{picker}</Collapsible>
+          <Collapsible title={t("projects:slicing.defaults.fold")}>
+            {projectControls}
+            {defaultsSection}
+          </Collapsible>
+        </>
+      ) : (
+        <>
+          {picker}
+          {defaultsSection}
+        </>
       )}
-      {files.length > 0 && (
+      {added.length > 0 && (
         <div className="flex justify-end">
           <Button variant="ghost" onClick={() => setOpen(new Set(allOpen ? [] : cards))}>
             {t(allOpen ? "projects:slicing.collapseAll" : "projects:slicing.expandAll")}
           </Button>
         </div>
       )}
-      {files.map((f) => {
+      {added.map((f) => {
         const picked = value.filter((v) => v.file === f.path).length;
         const fileId = `${uid}-${f.path}`;
         return (

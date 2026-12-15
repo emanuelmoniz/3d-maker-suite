@@ -7,6 +7,7 @@ import {
   computeCost,
   estimateEnergyWh,
   maintenancePerHour,
+  plateRates,
   spoolPricePerKg,
   toMinor,
   wearPerHour,
@@ -231,6 +232,60 @@ export function costContext(db: Db): CostContext {
       [...byMaterial].map(([m, v]) => [m, Math.round(v.reduce((a, b) => a + b, 0) / v.length)]),
     ),
   };
+}
+
+/**
+ * Estimated production cost of each project's print setup, in minor units: the sliced plates'
+ * costs added up with today's prices and rates (6.6.0 Step 4). `null` = the project has no setup
+ * (no plate rows); a setup with nothing sliced yet costs 0.
+ */
+export function projectSetupCosts(db: Db, ids: string[]): Map<string, number | null> {
+  const out = new Map<string, number | null>();
+  if (!ids.length) return out;
+  const ctx = costContext(db);
+  const rows = db
+    .select()
+    .from(schema.projectSlicePlates)
+    .where(inArray(schema.projectSlicePlates.projectId, ids))
+    .all();
+  const spoolIds = [...new Set(rows.flatMap((r) => r.spools.filter((s): s is string => !!s)))];
+  const spoolById = new Map(
+    (spoolIds.length ? db.select().from(spools).where(inArray(spools.id, spoolIds)).all() : []).map(
+      (s) => [s.id, s],
+    ),
+  );
+  const materialById = new Map(
+    db
+      .select()
+      .from(filamentMaterials)
+      .all()
+      .map((m) => [m.id, m]),
+  );
+  for (const r of rows) {
+    if (!out.has(r.projectId)) out.set(r.projectId, 0);
+    if (r.slicedAt == null || r.printTimeSeconds == null || !r.slicedFilaments) continue;
+    const printer = ctx.printers.find((p) => p.id === r.printerId);
+    const total = computeCost(
+      {
+        durationSec: r.printTimeSeconds,
+        energyWh: estimateEnergyWh(printer?.powerW ?? null, r.printTimeSeconds),
+        // The spool's price, else its material's default; no spool: the reported material's.
+        filaments: r.slicedFilaments.map((f) => {
+          const spoolId = r.spools[f.slot - 1];
+          const spool = spoolId ? spoolById.get(spoolId) : undefined;
+          return {
+            grams: f.grams,
+            pricePerKg: spool
+              ? spoolPricePerKg(spool, materialById.get(spool.materialId))
+              : (ctx.materialPrices[f.material?.trim().toUpperCase() ?? ""] ?? null),
+          };
+        }),
+      },
+      plateRates(printer, ctx.rates.energyPerKwh, r.costOptions),
+    ).total;
+    out.set(r.projectId, (out.get(r.projectId) ?? 0) + total);
+  }
+  return out;
 }
 
 type PrintWithUsages = Pick<

@@ -152,6 +152,8 @@ export const projectDetailSchema = projectSchema.extend({
 /** A row of the projects list: the project plus when it was last printed (null: never). */
 export const projectListItemSchema = projectSchema.extend({
   lastPrintAt: isoDate.nullable(),
+  /** Estimated production cost of its print setup, in minor units; null = no setup yet. */
+  cost: z.number().nullable(),
   slicing: z.enum(PROJECT_SLICING),
   /** In a device root whose device isn't connected (ADR-0014). */
   offline: z.boolean(),

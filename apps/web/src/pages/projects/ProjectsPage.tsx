@@ -5,15 +5,7 @@ import {
   projectFilters,
 } from "@3d-maker-suite/core";
 import { Link } from "@tanstack/react-router";
-import {
-  Check,
-  ExternalLink,
-  FolderKanban,
-  LayoutGrid,
-  List,
-  Plus,
-  ScanSearch,
-} from "lucide-react";
+import { ExternalLink, FolderKanban, LayoutGrid, List, Plus, ScanSearch } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ArchivedBadge, archiveColumn } from "../../components/ArchiveActions.tsx";
@@ -28,6 +20,7 @@ import { RootStateBadge } from "../../components/RootStateBadge.tsx";
 import { SettingsLink, useCanSettings } from "../../components/SettingsLink.tsx";
 import { TagFilter } from "../../components/TagFilter.tsx";
 import { Write } from "../../components/Write.tsx";
+import { useMoney } from "../../lib/cost.ts";
 import { cx, textLink } from "../../lib/cx.ts";
 import { formatDate } from "../../lib/format.ts";
 import { useHasArchived, useListPage, useUrlListQuery } from "../../lib/list.ts";
@@ -138,6 +131,7 @@ export function ProjectsTable({
 }) {
   const { t } = useTranslation();
   const materials = useProjectMaterials().data ?? [];
+  const money = useMoney();
   const tagColumn = useTagColumn<ProjectListItem>("project");
   return (
     <DataTable
@@ -190,22 +184,10 @@ export function ProjectsTable({
           filterOptions: materials.map((m) => ({ value: m, label: m })),
         },
         {
-          id: "multicolor",
-          header: t("projects:list.columns.multicolor"),
-          cell: (p) =>
-            p.meta.multicolor && (
-              <Check
-                className="size-4 text-accent"
-                role="img"
-                aria-label={t("projects:list.multicolor")}
-              />
-            ),
-          sort: "multicolor",
-          filter: "multicolor",
-          filterOptions: [
-            { value: "true", label: t("projects:list.multicolor") },
-            { value: "false", label: t("projects:list.singleColor") },
-          ],
+          id: "cost",
+          header: t("projects:list.columns.cost"),
+          numeric: true,
+          cell: (p) => (p.cost == null ? t("projects:list.noSetup") : money(p.cost)),
         },
         {
           id: "slicing",
@@ -274,8 +256,8 @@ export function ProjectsPage() {
     for (const k of Object.keys(next)) if (!next[k]?.trim()) delete next[k];
     setQuery(next);
   };
-  const { name = "", tagId = "", material = "", multicolor = "", slicing = "" } = query;
-  const filtered = !!(name || tagId || material || multicolor || slicing);
+  const { name = "", tagId = "", material = "", slicing = "" } = query;
+  const filtered = !!(name || tagId || material || slicing);
   const rows = data?.items ?? [];
   const pick = (v: View) => {
     setView(v);
@@ -343,14 +325,7 @@ export function ProjectsPage() {
                   searchLabel={t("projects:filters.search")}
                   onReset={
                     filtered
-                      ? () =>
-                          set({
-                            name: "",
-                            tagId: "",
-                            material: "",
-                            multicolor: "",
-                            slicing: "",
-                          })
+                      ? () => set({ name: "", tagId: "", material: "", slicing: "" })
                       : undefined
                   }
                 >

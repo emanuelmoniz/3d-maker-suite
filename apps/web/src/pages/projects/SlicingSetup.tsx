@@ -110,57 +110,63 @@ export function SlicingSetup({ project, setup }: { project: Project; setup: Slic
   return (
     <>
       <p className="mb-2 text-muted">{t("projects:slicing.hint")}</p>
-      <div className="mb-3 grid max-w-2xl gap-3 sm:grid-cols-2">
-        {slicers.slicers.length > 1 && (
-          <FormField label={t("projects:slicing.slicer")} hint={t("projects:slicing.slicerHint")}>
-            {(p) => (
-              <select
-                {...p}
-                className={inputClass}
-                value={slicers.usable(pick.slicerIntegrationId) ?? ""}
-                onChange={(e) => picks.set({ slicerIntegrationId: e.target.value || null })}
-              >
-                <option value="">
-                  {t("projects:slicing.slicerDefault", {
-                    name: slicerLabel(slicers.resolve([]), slicers.nameOf(slicers.resolve([]))),
-                  })}
-                </option>
-                {slicers.slicers.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {slicerLabel(s.id, s.name)}
-                  </option>
-                ))}
-              </select>
-            )}
-          </FormField>
-        )}
-        <FormField
-          label={t("projects:slicing.autoSlice")}
-          hint={t("projects:slicing.autoSliceHint")}
-        >
-          {(p) => (
-            <select
-              {...p}
-              className={inputClass}
-              value={pick.autoSlice == null ? "" : pick.autoSlice ? "on" : "off"}
-              onChange={(e) =>
-                picks.set({ autoSlice: e.target.value ? e.target.value === "on" : null })
-              }
-            >
-              <option value="">
-                {t(
-                  rootOn
-                    ? "projects:slicing.autoSliceFolderOn"
-                    : "projects:slicing.autoSliceFolderOff",
-                )}
-              </option>
-              <option value="on">{t("projects:slicing.autoSliceOn")}</option>
-              <option value="off">{t("projects:slicing.autoSliceOff")}</option>
-            </select>
-          )}
-        </FormField>
-      </div>
       <SliceSetup
+        fold
+        projectControls={
+          <div className="mb-3 grid max-w-2xl gap-3 sm:grid-cols-2">
+            {slicers.slicers.length > 1 && (
+              <FormField
+                label={t("projects:slicing.slicer")}
+                hint={t("projects:slicing.slicerHint")}
+              >
+                {(p) => (
+                  <select
+                    {...p}
+                    className={inputClass}
+                    value={slicers.usable(pick.slicerIntegrationId) ?? ""}
+                    onChange={(e) => picks.set({ slicerIntegrationId: e.target.value || null })}
+                  >
+                    <option value="">
+                      {t("projects:slicing.slicerDefault", {
+                        name: slicerLabel(slicers.resolve([]), slicers.nameOf(slicers.resolve([]))),
+                      })}
+                    </option>
+                    {slicers.slicers.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {slicerLabel(s.id, s.name)}
+                      </option>
+                    ))}
+                  </select>
+                )}
+              </FormField>
+            )}
+            <FormField
+              label={t("projects:slicing.autoSlice")}
+              hint={t("projects:slicing.autoSliceHint")}
+            >
+              {(p) => (
+                <select
+                  {...p}
+                  className={inputClass}
+                  value={pick.autoSlice == null ? "" : pick.autoSlice ? "on" : "off"}
+                  onChange={(e) =>
+                    picks.set({ autoSlice: e.target.value ? e.target.value === "on" : null })
+                  }
+                >
+                  <option value="">
+                    {t(
+                      rootOn
+                        ? "projects:slicing.autoSliceFolderOn"
+                        : "projects:slicing.autoSliceFolderOff",
+                    )}
+                  </option>
+                  <option value="on">{t("projects:slicing.autoSliceOn")}</option>
+                  <option value="off">{t("projects:slicing.autoSliceOff")}</option>
+                </select>
+              )}
+            </FormField>
+          </div>
+        }
         files={project.meta.models.map((m) => ({
           path: m.file,
           label: m.file,

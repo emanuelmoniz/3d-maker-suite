@@ -2,7 +2,7 @@ import { copyFileSync, mkdirSync } from "node:fs";
 import { basename, join } from "node:path";
 import { testTimeout } from "../test-timeout.ts";
 import { expect, test } from "./fixtures.ts";
-import { addRoots, roots, savedRoots } from "./helpers.ts";
+import { addRoots, openSections, roots, savedRoots } from "./helpers.ts";
 
 type Slicing = { plates: { state: string; result: { slicedAt: string } | null; job: unknown }[] };
 const fixture = (name: string) => join(import.meta.dirname, `../packages/3mf/fixtures/${name}.3mf`);
@@ -99,7 +99,8 @@ test("a changed file slices again; a new slot raises an alert that opens the pri
   await page.getByRole("link", { name: "Open print setup" }).click();
   await expect(page).toHaveURL(new RegExp(`/projects/${project.id}/edit#slicing$`));
 
-  // The project's own choice, kept.
+  // The project's own choice, kept, in the Defaults section.
+  await openSections(page, "Defaults");
   const choice = page.getByRole("combobox", { name: "Slice again when the file changes" });
   await expect(choice).toHaveValue("");
   await expect(choice.locator("option:checked")).toHaveText("As the project folder says (on)");
@@ -108,5 +109,6 @@ test("a changed file slices again; a new slot raises an alert that opens the pri
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`/projects/${project.id}$`));
   await page.goto(`/projects/${project.id}/edit#slicing`);
+  await openSections(page, "Defaults");
   await expect(choice).toHaveValue("off");
 });

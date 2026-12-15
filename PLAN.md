@@ -6902,6 +6902,41 @@ Do Step 2 of the 6.6.0 plan in PLAN.md.
 Do Step 3 of the 6.6.0 plan in PLAN.md.
 ```
 
+### [x] Step 4 - Project tables: replace multicolour with Cost, and the print setup file selector
+**Claude:** Sonnet · Medium · **Local:** high
+**Scope:**
+
+**Project tables across the app:**
+- Remove the multicolour column from every project table.
+- Add a **Cost** column showing the total cost value. If no print setup exists, show "No print setup yet".
+
+**Project edit page → Print setup section:**
+- Replace the current "show all files, user selects" with a **file selector**: a dropdown/list of all files in the project folder, user picks a file, clicks **Add**, and the file appears in the normal file list section below. This prevents a very long page when a project folder has many files.
+- User can still add multiple files, and select/deselect as today; the only difference is not showing all files at once.
+- The selected files are added and selected in the migrations (file selections persist).
+
+**Quote page → same component:**
+- After the user adds a project, it shows the existing print setup; user can remove or add files for that quote. The same file-selector component is used on both pages.
+
+**Project edit page → collapsable sections:**
+- Place a new collapsable **Add files** section (the file selector above) **before** the "Defaults" section.
+- Add a collapsable **Defaults** section that wraps: the slicer, slice again when file changes, and the entire "defaults for all plates" section.
+- Inside "defaults for all plates", add two collapsable sections:
+  - **Configurations**: Slicer, Printer, printer preset, process preset, spool selection.
+  - **Production cost**: same content as already there.
+- **Apply to X plates** button stays outside both sections but inside "defaults for all plates".
+- Add a new **Reset values defaults** button that resets every value in both collapsable sections but does NOT apply them to plates; user must press **Apply to X plates** to apply.
+
+**Wiki/docs:** update the Projects page, project edit docs, and any quote docs that describe the file selection or print setup sections. Update screenshots if the layout changes visibly.
+
+**Checks:** affected tests (`vitest related` on changed files), `pnpm lint`, `pnpm typecheck`, `pnpm i18n:check`; e2e specs covering projects and quotes pages.
+
+**Done when:** multicolour replaced by Cost on all project tables; file selector works on project edit and quote pages; collapsable sections (Add files, Defaults, Configurations, Production cost) work with Reset values defaults and Apply to X plates; wiki, screenshots, docs updated; checks passing.
+**Prompt:**
+```
+Do Step 4 of the 6.6.0 plan in PLAN.md.
+```
+
 ## Release
 
 ### [ ] Release 6.6.0 - Docs, push & stable release (unnumbered)

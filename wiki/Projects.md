@@ -50,7 +50,7 @@ The list shows the same projects as a table.
 |---|---|
 | **Project** | The picture, the name, which opens the project, and a link icon (**Open design page**) when the project has a design page. **Archived** and **Offline** labels show here too |
 | **Materials** | The materials of the project's models. A filter lists the materials found |
-| **Multicolor** | A check when the project uses more than one color. The filter has **Multicolor** and **Single color** |
+| **Cost** | The estimated production cost of its print setup, as the slice results add up. **No print setup yet** when the project has no setup |
 | **Slicing** | **Needs slicing** (in orange) or **Sliced**. Empty when no print setup exists. The filter also has **Not set up** |
 | **Last print** | When the project was last printed |
 | **Tags** | The project's tags, when tags are on |
@@ -297,9 +297,11 @@ When the project's folder is on another computer, **Files** is a flat list of wh
 
 ## Print setup
 
-Print setup tells the app how to slice the project, so it can show print time, weight and cost. It is on the edit page, in the **Print setup** card, which only shows for a project with `.3mf` files in a working folder. The card says **Pick the plates one print of this project takes, and the process preset and filaments for each.**
+Print setup tells the app how to slice the project, so it can show print time, weight and cost. It is on the edit page, in the **Print setup** card, which only shows for a project with `.3mf` files in a working folder. The card says **Pick the plates one print of this project takes, and the process preset and filaments for each.** The card's sections collapse: **Add files** (the file picker), **Defaults** (the project-wide settings and the defaults for all plates), and a card per file you added.
 
 ### Project-wide settings
+
+These two sit in the **Defaults** section, above the defaults for all plates.
 
 | Field | What it means | Required | Example |
 |---|---|---|---|
@@ -312,11 +314,13 @@ These two save with the project's **Save**, like the rest of the setup. **Slice*
 
 ### Plates
 
-Each `.3mf` file is a card with its plates inside, and each plate is a card of its own. Cards start closed, except those of a file or plate that changed or is gone. Press a card's header to open or close it, or use **Expand all** and **Collapse all** above the files.
+A file gets a card only once you add it. In **Add files**, pick a file from the list and press **Add**: its card appears in the file list below, with all its plates ticked. Add as many files as you like; a folder with many files stays short because only the added ones are listed.
+
+Each added file is a card with its plates inside, and each plate is a card of its own. Cards start closed, except those of a file or plate that changed or is gone. Press a card's header to open or close it, or use **Expand all** and **Collapse all** above the files.
 
 Only a checkbox picks plates:
 
-- A file's checkbox ticks all its plates, or unticks them all. When only some are ticked it shows a dash, and a click ticks all of them.
+- A file's checkbox ticks all its plates, or unticks them all. When only some are ticked it shows a dash, and a click ticks all of them. Untick them all and the card leaves the list; the picker adds it back.
 - A plate's checkbox ticks that plate alone.
 
 A file's header says **2 of 4 plates**, and shows a warning mark when one of its plates changed or is gone. A plate's header shows its picture and name. When the plate is ticked, it also shows its printer, the colors of its filament slots and its status:
@@ -362,7 +366,7 @@ What a plate's estimated cost counts, under the plate's lines and in [Defaults f
 
 ### Defaults for all plates
 
-Shown when a plate is ticked. Set the **Slicer**, **Printer**, **Printer preset**, **Process preset**, **Spool selection** and [Production cost](#production-cost) once, then press **Apply to 4 plates**. The production cost starts from the printer picked here. **Apply** puts the same printer, presets and production cost on every ticked plate. Each plate can still be changed after, for example plate 2 on another printer with its own hours.
+Shown when a plate is ticked. It holds two collapsable sections: **Configurations** (the **Slicer**, **Printer**, **Printer preset**, **Process preset** and **Spool selection**) and [Production cost](#production-cost). **Apply to 4 plates** sits outside both: it puts the same printer, presets and production cost on every ticked plate. The production cost starts from the printer picked here. **Reset values defaults** puts both sections back to what the settings say, without applying anything; press **Apply** to apply what you set. Each plate can still be changed after, for example plate 2 on another printer with its own hours.
 
 **Spool selection** says what **Apply** does with the spool of every slot on every ticked plate:
 

@@ -2,6 +2,7 @@ import { appendFileSync, copyFileSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "./fixtures.ts";
 import {
+  addFile,
   addRoots,
   expandPlates,
   filamentOf,
@@ -50,9 +51,9 @@ test("project slicing setup: defaults from the default printer, saves, reloads, 
   await seedPreset(app);
 
   await page.goto(`/projects/${project.id}/edit`);
-  await openSections(page, "Print setup");
+  await openSections(page, "Print setup", "Add files");
   const section = page.getByRole("region", { name: "Print setup" });
-  await section.getByRole("checkbox", { name: /benchy\.3mf/ }).check();
+  await addFile(section, "benchy.3mf");
   await expandPlates(section);
   const processPreset = section.getByRole("combobox", { name: `Process preset for ${plateName}` });
   // "Acme X1" isn't the A1 the file was made for: its default preset, and only its presets.
@@ -114,9 +115,9 @@ test("slicing a project with the mock slicer: results, estimate, list filter, re
   await seedSpool(app.api);
 
   await page.goto(`/projects/${project.id}/edit`);
-  await openSections(page, "Print setup");
+  await openSections(page, "Print setup", "Add files");
   const section = page.getByRole("region", { name: "Print setup" });
-  await section.getByRole("checkbox", { name: /benchy\.3mf/ }).check();
+  await addFile(section, "benchy.3mf");
   await expandPlates(section);
   // No printer: the file's own process preset, named after the 3MF's preset.
   await expect(section.getByRole("combobox", { name: /^Process preset for/ })).toHaveValue(
@@ -221,9 +222,9 @@ test("plate pickers list the slicer's presets, slots default to the file's, misf
   });
 
   await page.goto(`/projects/${project.id}/edit`);
-  await openSections(page, "Print setup");
+  await openSections(page, "Print setup", "Add files");
   const section = page.getByRole("region", { name: "Print setup" });
-  await section.getByRole("checkbox", { name: /benchy\.3mf/ }).check();
+  await addFile(section, "benchy.3mf");
   await expandPlates(section);
   await expect(section.getByRole("combobox", { name: /^Preset for .*, slot 1$/ })).toHaveValue(
     /^As saved in the file \(.+\)$/,
@@ -286,9 +287,9 @@ for (const width of [412, 1280])
 
     await page.setViewportSize({ width, height: 900 });
     await page.goto(`/projects/${project.id}/edit`);
-    await openSections(page, "Print setup");
+    await openSections(page, "Print setup", "Add files");
     const section = page.getByRole("region", { name: "Print setup" });
-    await section.getByRole("checkbox", { name: /benchy\.3mf/ }).check();
+    await addFile(section, "benchy.3mf");
     await expandPlates(section);
     // Slot 2 of the file is "Bambu PLA Matte @BBL A1", a PLA.
     const preset = section.getByRole("combobox", { name: /^Preset for .*, slot 2$/ });
@@ -389,10 +390,11 @@ for (const width of [412, 1280])
 
     await page.setViewportSize({ width, height: 900 });
     await page.goto(`/projects/${project.id}/edit`);
-    await openSections(page, "Print setup");
+    await openSections(page, "Print setup", "Add files");
     const section = page.getByRole("region", { name: "Print setup" });
-    await section.getByRole("checkbox", { name: /multi_color\.3mf/ }).check();
-    await section.getByRole("checkbox", { name: /single_color\.3mf/ }).check();
+    await addFile(section, "multi_color.3mf");
+    await addFile(section, "single_color.3mf");
+    await openSections(page, "Defaults", "Configurations", "Production cost");
     await expandPlates(section);
     const printers = section.getByRole("combobox", { name: /^Printer for/ });
     const presets = section.getByRole("combobox", { name: /^Process preset for/ });
@@ -485,9 +487,10 @@ test("defaults for all plates set the spools: matched by color, one spool, clear
 
   await page.setViewportSize({ width: 412, height: 900 });
   await page.goto(`/projects/${project.id}/edit`);
-  await openSections(page, "Print setup");
+  await openSections(page, "Print setup", "Add files");
   const section = page.getByRole("region", { name: "Print setup" });
-  await section.getByRole("checkbox", { name: /benchy\.3mf/ }).check();
+  await addFile(section, "benchy.3mf");
+  await openSections(page, "Defaults", "Configurations");
   await expandPlates(section);
   const spools = section.getByRole("combobox", { name: /^Spool for .*, slot \d+$/ });
   const slots = section.locator("[data-slot-colors]");
@@ -497,6 +500,11 @@ test("defaults for all plates set the spools: matched by color, one spool, clear
   const defaults = section.getByRole("region", { name: "Defaults for all plates" });
   const choice = defaults.getByRole("combobox", { name: "Spool selection" });
   const apply = defaults.getByRole("button", { name: /^Apply to/ });
+  await expect(choice).toHaveValue("Keep as they are");
+
+  // Reset values defaults puts the section back, and applies nothing.
+  await pick(choice, "Approximate color and material");
+  await defaults.getByRole("button", { name: "Reset values defaults" }).click();
   await expect(choice).toHaveValue("Keep as they are");
 
   // Each slot gets the spool of its color: the two swatches match.
@@ -549,20 +557,18 @@ test("files and plates fold; only a checkbox picks, and a picked spool shows its
 
   await page.setViewportSize({ width: 412, height: 900 });
   await page.goto(`/projects/${project.id}/edit`);
-  await openSections(page, "Print setup");
+  await openSections(page, "Print setup", "Add files");
   const section = page.getByRole("region", { name: "Print setup" });
   const file = section.getByRole("checkbox", { name: "Use all plates of two.3mf" });
   const plates = section.getByRole("checkbox", { name: /^Use (?!all)/ });
   const fileHeader = section.getByRole("button", { name: /^two\.3mf/ });
-  // Closed at first.
-  await expect(fileHeader).toHaveAttribute("aria-expanded", "false");
-  await expect(plates).toHaveCount(0);
-
-  // The file checkbox from none ticks every plate, without opening the card.
-  await file.click();
-  await expect(file).toBeChecked();
+  // No file card before adding: the picker lists the file.
+  await expect(fileHeader).toHaveCount(0);
+  await addFile(section, "two.3mf");
+  // The card appears closed, with every plate ticked.
   await expect(fileHeader).toHaveAttribute("aria-expanded", "false");
   await expect(fileHeader).toContainText("2 of 2 plates");
+  await expect(file).toBeChecked();
   // A click on its name or count folds and unfolds it, and picks nothing.
   await fileHeader.getByText("two.3mf").click();
   await expect(fileHeader).toHaveAttribute("aria-expanded", "true");
@@ -594,12 +600,11 @@ test("files and plates fold; only a checkbox picks, and a picked spool shows its
   await file.click();
   await expect(plates.first()).toBeChecked();
   await expect(plates.nth(1)).toBeChecked();
-  // From all: none.
+  // From all: none — the card leaves, and the picker adds it back.
   await file.click();
-  await expect(file).not.toBeChecked();
-  await expect(plates.first()).not.toBeChecked();
-  await expect(plates.nth(1)).not.toBeChecked();
-  await file.click();
+  await expect(fileHeader).toHaveCount(0);
+  await addFile(section, "two.3mf");
+  await expect(file).toBeChecked();
 
   await section.getByRole("button", { name: "Expand all" }).click();
   const slot = section.locator("[data-slot-colors]").first();

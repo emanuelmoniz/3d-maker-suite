@@ -1,7 +1,15 @@
 import { copyFileSync, mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "./fixtures.ts";
-import { addRoots, expandPlates, insertPreset, pick, seedModel, seedSpool } from "./helpers.ts";
+import {
+  addFile,
+  addRoots,
+  expandPlates,
+  insertPreset,
+  pick,
+  seedModel,
+  seedSpool,
+} from "./helpers.ts";
 
 const fixture = join(import.meta.dirname, "../packages/3mf/fixtures/multi_color.3mf");
 const Y = new Date().getFullYear();
@@ -83,10 +91,11 @@ test("quote from a project: filled, preset changed, sliced, file added, saved, r
   // Plates picked: they are the print, so nothing is typed in by hand.
   await expect(page.getByLabel("Print time (minutes)")).toBeHidden();
 
-  // Unticked and ticked again, unchanged: the project's setup and slice come back.
-  await file.uncheck();
+  // Unticked and ticked again, unchanged: the project's setup and slice come back. The card
+  // leaves when unticked, so the picker adds it again.
+  await file.click();
   await expect(page.getByLabel("Print time (minutes)")).toBeVisible();
-  await file.check();
+  await addFile(page, "benchy.3mf");
   await expect(page.getByText(/^1h · \d+ g$/).first()).toBeVisible();
   await expect(page.getByText("Needs slicing", { exact: true })).toHaveCount(0);
   await expect(energy).toHaveText(/1[.,]00/);
@@ -105,7 +114,7 @@ test("quote from a project: filled, preset changed, sliced, file added, saved, r
     mimeType: "application/octet-stream",
     buffer: readFileSync(fixture),
   });
-  await page.getByRole("checkbox", { name: /Second\.3mf/ }).check();
+  await addFile(page.getByRole("region", { name: "Uploaded files" }), "Second.3mf");
   await expandPlates(page);
   await page.getByRole("button", { name: "Slice" }).click();
   await expect(page.getByText("Every plate is sliced and up to date.")).toBeVisible();
@@ -149,7 +158,7 @@ test("a quote's defaults set one spool on every slot, saved with the quote", asy
     mimeType: "application/octet-stream",
     buffer: readFileSync(fixture),
   });
-  await page.getByRole("checkbox", { name: /Benchy\.3mf/ }).check();
+  await addFile(page.getByRole("region", { name: "Uploaded files" }), "Benchy.3mf");
   await expandPlates(page);
   const spools = page.getByRole("combobox", { name: /^Spool for .*, slot \d+$/ });
   const defaults = page.getByRole("region", { name: "Defaults for all plates" });
