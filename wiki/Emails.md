@@ -90,6 +90,8 @@ Click a column's header to sort by it. The buttons at the end of each row:
 
 The editor is a page of its own, **Settings** → **Emails** → a template. On the left, **Email** and the message's sections; next to them, the settings of the one you click; under them, the **Preview**. On a phone, switch between them with **Edit** and **Preview**. **Save** at the bottom stores the template; leaving with unsaved changes asks first.
 
+The settings fold into blocks, as in the [document editor](Documents.md#the-editor): the template's into **Email** (open at first) and **Look**; a section's into **Content** (its own settings, open at first) and **Spacing and placement**.
+
 **Email** holds what isn't a section:
 
 | Field | What it means | Required |
@@ -107,7 +109,7 @@ The editor is a page of its own, **Settings** → **Emails** → a template. On 
 | Section | What it shows | Its own settings |
 |---|---|---|
 | **Text** | Rich text with variables, written as in a document, see [Writing text](Documents.md#writing-text) | **Text size (pt)**, **Text color**, **Space between paragraphs (mm)** |
-| **Columns** | Two or three texts side by side. On a phone they show one under the other | **Columns**, **Gap between columns (mm)**, each column's **Width share** and text |
+| **Columns** | Two or three texts side by side. On a phone they show one under the other | **Columns**, **Gap between columns (mm)**, each column a fold (**Column 1** open at first, the rest when you need them) with its **Width share** and text |
 | **Image** | Your [company logo](Settings-General.md#company-branding), or a picture you upload. Mail apps that block images show the company name for the logo, and nothing for an uploaded picture | **Picture**: the company logo, or **Upload image** for a PNG, JPEG or SVG of up to 5 MB (**Use the company logo** goes back); **Size**: **Automatic** (never enlarged) or a set width or height; **Alignment** |
 | **Button** | A link drawn as a button, such as **Open the alert** | **Button text** (one line, variables allowed), **Link** (an `https://`, `http://` or `mailto:` address, or one that starts with a variable such as `{{alert.link}}`), **Alignment**, **Button color** or **Use the accent color** |
 | **Divider** | A line across the message | **Line color**, **Thickness (pt)** |

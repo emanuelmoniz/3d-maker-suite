@@ -62,11 +62,13 @@ The editor is a page of its own: **Settings** → **Documents** → the pencil o
 
 On a wide screen the list of **Sections** and the settings of what you selected in it sit side by side, and the **Preview** takes the full width under them. On a phone the list and the settings are one under the other, and **Edit** and **Preview** at the top switch between them and the preview.
 
+The settings fold into blocks, to keep the page compact: the first block is open, the rest open when you need them. The page's settings fold into **Template**, **Page** and **Header and footer**; a section's into **Content** (its own settings), **Position** where it can be placed, and **Spacing and placement**.
+
 **Save** at the bottom stores the whole template. Until you save, the bar says **Unsaved changes**, and leaving the page asks first.
 
 #### Page
 
-**Page**, at the top of the list, holds what goes for the whole document:
+**Page**, at the top of the list, holds what goes for the whole document. **Template** (open at first) has the name, type, default, paper and layout; **Page** has the margins, text size, accent colour, generic client and logo; **Header and footer** has the header's and footer's rules:
 
 | Field | What it means | Required | Example |
 |---|---|---|---|
@@ -116,13 +118,13 @@ Each section in the list has these buttons:
 | Copy | Adds a copy under it. Not on the window, the lines table or the totals |
 | Bin | Removes the section. Not on the envelope window: the layout decides it |
 
-Click a section's name to open its settings. Every section has **Space above (mm)**, **Space below (mm)**, **Keep together on one page** (moved to the next page whole rather than split), **Hide when empty** (left out when all its variables are empty; a lines table, when the quote has no lines) and, where it can go elsewhere, **Zone**, which moves it to the end of another zone. Text, columns, details, images and dividers in the header or the body also have **Place on the first page**, see [Placing a section](#placing-a-section).
+Click a section's name to open its settings, folded into **Content** (its own settings, open at first), **Position** where it can be placed and **Spacing and placement**. Every section has **Space above (mm)**, **Space below (mm)**, **Keep together on one page** (moved to the next page whole rather than split), **Hide when empty** (left out when all its variables are empty; a lines table, when the quote has no lines) and, where it can go elsewhere, **Zone**, which moves it to the end of another zone. Text, columns, details, images and dividers in the header or the body also have **Place on the first page**, see [Placing a section](#placing-a-section).
 
 | Section | Its own settings |
 |---|---|
 | **Text** | The text, **Text size (pt)** (empty uses the page's), **Text color** (or **Use the page's text color**), **Space between paragraphs (mm)** |
-| **Columns** | **Columns** (2 or 3), **Gap between columns (mm)**, and per column its **Width share** (2 and 1 give two thirds and one third) and its text. The text size and colour, as for **Text** |
-| **Details** | **Label size**, **Heading size**, **Label and heading color**; then the rows, each with a **Heading** (empty for none), **Value size**, **Space below the row** and up to four fields, each a **Label** and a value with variables. **Add row**, **Add field**, and the arrows and bins move and remove them |
+| **Columns** | **Columns** (2 or 3), **Gap between columns (mm)**, and per column a fold — **Column 1**, **Column 2**, **Column 3**, the first open, the rest when you need them — each with its **Width share** (2 and 1 give two thirds and one third) and its text. The text size and colour, as for **Text** |
+| **Details** | **Label size**, **Heading size**, **Label and heading color**; then the rows fold — the first open, the rest when you need them — each titled with its heading (**Row 1: Number**), each with a **Heading** (empty for none), **Value size**, **Space below the row** and up to four fields, each a **Label** and a value with variables. **Add row**, **Add field**, and the arrows and bins move and remove them |
 | **Image** | **Picture**: the company logo, or **Upload image** to pick a PNG, JPEG or SVG of up to 5 MB (**Use the company logo** goes back). **Size**: **Automatic** (never enlarged), **Set width** or **Set height** in mm, the other side following the picture's shape; **Alignment** |
 | **Envelope window** | Its text, size and colour, as for **Text**. Its place and size are fixed by the layout; what doesn't fit is cut: the US window holds about five lines |
 | **Spacer** | **Height (mm)** |
@@ -133,7 +135,7 @@ Click a section's name to open its settings. Every section has **Space above (mm
 
 #### Placing a section
 
-A section that flows sits under the one before it. A placed section is drawn on the first page exactly where you put it, out of the flow: a stamp, a second logo, a note beside the address. Switch on **Place on the first page** in its settings, then set:
+A section that flows sits under the one before it. A placed section is drawn on the first page exactly where you put it, out of the flow: a stamp, a second logo, a note beside the address. Open **Position** in its settings, switch on **Place on the first page**, then set:
 
 ![An Image section's settings: its picture, then its position on the first page](../docs/images/wiki-document-placing.png)
 
@@ -249,7 +251,7 @@ A change to a template shows on the next document you make. Documents made befor
 1. Open the template in the editor.
 2. Press **Add** next to **Header** and pick **Image**.
 3. Under **Picture**, press **Upload image** and pick a PNG, JPEG or SVG.
-4. Switch on **Place on the first page**, and type how far from the left and top edges it goes, and its width.
+4. Open **Position**, switch on **Place on the first page**, and type how far from the left and top edges it goes, and its width.
 5. If **Check the first page** lists it, move it until the list is gone. Press **Save**.
 
 ### Start over from the shipped template

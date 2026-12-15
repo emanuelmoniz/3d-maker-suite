@@ -16,6 +16,7 @@ import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "../../../components/Button.tsx";
+import { Collapsible } from "../../../components/Collapsible.tsx";
 import { FormField, inputClass } from "../../../components/FormField.tsx";
 import { LazyRichInlineEditor, LazyRichTextEditor } from "../../../components/richText/index.tsx";
 import { Switch } from "../../../components/Switch.tsx";
@@ -131,40 +132,47 @@ export function Columns<S extends { gap: number; columns: { share: number; conte
           onChange={(gap) => gap != null && onChange((s) => ({ ...s, gap }))}
         />
       </div>
-      {section.columns.map((col, i) => (
-        // A column is its place: the first, the second, the third.
-        <fieldset key={i} className="grid gap-3 rounded-md border border-border p-3">
-          <legend className="px-1 font-medium">
-            {t("settings:documents.editor.columns.column", { n: i + 1 })}
-          </legend>
-          <NumberField
-            label={t("settings:documents.editor.columns.share")}
-            hint={t("settings:documents.editor.columns.shareHint")}
-            value={col.share}
-            min={1}
-            max={12}
-            step={1}
-            onChange={(share) =>
-              share != null &&
-              onChange((s) => ({
-                ...s,
-                columns: s.columns.map((c, j) => (j === i ? { ...c, share } : c)),
-              }))
-            }
-          />
-          <LazyRichTextEditor
-            value={col.content}
-            variables={variables}
-            label={t("settings:documents.editor.columns.content", { n: i + 1 })}
-            onChange={(content) =>
-              onChange((s) => ({
-                ...s,
-                columns: s.columns.map((c, j) => (j === i ? { ...c, content } : c)),
-              }))
-            }
-          />
-        </fieldset>
-      ))}
+      {/* Each column folds, the first open, the rest closed (6.6.0 Step 5). */}
+      <div className="grid gap-3">
+        {section.columns.map((col, i) => (
+          // A column is its place: the first, the second, the third.
+          <Collapsible
+            key={i}
+            title={t("settings:documents.editor.columns.column", { n: i + 1 })}
+            className=""
+            defaultOpen={i === 0}
+          >
+            <div className="grid gap-3">
+              <NumberField
+                label={t("settings:documents.editor.columns.share")}
+                hint={t("settings:documents.editor.columns.shareHint")}
+                value={col.share}
+                min={1}
+                max={12}
+                step={1}
+                onChange={(share) =>
+                  share != null &&
+                  onChange((s) => ({
+                    ...s,
+                    columns: s.columns.map((c, j) => (j === i ? { ...c, share } : c)),
+                  }))
+                }
+              />
+              <LazyRichTextEditor
+                value={col.content}
+                variables={variables}
+                label={t("settings:documents.editor.columns.content", { n: i + 1 })}
+                onChange={(content) =>
+                  onChange((s) => ({
+                    ...s,
+                    columns: s.columns.map((c, j) => (j === i ? { ...c, content } : c)),
+                  }))
+                }
+              />
+            </div>
+          </Collapsible>
+        ))}
+      </div>
     </>
   );
 }
@@ -214,128 +222,139 @@ function Rows({
           onChange={(v) => v && onChange((s) => ({ ...s, labelColor: v }))}
         />
       </div>
-      {section.rows.map((r, i) => {
-        const n = i + 1;
-        return (
-          // Rows have no ids: a row is its place, and moving one moves its fields with it.
-          <fieldset key={i} className="grid gap-3 rounded-md border border-border p-3">
-            <legend className="px-1 font-medium">
-              {t("settings:documents.editor.details.row", { n })}
-            </legend>
-            <div className="flex flex-wrap gap-1">
-              <Button
-                variant="ghost"
-                aria-label={t("settings:documents.editor.details.rowUp", { n })}
-                disabled={i === 0}
-                onClick={() => rows((rs) => swap(rs, i, i - 1))}
-              >
-                <ArrowUp className="size-4" aria-hidden />
-              </Button>
-              <Button
-                variant="ghost"
-                aria-label={t("settings:documents.editor.details.rowDown", { n })}
-                disabled={i === section.rows.length - 1}
-                onClick={() => rows((rs) => swap(rs, i, i + 1))}
-              >
-                <ArrowDown className="size-4" aria-hidden />
-              </Button>
-              <Button
-                variant="ghost"
-                aria-label={t("settings:documents.editor.details.rowRemove", { n })}
-                disabled={section.rows.length === 1}
-                onClick={() => rows((rs) => rs.filter((_, j) => j !== i))}
-              >
-                <Trash2 className="size-4 text-bad" aria-hidden />
-              </Button>
-            </div>
-            <div className={fieldGrid}>
-              <FormField
-                label={t("settings:documents.editor.details.heading")}
-                hint={t("settings:documents.editor.details.headingHint")}
-              >
-                {(p) => (
-                  <input
-                    {...p}
-                    className={inputClass}
-                    value={r.heading}
-                    maxLength={120}
-                    onChange={(e) => {
-                      const heading = e.target.value;
-                      row(i, (x) => ({ ...x, heading }));
-                    }}
+      {/* Each row folds, the first open, the rest closed; its heading shows in the title (6.6.0 Step 5). */}
+      <div className="grid gap-3">
+        {section.rows.map((r, i) => {
+          const n = i + 1;
+          return (
+            // Rows have no ids: a row is its place, and moving one moves its fields with it.
+            <Collapsible
+              key={i}
+              title={
+                r.heading.trim()
+                  ? t("settings:documents.editor.details.rowNamed", { n, heading: r.heading })
+                  : t("settings:documents.editor.details.row", { n })
+              }
+              className=""
+              defaultOpen={i === 0}
+            >
+              <div className="grid gap-3">
+                <div className="flex flex-wrap gap-1">
+                  <Button
+                    variant="ghost"
+                    aria-label={t("settings:documents.editor.details.rowUp", { n })}
+                    disabled={i === 0}
+                    onClick={() => rows((rs) => swap(rs, i, i - 1))}
+                  >
+                    <ArrowUp className="size-4" aria-hidden />
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    aria-label={t("settings:documents.editor.details.rowDown", { n })}
+                    disabled={i === section.rows.length - 1}
+                    onClick={() => rows((rs) => swap(rs, i, i + 1))}
+                  >
+                    <ArrowDown className="size-4" aria-hidden />
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    aria-label={t("settings:documents.editor.details.rowRemove", { n })}
+                    disabled={section.rows.length === 1}
+                    onClick={() => rows((rs) => rs.filter((_, j) => j !== i))}
+                  >
+                    <Trash2 className="size-4 text-bad" aria-hidden />
+                  </Button>
+                </div>
+                <div className={fieldGrid}>
+                  <FormField
+                    label={t("settings:documents.editor.details.heading")}
+                    hint={t("settings:documents.editor.details.headingHint")}
+                  >
+                    {(p) => (
+                      <input
+                        {...p}
+                        className={inputClass}
+                        value={r.heading}
+                        maxLength={120}
+                        onChange={(e) => {
+                          const heading = e.target.value;
+                          row(i, (x) => ({ ...x, heading }));
+                        }}
+                      />
+                    )}
+                  </FormField>
+                  <NumberField
+                    label={t("settings:documents.editor.details.valueSize")}
+                    value={r.valueSize}
+                    min={4}
+                    max={72}
+                    onChange={(v) => v != null && row(i, (x) => ({ ...x, valueSize: v }))}
                   />
-                )}
-              </FormField>
-              <NumberField
-                label={t("settings:documents.editor.details.valueSize")}
-                value={r.valueSize}
-                min={4}
-                max={72}
-                onChange={(v) => v != null && row(i, (x) => ({ ...x, valueSize: v }))}
-              />
-              <NumberField
-                label={t("settings:documents.editor.details.spaceBelow")}
-                value={r.spaceBelow}
-                min={0}
-                max={100}
-                onChange={(v) => v != null && row(i, (x) => ({ ...x, spaceBelow: v }))}
-              />
-            </div>
-            {r.fields.map((f, k) => {
-              const m = k + 1;
-              const fields = (fn: (fs: Row["fields"]) => Row["fields"]) =>
-                row(i, (x) => ({ ...x, fields: fn(x.fields) }));
-              return (
-                <div key={k} className="grid gap-2 border-t border-border pt-3">
-                  <div className="flex flex-wrap items-end gap-2">
-                    <FormField label={t("settings:documents.editor.details.label", { n: m })}>
-                      {(p) => (
-                        <input
-                          {...p}
-                          className={inputClass}
-                          value={f.label}
-                          maxLength={120}
-                          onChange={(e) => {
-                            const label = e.target.value;
-                            fields((fs) => fs.map((x, j) => (j === k ? { ...x, label } : x)));
-                          }}
-                        />
-                      )}
-                    </FormField>
-                    <Button
-                      variant="ghost"
-                      aria-label={t("settings:documents.editor.details.fieldRemove", { n: m })}
-                      disabled={r.fields.length === 1}
-                      onClick={() => fields((fs) => fs.filter((_, j) => j !== k))}
-                    >
-                      <Trash2 className="size-4 text-bad" aria-hidden />
-                    </Button>
-                  </div>
-                  <LazyRichInlineEditor
-                    value={f.value}
-                    variables={DOCUMENT_TYPES[type].variables}
-                    label={t("settings:documents.editor.details.value", { n: m })}
-                    onChange={(value) =>
-                      fields((fs) => fs.map((x, j) => (j === k ? { ...x, value } : x)))
-                    }
+                  <NumberField
+                    label={t("settings:documents.editor.details.spaceBelow")}
+                    value={r.spaceBelow}
+                    min={0}
+                    max={100}
+                    onChange={(v) => v != null && row(i, (x) => ({ ...x, spaceBelow: v }))}
                   />
                 </div>
-              );
-            })}
-            {r.fields.length < 4 && (
-              <Button
-                className="justify-self-start"
-                onClick={() =>
-                  row(i, (x) => ({ ...x, fields: [...x.fields, { label: "", value: [] }] }))
-                }
-              >
-                <Plus className="size-4" aria-hidden />
-                {t("settings:documents.editor.details.fieldAdd")}
-              </Button>
-            )}
-          </fieldset>
-        );
-      })}
+                {r.fields.map((f, k) => {
+                  const m = k + 1;
+                  const fields = (fn: (fs: Row["fields"]) => Row["fields"]) =>
+                    row(i, (x) => ({ ...x, fields: fn(x.fields) }));
+                  return (
+                    <div key={k} className="grid gap-2 border-t border-border pt-3">
+                      <div className="flex flex-wrap items-end gap-2">
+                        <FormField label={t("settings:documents.editor.details.label", { n: m })}>
+                          {(p) => (
+                            <input
+                              {...p}
+                              className={inputClass}
+                              value={f.label}
+                              maxLength={120}
+                              onChange={(e) => {
+                                const label = e.target.value;
+                                fields((fs) => fs.map((x, j) => (j === k ? { ...x, label } : x)));
+                              }}
+                            />
+                          )}
+                        </FormField>
+                        <Button
+                          variant="ghost"
+                          aria-label={t("settings:documents.editor.details.fieldRemove", { n: m })}
+                          disabled={r.fields.length === 1}
+                          onClick={() => fields((fs) => fs.filter((_, j) => j !== k))}
+                        >
+                          <Trash2 className="size-4 text-bad" aria-hidden />
+                        </Button>
+                      </div>
+                      <LazyRichInlineEditor
+                        value={f.value}
+                        variables={DOCUMENT_TYPES[type].variables}
+                        label={t("settings:documents.editor.details.value", { n: m })}
+                        onChange={(value) =>
+                          fields((fs) => fs.map((x, j) => (j === k ? { ...x, value } : x)))
+                        }
+                      />
+                    </div>
+                  );
+                })}
+                {r.fields.length < 4 && (
+                  <Button
+                    className="justify-self-start"
+                    onClick={() =>
+                      row(i, (x) => ({ ...x, fields: [...x.fields, { label: "", value: [] }] }))
+                    }
+                  >
+                    <Plus className="size-4" aria-hidden />
+                    {t("settings:documents.editor.details.fieldAdd")}
+                  </Button>
+                )}
+              </div>
+            </Collapsible>
+          );
+        })}
+      </div>
       {section.rows.length < 10 && (
         <Button
           className="justify-self-start"
@@ -485,8 +504,7 @@ export function Common<
 }) {
   const { t } = useTranslation();
   return (
-    <fieldset className="grid gap-3 border-t border-border pt-4">
-      <legend className="sr-only">{t("settings:documents.editor.common.title")}</legend>
+    <fieldset className="grid gap-3">
       <div className={fieldGrid}>
         <NumberField
           label={t("settings:documents.editor.common.spaceAbove")}
@@ -554,8 +572,7 @@ export function Placement({
   const { t } = useTranslation();
   const set = (patch: Partial<SectionPlacement>) => place && onChange({ ...place, ...patch });
   return (
-    <fieldset className="grid gap-3 border-t border-border pt-4">
-      <legend className="sr-only">{t("settings:documents.editor.place.title")}</legend>
+    <fieldset className="grid gap-3">
       <div className="grid gap-1">
         <Switch
           label={t("settings:documents.editor.place.on")}
@@ -680,28 +697,35 @@ export function SectionSettings({
       own = <p className="text-muted">{t("settings:documents.editor.pageBreak.hint")}</p>;
       break;
   }
+  // 6.6.0 Step 5: the settings fold into blocks, the first (its own) open, the rest closed.
   return (
     <Panel title={name}>
-      {own}
+      <Collapsible title={t("settings:documents.editor.blocks.content")} className="" defaultOpen>
+        {own}
+      </Collapsible>
       {canPlace(section, zone) && (
-        <Placement
-          place={"place" in section ? section.place : undefined}
-          start={placeStart}
-          onChange={(place) =>
-            onChange((s) => {
-              const { place: _, ...flowing } = s as DocumentSection & { place?: unknown };
-              return (place ? { ...flowing, place } : flowing) as DocumentSection;
-            })
-          }
-        />
+        <Collapsible title={t("settings:documents.editor.place.title")} className="">
+          <Placement
+            place={"place" in section ? section.place : undefined}
+            start={placeStart}
+            onChange={(place) =>
+              onChange((s) => {
+                const { place: _, ...flowing } = s as DocumentSection & { place?: unknown };
+                return (place ? { ...flowing, place } : flowing) as DocumentSection;
+              })
+            }
+          />
+        </Collapsible>
       )}
-      <Common
-        section={section}
-        zone={zone}
-        zones={zonesFor(section.type)}
-        onChange={onChange}
-        onMoveTo={onMoveTo}
-      />
+      <Collapsible title={t("settings:documents.editor.common.title")} className="">
+        <Common
+          section={section}
+          zone={zone}
+          zones={zonesFor(section.type)}
+          onChange={onChange}
+          onMoveTo={onMoveTo}
+        />
+      </Collapsible>
     </Panel>
   );
 }

@@ -10,12 +10,13 @@ import {
 } from "@3d-maker-suite/core";
 import { useRef } from "react";
 import { useTranslation } from "react-i18next";
+import { Collapsible } from "../../../components/Collapsible.tsx";
 import { EmailListInput } from "../../../components/EmailListInput.tsx";
 import { FormField, inputClass } from "../../../components/FormField.tsx";
 import { Switch } from "../../../components/Switch.tsx";
 import { useVariableInsert, VariableChips } from "../../../components/VariableChips.tsx";
 import { cx } from "../../../lib/cx.ts";
-import { ColorField, fieldGrid, NumberField, Panel, SelectField } from "../documents/fields.tsx";
+import { ColorField, fieldGrid, NumberField, SelectField } from "../documents/fields.tsx";
 import { EMAIL_TYPE_LABELS, LIST_LABELS, RECIPIENT_LISTS } from "./labels.ts";
 
 type Draft = EmailTemplateInput;
@@ -67,140 +68,148 @@ export function MessageSettings({
   const page = (patch: Partial<EmailContent["page"]>) =>
     onChange((d) => ({ ...d, content: { ...d.content, page: { ...d.content.page, ...patch } } }));
 
+  // 6.6.0 Step 5: the email's settings fold into blocks, the first open, the rest closed.
   return (
-    <Panel title={t("emails:editor.email")}>
-      <div className={fieldGrid}>
-        <FormField
-          label={t("emails:name")}
-          error={nameMissing ? t("emails:editor.nameMissing") : undefined}
-        >
-          {(p) => (
-            <input
-              {...p}
-              className={inputClass}
-              value={draft.name}
-              required
-              maxLength={100}
-              onChange={(e) => {
-                const name = e.target.value;
-                onChange((d) => ({ ...d, name }));
-              }}
-            />
-          )}
-        </FormField>
-        <SelectField
-          label={t("emails:type")}
-          hint={builtIn ? t("emails:typeBuiltIn") : undefined}
-          value={draft.type}
-          disabled={builtIn}
-          options={EMAIL_TEMPLATE_TYPES.map((x) => ({ value: x, label: t(EMAIL_TYPE_LABELS[x]) }))}
-          // A type without recipients has none; one with them starts from its own (6.5.0 Step 4).
-          onChange={(type) =>
-            onChange((d) => {
-              const next = TEMPLATE_RECIPIENTS[type];
-              const lists = !next
-                ? { to: [], cc: [], bcc: [] }
-                : TEMPLATE_RECIPIENTS[d.type]
-                  ? {}
-                  : { to: [...next.to], cc: [], bcc: [] };
-              return { ...d, type, ...lists };
-            })
-          }
-        />
-        <div className="sm:col-span-2">
-          <Switch
-            label={t("emails:editor.default")}
-            checked={isDefault || makeDefault}
-            disabled={isDefault}
-            onChange={(e) => onMakeDefault(e.target.checked)}
-          />
-          <p className="text-muted">
-            {t(isDefault ? "emails:editor.defaultFixed" : "emails:editor.defaultHint")}
-          </p>
-        </div>
-        <div className="sm:col-span-2">
+    <div className="grid content-start gap-4">
+      <Collapsible title={t("emails:editor.email")} className="" defaultOpen>
+        <div className={fieldGrid}>
           <FormField
-            label={t("emails:senderName")}
-            hint={t("emails:senderNameHint", { variable: "{{company.name}}" })}
-            error={
-              nameWrong
-                ? t("emails:senderNameInvalid", { variable: "{{company.name}}" })
-                : undefined
-            }
+            label={t("emails:name")}
+            error={nameMissing ? t("emails:editor.nameMissing") : undefined}
           >
             {(p) => (
               <input
                 {...p}
                 className={inputClass}
-                value={draft.senderName}
+                value={draft.name}
+                required
                 maxLength={100}
-                autoComplete="off"
                 onChange={(e) => {
-                  const senderName = e.target.value;
-                  onChange((d) => ({ ...d, senderName }));
+                  const name = e.target.value;
+                  onChange((d) => ({ ...d, name }));
                 }}
               />
             )}
           </FormField>
-        </div>
-      </div>
-      {offers && (
-        <div className="grid items-start gap-4 sm:grid-cols-2">
-          {RECIPIENT_LISTS.map((k) => {
-            const bad = problems.invalid[k];
-            return (
-              <div key={k} className={cx(k === "to" && "sm:col-span-2")}>
-                <FormField
-                  label={t(LIST_LABELS[k])}
-                  hint={k === "to" ? t("emails:recipients.hint") : undefined}
-                  error={
-                    bad.length
-                      ? t("emails:recipients.invalid", { count: bad.length, list: bad.join(", ") })
-                      : k === "to" && problems.tooMany
-                        ? t("emails:recipients.tooMany", { max: MAX_RECIPIENTS })
-                        : undefined
-                  }
-                >
-                  {(p) => (
-                    <EmailListInput
-                      value={draft[k]}
-                      onChange={(v) => onChange((d) => ({ ...d, [k]: v }))}
-                      control={p}
-                      variables={offers.variables}
-                      field={t(LIST_LABELS[k])}
-                    />
-                  )}
-                </FormField>
-              </div>
-            );
-          })}
-        </div>
-      )}
-      <FormField label={t("emails:subject")}>
-        {(p) => (
-          <input
-            {...p}
-            ref={subjectRef}
-            className={inputClass}
-            value={draft.subject}
-            maxLength={300}
-            onFocus={track}
-            onChange={(e) => {
-              const subject = e.target.value;
-              onChange((d) => ({ ...d, subject }));
-            }}
+          <SelectField
+            label={t("emails:type")}
+            hint={builtIn ? t("emails:typeBuiltIn") : undefined}
+            value={draft.type}
+            disabled={builtIn}
+            options={EMAIL_TEMPLATE_TYPES.map((x) => ({
+              value: x,
+              label: t(EMAIL_TYPE_LABELS[x]),
+            }))}
+            // A type without recipients has none; one with them starts from its own (6.5.0 Step 4).
+            onChange={(type) =>
+              onChange((d) => {
+                const next = TEMPLATE_RECIPIENTS[type];
+                const lists = !next
+                  ? { to: [], cc: [], bcc: [] }
+                  : TEMPLATE_RECIPIENTS[d.type]
+                    ? {}
+                    : { to: [...next.to], cc: [], bcc: [] };
+                return { ...d, type, ...lists };
+              })
+            }
           />
+          <div className="sm:col-span-2">
+            <Switch
+              label={t("emails:editor.default")}
+              checked={isDefault || makeDefault}
+              disabled={isDefault}
+              onChange={(e) => onMakeDefault(e.target.checked)}
+            />
+            <p className="text-muted">
+              {t(isDefault ? "emails:editor.defaultFixed" : "emails:editor.defaultHint")}
+            </p>
+          </div>
+          <div className="sm:col-span-2">
+            <FormField
+              label={t("emails:senderName")}
+              hint={t("emails:senderNameHint", { variable: "{{company.name}}" })}
+              error={
+                nameWrong
+                  ? t("emails:senderNameInvalid", { variable: "{{company.name}}" })
+                  : undefined
+              }
+            >
+              {(p) => (
+                <input
+                  {...p}
+                  className={inputClass}
+                  value={draft.senderName}
+                  maxLength={100}
+                  autoComplete="off"
+                  onChange={(e) => {
+                    const senderName = e.target.value;
+                    onChange((d) => ({ ...d, senderName }));
+                  }}
+                />
+              )}
+            </FormField>
+          </div>
+        </div>
+        {offers && (
+          <div className="grid items-start gap-4 sm:grid-cols-2">
+            {RECIPIENT_LISTS.map((k) => {
+              const bad = problems.invalid[k];
+              return (
+                <div key={k} className={cx(k === "to" && "sm:col-span-2")}>
+                  <FormField
+                    label={t(LIST_LABELS[k])}
+                    hint={k === "to" ? t("emails:recipients.hint") : undefined}
+                    error={
+                      bad.length
+                        ? t("emails:recipients.invalid", {
+                            count: bad.length,
+                            list: bad.join(", "),
+                          })
+                        : k === "to" && problems.tooMany
+                          ? t("emails:recipients.tooMany", { max: MAX_RECIPIENTS })
+                          : undefined
+                    }
+                  >
+                    {(p) => (
+                      <EmailListInput
+                        value={draft[k]}
+                        onChange={(v) => onChange((d) => ({ ...d, [k]: v }))}
+                        control={p}
+                        variables={offers.variables}
+                        field={t(LIST_LABELS[k])}
+                      />
+                    )}
+                  </FormField>
+                </div>
+              );
+            })}
+          </div>
         )}
-      </FormField>
-      <VariableChips
-        names={EMAIL_VARIABLES[draft.type]}
-        title={t("emails:variables")}
-        hint={t("emails:editor.subjectVariablesHint")}
-        insertLabel={(name) => t("emails:insert", { name })}
-        onInsert={insert}
-      />
-      <fieldset className="grid gap-3 border-t border-border pt-4">
-        <legend className="mb-1 font-medium">{t("emails:editor.card")}</legend>
+        <FormField label={t("emails:subject")}>
+          {(p) => (
+            <input
+              {...p}
+              ref={subjectRef}
+              className={inputClass}
+              value={draft.subject}
+              maxLength={300}
+              onFocus={track}
+              onChange={(e) => {
+                const subject = e.target.value;
+                onChange((d) => ({ ...d, subject }));
+              }}
+            />
+          )}
+        </FormField>
+        <VariableChips
+          names={EMAIL_VARIABLES[draft.type]}
+          title={t("emails:variables")}
+          hint={t("emails:editor.subjectVariablesHint")}
+          insertLabel={(name) => t("emails:insert", { name })}
+          onInsert={insert}
+        />
+      </Collapsible>
+      <Collapsible title={t("emails:editor.card")} className="">
         <div className={fieldGrid}>
           <NumberField
             label={t("emails:editor.width")}
@@ -231,7 +240,7 @@ export function MessageSettings({
             onChange={(background) => background && page({ background })}
           />
         </div>
-      </fieldset>
-    </Panel>
+      </Collapsible>
+    </div>
   );
 }

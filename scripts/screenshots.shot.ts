@@ -642,6 +642,8 @@ test("wiki screenshots", async ({ page, app }) => {
     .getByRole("button", { name: /^Image/ })
     .click();
   const image = page.getByRole("region", { name: "Image", exact: true });
+  // The section's settings fold into blocks (6.6.0 Step 5): open Position for the placement.
+  await image.getByRole("button", { name: "Position", exact: true }).click();
   await image.getByRole("switch", { name: "Place on the first page" }).check({ force: true });
   await expect(image.getByLabel(/^From the left edge/)).toBeVisible();
   await image.screenshot({ path: `${IMAGES}/wiki-document-placing.png` });

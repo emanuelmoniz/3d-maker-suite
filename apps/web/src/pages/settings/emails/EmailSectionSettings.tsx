@@ -8,6 +8,7 @@ import {
 } from "@3d-maker-suite/core";
 import { type ReactNode, useRef } from "react";
 import { useTranslation } from "react-i18next";
+import { Collapsible } from "../../../components/Collapsible.tsx";
 import { FormField, inputClass } from "../../../components/FormField.tsx";
 import { useVariableInsert, VariableChips } from "../../../components/VariableChips.tsx";
 import { ColorField, fieldGrid, Panel, SelectField } from "../documents/fields.tsx";
@@ -183,10 +184,15 @@ export function EmailSectionSettings({
       own = <DividerSettings section={section} onChange={as<"divider">()} />;
       break;
   }
+  // 6.6.0 Step 5: the settings fold into blocks, the first (its own) open, the rest closed.
   return (
     <Panel title={name}>
-      {own}
-      <Common section={section} onChange={onChange} />
+      <Collapsible title={t("settings:documents.editor.blocks.content")} className="" defaultOpen>
+        {own}
+      </Collapsible>
+      <Collapsible title={t("settings:documents.editor.common.title")} className="">
+        <Common section={section} onChange={onChange} />
+      </Collapsible>
     </Panel>
   );
 }

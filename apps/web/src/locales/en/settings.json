@@ -776,6 +776,11 @@
         "center": "Center",
         "right": "Right"
       },
+      "blocks": {
+        "content": "Content",
+        "headerFooter": "Header and footer",
+        "template": "Template"
+      },
       "columns": {
         "column": "Column {{n}}",
         "content": "Text of column {{n}}",
@@ -804,6 +809,7 @@
         "labelColor": "Label and heading color",
         "labelSize": "Label size (pt)",
         "row": "Row {{n}}",
+        "rowNamed": "Row {{n}}: {{heading}}",
         "rowAdd": "Add row",
         "rowDown": "Move row {{n}} down",
         "rowUp": "Move row {{n}} up",

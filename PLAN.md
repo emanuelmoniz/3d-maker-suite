@@ -6937,6 +6937,22 @@ Do Step 3 of the 6.6.0 plan in PLAN.md.
 Do Step 4 of the 6.6.0 plan in PLAN.md.
 ```
 
+### [x] Step 5 - Collapsible sections in the document template editor
+
+**Claude:** Haiku · Low · **Local:** off
+**Scope:**
+- In the document template edit page, organize existing sections into collapsible components similar to "columns" - each section (e.g., "layout", "spacing", "content") becomes a collapsible block.
+- When user selects "text" on the left, show all settings and configurations for that selected section on the right, organized inside collapsible sections.
+- Default behavior: first section open, all others closed.
+- Apply to both PDF and email template editors.
+- Keep the page compact without losing functionality - users can expand what they need.
+
+**Done when:** Template edit pages show sections as collapsibles with first one expanded; e2e tests updated to handle collapsible interactions.
+**Prompt:**
+```
+Do Step 5 of PLAN.md. Make template sections collapsible like columns, first one open, rest closed.
+```
+
 ## Release
 
 ### [ ] Release 6.6.0 - Docs, push & stable release (unnumbered)

@@ -12,10 +12,11 @@ import {
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Collapsible } from "../../../components/Collapsible.tsx";
 import { FormField, inputClass } from "../../../components/FormField.tsx";
 import { Switch } from "../../../components/Switch.tsx";
 import { useBrandingUrl } from "../../../lib/branding.ts";
-import { ColorField, fieldGrid, NumberField, Panel, SelectField } from "./fields.tsx";
+import { ColorField, fieldGrid, NumberField, SelectField } from "./fields.tsx";
 import { DOCUMENT_TYPE_LABELS, FORMAT_LABELS, LAYOUT_LABELS } from "./labels.ts";
 
 const MARGIN_LABELS = {
@@ -72,183 +73,196 @@ export function PageSettings({
   // What the last layout change did, said under the layout until the next one.
   const [changed, setChanged] = useState<{ what: LayoutChange; to: DocumentLayout } | null>(null);
 
+  // 6.6.0 Step 5: the page's settings fold into blocks, the first open, the rest closed.
   return (
-    <Panel title={t("settings:documents.editor.page.title")}>
-      <div className={fieldGrid}>
-        <FormField
-          label={t("settings:documents.templates.name")}
-          error={nameMissing ? t("settings:documents.editor.page.nameMissing") : undefined}
-        >
-          {(p) => (
-            <input
-              {...p}
-              className={inputClass}
-              value={draft.name}
-              required
-              maxLength={100}
-              onChange={(e) => {
-                const name = e.target.value;
-                onChange((d) => ({ ...d, name }));
-              }}
-            />
-          )}
-        </FormField>
-        <SelectField
-          label={t("settings:documents.templates.type")}
-          hint={builtIn ? t("settings:documents.templates.typeBuiltIn") : undefined}
-          value={draft.type}
-          disabled={builtIn}
-          options={DOCUMENT_TEMPLATE_TYPES.map((x) => ({
-            value: x,
-            label: t(DOCUMENT_TYPE_LABELS[x]),
-          }))}
-          onChange={(type) => onChange((d) => ({ ...d, type }))}
-        />
-        <div className="sm:col-span-2">
-          <Switch
-            label={t("settings:documents.editor.page.default")}
-            checked={isDefault || makeDefault}
-            disabled={isDefault}
-            onChange={(e) => onMakeDefault(e.target.checked)}
-          />
-          <p className="text-muted">
-            {t(
-              isDefault
-                ? "settings:documents.editor.page.defaultFixed"
-                : "settings:documents.editor.page.defaultHint",
-            )}
-          </p>
-        </div>
-        <SelectField
-          label={t("settings:documents.templates.format")}
-          value={draft.format}
-          options={DOCUMENT_FORMATS.map((x) => ({ value: x, label: t(FORMAT_LABELS[x]) }))}
-          onChange={(format) => onChange((d) => ({ ...d, format }))}
-        />
-        <SelectField
-          label={t("settings:documents.templates.layout")}
-          hint={t("settings:documents.templates.layoutHint")}
-          value={draft.layout}
-          options={DOCUMENT_LAYOUTS.map((x) => ({ value: x, label: t(LAYOUT_LABELS[x]) }))}
-          // The window kept, added or turned into text, as the server does it, and said so.
-          onChange={(layout) => {
-            const what = layoutChange(draft.content, draft.layout, layout);
-            setChanged(what && { what, to: layout });
-            onChange((d) => ({ ...d, layout, content: applyLayout(d.content, layout) }));
-          }}
-        />
-        {changed && (
-          <p
-            role="status"
-            className="rounded-md border border-border bg-surface-2 px-3 py-2 sm:col-span-2"
+    <div className="grid content-start gap-4">
+      <Collapsible title={t("settings:documents.editor.blocks.template")} className="" defaultOpen>
+        <div className={fieldGrid}>
+          <FormField
+            label={t("settings:documents.templates.name")}
+            error={nameMissing ? t("settings:documents.editor.page.nameMissing") : undefined}
           >
-            {t(LAYOUT_CHANGE_TEXT[changed.what], { layout: t(LAYOUT_LABELS[changed.to]) })}
-          </p>
-        )}
-      </div>
-
-      <fieldset className="grid gap-3">
-        <legend className="mb-2 font-medium">{t("settings:documents.editor.page.margins")}</legend>
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-          {(["top", "right", "bottom", "left"] as const).map((side) => (
-            <NumberField
-              key={side}
-              label={t(MARGIN_LABELS[side])}
-              value={c.page.margins[side]}
-              min={0}
-              max={60}
-              onChange={(mm) => mm != null && margin(side, mm)}
-            />
-          ))}
-        </div>
-      </fieldset>
-
-      <div className={fieldGrid}>
-        <NumberField
-          label={t("settings:documents.editor.page.fontSize")}
-          hint={t("settings:documents.editor.page.fontSizeHint")}
-          value={c.page.fontSize}
-          min={6}
-          max={16}
-          onChange={(fontSize) => fontSize != null && page({ fontSize })}
-        />
-        <ColorField
-          label={t("settings:documents.templates.accent")}
-          hint={t("settings:documents.templates.accentHint")}
-          value={c.page.accent}
-          onChange={(accent) => accent && page({ accent })}
-        />
-        <FormField
-          label={t("settings:documents.templates.genericClient")}
-          hint={t("settings:documents.templates.genericClientHint")}
-          error={
-            genericMissing ? t("settings:documents.templates.genericClientMissing") : undefined
-          }
-        >
-          {(p) => (
-            <input
-              {...p}
-              className={inputClass}
-              value={c.options.genericClient}
-              maxLength={120}
-              onChange={(e) => {
-                const genericClient = e.target.value;
-                content((x) => ({ ...x, options: { ...x.options, genericClient } }));
-              }}
-            />
-          )}
-        </FormField>
-        <div className="grid gap-1.5">
-          <span className="font-medium">{t("settings:documents.editor.page.logo")}</span>
-          <div className="flex flex-wrap items-center gap-3">
-            {logo ? (
-              <img
-                src={logo}
-                alt={t("settings:documents.editor.page.logoAlt")}
-                className="h-12 max-w-40 rounded-sm border border-border bg-white object-contain p-1"
+            {(p) => (
+              <input
+                {...p}
+                className={inputClass}
+                value={draft.name}
+                required
+                maxLength={100}
+                onChange={(e) => {
+                  const name = e.target.value;
+                  onChange((d) => ({ ...d, name }));
+                }}
               />
-            ) : (
-              <span className="text-muted">{t("settings:documents.editor.page.noLogo")}</span>
             )}
-            <Link to="/settings" hash="company-branding" className="text-accent hover:underline">
-              {t("settings:documents.editor.page.logoLink")}
-            </Link>
+          </FormField>
+          <SelectField
+            label={t("settings:documents.templates.type")}
+            hint={builtIn ? t("settings:documents.templates.typeBuiltIn") : undefined}
+            value={draft.type}
+            disabled={builtIn}
+            options={DOCUMENT_TEMPLATE_TYPES.map((x) => ({
+              value: x,
+              label: t(DOCUMENT_TYPE_LABELS[x]),
+            }))}
+            onChange={(type) => onChange((d) => ({ ...d, type }))}
+          />
+          <div className="sm:col-span-2">
+            <Switch
+              label={t("settings:documents.editor.page.default")}
+              checked={isDefault || makeDefault}
+              disabled={isDefault}
+              onChange={(e) => onMakeDefault(e.target.checked)}
+            />
+            <p className="text-muted">
+              {t(
+                isDefault
+                  ? "settings:documents.editor.page.defaultFixed"
+                  : "settings:documents.editor.page.defaultHint",
+              )}
+            </p>
           </div>
-          <p className="text-muted">{t("settings:documents.editor.page.logoHint")}</p>
+          <SelectField
+            label={t("settings:documents.templates.format")}
+            value={draft.format}
+            options={DOCUMENT_FORMATS.map((x) => ({ value: x, label: t(FORMAT_LABELS[x]) }))}
+            onChange={(format) => onChange((d) => ({ ...d, format }))}
+          />
+          <SelectField
+            label={t("settings:documents.templates.layout")}
+            hint={t("settings:documents.templates.layoutHint")}
+            value={draft.layout}
+            options={DOCUMENT_LAYOUTS.map((x) => ({ value: x, label: t(LAYOUT_LABELS[x]) }))}
+            // The window kept, added or turned into text, as the server does it, and said so.
+            onChange={(layout) => {
+              const what = layoutChange(draft.content, draft.layout, layout);
+              setChanged(what && { what, to: layout });
+              onChange((d) => ({ ...d, layout, content: applyLayout(d.content, layout) }));
+            }}
+          />
+          {changed && (
+            <p
+              role="status"
+              className="rounded-md border border-border bg-surface-2 px-3 py-2 sm:col-span-2"
+            >
+              {t(LAYOUT_CHANGE_TEXT[changed.what], { layout: t(LAYOUT_LABELS[changed.to]) })}
+            </p>
+          )}
         </div>
-      </div>
+      </Collapsible>
+      <Collapsible title={t("settings:documents.editor.page.title")} className="">
+        <div className="grid gap-4">
+          <fieldset className="grid gap-3">
+            <legend className="mb-2 font-medium">
+              {t("settings:documents.editor.page.margins")}
+            </legend>
+            <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+              {(["top", "right", "bottom", "left"] as const).map((side) => (
+                <NumberField
+                  key={side}
+                  label={t(MARGIN_LABELS[side])}
+                  value={c.page.margins[side]}
+                  min={0}
+                  max={60}
+                  onChange={(mm) => mm != null && margin(side, mm)}
+                />
+              ))}
+            </div>
+          </fieldset>
 
-      <div className={fieldGrid}>
-        <SelectField
-          label={t("settings:documents.editor.page.headerRepeat")}
-          value={c.header.repeat}
-          options={[
-            { value: "first", label: t("settings:documents.editor.page.repeat.first") },
-            { value: "every", label: t("settings:documents.editor.page.repeat.every") },
-          ]}
-          onChange={(repeat) => content((x) => ({ ...x, header: { ...x.header, repeat } }))}
-        />
-        <NumberField
-          label={t("settings:documents.editor.page.headerGap")}
-          hint={t("settings:documents.editor.page.headerGapHint")}
-          value={c.header.gap}
-          min={0}
-          max={100}
-          onChange={(gap) =>
-            gap != null && content((x) => ({ ...x, header: { ...x.header, gap } }))
-          }
-        />
-        <NumberField
-          label={t("settings:documents.editor.page.footerGap")}
-          hint={t("settings:documents.editor.page.footerGapHint")}
-          value={c.footer.gap}
-          min={0}
-          max={100}
-          onChange={(gap) =>
-            gap != null && content((x) => ({ ...x, footer: { ...x.footer, gap } }))
-          }
-        />
-      </div>
-    </Panel>
+          <div className={fieldGrid}>
+            <NumberField
+              label={t("settings:documents.editor.page.fontSize")}
+              hint={t("settings:documents.editor.page.fontSizeHint")}
+              value={c.page.fontSize}
+              min={6}
+              max={16}
+              onChange={(fontSize) => fontSize != null && page({ fontSize })}
+            />
+            <ColorField
+              label={t("settings:documents.templates.accent")}
+              hint={t("settings:documents.templates.accentHint")}
+              value={c.page.accent}
+              onChange={(accent) => accent && page({ accent })}
+            />
+            <FormField
+              label={t("settings:documents.templates.genericClient")}
+              hint={t("settings:documents.templates.genericClientHint")}
+              error={
+                genericMissing ? t("settings:documents.templates.genericClientMissing") : undefined
+              }
+            >
+              {(p) => (
+                <input
+                  {...p}
+                  className={inputClass}
+                  value={c.options.genericClient}
+                  maxLength={120}
+                  onChange={(e) => {
+                    const genericClient = e.target.value;
+                    content((x) => ({ ...x, options: { ...x.options, genericClient } }));
+                  }}
+                />
+              )}
+            </FormField>
+            <div className="grid gap-1.5">
+              <span className="font-medium">{t("settings:documents.editor.page.logo")}</span>
+              <div className="flex flex-wrap items-center gap-3">
+                {logo ? (
+                  <img
+                    src={logo}
+                    alt={t("settings:documents.editor.page.logoAlt")}
+                    className="h-12 max-w-40 rounded-sm border border-border bg-white object-contain p-1"
+                  />
+                ) : (
+                  <span className="text-muted">{t("settings:documents.editor.page.noLogo")}</span>
+                )}
+                <Link
+                  to="/settings"
+                  hash="company-branding"
+                  className="text-accent hover:underline"
+                >
+                  {t("settings:documents.editor.page.logoLink")}
+                </Link>
+              </div>
+              <p className="text-muted">{t("settings:documents.editor.page.logoHint")}</p>
+            </div>
+          </div>
+        </div>
+      </Collapsible>
+      <Collapsible title={t("settings:documents.editor.blocks.headerFooter")} className="">
+        <div className={fieldGrid}>
+          <SelectField
+            label={t("settings:documents.editor.page.headerRepeat")}
+            value={c.header.repeat}
+            options={[
+              { value: "first", label: t("settings:documents.editor.page.repeat.first") },
+              { value: "every", label: t("settings:documents.editor.page.repeat.every") },
+            ]}
+            onChange={(repeat) => content((x) => ({ ...x, header: { ...x.header, repeat } }))}
+          />
+          <NumberField
+            label={t("settings:documents.editor.page.headerGap")}
+            hint={t("settings:documents.editor.page.headerGapHint")}
+            value={c.header.gap}
+            min={0}
+            max={100}
+            onChange={(gap) =>
+              gap != null && content((x) => ({ ...x, header: { ...x.header, gap } }))
+            }
+          />
+          <NumberField
+            label={t("settings:documents.editor.page.footerGap")}
+            hint={t("settings:documents.editor.page.footerGapHint")}
+            value={c.footer.gap}
+            min={0}
+            max={100}
+            onChange={(gap) =>
+              gap != null && content((x) => ({ ...x, footer: { ...x.footer, gap } }))
+            }
+          />
+        </div>
+      </Collapsible>
+    </div>
   );
 }

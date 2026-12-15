@@ -1,7 +1,15 @@
 import { readFileSync } from "node:fs";
+import type { Page } from "@playwright/test";
 import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
 import { expect, test } from "./fixtures.ts";
 import type { Api } from "./helpers.ts";
+
+/** Opens a collapsible block by its title (the settings fold into blocks, 6.6.0 Step 5). */
+const openBlock = (page: Page, title: string) =>
+  page
+    .getByRole("region", { name: title, exact: true })
+    .getByRole("button", { name: title, exact: true })
+    .click();
 
 type Section = {
   id: string;
@@ -72,6 +80,8 @@ test("document templates: a template built from empty in the editor, and a quote
 
   await page.getByLabel("Name", { exact: true }).fill("US letter");
   await page.getByLabel("Paper").selectOption("LETTER");
+  // The page's settings fold into blocks (6.6.0 Step 5): open the Page one for the accent.
+  await openBlock(page, "Page");
   await page.getByLabel("Accent color").fill("#aa3300");
 
   // A text section with a variable, added to the body: it comes last and opens its settings.
@@ -185,6 +195,7 @@ test("document templates: edit in the page, duplicate, make default, search, res
   await table.getByRole("button", { name: "Edit Quote" }).click();
   await expect(page).toHaveURL(/\/settings\/documents\/builtin-quote$/);
   await expect(page.getByLabel("Type", { exact: true })).toBeDisabled();
+  await openBlock(page, "Page");
   const client = page.getByLabel("Generic client name");
   await client.fill(" ");
   await expect(page.getByText("Give the generic client a name.")).toBeVisible();
@@ -326,6 +337,8 @@ test("document templates: the layouts, the envelope's window kept or turned into
     .getByRole("button", { name: /^Image/ })
     .click();
   const image = page.getByRole("region", { name: "Image", exact: true });
+  // The section's settings fold into blocks (6.6.0 Step 5): open Position for the placement.
+  await openBlock(page, "Position");
   await image.getByRole("switch", { name: "Place on the first page" }).check({ force: true });
   await image.getByLabel("From the left edge (mm)").fill("150");
   await image.getByLabel("From the top edge (mm)").fill("20");
