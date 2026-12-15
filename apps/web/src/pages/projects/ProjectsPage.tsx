@@ -276,7 +276,7 @@ export function ProjectsPage() {
     <>
       <PageHeader
         title={t("nav:items.projects.label")}
-        description={t("nav:items.projects.description")}
+        hint={t("nav:items.projects.description")}
         actions={
           <>
             <Write can="projects">

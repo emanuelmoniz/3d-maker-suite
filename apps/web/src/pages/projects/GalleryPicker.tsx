@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "../../components/Button.tsx";
 import { inputClass } from "../../components/FormField.tsx";
+import { HintIcon } from "../../components/HintIcon.tsx";
 import { ImageViewer } from "../../components/ImageViewer.tsx";
 import { SearchPicker } from "../../components/SearchPicker.tsx";
 import { cx, mutedLink } from "../../lib/cx.ts";
@@ -124,8 +125,9 @@ export function GalleryPicker({
   return (
     <div className="grid min-w-0 gap-4 sm:max-w-none!">
       <div>
-        <h2 className="mb-1 font-medium">{t("projects:form.gallery")}</h2>
-        <p className="text-muted">{t("projects:form.galleryHint")}</p>
+        <h2 className="mb-1 font-medium">
+          {t("projects:form.gallery")} <HintIcon text={t("projects:form.galleryHint")} />
+        </h2>
       </div>
       <section aria-labelledby="gallery-selected" className="grid gap-2">
         <h3 id="gallery-selected" className="font-medium">

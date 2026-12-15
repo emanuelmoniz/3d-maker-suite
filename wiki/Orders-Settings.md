@@ -24,7 +24,7 @@ Nothing. The app comes with four statuses.
 |---|---|---|---|
 | **Order statuses** | One status per line, in the order an order moves through them. The first is used for new orders | Yes | `Quoted` |
 
-The hint reads **One per line, in the order an order moves through them. The first is used for new orders. Known names (accepted, in_progress, done, canceled) are translated.**
+The hint behind the (i) icon reads **One per line, in the order an order moves through them. The first is used for new orders. Known names (accepted, in_progress, done, canceled) are translated.**
 
 The app starts with these, one per line:
 

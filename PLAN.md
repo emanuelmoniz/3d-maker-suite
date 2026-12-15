@@ -6953,7 +6953,7 @@ Do Step 4 of the 6.6.0 plan in PLAN.md.
 Do Step 5 of PLAN.md. Make template sections collapsible like columns, first one open, rest closed.
 ```
 
-### [ ] Step 6 - Hints as a (i) icon: survey, then convert
+### [x] Step 6 - Hints as a (i) icon: survey, then convert
 **Claude:** Haiku · Low · **Local:** off
 **Scope:**
 - Survey: review all pages of the app (and the web UI strings) and list every hint, by type — hints about form fields vs hints not about a form field. Report first.

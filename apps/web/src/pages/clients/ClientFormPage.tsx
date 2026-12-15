@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { Button } from "../../components/Button.tsx";
 import { DiscountFields } from "../../components/DiscountFields.tsx";
 import { FormField, inputClass } from "../../components/FormField.tsx";
+import { HintIcon } from "../../components/HintIcon.tsx";
 import { ItemMissing } from "../../components/ItemMissing.tsx";
 import { PageHeader } from "../../components/PageHeader.tsx";
 import { SaveBar, useBack, useFormDirty } from "../../components/SaveBar.tsx";
@@ -99,8 +100,9 @@ export function ClientForm({
         )}
       </FormField>
       <fieldset className="grid gap-2 border-t border-border pt-4">
-        <legend className="float-left font-medium">{t("clients:form.discount")}</legend>
-        <p className="clear-left text-muted">{t("clients:form.discountHint")}</p>
+        <legend className="float-left font-medium">
+          {t("clients:form.discount")} <HintIcon text={t("clients:form.discountHint")} />
+        </legend>
         <DiscountFields value={discounts} onChange={setDiscounts} />
         {/* Held in state; here so the save bar sees a change. */}
         <input type="hidden" value={JSON.stringify(discounts)} name="discounts" />

@@ -412,7 +412,8 @@ test("loaded spools: an editor loads and clears, a viewer only sees", async ({ p
   const card = page.getByRole("region", { name: "Loaded spools" });
   await expect(card.locator(`a[href$="/filament/spools/${spool.id}"]`)).toBeVisible();
   await expect(card.getByRole("combobox")).toHaveCount(0);
-  await expect(card.getByRole("button")).toHaveCount(0);
+  // The card's only button is the description hint's (i) icon.
+  await expect(card.getByRole("button")).toHaveCount(1);
   await page.goto(`/printers/${live?.id}`);
   await expect(card).toBeVisible();
   await expect(read).toHaveCount(0);

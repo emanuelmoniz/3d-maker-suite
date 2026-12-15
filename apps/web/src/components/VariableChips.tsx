@@ -1,4 +1,5 @@
 import { type RefObject, useRef } from "react";
+import { HintIcon } from "./HintIcon.tsx";
 
 type Field = HTMLInputElement | HTMLTextAreaElement;
 
@@ -41,8 +42,10 @@ export function VariableChips({
 }) {
   return (
     <div className="grid gap-1">
-      <p className="font-medium">{title}</p>
-      <p className="text-muted">{hint}</p>
+      <div className="flex items-center gap-1.5">
+        <p className="font-medium">{title}</p>
+        <HintIcon text={hint} />
+      </div>
       <div className="flex flex-wrap gap-1">
         {names.map((v) => (
           <button

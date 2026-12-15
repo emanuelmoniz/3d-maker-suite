@@ -1,0 +1,27 @@
+# Hints: the (i) icon
+
+Every explanatory hint in the app lives behind a small **(i) icon**, never as a paragraph of muted
+text. The icon shows its hint on hover, on keyboard focus, and on click (touch); Escape or a click
+outside closes it.
+
+## Components
+
+- `apps/web/src/components/HintIcon.tsx` — the (i) icon and its tooltip. Takes `text` (a ReactNode;
+  usually one i18n string). The accessible name is `common:hint`.
+- `FormField` (`hint` prop) — renders the hint as a `HintIcon` next to the field's label. Errors
+  stay a red paragraph under the field (`text-bad`); only hints move behind the icon.
+- `PageHeader` (`hint` prop) — renders the page's explanation as a `HintIcon` next to the title,
+  after the Help link. `description` stays for content the page is about (an email, an uptime).
+
+## Rules for new hints
+
+1. **Placement:** the icon sits next to the thing it explains — the field's label, the section
+   heading, the page title. Never as a paragraph under or beside it.
+2. **Text:** one i18n string, as it always was. The icon adds no strings of its own.
+3. **What is a hint:** text that explains what a field, section or page means or does. Text that
+   reports state (empty, loading, offline, errors, "what happened") is not a hint and stays visible.
+4. **Accessibility:** the tooltip renders only while open (focus, hover or click open it), so the
+   icon's text never leaks into a label's text. While open it is `aria-describedby` from the icon's
+   button. The field's own `aria-describedby` carries only its error.
+5. **Styling:** tooltip uses theme tokens (`bg-surface`, `border-border`, `text-xs`); no arbitrary
+   values, no longhand.

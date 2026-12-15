@@ -14,6 +14,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Collapsible } from "../../../components/Collapsible.tsx";
 import { FormField, inputClass } from "../../../components/FormField.tsx";
+import { HintIcon } from "../../../components/HintIcon.tsx";
 import { Switch } from "../../../components/Switch.tsx";
 import { useBrandingUrl } from "../../../lib/branding.ts";
 import { ColorField, fieldGrid, NumberField, SelectField } from "./fields.tsx";
@@ -206,7 +207,10 @@ export function PageSettings({
               )}
             </FormField>
             <div className="grid gap-1.5">
-              <span className="font-medium">{t("settings:documents.editor.page.logo")}</span>
+              <div className="flex items-center gap-1.5">
+                <span className="font-medium">{t("settings:documents.editor.page.logo")}</span>
+                <HintIcon text={t("settings:documents.editor.page.logoHint")} />
+              </div>
               <div className="flex flex-wrap items-center gap-3">
                 {logo ? (
                   <img
@@ -225,7 +229,6 @@ export function PageSettings({
                   {t("settings:documents.editor.page.logoLink")}
                 </Link>
               </div>
-              <p className="text-muted">{t("settings:documents.editor.page.logoHint")}</p>
             </div>
           </div>
         </div>

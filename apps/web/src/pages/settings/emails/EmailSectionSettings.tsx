@@ -10,6 +10,7 @@ import { type ReactNode, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Collapsible } from "../../../components/Collapsible.tsx";
 import { FormField, inputClass } from "../../../components/FormField.tsx";
+import { HintIcon } from "../../../components/HintIcon.tsx";
 import { useVariableInsert, VariableChips } from "../../../components/VariableChips.tsx";
 import { ColorField, fieldGrid, Panel, SelectField } from "../documents/fields.tsx";
 import { ALIGN, ALIGN_LABELS } from "../documents/labels.ts";
@@ -47,6 +48,7 @@ function ButtonSettings({
   const hrefWrong = !!section.href.trim() && !emailHrefSchema.safeParse(section.href).success;
   return (
     <>
+      <HintIcon text={t("emails:button.hint")} />
       <div className={fieldGrid}>
         <FormField
           label={t("emails:button.label")}
@@ -117,7 +119,6 @@ function ButtonSettings({
           onChange={(color) => onChange((s) => ({ ...s, color }))}
         />
       </div>
-      <p className="text-muted">{t("emails:button.hint")}</p>
     </>
   );
 }
@@ -159,7 +160,7 @@ export function EmailSectionSettings({
         <>
           <Columns section={section} variables={variables} onChange={as<"columns">()} />
           <TextStyle section={section} onChange={as<"columns">()} />
-          <p className="text-muted">{t("emails:editor.columnsHint")}</p>
+          <HintIcon text={t("emails:editor.columnsHint")} />
         </>
       );
       break;

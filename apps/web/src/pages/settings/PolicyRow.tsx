@@ -26,6 +26,7 @@ import { Combobox } from "../../components/Combobox.tsx";
 import { DateInput } from "../../components/DateInput.tsx";
 import { FormDialog } from "../../components/FormDialog.tsx";
 import { FormField, inputClass } from "../../components/FormField.tsx";
+import { HintIcon } from "../../components/HintIcon.tsx";
 import { ReviewLevelField } from "../../components/ReviewLevelField.tsx";
 import { Switch } from "../../components/Switch.tsx";
 import { TimeInput } from "../../components/TimeInput.tsx";
@@ -383,7 +384,7 @@ export function PolicyFields({
           </label>
         ))}
       </div>
-      {hint && <p className="text-muted">{hint}</p>}
+      {hint && <HintIcon text={hint} />}
     </fieldset>
   );
 
@@ -431,7 +432,7 @@ export function PolicyFields({
               hint={t("integrations:policies.at.hint")}
             />
           ) : (
-            <p className="text-muted">{t("integrations:policies.manualHint")}</p>
+            <HintIcon text={t("integrations:policies.manualHint")} />
           )}
         </fieldset>
         {/* A source that also tracks its prints live raises theirs by the same boxes. */}
@@ -464,7 +465,7 @@ export function PolicyFields({
                 onChange={(e) => set({ editorReview: e.target.checked })}
               />
             )}
-            <p className="text-muted">{t("integrations:policies.editors.hint")}</p>
+            <HintIcon text={t("integrations:policies.editors.hint")} />
           </fieldset>
         )}
       </div>
@@ -519,10 +520,10 @@ export function PolicyFields({
           {/* Spools the source brings in for the first time; one you have keeps its own. */}
           {type === "spools" && (
             <fieldset className="grid content-start gap-3">
-              <legend className="font-semibold">
+              <legend className="inline-flex items-center gap-1.5 font-semibold">
                 {t("integrations:policies.newSpools.title")}
+                <HintIcon text={t("integrations:policies.newSpools.hint")} />
               </legend>
-              <p className="-mt-1 text-muted">{t("integrations:policies.newSpools.hint")}</p>
               <FormField
                 label={t("integrations:policies.newSpools.weight")}
                 hint={t(NEW_WEIGHT_HINTS[p.newWeight])}
@@ -639,7 +640,7 @@ export function ReviewPeriod({
   return (
     // In its own dialog, titled "Review a period".
     <div className="grid gap-3">
-      <p className="text-muted">{t("integrations:sync.periodHint")}</p>
+      <HintIcon text={t("integrations:sync.periodHint")} />
       <div className="flex flex-wrap items-end gap-3">
         <div className="w-full @xl:w-56">
           <FormField label={t("integrations:sync.range")}>
@@ -720,7 +721,7 @@ export function Schedule({
         )}
       </FormField>
       <ScheduleAt policy={p} name={name} disabled={disabled} set={set} />
-      <p className="text-muted">{hint}</p>
+      <HintIcon text={hint} />
     </div>
   );
 }

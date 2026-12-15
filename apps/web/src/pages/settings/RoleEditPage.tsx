@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Combobox } from "../../components/Combobox.tsx";
 import { FormField, inputClass } from "../../components/FormField.tsx";
+import { HintIcon } from "../../components/HintIcon.tsx";
 import { ItemMissing } from "../../components/ItemMissing.tsx";
 import { PageHeader } from "../../components/PageHeader.tsx";
 import { SaveBar } from "../../components/SaveBar.tsx";
@@ -97,12 +98,12 @@ function RoleForm({ role, roles }: { role: Role | null; roles: Role[] }) {
         )}
         {!fixed && role?.id !== mine?.id && (
           <div className="sm:col-span-2">
+            <HintIcon text={t("users:roles.fields.enabledHint")} />{" "}
             <Switch
               label={t("users:roles.fields.enabled")}
               checked={!draft.disabled}
               onChange={(e) => setDraft({ ...draft, disabled: !e.target.checked })}
             />
-            <p className="text-muted">{t("users:roles.fields.enabledHint")}</p>
           </div>
         )}
         {fixed && <p className="text-muted sm:col-span-2">{t("users:roles.adminFixed")}</p>}
@@ -114,8 +115,10 @@ function RoleForm({ role, roles }: { role: Role | null; roles: Role[] }) {
         onChange={(group, key, v) => setDraft({ ...draft, [group]: { ...draft[group], [key]: v } })}
       />
       <section className="rounded-lg border border-border bg-surface p-4 sm:p-5">
-        <h2 className="mb-1 text-base font-semibold">{t("users:alerts.title")}</h2>
-        <p className="mb-3 text-muted">{t("users:alerts.roleHint")}</p>
+        <div className="mb-1 flex items-center gap-1.5">
+          <h2 className="text-base font-semibold">{t("users:alerts.title")}</h2>
+          <HintIcon text={t("users:alerts.roleHint")} />
+        </div>
         <AlertKindsEditor
           permissions={draft.permissions}
           value={draft.alertKinds}

@@ -8,6 +8,7 @@ import { Button } from "../../components/Button.tsx";
 import { Collapsible } from "../../components/Collapsible.tsx";
 import { ConfirmDialog } from "../../components/ConfirmDialog.tsx";
 import { EmptyState } from "../../components/EmptyState.tsx";
+import { HintIcon } from "../../components/HintIcon.tsx";
 import { useCan } from "../../lib/auth.ts";
 import { useMachinePresets, useProcessPresets } from "../../lib/catalog.ts";
 import { textLink } from "../../lib/cx.ts";
@@ -337,7 +338,7 @@ export function PresetsTab() {
               <h2 id="preset-held" className="text-base font-semibold">
                 {t("hub:presets.heldTitle")}
               </h2>
-              <p className="mt-0.5 max-w-prose text-muted">{t("hub:presets.heldHint")}</p>
+              <HintIcon text={t("hub:presets.heldHint")} />
               {resolve.isError && (
                 <p role="alert" className="text-bad">
                   {t("hub:errors.generic")}
@@ -391,7 +392,7 @@ export function PresetsTab() {
               <h2 id="preset-conflicts" className="text-base font-semibold">
                 {t("hub:presets.conflictsTitle", { count: conflicts.length })}
               </h2>
-              <p className="mt-0.5 max-w-prose text-muted">{t("hub:presets.conflictsHint")}</p>
+              <HintIcon text={t("hub:presets.conflictsHint")} />
               <ul className="mt-2 divide-y divide-border">
                 {conflicts.map((p) => (
                   <PresetRow
@@ -450,7 +451,7 @@ export function PresetsTab() {
 
           {gone.length > 0 && (
             <Collapsible className="" title={t("hub:presets.deletedTitle", { count: gone.length })}>
-              <p className="mt-1 max-w-prose text-muted">{t("hub:presets.deletedHint")}</p>
+              <HintIcon text={t("hub:presets.deletedHint")} />
               <ul className="mt-2 divide-y divide-border">
                 {gone.map((p) => (
                   <li key={p.id} className="flex items-center justify-between gap-2 py-2">

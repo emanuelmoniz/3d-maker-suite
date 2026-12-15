@@ -203,7 +203,19 @@ test("projects: add a project from a folder, link a description file, edit by ha
     join(import.meta.dirname, "../docs/images/dashboard.png"),
     join(parent, "Bracket", "img", "pic.png"),
   );
-  await addRoots(app.api, parent);
+  // Rescan off: the minute tick would otherwise scan the root first and create the Bracket
+  // project itself, so the POST below meets folder_in_use.
+  await addRoots(app.api, {
+    path: parent,
+    rescan: {
+      enabled: false,
+      frequency: "1h",
+      atMinute: null,
+      atHour: null,
+      atWeekday: null,
+      atDay: null,
+    },
+  });
 
   await page.goto("/projects");
   await app.api("POST", "/api/projects", { name: "Bracket", folderPath: join(parent, "Bracket") });

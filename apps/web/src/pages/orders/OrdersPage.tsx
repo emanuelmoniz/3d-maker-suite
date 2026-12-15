@@ -12,7 +12,7 @@ export function OrdersPage() {
     <>
       <PageHeader
         title={t("nav:items.orders.label")}
-        description={t("nav:items.orders.description")}
+        hint={t("nav:items.orders.description")}
         actions={
           <Write can="costs">
             <Link

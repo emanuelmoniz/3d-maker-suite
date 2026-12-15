@@ -285,6 +285,11 @@ test("users: my alerts and delivery on My account, an admin sets another user's 
   await page.getByLabel("ntfy topic").fill("vic-alerts");
   await page.getByLabel("ntfy access token").fill("tk_secret");
   await saveChanges(page);
+  // The stored-token hint sits behind the (i) icon next to the ntfy access token field.
+  await page
+    .locator('label:text-is("ntfy access token") + span')
+    .getByRole("button", { name: "Hint" })
+    .hover();
   await expect(page.getByText("A token is stored")).toBeVisible();
   await page.reload();
   await expect(page.getByLabel("ntfy topic")).toHaveValue("vic-alerts");

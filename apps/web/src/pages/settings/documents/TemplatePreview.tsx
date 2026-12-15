@@ -3,6 +3,7 @@ import { Maximize2, ZoomIn, ZoomOut } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "../../../components/Button.tsx";
+import { HintIcon } from "../../../components/HintIcon.tsx";
 import { PdfPages } from "../../../components/PdfPages.tsx";
 import { cx } from "../../../lib/cx.ts";
 
@@ -175,7 +176,7 @@ export function TemplatePreview({
           </Button>
         </div>
       </div>
-      <p className="text-muted">{t("settings:documents.editor.preview.hint")}</p>
+      <HintIcon text={t("settings:documents.editor.preview.hint")} />
       {children}
       {failed ? (
         <p role="alert" className="text-bad">

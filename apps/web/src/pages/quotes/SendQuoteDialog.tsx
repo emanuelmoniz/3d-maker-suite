@@ -20,6 +20,7 @@ import { AddDialog } from "../../components/AddDialog.tsx";
 import { EmailListInput, invalidAddresses } from "../../components/EmailListInput.tsx";
 import { FormDialog } from "../../components/FormDialog.tsx";
 import { FormField, inputClass } from "../../components/FormField.tsx";
+import { HintIcon } from "../../components/HintIcon.tsx";
 import { LazyRichTextEditor } from "../../components/richText/index.tsx";
 import { ApiError } from "../../lib/api.ts";
 import { useCan } from "../../lib/auth.ts";
@@ -391,8 +392,9 @@ function SendForm({
             aria-label={t("costs:send.message")}
             className={cx("grid min-w-0 gap-3", view === "preview" && "hidden lg:grid")}
           >
-            <h2 className="text-base font-semibold">{t("costs:send.message")}</h2>
-            <p className="text-muted">{t("costs:send.messageHint")}</p>
+            <h2 className="text-base font-semibold">
+              {t("costs:send.message")} <HintIcon text={t("costs:send.messageHint")} />
+            </h2>
             {partCount === 0 && <p className="text-muted">{t("costs:send.noText")}</p>}
             {sections.map(({ id, parts }, n) =>
               parts.map((part, i) => (

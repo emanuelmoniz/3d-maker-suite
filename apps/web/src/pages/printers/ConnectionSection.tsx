@@ -1,6 +1,7 @@
 import { monitoringOf, type PrinterStatus } from "@3d-maker-suite/core";
 import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
+import { HintIcon } from "../../components/HintIcon.tsx";
 import { Write } from "../../components/Write.tsx";
 import { formatDateTime, formatRelative } from "../../lib/format.ts";
 import { usePrinterConnection } from "../../lib/printers.ts";
@@ -34,8 +35,9 @@ export function ConnectionSection({
   return (
     <section className="grid gap-3 rounded-lg border border-border bg-surface p-4 sm:p-5">
       <div>
-        <h2 className="text-base font-semibold">{t("printers:connection.title")}</h2>
-        <p className="text-muted">{t("printers:connection.description")}</p>
+        <h2 className="text-base font-semibold">
+          {t("printers:connection.title")} <HintIcon text={t("printers:connection.description")} />
+        </h2>
       </div>
       {isError && (
         <p role="alert" className="text-bad">

@@ -42,6 +42,11 @@ for (const width of [375, 1440])
     await page.waitForURL(`**/integrations/${id}/edit`);
     await expect(page.getByLabel("Label")).toHaveValue(label);
     await expect(page.getByLabel(/^Token/)).toHaveValue("");
+    // The kept-secret hint sits behind the (i) icon next to the Token label.
+    await page
+      .locator('label:text-is("Token") + span')
+      .getByRole("button", { name: "Hint" })
+      .hover();
     await expect(page.getByText("Saved. Leave empty to keep it.")).toBeVisible();
     // The stored token is tested: it never comes to the page.
     await page.getByRole("button", { name: "Test", exact: true }).click();

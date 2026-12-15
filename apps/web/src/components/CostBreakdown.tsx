@@ -12,6 +12,7 @@ import { spoolName } from "../lib/filament.ts";
 import { formatList, formatPercent, formatWeight } from "../lib/format.ts";
 import { printerName } from "../lib/printers.ts";
 import { DISCOUNT_LABELS } from "./DiscountFields.tsx";
+import { HintIcon } from "./HintIcon.tsx";
 import { PLATE_COST_LEFT_OUT } from "./PlateCostFields.tsx";
 
 type Row = { label: string; value: number; strong?: boolean; rule?: boolean };
@@ -107,8 +108,9 @@ export function ProductionCost({
   const { t } = useTranslation();
   return (
     <section className="grid gap-2">
-      <h4 className="font-medium">{t("costs:aggregated.title")}</h4>
-      <p className="text-muted">{t("costs:aggregated.hint")}</p>
+      <h4 className="font-medium">
+        {t("costs:aggregated.title")} <HintIcon text={t("costs:aggregated.hint")} />
+      </h4>
       <CostBreakdown cost={cost} />
       {leftOut.length > 0 && (
         <p className="text-muted">

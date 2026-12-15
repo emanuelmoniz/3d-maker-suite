@@ -112,8 +112,14 @@ test("a spool keeps the filament preset you pick; empty names the automatic matc
   await page.goto("/filament/spools/new");
   await pick(page.getByLabel("Brand", { exact: true }), "Acme");
   await pick(page.getByLabel("Material", { exact: true }), "PLA");
+  // The hints sit behind the (i) icon next to the Filament preset label.
+  const presetHint = page
+    .locator('label:text-is("Filament preset") + span')
+    .getByRole("button", { name: "Hint" });
+  await presetHint.hover();
   await expect(page.getByText("Automatic: Basic")).toBeVisible();
   await pick(page.getByLabel("Filament preset"), "Basic");
+  await presetHint.hover();
   await expect(page.getByText("The slice setup offers this preset first")).toBeVisible();
   await page.getByRole("button", { name: "Save spool" }).click();
   await expect(page).toHaveURL(/\/filament(\?|$)/);

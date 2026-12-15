@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { HintIcon } from "../../components/HintIcon.tsx";
 import { PageHeader } from "../../components/PageHeader.tsx";
 import { SettingsLink } from "../../components/SettingsLink.tsx";
 import { SyncButton } from "../../components/SyncButton.tsx";
@@ -59,7 +60,7 @@ export function CatalogPage({ tab }: { tab: CatalogTab }) {
     <>
       <PageHeader
         title={t("nav:items.catalog.label")}
-        description={t("nav:items.catalog.description")}
+        hint={t("nav:items.catalog.description")}
         actions={
           <>
             <SyncButton types={CATALOG_SYNC_TYPES} all />
@@ -74,7 +75,7 @@ export function CatalogPage({ tab }: { tab: CatalogTab }) {
           { to: "/catalog/filament", label: t("catalog:tabs.filament") },
         ]}
       />
-      <p className="mb-4 max-w-prose text-muted">{t(INTRO[tab])}</p>
+      <HintIcon text={t(INTRO[tab])} />
       {/* Four tables make a long tab: a jump to each, in page order. */}
       <nav aria-label={t("catalog:tables")} className="mb-8">
         <ol className="flex flex-wrap gap-2">

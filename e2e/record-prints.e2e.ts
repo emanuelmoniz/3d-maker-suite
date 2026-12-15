@@ -62,6 +62,12 @@ for (const width of [375, 1440])
     await page.keyboard.press("Escape");
     // With a history, the boxes its syncs use cover each print too, and say so.
     await historyRow.getByRole("button", { name: /^Edit / }).click();
+    // The hint behind the alerts fieldset's (i) icon says what the boxes cover.
+    await dialog
+      .locator("fieldset")
+      .filter({ hasText: "Success" })
+      .getByRole("button", { name: "Hint" })
+      .hover();
     await expect(dialog.getByText(/^Also for each print as it ends:/)).toBeVisible();
     await page.keyboard.press("Escape");
 

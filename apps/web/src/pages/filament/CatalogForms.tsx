@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { FormField, inputClass } from "../../components/FormField.tsx";
+import { HintIcon } from "../../components/HintIcon.tsx";
 import { usePreferences } from "../../lib/preferences.ts";
 import { CatalogForm, useLockHint } from "../printers/CatalogForms.tsx";
 
@@ -85,7 +86,7 @@ export function MaterialFields({
           />
         )}
       </FormField>
-      <p className="text-sm text-muted">{t("filament:catalog.materials.defaultsHint")}</p>
+      <HintIcon text={t("filament:catalog.materials.defaultsHint")} />
       <FormField label={t("filament:presets.nozzleTemp")}>
         {(p) => (
           <input

@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "../../components/Button.tsx";
 import { FormField, inputClass } from "../../components/FormField.tsx";
+import { HintIcon } from "../../components/HintIcon.tsx";
 import { PageHeader } from "../../components/PageHeader.tsx";
 import { SavePage, useSavePart } from "../../components/SaveBar.tsx";
 import { cardGrid, Section } from "../../components/Section.tsx";
@@ -41,7 +42,7 @@ function DeliveryForm({ delivery, email }: { delivery: Delivery; email: string }
 
   return (
     <div className="grid gap-4">
-      <p className="text-muted">{t("users:delivery.hint")}</p>
+      <HintIcon text={t("users:delivery.hint")} />
       <div>
         <Switch
           label={t("users:delivery.email")}
@@ -151,7 +152,7 @@ function MyAlerts() {
   if (!user || !rights) return null;
   return (
     <Section title={t("users:alerts.title")} id="alerts">
-      <p className="mb-3 text-muted">{t("users:alerts.mineHint", { role: role?.name })}</p>
+      <HintIcon text={t("users:alerts.mineHint", { role: role?.name })} />
       <AlertKindsEditor
         permissions={rights.permissions}
         value={value}

@@ -381,7 +381,7 @@ Shown when a plate is ticked. It holds two collapsable sections: **Configuration
 
 A slot's filament profile is the **Preset** picked for it, else the file's own, so **PLA Matte** and **PLA Basic** are different. A spool is of that profile when its brand and name are the profile's (a spool with no name counts as its material alone), or when the profile is the [Filament preset](Filament.md#fields) kept on the spool. A **Generic** profile also takes spools with no brand. Of two spools equally close, the one in use comes before a new one. With the three match choices, a slot with no spool to match is left empty, and a line says how many, for example **2 slots have no spool to match and were left empty.**
 
-Only spools you can print from take part: in use or new, not empty or archived. The match doesn't look at how many grams are left. A spool sets the price, never the filament preset: the hints under a slot show as when you pick it by hand.
+Only spools you can print from take part: in use or new, not empty or archived. The match doesn't look at how many grams are left. A spool sets the price, never the filament preset: the hints behind the slot fields' (i) icons show as when you pick it by hand.
 
 ### Slice
 

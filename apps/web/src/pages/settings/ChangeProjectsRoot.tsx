@@ -15,6 +15,7 @@ import {
 } from "../../components/DataTable.tsx";
 import { FormDialog } from "../../components/FormDialog.tsx";
 import { FormField } from "../../components/FormField.tsx";
+import { HintIcon } from "../../components/HintIcon.tsx";
 import { RootStateBadge } from "../../components/RootStateBadge.tsx";
 import { SelectionBar, SelectionResult } from "../../components/SelectionBar.tsx";
 import { ApiError, api } from "../../lib/api.ts";
@@ -221,7 +222,7 @@ function RelinkForm({ onClose }: { onClose: () => void }) {
 
   return (
     <div className="grid gap-4">
-      <p className="text-muted">{t("settings:projects.relink.hint")}</p>
+      <HintIcon text={t("settings:projects.relink.hint")} />
       {/* Sticks together, so both stay in sight on a long table. */}
       <div className={cx("sticky top-2 z-10 grid gap-2", !outcome && !selected.size && "hidden")}>
         <SelectionResult open={!!outcome} onDismiss={dismiss}>

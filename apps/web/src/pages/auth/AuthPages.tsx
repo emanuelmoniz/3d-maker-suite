@@ -7,6 +7,7 @@ import { Button } from "../../components/Button.tsx";
 import { ConfirmDialog } from "../../components/ConfirmDialog.tsx";
 import { FormField, inputClass } from "../../components/FormField.tsx";
 import { HelpLink } from "../../components/HelpLink.tsx";
+import { HintIcon } from "../../components/HintIcon.tsx";
 import { ApiError, api, uploadWithProgress } from "../../lib/api.ts";
 import { safeNext, useLogin, useSetup } from "../../lib/auth.ts";
 import { brandMark, usePublicBranding } from "../../lib/branding.ts";
@@ -76,8 +77,9 @@ function AuthCard({
           <HelpLink {...help} />
         </div>
         <AuthBrand />
-        <h1 className="text-xl font-semibold tracking-tight">{title}</h1>
-        {hint && <p className="mt-1 text-muted">{hint}</p>}
+        <h1 className="text-xl font-semibold tracking-tight">
+          {title} {hint && <HintIcon text={hint} />}
+        </h1>
         <div className="mt-5">{children}</div>
       </div>
     </main>
@@ -333,9 +335,8 @@ function SetupRestore({ token, onNeedsToken }: { token: string; onNeedsToken: ()
       className="mt-6 grid gap-3 border-t border-border pt-5"
     >
       <h2 id="setup-restore" className="font-semibold">
-        {t("users:setup.restore.title")}
+        {t("users:setup.restore.title")} <HintIcon text={t("users:setup.restore.hint")} />
       </h2>
-      <p className="text-muted">{t("users:setup.restore.hint")}</p>
       {code === "setup_token" ? (
         <p className="text-muted">{t("users:setup.restore.needsToken")}</p>
       ) : (

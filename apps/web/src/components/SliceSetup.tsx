@@ -32,6 +32,7 @@ import { Button } from "./Button.tsx";
 import { Collapsible } from "./Collapsible.tsx";
 import { Combobox, type ComboOption } from "./Combobox.tsx";
 import { FoldHeader } from "./FoldHeader.tsx";
+import { HintIcon } from "./HintIcon.tsx";
 import { PlateCostFields } from "./PlateCostFields.tsx";
 import { Swatch } from "./Swatch.tsx";
 
@@ -869,9 +870,9 @@ export function SliceSetup({
         className="rounded-lg border border-border bg-surface p-3"
       >
         <FileHeading id={`${uid}-defaults`} className="font-medium">
-          {t("projects:slicing.defaults.title")}
+          {t("projects:slicing.defaults.title")}{" "}
+          <HintIcon text={t("projects:slicing.defaults.hint")} />
         </FileHeading>
-        <p className="mb-3 text-sm text-muted">{t("projects:slicing.defaults.hint")}</p>
         {fold ? (
           <>
             <Collapsible title={t("projects:slicing.configurations")} className="mb-3">

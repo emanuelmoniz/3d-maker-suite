@@ -42,7 +42,7 @@ export function SlicerZipPage() {
     <>
       <PageHeader
         title={t("import:zip.title")}
-        description={t("import:zip.description")}
+        hint={t("import:zip.description")}
         backTo={{ to: "/catalog/settings/sources" }}
       />
       {/* Steps | Upload side by side on a desktop; the rest spans the row. */}

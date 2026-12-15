@@ -306,7 +306,7 @@ export function PrintReviewPage() {
     <>
       <PageHeader
         title={t("prints:review.title")}
-        description={t("prints:review.description")}
+        hint={t("prints:review.description")}
         actions={
           <Link to="/prints" className={`inline-flex h-9 items-center ${textLink}`}>
             {t("prints:review.back")}

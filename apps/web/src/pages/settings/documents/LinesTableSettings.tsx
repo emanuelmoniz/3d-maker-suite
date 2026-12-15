@@ -12,6 +12,7 @@ import { useTranslation } from "react-i18next";
 import { Button } from "../../../components/Button.tsx";
 import { Collapsible } from "../../../components/Collapsible.tsx";
 import { FormField, inputClass } from "../../../components/FormField.tsx";
+import { HintIcon } from "../../../components/HintIcon.tsx";
 import { LazyRichInlineEditor } from "../../../components/richText/index.tsx";
 import { Switch } from "../../../components/Switch.tsx";
 import {
@@ -234,7 +235,7 @@ export function LinesTableSettings({
                         column(i, (x) => ({ ...x, source: { type: "text", content } }))
                       }
                     />
-                    <p className="text-muted">{t("settings:documents.editor.lines.textHint")}</p>
+                    <HintIcon text={t("settings:documents.editor.lines.textHint")} />
                   </>
                 )}
               </div>

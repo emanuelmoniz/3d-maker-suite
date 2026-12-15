@@ -53,6 +53,7 @@ import {
 import { DateInput } from "../../components/DateInput.tsx";
 import { DiscountFields } from "../../components/DiscountFields.tsx";
 import { FormField, inputClass } from "../../components/FormField.tsx";
+import { HintIcon } from "../../components/HintIcon.tsx";
 import { ItemMissing } from "../../components/ItemMissing.tsx";
 import { PageHeader } from "../../components/PageHeader.tsx";
 import { PickerWithAdd } from "../../components/PickerWithAdd.tsx";
@@ -312,8 +313,9 @@ function ByHand({
     set({ filaments: f.filaments.map((r, j) => (j === i ? { ...r, ...patch } : r)) });
   return (
     <>
-      <h3 className="font-medium">{t("costs:form.byHand")}</h3>
-      <p className="-mt-2 text-muted">{t("costs:form.byHandHint")}</p>
+      <h3 className="font-medium">
+        {t("costs:form.byHand")} <HintIcon text={t("costs:form.byHandHint")} />
+      </h3>
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="grid gap-1.5">
           <span className="font-medium">{t("costs:form.printer")}</span>
@@ -968,8 +970,9 @@ function QuoteForm({ ctx, editing }: { ctx: CostContext; editing?: Quote }) {
             />
           </div>
 
-          <h3 className="font-medium">{t("costs:form.plates")}</h3>
-          <p className="-mt-2 text-muted">{t("costs:form.platesHint")}</p>
+          <h3 className="font-medium">
+            {t("costs:form.plates")} <HintIcon text={t("costs:form.platesHint")} />
+          </h3>
           {f.projectIds.map((id) => (
             <ProjectPlates
               key={id}
@@ -1262,8 +1265,9 @@ function QuoteForm({ ctx, editing }: { ctx: CostContext; editing?: Quote }) {
             )}
             {/* Line names and prices typed over the calculated ones; the PDF shows these. */}
             <fieldset className="grid gap-2">
-              <legend className="font-medium">{t("costs:overrides.title")}</legend>
-              <p className="text-muted">{t("costs:overrides.hint")}</p>
+              <legend className="font-medium">
+                {t("costs:overrides.title")} <HintIcon text={t("costs:overrides.hint")} />
+              </legend>
               {lineRows.map((row) => {
                 const line =
                   row.kind === "manual"

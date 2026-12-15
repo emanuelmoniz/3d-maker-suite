@@ -42,8 +42,13 @@ for (const { name, width, height } of WIDTHS) {
       )
       .toBe("always");
 
-    // The source line says where its level comes from, and sets its own.
+    // The source line says where its level comes from, and sets its own. The "In effect" hint
+    // sits behind the (i) icon next to the field's label.
     const dialog = await editLine(page, "prints", "Print history");
+    const levelHint = dialog
+      .locator('label:text-is("Review of automatic prints") + span')
+      .getByRole("button", { name: "Hint" });
+    await levelHint.hover();
     await expect(
       dialog.getByText(/In effect: Always \(the default in Prints settings\)/),
     ).toBeVisible();
@@ -51,11 +56,13 @@ for (const { name, width, height } of WIDTHS) {
       dialog.getByRole("combobox", { name: "Review of automatic prints" }),
       level("unmatched"),
     );
+    await levelHint.hover();
     await expect(dialog.getByText(/In effect: When unsure \(set here\)/)).toBeVisible();
     await pick(
       dialog.getByRole("combobox", { name: "Review of automatic prints" }),
       "Use the default",
     );
+    await levelHint.hover();
     await expect(dialog.getByText(/In effect: Always \(the default/)).toBeVisible();
     await page.keyboard.press("Escape");
 
@@ -63,6 +70,10 @@ for (const { name, width, height } of WIDTHS) {
     const [printer] = (await app.api<{ items: { id: string }[] }>("GET", "/api/printers")).items;
     await page.goto(`/printers/${printer?.id}/edit`);
     const field = page.getByRole("combobox", { name: "Review of automatic prints" });
+    await page
+      .locator('label:text-is("Review of automatic prints") + span')
+      .getByRole("button", { name: "Hint" })
+      .hover();
     await expect(page.getByText(/In effect: Always/)).toBeVisible();
     await pick(field, level("never"));
     await page.getByRole("button", { name: /^Save/ }).click();

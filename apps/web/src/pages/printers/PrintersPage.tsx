@@ -88,7 +88,7 @@ export function PrintersPage({ tab }: { tab: PrintersTab }) {
     <>
       <PageHeader
         title={t("nav:items.printers.label")}
-        description={t("nav:items.printers.description")}
+        hint={t("nav:items.printers.description")}
         actions={
           <>
             {tab === "printers" && <PrinterActions />}

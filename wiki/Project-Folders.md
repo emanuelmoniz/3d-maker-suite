@@ -34,7 +34,7 @@ On a wide screen the form is on the left and the **Example** is on the right. On
 | **Source** | Where the folder is: **This server**, or a computer that shares folders. Shown only when a computer is online and shares a folder, and only when adding. When editing it is read only | Yes | `This server` |
 | **Folder path** | The folder's full path. Type it, or press **Browse…**. On a computer it must be inside one of the folders it shares. Read only when editing. The path can't change: to use another folder, add it as a new project folder | Yes | `D:\3d-files` |
 
-The hint under the path says **The folder's full path on this server.** or, for a computer, **A folder in the machine's shared folders. It stays on that machine: its connector watches it and sends the projects to the server.**
+The hint behind the (i) icon next to the path says **The folder's full path on this server.** or, for a computer, **A folder in the machine's shared folders. It stays on that machine: its connector watches it and sends the projects to the server.**
 
 When editing, a label next to the path says **Missing**, **Offline** or **Not shared on the device** if the folder can't be read now.
 

@@ -559,7 +559,9 @@ test("quotes: a quote is sent by email with its PDF, and shows when and to whom"
     const message = dialog.getByRole("textbox", { name: "Message", exact: true });
     await expect(message).toContainText("Hello Ana,");
     await expect(dialog.getByText(`Attached: ${Y}-001.pdf`)).toBeVisible();
-    // The page was opened directly, so the window's email texts must come with it.
+    // The page was opened directly, so the window's email texts must come with it. The message
+    // hint sits behind the (i) icon in its heading.
+    await dialog.locator('h2:has-text("Message")').getByRole("button", { name: "Hint" }).hover();
     await expect(dialog.getByText(/^The quote's values are filled in\./)).toBeVisible();
     await expect(dialog.getByRole("heading", { name: "Preview", exact: true })).toBeVisible();
     const preview = dialog.frameLocator("iframe");

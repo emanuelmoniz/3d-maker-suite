@@ -79,8 +79,12 @@ test("the print form shows a line without a spool and books it", async ({ page, 
     await expect(page).toHaveURL(new RegExp(`/prints/${printId}$`));
   };
 
-  // Left empty, the waiting line is kept.
+  // Left empty, the waiting line is kept. The line's hint sits behind the (i) icon by Spool.
+  const spoolHint = page
+    .locator('label:text-is("Spool") + span')
+    .getByRole("button", { name: "Hint" });
   await page.goto(`/prints/${waiting.printId}/edit`);
+  await spoolHint.hover();
   await expect(page.getByText("Waiting for review")).toBeVisible();
   await expect(page.getByLabel("Grams")).toBeDisabled();
   await page.getByLabel("Name", { exact: true }).fill("Kept");
@@ -96,6 +100,7 @@ test("the print form shows a line without a spool and books it", async ({ page, 
 
   // A line not tracked shows too; removing its row removes it.
   await page.goto(`/prints/${untracked.printId}/edit`);
+  await spoolHint.hover();
   await expect(page.getByText("Not tracked")).toBeVisible();
   await page.getByRole("button", { name: "Remove spool" }).click();
   await save(untracked.printId);

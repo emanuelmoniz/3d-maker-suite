@@ -3,6 +3,7 @@ import { useNavigate, useParams } from "@tanstack/react-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { FormField, inputClass } from "../../components/FormField.tsx";
+import { HintIcon } from "../../components/HintIcon.tsx";
 import { ItemMissing } from "../../components/ItemMissing.tsx";
 import { PageHeader } from "../../components/PageHeader.tsx";
 import { SaveBar, useBack, useChanged, useFormDirty } from "../../components/SaveBar.tsx";
@@ -170,6 +171,7 @@ function TypeForm({ type }: { type?: MaintenanceType }) {
       </fieldset>
       {target === "printer" ? (
         <>
+          <HintIcon text={t("maintenance:types.modelHint")} />
           <SearchPicker
             label={t("maintenance:types.model")}
             options={models.map(([id, m]) => ({ id, label: m.label }))}
@@ -184,10 +186,10 @@ function TypeForm({ type }: { type?: MaintenanceType }) {
               onChange={setPrinterIds}
             />
           )}
-          <p className="text-muted">{t("maintenance:types.modelHint")}</p>
         </>
       ) : (
         <>
+          <HintIcon text={t("maintenance:types.accessoryHint")} />
           <SearchPicker
             label={t("maintenance:types.accessoryTypes")}
             options={types.map((v) => ({ id: v, label: v }))}
@@ -202,7 +204,6 @@ function TypeForm({ type }: { type?: MaintenanceType }) {
               onChange={setAccessoryIds}
             />
           )}
-          <p className="text-muted">{t("maintenance:types.accessoryHint")}</p>
         </>
       )}
       {save.isError && (

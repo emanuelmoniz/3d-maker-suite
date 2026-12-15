@@ -11,6 +11,7 @@ import { useTranslation } from "react-i18next";
 import { Button } from "../../components/Button.tsx";
 import { ConfirmDialog } from "../../components/ConfirmDialog.tsx";
 import { FormField, inputClass } from "../../components/FormField.tsx";
+import { HintIcon } from "../../components/HintIcon.tsx";
 import { type useAsk, useSavePart } from "../../components/SaveBar.tsx";
 import { Section } from "../../components/Section.tsx";
 import { Switch } from "../../components/Switch.tsx";
@@ -181,12 +182,12 @@ export function StartAtLogin() {
   if (!login.data?.supported) return null;
   return (
     <div>
+      <HintIcon text={t("settings:server.startAtLoginHint")} />{" "}
       <Switch
         label={t("settings:server.startAtLogin")}
         checked={draft ?? login.data.enabled}
         onChange={(e) => setDraft(e.target.checked)}
       />
-      <p className="text-muted">{t("settings:server.startAtLoginHint")}</p>
       {setLogin.isError && (
         <p role="alert" className="text-bad">
           {t("settings:saveError")}
@@ -209,7 +210,6 @@ export function HubSwitch() {
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
         <Switch
           label={t("settings:hub.enabled")}
-          aria-describedby="hub-enabled-hint"
           checked={on}
           disabled={noUsers && !on}
           onChange={(e) => set({ hubEnabled: e.target.checked })}
@@ -222,10 +222,8 @@ export function HubSwitch() {
         >
           {t("settings:hub.releases")}
         </a>
+        <HintIcon text={t("settings:hub.enabledHint")} />
       </div>
-      <p id="hub-enabled-hint" className="text-muted">
-        {t("settings:hub.enabledHint")}
-      </p>
       {noUsers && (
         <p className="text-muted">
           {values?.accountsEnabled
@@ -254,13 +252,10 @@ export function AccountingSwitch() {
         <>
           <Switch
             label={t("settings:accounting.enabled")}
-            aria-describedby="accounting-enabled-hint"
             checked={on}
             onChange={(e) => set({ accountingEnabled: e.target.checked })}
-          />
-          <p id="accounting-enabled-hint" className="text-muted">
-            {t("settings:accounting.enabledHint")}
-          </p>
+          />{" "}
+          <HintIcon text={t("settings:accounting.enabledHint")} />
         </>
       )}
       {!on && costs && (
@@ -290,14 +285,11 @@ export function AccountsSwitch({ confirm }: { confirm: ReturnType<typeof useAsk>
     <div>
       <Switch
         label={t("settings:general.accounts")}
-        aria-describedby="accounts-enabled-hint"
         checked={on}
         disabled={on && values.hubEnabled}
         onChange={(e) => set({ accountsEnabled: e.target.checked })}
-      />
-      <p id="accounts-enabled-hint" className="text-muted">
-        {t("settings:general.accountsHint")}
-      </p>
+      />{" "}
+      <HintIcon text={t("settings:general.accountsHint")} />
       {on && values.hubEnabled && (
         <p className="text-muted">{t("settings:general.accountsHubOn")}</p>
       )}
@@ -389,7 +381,7 @@ export function ServerSection() {
           />
         )}
       </FormField>
-      <p className="text-muted">{t("settings:server.networkHint")}</p>
+      <HintIcon text={t("settings:server.networkHint")} />
       <PublicAddress
         data={data}
         port={next.port}

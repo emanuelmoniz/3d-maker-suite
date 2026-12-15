@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "../../components/Button.tsx";
+import { HintIcon } from "../../components/HintIcon.tsx";
 import { textLink } from "../../lib/cx.ts";
 import { usePreview, useTemplate } from "../../lib/import.ts";
 import { FormatField } from "./ExportSection.tsx";
@@ -43,7 +44,7 @@ export function ImportFlow({ entity, picker }: { entity: ImportEntity; picker?: 
               {t("import:template.download")}
             </Button>
           </div>
-          <p className="text-muted">{t("import:import.step1Hint")}</p>
+          <HintIcon text={t("import:import.step1Hint")} />
         </div>
 
         <div className="grid gap-2 border-t border-border pt-4">
@@ -64,7 +65,7 @@ export function ImportFlow({ entity, picker }: { entity: ImportEntity; picker?: 
               }}
             />
           </label>
-          <p className="text-muted">{t("import:upload.hint")}</p>
+          <HintIcon text={t("import:upload.hint")} />
         </div>
       </div>
 

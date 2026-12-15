@@ -40,7 +40,7 @@ export function ClientsPage() {
     <>
       <PageHeader
         title={t("nav:items.clients.label")}
-        description={t("nav:items.clients.description")}
+        hint={t("nav:items.clients.description")}
         actions={<Write can="costs">{add}</Write>}
       />
       {isError && (

@@ -12,6 +12,7 @@ import { type ReactNode, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { archiveColumn } from "../../components/ArchiveActions.tsx";
 import { type Column, DataTable } from "../../components/DataTable.tsx";
+import { HintIcon } from "../../components/HintIcon.tsx";
 import { SyncButton } from "../../components/SyncButton.tsx";
 import { Write } from "../../components/Write.tsx";
 import { useCan } from "../../lib/auth.ts";
@@ -65,7 +66,9 @@ export function Section<T extends { id: string; archivedAt: string | null }>(pro
   return (
     <section id={props.kind} className="grid scroll-mt-4 gap-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-base font-semibold">{props.title}</h2>
+        <h2 className="text-base font-semibold">
+          {props.title} {props.intro && <HintIcon text={props.intro} />}
+        </h2>
         <span className="flex flex-wrap gap-2">
           {props.extra}
           {props.sync && <SyncButton types={[props.sync]} />}
@@ -79,7 +82,6 @@ export function Section<T extends { id: string; archivedAt: string | null }>(pro
           )}
         </span>
       </div>
-      {props.intro && <p className="-mt-1 text-muted">{props.intro}</p>}
       {isError && (
         <p role="alert" className="text-bad">
           {t("printers:loadError")}

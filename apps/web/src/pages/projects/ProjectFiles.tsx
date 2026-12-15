@@ -27,6 +27,7 @@ import { Collapsible } from "../../components/Collapsible.tsx";
 import { Combobox } from "../../components/Combobox.tsx";
 import { ConfirmDialog } from "../../components/ConfirmDialog.tsx";
 import { FormField, inputClass } from "../../components/FormField.tsx";
+import { HintIcon } from "../../components/HintIcon.tsx";
 import { Write } from "../../components/Write.tsx";
 import { ApiError } from "../../lib/api.ts";
 import { useCan } from "../../lib/auth.ts";
@@ -673,7 +674,7 @@ export function ProjectFiles({ project }: { project: ProjectDetail }) {
         </Write>
       </div>
       <Write can="projects" when={project.canEdit}>
-        <p className="mb-2 text-muted">{t("projects:files.dropHint")}</p>
+        <HintIcon text={t("projects:files.dropHint")} />
       </Write>
       {view}
       <Write can="projects" when={project.canEdit}>
@@ -887,7 +888,7 @@ export function DeviceFileList({ project }: { project: ProjectDetail }) {
               </>,
             )}
           </div>
-          {write(<p className="mb-2 text-muted">{t("projects:files.dropHint")}</p>)}
+          {write(<HintIcon text={t("projects:files.dropHint")} />)}
         </>
       ) : (
         <p className="mb-2 text-muted">{t("projects:files.deviceOffline")}</p>

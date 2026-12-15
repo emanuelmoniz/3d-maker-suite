@@ -66,7 +66,7 @@ The card is called **Print Setup**.
 | **Project** | Pick a project, then press **Add project** next to it. A quote can have any number of projects, or none. Each one brings its plates, printers, presets, spools and slices. A project already on the quote, or archived, isn't offered | No | `Dragon` |
 | **Prints** | How many prints the client wants | Yes | `3` |
 
-Under **Files and plates** the hint says **Add one or more projects, or .3mf files from your computer. Then tick the plates one print takes and choose the printer, process preset and filament for each.**
+Under **Files and plates**, the (i) icon beside the heading says **Add one or more projects, or .3mf files from your computer. Then tick the plates one print takes and choose the printer, process preset and filament for each.**
 
 - Each project has its own box, with its name and its files. The bin button, **Remove Dragon**, takes the project and its plates off the quote.
 - **Add .3mf files** uploads files from your computer for this quote only. They show in a box called **Uploaded files**, each with a remove button. A file that isn't a `.3mf` gives **Couldn't read that file. Only .3mf files can be added.**
@@ -161,7 +161,7 @@ With no taxes in the list the switches can't be turned on: **There are no taxes 
 Shows on the right. It says which printer it used (**According to print setup settings, using Workshop X1.**), or **using multiple printers**. With no printer: **From the sliced plates, with the chosen spools' or filaments' prices (else the average per material). Add a printer to include energy and wear.**
 
 - **Material usage**: the grams per spool, then the total per material.
-- **Aggregated cost**: **Material**, **Energy**, then **Printer wear** and **Maintenance** when they are on, and **Total cost**. The hint says **Material cost calculated from spools or filaments selected in Print setup or an average if no selection made.** When a plate switched an item off in its [Production cost](Projects.md#production-cost), a line names it, for example **Left out on some plates: energy.**
+- **Aggregated cost**: **Material**, **Energy**, then **Printer wear** and **Maintenance** when they are on, and **Total cost**. The (i) icon beside the heading says **Material cost calculated from spools or filaments selected in Print setup or an average if no selection made.** When a plate switched an item off in its [Production cost](Projects.md#production-cost), a line names it, for example **Left out on some plates: energy.**
 - **Cost per project**: with more than one project, or a project and uploaded files, the total cost of one print split by project, and **Uploaded files** for the files you added. The lines add up to **Total cost**.
 - A warning, for example **40 g of filament has no price, so the material cost is too low. Set a price on the spool or filament preset.**
 

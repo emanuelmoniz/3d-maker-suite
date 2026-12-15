@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "../../components/Button.tsx";
 import { FormDialog } from "../../components/FormDialog.tsx";
+import { HintIcon } from "../../components/HintIcon.tsx";
 import { SavePage } from "../../components/SaveBar.tsx";
 import { Section } from "../../components/Section.tsx";
 import { usePrefsDraft } from "../../lib/preferences.ts";
@@ -117,7 +118,7 @@ export function EmailsPage() {
           </Button>
         }
       >
-        <p className="text-muted">{t("emails:templatesHint")}</p>
+        <HintIcon text={t("emails:templatesHint")} />
         <TemplatesTable
           label={t("emails:templates")}
           rows={list.data}

@@ -7,6 +7,7 @@ import { Button } from "../../components/Button.tsx";
 import { Combobox } from "../../components/Combobox.tsx";
 import { DateTimeInput } from "../../components/DateTimeInput.tsx";
 import { FormField, formGrid, fullRow, inputClass } from "../../components/FormField.tsx";
+import { HintIcon } from "../../components/HintIcon.tsx";
 import { ItemMissing } from "../../components/ItemMissing.tsx";
 import { PageHeader } from "../../components/PageHeader.tsx";
 import { PickerWithAdd } from "../../components/PickerWithAdd.tsx";
@@ -337,8 +338,9 @@ function PrintForm({ print }: { print?: PrintDetail }) {
           </FormField>
         )}
         <fieldset className="grid gap-3">
-          <legend className="font-medium">{t("prints:form.filament")}</legend>
-          <p className="text-muted">{t("prints:form.filamentHint")}</p>
+          <legend className="font-medium">
+            {t("prints:form.filament")} <HintIcon text={t("prints:form.filamentHint")} />
+          </legend>
           {rows.map((r) => (
             <div key={r.key} className="flex items-end gap-2">
               <div className="min-w-0 flex-1">

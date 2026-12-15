@@ -3,6 +3,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { deflateSync } from "node:zlib";
+import type { RootRescan } from "@3d-maker-suite/core";
 import { expect, type Locator, type Page } from "@playwright/test";
 
 export type Api = <T = unknown>(method: string, path: string, body?: unknown) => Promise<T>;
@@ -12,6 +13,7 @@ type RootSettings = {
   projectDepth: number;
   filesDepth: number | null;
   autoSlice: boolean;
+  rescan?: RootRescan;
 };
 /** Project roots with the default settings (as `ROOT_DEFAULTS` in core), as `savedRoots` reads them. */
 export const roots = (...paths: string[]): RootSettings[] =>

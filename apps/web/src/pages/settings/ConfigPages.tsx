@@ -10,6 +10,7 @@ import { Button } from "../../components/Button.tsx";
 import { Combobox } from "../../components/Combobox.tsx";
 import { ConfirmDialog } from "../../components/ConfirmDialog.tsx";
 import { FormField, inputClass } from "../../components/FormField.tsx";
+import { HintIcon } from "../../components/HintIcon.tsx";
 import { REVIEW_LEVEL_LABELS } from "../../components/ReviewLevelField.tsx";
 import { cardGrid, Section } from "../../components/Section.tsx";
 import { useAlertCoverage } from "../../lib/alerts.ts";
@@ -130,7 +131,7 @@ export function PrintsConfigPage() {
               </FormField>
             </Section>
             <Section title={t("common:reviewLevel.label")}>
-              <p className="text-muted">{t("common:reviewLevel.global")}</p>
+              <HintIcon text={t("common:reviewLevel.global")} />
               <FormField label={t("common:reviewLevel.label")}>
                 {(p) => (
                   <Combobox
@@ -283,7 +284,7 @@ export function AlertsConfigPage() {
       {({ num }) => (
         <div className={cardGrid}>
           <Section title={t("settings:sections.alerts")}>
-            <p className="text-muted">{t("settings:alerts.hint")}</p>
+            <HintIcon text={t("settings:alerts.hint")} />
             {/* The mail server moved to Settings → Emails (6.4.0 Step 19). */}
             {emails && (
               <p className="text-muted">
@@ -517,7 +518,7 @@ export function HubConfigPage() {
                 />
                 <span className="font-medium">{t("hub:settings.versions")}</span>
               </label>
-              <p className="text-muted">{t("hub:settings.versionsHint")}</p>
+              <HintIcon text={t("hub:settings.versionsHint")} />
               {versions && (
                 <FormField
                   label={t("hub:settings.versionsKeep")}

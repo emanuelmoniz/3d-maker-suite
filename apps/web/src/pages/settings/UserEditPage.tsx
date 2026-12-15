@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Combobox } from "../../components/Combobox.tsx";
 import { FormField, inputClass } from "../../components/FormField.tsx";
+import { HintIcon } from "../../components/HintIcon.tsx";
 import { ItemMissing } from "../../components/ItemMissing.tsx";
 import { PageHeader } from "../../components/PageHeader.tsx";
 import { SaveBar } from "../../components/SaveBar.tsx";
@@ -120,19 +121,17 @@ function UserForm({ user, roles }: { user: User; roles: Role[] }) {
         </FormField>
         {!self && (
           <div className="self-end">
+            <HintIcon text={t("users:edit.enabledHint")} />{" "}
             <Switch
               label={t("users:edit.enabled")}
               checked={!draft.disabled}
               disabled={locked}
               onChange={(e) => setDraft({ ...draft, disabled: !e.target.checked })}
             />
-            <p className="text-muted">{t("users:edit.enabledHint")}</p>
           </div>
         )}
       </section>
-      <p className="text-muted">
-        {isAdminRole ? t("users:edit.adminRights") : t("users:edit.rightsHint")}
-      </p>
+      <HintIcon text={isAdminRole ? t("users:edit.adminRights") : t("users:edit.rightsHint")} />
       {role && (
         <RightsEditor
           base={isAdminRole ? ADMIN_EFFECTIVE : role}
@@ -150,10 +149,10 @@ function UserForm({ user, roles }: { user: User; roles: Role[] }) {
       )}
       {role && (
         <section className="rounded-lg border border-border bg-surface p-4 sm:p-5">
-          <h2 className="mb-1 text-base font-semibold">{t("users:alerts.title")}</h2>
-          <p className="mb-3 text-muted">
-            {self ? t("users:alerts.ownAccount") : t("users:alerts.userHint")}
-          </p>
+          <div className="mb-1 flex items-center gap-1.5">
+            <h2 className="text-base font-semibold">{t("users:alerts.title")}</h2>
+            <HintIcon text={self ? t("users:alerts.ownAccount") : t("users:alerts.userHint")} />
+          </div>
           <AlertKindsEditor
             permissions={effectiveRights(role, overrides).permissions}
             value={draft.alertKinds}

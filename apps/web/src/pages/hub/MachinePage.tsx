@@ -18,6 +18,7 @@ import { ConfirmDialog } from "../../components/ConfirmDialog.tsx";
 import { CopyButton } from "../../components/CopyButton.tsx";
 import { FormDialog } from "../../components/FormDialog.tsx";
 import { FormField, inputClass } from "../../components/FormField.tsx";
+import { HintIcon } from "../../components/HintIcon.tsx";
 import { ItemMissing } from "../../components/ItemMissing.tsx";
 import { PageHeader } from "../../components/PageHeader.tsx";
 import { SavePage, useAsk, useSavePart } from "../../components/SaveBar.tsx";
@@ -191,7 +192,7 @@ function ChangeUserDialogs({
           )
         }
       >
-        <p className="text-muted">{t("hub:changeUser.hintHeadless")}</p>
+        <HintIcon text={t("hub:changeUser.hintHeadless")} />
         <FormField label={t("hub:pair.user")}>
           {(p) => <Combobox {...p} name="userId" options={people} required />}
         </FormField>
@@ -224,7 +225,7 @@ function ChangeUserDialogs({
           )
         }
       >
-        <p className="text-muted">{t("hub:changeUser.hint")}</p>
+        <HintIcon text={t("hub:changeUser.hint")} />
         <FormField label={t("hub:pair.user")}>
           {(p) => <Combobox {...p} name="userId" options={people} required />}
         </FormField>
@@ -289,7 +290,7 @@ function ReplaceDialogs({
           )
         }
       >
-        <p className="text-muted">{t("hub:replace.hint", { name: d.name })}</p>
+        <HintIcon text={t("hub:replace.hint", { name: d.name })} />
         <p>
           <a
             href={docsUrl("Connector-Setup", "move-to-a-new-computer")}
@@ -555,7 +556,7 @@ function Connection({ device: d, edit }: { device: Device; edit: boolean }) {
               checked={draft.values?.autostart ?? current.autostart}
               onChange={(e) => draft.set({ autostart: e.target.checked })}
             />
-            <p className="text-muted">{t("hub:edit.autostartHint")}</p>
+            <HintIcon text={t("hub:edit.autostartHint")} />
           </div>
           <Alert error={save.error} />
           {notice && <p role="status">{notice}</p>}
@@ -662,7 +663,7 @@ function Slicers({ device: d }: { device: Device }) {
         busy={!canSlice && !d.useAsWorker}
         onChange={(useAsWorker) => draft.set({ useAsWorker })}
       />
-      {!canSlice && may.manage && <p className="text-muted">{t("hub:machine.cantSlice")}</p>}
+      {!canSlice && may.manage && <HintIcon text={t("hub:machine.cantSlice")} />}
       {/* A slicer is set up on a worker machine from Add integration, then managed on its card. */}
       {d.useAsWorker && may.integrations && <SlicerLinks device={d} />}
       <Alert error={slicers.error} />
@@ -890,7 +891,7 @@ function SharedFolders({ device: d, edit }: { device: Device; edit: boolean }) {
             );
         }}
       >
-        <p className="text-muted">{t("hub:folders.changeHint")}</p>
+        <HintIcon text={t("hub:folders.changeHint")} />
         <FormField label={t("hub:folders.path")}>
           {(p) => <input {...p} name="path" required className={inputClass} />}
         </FormField>
@@ -1171,13 +1172,13 @@ function useActions(d: Device) {
       >
         {d.install === "docker" && (
           <>
-            <p className="text-muted">{t("hub:devices.revokeDocker")}</p>
+            <HintIcon text={t("hub:devices.revokeDocker")} />
             <CommandBlock
               name={t("hub:machine.copyUpdate")}
               text={DOCKER_DOWN}
               copyLabel={t("hub:machine.copyUpdate")}
             />
-            <p className="text-muted">{t("hub:devices.revokeDockerVolume")}</p>
+            <HintIcon text={t("hub:devices.revokeDockerVolume")} />
             <CommandBlock
               name={t("hub:machine.copyUpdate")}
               text={DOCKER_DOWN_VOLUME}

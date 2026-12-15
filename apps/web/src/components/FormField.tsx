@@ -1,4 +1,5 @@
 import { type ReactNode, useId } from "react";
+import { HintIcon } from "./HintIcon.tsx";
 
 export const inputClass =
   "h-9 w-full rounded-md border border-border bg-surface px-3 aria-[invalid=true]:border-bad";
@@ -17,6 +18,7 @@ export function FormField({
   children,
 }: {
   label: string;
+  /** Explains the field: shown behind the (i) icon next to the label, never as a paragraph. */
   hint?: ReactNode;
   error?: string;
   /** Spans both columns of a `formGrid`. */
@@ -24,20 +26,22 @@ export function FormField({
   children: (props: ControlProps) => ReactNode;
 }) {
   const id = useId();
-  const note = error ?? hint;
   return (
     <div className={wide ? `flex flex-col gap-1.5 ${fullRow}` : "flex flex-col gap-1.5"}>
-      <label htmlFor={id} className="font-medium">
-        {label}
-      </label>
+      <div className="flex items-center gap-1.5">
+        <label htmlFor={id} className="font-medium">
+          {label}
+        </label>
+        {hint && <HintIcon text={hint} />}
+      </div>
       {children({
         id,
-        "aria-describedby": note ? `${id}-note` : undefined,
+        "aria-describedby": error ? `${id}-error` : undefined,
         "aria-invalid": error ? true : undefined,
       })}
-      {note && (
-        <p id={`${id}-note`} className={error ? "text-bad" : "text-muted"}>
-          {note}
+      {error && (
+        <p id={`${id}-error`} className="text-bad">
+          {error}
         </p>
       )}
     </div>

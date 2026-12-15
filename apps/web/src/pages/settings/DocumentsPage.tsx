@@ -101,7 +101,7 @@ export function DocumentsPage() {
     <>
       <PageHeader
         title={t("settings:documents.title")}
-        description={t("settings:documents.description")}
+        hint={t("settings:documents.description")}
         actions={
           <Button variant="primary" onClick={() => setAdding(true)}>
             <Plus className="size-4" aria-hidden />

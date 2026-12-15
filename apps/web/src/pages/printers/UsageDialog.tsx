@@ -3,6 +3,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "../../components/Button.tsx";
 import { FormField, inputClass } from "../../components/FormField.tsx";
+import { HintIcon } from "../../components/HintIcon.tsx";
 import { formatDateTime, formatDuration, formatNumber } from "../../lib/format.ts";
 import { useCorrectUsage, useUsage, useUsageHistory } from "../../lib/printers.ts";
 
@@ -54,9 +55,8 @@ export function UsageDialog({
         <div className="grid gap-5">
           <div>
             <h2 id="usage-title" className="text-base font-semibold">
-              {t("printers:usage.title")}
+              {t("printers:usage.title")} <HintIcon text={t("printers:usage.intro", { name })} />
             </h2>
-            <p className="mt-1 text-muted">{t("printers:usage.intro", { name })}</p>
           </div>
           {usage.data ? (
             // A new key per total: the fields start from what is counted now.

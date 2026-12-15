@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "../../components/Button.tsx";
 import { FormField, inputClass } from "../../components/FormField.tsx";
+import { HintIcon } from "../../components/HintIcon.tsx";
 import { PlateSlice, plateKey, SliceSetup, usePlateFit } from "../../components/SliceSetup.tsx";
 import { useDraft } from "../../lib/draft.ts";
 import { useSlicers } from "../../lib/integrations.ts";
@@ -109,7 +110,7 @@ export function SlicingSetup({ project, setup }: { project: Project; setup: Slic
             : t("projects:slicing.sliceHint");
   return (
     <>
-      <p className="mb-2 text-muted">{t("projects:slicing.hint")}</p>
+      <HintIcon text={t("projects:slicing.hint")} />
       <SliceSetup
         fold
         projectControls={

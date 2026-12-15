@@ -85,9 +85,11 @@ test("hub: pair a NAS or container, see how it is installed, and answer what it 
   );
   await expect(software.getByRole("button", { name: "Update now" })).toHaveCount(0);
 
-  // Linux on ARM can't slice: the switch can't be turned on, and the page says why.
+  // Linux on ARM can't slice: the switch can't be turned on, and the page says why (the (i) icon
+  // of the Slicers section).
   const slicers = page.getByRole("region", { name: "Slicers", exact: true });
   await expect(slicers.getByRole("switch", { name: "Use slicer as server worker" })).toBeDisabled();
+  await slicers.getByRole("button", { name: "Hint" }).hover();
   await expect(slicers).toContainText("A Linux machine on ARM can't be a slice worker");
   const refused = await page.request.patch(`/api/hub/devices/${nas.deviceId}`, {
     data: { useAsWorker: true },
@@ -154,6 +156,8 @@ test("hub: pair a NAS or container, see how it is installed, and answer what it 
   const identity = page.getByRole("region", { name: "Identity" });
   await identity.getByRole("button", { name: "Change user" }).click();
   const change = page.getByRole("dialog", { name: "Change this connector's user" });
+  // The headless dialog's hint sits behind its (i) icon.
+  await change.getByRole("button", { name: "Hint" }).hover();
   await expect(change).toContainText("No code is needed");
   await change.getByRole("combobox", { name: "User" }).click();
   await page.getByRole("option", { name: "Ben Bench" }).click();

@@ -6,6 +6,7 @@ import {
 } from "@3d-maker-suite/core";
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { HintIcon } from "./HintIcon.tsx";
 import { Switch } from "./Switch.tsx";
 
 // Static keys so `pnpm i18n:check` sees them.
@@ -140,7 +141,7 @@ export function PlateCostFields({
             {t("costs:options.title")}
           </Heading>
         )}
-        <p className="text-sm text-muted">{t("costs:options.hint")}</p>
+        <HintIcon text={t("costs:options.hint")} />
       </div>
       <ul className="grid gap-1">
         <li className="flex flex-wrap items-center gap-x-4 gap-y-1">

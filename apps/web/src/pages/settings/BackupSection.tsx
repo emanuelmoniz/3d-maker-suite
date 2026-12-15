@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { Button } from "../../components/Button.tsx";
 import { ConfirmDialog } from "../../components/ConfirmDialog.tsx";
 import { FormField, inputClass } from "../../components/FormField.tsx";
+import { HintIcon } from "../../components/HintIcon.tsx";
 import { ApiError, api, uploadWithProgress } from "../../lib/api.ts";
 import { useCan, useIsAdmin } from "../../lib/auth.ts";
 import { textLink } from "../../lib/cx.ts";
@@ -180,7 +181,7 @@ export function BackupSection() {
 
   return (
     <div className="grid gap-4">
-      <p className="text-muted">{t("settings:backup.hint")}</p>
+      <HintIcon text={t("settings:backup.hint")} />
 
       {prefs && (
         <>

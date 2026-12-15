@@ -52,7 +52,7 @@ export function SourceReviewPage() {
         title={t(
           (zip && (ZIP_TYPES as Partial<Record<ReviewedType, string>>)[type]) || TITLE[type],
         )}
-        description={t("import:source.description")}
+        hint={t("import:source.description")}
         // A zip goes back to the zip, where its other types wait; a slicer's sync to where it is
         // set up: Integrations for integrations.manage, else Catalog → Sources (6.3.0 Step 8g).
         backTo={zip ? { to: "/import/slicer-zip/$id", params: { id } } : { to: back }}

@@ -1,6 +1,7 @@
 import { LOG_LEVELS, LOG_MODULES, type Preferences } from "@3d-maker-suite/core";
 import { useTranslation } from "react-i18next";
 import { FormField, inputClass } from "../../components/FormField.tsx";
+import { HintIcon } from "../../components/HintIcon.tsx";
 import type { ConfigCtx } from "./ConfigPage.tsx";
 
 // i18n keys are written out in full so `pnpm i18n:check` can see them.
@@ -61,7 +62,7 @@ export function LogSection({ v, saved, set }: Pick<ConfigCtx, "v" | "saved" | "s
 
   return (
     <div className="grid gap-4">
-      <p className="text-muted">{t("settings:logs.hint")}</p>
+      <HintIcon text={t("settings:logs.hint")} />
       <label className="flex items-center gap-2">
         <input
           type="checkbox"

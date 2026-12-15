@@ -1,6 +1,7 @@
 {
   "appName": "3D Maker Suite",
   "help": "Help",
+  "hint": "Hint",
   "loading": "Loading…",
   "syncSources": "Sync sources configurations",
   "weightUnknown": "Not set",

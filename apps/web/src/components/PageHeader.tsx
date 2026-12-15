@@ -3,6 +3,7 @@ import { type LinkProps, useRouterState } from "@tanstack/react-router";
 import { createContext, type ReactNode, useContext } from "react";
 import { BackLink } from "./BackLink";
 import { HelpLink } from "./HelpLink.tsx";
+import { HintIcon } from "./HintIcon.tsx";
 
 /**
  * Inside a page that has its own title (a tab of Settings): the header is one level down, and has
@@ -14,13 +15,17 @@ export function PageHeader({
   title,
   badge,
   description,
+  hint,
   actions,
   backTo,
 }: {
   title: string;
   /** Sits right next to the title, outside the heading (a status pill). */
   badge?: ReactNode;
+  /** Content under the title: a value the page is about (an email, an uptime). */
   description?: ReactNode;
+  /** Explains the page: shown behind the (i) icon next to the title (docs/design-hints.md). */
+  hint?: ReactNode;
   actions?: ReactNode;
   /** Fallback route for the back link, used when there is no in-app history. */
   backTo?: { to: LinkProps["to"]; params?: Record<string, string> };
@@ -46,6 +51,7 @@ export function PageHeader({
             <h1 className="min-w-0 text-xl font-semibold tracking-tight wrap-anywhere">{title}</h1>
           )}
           {badge}
+          {hint && <HintIcon text={hint} />}
           {help && <HelpLink {...help} />}
         </div>
         {description && <p className="mt-0.5 text-muted">{description}</p>}

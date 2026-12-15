@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { Button } from "../../components/Button.tsx";
 import { FormField, inputClass } from "../../components/FormField.tsx";
+import { HintIcon } from "../../components/HintIcon.tsx";
 import { Switch } from "../../components/Switch.tsx";
 import { type BrandingKind, useBrandingUrl, useSaveBranding } from "../../lib/branding.ts";
 import { usePrefsDraftContext } from "../../lib/preferences.ts";
@@ -68,8 +69,10 @@ function ImageField({ kind }: { kind: BrandingKind }) {
   const { upload, remove } = useSaveBranding(kind);
   return (
     <div className="grid gap-1.5">
-      <span className="font-medium">{t(IMAGES[kind].label)}</span>
-      <p className="text-muted">{t(IMAGES[kind].hint)}</p>
+      <div className="flex items-center gap-1.5">
+        <span className="font-medium">{t(IMAGES[kind].label)}</span>
+        <HintIcon text={t(IMAGES[kind].hint)} />
+      </div>
       <div className="flex flex-wrap items-center gap-2">
         {url && (
           <img
@@ -131,8 +134,8 @@ export function AppBrandingFields() {
         label={t("settings:branding.showName")}
         checked={showName}
         onChange={(e) => set({ brandShowName: e.target.checked })}
-      />
-      <p className="-mt-2 text-muted">{t("settings:branding.showNameHint")}</p>
+      />{" "}
+      <HintIcon text={t("settings:branding.showNameHint")} />
       <ImageField kind="logo" />
       <ImageField kind="favicon" />
     </>
@@ -145,7 +148,7 @@ export function CompanyBrandingFields() {
   const { saved, set } = usePrefsDraftContext();
   return (
     <>
-      <p className="text-muted">{t("settings:branding.company.hint")}</p>
+      <HintIcon text={t("settings:branding.company.hint")} />
       {COMPANY_FIELDS.map(({ key, label, max, type }) => {
         const value = saved?.[key] ?? "";
         return (

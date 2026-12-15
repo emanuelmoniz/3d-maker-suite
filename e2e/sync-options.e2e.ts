@@ -25,11 +25,20 @@ test("sync options: what to sync and how to sync, with a hint per choice", async
   await expect(scope).toHaveValue("Everything");
   // Printers default to reviewing changes.
   await expect(merge).toHaveValue("Let me review the changes");
+  // The hint sits behind the (i) icon right after the field's label.
+  await dialog
+    .locator('label:text-is("How to sync") + span')
+    .getByRole("button", { name: "Hint" })
+    .hover();
   await expect(dialog.getByText(/you get an alert and decide/)).toBeVisible();
 
   await scope.click();
   await page.getByRole("option", { name: "Only what I already have" }).click();
   await expect(scope).toHaveValue("Only what I already have");
+  await dialog
+    .locator('label:text-is("What to sync") + span')
+    .getByRole("button", { name: "Hint" })
+    .hover();
   await expect(dialog.getByText(/only if you have its brand/)).toBeVisible();
   await merge.click();
   await page.getByRole("option", { name: "Keep my edits" }).click();

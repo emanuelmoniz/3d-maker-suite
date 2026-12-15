@@ -56,7 +56,7 @@ A change applies to the role's users at once, without signing them out.
 
 ## What every right allows
 
-Each right has a hint under it in the form. This is the full list.
+Each right has a hint behind an (i) icon next to it in the form. This is the full list.
 
 ### Modules
 

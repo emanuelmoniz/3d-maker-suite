@@ -112,7 +112,7 @@ export function DesignPage() {
     <>
       <PageHeader
         title={t("design:title")}
-        description={t("design:description")}
+        hint={t("design:description")}
         actions={
           <fieldset className="flex items-center gap-2">
             <legend className="sr-only">{t("design:accent")}</legend>

@@ -19,11 +19,14 @@ test("project folder page: add one with a layout, the example follows, then edit
       .getByRole("listitem")
       .filter({ has: page.getByText(name, { exact: true }) })
       .last();
+  // The layout hint sits behind the example's second (i) icon.
+  await example.getByRole("button", { name: "Hint" }).nth(1).hover();
   await expect(example).toContainText("Every folder right inside designs is a project.");
   await page.getByRole("textbox", { name: "Folder path" }).fill(dir);
   await page.getByRole("radio", { name: "Projects inside a group folder" }).check();
   await page.getByRole("combobox", { name: "Files levels" }).selectOption("1");
   // The example names the real folder, puts the project under a group and stops listing at level 1.
+  await example.getByRole("button", { name: "Hint" }).nth(1).hover();
   await expect(example).toContainText(
     "Projects sit 2 levels below models. Files up to 1 subfolder level down are listed.",
   );

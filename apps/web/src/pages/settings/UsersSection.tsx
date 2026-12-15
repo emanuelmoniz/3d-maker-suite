@@ -9,6 +9,7 @@ import { ConfirmDialog } from "../../components/ConfirmDialog.tsx";
 import { DataTable } from "../../components/DataTable.tsx";
 import { FormDialog } from "../../components/FormDialog.tsx";
 import { FormField, inputClass } from "../../components/FormField.tsx";
+import { HintIcon } from "../../components/HintIcon.tsx";
 import { ApiError } from "../../lib/api.ts";
 import { useMe, useRights } from "../../lib/auth.ts";
 import { cx, textLink } from "../../lib/cx.ts";
@@ -113,7 +114,7 @@ export function UsersSection() {
   return (
     <div className="grid gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="min-w-0 flex-1 text-muted">{t("users:list.hint")}</p>
+        <HintIcon text={t("users:list.hint")} />
         <Button variant="primary" onClick={() => setDialog({ kind: "add" })}>
           {t("users:list.add")}
         </Button>
@@ -313,7 +314,7 @@ export function UsersSection() {
             );
         }}
       >
-        <p className="text-muted">{t("users:list.resetHint")}</p>
+        <HintIcon text={t("users:list.resetHint")} />
         <PasswordFields mismatch={mismatch} />
       </FormDialog>
 

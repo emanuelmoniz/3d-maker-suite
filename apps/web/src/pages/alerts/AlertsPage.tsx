@@ -702,7 +702,7 @@ export function AlertsPage() {
     <>
       <PageHeader
         title={t("nav:items.alerts.label")}
-        description={t("nav:items.alerts.description")}
+        hint={t("nav:items.alerts.description")}
         actions={<SettingsLink module="alerts" />}
       />
       {data && !active.length && (

@@ -9,6 +9,7 @@ import { useTranslation } from "react-i18next";
 import { Button } from "../../components/Button.tsx";
 import { Combobox } from "../../components/Combobox.tsx";
 import { FormField } from "../../components/FormField.tsx";
+import { HintIcon } from "../../components/HintIcon.tsx";
 import { useTemplate } from "../../lib/import.ts";
 import { ENTITIES, templateBody } from "./entities.ts";
 
@@ -51,11 +52,11 @@ export function ExportSection() {
 
   return (
     <section aria-label={t("import:exportAll.title")} className="grid gap-4">
-      <p className="text-muted">{t("import:exportAll.hint")}</p>
+      <HintIcon text={t("import:exportAll.hint")} />
 
       <div className="grid gap-2 rounded-lg border border-border bg-surface p-4">
         <h3 className="font-medium">{t("import:exportAll.sheetTitle")}</h3>
-        <p className="text-muted">{t("import:exportAll.sheetHint")}</p>
+        <HintIcon text={t("import:exportAll.sheetHint")} />
         <div className="flex flex-wrap items-end gap-3">
           <FormField label={t("import:exportAll.sheetWhat")}>
             {(p) => (

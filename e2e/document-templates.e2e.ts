@@ -293,6 +293,11 @@ test("document templates: the layouts, the envelope's window kept or turned into
 
   await page.goto("/settings/documents/builtin-quote");
   await expect(page.getByLabel("Layout")).toHaveValue("euEnvelope");
+  // The layout hint sits behind the (i) icon next to the Layout label.
+  await page
+    .locator('label:text-is("Layout") + span')
+    .getByRole("button", { name: "Hint" })
+    .hover();
   await expect(page.getByText(/the left window of a US #10 envelope/)).toBeVisible();
   // The layout owns the window: it can't be removed or copied.
   const window = page

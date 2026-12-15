@@ -202,7 +202,7 @@ export function StatsPage() {
     <>
       <PageHeader
         title={t("nav:items.stats.label")}
-        description={t("nav:items.stats.description")}
+        hint={t("nav:items.stats.description")}
         actions={
           <a
             href={`/api/stats/csv?${statsQs(f)}`}

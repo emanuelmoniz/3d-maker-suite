@@ -11,6 +11,7 @@ import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { archiveColumn } from "../../components/ArchiveActions.tsx";
 import { type Column, DataTable } from "../../components/DataTable.tsx";
+import { HintIcon } from "../../components/HintIcon.tsx";
 import { SyncButton } from "../../components/SyncButton.tsx";
 import {
   useBrands,
@@ -172,7 +173,7 @@ export function FilamentPresets() {
           <h2 className="text-base font-semibold">{t("filament:presets.title")}</h2>
           <SyncButton types={["filamentPresets"]} />
         </div>
-        <p className="-mt-1 text-muted">{t("catalog:fromFiles")}</p>
+        <HintIcon text={t("catalog:fromFiles")} />
         {presets.data && (
           <DataTable
             label={t("filament:presets.table")}

@@ -18,6 +18,7 @@ import { useTranslation } from "react-i18next";
 import { Button } from "../../../components/Button.tsx";
 import { Collapsible } from "../../../components/Collapsible.tsx";
 import { FormField, inputClass } from "../../../components/FormField.tsx";
+import { HintIcon } from "../../../components/HintIcon.tsx";
 import { LazyRichInlineEditor, LazyRichTextEditor } from "../../../components/richText/index.tsx";
 import { Switch } from "../../../components/Switch.tsx";
 import { ColorField, fieldGrid, LengthField, NumberField, Panel, SelectField } from "./fields.tsx";
@@ -549,7 +550,7 @@ export function Common<
             onChange((s) => ({ ...s, hideWhenEmpty }));
           }}
         />
-        <p className="text-muted">{t("settings:documents.editor.common.hideWhenEmptyHint")}</p>
+        <HintIcon text={t("settings:documents.editor.common.hideWhenEmptyHint")} />
       </div>
     </fieldset>
   );
@@ -579,7 +580,7 @@ export function Placement({
           checked={!!place}
           onChange={(e) => onChange(e.target.checked ? start() : undefined)}
         />
-        <p className="text-muted">{t("settings:documents.editor.place.hint")}</p>
+        <HintIcon text={t("settings:documents.editor.place.hint")} />
       </div>
       {place && (
         <div className={fieldGrid}>
@@ -650,7 +651,7 @@ export function SectionSettings({
     case "envelopeWindow":
       own = (
         <>
-          <p className="text-muted">{t("settings:documents.editor.window.hint")}</p>
+          <HintIcon text={t("settings:documents.editor.window.hint")} />
           <RichContent
             section={section}
             variables={variables}
@@ -694,7 +695,7 @@ export function SectionSettings({
       own = <TotalsSettings section={section} onChange={as<"totals">()} />;
       break;
     case "pageBreak":
-      own = <p className="text-muted">{t("settings:documents.editor.pageBreak.hint")}</p>;
+      own = <HintIcon text={t("settings:documents.editor.pageBreak.hint")} />;
       break;
   }
   // 6.6.0 Step 5: the settings fold into blocks, the first (its own) open, the rest closed.

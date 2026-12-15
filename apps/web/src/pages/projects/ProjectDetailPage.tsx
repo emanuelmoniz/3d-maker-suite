@@ -18,6 +18,7 @@ import {
   PrinterHint,
   ProductionCost,
 } from "../../components/CostBreakdown.tsx";
+import { HintIcon } from "../../components/HintIcon.tsx";
 import { ItemMissing } from "../../components/ItemMissing.tsx";
 import { Markdown } from "../../components/Markdown.tsx";
 import { PageHeader } from "../../components/PageHeader.tsx";
@@ -302,8 +303,9 @@ function SlicedEstimate({ project }: { project: ProjectDetail }) {
   if (!sliced)
     return project.meta.models.length ? (
       <div className="rounded-lg border border-border bg-surface p-4">
-        <h3 className="mb-1 font-medium">{t("costs:project.onePrint")}</h3>
-        <p className="mb-2 text-muted">{t("projects:detail.setUpHint")}</p>
+        <h3 className="mb-1 font-medium">
+          {t("costs:project.onePrint")} <HintIcon text={t("projects:detail.setUpHint")} />
+        </h3>
         {setUp}
       </div>
     ) : null;

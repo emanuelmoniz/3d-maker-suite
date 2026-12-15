@@ -3,6 +3,7 @@ import { useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Combobox } from "../components/Combobox.tsx";
 import { FormField, inputClass } from "../components/FormField.tsx";
+import { HintIcon } from "../components/HintIcon.tsx";
 import { SavePage, useAsk } from "../components/SaveBar.tsx";
 import { cardGrid, Section } from "../components/Section.tsx";
 import { Switch } from "../components/Switch.tsx";
@@ -269,7 +270,7 @@ export function SettingsPage() {
 
           {can.branding && (
             <Section title={t("settings:branding.title")}>
-              <p className="text-muted">{t("settings:branding.everyone")}</p>
+              <HintIcon text={t("settings:branding.everyone")} />
               <AppBrandingFields />
             </Section>
           )}

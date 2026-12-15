@@ -5,6 +5,7 @@ import { Box, EyeOff, File, Folder, FolderOpen, Laptop, Server } from "lucide-re
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { FormField, inputClass } from "../../components/FormField.tsx";
+import { HintIcon } from "../../components/HintIcon.tsx";
 import { ItemMissing } from "../../components/ItemMissing.tsx";
 import { PageHeader } from "../../components/PageHeader.tsx";
 import { PathPicker, type PickSource } from "../../components/PathPicker.tsx";
@@ -161,23 +162,29 @@ function FolderTree({ draft, className }: { draft: Draft; className?: string }) 
       aria-labelledby={id}
       className={cx("rounded-lg border border-border bg-surface p-4 sm:p-5", className)}
     >
-      <h2 id={id} className="text-base font-semibold">
-        {t("settings:folder.example.title")}
-      </h2>
-      <p className="mb-3 text-muted">{t("settings:folder.example.hint")}</p>
+      <div className="flex items-center gap-1.5">
+        <h2 id={id} className="text-base font-semibold">
+          {t("settings:folder.example.title")}
+        </h2>
+        <HintIcon text={t("settings:folder.example.hint")} />
+        <HintIcon
+          text={
+            <>
+              {depth === 1
+                ? t("settings:folder.example.layoutFlat", { folder })
+                : t("settings:folder.example.layoutDeep", { count: depth, folder })}{" "}
+              {files == null
+                ? t("settings:folder.example.filesAll")
+                : files === 0
+                  ? t("settings:folder.example.filesNone")
+                  : t("settings:folder.example.filesLevels", { count: files })}
+            </>
+          }
+        />
+      </div>
       <ul className="text-sm">
         <TreeItem node={folderTree({ projectDepth: depth, filesDepth: files, rootName })} />
       </ul>
-      <p className="mt-3 text-muted">
-        {depth === 1
-          ? t("settings:folder.example.layoutFlat", { folder })
-          : t("settings:folder.example.layoutDeep", { count: depth, folder })}{" "}
-        {files == null
-          ? t("settings:folder.example.filesAll")
-          : files === 0
-            ? t("settings:folder.example.filesNone")
-            : t("settings:folder.example.filesLevels", { count: files })}
-      </p>
     </section>
   );
 }
@@ -249,7 +256,10 @@ function FolderForm({ root }: { root: Root | null }) {
         ) : (
           sources.length > 1 && (
             <fieldset className="grid gap-2">
-              <legend className="mb-1.5 font-medium">{t("settings:folder.source")}</legend>
+              <legend className="mb-1.5 inline-flex items-center gap-1.5 font-medium">
+                {t("settings:folder.source")}
+                <HintIcon text={t("settings:folder.sourceHint")} />
+              </legend>
               <div className="grid gap-2 sm:grid-cols-2">
                 {sources.map((s) => (
                   <label key={s.id} className={optionClass}>
@@ -268,7 +278,6 @@ function FolderForm({ root }: { root: Root | null }) {
                   </label>
                 ))}
               </div>
-              <p className="text-muted">{t("settings:folder.sourceHint")}</p>
             </fieldset>
           )
         )}
@@ -322,7 +331,10 @@ function FolderForm({ root }: { root: Root | null }) {
       <section className={sectionClass}>
         <h2 className="text-base font-semibold">{t("settings:folder.layoutTitle")}</h2>
         <fieldset className="grid gap-2">
-          <legend className="mb-1.5 font-medium">{t("settings:folder.layout")}</legend>
+          <legend className="mb-1.5 inline-flex items-center gap-1.5 font-medium">
+            {t("settings:folder.layout")}
+            <HintIcon text={t("settings:folder.layoutHint")} />
+          </legend>
           {PROJECT_DEPTHS.map((n) => (
             <label key={n} className={optionClass}>
               <input
@@ -336,7 +348,6 @@ function FolderForm({ root }: { root: Root | null }) {
                 : t("settings:folder.layoutGroups", { count: n - 1 })}
             </label>
           ))}
-          <p className="text-muted">{t("settings:folder.layoutHint")}</p>
           {root && draft.projectDepth !== root.projectDepth && (
             <p className="text-warn">
               {t(
@@ -379,26 +390,30 @@ function FolderForm({ root }: { root: Root | null }) {
       />
 
       <section className={sectionClass}>
-        <h2 className="text-base font-semibold">{t("settings:folder.autoSliceTitle")}</h2>
+        <div className="flex items-center gap-1.5">
+          <h2 className="text-base font-semibold">{t("settings:folder.autoSliceTitle")}</h2>
+          <HintIcon text={t("settings:projects.autoSliceHint")} />
+        </div>
         <div>
           <Switch
             label={t("settings:projects.autoSlice")}
             checked={draft.autoSlice}
             onChange={(e) => set({ autoSlice: e.target.checked })}
           />
-          <p className="text-muted">{t("settings:projects.autoSliceHint")}</p>
         </div>
       </section>
 
       <section className={sectionClass}>
-        <h2 className="text-base font-semibold">{t("settings:folder.rescanTitle")}</h2>
+        <div className="flex items-center gap-1.5">
+          <h2 className="text-base font-semibold">{t("settings:folder.rescanTitle")}</h2>
+          <HintIcon text={t("settings:folder.rescanHint")} />
+        </div>
         <div>
           <Switch
             label={t("settings:folder.rescan")}
             checked={draft.rescan.enabled}
             onChange={(e) => set({ rescan: { ...draft.rescan, enabled: e.target.checked } })}
           />
-          <p className="text-muted">{t("settings:folder.rescanHint")}</p>
           {root?.mount?.share && (
             <p className="mt-2" role="note">
               {root.mount.type
@@ -430,8 +445,17 @@ function FolderForm({ root }: { root: Root | null }) {
 
       <section className={sectionClass}>
         <fieldset className="grid gap-2">
-          <legend className="mb-3 text-base font-semibold">
+          <legend className="mb-3 inline-flex items-center gap-1.5 text-base font-semibold">
             {t("settings:folder.editByTitle")}
+            <HintIcon
+              text={
+                onDevice
+                  ? deviceUser
+                    ? t("settings:folder.editByDevice", { user: deviceUser })
+                    : t("settings:projects.editByDevice")
+                  : t("settings:folder.editByHub")
+              }
+            />
           </legend>
           <div className="grid gap-2 sm:grid-cols-2">
             {ROOT_EDIT_BY.map((v) => (
@@ -446,13 +470,6 @@ function FolderForm({ root }: { root: Root | null }) {
               </label>
             ))}
           </div>
-          <p className="text-muted">
-            {onDevice
-              ? deviceUser
-                ? t("settings:folder.editByDevice", { user: deviceUser })
-                : t("settings:projects.editByDevice")
-              : t("settings:folder.editByHub")}
-          </p>
         </fieldset>
         {draft.editBy === "users" && (
           <fieldset className="flex flex-wrap gap-x-4 gap-y-1">

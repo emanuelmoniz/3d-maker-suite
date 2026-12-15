@@ -52,7 +52,7 @@ export function IntegrationsPage() {
     <>
       <PageHeader
         title={t("integrations:title")}
-        description={t("integrations:description")}
+        hint={t("integrations:description")}
         actions={add}
       />
       {isError && (
