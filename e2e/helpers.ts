@@ -258,9 +258,25 @@ export const offScreen = (page: Page) =>
       );
   });
 
-/** Opens the collapsible cards of the project edit page (they start closed). */
+/** Opens the collapsible cards a spec names, if closed (some start open, e.g. Files). */
 export const openSections = async (page: Page, ...names: string[]) => {
-  for (const name of names) await page.getByRole("heading", { name, exact: true }).click();
+  for (const name of names) {
+    const headings = page.getByRole("heading", { name, exact: true });
+    // A card's title can change once its data loads (a project's name), so wait for it.
+    await expect(headings.first()).toBeAttached();
+    await expect
+      .poll(async () => {
+        for (let i = 0; i < (await headings.count()); i++) {
+          const heading = headings.nth(i);
+          if ((await heading.locator("button").getAttribute("aria-expanded")) === "false") {
+            await heading.click();
+            return false;
+          }
+        }
+        return true;
+      })
+      .toBe(true);
+  }
 };
 
 /** Opens the Files section (if closed) and every file and plate card of a print setup. */

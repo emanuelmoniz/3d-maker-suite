@@ -205,7 +205,6 @@
   },
   "slicing": {
     "title": "Print setup",
-    "hint": "Pick the plates one print of this project takes, and the process preset and filaments for each.",
     "autoSlice": "Slice again when the file changes",
     "autoSliceHint": "Re-slices the sliced plates with this setup when their 3MF changes. If the change adds or removes plates or filament slots, you get an alert instead.",
     "autoSliceFolderOn": "As the project folder says (on)",

@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { emptyEmailContent, newEmailSection } from "../packages/core/src/schemas/emailSections.ts";
 import { expect, test } from "./fixtures.ts";
-import { pick, seedProject } from "./helpers.ts";
+import { openSections, pick, seedProject } from "./helpers.ts";
 import { decodeMail, smtpSink } from "./smtpSink.ts";
 
 const fixture = join(import.meta.dirname, "../packages/3mf/fixtures/single_color.3mf");
@@ -52,6 +52,7 @@ test("quotes: list, new quote page with a client made in place, edit page, shown
     buffer: readFileSync(fixture),
   });
   const uploads = page.getByRole("region", { name: "Uploaded files" });
+  await openSections(page, "Uploaded files");
   await expect(uploads.getByText("Hook.3mf").first()).toBeVisible();
   await page.getByLabel("Prints").fill("3");
   // A quote has no name: it goes by its year and number (6.4.0 Step 22).

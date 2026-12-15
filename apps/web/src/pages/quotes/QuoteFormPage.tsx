@@ -38,7 +38,7 @@ import {
 import { useQueryClient } from "@tanstack/react-query";
 import { Link, type LinkProps, useNavigate, useParams } from "@tanstack/react-router";
 import { ClipboardList, Plus, RotateCcw, Trash2, Upload } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ArchiveActions, ArchivedBadge } from "../../components/ArchiveActions.tsx";
 import { Button } from "../../components/Button.tsx";
@@ -52,13 +52,13 @@ import {
 } from "../../components/CostBreakdown.tsx";
 import { DateInput } from "../../components/DateInput.tsx";
 import { DiscountFields } from "../../components/DiscountFields.tsx";
+import { FoldHeader } from "../../components/FoldHeader.tsx";
 import { FormField, inputClass } from "../../components/FormField.tsx";
 import { HintIcon } from "../../components/HintIcon.tsx";
 import { ItemMissing } from "../../components/ItemMissing.tsx";
 import { PageHeader } from "../../components/PageHeader.tsx";
 import { PickerWithAdd } from "../../components/PickerWithAdd.tsx";
 import { PlateCostFields } from "../../components/PlateCostFields.tsx";
-import { ProjectRef } from "../../components/ProjectRef.tsx";
 import {
   PlateSlice,
   plateKey,
@@ -408,7 +408,6 @@ function ByHand({
  * gets back the setup it had here, else the project's saved one (`saved`).
  */
 function PlateGroup({
-  title,
   label,
   onRemove,
   removeLabel,
@@ -421,8 +420,7 @@ function PlateGroup({
   plateInfo,
   children,
 }: {
-  title: ReactNode;
-  /** The group's accessible name. */
+  /** The group's name: its title and accessible name. */
   label: string;
   onRemove?: () => void;
   removeLabel?: string;
@@ -437,6 +435,10 @@ function PlateGroup({
 }) {
   // Plates unticked here, so ticking one again brings its setup (and slice) back.
   const [unticked, setUnticked] = useState<SlicedPlate[]>([]);
+  // A folding card, as the print setup's files: closed at first, the name and remove outside.
+  const [open, setOpen] = useState(false);
+  const heading = useId();
+  const body = useId();
   const change = (next: PlateSetupInput[]) => {
     const keys = new Set(next.map(plateKey));
     const gone = plates.filter((p) => !keys.has(plateKey(p)));
@@ -444,27 +446,37 @@ function PlateGroup({
     onChange(changePlates(next, plates, [...gone, ...unticked, ...saved]));
   };
   return (
-    <section aria-label={label} className="grid gap-3 rounded-md border border-border p-3">
-      <div className="flex items-center justify-between gap-2">
-        <h4 className="min-w-0 font-medium wrap-anywhere">{title}</h4>
-        {onRemove && (
-          <Button variant="ghost" aria-label={removeLabel} onClick={onRemove}>
-            <Trash2 className="size-4 text-bad" aria-hidden />
-          </Button>
+    <section aria-labelledby={heading} className="rounded-lg border border-border bg-surface">
+      <FoldHeader
+        as="h4"
+        headingId={heading}
+        bodyId={body}
+        open={open}
+        onToggle={() => setOpen(!open)}
+        title={label}
+        end={
+          onRemove && (
+            <Button variant="ghost" aria-label={removeLabel} onClick={onRemove}>
+              <Trash2 className="size-4 text-bad" aria-hidden />
+            </Button>
+          )
+        }
+      />
+      <div id={body} hidden={!open} className="grid gap-3 border-t border-border p-3 sm:p-4">
+        {children}
+        {files.length > 0 && (
+          <SliceSetup
+            files={files}
+            value={plates}
+            onChange={change}
+            defaultPrinterId={defaultPrinterId}
+            projectSlicerId={projectSlicerId}
+            plateInfo={plateInfo}
+            headingLevel="h5"
+            fold
+          />
         )}
       </div>
-      {children}
-      {files.length > 0 && (
-        <SliceSetup
-          files={files}
-          value={plates}
-          onChange={change}
-          defaultPrinterId={defaultPrinterId}
-          projectSlicerId={projectSlicerId}
-          plateInfo={plateInfo}
-          headingLevel="h5"
-        />
-      )}
     </section>
   );
 }
@@ -484,7 +496,6 @@ function ProjectPlates({
   return (
     <PlateGroup
       {...group}
-      title={<ProjectRef id={id} />}
       label={name}
       removeLabel={t("costs:form.removeProject", { name })}
       saved={setup ? fromProject(setup) : []}
@@ -986,7 +997,6 @@ function QuoteForm({ ctx, editing }: { ctx: CostContext; editing?: Quote }) {
           ))}
           {f.uploads.length > 0 && (
             <PlateGroup
-              title={t("costs:form.uploadedFiles")}
               label={t("costs:form.uploadedFiles")}
               files={f.uploads.map((u) => ({
                 path: u.model.file,
@@ -1145,8 +1155,9 @@ function QuoteForm({ ctx, editing }: { ctx: CostContext; editing?: Quote }) {
           aria-labelledby="c-cost"
           className="rounded-lg border border-border bg-surface p-4"
         >
-          <h2 id="c-cost" className="mb-2 text-base font-semibold">
+          <h2 id="c-cost" className="mb-2 flex items-center gap-1.5 text-base font-semibold">
             {t("costs:project.onePrint")}
+            <HintIcon text={t("costs:project.onePrintHintNoPrinter")} />
           </h2>
           <div className="mb-2">
             <PrinterHint

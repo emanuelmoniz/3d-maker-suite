@@ -869,7 +869,7 @@ export function SliceSetup({
         aria-labelledby={`${uid}-defaults`}
         className="rounded-lg border border-border bg-surface p-3"
       >
-        <FileHeading id={`${uid}-defaults`} className="font-medium">
+        <FileHeading id={`${uid}-defaults`} className="mb-3 font-medium">
           {t("projects:slicing.defaults.title")}{" "}
           <HintIcon text={t("projects:slicing.defaults.hint")} />
         </FileHeading>
@@ -936,7 +936,7 @@ export function SliceSetup({
         </>
       )}
       {added.length > 0 && (
-        <Collapsible title={t("projects:slicing.files")}>
+        <Collapsible title={t("projects:slicing.files")} defaultOpen>
           <div className="space-y-4">
             <div className="flex justify-end">
               <Button variant="ghost" onClick={() => setOpen(new Set(allOpen ? [] : cards))}>

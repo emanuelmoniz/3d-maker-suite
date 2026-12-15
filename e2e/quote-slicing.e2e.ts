@@ -83,6 +83,8 @@ test("quote from a project: filled, preset changed, sliced, file added, saved, r
   await expect(page.getByLabel("Print time (minutes)")).toBeVisible();
   await pick(page.getByRole("combobox", { name: "Project", exact: true }), "001-Benchy");
   await page.getByRole("button", { name: "Add project" }).click();
+  // The project is a folding card, closed at first; open it, then its Add files picker.
+  await openSections(page, "001-Benchy", "Add files");
   await expandPlates(page);
   await expect(file).toBeChecked();
   await expect(page.getByText(/^1h · \d+ g$/).first()).toBeVisible();
@@ -97,7 +99,6 @@ test("quote from a project: filled, preset changed, sliced, file added, saved, r
   await file.click();
   await expect(page.getByLabel("Print time (minutes)")).toBeVisible();
   await addFile(page, "benchy.3mf");
-  await openSections(page, "Files");
   await expect(page.getByText(/^1h · \d+ g$/).first()).toBeVisible();
   await expect(page.getByText("Needs slicing", { exact: true })).toHaveCount(0);
   await expect(energy).toHaveText(/1[.,]00/);
@@ -116,6 +117,7 @@ test("quote from a project: filled, preset changed, sliced, file added, saved, r
     mimeType: "application/octet-stream",
     buffer: readFileSync(fixture),
   });
+  await openSections(page, "Uploaded files", "Add files");
   await addFile(page.getByRole("region", { name: "Uploaded files" }), "Second.3mf");
   await expandPlates(page.getByRole("region", { name: "Uploaded files" }));
   await page.getByRole("button", { name: "Slice" }).click();
@@ -146,6 +148,7 @@ test("quote from a project: filled, preset changed, sliced, file added, saved, r
   await expect(page.getByLabel("Prints")).toHaveValue("2");
   await expect(cost).toHaveText(saved.cost ?? "");
   await expect(price).toHaveText(saved.price ?? "");
+  await openSections(page, "Uploaded files");
   await expandPlates(page.getByRole("region", { name: "Uploaded files" }));
   await expect(page.getByRole("checkbox", { name: /Second\.3mf/ })).toBeChecked();
 });
@@ -161,7 +164,11 @@ test("a quote's defaults set one spool on every slot, saved with the quote", asy
     mimeType: "application/octet-stream",
     buffer: readFileSync(fixture),
   });
+  await openSections(page, "Uploaded files", "Add files");
   await addFile(page.getByRole("region", { name: "Uploaded files" }), "Benchy.3mf");
+  // The quote's print setup folds like a project's: the Defaults card holds Configurations,
+  // and the Defaults card's body appears once a plate is on the list.
+  await openSections(page, "Defaults", "Configurations");
   await expandPlates(page);
   const spools = page.getByRole("combobox", { name: /^Spool for .*, slot \d+$/ });
   const defaults = page.getByRole("region", { name: "Defaults for all plates" });
@@ -172,6 +179,7 @@ test("a quote's defaults set one spool on every slot, saved with the quote", asy
   await page.getByRole("button", { name: "Save quote" }).click();
   await expect(page.getByRole("heading", { name: `${Y}/001`, level: 1 })).toBeVisible();
   await page.reload();
+  await openSections(page, "Uploaded files", "Defaults", "Configurations");
   await expandPlates(page);
   await expect(spools.first()).toHaveValue(/#ff0000/);
   for (const spool of await spools.all()) await expect(spool).toHaveValue(/#ff0000/);
