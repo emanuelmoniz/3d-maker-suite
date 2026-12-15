@@ -2,6 +2,26 @@
 
 All notable changes are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [6.6.0-alpha.1] - 2026-12-15
+
+Pre-release, first of 6.6.0. Lists everything since 6.5.0. Back up before updating. No migrations. Updating keeps all data. Connectors update to the hub's version. This pre-release does not publish the wiki or the documentation site.
+
+### Added
+- **AMS units show their status**: each unit (AMS) on the printer's live status card says **Idle**, **In use** or **Drying** at its top right, like the printer's own state ([wiki/Printers.md](wiki/Printers.md))
+- **Loaded spools on every printer page**: the printer's page shows its **Loaded spools** section for every printer, not only the accessory page ([wiki/Printers.md](wiki/Printers.md))
+- **Hints behind an (i) icon**: every hint in the app sits in a small (i) icon next to what it explains, and shows on hover or click ([docs/design-hints.md](docs/design-hints.md))
+
+### Changed
+- **The spool form is two columns on a desktop**, and its dates have **Use today** beside **Purchased** and **Opened** ([wiki/Filament.md](wiki/Filament.md))
+- **The project tables show Cost**, a single column, in place of the multicolour breakdown ([wiki/Projects.md](wiki/Projects.md))
+- **Print setup gets a file picker and collapsable sections**: **Add files** (a searchable picker) and **Defaults** start closed, **Files** starts open, and a file's card has a remove button ([wiki/Projects.md](wiki/Projects.md))
+- **The document template editor folds settings into blocks**, and rows and columns fold too ([wiki/Documents.md](wiki/Documents.md))
+- **The SMTP card sits below the templates table** on the Emails settings page ([wiki/Emails.md](wiki/Emails.md))
+
+### Fixed
+- **A spool you load into a read slot learns its tag**, so the reads place it again ([wiki/Printers.md](wiki/Printers.md))
+- **Read from printer reads the slots you emptied again**: a cleared slot no longer stays empty until the printer reads something else there ([wiki/Printers.md](wiki/Printers.md))
+
 ## [6.5.0] - 2026-12-11
 
 Lists everything since 6.4.3. Back up before updating. Ten migrations (0168 to 0177). Updating keeps all data: every document and email template is kept and converted, a quote's PDF and email look as before, saved quotes keep their prices, their added lines become **Other**, and loaded spools stay as they are. Connectors update to the hub's version. Notes that name a 6.5.0 pre-release only matter if you ran it.

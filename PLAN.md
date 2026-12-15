@@ -6968,6 +6968,16 @@ Do Step 6 of PLAN.md: survey every hint in the app, report it by type (form-fiel
 after the user decides, convert the chosen ones to a (i) icon (hover/click), and add a design spec for future hints.
 ```
 
+### [x] Step 7 - Docs, push & v6.6.0-alpha.1
+**Claude:** Haiku · Low · **Local:** off
+**Scope:** Release checklist per CONTRIBUTING.md for a pre-release: CHANGELOG `6.6.0-alpha.1` listing every change since 6.5.0 (all changes since the last release, this pre-release included), version `6.6.0-alpha.1` in root, `apps/*` and `packages/*`, README Status line, docs that name the version, `pnpm version:check`, `pnpm lint`, `pnpm typecheck`, `pnpm i18n:check`, the full suite by the timeout rules. Commit on `dev` (the release as its own `chore: release 6.6.0-alpha.1` commit), push `dev`, tag `v6.6.0-alpha.1` on `dev`. Check the run and the release.
+
+**Done when:** `dev` and the tag are pushed; the workflow is green; the pre-release is the latest.
+**Prompt:**
+```
+Do Step 7 of the 6.6.0 plan in PLAN.md.
+```
+
 ## Release
 
 ### [ ] Release 6.6.0 - Docs, push & stable release (unnumbered)
