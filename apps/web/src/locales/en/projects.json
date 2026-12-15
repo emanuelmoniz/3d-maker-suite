@@ -253,9 +253,19 @@
         "approximate": "Approximate color and material",
         "one": "Specific spool",
         "clear": "Clear spools",
-        "unmatched_one": "{{count}} slot has no spool to match and was left empty.",
-        "unmatched_other": "{{count}} slots have no spool to match and were left empty."
-      }
+        "none": "No plate or spool slot was changed.",
+        "all": "All {{plates}} and {{slots}} were changed.",
+        "someMissing": "{{plates}} and {{slots}} were changed; {{missingPlates}} and {{missingSlots}} have missing spools."
+      },
+      "plates": "plate",
+      "plates_other": "plates",
+      "slots": "spool slot",
+      "slots_other": "spool slots",
+      "was": "was",
+      "was_other": "were",
+      "changedAll": "{{plates}} {{was}} changed.",
+      "changedSome": "{{plates}} {{was}} changed and {{unchanged}} {{wasUnchanged}} not changed.",
+      "changedNone": "No plates were changed."
     },
     "slot": "Slot {{slot}} · {{material}}",
     "presetOf": "Preset for {{plate}}, slot {{slot}}",

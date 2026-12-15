@@ -501,6 +501,7 @@ test("defaults for all plates set the spools: matched by color, one spool, clear
   const defaults = section.getByRole("region", { name: "Defaults for all plates" });
   const choice = defaults.getByRole("combobox", { name: "Spool selection" });
   const apply = defaults.getByRole("button", { name: /^Apply to/ });
+  const status = defaults.getByRole("status");
   await expect(choice).toHaveValue("Keep as they are");
 
   // Reset values defaults puts the section back, and applies nothing.
@@ -508,7 +509,7 @@ test("defaults for all plates set the spools: matched by color, one spool, clear
   await defaults.getByRole("button", { name: "Reset values defaults" }).click();
   await expect(choice).toHaveValue("Keep as they are");
 
-  // Each slot gets the spool of its color: the two swatches match.
+  // Each slot gets the spool of its color: the two swatches match, and the line says all changed.
   await pick(choice, "Approximate color and material");
   await apply.click();
   for (let i = 0; i < total; i++) {
@@ -517,12 +518,14 @@ test("defaults for all plates set the spools: matched by color, one spool, clear
     const file = await swatches.first().evaluate((e) => getComputedStyle(e).backgroundColor);
     await expect(swatches.nth(1)).toHaveCSS("background-color", file);
   }
+  await expect(status).toHaveText(/All \d+ plates? and \d+ spool slots? were changed\./);
 
-  // Keep leaves them.
+  // Keep leaves them, and the line says nothing changed.
   const matched = await spools.first().inputValue();
   await pick(choice, "Keep as they are");
   await apply.click();
   await expect(spools.first()).toHaveValue(matched);
+  await expect(status).toHaveText("No plates were changed.");
 
   await pick(choice, "Specific spool");
   await defaults.getByRole("combobox", { name: "Spool for all plates" }).click();
@@ -530,10 +533,12 @@ test("defaults for all plates set the spools: matched by color, one spool, clear
   expect(await hasHorizontalScroll(page)).toBe(false);
   await apply.click();
   for (let i = 0; i < total; i++) await expect(spools.nth(i)).toHaveValue(/#7f007f/);
+  await expect(status).toHaveText(/All \d+ plates? and \d+ spool slots? were changed\./);
 
   await pick(choice, "Clear spools");
   await apply.click();
   for (let i = 0; i < total; i++) await expect(spools.nth(i)).toHaveValue("No spool");
+  await expect(status).toHaveText(/All \d+ plates? and \d+ spool slots? were changed\./);
 });
 
 test("files and plates fold; only a checkbox picks, and a picked spool shows its color", async ({

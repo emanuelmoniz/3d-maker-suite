@@ -6978,6 +6978,34 @@ after the user decides, convert the chosen ones to a (i) icon (hover/click), and
 Do Step 7 of the 6.6.0 plan in PLAN.md.
 ```
 
+### [x] Step 8 - "Apply to X plates" tells what changed, on plates and spool slots
+**Claude:** Sonnet · Medium · **Local:** off
+**Scope:**
+
+**Project edit page → Print setup → Defaults → defaults for all plates → Apply to X plates.** Today a message shows only when some plates have missing spools. The user wants a message on every press, saying how many plates and spool slots were changed and which have missing spools. Cases, all as i18n keys with ICU plurals:
+
+*The apply changes spool slots* — any value in the spool selection that changes the spools selected in the plates' slots (a specific spool is one such value, not the only one):
+- All applied: "All {{plates}} plates and {{slots}} spool slots were changed."
+- Some applied, some not: "{{plates}} plates and {{slots}} spool slots were changed; {{plates}} plates and {{slots}} spool slots have missing spools."
+- Nothing changed: "No plate or spool slot was changed."
+
+*The apply changed nothing in spool slots* (the spool selection was not changed; only other configuration values were):
+- "{{plates}} plates were changed."
+- "{{plates}} plates were changed and {{plates}} plates were not changed."
+- "No plates were changed."
+
+Plan mode decides exactly what counts as a changed plate and a changed spool slot (e.g. a plate whose slot has no spool), and where the message shows (today's message spot, kept for all cases).
+
+**Docs:** wiki project edit page (the messages after Apply to X plates); screenshots only if the layout changes visibly.
+
+**Checks:** affected tests (`vitest related`), `pnpm lint`, `pnpm typecheck`, `pnpm i18n:check`; the e2e spec covering the project edit page.
+
+**Done when:** every press of Apply to X plates shows a message in one of the cases above, counting plates and spool slots correctly; wiki updated; checks passing.
+**Prompt:**
+```
+Do Step 8 of the 6.6.0 plan in PLAN.md.
+```
+
 ## Release
 
 ### [ ] Release 6.6.0 - Docs, push & stable release (unnumbered)

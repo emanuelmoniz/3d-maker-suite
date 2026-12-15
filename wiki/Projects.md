@@ -379,7 +379,9 @@ Shown when a plate is ticked. It holds two collapsable sections: **Configuration
 | **Specific spool** | Every slot gets the spool picked in the list below |
 | **Clear spools** | Every slot is left with **No spool** |
 
-A slot's filament profile is the **Preset** picked for it, else the file's own, so **PLA Matte** and **PLA Basic** are different. A spool is of that profile when its brand and name are the profile's (a spool with no name counts as its material alone), or when the profile is the [Filament preset](Filament.md#fields) kept on the spool. A **Generic** profile also takes spools with no brand. Of two spools equally close, the one in use comes before a new one. With the three match choices, a slot with no spool to match is left empty, and a line says how many, for example **2 slots have no spool to match and were left empty.**
+A slot's filament profile is the **Preset** picked for it, else the file's own, so **PLA Matte** and **PLA Basic** are different. A spool is of that profile when its brand and name are the profile's (a spool with no name counts as its material alone), or when the profile is the [Filament preset](Filament.md#fields) kept on the spool. A **Generic** profile also takes spools with no brand. Of two spools equally close, the one in use comes before a new one. With the three match choices, a slot with no spool to match is left empty.
+
+Every press of **Apply** says what it changed: **All 2 plates and 3 spool slots were changed.**, or **2 plates and 3 spool slots were changed; 1 plate and 1 spool slot have missing spools.** when some slots were left without a spool. When the spool selection changed no slot, it counts plates instead: **2 plates were changed.** or **2 plates were changed and 1 plate was not changed.** With nothing changed, **No plate or spool slot was changed.** or **No plates were changed.**
 
 Only spools you can print from take part: in use or new, not empty or archived. The match doesn't look at how many grams are left. A spool sets the price, never the filament preset: the hints behind the slot fields' (i) icons show as when you pick it by hand.
 

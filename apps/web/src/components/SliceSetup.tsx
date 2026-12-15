@@ -77,6 +77,21 @@ export type SliceSetupProps = {
 
 export const plateKey = (p: { file: string; plate: number }) => `${p.file}#${p.plate}`;
 
+// A slot with no entry and one with null are the same: no spool.
+const sameList = (a: (string | null)[], b: (string | null)[]) =>
+  [...Array(Math.max(a.length, b.length)).keys()].every((i) => (a[i] ?? null) === (b[i] ?? null));
+/** Two plate setups are the same when every field they store matches. */
+const sameSetup = (a: PlateSetupInput, b: PlateSetupInput) =>
+  a.slicerIntegrationId === b.slicerIntegrationId &&
+  a.printerId === b.printerId &&
+  a.machinePresetId === b.machinePresetId &&
+  a.processPresetId === b.processPresetId &&
+  a.useDefaultProcessPreset === b.useDefaultProcessPreset &&
+  sameList(a.filaments, b.filaments) &&
+  sameList(a.spools, b.spools) &&
+  sameList(a.kept, b.kept) &&
+  JSON.stringify(a.cost ?? {}) === JSON.stringify(b.cost ?? {});
+
 // Static keys so `pnpm i18n:check` sees them. What **Apply** does with the spools.
 const SPOOL_CHOICES = {
   keep: "projects:slicing.defaults.spools.keep",
@@ -87,6 +102,13 @@ const SPOOL_CHOICES = {
   clear: "projects:slicing.defaults.spools.clear",
 } as const;
 type SpoolChoice = keyof typeof SPOOL_CHOICES;
+
+// Static keys so `pnpm i18n:check` sees them. The counts of the Apply message, as words.
+const WORDS = {
+  plates: "projects:slicing.defaults.plates",
+  slots: "projects:slicing.defaults.slots",
+  was: "projects:slicing.defaults.was",
+} as const;
 
 // Static keys so `pnpm i18n:check` sees them. Stored as `code` or `code: <the slicer's text>`.
 const SLICE_ERRORS: Record<string, string> = {
@@ -665,8 +687,14 @@ export function SliceSetup({
   // The file the picker has selected, before its Add (6.6.0 Step 4).
   const [toAdd, setToAdd] = useState("");
   const oneSpool = usableSpools.find((s) => s.id === oneSpoolId) ?? usableSpools[0];
-  /** How many slots the last Apply found no spool for. */
-  const [unmatched, setUnmatched] = useState(0);
+  /** What the last Apply changed: plates, spool slots, and the slots left without a spool. */
+  const [applied, setApplied] = useState<{
+    changed: number;
+    slots: number;
+    missed: number;
+    platesMissing: number;
+    spool: boolean;
+  } | null>(null);
   const applyDefaults = () => {
     let missed = 0;
     /** The plate's spools as chosen above, for every slot it has in the file. */
@@ -697,20 +725,35 @@ export function SliceSetup({
       }
       return next;
     };
+    let changed = 0;
+    let slots = 0;
+    let platesMissing = 0;
     onChange(
       value.map((v) => {
         const f = files.find((x) => x.path === v.file);
         if (!f) return v;
-        const next = settle(f, {
+        const settled = settle(f, {
           ...v,
           ...defaultsChoice,
           filaments: ownFilaments(v.filaments, libraryOf(defaultsSlicer)),
         });
+        const before = missed;
         // Every plate is now on the defaults' printer: its production cost options too.
-        return { ...next, spools: spoolsFor(f, next), cost: defaultsCost };
+        const next = { ...settled, spools: spoolsFor(f, settled), cost: defaultsCost };
+        if (!sameSetup(v, next)) changed++;
+        if (missed > before) platesMissing++;
+        for (let i = 0; i < Math.max(v.spools.length, next.spools.length); i++)
+          if ((v.spools[i] ?? null) !== (next.spools[i] ?? null)) slots++;
+        return next;
       }),
     );
-    setUnmatched(missed);
+    setApplied({
+      changed,
+      slots,
+      missed,
+      platesMissing,
+      spool: spoolChoice !== "keep" && (spoolChoice !== "one" || !!oneSpool),
+    });
   };
   /** Back to what the settings say, in both collapsable sections; applies nothing (Step 4). */
   const resetDefaults = () => {
@@ -724,7 +767,7 @@ export function SliceSetup({
     setDefaultsCost({});
     setSpoolChoice("keep");
     setOneSpoolId("");
-    setUnmatched(0);
+    setApplied(null);
   };
 
   if (!files.length) return <p className="text-muted">{t("projects:slicing.noFiles")}</p>;
@@ -847,7 +890,7 @@ export function SliceSetup({
             disabled={disabled}
             onChange={(v) => {
               setSpoolChoice(v as SpoolChoice);
-              setUnmatched(0);
+              setApplied(null);
             }}
           />
           {spoolChoice === "one" && oneSpool && (
@@ -914,8 +957,47 @@ export function SliceSetup({
             </Button>
           </>
         )}
-        <p role="status" className="text-sm text-warn">
-          {unmatched > 0 && t("projects:slicing.defaults.spools.unmatched", { count: unmatched })}
+        <p
+          role="status"
+          className={cx("text-sm", applied && "mt-2", applied?.missed ? "text-warn" : "text-muted")}
+        >
+          {applied &&
+            (() => {
+              // The counts as words, so each message reads right in singular and plural.
+              const word = (key: keyof typeof WORDS, n: number, count = true) =>
+                count ? `${n} ${t(WORDS[key], { count: n })}` : t(WORDS[key], { count: n });
+              const { changed, slots, missed, platesMissing, spool } = applied;
+              const unchanged = value.length - changed;
+              if (changed === 0)
+                return t(
+                  spool
+                    ? "projects:slicing.defaults.spools.none"
+                    : "projects:slicing.defaults.changedNone",
+                );
+              if (spool && slots > 0)
+                return t(
+                  missed === 0
+                    ? "projects:slicing.defaults.spools.all"
+                    : "projects:slicing.defaults.spools.someMissing",
+                  {
+                    plates: word("plates", changed),
+                    slots: word("slots", slots),
+                    missingPlates: word("plates", platesMissing),
+                    missingSlots: word("slots", missed),
+                  },
+                );
+              return t(
+                unchanged === 0
+                  ? "projects:slicing.defaults.changedAll"
+                  : "projects:slicing.defaults.changedSome",
+                {
+                  plates: word("plates", changed),
+                  was: word("was", changed, false),
+                  unchanged: word("plates", unchanged),
+                  wasUnchanged: word("was", unchanged, false),
+                },
+              );
+            })()}
         </p>
       </section>
     ) : null;
