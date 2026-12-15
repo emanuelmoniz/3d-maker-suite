@@ -75,7 +75,7 @@ Press a column header to sort. The list is sorted by **Remaining** at first. **F
 | **Location** | Where you keep it | No | `Shelf 2` |
 | **Tags** | Your own labels, when tags are on | No | `silk` |
 
-Under **Purchased** and **Opened**, **Use today** fills the field with today's date.
+Beside **Purchased** and **Opened**, **Use today** fills the field with today's date.
 
 On an existing spool the remaining weight is not on the form. Change it with [**Adjust weight**](#adjust-the-weight) so the change is written in the history. If you change the initial weight, the remaining weight moves by the same amount.
 

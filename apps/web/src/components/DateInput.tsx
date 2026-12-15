@@ -2,6 +2,7 @@ import { Calendar } from "lucide-react";
 import { type ComponentProps, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { dateFormatHint, formatDate, parseDateText } from "../lib/format.ts";
+import { Button } from "./Button.tsx";
 import { inputClass } from "./FormField.tsx";
 
 const toText = (iso: string) => (iso ? formatDate(`${iso}T12:00:00Z`) : "");
@@ -52,66 +53,71 @@ export function DateInput({
   const inRange = (p: string | null) =>
     p !== null && (!min || p >= min) && (!max || p <= max) ? p : "";
 
-  return (
-    <>
-      <div className="relative min-w-0 flex-1">
-        <input
-          {...rest}
-          ref={ref}
-          type="text"
-          inputMode="numeric"
-          autoComplete="off"
-          placeholder={dateFormatHint()}
-          className={`${className ?? inputClass} pr-9`}
-          aria-invalid={bad || rest["aria-invalid"] ? true : undefined}
-          value={text}
-          onChange={(e) => {
-            setText(e.target.value);
-            onChange?.(inRange(e.target.value.trim() ? parseDateText(e.target.value) : ""));
-          }}
-        />
-        <button
-          type="button"
-          aria-label={t("common:dateInput.openPicker")}
-          disabled={rest.disabled}
-          onClick={() => picker.current?.showPicker()}
-          className="absolute inset-y-0 right-0 flex w-9 items-center justify-center text-muted hover:text-text"
-        >
-          <Calendar aria-hidden="true" className="size-4" />
-        </button>
-        {/* The browser's calendar, only as a picker: the text field above stays the value. */}
-        <input
-          ref={picker}
-          type="date"
-          tabIndex={-1}
-          aria-hidden="true"
-          min={min}
-          max={max}
-          value={iso}
-          onChange={(e) => {
-            setText(toText(e.target.value));
-            onChange?.(e.target.value);
-          }}
-          className="pointer-events-none absolute right-0 bottom-0 size-px opacity-0"
-        />
-        {name && <input type="hidden" name={name} value={iso} />}
-      </div>
-      {useToday && (
-        <button
-          type="button"
-          disabled={rest.disabled}
-          onClick={() => {
-            // Today in the local zone, as the stored "yyyy-mm-dd".
-            const d = new Date();
-            const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-            setText(toText(iso));
-            onChange?.(inRange(iso));
-          }}
-          className="text-sm text-muted hover:text-text"
-        >
-          {t("common:dateInput.useToday")}
-        </button>
-      )}
-    </>
+  const control = (
+    <div className="relative min-w-0 flex-1">
+      <input
+        {...rest}
+        ref={ref}
+        type="text"
+        inputMode="numeric"
+        autoComplete="off"
+        placeholder={dateFormatHint()}
+        className={`${className ?? inputClass} pr-9`}
+        aria-invalid={bad || rest["aria-invalid"] ? true : undefined}
+        value={text}
+        onChange={(e) => {
+          setText(e.target.value);
+          onChange?.(inRange(e.target.value.trim() ? parseDateText(e.target.value) : ""));
+        }}
+      />
+      <button
+        type="button"
+        aria-label={t("common:dateInput.openPicker")}
+        disabled={rest.disabled}
+        onClick={() => picker.current?.showPicker()}
+        className="absolute inset-y-0 right-0 flex w-9 items-center justify-center text-muted hover:text-text"
+      >
+        <Calendar aria-hidden="true" className="size-4" />
+      </button>
+      {/* The browser's calendar, only as a picker: the text field above stays the value. */}
+      <input
+        ref={picker}
+        type="date"
+        tabIndex={-1}
+        aria-hidden="true"
+        min={min}
+        max={max}
+        value={iso}
+        onChange={(e) => {
+          setText(toText(e.target.value));
+          onChange?.(e.target.value);
+        }}
+        className="pointer-events-none absolute right-0 bottom-0 size-px opacity-0"
+      />
+      {name && <input type="hidden" name={name} value={iso} />}
+    </div>
+  );
+
+  // The "Use today" button sits beside the field, like the add buttons of a picker.
+  return useToday ? (
+    <div className="flex items-center gap-2">
+      {control}
+      <Button
+        type="button"
+        disabled={rest.disabled}
+        onClick={() => {
+          // Today in the local zone, as the stored "yyyy-mm-dd".
+          const d = new Date();
+          const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+          setText(toText(iso));
+          onChange?.(inRange(iso));
+        }}
+        className="shrink-0"
+      >
+        {t("common:dateInput.useToday")}
+      </Button>
+    </div>
+  ) : (
+    control
   );
 }
