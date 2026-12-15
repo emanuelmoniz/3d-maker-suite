@@ -28,7 +28,7 @@ Know what the people in the role should do. It is easiest to start from the buil
 
 ## Roles list
 
-The text above the list says **A role is a set of permissions. Changes apply to its users right away.** **New role** is at the top right.
+**New role** is at the top right.
 
 | Column | What it shows |
 |---|---|
@@ -83,7 +83,7 @@ Every page checks its right, also when it's opened by its address or from a book
 
 | Right | What it allows |
 |---|---|
-| **See everyone's projects** | Off: only the projects they own. The hint says **Off: only projects they own.** They can't add a project they don't see to a quote, order or print. One already there, added by someone else, stays |
+| **See everyone's projects** | Off: only the projects they own. The (i) icon says **Off: only projects they own.** They can't add a project they don't see to a quote, order or print. One already there, added by someone else, stays |
 | **Edit everyone's projects** | Needs **Projects** at **Write**. Off: only their own, and the others can be downloaded only |
 | **Edit files on other workstations** | Change and upload files in folders shared from someone else's computer |
 

@@ -23,7 +23,7 @@ Open **Settings**, then the **Integrations** tab. This page explains the cards, 
 | Open the tab, add, edit, switch off and remove integrations, sign in again, and make a slicer the default | **Set up integrations** |
 | Run a sync or review what it found | **Run syncs** or **Review imports**, and the sync set to allow it. You do it from the **Sources** tabs and **Catalog → Sources**, not here. See [Sources and sync](Sources-and-Sync.md) |
 
-**Set up integrations** is a switch on a role, with the hint **Add, sign in and configure integrations and slicers.** Without it, you don't see the **Integrations** tab, whatever you may sync or review, and its address opens **General**.
+**Set up integrations** is a switch on a role; its (i) icon says **Add, sign in and configure integrations and slicers.** Without it, you don't see the **Integrations** tab, whatever you may sync or review, and its address opens **General**.
 
 Works the same with or without a hub. A hub adds the choices **Reached from** and **Where**, which are explained below.
 

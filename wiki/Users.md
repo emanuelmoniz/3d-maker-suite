@@ -32,7 +32,7 @@ The first account is an admin. Create it right after the first start, before the
 
 ## Users list
 
-The text above the list says **Each user gets what their role allows. Open a user to give them more or less than their role.** The list can be sorted and filtered. **Add user** sits at the top right.
+The list can be sorted and filtered. **Add user** sits at the top right.
 
 | Column | What it shows |
 |---|---|

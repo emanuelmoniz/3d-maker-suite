@@ -14,7 +14,7 @@ Open **Settings**, then the **Emails** tab.
 | Choose to get alerts by email | Any account, in [My account](My-Account.md#my-delivery) |
 | Send a quote with a **Quote** template | **Write** on **Quotes, orders and clients**, see [Send a quote](Quotes.md#send-a-quote) |
 
-**Emails** is a switch on a role, with the hint **The mail server (SMTP) and the email templates.** Updating to 6.4.0 gives it to every role and user that had **Alert settings**. Everything on the tab is shared by everyone who uses this server. Works the same with or without a hub.
+**Emails** is a switch on a role; its (i) icon says **The mail server (SMTP) and the email templates.** Updating to 6.4.0 gives it to every role and user that had **Alert settings**. Everything on the tab is shared by everyone who uses this server. Works the same with or without a hub.
 
 ## Before you start
 

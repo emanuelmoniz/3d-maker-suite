@@ -6,6 +6,7 @@ import {
   type ProjectRights,
 } from "@3d-maker-suite/core";
 import { useTranslation } from "react-i18next";
+import { HintIcon } from "../../components/HintIcon.tsx";
 import { cx } from "../../lib/cx.ts";
 
 export type Rights = { permissions: Permissions; projectRights: ProjectRights };
@@ -195,8 +196,8 @@ function Ladder({
               {t("users:rights.changed")}
             </span>
           )}
+          <HintIcon text={t(row.hint)} />
         </span>
-        <span className="block text-muted">{t(row.hint)}</span>
       </div>
       <div className="grid gap-1 md:justify-items-end">
         <div className="flex gap-2">

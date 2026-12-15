@@ -113,8 +113,7 @@ export function UsersSection() {
 
   return (
     <div className="grid gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <HintIcon text={t("users:list.hint")} />
+      <div className="flex flex-wrap items-center justify-end gap-3">
         <Button variant="primary" onClick={() => setDialog({ kind: "add" })}>
           {t("users:list.add")}
         </Button>
