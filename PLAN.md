@@ -6873,6 +6873,20 @@ How this plan works:
 Do Step 1 of the 6.6.0 plan in PLAN.md.
 ```
 
+### [ ] Step 2 - AMS unit status and its loaded spools on the printer page
+**Claude:** Haiku · Low · **Local:** off
+**Scope:**
+- A unit (AMS) section on `PrinterStatusCard` (`apps/web/src/pages/printers/PrinterStatusCard.tsx`) gets a status on the top right, like the printer's state: **Idle** when nothing is being done, **In use** when the printer is printing and the unit feeds a spool, **Drying** when the unit reports `drying`. New i18n keys for the two new labels (Idle and Drying reuse the printer's wording where it fits).
+- The printer page (`apps/web/src/pages/printers/PrinterDetailPage.tsx`) gets the **Loaded spools** section (`LoadedSpools`) under the printer's own sections, for every printer, not only the accessory page.
+- Wiki: the printers and Accessories pages describe the unit section and its new status; update them and the screenshots when the card changes.
+- Checks: affected tests (`vitest related`), `pnpm lint`, `pnpm typecheck`, `pnpm i18n:check`; the printers e2e (`printer-status.e2e.ts`, `accessories.e2e.ts`) cover the card.
+
+**Done when:** each AMS unit shows Idle/In use/Drying; the printer page shows its Loaded spools section; wiki, screenshots, docs and checks updated and passing.
+**Prompt:**
+```
+Do Step 2 of the 6.6.0 plan in PLAN.md.
+```
+
 ## Release
 
 ### [ ] Release 6.6.0 - Docs, push & stable release (unnumbered)
