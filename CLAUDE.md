@@ -57,6 +57,7 @@ site/              VitePress config that builds the docs site from wiki/ (output
 
 ## Workflow
 - Work is driven by `PLAN.md`. Read **only the current step** in it, not the whole file.
+- Open-plan directives (user's words): "Add this to the plan: ..." creates the next numbered step (same structure: Claude model+effort and local-model effort, Scope, Done when, Prompt); "release alpha" creates an alpha release step after the last done step; an open plan ends with an unnumbered release step.
 - **Never read `BACKLOG.md`** unless the user asks; it's the user's private notes (gitignored).
 - **What to check depends on what the step changed (standing rule).** Don't ask the user which tests to run.
   - Only `wiki/` or Markdown docs: `pnpm wiki:check`.

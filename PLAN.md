@@ -1,4 +1,4 @@
-# 3D Maker Suite - Development Plans 4.1.0, 4.1.1, 4.2.0, 5.0.0, 5.1.0, 5.2.0, 5.3.0, 5.4.0, 5.5.0, 5.6.0, 6.0.0, 6.1.0, Wiki, Wiki Install, 6.2.0, 6.3.0, 6.4.0 and 6.5.0
+# 3D Maker Suite - Development Plans 4.1.0, 4.1.1, 4.2.0, 5.0.0, 5.1.0, 5.2.0, 5.3.0, 5.4.0, 5.5.0, 5.6.0, 6.0.0, 6.1.0, Wiki, Wiki Install, 6.2.0, 6.3.0, 6.4.0, 6.5.0 and 6.6.0
 Repo: `3d-maker-suite`
 
 How to use:
@@ -6844,6 +6844,46 @@ Do Step 13 of the 6.5.0 plan in PLAN.md. Guide me through each scenario, then fi
 ```
 Do Step 14 of the 6.5.0 plan in PLAN.md. Only document what changed since the last 6.5.0 pre-release.
 Then fast-forward main to dev, push, push the v6.5.0 tag and confirm the release.
+```
+
+---
+
+# Plan 6.6.0 - Open plan
+
+An open plan: no full step list. Steps are added on the way as the user asks for features, requests and fixes; only the first step and the release are written here. Needs Plan 6.5.0 released (done).
+
+How this plan works:
+- **Standing directives (the user's words):**
+  - "Add this to the plan: ..." → create the next numbered step with the same structure (Model/Effort, Scope, Done when, Prompt), appended after the last step before the release section.
+  - "Release alpha" → create an alpha release step (`6.6.0-alpha.N`, next N) after the last done step, following the release checklist (CHANGELOG listing every change since the last release, version sync, `pnpm version:check`, tag on `dev`).
+- **Model and effort per step:** two run modes. On Claude: the model and effort that runs the step (Haiku/Low for small UI and docs moves, Sonnet/Medium or High for features, Opus/High for plan-mode or architecture); offload to the local model whatever fits. On the local model (Qwen4) run whole: the effort to use - `"off"` for docs-only or mechanical steps, `"high"` for anything with code.
+- Run `/clear` before each step, set the model and effort shown, and paste the prompt. Each step ends with a commit and a ticked checkbox; feature steps add their own e2e spec.
+- Same rules as the other plans: docs follow the code in the same commit, wiki and screenshots updated when a page changes, checks per CLAUDE.md.
+
+### [x] Step 1 - Place SMTP settings after templates table
+**Claude:** Haiku · Low · **Local:** off
+**Scope:**
+- On the Emails settings page (`apps/web/src/pages/settings/EmailsPage.tsx`), move the SMTP channel card (`ChannelCards only="email" wide`, currently above the templates table) below the templates table section.
+- The e2e finds the SMTP card by its region name ("Email (SMTP)"), not by order, so `e2e/emails.e2e.ts` should still pass; run the affected tests plus `pnpm lint`, `pnpm typecheck` and `pnpm i18n:check`.
+- Wiki: if an Emails settings page or screenshot shows the old order, update it and re-run `pnpm screenshots` for that screen.
+
+**Done when:** the SMTP card renders below the templates table; the Emails e2e passes; wiki and screenshots match; checks pass.
+**Prompt:**
+```
+Do Step 1 of the 6.6.0 plan in PLAN.md.
+```
+
+## Release
+
+### [ ] Release 6.6.0 - Docs, push & stable release (unnumbered)
+**Claude:** Haiku · Low · **Local:** off
+**Scope:** Release checklist per CONTRIBUTING.md: CHANGELOG (all changes since 6.5.0), version `6.6.0` in root, `apps/*` and `packages/*`, README Status line, docs naming the version, `pnpm version:check`. Commit on `dev`, fast-forward `main` to `dev`, push both, tag `v6.6.0` on `main`. Check the run, the release and the wiki.
+
+**Done when:** `main`, `dev` and the tag are pushed; the workflow is green; the release is the latest.
+**Prompt:**
+```
+Do the 6.6.0 release step of PLAN.md. Only document what changed since the last 6.6.0 pre-release.
+Then fast-forward main to dev, push, push the v6.6.0 tag and confirm the release.
 ```
 
 ---

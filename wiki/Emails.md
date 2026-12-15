@@ -22,7 +22,7 @@ You need the details of a mail server: its address, port, a sender address and, 
 
 ## Emails tab
 
-The tab has two parts: the **Email (SMTP)** card, whose changes wait for **Save** at the bottom (see [Save your changes](Settings-General.md#save-your-changes)), and the **Email templates** table, where every change is saved at once.
+The tab has two parts: the **Email templates** table, where every change is saved at once, and below it the **Email (SMTP)** card, whose changes wait for **Save** at the bottom (see [Save your changes](Settings-General.md#save-your-changes)).
 
 ### Email (SMTP)
 

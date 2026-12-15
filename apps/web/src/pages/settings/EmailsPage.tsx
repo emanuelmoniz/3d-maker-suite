@@ -75,9 +75,9 @@ function NewTemplateDialog({ onCancel }: { onCancel: () => void }) {
 }
 
 /**
- * Settings → Emails (6.4.0 Step 19): the mail server, which waits for the page's Save, and the
- * templates every email is built from, a table whose every change saves at once (6.5.0 Step 2).
- * A template opens in its editor page (6.5.0 Step 11).
+ * Settings → Emails (6.4.0 Step 19): the templates every email is built from, a table whose every
+ * change saves at once (6.5.0 Step 2), and the mail server below them, which waits for the page's
+ * Save (moved below the table in 6.6.0 Step 1). A template opens in its editor page (6.5.0 Step 11).
  */
 export function EmailsPage() {
   const { t } = useTranslation();
@@ -108,7 +108,6 @@ export function EmailsPage() {
           {t("settings:saveError")}
         </p>
       )}
-      <ChannelCards only="email" wide />
       <Section
         title={t("emails:templates")}
         action={
@@ -138,6 +137,7 @@ export function EmailsPage() {
           ]}
         />
       </Section>
+      <ChannelCards only="email" wide />
       {adding && <NewTemplateDialog onCancel={() => setAdding(false)} />}
     </SavePage>
   );
