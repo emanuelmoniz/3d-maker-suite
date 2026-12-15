@@ -416,7 +416,6 @@ export function HubPage() {
     <>
       <PageHeader
         title={t("hub:title")}
-        hint={t("hub:description")}
         actions={
           <>
             <Button variant="primary" onClick={() => setDialog({ kind: "pair" })}>
@@ -446,6 +445,7 @@ export function HubPage() {
       <FormDialog
         open={dialog?.kind === "pair"}
         title={t("hub:pair.title")}
+        hint={t("hub:pair.hint")}
         submitLabel={t("hub:pair.submit")}
         error={error}
         busy={pairingCode.isPending}
@@ -461,7 +461,6 @@ export function HubPage() {
           );
         }}
       >
-        <HintIcon text={t("hub:pair.hint")} />
         <fieldset className="grid gap-2">
           <legend className="mb-1.5 font-medium">{t("hub:pair.kindLegend")}</legend>
           {(Object.keys(KINDS) as (keyof typeof KINDS)[]).map((k) => (

@@ -1,5 +1,6 @@
 import { type ReactNode, useEffect, useId, useRef } from "react";
 import { createPortal } from "react-dom";
+import { HintIcon } from "./HintIcon.tsx";
 
 /**
  * The modal behind every "add from a picker" button: native <dialog> (focus trap, Escape, focus
@@ -10,6 +11,7 @@ export function AddDialog({
   open,
   title,
   wide,
+  hint,
   onClose,
   children,
 }: {
@@ -17,6 +19,8 @@ export function AddDialog({
   title: string;
   /** Room for a table. */
   wide?: boolean;
+  /** Explains the dialog's title: (i) icon next to it. */
+  hint?: string;
   onClose: () => void;
   children: ReactNode;
 }) {
@@ -45,9 +49,12 @@ export function AddDialog({
     >
       {open && (
         <>
-          <h2 id={titleId} className="mb-4 text-base font-semibold">
-            {title}
-          </h2>
+          <div className="mb-4 flex items-center gap-1.5">
+            <h2 id={titleId} className="text-base font-semibold">
+              {title}
+            </h2>
+            {hint && <HintIcon text={hint} />}
+          </div>
           {children}
         </>
       )}

@@ -64,7 +64,6 @@ export function FilamentPage() {
     <>
       <PageHeader
         title={t("nav:items.filament.label")}
-        hint={t("nav:items.filament.description")}
         actions={<SettingsLink module="filament" />}
       />
       {spools.isError && (

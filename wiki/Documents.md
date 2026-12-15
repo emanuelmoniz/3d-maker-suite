@@ -21,7 +21,7 @@ The **Accounting** switch must be on. It is on by default. Fill in your [company
 
 ## Documents tab
 
-The tab is titled **Documents** and says **How the documents the app makes look. A quote uses the default template of its type unless it picks another.** **New template** at the top right asks where to start, then opens [the editor](#the-editor):
+The tab is titled **Documents**. **New template** at the top right asks where to start, then opens [the editor](#the-editor):
 
 - **Start from the built-in Quote template**: a full document to change, as the app ships it.
 - **Start empty**: only what the layout needs, the envelope's window, with the lines table and the totals. You add the rest.

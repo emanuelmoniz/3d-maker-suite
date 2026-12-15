@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "../../components/Button.tsx";
 import { inputClass } from "../../components/FormField.tsx";
+import { HintIcon } from "../../components/HintIcon.tsx";
 import { useSavePart } from "../../components/SaveBar.tsx";
 import { api } from "../../lib/api.ts";
 import { linkButton } from "../filament/SpoolDetailPage.tsx";
@@ -133,7 +134,10 @@ export function PublicAddress({
   return (
     <div className="grid gap-2">
       <fieldset className="grid gap-2" disabled={fixed}>
-        <legend className="mb-1.5 font-medium">{t("settings:server.public.title")}</legend>
+        <legend className="mb-1.5 flex items-center gap-1.5 font-medium">
+          {t("settings:server.public.title")}
+          <HintIcon text={t("settings:server.public.connectors")} />
+        </legend>
         {options.map((o) => (
           <label key={o.id} className={tileClass}>
             <input
@@ -177,7 +181,6 @@ export function PublicAddress({
               ? t("settings:server.public.link", { value: link })
               : t("settings:server.public.noLink")}
         </p>
-        <p className="text-muted">{t("settings:server.public.connectors")}</p>
       </fieldset>
       {link && (
         <div className="flex flex-wrap items-center gap-2">

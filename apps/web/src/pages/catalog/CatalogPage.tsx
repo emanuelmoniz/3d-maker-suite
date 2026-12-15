@@ -60,7 +60,6 @@ export function CatalogPage({ tab }: { tab: CatalogTab }) {
     <>
       <PageHeader
         title={t("nav:items.catalog.label")}
-        hint={t("nav:items.catalog.description")}
         actions={
           <>
             <SyncButton types={CATALOG_SYNC_TYPES} all />

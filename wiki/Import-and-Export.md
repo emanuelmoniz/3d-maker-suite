@@ -20,7 +20,7 @@ It works the same with or without a hub, and with or without user accounts. With
 
 ## Import
 
-The **Import** tab says **Data in another app or file? Download the template for what you want to import, copy your data into it, then upload it. Files you exported here earlier can be uploaded as they are.** Under it: **Slicer presets come only from a slicer.**
+The **Import** tab says **Data in another app or file? Download the template for what you want to import, copy your data into it, then upload it. Files you exported here earlier can be uploaded as they are.** Its (i) icons: next to **Download template** — **The template lists the columns and what to enter in each.**; next to **Upload a file** — **An .xlsx (the template), a .csv whose first row holds the column names, or a .json list of objects named like the columns. Nothing is saved until you confirm.**
 
 You can import 16 kinds of data. Pick one in **What to import**:
 

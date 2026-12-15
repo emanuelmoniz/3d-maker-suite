@@ -381,7 +381,6 @@ export function ServerSection() {
           />
         )}
       </FormField>
-      <HintIcon text={t("settings:server.networkHint")} />
       <PublicAddress
         data={data}
         port={next.port}

@@ -50,11 +50,7 @@ export function IntegrationsPage() {
   );
   return (
     <>
-      <PageHeader
-        title={t("integrations:title")}
-        hint={t("integrations:description")}
-        actions={add}
-      />
+      <PageHeader title={t("integrations:title")} actions={add} />
       {isError && (
         <p role="alert" className="text-bad">
           {t("integrations:loadError")}

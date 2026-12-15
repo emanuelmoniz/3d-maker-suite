@@ -38,11 +38,7 @@ export function ClientsPage() {
 
   return (
     <>
-      <PageHeader
-        title={t("nav:items.clients.label")}
-        hint={t("nav:items.clients.description")}
-        actions={<Write can="costs">{add}</Write>}
-      />
+      <PageHeader title={t("nav:items.clients.label")} actions={<Write can="costs">{add}</Write>} />
       {isError && (
         <p role="alert" className="text-bad">
           {t("clients:loadError")}

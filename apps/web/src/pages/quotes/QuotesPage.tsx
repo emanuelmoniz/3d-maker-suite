@@ -13,7 +13,6 @@ export function QuotesPage() {
     <>
       <PageHeader
         title={t("nav:items.quotes.label")}
-        hint={t("nav:items.quotes.description")}
         actions={
           <Write can="costs">
             <Link

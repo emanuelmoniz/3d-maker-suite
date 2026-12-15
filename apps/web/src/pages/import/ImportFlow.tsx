@@ -43,29 +43,31 @@ export function ImportFlow({ entity, picker }: { entity: ImportEntity; picker?: 
             >
               {t("import:template.download")}
             </Button>
+            <HintIcon text={t("import:import.step1Hint")} />
           </div>
-          <HintIcon text={t("import:import.step1Hint")} />
         </div>
 
         <div className="grid gap-2 border-t border-border pt-4">
           <h3 className="font-medium">{t("import:import.step2")}</h3>
-          <label className="inline-flex h-9 w-fit cursor-pointer items-center whitespace-nowrap rounded-md bg-accent px-3 font-medium text-accent-fg hover:opacity-90 focus-within:outline-2">
-            {t("import:upload.choose")}
-            <input
-              type="file"
-              accept=".xlsx,.csv,.json"
-              className="sr-only"
-              onChange={(e) => {
-                const file = e.target.files?.[0];
-                if (file) {
-                  setDone(null);
-                  preview.mutate({ file, labels: body.labels });
-                }
-                e.target.value = "";
-              }}
-            />
-          </label>
-          <HintIcon text={t("import:upload.hint")} />
+          <div className="flex items-center gap-1.5">
+            <label className="inline-flex h-9 w-fit cursor-pointer items-center whitespace-nowrap rounded-md bg-accent px-3 font-medium text-accent-fg hover:opacity-90 focus-within:outline-2">
+              {t("import:upload.choose")}
+              <input
+                type="file"
+                accept=".xlsx,.csv,.json"
+                className="sr-only"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (file) {
+                    setDone(null);
+                    preview.mutate({ file, labels: body.labels });
+                  }
+                  e.target.value = "";
+                }}
+              />
+            </label>
+            <HintIcon text={t("import:upload.hint")} />
+          </div>
         </div>
       </div>
 

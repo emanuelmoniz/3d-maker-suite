@@ -2,6 +2,7 @@ import { docsUrl, type WikiPage } from "@3d-maker-suite/core";
 import { type ReactNode, useId } from "react";
 import { useTranslation } from "react-i18next";
 import { textLink } from "../lib/cx.ts";
+import { HintIcon } from "./HintIcon.tsx";
 
 /**
  * Half-width `Section` cards: one column on mobile; on a desktop two columns that each stack their
@@ -19,9 +20,12 @@ export function Section({
   id,
   help,
   action,
+  hint,
   children,
 }: {
   title: string;
+  /** Explains the section: shown behind the (i) icon next to the title (docs/design-hints.md). */
+  hint?: ReactNode;
   /** Anchor for links such as `/settings#updates`. */
   id?: string;
   /** Guide page (and section), opened from a small "Help" link in the copy served at `/guide/`. */
@@ -39,9 +43,12 @@ export function Section({
       className="min-w-0 scroll-mt-4 rounded-lg border border-border bg-surface p-4 sm:p-5"
     >
       <div className="mb-4 flex flex-wrap items-baseline justify-between gap-3">
-        <h2 id={heading} className="text-base font-semibold">
-          {title}
-        </h2>
+        <div className="flex items-center gap-1.5">
+          <h2 id={heading} className="text-base font-semibold">
+            {title}
+          </h2>
+          {hint && <HintIcon text={hint} />}
+        </div>
         {help && (
           <a
             href={docsUrl(help.page, help.section)}

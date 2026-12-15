@@ -130,12 +130,14 @@ export function AppBrandingFields() {
           />
         )}
       </FormField>
-      <Switch
-        label={t("settings:branding.showName")}
-        checked={showName}
-        onChange={(e) => set({ brandShowName: e.target.checked })}
-      />{" "}
-      <HintIcon text={t("settings:branding.showNameHint")} />
+      <div className="flex items-center gap-1.5">
+        <Switch
+          label={t("settings:branding.showName")}
+          checked={showName}
+          onChange={(e) => set({ brandShowName: e.target.checked })}
+        />
+        <HintIcon text={t("settings:branding.showNameHint")} />
+      </div>
       <ImageField kind="logo" />
       <ImageField kind="favicon" />
     </>
@@ -148,7 +150,6 @@ export function CompanyBrandingFields() {
   const { saved, set } = usePrefsDraftContext();
   return (
     <>
-      <HintIcon text={t("settings:branding.company.hint")} />
       {COMPANY_FIELDS.map(({ key, label, max, type }) => {
         const value = saved?.[key] ?? "";
         return (

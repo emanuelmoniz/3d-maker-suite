@@ -700,11 +700,7 @@ export function AlertsPage() {
   const active = (data ?? []).filter((a) => needsAttention(a, now));
   return (
     <>
-      <PageHeader
-        title={t("nav:items.alerts.label")}
-        hint={t("nav:items.alerts.description")}
-        actions={<SettingsLink module="alerts" />}
-      />
+      <PageHeader title={t("nav:items.alerts.label")} actions={<SettingsLink module="alerts" />} />
       {data && !active.length && (
         <div className="mb-6">
           <EmptyState

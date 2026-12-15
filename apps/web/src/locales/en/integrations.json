@@ -1,6 +1,5 @@
 {
   "title": "Integrations",
-  "description": "Connect vendor accounts and slicers, and choose what they import and when.",
   "loadError": "Couldn't load integrations. Is the server running?",
   "add": "Add integration",
   "emptyTitle": "No integrations yet",

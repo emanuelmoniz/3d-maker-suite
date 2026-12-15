@@ -18,7 +18,6 @@ function ImportSection() {
   return (
     <section aria-label={t("import:import.title")} className="grid gap-4">
       <HintIcon text={t("import:import.hint")} />
-      <HintIcon text={t("import:presetsFromSlicer")} />
 
       <ImportFlow
         key={entity}

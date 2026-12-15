@@ -100,7 +100,6 @@ export function HomePage() {
     <>
       <PageHeader
         title={t("nav:items.home.label")}
-        hint={t("nav:items.home.description")}
         actions={
           editing ? (
             <>

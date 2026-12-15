@@ -12,6 +12,8 @@ outside closes it.
   stay a red paragraph under the field (`text-bad`); only hints move behind the icon.
 - `PageHeader` (`hint` prop) — renders the page's explanation as a `HintIcon` next to the title,
   after the Help link. `description` stays for content the page is about (an email, an uptime).
+- `Section` (`hint` prop) — renders the hint next to the section title in its heading row.
+- `AddDialog` / `FormDialog` (`hint` prop) — renders the hint next to the dialog's title.
 
 ## Rules for new hints
 

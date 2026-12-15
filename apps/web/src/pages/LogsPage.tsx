@@ -49,7 +49,6 @@ export function LogsPage() {
     <>
       <PageHeader
         title={t("nav:items.logs.label")}
-        hint={t("nav:items.logs.description")}
         actions={
           <>
             <Button variant="danger" disabled={!data?.total} onClick={() => setConfirming(true)}>

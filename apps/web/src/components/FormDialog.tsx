@@ -7,6 +7,7 @@ import { Button } from "./Button.tsx";
 export function FormDialog({
   open,
   title,
+  hint,
   error,
   busy,
   submitLabel,
@@ -18,6 +19,8 @@ export function FormDialog({
 }: {
   open: boolean;
   title: string;
+  /** Explains the dialog's title: (i) icon next to it. */
+  hint?: string;
   error?: string;
   busy?: boolean;
   /** Default: Save. */
@@ -32,7 +35,7 @@ export function FormDialog({
 }) {
   const { t } = useTranslation();
   return (
-    <AddDialog open={open} title={title} wide={wide} onClose={onCancel}>
+    <AddDialog open={open} title={title} hint={hint} wide={wide} onClose={onCancel}>
       <form
         onSubmit={(e) => {
           e.preventDefault();

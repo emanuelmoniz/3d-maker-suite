@@ -1,6 +1,5 @@
 {
   "tabs": { "label": "Import and export" },
-  "presetsFromSlicer": "Slicer presets come only from a slicer.",
   "import": {
     "title": "Import",
     "hint": "Data in another app or file? Download the template for what you want to import, copy your data into it, then upload it. Files you exported here earlier can be uploaded as they are.",

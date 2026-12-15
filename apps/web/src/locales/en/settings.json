@@ -715,7 +715,6 @@
   },
   "documents": {
     "title": "Documents",
-    "description": "How the documents the app makes look. A quote uses the default template of its type unless it picks another.",
     "new": "New template",
     "templates": {
       "title": "Document templates",

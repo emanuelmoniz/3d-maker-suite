@@ -29,7 +29,7 @@
     },
     "integrations": { "label": "Integrations" },
     "hub": { "label": "Hub" },
-    "logs": { "label": "Logs", "description": "What the app did, by module and level." },
+    "logs": { "label": "Logs" },
     "settings": { "label": "Settings" }
   }
 }

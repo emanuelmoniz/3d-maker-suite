@@ -3,7 +3,6 @@ import { useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Combobox } from "../components/Combobox.tsx";
 import { FormField, inputClass } from "../components/FormField.tsx";
-import { HintIcon } from "../components/HintIcon.tsx";
 import { SavePage, useAsk } from "../components/SaveBar.tsx";
 import { cardGrid, Section } from "../components/Section.tsx";
 import { Switch } from "../components/Switch.tsx";
@@ -269,27 +268,29 @@ export function SettingsPage() {
           </Section>
 
           {can.branding && (
-            <Section title={t("settings:branding.title")}>
-              <HintIcon text={t("settings:branding.everyone")} />
+            <Section title={t("settings:branding.title")} hint={t("settings:branding.everyone")}>
               <AppBrandingFields />
             </Section>
           )}
 
           {can.branding && (
-            <Section title={t("settings:branding.company.title")}>
+            <Section
+              title={t("settings:branding.company.title")}
+              hint={t("settings:branding.company.hint")}
+            >
               <CompanyBrandingFields />
             </Section>
           )}
 
           {can.server && (
-            <Section title={t("settings:sections.server")}>
+            <Section title={t("settings:sections.server")} hint={t("settings:server.networkHint")}>
               <ServerSection />
             </Section>
           )}
           {can.server && <ThisServer />}
 
           {can.backup && (
-            <Section title={t("settings:sections.backup")}>
+            <Section title={t("settings:sections.backup")} hint={t("settings:backup.hint")}>
               <BackupSection />
             </Section>
           )}

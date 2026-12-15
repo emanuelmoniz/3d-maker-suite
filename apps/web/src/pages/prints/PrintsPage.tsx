@@ -208,7 +208,6 @@ export function PrintsPage() {
     <>
       <PageHeader
         title={t("nav:items.prints.label")}
-        hint={t("nav:items.prints.description")}
         actions={
           <>
             <SyncButton types={["prints"]} />
