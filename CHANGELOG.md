@@ -2,6 +2,29 @@
 
 All notable changes are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [6.6.0-alpha.2] - 2026-12-16
+
+Pre-release, second of 6.6.0. Lists everything since 6.6.0-alpha.1. Back up before updating. No migrations. Updating keeps all data. Connectors update to the hub's version. This pre-release does not publish the wiki or the documentation site.
+
+### Added
+- **Apply to X plates says what changed**: after you apply a print setup to several plates, the result lists what changed on each plate and on each spool slot ([wiki/Projects.md](wiki/Projects.md))
+
+### Changed
+- **Every pick list is a searchable dropdown**: the dropdowns across the app (printers, integrations, catalog, quotes, settings and import) type-to-filter the same way ([docs/design-hints.md](docs/design-hints.md))
+- **Hints sit beside their label**, so the (i) icon stays next to the field it explains ([docs/design-hints.md](docs/design-hints.md))
+- **The project tables sort by Cost** ([wiki/Projects.md](wiki/Projects.md))
+
+### Fixed
+- **A file stays in print setup until you remove it**: a file in a project's print setup no longer disappears on its own ([wiki/Projects.md](wiki/Projects.md))
+- **Small layout and label fixes** found while verifying 6.6.0 steps 1 to 8: date fields, the hub and machine pages, My account, the import review table and the settings pages
+
+### Not tested on real hardware
+- A Bambu LAN print that ended while the app restarted (R11) or while it was down across two prints (R13), and a printer at its connection limit (R12)
+- A cancelled print raising its warning on the A1, grams of a Bambu LAN print from the job file end to end (R10), the A1 in LAN Only mode with a print started over LAN (R2), the A1 through a container connector (R1)
+- The filament preset an AMS slot reports for a spool without a tag (R14), envelope windows on paper and a real spool swap in the AMS (R15)
+- Printers of other brands and a real Spoolman (R3), a connector on ARM64 (R4), a NAS or server with Docker and real shares (R5), Windows Server headless (R6), images with a managed slicer as the PUID user (R7), Uninstall and Undo on macOS and Linux (R9)
+- The humidity of a first AMS (a level) and of an AMS HT
+
 ## [6.6.0-alpha.1] - 2026-12-15
 
 Pre-release, first of 6.6.0. Lists everything since 6.5.0. Back up before updating. No migrations. Updating keeps all data. Connectors update to the hub's version. This pre-release does not publish the wiki or the documentation site.
