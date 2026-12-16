@@ -34,6 +34,27 @@ Steps 1 to 8 ran as single Claude sessions and are committed (`git log v6.5.0..b
 
 <!-- /plan-step appends new steps here, before the release section, with the template in .claude/skills/plan-step/SKILL.md. -->
 
+### Step 9 - Plurals in the docs: the _one/_other keys the app uses, not ICU
+**Status:** todo
+**Builder:** Qwen · low · **Verifier:** Haiku · Low
+**Base:** -
+**Read first:** `docs/adr/0004-i18n-strategy.md` lines 10-27 (the decision: i18next suffix plurals through `Intl.PluralRules`; `i18next-icu` only if ever needed) · `apps/web/src/locales/en/common.json` lines 136-141 (real plural keys: `archivedCount_one` / `archivedCount_other` with `{{count, number}}`)
+**Copy from:** `docs/dev/builder.md`, the "Text in the UI" row (the wording that already matches the code)
+**Scope:** docs only, three sentences; change nothing else in these files.
+Each item gives the exact old text and new text between double quotes; copy them as they are, backticks included.
+1. `CLAUDE.md` line 14, golden rule "No hard-coded UI strings": replace "use ICU plurals" with "plurals as i18next suffix keys (`key_one`, `key_other`; ADR-0004)".
+2. `CONTRIBUTING.md` line 59 (adding a language, item 4): replace "Use ICU-style plural keys (`_one`, `_other`) and `Intl` for dates and numbers." with "Plurals are i18next suffix keys (`key_one`, `key_other`, plus `_zero`, `_two`, `_few` or `_many` where the language has them), resolved by `Intl.PluralRules` (ADR-0004); dates and numbers go through `Intl`." Keep "Never concatenate sentences." after it.
+3. `docs/adr/0018-archive-delete-bulk.md` line 119: replace "the key the web uses for ICU plurals and links" with "the key the web uses for its plural labels (`_one`/`_other` keys) and links". A wording fix, not a changed decision: no amendment note.
+**i18n:** none
+**Tests:** none (no code changes)
+**Docs:** the three files above are the change · screenshots: no · wiki: none (`git grep -i icu -- wiki` finds nothing)
+**Checks:** `pnpm check:changed --base <Base>` (wiki:check only), then `git grep -n -i "\bICU\b" -- . ":!pnpm-lock.yaml"` must list only `docs/adr/0004-i18n-strategy.md`
+**Done when:** CLAUDE.md, CONTRIBUTING.md and ADR-0018 name the `_one`/`_other` suffix keys, not ICU; only ADR-0004 still says "ICU" (where it explains why it wasn't chosen); wiki:check passes
+**Commit:** `docs(i18n): plurals are i18next suffix keys, as ADR-0004 decided, not ICU`
+**Handoff:** -
+**Fix list:** -
+**Verify log:** -
+
 ## Release
 
 ### Release 6.6.0 - Docs, push & stable release
