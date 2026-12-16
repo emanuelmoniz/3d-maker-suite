@@ -13,6 +13,7 @@ export type ControlProps = { id: string; "aria-describedby"?: string; "aria-inva
 export function FormField({
   label,
   hint,
+  note,
   error,
   wide,
   children,
@@ -20,6 +21,8 @@ export function FormField({
   label: string;
   /** Explains the field: shown behind the (i) icon next to the label, never as a paragraph. */
   hint?: ReactNode;
+  /** State about the field's value (what was left out, what happens next): visible text under it. */
+  note?: ReactNode;
   error?: string;
   /** Spans both columns of a `formGrid`. */
   wide?: boolean;
@@ -36,9 +39,15 @@ export function FormField({
       </div>
       {children({
         id,
-        "aria-describedby": error ? `${id}-error` : undefined,
+        "aria-describedby":
+          [note && `${id}-note`, error && `${id}-error`].filter(Boolean).join(" ") || undefined,
         "aria-invalid": error ? true : undefined,
       })}
+      {note && (
+        <p id={`${id}-note`} className="text-muted">
+          {note}
+        </p>
+      )}
       {error && (
         <p id={`${id}-error`} className="text-bad">
           {error}

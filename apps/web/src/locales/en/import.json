@@ -1,5 +1,7 @@
 {
-  "tabs": { "label": "Import and export" },
+  "tabs": {
+    "label": "Import and export"
+  },
   "import": {
     "title": "Import",
     "hint": "Data in another app or file? Download the template for what you want to import, copy your data into it, then upload it. Files you exported here earlier can be uploaded as they are.",
@@ -9,7 +11,6 @@
   },
   "exportAll": {
     "title": "Export",
-    "hint": "Take your data out, to keep, edit or use elsewhere.",
     "sheetTitle": "Spreadsheet",
     "sheetHint": "The same columns as the import template, plus an id. Edit it and upload it again to update your data. A full copy of everything is a backup (Settings).",
     "sheetWhat": "What to export"

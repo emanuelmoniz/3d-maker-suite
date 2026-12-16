@@ -8,6 +8,7 @@ import {
   type Permissions,
 } from "@3d-maker-suite/core";
 import { useTranslation } from "react-i18next";
+import { Combobox } from "../../components/Combobox.tsx";
 
 // The names the Alerts page uses, so a kind has one name everywhere.
 // Written out so `pnpm i18n:check` sees the keys.
@@ -84,29 +85,26 @@ export function AlertKindsEditor({
             <label htmlFor={id} className="font-medium">
               {t(KIND_LABELS[k])}
             </label>
-            <select
+            <Combobox
               id={id}
               disabled={disabled}
               value={role && set === undefined ? "" : (set ?? base(k))}
-              onChange={(e) => {
+              onChange={(v) => {
                 const { [k]: _, ...rest } = value;
-                onChange(
-                  e.target.value ? { ...rest, [k]: e.target.value as AlertSubscription } : rest,
-                );
+                onChange(v ? { ...rest, [k]: v as AlertSubscription } : rest);
               }}
-              className="h-9 w-full rounded-md border border-border bg-surface px-2"
-            >
-              {role && (
-                <option value="">
-                  {t("users:alerts.sameAsRole", { value: t(SUB_LABELS[base(k)]) })}
-                </option>
-              )}
-              {ALERT_SUBSCRIPTIONS.map((s) => (
-                <option key={s} value={s}>
-                  {t(SUB_LABELS[s])}
-                </option>
-              ))}
-            </select>
+              options={[
+                ...(role
+                  ? [
+                      {
+                        value: "",
+                        label: t("users:alerts.sameAsRole", { value: t(SUB_LABELS[base(k)]) }),
+                      },
+                    ]
+                  : []),
+                ...ALERT_SUBSCRIPTIONS.map((s) => ({ value: s, label: t(SUB_LABELS[s]) })),
+              ]}
+            />
           </div>
         );
       })}

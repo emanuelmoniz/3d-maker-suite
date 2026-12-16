@@ -1,5 +1,4 @@
 import { useTranslation } from "react-i18next";
-import { HintIcon } from "../../components/HintIcon.tsx";
 import { PageHeader } from "../../components/PageHeader.tsx";
 import { SettingsLink } from "../../components/SettingsLink.tsx";
 import { SyncButton } from "../../components/SyncButton.tsx";
@@ -45,11 +44,6 @@ export const TABLES: Record<CatalogTab, Record<string, string>> = {
 export const tabOf = (hash: string) =>
   CATALOG_TABS.find((tab) => Object.hasOwn(TABLES[tab], hash.replace(/^#/, "")));
 
-const INTRO = {
-  printers: "catalog:intro.printers",
-  filament: "catalog:intro.filament",
-} as const;
-
 /**
  * Brands, models, materials and their presets (ADR-0023), one tab per part, in the sidebar under
  * Filament (6.1.0 Step 23). It needs `catalog` read (the route declares it, 6.2.0 Step 3f).
@@ -74,7 +68,6 @@ export function CatalogPage({ tab }: { tab: CatalogTab }) {
           { to: "/catalog/filament", label: t("catalog:tabs.filament") },
         ]}
       />
-      <HintIcon text={t(INTRO[tab])} />
       {/* Four tables make a long tab: a jump to each, in page order. */}
       <nav aria-label={t("catalog:tables")} className="mb-8">
         <ol className="flex flex-wrap gap-2">

@@ -2,6 +2,7 @@ import { ArrowDown, ArrowUp, Trash2 } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "../../../components/Button.tsx";
+import { Combobox } from "../../../components/Combobox.tsx";
 import { FormField, inputClass } from "../../../components/FormField.tsx";
 import { Switch } from "../../../components/Switch.tsx";
 import { usePreferences } from "../../../lib/preferences.ts";
@@ -177,19 +178,13 @@ export function SelectField<T extends string>({
   return (
     <FormField label={label} hint={hint}>
       {(p) => (
-        <select
+        <Combobox
           {...p}
-          className={inputClass}
           value={value}
           disabled={disabled}
-          onChange={(e) => onChange(e.target.value as T)}
-        >
-          {options.map((o) => (
-            <option key={o.value} value={o.value}>
-              {o.label}
-            </option>
-          ))}
-        </select>
+          onChange={(v) => onChange(v as T)}
+          options={[...options]}
+        />
       )}
     </FormField>
   );

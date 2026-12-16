@@ -137,6 +137,8 @@ describe("device presets (ADR-0017)", () => {
     const dataDir = temp("presets-hub-");
     const app = await buildApp(db, { stream: { write: () => true } }, dataDir, {
       adapters: adapters({ mock: false }),
+      // As in main.ts: with a schedule the hub checks alerts after each change (a held delete's).
+      alertsSchedule: "0 0 1 1 *",
     });
     const user = db
       .insert(schema.users)

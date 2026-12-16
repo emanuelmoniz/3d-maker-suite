@@ -346,21 +346,21 @@ function ReachSelect({
   const { t } = useTranslation();
   const search = useSearch({ strict: false }) as { via?: string };
   return (
-    <select
+    <Combobox
       {...p}
       name="deviceId"
       defaultValue={defaultValue ?? (devices.some((d) => d.id === search.via) ? search.via : "")}
-      className={inputClass}
-    >
-      <option value="">{t("integrations:form.reachServer")}</option>
-      {devices.map((d) => (
-        <option key={d.id} value={d.id}>
-          {t(d.online ? "integrations:form.reachDevice" : "integrations:form.reachDeviceOffline", {
-            name: d.name,
-          })}
-        </option>
-      ))}
-    </select>
+      options={[
+        { value: "", label: t("integrations:form.reachServer") },
+        ...devices.map((d) => ({
+          value: d.id,
+          label: t(
+            d.online ? "integrations:form.reachDevice" : "integrations:form.reachDeviceOffline",
+            { name: d.name },
+          ),
+        })),
+      ]}
+    />
   );
 }
 

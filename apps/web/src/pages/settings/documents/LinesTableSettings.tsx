@@ -12,7 +12,6 @@ import { useTranslation } from "react-i18next";
 import { Button } from "../../../components/Button.tsx";
 import { Collapsible } from "../../../components/Collapsible.tsx";
 import { FormField, inputClass } from "../../../components/FormField.tsx";
-import { HintIcon } from "../../../components/HintIcon.tsx";
 import { LazyRichInlineEditor } from "../../../components/richText/index.tsx";
 import { Switch } from "../../../components/Switch.tsx";
 import {
@@ -111,6 +110,9 @@ export function LinesTableSettings({
             <Collapsible
               key={c.id}
               title={t("settings:documents.editor.lines.column", { n, name })}
+              hint={
+                c.source.type === "text" ? t("settings:documents.editor.lines.textHint") : undefined
+              }
               className=""
               defaultOpen={i === 0}
             >
@@ -226,17 +228,14 @@ export function LinesTableSettings({
                   )}
                 </div>
                 {c.source.type === "text" && (
-                  <>
-                    <LazyRichInlineEditor
-                      value={c.source.content}
-                      variables={variables}
-                      label={t("settings:documents.editor.lines.textContent", { n })}
-                      onChange={(content) =>
-                        column(i, (x) => ({ ...x, source: { type: "text", content } }))
-                      }
-                    />
-                    <HintIcon text={t("settings:documents.editor.lines.textHint")} />
-                  </>
+                  <LazyRichInlineEditor
+                    value={c.source.content}
+                    variables={variables}
+                    label={t("settings:documents.editor.lines.textContent", { n })}
+                    onChange={(content) =>
+                      column(i, (x) => ({ ...x, source: { type: "text", content } }))
+                    }
+                  />
                 )}
               </div>
             </Collapsible>

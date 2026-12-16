@@ -19,6 +19,7 @@ import {
   useUploadTemplateImage,
 } from "../../lib/templateImages.ts";
 import { Button } from "../Button.tsx";
+import { Combobox } from "../Combobox.tsx";
 import { inputClass } from "../FormField.tsx";
 import { toRichDoc } from "./clean.ts";
 import {
@@ -417,16 +418,16 @@ function ImageFields({
     <div className={BAR}>
       <label className="grid gap-1 text-sm" htmlFor={`${id}-align`}>
         {t("editor:image.align")}
-        <select
+        <Combobox
           id={`${id}-align`}
-          className={inputClass}
           value={initial.align ?? "left"}
-          onChange={(e) => onSave({ align: e.target.value as Align })}
-        >
-          <option value="left">{t("editor:align.left")}</option>
-          <option value="center">{t("editor:align.center")}</option>
-          <option value="right">{t("editor:align.right")}</option>
-        </select>
+          onChange={(v) => onSave({ align: v as Align })}
+          options={[
+            { value: "left", label: t("editor:align.left") },
+            { value: "center", label: t("editor:align.center") },
+            { value: "right", label: t("editor:align.right") },
+          ]}
+        />
       </label>
       <label className="grid w-40 gap-1 text-sm" htmlFor={id}>
         {t("editor:logo.width")}

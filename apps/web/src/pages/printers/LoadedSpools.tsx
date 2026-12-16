@@ -13,7 +13,6 @@ import { useTranslation } from "react-i18next";
 import { Button } from "../../components/Button.tsx";
 import { Combobox } from "../../components/Combobox.tsx";
 import { ConfirmDialog } from "../../components/ConfirmDialog.tsx";
-import { HintIcon } from "../../components/HintIcon.tsx";
 import { Section } from "../../components/Section.tsx";
 import { Swatch } from "../../components/Swatch.tsx";
 import { ApiError } from "../../lib/api.ts";
@@ -89,6 +88,7 @@ export function LoadedSpools({ printerId, live }: { printerId: string; live?: Pr
   return (
     <Section
       title={t("printers:loaded.title")}
+      hint={t("printers:loaded.description")}
       action={
         can && (
           <span className="flex flex-wrap items-center justify-end gap-2">
@@ -117,7 +117,6 @@ export function LoadedSpools({ printerId, live }: { printerId: string; live?: Pr
         )
       }
     >
-      <HintIcon text={t("printers:loaded.description")} />
       {load.isError && (
         <p role="alert" className="mb-3 text-bad">
           {t("printers:loaded.error")}

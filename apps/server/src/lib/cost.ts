@@ -288,6 +288,20 @@ export function projectSetupCosts(db: Db, ids: string[]): Map<string, number | n
   return out;
 }
 
+/**
+ * Every project's setup cost as a column to sort the projects list by (6.6.0): the costs go in as
+ * one JSON parameter, looked up by the project's id; a project without a setup is null.
+ */
+export function setupCostColumn(db: Db) {
+  const ids = db
+    .selectDistinct({ id: schema.projectSlicePlates.projectId })
+    .from(schema.projectSlicePlates)
+    .all()
+    .map((r) => r.id);
+  const costs = JSON.stringify(Object.fromEntries(projectSetupCosts(db, ids)));
+  return sql`(select value from json_each(${costs}) where key = ${schema.projects.id})`;
+}
+
 type PrintWithUsages = Pick<
   typeof prints.$inferSelect,
   "id" | "printerId" | "startedAt" | "durationSec" | "energyWh"

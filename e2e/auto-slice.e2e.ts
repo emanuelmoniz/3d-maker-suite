@@ -2,7 +2,7 @@ import { copyFileSync, mkdirSync } from "node:fs";
 import { basename, join } from "node:path";
 import { testTimeout } from "../test-timeout.ts";
 import { expect, test } from "./fixtures.ts";
-import { addRoots, openSections, roots, savedRoots } from "./helpers.ts";
+import { addRoots, openSections, pick, roots, savedRoots } from "./helpers.ts";
 
 type Slicing = { plates: { state: string; result: { slicedAt: string } | null; job: unknown }[] };
 const fixture = (name: string) => join(import.meta.dirname, `../packages/3mf/fixtures/${name}.3mf`);
@@ -102,13 +102,12 @@ test("a changed file slices again; a new slot raises an alert that opens the pri
   // The project's own choice, kept, in the Defaults section.
   await openSections(page, "Defaults");
   const choice = page.getByRole("combobox", { name: "Slice again when the file changes" });
-  await expect(choice).toHaveValue("");
-  await expect(choice.locator("option:checked")).toHaveText("As the project folder says (on)");
-  await choice.selectOption("off");
+  await expect(choice).toHaveValue("As the project folder says (on)");
+  await pick(choice, "Off");
   // Saved with the project's Save (6.4.0 Step 18b), which goes back to the project.
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`/projects/${project.id}$`));
   await page.goto(`/projects/${project.id}/edit#slicing`);
   await openSections(page, "Defaults");
-  await expect(choice).toHaveValue("off");
+  await expect(choice).toHaveValue("Off");
 });

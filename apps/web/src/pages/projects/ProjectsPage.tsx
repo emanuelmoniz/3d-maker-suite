@@ -188,6 +188,7 @@ export function ProjectsTable({
           header: t("projects:list.columns.cost"),
           numeric: true,
           cell: (p) => (p.cost == null ? t("projects:list.noSetup") : money(p.cost)),
+          sort: "cost",
         },
         {
           id: "slicing",

@@ -9,7 +9,6 @@ import { ConfirmDialog } from "../../components/ConfirmDialog.tsx";
 import { DataTable } from "../../components/DataTable.tsx";
 import { FormDialog } from "../../components/FormDialog.tsx";
 import { FormField, inputClass } from "../../components/FormField.tsx";
-import { HintIcon } from "../../components/HintIcon.tsx";
 import { ApiError } from "../../lib/api.ts";
 import { useMe, useRights } from "../../lib/auth.ts";
 import { cx, textLink } from "../../lib/cx.ts";
@@ -312,8 +311,8 @@ export function UsersSection() {
               { onSuccess: close },
             );
         }}
+        hint={t("users:list.resetHint")}
       >
-        <HintIcon text={t("users:list.resetHint")} />
         <PasswordFields mismatch={mismatch} />
       </FormDialog>
 

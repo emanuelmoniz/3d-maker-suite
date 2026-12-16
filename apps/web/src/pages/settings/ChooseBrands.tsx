@@ -127,11 +127,13 @@ function BrandPicker({
 
   return (
     <div className="grid gap-3 rounded-md bg-surface-2 p-4">
-      <HintIcon text={t("integrations:catalog.pickHint")} />
       <div className="grid gap-1">
-        <label htmlFor={search} className="font-medium">
-          {t("integrations:catalog.search")}
-        </label>
+        <div className="flex items-center gap-1.5">
+          <label htmlFor={search} className="font-medium">
+            {t("integrations:catalog.search")}
+          </label>
+          <HintIcon text={t("integrations:catalog.pickHint")} />
+        </div>
         <input
           id={search}
           type="search"

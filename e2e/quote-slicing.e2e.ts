@@ -95,10 +95,10 @@ test("quote from a project: filled, preset changed, sliced, file added, saved, r
   await expect(page.getByLabel("Print time (minutes)")).toBeHidden();
 
   // Unticked and ticked again, unchanged: the project's setup and slice come back. The card
-  // leaves when unticked, so the picker adds it again.
+  // stays while unticked.
   await file.click();
   await expect(page.getByLabel("Print time (minutes)")).toBeVisible();
-  await addFile(page, "benchy.3mf");
+  await file.click();
   await expect(page.getByText(/^1h · \d+ g$/).first()).toBeVisible();
   await expect(page.getByText("Needs slicing", { exact: true })).toHaveCount(0);
   await expect(energy).toHaveText(/1[.,]00/);

@@ -98,12 +98,12 @@ function RoleForm({ role, roles }: { role: Role | null; roles: Role[] }) {
         )}
         {!fixed && role?.id !== mine?.id && (
           <div className="sm:col-span-2">
-            <HintIcon text={t("users:roles.fields.enabledHint")} />{" "}
             <Switch
               label={t("users:roles.fields.enabled")}
               checked={!draft.disabled}
               onChange={(e) => setDraft({ ...draft, disabled: !e.target.checked })}
-            />
+            />{" "}
+            <HintIcon text={t("users:roles.fields.enabledHint")} />
           </div>
         )}
         {fixed && <p className="text-muted sm:col-span-2">{t("users:roles.adminFixed")}</p>}

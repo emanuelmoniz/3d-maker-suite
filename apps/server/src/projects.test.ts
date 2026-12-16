@@ -387,6 +387,13 @@ describe("manual projects", () => {
     expect(await cost(unsliced.id)).toBe(0);
     // 150 g of PLA at 20.00 a kg, no printer: no wear or energy.
     expect(await cost(sliced.id)).toBe(300);
+    // Sorted by it, across pages: no setup first going up, the dearest first going down.
+    const sorted = async (sort: string) =>
+      (await app.inject(`/api/projects?sort=${sort}&pageSize=10`))
+        .json()
+        .items.map((p: { name: string }) => p.name);
+    expect(await sorted("cost")).toEqual(["None", "Unsliced", "Sliced"]);
+    expect(await sorted("-cost")).toEqual(["Sliced", "Unsliced", "None"]);
   });
 
   it("rejects non-http source links", async () => {

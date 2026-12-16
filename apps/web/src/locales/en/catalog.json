@@ -4,10 +4,6 @@
     "printers": "Printers",
     "filament": "Filament"
   },
-  "intro": {
-    "printers": "Add printer brands and models by hand, or let a slicer bring them. Printer and process presets come only from a slicer.",
-    "filament": "Add filament brands and materials by hand, or let a slicer bring them. Filament presets come only from a slicer."
-  },
   "tables": "Tables on this tab",
   "fromFiles": "From your slicer's files. Archive one to hide it from the pickers.",
   "source": {

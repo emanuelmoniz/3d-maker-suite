@@ -307,7 +307,14 @@ export const galleryImages = (p: {
         p.gallery.folders.some((d) => d === "" || f.path.startsWith(`${d}/`))),
   );
 
-export const projectSortFields = ["name", "createdAt", "multicolor", "lastPrintAt"] as const;
+/** `cost`: the print setup's estimated cost; a project without a setup sorts as none. */
+export const projectSortFields = [
+  "name",
+  "createdAt",
+  "multicolor",
+  "lastPrintAt",
+  "cost",
+] as const;
 /** `name` also searches the description; `material` matches any of the project's materials. */
 export const projectFilters = {
   name: { kind: "text" },

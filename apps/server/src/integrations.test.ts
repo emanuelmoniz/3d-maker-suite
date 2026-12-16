@@ -333,7 +333,7 @@ describe("integrations", () => {
     const { id } = await create();
     const res = await send("PATCH", `/api/integrations/${id}`, {
       enabled: false,
-      secrets: { token: "new" },
+      secrets: { token: "new-token" },
     });
     expect(res.json()).toMatchObject({ enabled: false, hasSecrets: true, capabilities: [] });
     // Disabled = off entirely: no manual sync or test either.
@@ -343,7 +343,8 @@ describe("integrations", () => {
     expect((await send("POST", `/api/integrations/${id}/test`)).statusCode).toBe(409);
     expect(res.json()).not.toHaveProperty("name");
     const row = db.select().from(schema.integrations).where(eq(schema.integrations.id, id)).get();
-    expect(row?.secrets).not.toContain("new");
+    // A "-" never occurs in base64, so the ciphertext can't contain it by chance.
+    expect(row?.secrets).not.toContain("new-token");
     expect((await send("PATCH", `/api/integrations/${id}`, { name: "x" })).statusCode).toBe(400);
   });
 

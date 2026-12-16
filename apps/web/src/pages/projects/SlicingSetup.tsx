@@ -2,7 +2,8 @@ import type { PlateSetupInput, Project } from "@3d-maker-suite/core";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "../../components/Button.tsx";
-import { FormField, inputClass } from "../../components/FormField.tsx";
+import { Combobox } from "../../components/Combobox.tsx";
+import { FormField } from "../../components/FormField.tsx";
 import { PlateSlice, plateKey, SliceSetup, usePlateFit } from "../../components/SliceSetup.tsx";
 import { useDraft } from "../../lib/draft.ts";
 import { useSlicers } from "../../lib/integrations.ts";
@@ -119,23 +120,26 @@ export function SlicingSetup({ project, setup }: { project: Project; setup: Slic
                 hint={t("projects:slicing.slicerHint")}
               >
                 {(p) => (
-                  <select
+                  <Combobox
                     {...p}
-                    className={inputClass}
                     value={slicers.usable(pick.slicerIntegrationId) ?? ""}
-                    onChange={(e) => picks.set({ slicerIntegrationId: e.target.value || null })}
-                  >
-                    <option value="">
-                      {t("projects:slicing.slicerDefault", {
-                        name: slicerLabel(slicers.resolve([]), slicers.nameOf(slicers.resolve([]))),
-                      })}
-                    </option>
-                    {slicers.slicers.map((s) => (
-                      <option key={s.id} value={s.id}>
-                        {slicerLabel(s.id, s.name)}
-                      </option>
-                    ))}
-                  </select>
+                    onChange={(v) => picks.set({ slicerIntegrationId: v || null })}
+                    options={[
+                      {
+                        value: "",
+                        label: t("projects:slicing.slicerDefault", {
+                          name: slicerLabel(
+                            slicers.resolve([]),
+                            slicers.nameOf(slicers.resolve([])),
+                          ),
+                        }),
+                      },
+                      ...slicers.slicers.map((s) => ({
+                        value: s.id,
+                        label: slicerLabel(s.id, s.name),
+                      })),
+                    ]}
+                  />
                 )}
               </FormField>
             )}
@@ -144,24 +148,23 @@ export function SlicingSetup({ project, setup }: { project: Project; setup: Slic
               hint={t("projects:slicing.autoSliceHint")}
             >
               {(p) => (
-                <select
+                <Combobox
                   {...p}
-                  className={inputClass}
                   value={pick.autoSlice == null ? "" : pick.autoSlice ? "on" : "off"}
-                  onChange={(e) =>
-                    picks.set({ autoSlice: e.target.value ? e.target.value === "on" : null })
-                  }
-                >
-                  <option value="">
-                    {t(
-                      rootOn
-                        ? "projects:slicing.autoSliceFolderOn"
-                        : "projects:slicing.autoSliceFolderOff",
-                    )}
-                  </option>
-                  <option value="on">{t("projects:slicing.autoSliceOn")}</option>
-                  <option value="off">{t("projects:slicing.autoSliceOff")}</option>
-                </select>
+                  onChange={(v) => picks.set({ autoSlice: v ? v === "on" : null })}
+                  options={[
+                    {
+                      value: "",
+                      label: t(
+                        rootOn
+                          ? "projects:slicing.autoSliceFolderOn"
+                          : "projects:slicing.autoSliceFolderOff",
+                      ),
+                    },
+                    { value: "on", label: t("projects:slicing.autoSliceOn") },
+                    { value: "off", label: t("projects:slicing.autoSliceOff") },
+                  ]}
+                />
               )}
             </FormField>
           </div>

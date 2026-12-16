@@ -134,6 +134,7 @@
       "addTitle": "Add filament material",
       "editTitle": "Edit filament material",
       "name": "Name",
+      "defaults": "Defaults for new presets",
       "defaultsHint": "Optional defaults, applied when you pick this material on a new preset.",
       "pricePerKg": "Default price per kg",
       "pricePerKgHint": "What a spool of this material costs when it has no price paid."

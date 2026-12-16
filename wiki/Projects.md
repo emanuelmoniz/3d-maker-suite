@@ -50,7 +50,7 @@ The list shows the same projects as a table.
 |---|---|
 | **Project** | The picture, the name, which opens the project, and a link icon (**Open design page**) when the project has a design page. **Archived** and **Offline** labels show here too |
 | **Materials** | The materials of the project's models. A filter lists the materials found |
-| **Cost** | The estimated production cost of its print setup, as the slice results add up. **No print setup yet** when the project has no setup |
+| **Cost** | The estimated production cost of its print setup, as the slice results add up. **No print setup yet** when the project has no setup. Sorting by it puts those first going up, and last going down |
 | **Slicing** | **Needs slicing** (in orange) or **Sliced**. Empty when no print setup exists. The filter also has **Not set up** |
 | **Last print** | When the project was last printed |
 | **Tags** | The project's tags, when tags are on |
@@ -314,13 +314,13 @@ These two save with the project's **Save**, like the rest of the setup. **Slice*
 
 ### Plates
 
-A file gets a card only once you add it. In **Add files**, pick a file (**Pick a file**, searchable as every dropdown in the app, lists the files not added yet) and press **Add**: its card appears in the **Files** section, with all its plates ticked. Add as many files as you like; a folder with many files stays short because only the added ones are listed. Each file's card has a remove button (a trash icon) on its right, for a file added by mistake: its plates leave the setup, and the picker adds it back.
+A file gets a card only once you add it. In **Add files**, pick a file (**Pick a file**, searchable as every dropdown in the app, lists the files not added yet) and press **Add**: its card appears in the **Files** section, with all its plates ticked. Add as many files as you like; a folder with many files stays short because only the added ones are listed. Each file's card has a remove button (a trash icon) on its right, for a file added by mistake: the file and its plates leave the setup, and the picker adds it back.
 
 Each added file is a card with its plates inside, and each plate is a card of its own. Cards start closed, except those of a file or plate that changed or is gone. Press a card's header to open or close it, or use **Expand all** and **Collapse all** above the files.
 
 Only a checkbox picks plates:
 
-- A file's checkbox ticks all its plates, or unticks them all. When only some are ticked it shows a dash, and a click ticks all of them. Untick them all and the card leaves the list; the picker adds it back.
+- A file's checkbox ticks all its plates, or unticks them all. When only some are ticked it shows a dash, and a click ticks all of them. Untick them all and the card stays, saying **0 of 2 plates**, until you remove it; after you save and open the setup again, a file with no plate ticked isn't listed.
 - A plate's checkbox ticks that plate alone.
 
 A file's header says **2 of 4 plates**, and shows a warning mark when one of its plates changed or is gone. A plate's header shows its picture and name. When the plate is ticked, it also shows its printer, the colors of its filament slots and its status:

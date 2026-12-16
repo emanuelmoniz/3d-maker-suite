@@ -43,7 +43,7 @@ import { capableRows, presetLibrary } from "../integrations/capabilities.ts";
 import { alertTasks, archivedAtOf, archivedWhere, resolveItemAlerts } from "../lib/archive.ts";
 import { assertRootEditable, projectAccessOf, rootRule, visibleProjects } from "../lib/auth.ts";
 import { projectLabel } from "../lib/catalog.ts";
-import { projectSetupCosts } from "../lib/cost.ts";
+import { projectSetupCosts, setupCostColumn } from "../lib/cost.ts";
 import { assertFree, deleteItem } from "../lib/dependents.ts";
 import type { HubChannel } from "../lib/hubChannel.ts";
 import { columnFilter, listPage, taggedWith } from "../lib/list.ts";
@@ -408,8 +408,11 @@ export const projectsRoutes =
           slicerOf()?.row.id,
           platePresets(db, adapters),
         );
+        // The cost is worked out here, not stored: only a sort by it needs every project's.
+        const byCost = req.query.sort?.replace(/^-/, "") === "cost";
         const page = listPage(db, projects, req.query, {
           sort: {
+            cost: byCost ? setupCostColumn(db) : sql`null`,
             // The name starts with the number: sorting by it sorts the name as shown.
             name: projects.number,
             createdAt: projects.createdAt,

@@ -1,5 +1,5 @@
 import { expect, test } from "./fixtures.ts";
-import { seedPrinter } from "./helpers.ts";
+import { pick, seedPrinter } from "./helpers.ts";
 
 const NOT_HEARD = /The printer's announcement wasn't heard/;
 const BUSY = /The printer answered but takes no more connections/;
@@ -106,7 +106,8 @@ test("moving a printer at its connection limit saves without a passing test", as
   await testButton.click();
   await expect(page.getByText(BUSY)).toBeVisible();
   await expect(page.getByText(SAVE_ANYWAY)).toHaveCount(0);
-  await page.getByLabel("Reached from").selectOption(deviceId);
+  // The machine is the list's second option, after "This server".
+  await pick(page.getByLabel("Reached from"), 1);
   await testButton.click();
   await expect(page.getByText(SAVE_ANYWAY)).toBeVisible();
   await page.getByRole("button", { name: "Save changes" }).click();

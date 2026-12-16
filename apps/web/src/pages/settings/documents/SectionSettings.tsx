@@ -634,6 +634,8 @@ export function SectionSettings({
   const as = <T extends DocumentSection["type"]>() =>
     onChange as unknown as Change<DocumentSectionOf<T>>;
   let own: ReactNode = null;
+  // What the Content block's (i) icon explains, for a type whose settings need it.
+  let ownHint: string | undefined;
   switch (section.type) {
     case "text":
       own = (
@@ -649,9 +651,9 @@ export function SectionSettings({
       );
       break;
     case "envelopeWindow":
+      ownHint = t("settings:documents.editor.window.hint");
       own = (
         <>
-          <HintIcon text={t("settings:documents.editor.window.hint")} />
           <RichContent
             section={section}
             variables={variables}
@@ -695,13 +697,18 @@ export function SectionSettings({
       own = <TotalsSettings section={section} onChange={as<"totals">()} />;
       break;
     case "pageBreak":
-      own = <HintIcon text={t("settings:documents.editor.pageBreak.hint")} />;
+      ownHint = t("settings:documents.editor.pageBreak.hint");
       break;
   }
   // 6.6.0 Step 5: the settings fold into blocks, the first (its own) open, the rest closed.
   return (
     <Panel title={name}>
-      <Collapsible title={t("settings:documents.editor.blocks.content")} className="" defaultOpen>
+      <Collapsible
+        title={t("settings:documents.editor.blocks.content")}
+        hint={ownHint}
+        className=""
+        defaultOpen
+      >
         {/* The block's own settings keep the panel's spacing between them (6.6.0 Step 5). */}
         <div className="grid gap-4">{own}</div>
       </Collapsible>

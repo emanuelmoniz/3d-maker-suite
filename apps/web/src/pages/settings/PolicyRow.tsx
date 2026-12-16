@@ -432,7 +432,7 @@ export function PolicyFields({
               hint={t("integrations:policies.at.hint")}
             />
           ) : (
-            <HintIcon text={t("integrations:policies.manualHint")} />
+            <p className="text-muted">{t("integrations:policies.manualHint")}</p>
           )}
         </fieldset>
         {/* A source that also tracks its prints live raises theirs by the same boxes. */}
@@ -446,8 +446,9 @@ export function PolicyFields({
         {/* Without accounts there are no editors. */}
         {accounts && (
           <fieldset className="grid gap-1">
-            <legend className="mb-2 font-semibold">
+            <legend className="mb-2 inline-flex items-center gap-1.5 font-semibold">
               {t("integrations:policies.editors.title")}
+              <HintIcon text={t("integrations:policies.editors.hint")} />
             </legend>
             <Switch
               label={t("integrations:policies.editors.sync")}
@@ -465,7 +466,6 @@ export function PolicyFields({
                 onChange={(e) => set({ editorReview: e.target.checked })}
               />
             )}
-            <HintIcon text={t("integrations:policies.editors.hint")} />
           </fieldset>
         )}
       </div>
@@ -640,7 +640,6 @@ export function ReviewPeriod({
   return (
     // In its own dialog, titled "Review a period".
     <div className="grid gap-3">
-      <HintIcon text={t("integrations:sync.periodHint")} />
       <div className="flex flex-wrap items-end gap-3">
         <div className="w-full @xl:w-56">
           <FormField label={t("integrations:sync.range")}>
@@ -708,7 +707,7 @@ export function Schedule({
   const { t } = useTranslation();
   return (
     <div className="grid gap-3">
-      <FormField label={t("integrations:policies.frequency")}>
+      <FormField label={t("integrations:policies.frequency")} hint={hint}>
         {(f) => (
           <Combobox
             {...f}
@@ -721,7 +720,6 @@ export function Schedule({
         )}
       </FormField>
       <ScheduleAt policy={p} name={name} disabled={disabled} set={set} />
-      <HintIcon text={hint} />
     </div>
   );
 }

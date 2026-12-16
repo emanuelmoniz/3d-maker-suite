@@ -1259,18 +1259,15 @@ function QuoteForm({ ctx, editing }: { ctx: CostContext; editing?: Quote }) {
             {editing && (
               <FormField label={t("costs:saved.statusLabel")} hint={t("costs:saved.statusHint")}>
                 {(p) => (
-                  <select
+                  <Combobox
                     {...p}
-                    className={inputClass}
                     value={status}
-                    onChange={(e) => setStatus(e.target.value as QuoteStatus)}
-                  >
-                    {QUOTE_STATUSES.map((s) => (
-                      <option key={s} value={s}>
-                        {t(QUOTE_STATUS_LABELS[s])}
-                      </option>
-                    ))}
-                  </select>
+                    onChange={(v) => setStatus(v as QuoteStatus)}
+                    options={QUOTE_STATUSES.map((s) => ({
+                      value: s,
+                      label: t(QUOTE_STATUS_LABELS[s]),
+                    }))}
+                  />
                 )}
               </FormField>
             )}
@@ -1408,23 +1405,22 @@ function QuoteForm({ ctx, editing }: { ctx: CostContext; editing?: Quote }) {
                 hint={t("costs:saved.documentTemplateHint")}
               >
                 {(p) => (
-                  <select
+                  <Combobox
                     {...p}
-                    className={inputClass}
                     value={pickedTemplate}
-                    onChange={(e) => setDocumentTemplateId(e.target.value)}
-                  >
-                    <option value="">
-                      {t("costs:saved.documentTemplateDefault", { name: defaultTemplate?.name })}
-                    </option>
-                    {documentTemplates
-                      .filter((x) => !x.isDefault)
-                      .map((x) => (
-                        <option key={x.id} value={x.id}>
-                          {x.name}
-                        </option>
-                      ))}
-                  </select>
+                    onChange={setDocumentTemplateId}
+                    options={[
+                      {
+                        value: "",
+                        label: t("costs:saved.documentTemplateDefault", {
+                          name: defaultTemplate?.name,
+                        }),
+                      },
+                      ...documentTemplates
+                        .filter((x) => !x.isDefault)
+                        .map((x) => ({ value: x.id, label: x.name })),
+                    ]}
+                  />
                 )}
               </FormField>
             )}

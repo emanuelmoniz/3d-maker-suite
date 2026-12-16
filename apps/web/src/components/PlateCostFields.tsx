@@ -98,7 +98,7 @@ export function PlateCostFields({
   as?: "h4" | "h5" | "h6";
   /** Whose options these are, e.g. the plate's name, for the section's name. */
   of?: string;
-  /** Its heading is shown by the section around it (6.6.0 Step 4). */
+  /** Its heading and (i) icon are shown by the fold around it (6.6.0 Step 4). */
   hideHeading?: boolean;
 }) {
   const { t } = useTranslation();
@@ -135,14 +135,15 @@ export function PlateCostFields({
       aria-label={of ? t("costs:options.titleOf", { name: of }) : undefined}
       className="grid gap-2"
     >
-      <div className="flex items-center gap-1.5">
-        {!hideHeading && (
+      {/* Without its heading, the fold around it carries the (i) icon. */}
+      {!hideHeading && (
+        <div className="flex items-center gap-1.5">
           <Heading id={id} className="font-medium">
             {t("costs:options.title")}
           </Heading>
-        )}
-        <HintIcon text={t("costs:options.hint")} />
-      </div>
+          <HintIcon text={t("costs:options.hint")} />
+        </div>
+      )}
       <ul className="grid gap-1">
         <li className="flex flex-wrap items-center gap-x-4 gap-y-1">
           {toggle("printerWear")}

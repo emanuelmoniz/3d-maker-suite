@@ -804,7 +804,12 @@ function PeriodDialog({
   const { t } = useTranslation();
   const navigate = useNavigate();
   return (
-    <AddDialog open={open} title={t("integrations:sync.period")} onClose={onClose}>
+    <AddDialog
+      open={open}
+      title={t("integrations:sync.period")}
+      hint={t("integrations:sync.periodHint")}
+      onClose={onClose}
+    >
       <div className="@container">
         <ReviewPeriod
           lastRunAt={lastRunAt}

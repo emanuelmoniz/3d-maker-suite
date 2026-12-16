@@ -575,10 +575,10 @@ test("quotes: a quote is sent by email with its PDF, and shows when and to whom"
     const template = dialog.getByLabel("Template");
     const noValue = dialog.getByText("Left out, no value on this quote: {{company.email}}");
     await dialog.getByRole("button", { name: "Cc/Bcc" }).click();
-    await template.selectOption({ label: "Short" });
+    await pick(template, "Short");
     await expect(remove("desk@short.test")).toBeVisible();
     await expect(noValue).toBeVisible();
-    await template.selectOption({ label: "Quote (default)" });
+    await pick(template, "Quote (default)");
     await expect(remove("desk@short.test")).toHaveCount(0);
     await expect(noValue).toHaveCount(0);
 
@@ -586,13 +586,13 @@ test("quotes: a quote is sent by email with its PDF, and shows when and to whom"
     const to = dialog.getByLabel("To", { exact: true });
     await to.fill("extra@client.test");
     await to.press("Enter");
-    await template.selectOption({ label: "Short" });
+    await pick(template, "Short");
     await expect(dialog.getByText(/Replace them with those of Short\?/)).toBeVisible();
     await expect(remove("extra@client.test")).toBeVisible();
     await dialog.getByRole("button", { name: "Use the template's" }).click();
     await expect(remove("extra@client.test")).toHaveCount(0);
     await expect(remove("desk@short.test")).toBeVisible();
-    await template.selectOption({ label: "Quote (default)" });
+    await pick(template, "Quote (default)");
     await expect(remove("desk@short.test")).toHaveCount(0);
 
     // A wrong address is marked and blocks Send until it is removed.
@@ -618,7 +618,7 @@ test("quotes: a quote is sent by email with its PDF, and shows when and to whom"
 
     // Another template fills the subject and message again; Edit template opens it in Settings.
     // The recipients typed here stay.
-    await template.selectOption({ label: "Short" });
+    await pick(template, "Short");
     await dialog.getByRole("button", { name: "Keep mine" }).click();
     await expect(remove("bo@client.test")).toBeVisible();
     await expect(remove("desk@short.test")).toHaveCount(0);
@@ -705,7 +705,7 @@ test("quotes: a quote is sent by email with its PDF, and shows when and to whom"
 
     // Set by hand on the form: Canceled.
     await page.goto(`/quotes/${other.id}`);
-    await page.getByLabel("Status", { exact: true }).selectOption({ label: "Canceled" });
+    await pick(page.getByLabel("Status", { exact: true }), "Canceled");
     await page.getByRole("button", { name: "Save changes" }).click();
     await expect(page.getByText("Changes saved.")).toBeVisible();
     expect(await app.api("GET", `/api/costs/quotes/${other.id}`)).toMatchObject({

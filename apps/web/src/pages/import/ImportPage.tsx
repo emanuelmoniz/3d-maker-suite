@@ -3,7 +3,6 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Combobox } from "../../components/Combobox.tsx";
 import { FormField } from "../../components/FormField.tsx";
-import { HintIcon } from "../../components/HintIcon.tsx";
 import { Tabs } from "../../components/Tabs.tsx";
 import { ExportSection } from "./ExportSection.tsx";
 import { ENTITIES } from "./entities.ts";
@@ -17,7 +16,7 @@ function ImportSection() {
   const [entity, setEntity] = useState<ImportEntity>("spools");
   return (
     <section aria-label={t("import:import.title")} className="grid gap-4">
-      <HintIcon text={t("import:import.hint")} />
+      <p className="text-muted">{t("import:import.hint")}</p>
 
       <ImportFlow
         key={entity}

@@ -62,15 +62,17 @@ export function LogSection({ v, saved, set }: Pick<ConfigCtx, "v" | "saved" | "s
 
   return (
     <div className="grid gap-4">
-      <HintIcon text={t("settings:logs.hint")} />
-      <label className="flex items-center gap-2">
-        <input
-          type="checkbox"
-          checked={v.logActive}
-          onChange={(e) => set({ logActive: e.target.checked })}
-        />
-        <span className="font-medium">{t("settings:logs.active")}</span>
-      </label>
+      <div className="flex items-center gap-1.5">
+        <label className="flex items-center gap-2">
+          <input
+            type="checkbox"
+            checked={v.logActive}
+            onChange={(e) => set({ logActive: e.target.checked })}
+          />
+          <span className="font-medium">{t("settings:logs.active")}</span>
+        </label>
+        <HintIcon text={t("settings:logs.hint")} />
+      </div>
       <fieldset className="grid gap-1">
         <legend className="mb-1 font-medium">{t("settings:logs.levels")}</legend>
         <div className="flex flex-wrap gap-x-4 gap-y-1">

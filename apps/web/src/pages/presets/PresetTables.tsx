@@ -170,10 +170,12 @@ export function FilamentPresets() {
       )}
       <section id="filament-presets" className="grid scroll-mt-4 gap-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-base font-semibold">{t("filament:presets.title")}</h2>
+          <div className="flex items-center gap-1.5">
+            <h2 className="text-base font-semibold">{t("filament:presets.title")}</h2>
+            <HintIcon text={t("catalog:fromFiles")} />
+          </div>
           <SyncButton types={["filamentPresets"]} />
         </div>
-        <HintIcon text={t("catalog:fromFiles")} />
         {presets.data && (
           <DataTable
             label={t("filament:presets.table")}

@@ -607,11 +607,16 @@ test("files and plates fold; only a checkbox picks, and a picked spool shows its
   await file.click();
   await expect(plates.first()).toBeChecked();
   await expect(plates.nth(1)).toBeChecked();
-  // From all: none — the card leaves, and the picker adds it back.
+  // From all: none. The card stays, with no plate ticked, and a click ticks them all again.
   await file.click();
+  await expect(file).not.toBeChecked();
+  await expect(fileHeader).toContainText("0 of 2 plates");
+  await file.click();
+  await expect(file).toBeChecked();
+  // Its remove button takes the file off; the picker adds it back.
+  await section.getByRole("button", { name: "Remove two.3mf" }).click();
   await expect(fileHeader).toHaveCount(0);
   await addFile(section, "two.3mf");
-  await openSections(page, "Files");
   await expect(file).toBeChecked();
 
   await section.getByRole("button", { name: "Expand all" }).click();

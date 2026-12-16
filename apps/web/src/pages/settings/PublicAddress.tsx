@@ -3,6 +3,7 @@ import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "../../components/Button.tsx";
+import { Combobox } from "../../components/Combobox.tsx";
 import { inputClass } from "../../components/FormField.tsx";
 import { HintIcon } from "../../components/HintIcon.tsx";
 import { useSavePart } from "../../components/SaveBar.tsx";
@@ -151,18 +152,13 @@ export function PublicAddress({
               <span className="block font-medium">{o.label}</span>
               <span className="block text-muted">{o.hint}</span>
               {mode === o.id && o.id === "internal" && !typedInternal && (
-                <select
+                <Combobox
                   aria-label={t("settings:server.public.internal")}
                   className={`${inputClass} mt-2`}
                   value={url}
-                  onChange={(e) => onChange(e.target.value)}
-                >
-                  {ips.map((u) => (
-                    <option key={u} value={u}>
-                      {u}
-                    </option>
-                  ))}
-                </select>
+                  onChange={onChange}
+                  options={ips.map((u) => ({ value: u, label: u }))}
+                />
               )}
               {mode === o.id &&
                 o.id === "internal" &&

@@ -4,6 +4,7 @@ import { useNavigate, useParams } from "@tanstack/react-router";
 import { Box, EyeOff, File, Folder, FolderOpen, Laptop, Server } from "lucide-react";
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Combobox } from "../../components/Combobox.tsx";
 import { FormField, inputClass } from "../../components/FormField.tsx";
 import { HintIcon } from "../../components/HintIcon.tsx";
 import { ItemMissing } from "../../components/ItemMissing.tsx";
@@ -358,22 +359,20 @@ function FolderForm({ root }: { root: Root | null }) {
         </fieldset>
         <FormField label={t("settings:folder.files")} hint={t("settings:folder.filesHint")}>
           {(p) => (
-            <select
+            <Combobox
               {...p}
               className={`${inputClass} sm:max-w-xs`}
-              value={draft.filesDepth ?? ""}
-              onChange={(e) =>
-                set({ filesDepth: e.target.value === "" ? null : Number(e.target.value) })
-              }
-            >
-              <option value="">{t("settings:folder.filesAll")}</option>
-              <option value={0}>{t("settings:folder.filesNone")}</option>
-              {FILES_DEPTHS.map((n) => (
-                <option key={n} value={n}>
-                  {t("settings:folder.filesLevels", { count: n })}
-                </option>
-              ))}
-            </select>
+              value={draft.filesDepth == null ? "" : String(draft.filesDepth)}
+              onChange={(v) => set({ filesDepth: v === "" ? null : Number(v) })}
+              options={[
+                { value: "", label: t("settings:folder.filesAll") },
+                { value: "0", label: t("settings:folder.filesNone") },
+                ...FILES_DEPTHS.map((n) => ({
+                  value: String(n),
+                  label: t("settings:folder.filesLevels", { count: n }),
+                })),
+              ]}
+            />
           )}
         </FormField>
         {root && draft.filesDepth !== root.filesDepth && (

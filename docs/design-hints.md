@@ -9,11 +9,19 @@ outside closes it.
 - `apps/web/src/components/HintIcon.tsx` — the (i) icon and its tooltip. Takes `text` (a ReactNode;
   usually one i18n string). The accessible name is `common:hint`.
 - `FormField` (`hint` prop) — renders the hint as a `HintIcon` next to the field's label. Errors
-  stay a red paragraph under the field (`text-bad`); only hints move behind the icon.
+  stay a red paragraph under the field (`text-bad`); only hints move behind the icon. State about
+  the field's value (what was left out) goes in its `note` prop: visible muted text under it.
 - `PageHeader` (`hint` prop) — renders the page's explanation as a `HintIcon` next to the title,
   after the Help link. `description` stays for content the page is about (an email, an uptime).
 - `Section` (`hint` prop) — renders the hint next to the section title in its heading row.
 - `AddDialog` / `FormDialog` (`hint` prop) — renders the hint next to the dialog's title.
+- `Collapsible` (`hint` prop) — renders the hint in the card's title row, outside the fold button.
+- `SearchPicker` (`hint` prop) — renders the hint next to the picker's label.
+- A switch or checkbox with a hint: the icon follows its label on the same line
+  (`<Switch … />{" "}<HintIcon … />`, or a `flex items-center gap-1.5` row around a `<label>`).
+- A block with no title of its own gets none: give the hint to the nearest label, heading or fold
+  it explains. Never an icon on a line of its own. Steps to follow (a command's "run this:") stay
+  visible text.
 
 ## Rules for new hints
 

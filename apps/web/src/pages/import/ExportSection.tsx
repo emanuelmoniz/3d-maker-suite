@@ -52,11 +52,11 @@ export function ExportSection() {
 
   return (
     <section aria-label={t("import:exportAll.title")} className="grid gap-4">
-      <HintIcon text={t("import:exportAll.hint")} />
-
       <div className="grid gap-2 rounded-lg border border-border bg-surface p-4">
-        <h3 className="font-medium">{t("import:exportAll.sheetTitle")}</h3>
-        <HintIcon text={t("import:exportAll.sheetHint")} />
+        <div className="flex items-center gap-1.5">
+          <h3 className="font-medium">{t("import:exportAll.sheetTitle")}</h3>
+          <HintIcon text={t("import:exportAll.sheetHint")} />
+        </div>
         <div className="flex flex-wrap items-end gap-3">
           <FormField label={t("import:exportAll.sheetWhat")}>
             {(p) => (

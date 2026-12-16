@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { Combobox } from "../../components/Combobox.tsx";
 import { FormField, formGrid, fullRow, inputClass } from "../../components/FormField.tsx";
 import { formatNumber } from "../../lib/format.ts";
 import { usePreferences } from "../../lib/preferences.ts";
@@ -44,16 +45,16 @@ export function CostFields({ values, kind }: { values?: Values; kind: Kind }) {
   const defaults = useCostDefaults(kind);
   const onOff = (v: boolean) => t(v ? "printers:costs.on" : "printers:costs.off");
   const select = (name: "includeMaintenanceCost" | "countInCosts", def: boolean) => (p: object) => (
-    <select
+    <Combobox
       {...p}
       name={name}
-      className={inputClass}
       defaultValue={values?.[name] == null ? "" : String(values[name])}
-    >
-      <option value="">{t("printers:costs.default", { value: onOff(def) })}</option>
-      <option value="true">{onOff(true)}</option>
-      <option value="false">{onOff(false)}</option>
-    </select>
+      options={[
+        { value: "", label: t("printers:costs.default", { value: onOff(def) }) },
+        { value: "true", label: onOff(true) },
+        { value: "false", label: onOff(false) },
+      ]}
+    />
   );
   return (
     // A row of its own in a `formGrid`, its fields two by two.

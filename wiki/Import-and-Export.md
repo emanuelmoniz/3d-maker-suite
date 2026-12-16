@@ -108,7 +108,7 @@ To fix many at once, tick the rows, open **Bulk edit…** and set **Folder** to 
 
 ## Export
 
-The **Export** tab says **Take your data out, to keep, edit or use elsewhere.** Its **Spreadsheet** card has the same columns as the import template, plus an `id` column.
+The **Export** tab's **Spreadsheet** card has the same columns as the import template, plus an `id` column.
 
 1. Pick **What to export**.
 2. Pick a **Format**.

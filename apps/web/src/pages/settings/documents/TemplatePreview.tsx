@@ -136,7 +136,10 @@ export function TemplatePreview({
       className="grid content-start gap-2"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-base font-semibold">{t("settings:documents.templates.preview")}</h2>
+        <div className="flex items-center gap-1.5">
+          <h2 className="text-base font-semibold">{t("settings:documents.templates.preview")}</h2>
+          <HintIcon text={t("settings:documents.editor.preview.hint")} />
+        </div>
         <div className="flex items-center gap-1">
           {pages > 0 && (
             <span className="mr-2 text-sm text-muted" data-testid="preview-pages">
@@ -176,7 +179,6 @@ export function TemplatePreview({
           </Button>
         </div>
       </div>
-      <HintIcon text={t("settings:documents.editor.preview.hint")} />
       {children}
       {failed ? (
         <p role="alert" className="text-bad">

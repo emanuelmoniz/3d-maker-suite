@@ -671,11 +671,9 @@ export function ProjectFiles({ project }: { project: ProjectDetail }) {
             {t("projects:files.newFolder")}
           </Button>
           <FilePick inputRef={picker} multiple onFiles={(f) => onFiles("", f)} />
+          <HintIcon text={t("projects:files.dropHint")} />
         </Write>
       </div>
-      <Write can="projects" when={project.canEdit}>
-        <HintIcon text={t("projects:files.dropHint")} />
-      </Write>
       {view}
       <Write can="projects" when={project.canEdit}>
         <div className="mb-2 flex flex-wrap items-center gap-2">

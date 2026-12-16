@@ -86,46 +86,51 @@ export function MaterialFields({
           />
         )}
       </FormField>
-      <HintIcon text={t("filament:catalog.materials.defaultsHint")} />
-      <FormField label={t("filament:presets.nozzleTemp")}>
-        {(p) => (
-          <input
-            {...p}
-            name="nozzle"
-            type="number"
-            min={1}
-            step={1}
-            className={inputClass}
-            defaultValue={m?.nozzleTempC ?? ""}
-          />
-        )}
-      </FormField>
-      <FormField label={t("filament:presets.bedTemp")}>
-        {(p) => (
-          <input
-            {...p}
-            name="bed"
-            type="number"
-            min={0}
-            step={1}
-            className={inputClass}
-            defaultValue={m?.bedTempC ?? ""}
-          />
-        )}
-      </FormField>
-      <FormField label={t("filament:presets.density")}>
-        {(p) => (
-          <input
-            {...p}
-            name="density"
-            type="number"
-            min={0.1}
-            step={0.01}
-            className={inputClass}
-            defaultValue={m?.densityGcm3 ?? ""}
-          />
-        )}
-      </FormField>
+      <fieldset className="grid gap-4">
+        <legend className="mb-2 inline-flex items-center gap-1.5 font-medium">
+          {t("filament:catalog.materials.defaults")}
+          <HintIcon text={t("filament:catalog.materials.defaultsHint")} />
+        </legend>
+        <FormField label={t("filament:presets.nozzleTemp")}>
+          {(p) => (
+            <input
+              {...p}
+              name="nozzle"
+              type="number"
+              min={1}
+              step={1}
+              className={inputClass}
+              defaultValue={m?.nozzleTempC ?? ""}
+            />
+          )}
+        </FormField>
+        <FormField label={t("filament:presets.bedTemp")}>
+          {(p) => (
+            <input
+              {...p}
+              name="bed"
+              type="number"
+              min={0}
+              step={1}
+              className={inputClass}
+              defaultValue={m?.bedTempC ?? ""}
+            />
+          )}
+        </FormField>
+        <FormField label={t("filament:presets.density")}>
+          {(p) => (
+            <input
+              {...p}
+              name="density"
+              type="number"
+              min={0.1}
+              step={0.01}
+              className={inputClass}
+              defaultValue={m?.densityGcm3 ?? ""}
+            />
+          )}
+        </FormField>
+      </fieldset>
       <FormField
         label={`${t("filament:catalog.materials.pricePerKg")} (${currency})`}
         hint={t("filament:catalog.materials.pricePerKgHint")}

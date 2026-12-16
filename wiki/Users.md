@@ -57,7 +57,7 @@ Press **Add user**. The person can sign in right away.
 
 ### Reset password
 
-**Reset password** on a row opens **Reset the password of** that person. Type **New password** and **Repeat the password**. The dialog says **They are signed out everywhere and use the new password next time.** Different passwords show **The two passwords don't match.**
+**Reset password** on a row opens **Reset the password of** that person. Type **New password** and **Repeat the password**. The (i) icon next to the dialog's title says **They are signed out everywhere and use the new password next time.** Different passwords show **The two passwords don't match.**
 
 ### Disable and enable
 

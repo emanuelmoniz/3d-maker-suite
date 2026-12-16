@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures.ts";
-import { saveChanges } from "./helpers.ts";
+import { pick, saveChanges } from "./helpers.ts";
 
 const PASSWORD = "correct horse";
 
@@ -262,8 +262,8 @@ test("users: my alerts and delivery on My account, an admin sets another user's 
   // The admin gives Vic maintenance alerts by notify.
   await page.goto(`/users/${eva.id}`);
   const maintenance = page.getByLabel("Maintenance due");
-  await expect(maintenance).toHaveValue("");
-  await maintenance.selectOption("notify");
+  await expect(maintenance).toHaveValue(/^Same as role/);
+  await pick(maintenance, "Notify");
   await page.getByRole("button", { name: "Save" }).click();
   await expect(page.getByText("Saved", { exact: true })).toBeVisible();
 
@@ -271,15 +271,15 @@ test("users: my alerts and delivery on My account, an admin sets another user's 
   await page.context().clearCookies();
   await post("/api/auth/login", { email: "vic@example.com", password: PASSWORD });
   await page.goto("/account");
-  await expect(page.getByLabel("Maintenance due")).toHaveValue("notify");
+  await expect(page.getByLabel("Maintenance due")).toHaveValue("Notify");
   // A viewer has no integrations or hub permission: those kinds aren't listed.
   await expect(page.getByLabel("Sync failed")).toHaveCount(0);
-  await page.getByLabel("Spool running low").selectOption("off");
+  await pick(page.getByLabel("Spool running low"), "Off");
   await saveChanges(page);
   await page.reload();
-  await expect(page.getByLabel("Spool running low")).toHaveValue("off");
+  await expect(page.getByLabel("Spool running low")).toHaveValue("Off");
   await page.getByRole("button", { name: "Reset all to the role" }).click();
-  await expect(page.getByLabel("Spool running low")).toHaveValue("");
+  await expect(page.getByLabel("Spool running low")).toHaveValue(/^Same as role/);
 
   await page.getByRole("switch", { name: "Email" }).check({ force: true });
   await page.getByLabel("ntfy topic").fill("vic-alerts");

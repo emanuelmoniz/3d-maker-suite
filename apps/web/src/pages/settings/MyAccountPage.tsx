@@ -3,7 +3,6 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "../../components/Button.tsx";
 import { FormField, inputClass } from "../../components/FormField.tsx";
-import { HintIcon } from "../../components/HintIcon.tsx";
 import { PageHeader } from "../../components/PageHeader.tsx";
 import { SavePage, useSavePart } from "../../components/SaveBar.tsx";
 import { cardGrid, Section } from "../../components/Section.tsx";
@@ -42,7 +41,6 @@ function DeliveryForm({ delivery, email }: { delivery: Delivery; email: string }
 
   return (
     <div className="grid gap-4">
-      <HintIcon text={t("users:delivery.hint")} />
       <div>
         <Switch
           label={t("users:delivery.email")}
@@ -197,7 +195,11 @@ export function MyAccountPage() {
             <Section title={t("users:account.profile")}>
               <AccountSection />
             </Section>
-            <Section title={t("users:delivery.title")} id="delivery">
+            <Section
+              title={t("users:delivery.title")}
+              id="delivery"
+              hint={t("users:delivery.hint")}
+            >
               {delivery.data ? (
                 <DeliveryForm
                   key={JSON.stringify(delivery.data)}

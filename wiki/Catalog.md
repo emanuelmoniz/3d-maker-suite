@@ -79,7 +79,7 @@ The models of each brand. **Add model** opens [the model form](#printer-model-fo
 
 ### Printer presets and Process presets
 
-These two tables list what the slicer brought. They have no add button. A line under each title says **From your slicer's files. Archive one to hide it from the pickers.** The columns are explained on [Presets](Presets.md#printer-presets).
+These two tables list what the slicer brought. They have no add button. The (i) icon next to each title says **From your slicer's files. Archive one to hide it from the pickers.** The columns are explained on [Presets](Presets.md#printer-presets).
 
 At the end of the page, **How presets arrive** says where presets come from and links to [Integrations](Catalog-Settings.md#sources) and to the zip upload.
 
@@ -147,7 +147,7 @@ The same fields as the printer brand form: **Name**, **Website** and **Logo**.
 
 ![The filament material form](../docs/images/wiki-filament-material-new.png)
 
-The form says **Optional defaults, applied when you pick this material on a new preset.**
+**Nozzle (°C)**, **Bed (°C)** and **Density (g/cm³)** sit under **Defaults for new presets**, whose (i) icon says **Optional defaults, applied when you pick this material on a new preset.**
 
 | Field | What it means | Required | Example |
 |---|---|---|---|

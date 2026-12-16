@@ -335,10 +335,12 @@ export function PresetsTab() {
               aria-labelledby="preset-held"
               className="rounded-lg border border-l-4 border-border border-l-warn bg-surface px-4 py-3"
             >
-              <h2 id="preset-held" className="text-base font-semibold">
-                {t("hub:presets.heldTitle")}
-              </h2>
-              <HintIcon text={t("hub:presets.heldHint")} />
+              <div className="flex items-center gap-1.5">
+                <h2 id="preset-held" className="text-base font-semibold">
+                  {t("hub:presets.heldTitle")}
+                </h2>
+                <HintIcon text={t("hub:presets.heldHint")} />
+              </div>
               {resolve.isError && (
                 <p role="alert" className="text-bad">
                   {t("hub:errors.generic")}
@@ -450,8 +452,11 @@ export function PresetsTab() {
           </section>
 
           {gone.length > 0 && (
-            <Collapsible className="" title={t("hub:presets.deletedTitle", { count: gone.length })}>
-              <HintIcon text={t("hub:presets.deletedHint")} />
+            <Collapsible
+              className=""
+              title={t("hub:presets.deletedTitle", { count: gone.length })}
+              hint={t("hub:presets.deletedHint")}
+            >
               <ul className="mt-2 divide-y divide-border">
                 {gone.map((p) => (
                   <li key={p.id} className="flex items-center justify-between gap-2 py-2">

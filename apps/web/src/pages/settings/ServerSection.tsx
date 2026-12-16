@@ -182,12 +182,12 @@ export function StartAtLogin() {
   if (!login.data?.supported) return null;
   return (
     <div>
-      <HintIcon text={t("settings:server.startAtLoginHint")} />{" "}
       <Switch
         label={t("settings:server.startAtLogin")}
         checked={draft ?? login.data.enabled}
         onChange={(e) => setDraft(e.target.checked)}
-      />
+      />{" "}
+      <HintIcon text={t("settings:server.startAtLoginHint")} />
       {setLogin.isError && (
         <p role="alert" className="text-bad">
           {t("settings:saveError")}
@@ -208,12 +208,15 @@ export function HubSwitch() {
   return (
     <div>
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
-        <Switch
-          label={t("settings:hub.enabled")}
-          checked={on}
-          disabled={noUsers && !on}
-          onChange={(e) => set({ hubEnabled: e.target.checked })}
-        />
+        <span className="inline-flex items-center gap-1.5">
+          <Switch
+            label={t("settings:hub.enabled")}
+            checked={on}
+            disabled={noUsers && !on}
+            onChange={(e) => set({ hubEnabled: e.target.checked })}
+          />
+          <HintIcon text={t("settings:hub.enabledHint")} />
+        </span>
         <a
           href={`${REPO_URL}/releases/latest`}
           target="_blank"
@@ -222,7 +225,6 @@ export function HubSwitch() {
         >
           {t("settings:hub.releases")}
         </a>
-        <HintIcon text={t("settings:hub.enabledHint")} />
       </div>
       {noUsers && (
         <p className="text-muted">

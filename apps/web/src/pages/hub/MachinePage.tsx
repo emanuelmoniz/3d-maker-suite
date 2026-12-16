@@ -191,8 +191,8 @@ function ChangeUserDialogs({
             },
           )
         }
+        hint={t("hub:changeUser.hintHeadless")}
       >
-        <HintIcon text={t("hub:changeUser.hintHeadless")} />
         <FormField label={t("hub:pair.user")}>
           {(p) => <Combobox {...p} name="userId" options={people} required />}
         </FormField>
@@ -224,8 +224,8 @@ function ChangeUserDialogs({
             { onSuccess: setMade },
           )
         }
+        hint={t("hub:changeUser.hint")}
       >
-        <HintIcon text={t("hub:changeUser.hint")} />
         <FormField label={t("hub:pair.user")}>
           {(p) => <Combobox {...p} name="userId" options={people} required />}
         </FormField>
@@ -289,8 +289,8 @@ function ReplaceDialogs({
             { onSuccess: setMade },
           )
         }
+        hint={t("hub:replace.hint", { name: d.name })}
       >
-        <HintIcon text={t("hub:replace.hint", { name: d.name })} />
         <p>
           <a
             href={docsUrl("Connector-Setup", "move-to-a-new-computer")}
@@ -890,8 +890,8 @@ function SharedFolders({ device: d, edit }: { device: Device; edit: boolean }) {
               { onSuccess: close },
             );
         }}
+        hint={t("hub:folders.changeHint")}
       >
-        <HintIcon text={t("hub:folders.changeHint")} />
         <FormField label={t("hub:folders.path")}>
           {(p) => <input {...p} name="path" required className={inputClass} />}
         </FormField>

@@ -1,7 +1,7 @@
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "./fixtures.ts";
-import { savedRoots } from "./helpers.ts";
+import { pick, savedRoots } from "./helpers.ts";
 
 test("project folder page: add one with a layout, the example follows, then edit it", async ({
   page,
@@ -24,7 +24,7 @@ test("project folder page: add one with a layout, the example follows, then edit
   await expect(example).toContainText("Every folder right inside designs is a project.");
   await page.getByRole("textbox", { name: "Folder path" }).fill(dir);
   await page.getByRole("radio", { name: "Projects inside a group folder" }).check();
-  await page.getByRole("combobox", { name: "Files levels" }).selectOption("1");
+  await pick(page.getByRole("combobox", { name: "Files levels" }), "1 level of subfolders");
   // The example names the real folder, puts the project under a group and stops listing at level 1.
   await example.getByRole("button", { name: "Hint" }).nth(1).hover();
   await expect(example).toContainText(

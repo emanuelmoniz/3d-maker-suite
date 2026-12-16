@@ -17,6 +17,7 @@ import { Paperclip } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AddDialog } from "../../components/AddDialog.tsx";
+import { Combobox } from "../../components/Combobox.tsx";
 import { EmailListInput, invalidAddresses } from "../../components/EmailListInput.tsx";
 import { FormDialog } from "../../components/FormDialog.tsx";
 import { FormField, inputClass } from "../../components/FormField.tsx";
@@ -295,15 +296,15 @@ function SendForm({
           )}
         </div>
       )}
-      <FormField label={t("costs:send.to")} error={toError} hint={noValue("to")}>
+      <FormField label={t("costs:send.to")} error={toError} note={noValue("to")}>
         {(p) => <EmailListInput value={to} onChange={setTo} control={p} />}
       </FormField>
       {copies ? (
         <div className="grid items-start gap-4 sm:grid-cols-2">
-          <FormField label={t("costs:send.cc")} error={wrong(cc)} hint={noValue("cc")}>
+          <FormField label={t("costs:send.cc")} error={wrong(cc)} note={noValue("cc")}>
             {(p) => <EmailListInput value={cc} onChange={setCc} control={p} />}
           </FormField>
-          <FormField label={t("costs:send.bcc")} error={wrong(bcc)} hint={noValue("bcc")}>
+          <FormField label={t("costs:send.bcc")} error={wrong(bcc)} note={noValue("bcc")}>
             {(p) => <EmailListInput value={bcc} onChange={setBcc} control={p} />}
           </FormField>
         </div>
@@ -330,18 +331,15 @@ function SendForm({
         <div className="min-w-48 flex-1">
           <FormField label={t("costs:send.template")} hint={t("costs:send.templateHint")}>
             {(p) => (
-              <select
+              <Combobox
                 {...p}
-                className={inputClass}
                 value={templateId}
-                onChange={(e) => pick(e.target.value)}
-              >
-                {info.templates.map((x) => (
-                  <option key={x.id} value={x.id}>
-                    {x.isDefault ? t("costs:send.defaultTemplate", { name: x.name }) : x.name}
-                  </option>
-                ))}
-              </select>
+                onChange={pick}
+                options={info.templates.map((x) => ({
+                  value: x.id,
+                  label: x.isDefault ? t("costs:send.defaultTemplate", { name: x.name }) : x.name,
+                }))}
+              />
             )}
           </FormField>
         </div>

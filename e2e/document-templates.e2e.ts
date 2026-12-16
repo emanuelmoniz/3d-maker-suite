@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import type { Page } from "@playwright/test";
 import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
 import { expect, test } from "./fixtures.ts";
-import type { Api } from "./helpers.ts";
+import { type Api, pick } from "./helpers.ts";
 
 /** Opens a collapsible block by its title (the settings fold into blocks, 6.6.0 Step 5). */
 const openBlock = (page: Page, title: string) =>
@@ -79,7 +79,7 @@ test("document templates: a template built from empty in the editor, and a quote
   await expect(rows("Footer")).toHaveCount(0);
 
   await page.getByLabel("Name", { exact: true }).fill("US letter");
-  await page.getByLabel("Paper").selectOption("LETTER");
+  await pick(page.getByLabel("Paper"), "Letter");
   // The page's settings fold into blocks (6.6.0 Step 5): open the Page one for the accent.
   await openBlock(page, "Page");
   await page.getByLabel("Accent color").fill("#aa3300");
@@ -125,7 +125,7 @@ test("document templates: a template built from empty in the editor, and a quote
       r.url().endsWith("/api/costs/document-templates/preview") &&
       (r.request().postData() ?? "").includes('"key":"printTime"'),
   );
-  await added.getByLabel("Shows").selectOption("printTime");
+  await pick(added.getByLabel("Shows"), "Print time");
   await expect(
     linesPanel.getByRole("region", { name: "Column 6: Print time", exact: true }),
   ).toBeVisible();
@@ -166,9 +166,8 @@ test("document templates: a template built from empty in the editor, and a quote
   expect(await pageSize((await (await made).path()) as string)).toEqual([595, 842]);
 
   const picker = page.getByLabel("Document template");
-  await expect(picker).toHaveValue("");
-  await expect(picker.getByRole("option", { name: "Default (Quote)" })).toHaveCount(1);
-  await picker.selectOption({ label: "US letter" });
+  await expect(picker).toHaveValue("Default (Quote)");
+  await pick(picker, "US letter");
   await expect(doc.getByRole("button", { name: "Generate again" })).toBeDisabled();
   await page.getByRole("button", { name: "Save changes" }).click();
   await expect(page.getByText("Changes saved.")).toBeVisible();
@@ -177,7 +176,7 @@ test("document templates: a template built from empty in the editor, and a quote
   await doc.getByRole("button", { name: "Generate again" }).click();
   expect(await pageSize((await (await again).path()) as string)).toEqual([612, 792]);
   await page.reload();
-  await expect(page.getByLabel("Document template")).toHaveValue(own?.id ?? "");
+  await expect(page.getByLabel("Document template")).toHaveValue(own?.name ?? "");
 
   // Edit template opens the template the quote picked in the editor.
   await page.getByRole("link", { name: "Edit template" }).click();
@@ -286,13 +285,13 @@ test("document templates: the layouts, the envelope's window kept or turned into
   const stored = async () => (await templates(app.api))[0];
   const header = async () => (await stored())?.content.header.sections.map((s) => s.type);
   const layout = async (label: string) => {
-    await page.getByLabel("Layout").selectOption({ label });
+    await pick(page.getByLabel("Layout"), label);
     await page.getByRole("button", { name: "Save", exact: true }).click();
     await expect(page.getByRole("status").filter({ hasText: "Saved" })).toBeVisible();
   };
 
   await page.goto("/settings/documents/builtin-quote");
-  await expect(page.getByLabel("Layout")).toHaveValue("euEnvelope");
+  await expect(page.getByLabel("Layout")).toHaveValue("EU envelope (DL)");
   // The layout hint sits behind the (i) icon next to the Layout label.
   await page
     .locator('label:text-is("Layout") + span')

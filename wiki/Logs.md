@@ -60,7 +60,7 @@ The gear opens **Logs settings**, a single card. Changes wait for **Save** at th
 | **Keep for (days)** | Older entries are removed every hour. 1 to 365 | 14 |
 | **Maximum entries** | The oldest entries beyond this are removed every hour. 100 to 1,000,000 | 10,000 |
 
-The card says **Keeps a record of what the app does in its database, for troubleshooting. Credentials are never written.** A number outside its range stops **Save** and says what it needs.
+The (i) icon next to **Log active** says **Keeps a record of what the app does in its database, for troubleshooting. Credentials are never written.** A number outside its range stops **Save** and says what it needs.
 
 Entries live in the app's database, so they are kept with your data and included in a [backup](Backups-and-Restore.md).
 

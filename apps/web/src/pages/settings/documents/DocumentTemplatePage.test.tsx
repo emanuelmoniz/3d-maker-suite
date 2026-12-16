@@ -70,9 +70,13 @@ let stored: DocumentTemplateRow = ROW;
 /** The preview's window and extra boxes, for a test that needs them (Step 10). */
 let previewExtra: { window: object | null; boxes: object[] } = { window: null, boxes: [] };
 
-beforeAll(() =>
-  Promise.all(["settings", "common", "costs", "users"].map((ns) => loadNamespace(ns))),
-);
+beforeAll(() => {
+  // jsdom has no popover API and doesn't scroll; an open Combobox toggles its list and scrolls to
+  // the active option.
+  HTMLElement.prototype.togglePopover ??= () => true;
+  Element.prototype.scrollIntoView ??= () => {};
+  return Promise.all(["settings", "common", "costs", "users"].map((ns) => loadNamespace(ns)));
+});
 afterEach(() => {
   act(() => root?.unmount());
   root = null;
@@ -194,15 +198,27 @@ const field = <T extends HTMLElement>(host: HTMLElement, label: string, n = 0) =
   if (!el) throw new Error(`no field ${label}`);
   return el as T;
 };
-/** Types into an input or picks in a select, as React hears it. */
-const set = (el: HTMLInputElement | HTMLSelectElement, value: string) =>
+/** Types into an input, as React hears it. */
+const set = (el: HTMLInputElement, value: string) =>
   act(() => {
-    const proto = el instanceof HTMLSelectElement ? HTMLSelectElement : HTMLInputElement;
-    Object.getOwnPropertyDescriptor(proto.prototype, "value")?.set?.call(el, value);
-    el.dispatchEvent(
-      new Event(el instanceof HTMLSelectElement ? "change" : "input", { bubbles: true }),
-    );
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(el, value);
+    el.dispatchEvent(new Event("input", { bubbles: true }));
   });
+/** A Combobox's options, by their text. */
+const optionsOf = (box: Element) =>
+  Array.from(
+    document
+      .getElementById(box.getAttribute("aria-controls") ?? "")
+      ?.querySelectorAll('[role="option"]') ?? [],
+  );
+/** Picks in a Combobox as a person does: opens its list, clicks the option with this text. */
+const choose = (box: HTMLElement, label: string) => {
+  click(box);
+  click(optionsOf(box).find((o) => o.textContent === label) ?? null);
+};
+/** The page's own status lines, not the empty ones inside a Combobox's list. */
+const statuses = (host: HTMLElement) =>
+  Array.from(host.querySelectorAll('[role="status"]')).filter((el) => !el.closest("[popover]"));
 const legends = (host: HTMLElement) =>
   Array.from(host.querySelectorAll("legend")).map((l) => l.textContent);
 const save = async (host: HTMLElement) => {
@@ -265,21 +281,18 @@ describe("the template editor page", () => {
     const { host } = await open(`/settings/documents/${ROW.id}`);
     const text = sectionOf(BUILT_IN.content, "text");
     click(rowButton(host, text.id));
-    const zone = Array.from(host.querySelectorAll<HTMLSelectElement>("select")).find((s) =>
-      Array.from(s.options).some((o) => o.textContent === "Footer"),
+    const zone = Array.from(host.querySelectorAll<HTMLElement>('[role="combobox"]')).find((c) =>
+      optionsOf(c).some((o) => o.textContent === "Footer"),
     );
     if (!zone) throw new Error("no zone field");
-    act(() => {
-      zone.value = "footer";
-      zone.dispatchEvent(new Event("change", { bubbles: true }));
-    });
+    choose(zone, "Footer");
     expect(order(host, "Header")).not.toContain(text.id);
     expect(order(host, "Footer").at(-1)).toBe(text.id);
   });
 
   it("saves the whole template, then has nothing unsaved", async () => {
     const { host } = await open(`/settings/documents/${ROW.id}`);
-    const status = () => host.querySelector('[role="status"]')?.textContent;
+    const status = () => statuses(host)[0]?.textContent;
     expect(status()).toBe("No changes");
     click(
       host.querySelector(`[data-section="${LINES.id}"] [aria-label^="Move"][aria-label$=" up"]`),
@@ -317,7 +330,7 @@ describe("the template editor page", () => {
     expect(order(host, "Footer")).toEqual([]);
     const save = Array.from(host.querySelectorAll("button")).find((b) => b.textContent === "Save");
     click(save ?? null);
-    expect(host.querySelector('[role="status"]')?.textContent).toBe("Give the template a name.");
+    expect(statuses(host)[0]?.textContent).toBe("Give the template a name.");
     expect(calls.some((c) => c.method === "POST" && c.url === "/api/document-templates")).toBe(
       false,
     );
@@ -352,7 +365,7 @@ describe("the template editor page", () => {
     click(byLabel(host, "Remove column 1"));
     expect(columns()[0]).toBe("Column 1: Qty");
     // A text column takes the line's values and the document's.
-    set(field<HTMLSelectElement>(host, "Shows", 0), "text");
+    choose(field(host, "Shows", 0), "Text with variables");
     expect(byLabel(host, "Text of column 1")).not.toBeNull();
 
     const content = await save(host);
@@ -466,23 +479,23 @@ describe("the template editor page", () => {
 
   it("says what a layout change does to the window (Step 10)", async () => {
     const { host } = await open(`/settings/documents/${ROW.id}`);
-    const layout = field<HTMLSelectElement>(host, "Layout");
+    const layout = field(host, "Layout");
     const said = () =>
-      Array.from(host.querySelectorAll('[role="status"]'))
+      statuses(host)
         .map((el) => el.textContent)
         .find((x) => x?.includes("window"));
-    set(layout, "usEnvelope");
+    choose(layout, "US envelope (#10)");
     expect(said()).toBe(
       "The window moved to where the US envelope (#10) has it. Its content is kept.",
     );
-    set(layout, "blank");
+    choose(layout, "Blank");
     expect(said()).toBe(
       "Blank has no window: what it showed is now a Text section at the top of the header.",
     );
     // The window's text, kept as a Text section at the top of the header.
     expect(order(host, "Header")[0]).toBe(WINDOW.id);
     expect(rowButton(host, WINDOW.id)?.querySelector("span")?.textContent).toBe("Text");
-    set(layout, "euEnvelope");
+    choose(layout, "EU envelope (DL)");
     expect(said()).toMatch(/^EU envelope \(DL\) has a window: an empty Envelope window section/);
   });
 });

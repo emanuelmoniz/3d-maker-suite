@@ -222,7 +222,6 @@ function RelinkForm({ onClose }: { onClose: () => void }) {
 
   return (
     <div className="grid gap-4">
-      <HintIcon text={t("settings:projects.relink.hint")} />
       {/* Sticks together, so both stay in sight on a long table. */}
       <div className={cx("sticky top-2 z-10 grid gap-2", !outcome && !selected.size && "hidden")}>
         <SelectionResult open={!!outcome} onDismiss={dismiss}>
@@ -300,10 +299,13 @@ function RelinkForm({ onClose }: { onClose: () => void }) {
             />
           )}
         </FormField>
-        <label className="flex items-center gap-2">
-          <input type="checkbox" checked={move} onChange={(e) => setMove(e.target.checked)} />
-          {t("settings:projects.relink.moveFiles")}
-        </label>
+        <div className="flex items-center gap-1.5">
+          <label className="flex items-center gap-2">
+            <input type="checkbox" checked={move} onChange={(e) => setMove(e.target.checked)} />
+            {t("settings:projects.relink.moveFiles")}
+          </label>
+          <HintIcon text={t("settings:projects.relink.hint")} />
+        </div>
         {/* Says what Change root will do, so no second confirm is needed. */}
         {rootId && (
           <p className="text-muted wrap-anywhere">

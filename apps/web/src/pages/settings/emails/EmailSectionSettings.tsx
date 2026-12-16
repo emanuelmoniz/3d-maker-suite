@@ -10,7 +10,6 @@ import { type ReactNode, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Collapsible } from "../../../components/Collapsible.tsx";
 import { FormField, inputClass } from "../../../components/FormField.tsx";
-import { HintIcon } from "../../../components/HintIcon.tsx";
 import { useVariableInsert, VariableChips } from "../../../components/VariableChips.tsx";
 import { ColorField, fieldGrid, Panel, SelectField } from "../documents/fields.tsx";
 import { ALIGN, ALIGN_LABELS } from "../documents/labels.ts";
@@ -48,7 +47,6 @@ function ButtonSettings({
   const hrefWrong = !!section.href.trim() && !emailHrefSchema.safeParse(section.href).success;
   return (
     <>
-      <HintIcon text={t("emails:button.hint")} />
       <div className={fieldGrid}>
         <FormField
           label={t("emails:button.label")}
@@ -141,6 +139,8 @@ export function EmailSectionSettings({
   const variables = emailVariableGroups(type);
   const as = <T extends EmailSection["type"]>() => onChange as unknown as Change<EmailSectionOf<T>>;
   let own: ReactNode = null;
+  // What the Content block's (i) icon explains, for a type whose settings need it.
+  let ownHint: string | undefined;
   switch (section.type) {
     case "text":
       own = (
@@ -156,11 +156,11 @@ export function EmailSectionSettings({
       );
       break;
     case "columns":
+      ownHint = t("emails:editor.columnsHint");
       own = (
         <>
           <Columns section={section} variables={variables} onChange={as<"columns">()} />
           <TextStyle section={section} onChange={as<"columns">()} />
-          <HintIcon text={t("emails:editor.columnsHint")} />
         </>
       );
       break;
@@ -174,6 +174,7 @@ export function EmailSectionSettings({
       );
       break;
     case "button":
+      ownHint = t("emails:button.hint");
       own = (
         <ButtonSettings section={section} type={type} accent={accent} onChange={as<"button">()} />
       );
@@ -188,7 +189,12 @@ export function EmailSectionSettings({
   // 6.6.0 Step 5: the settings fold into blocks, the first (its own) open, the rest closed.
   return (
     <Panel title={name}>
-      <Collapsible title={t("settings:documents.editor.blocks.content")} className="" defaultOpen>
+      <Collapsible
+        title={t("settings:documents.editor.blocks.content")}
+        hint={ownHint}
+        className=""
+        defaultOpen
+      >
         {/* The block's own settings keep the panel's spacing between them (6.6.0 Step 5). */}
         <div className="grid gap-4">{own}</div>
       </Collapsible>

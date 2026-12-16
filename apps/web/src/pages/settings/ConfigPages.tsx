@@ -508,15 +508,17 @@ export function HubConfigPage() {
                   />
                 )}
               </FormField>
-              <label className="flex items-center gap-2">
-                <input
-                  type="checkbox"
-                  checked={versions}
-                  onChange={(e) => set({ hubVersions: e.target.checked })}
-                />
-                <span className="font-medium">{t("hub:settings.versions")}</span>
-              </label>
-              <HintIcon text={t("hub:settings.versionsHint")} />
+              <div className="flex items-center gap-1.5">
+                <label className="flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    checked={versions}
+                    onChange={(e) => set({ hubVersions: e.target.checked })}
+                  />
+                  <span className="font-medium">{t("hub:settings.versions")}</span>
+                </label>
+                <HintIcon text={t("hub:settings.versionsHint")} />
+              </div>
               {versions && (
                 <FormField
                   label={t("hub:settings.versionsKeep")}

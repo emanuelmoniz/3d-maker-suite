@@ -330,8 +330,17 @@ export function SliceSetup({
     const state = states[key];
     return byKey.has(key) && state !== "ok" ? state : undefined;
   };
-  // Only the added files (a plate ticked) get a card; the picker lists them all (6.6.0 Step 4).
-  const added = files.filter((f) => value.some((v) => v.file === f.path));
+  // Only the added files get a card; the picker lists the others (6.6.0 Step 4). A file stays
+  // added with no plate ticked, until its remove button takes it off.
+  const [kept, setKept] = useState<ReadonlySet<string>>(() => new Set());
+  const added = files.filter((f) => kept.has(f.path) || value.some((v) => v.file === f.path));
+  const keep = (path: string, on: boolean) =>
+    setKept((k) => {
+      const next = new Set(k);
+      if (on) next.add(path);
+      else next.delete(path);
+      return next;
+    });
   const keysOf = (f: SliceSetupFile) =>
     f.plates.map((p) => plateKey({ file: f.path, plate: p.index }));
   // The open cards, files by path and plates by `plateKey`. Ticking never folds or unfolds one.
@@ -806,6 +815,7 @@ export function SliceSetup({
           onClick={() => {
             const f = files.find((x) => x.path === toAdd);
             if (f) {
+              keep(f.path, true);
               setFile(f, true);
               setToAdd("");
             }
@@ -917,7 +927,11 @@ export function SliceSetup({
             <Collapsible title={t("projects:slicing.configurations")} className="mb-3">
               {rail}
             </Collapsible>
-            <Collapsible title={t("costs:options.title")} className="mb-3">
+            <Collapsible
+              title={t("costs:options.title")}
+              hint={t("costs:options.hint")}
+              className="mb-3"
+            >
               <PlateCostFields
                 as={PlateHeading}
                 hideHeading
@@ -1046,7 +1060,10 @@ export function SliceSetup({
                         checked={picked > 0 && picked >= f.plates.length}
                         indeterminate={picked > 0 && picked < f.plates.length}
                         disabled={disabled || !f.plates.length}
-                        onChange={(on) => setFile(f, on)}
+                        onChange={(on) => {
+                          keep(f.path, true);
+                          setFile(f, on);
+                        }}
                       />
                     }
                     meta={
@@ -1058,12 +1075,15 @@ export function SliceSetup({
                       )
                     }
                     end={
-                      // Remove a file added by mistake: its plates leave, the picker adds it back.
+                      // Remove a file added by mistake: it and its plates leave, the picker adds it back.
                       <Button
                         variant="ghost"
                         aria-label={t("projects:slicing.removeFile", { file: f.label })}
                         disabled={disabled}
-                        onClick={() => setFile(f, false)}
+                        onClick={() => {
+                          keep(f.path, false);
+                          setFile(f, false);
+                        }}
                       >
                         <Trash2 className="size-4 text-bad" aria-hidden />
                       </Button>
@@ -1106,7 +1126,10 @@ export function SliceSetup({
                                 label={t("projects:slicing.usePlate", { plate: name })}
                                 checked={!!setup}
                                 disabled={disabled}
-                                onChange={(on) => setPlate(f, p, on)}
+                                onChange={(on) => {
+                                  keep(f.path, true);
+                                  setPlate(f, p, on);
+                                }}
                               />
                             }
                             icon={
