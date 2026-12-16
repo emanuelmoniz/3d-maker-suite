@@ -14,7 +14,6 @@ import { DataTable } from "../../components/DataTable.tsx";
 import { EmptyState } from "../../components/EmptyState.tsx";
 import { FormDialog } from "../../components/FormDialog.tsx";
 import { FormField, inputClass } from "../../components/FormField.tsx";
-import { HintIcon } from "../../components/HintIcon.tsx";
 import { PageHeader } from "../../components/PageHeader.tsx";
 import { Section } from "../../components/Section.tsx";
 import { SelectionBar, SelectionResult } from "../../components/SelectionBar.tsx";
@@ -270,7 +269,7 @@ export function HeadlessDialog({
   return (
     <AddDialog open title={title ?? t("hub:headless.title")} wide onClose={onClose}>
       <div className="grid gap-4">
-        <HintIcon text={t("hub:headless.body", { time: formatDateTime(expiresAt) })} />
+        <p className="text-muted">{t("hub:headless.body", { time: formatDateTime(expiresAt) })}</p>
         <p className="select-all text-center font-mono text-2xl font-semibold tracking-widest">
           {code}
         </p>
@@ -299,7 +298,7 @@ export function HeadlessDialog({
         </fieldset>
         {how === "docker" && (
           <>
-            <HintIcon text={t("hub:headless.dockerHint")} />
+            <p className="text-muted">{t("hub:headless.dockerHint")}</p>
             <CommandBlock
               name={t(HOWS.docker)}
               text={commands.docker}
@@ -310,7 +309,7 @@ export function HeadlessDialog({
               text={DOCKER_UP}
               copyLabel={t("hub:headless.copyCommand")}
             />
-            <HintIcon text={t("hub:headless.dockerRemove")} />
+            <p className="text-muted">{t("hub:headless.dockerRemove")}</p>
             <CommandBlock
               name={t("hub:headless.copyCommand")}
               text={DOCKER_DOWN}
@@ -320,7 +319,7 @@ export function HeadlessDialog({
         )}
         {how === "linux" && (
           <>
-            <HintIcon text={t("hub:headless.linuxHint")} />
+            <p className="text-muted">{t("hub:headless.linuxHint")}</p>
             <CommandBlock
               name={t(HOWS.linux)}
               text={commands.linux}
@@ -330,13 +329,13 @@ export function HeadlessDialog({
         )}
         {how === "windows" && (
           <>
-            <HintIcon text={t("hub:headless.windowsHint")} />
+            <p className="text-muted">{t("hub:headless.windowsHint")}</p>
             <CommandBlock
               name={t(HOWS.windows)}
               text={commands.windows}
               copyLabel={t("hub:headless.copyCommand")}
             />
-            <HintIcon text={t("hub:headless.windowsAccount")} />
+            <p className="text-muted">{t("hub:headless.windowsAccount")}</p>
             <CommandBlock
               name={t("hub:headless.copyAccount")}
               text={WINDOWS_ACCOUNT_SWITCHES}
@@ -361,8 +360,7 @@ function PendingCodes() {
   const { withdrawCode } = useDeviceActions();
   if (!codes.data?.length) return null;
   return (
-    <Section title={t("hub:pending.title")}>
-      <HintIcon text={t("hub:pending.hint")} />
+    <Section title={t("hub:pending.title")} hint={t("hub:pending.hint")}>
       <ul className="grid gap-2">
         {codes.data.map((c) => {
           const when = formatDateTime(c.expiresAt);

@@ -151,8 +151,11 @@ function MyAlerts() {
   );
   if (!user || !rights) return null;
   return (
-    <Section title={t("users:alerts.title")} id="alerts">
-      <HintIcon text={t("users:alerts.mineHint", { role: role?.name })} />
+    <Section
+      title={t("users:alerts.title")}
+      id="alerts"
+      hint={t("users:alerts.mineHint", { role: role?.name })}
+    >
       <AlertKindsEditor
         permissions={rights.permissions}
         value={value}

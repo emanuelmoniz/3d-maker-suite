@@ -349,6 +349,46 @@ describe("manual projects", () => {
     expect((await byName("Boat")).name).toBe("Boat");
   });
 
+  // 6.6.0 Step 4: the list's Cost column, the setup's sliced plates added up.
+  it("list their print setup's cost: none without a setup, 0 before slicing, else the plates'", async () => {
+    const post = async (name: string) =>
+      (await app.inject({ method: "POST", url: "/api/projects", payload: { name } })).json();
+    const [none, unsliced, sliced] = [
+      await post("None"),
+      await post("Unsliced"),
+      await post("Sliced"),
+    ];
+    db.delete(schema.filamentMaterials).where(eq(schema.filamentMaterials.name, "PLA")).run();
+    db.insert(schema.filamentMaterials).values({ name: "PLA", pricePerKg: 2000 }).run();
+    const plate = (projectId: string, plate: number, slicedGrams?: number) =>
+      db
+        .insert(schema.projectSlicePlates)
+        .values({
+          projectId,
+          file: "benchy.3mf",
+          plate,
+          fileSize: 1,
+          fileMtimeMs: 1,
+          fileSha256: "x",
+          ...(slicedGrams != null && {
+            slicedAt: "2026-12-01T00:00:00.000Z",
+            printTimeSeconds: 3600,
+            weightGrams: slicedGrams,
+            slicedFilaments: [{ slot: 1, grams: slicedGrams, material: "PLA" }],
+          }),
+        })
+        .run();
+    plate(unsliced.id, 1);
+    plate(sliced.id, 1, 100);
+    plate(sliced.id, 2, 50);
+    plate(sliced.id, 3);
+    const cost = async (id: string) => (await list()).find((p: { id: string }) => p.id === id).cost;
+    expect(await cost(none.id)).toBeNull();
+    expect(await cost(unsliced.id)).toBe(0);
+    // 150 g of PLA at 20.00 a kg, no printer: no wear or energy.
+    expect(await cost(sliced.id)).toBe(300);
+  });
+
   it("rejects non-http source links", async () => {
     const res = await app.inject({
       method: "POST",

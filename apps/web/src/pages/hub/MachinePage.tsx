@@ -1172,13 +1172,13 @@ function useActions(d: Device) {
       >
         {d.install === "docker" && (
           <>
-            <HintIcon text={t("hub:devices.revokeDocker")} />
+            <p className="text-muted">{t("hub:devices.revokeDocker")}</p>
             <CommandBlock
               name={t("hub:machine.copyUpdate")}
               text={DOCKER_DOWN}
               copyLabel={t("hub:machine.copyUpdate")}
             />
-            <HintIcon text={t("hub:devices.revokeDockerVolume")} />
+            <p className="text-muted">{t("hub:devices.revokeDockerVolume")}</p>
             <CommandBlock
               name={t("hub:machine.copyUpdate")}
               text={DOCKER_DOWN_VOLUME}

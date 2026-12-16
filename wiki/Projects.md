@@ -314,7 +314,7 @@ These two save with the project's **Save**, like the rest of the setup. **Slice*
 
 ### Plates
 
-A file gets a card only once you add it. In **Add files**, pick a file (**Pick a file**, searchable as every dropdown in the app) and press **Add**: its card appears in the **Files** section, with all its plates ticked. Add as many files as you like; a folder with many files stays short because only the added ones are listed. Each file's card has a remove button (a trash icon) on its right, for a file added by mistake: its plates leave the setup, and the picker adds it back.
+A file gets a card only once you add it. In **Add files**, pick a file (**Pick a file**, searchable as every dropdown in the app, lists the files not added yet) and press **Add**: its card appears in the **Files** section, with all its plates ticked. Add as many files as you like; a folder with many files stays short because only the added ones are listed. Each file's card has a remove button (a trash icon) on its right, for a file added by mistake: its plates leave the setup, and the picker adds it back.
 
 Each added file is a card with its plates inside, and each plate is a card of its own. Cards start closed, except those of a file or plate that changed or is gone. Press a card's header to open or close it, or use **Expand all** and **Collapse all** above the files.
 
@@ -381,7 +381,7 @@ Shown when a plate is ticked. It holds two collapsable sections: **Configuration
 
 A slot's filament profile is the **Preset** picked for it, else the file's own, so **PLA Matte** and **PLA Basic** are different. A spool is of that profile when its brand and name are the profile's (a spool with no name counts as its material alone), or when the profile is the [Filament preset](Filament.md#fields) kept on the spool. A **Generic** profile also takes spools with no brand. Of two spools equally close, the one in use comes before a new one. With the three match choices, a slot with no spool to match is left empty.
 
-Every press of **Apply** says what it changed: **All 2 plates and 3 spool slots were changed.**, or **2 plates and 3 spool slots were changed; 1 plate and 1 spool slot have missing spools.** when some slots were left without a spool. When the spool selection changed no slot, it counts plates instead: **2 plates were changed.** or **2 plates were changed and 1 plate was not changed.** With nothing changed, **No plate or spool slot was changed.** or **No plates were changed.**
+Every press of **Apply** says what it changed: **All 2 plates and 3 spool slots were changed.**, **2 plates and 3 spool slots were changed.** when some plates were already set that way, or **2 plates and 3 spool slots were changed; 1 plate and 1 spool slot have missing spools.** when some slots were left without a spool. When the spool selection changed no slot, it counts plates instead: **2 plates were changed.** or **2 plates were changed and 1 plate was not changed.** With nothing changed, **No plate or spool slot was changed.** or **No plates were changed.**
 
 Only spools you can print from take part: in use or new, not empty or archived. The match doesn't look at how many grams are left. A spool sets the price, never the filament preset: the hints behind the slot fields' (i) icons show as when you pick it by hand.
 

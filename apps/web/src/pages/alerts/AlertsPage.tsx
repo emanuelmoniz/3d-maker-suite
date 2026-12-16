@@ -455,7 +455,7 @@ function Detail({ id }: { id: string }) {
   const { data } = useAlertDetail(id, open);
   return (
     <details className="mt-1" onToggle={(e) => setOpen(e.currentTarget.open)}>
-      <summary className="cursor-pointer text-muted hover:text-text">{t("alerts:details")}</summary>
+      <summary className="cursor-pointer text-muted hover:text-fg">{t("alerts:details")}</summary>
       {data?.detail && <LogList log={data.detail.log} />}
     </details>
   );

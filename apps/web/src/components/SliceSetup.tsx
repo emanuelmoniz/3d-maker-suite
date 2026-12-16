@@ -103,13 +103,6 @@ const SPOOL_CHOICES = {
 } as const;
 type SpoolChoice = keyof typeof SPOOL_CHOICES;
 
-// Static keys so `pnpm i18n:check` sees them. The counts of the Apply message, as words.
-const WORDS = {
-  plates: "projects:slicing.defaults.plates",
-  slots: "projects:slicing.defaults.slots",
-  was: "projects:slicing.defaults.was",
-} as const;
-
 // Static keys so `pnpm i18n:check` sees them. Stored as `code` or `code: <the slicer's text>`.
 const SLICE_ERRORS: Record<string, string> = {
   no_slicer: "projects:slicing.error.no_slicer",
@@ -799,7 +792,10 @@ export function SliceSetup({
         <div className="min-w-0 flex-1">
           <Combobox
             id={`${uid}-pick`}
-            options={files.map((f) => ({ value: f.path, label: f.label }))}
+            // Only the files not added yet: Add on an added one would tick its plates again.
+            options={files
+              .filter((f) => !added.includes(f))
+              .map((f) => ({ value: f.path, label: f.label }))}
             value={toAdd}
             disabled={disabled}
             onChange={setToAdd}
@@ -963,9 +959,11 @@ export function SliceSetup({
         >
           {applied &&
             (() => {
-              // The counts as words, so each message reads right in singular and plural.
-              const word = (key: keyof typeof WORDS, n: number, count = true) =>
-                count ? `${n} ${t(WORDS[key], { count: n })}` : t(WORDS[key], { count: n });
+              // Two counts in one sentence: each is its own plural phrase, number included.
+              const plates = (count: number) =>
+                t("projects:slicing.defaults.plateCount", { count });
+              const slotCount = (count: number) =>
+                t("projects:slicing.defaults.slotCount", { count });
               const { changed, slots, missed, platesMissing, spool } = applied;
               const unchanged = value.length - changed;
               if (changed === 0)
@@ -976,27 +974,24 @@ export function SliceSetup({
                 );
               if (spool && slots > 0)
                 return t(
-                  missed === 0
-                    ? "projects:slicing.defaults.spools.all"
-                    : "projects:slicing.defaults.spools.someMissing",
+                  missed > 0
+                    ? "projects:slicing.defaults.spools.someMissing"
+                    : unchanged === 0
+                      ? "projects:slicing.defaults.spools.all"
+                      : "projects:slicing.defaults.spools.some",
                   {
-                    plates: word("plates", changed),
-                    slots: word("slots", slots),
-                    missingPlates: word("plates", platesMissing),
-                    missingSlots: word("slots", missed),
+                    plates: plates(changed),
+                    slots: slotCount(slots),
+                    missingPlates: plates(platesMissing),
+                    missingSlots: slotCount(missed),
                   },
                 );
-              return t(
-                unchanged === 0
-                  ? "projects:slicing.defaults.changedAll"
-                  : "projects:slicing.defaults.changedSome",
-                {
-                  plates: word("plates", changed),
-                  was: word("was", changed, false),
-                  unchanged: word("plates", unchanged),
-                  wasUnchanged: word("was", unchanged, false),
-                },
-              );
+              return unchanged === 0
+                ? t("projects:slicing.defaults.changedAll", { count: changed })
+                : t("projects:slicing.defaults.changedSome", {
+                    count: changed,
+                    unchanged: t("projects:slicing.defaults.notChanged", { count: unchanged }),
+                  });
             })()}
         </p>
       </section>

@@ -102,7 +102,7 @@ export function EditCell({
               aria-label={t("import:review.resetCell", name)}
               title={t("import:review.resetCell", name)}
               onClick={onReset}
-              className="rounded p-0.5 text-muted hover:bg-surface-2 hover:text-text"
+              className="rounded p-0.5 text-muted hover:bg-surface-2 hover:text-fg"
             >
               <RotateCcw aria-hidden="true" className="size-3.5" />
             </button>

@@ -31,6 +31,8 @@ Steps 1 to 8 ran as single Claude sessions and are committed (`git log v6.5.0..b
 7. Docs, push & v6.6.0-alpha.1 (`2cff5abd`)
 8. "Apply to X plates" says what changed, on plates and spool slots (`b9acda84`)
 
+Verified on 2026-12-16; the fixes are one commit, `fix(web): verify steps 1 to 8 of 6.6.0`.
+
 ## Steps
 
 <!-- /plan-step appends new steps here, before the release section, with the template in .claude/skills/plan-step/SKILL.md. -->

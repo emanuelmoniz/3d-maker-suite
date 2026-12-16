@@ -58,3 +58,5 @@ The verifier adds one line per repeated mistake: what went wrong, and what to do
 - A `<select>` or a hand-made list → `Combobox` (see "A dropdown").
 - A search box or filter above a table → filters in the `DataTable` column headers.
 - A sentence glued from pieces (`t("a") + count + t("b")`) → one key with variables, or a `_one`/`_other` plural pair.
+- Two counts in one sentence built from word keys (`"plates": "plate"`, `"was_other": "were"`) → a `_one`/`_other` phrase per count with the number inside (`"{{count, number}} plates"`), passed into the sentence as a variable (`projects:slicing.defaults.plateCount`).
+- Steps, warnings or state (a command's "run this:", "works once, until …") behind a `HintIcon` → a visible paragraph. The (i) icon only explains, beside a title or label (`docs/design-hints.md`); a section's hint goes in `Section`'s `hint` prop.

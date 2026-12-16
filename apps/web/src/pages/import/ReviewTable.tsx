@@ -49,7 +49,6 @@ import {
 } from "../../components/DataTable.tsx";
 import { EmptyState } from "../../components/EmptyState.tsx";
 import { inputClass } from "../../components/FormField.tsx";
-import { HintIcon } from "../../components/HintIcon.tsx";
 import { SelectionBar, SelectionResult } from "../../components/SelectionBar.tsx";
 import { ApiError } from "../../lib/api.ts";
 import { useCan } from "../../lib/auth.ts";
@@ -900,7 +899,7 @@ export function ReviewTable({
         </p>
       )}
       {skipForGood.length > 0 && (
-        <HintIcon text={t("import:review.skipHint", { count: skipForGood.length })} />
+        <p className="text-muted">{t("import:review.skipHint", { count: skipForGood.length })}</p>
       )}
       <ConfirmDialog
         open={confirming}

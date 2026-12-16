@@ -12,7 +12,7 @@ type Props = Omit<ComponentProps<"input">, "type" | "value" | "defaultValue" | "
   value?: string;
   defaultValue?: string;
   onChange?: (iso: string) => void;
-  /** A button under the field that fills it with today's date. */
+  /** A "Use today" button beside the field that fills it with today's date. */
   useToday?: boolean;
 };
 
@@ -75,7 +75,7 @@ export function DateInput({
         aria-label={t("common:dateInput.openPicker")}
         disabled={rest.disabled}
         onClick={() => picker.current?.showPicker()}
-        className="absolute inset-y-0 right-0 flex w-9 items-center justify-center text-muted hover:text-text"
+        className="absolute inset-y-0 right-0 flex w-9 items-center justify-center text-muted hover:text-fg"
       >
         <Calendar aria-hidden="true" className="size-4" />
       </button>

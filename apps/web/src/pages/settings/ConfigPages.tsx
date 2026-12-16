@@ -130,8 +130,7 @@ export function PrintsConfigPage() {
                 )}
               </FormField>
             </Section>
-            <Section title={t("common:reviewLevel.label")}>
-              <HintIcon text={t("common:reviewLevel.global")} />
+            <Section title={t("common:reviewLevel.label")} hint={t("common:reviewLevel.global")}>
               <FormField label={t("common:reviewLevel.label")}>
                 {(p) => (
                   <Combobox
@@ -283,8 +282,7 @@ export function AlertsConfigPage() {
     <ConfigPage module="alerts">
       {({ num }) => (
         <div className={cardGrid}>
-          <Section title={t("settings:sections.alerts")}>
-            <HintIcon text={t("settings:alerts.hint")} />
+          <Section title={t("settings:sections.alerts")} hint={t("settings:alerts.hint")}>
             {/* The mail server moved to Settings → Emails (6.4.0 Step 19). */}
             {emails && (
               <p className="text-muted">

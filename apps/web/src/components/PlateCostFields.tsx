@@ -135,7 +135,7 @@ export function PlateCostFields({
       aria-label={of ? t("costs:options.titleOf", { name: of }) : undefined}
       className="grid gap-2"
     >
-      <div>
+      <div className="flex items-center gap-1.5">
         {!hideHeading && (
           <Heading id={id} className="font-medium">
             {t("costs:options.title")}
