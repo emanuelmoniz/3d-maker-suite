@@ -42,7 +42,7 @@ docs/              ADRs (docs/adr), user docs
 wiki/              the user guide's only source: the docs site (GitHub Pages) and the GitHub wiki mirror (guide: docs/wiki-guide.md)
 site/              VitePress config that builds the docs site from wiki/ (output site/dist)
 plans/             real-world-tests.md (hardware tests still to run, R1...); backlog-map.md (local, gitignored)
-docs/dev/builder.md  the builder's cookbook: which existing code to copy for each kind of change
+docs/dev/          builder.md (the builder's cookbook: which code to copy for each kind of change); workflow.md (the plan/build/verify cheat sheet)
 ```
 
 ## Commands

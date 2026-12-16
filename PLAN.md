@@ -13,7 +13,8 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 | Verify | the step's **Verifier** (Claude) | `/clear`, then `/verify-step N` | one conventional commit, Status `verified` (or `rework` with a Fix list) |
 
 - **Status:** `todo` → `built` → `verified`; verify can send a step back as `rework` (Qwen fixes only the Fix list, then verify again). After two rework rounds the Verifier takes the step over.
-- **Builder/Verifier** carry the model and effort to set before the command. Qwen's effort maps: low = off, medium = low, high = high, xhigh = xhigh.
+- **Builder/Verifier** carry the model and the level to type in `/effort` before the command. In the Qwen profile it maps to Qwen's thinking: low = off, medium = low, high = high, xhigh = xhigh.
+- Cheat sheet (cycles, do and don't, troubleshooting): `docs/dev/workflow.md`.
 - **Never push `dev` while a `wip(` commit is on it.** Only release steps push.
 - Open-plan directives (the user's words): "Add this to the plan: ..." → `/plan-step ...`; "Release alpha" → an alpha release step after the last verified step (`/release` runs it).
 
