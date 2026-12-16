@@ -36,9 +36,9 @@ Steps 1 to 8 ran as single Claude sessions and are committed (`git log v6.5.0..b
 <!-- /plan-step appends new steps here, before the release section, with the template in .claude/skills/plan-step/SKILL.md. -->
 
 ### Step 9 - Plurals in the docs: the _one/_other keys the app uses, not ICU
-**Status:** todo
+**Status:** verified
 **Builder:** Qwen · low · **Verifier:** Haiku · Low
-**Base:** -
+**Base:** f2696e1fcf6f42bf93a624d2f3e610a6490dc58e
 **Read first:** `docs/adr/0004-i18n-strategy.md` lines 10-27 (the decision: i18next suffix plurals through `Intl.PluralRules`; `i18next-icu` only if ever needed) · `apps/web/src/locales/en/common.json` lines 136-141 (real plural keys: `archivedCount_one` / `archivedCount_other` with `{{count, number}}`)
 **Copy from:** `docs/dev/builder.md`, the "Text in the UI" row (the wording that already matches the code)
 **Scope:** docs only, three sentences; change nothing else in these files.
@@ -54,7 +54,8 @@ Each item gives the exact old text and new text between double quotes; copy them
 **Commit:** `docs(i18n): plurals are i18next suffix keys, as ADR-0004 decided, not ICU`
 **Handoff:** -
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · clean · nothing
 
 ## Release
 

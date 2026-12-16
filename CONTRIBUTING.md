@@ -56,7 +56,7 @@ An adapter is a vendor package in `packages/adapters/<vendor>`. It implements in
 1. Copy `apps/web/src/locales/en/` to `apps/web/src/locales/<code>/` (for example `de`) and translate the values. Keep the keys identical.
 2. Run `pnpm i18n:check`.
 3. Register the language's `common` and `nav` bundles in `apps/web/src/i18n.ts`. Feature namespaces load on demand from the folder.
-4. Use ICU-style plural keys (`_one`, `_other`) and `Intl` for dates and numbers. Never concatenate sentences.
+4. Plurals are i18next suffix keys (`key_one`, `key_other`, plus `_zero`, `_two`, `_few` or `_many` where the language has them), resolved by `Intl.PluralRules` (ADR-0004); dates and numbers go through `Intl`. Never concatenate sentences.
 
 Known gap: `common` and `nav` are bundled for English only in `i18n.ts`. Make them lazy like the other namespaces before shipping a second language.
 

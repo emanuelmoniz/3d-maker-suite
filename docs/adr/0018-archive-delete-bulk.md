@@ -116,7 +116,7 @@ Step 10 adds a guard test: it reads `pragma foreign_key_list` and fails on any F
   }
 }
 ```
-- The zod schema lives in core, like every other shape. `type` is the key the web uses for ICU plurals and links. `label` is data, built with the existing label helpers.
+- The zod schema lives in core, like every other shape. `type` is the key the web uses for its plural labels (`_one`/`_other` keys) and links. `label` is data, built with the existing label helpers.
 - At most 20 `items` per type, active ones first; `total` and `archived` count them all.
 - `items` only holds rows the caller may read (`visibleProjects`, the module's read level). `total` still counts the others, so a 409 never leaks a hidden project's name.
 - `HttpError` gets an optional `details`, and the handler in `app.ts` passes it on. Today it sends only `code` and `message`.
