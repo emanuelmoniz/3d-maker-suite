@@ -97,7 +97,7 @@ Checked on 2026-12-11 on the same A1 with its AMS 2 Pro (printer firmware 01.09.
 
 ## Filament preset per slot (6.5.0 Step 12f)
 
-Not checked live: the A1 was printing during the step (open as R14 in PLAN.md). What the files already show:
+Not checked live: the A1 was printing during the step (open as R14 in `plans/real-world-tests.md`). What the files already show:
 
 - **Every loaded tray has `tray_info_idx`,** the `filament_id` of the filament preset set for it: `GFA01` (Bambu PLA Matte) and `GFA19` (Bambu PLA Pure) for the Bambu spools of `pushall-idle.json`, `pushall-finish.json` and `pushall-drying.json`, read from their tags. An empty tray has no `tray_info_idx`; the empty back spool (`vt_tray`) has `""`.
 - **Bambu Studio's presets** (the author's PC, 2026-12-11): the system `Bambu PLA Pure @base` has `filament_id: "GFA19"`, `Generic PLA @base` has `GFL99`, and the per-printer presets (`@BBL A1`) inherit it. The user's two presets (`Bambu PLA Pure Flow Rate Calibrated`, `Generic PLA Flow Rate Calibrated`) have no `filament_id` of their own, so through `inherits` they are `GFA19` and `GFL99`.

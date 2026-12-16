@@ -1,0 +1,60 @@
+# Builder cookbook
+
+For whoever builds a step with `/build-step` (usually the local Qwen model, sometimes Claude). The rules
+are in CLAUDE.md; this file says **where to copy from**. Copying an existing pattern beats following a
+rule from memory. The verifier adds a line under "Mistakes seen" each time a mistake repeats.
+
+## How to work
+
+- **Read only what the step needs:** your step in `PLAN.md` (Grep `### Step N ` and read that section),
+  this file, and the files the step names. Never open `plans/`, `BACKLOG.md` or the whole CHANGELOG.
+  For a large file, Grep first, then Read with `offset`/`limit`. Keep the session well under 150k tokens.
+- **Edit, don't rewrite.** Use Edit on existing files. Write only new, small files (a reply is capped at
+  16k tokens, and a long Write gets cut off).
+- **Copy the pattern the step names.** If it names none, take the row below that fits, or the closest
+  existing page. Never make a new component for something the table below already has.
+- **Unsure? Write it in the Handoff under "Doubts".** Don't guess silently, and don't widen the scope.
+
+## Where to copy from
+
+| To do | Copy from | Notes |
+|---|---|---|
+| A list or table | `apps/web/src/pages/clients/ClientsPage.tsx` | `DataTable`; search, filters and sort in the column headers (`filter`, `sort` with `server`; `filterValue`, `filterOptions`, `sortValue` in client mode); row actions last. Never a `FilterBar` or search box above a table. |
+| Data hooks for a page | `apps/web/src/lib/clients.ts` | `useQuery`/`useMutation` with `api()`; invalidate the entity's query key on save. |
+| A form page | `apps/web/src/pages/clients/ClientFormPage.tsx` | `grid gap-4 sm:grid-cols-2`, `FormField`, the save bar. |
+| A dropdown | `ProjectFormPage.tsx`, the **Preview file** field | `<FormField label hint>{(p) => <Combobox {...p} … />}</FormField>`. Never a bare `<select>`. |
+| Pick and add | `QuoteFormPage.tsx`, the **Project** field | Visible label, `Combobox` and an Add `Button` (with `Plus`) in a `flex gap-2` row. `PickerWithAdd` when Add opens a dialog. |
+| A hint | `docs/design-hints.md` | The `hint` prop of `FormField`, `Section`, `PageHeader`, `AddDialog`/`FormDialog`, or `HintIcon`. Never a muted paragraph. |
+| A folding section | `apps/web/src/components/Collapsible.tsx` | Closed by default (`defaultOpen` to change it); `FoldHeader` for a custom header. |
+| Numbers, money, dates | `apps/web/src/lib/format.ts` | `formatNumber`, `formatCurrency`, `formatDate`, `formatWeight`… Never `toFixed` or hand-built dates in the UI. |
+| Text in the UI | `apps/web/src/locales/en/<namespace>.json` | `t("ns:key", { name })` with `{{name}}` in the text. Plurals are two keys, `"plates_one": "{{count, number}} plate"` and `"plates_other": "{{count, number}} plates"`, called as `t("ns:plates", { count })`. A sentence is one key with variables, never pieces joined. |
+| A zod schema / type | `packages/core/src/schemas/clients.ts` | The one source of types: the API, OpenAPI and the web app import it from `@3d-maker-suite/core`. |
+| An API endpoint | `apps/server/src/routes/clients.ts` | `FastifyPluginAsyncZod`, `HttpError` for errors; registered in `apps/server/src/app.ts` (`app.register(…, { prefix })`). Test: `apps/server/src/clients.test.ts`. |
+| A DB change | `packages/db/src/schema.ts` | Then `pnpm db:generate` (writes `packages/db/migrations`). Never edit an existing migration. Back up `data/app.sqlite` first: `pnpm dev` migrates it. |
+| A new page / route | `apps/web/src/router.tsx` | Plus its wiki section, its Help link and the route map (`packages/core/src/wikiRoutes.ts`); see `docs/wiki-guide.md`. |
+| A vendor feature | `packages/adapters/<vendor>` | Core and apps never import an adapter, except the two registries (CLAUDE.md, golden rules). |
+| A component test | `apps/web/src/components/Markdown.test.tsx`, `pages/printers/PrinterStatusCard.test.tsx` | Vitest + Testing Library. |
+| An e2e spec | `e2e/clients.e2e.ts` | `import { expect, test } from "./fixtures.ts"`; helpers in `e2e/helpers.ts` (`pick`, `openSections`, `saveChanges`, `seedProject`, `seedSpool`…). Find elements by role and label, not CSS. Each test gets its own server and data. |
+| Styling | any page above | Theme tokens (`bg-surface`, `border-border`, `text-muted`, `text-bad`, `bg-accent text-accent-fg`); no arbitrary values (`[...]`) when a token exists; no two utilities for the same CSS property. |
+| Wiki | `wiki/<Page>.md`, `docs/wiki-guide.md` | Update the page the screen belongs to; screenshots with `pnpm screenshots` when the screen visibly changes. |
+
+## Checks
+
+Run in PowerShell from `C:\3d-maker-suite` (uppercase `C:`; a lowercase path breaks component tests):
+
+```
+pnpm check:changed --base <the step's Base> --e2e <the step's e2e specs>
+```
+
+It picks lint, typecheck, i18n, wiki, the related Vitest tests and the e2e specs from what changed, and
+ends with a PASS/FAIL summary. On a timeout, follow the timeout rule in CLAUDE.md (`$env:TEST_TIMEOUT`).
+On any other failure, fix the code or the test and run it again. Never skip or weaken a test.
+
+## Mistakes seen
+
+The verifier adds one line per repeated mistake: what went wrong, and what to do instead.
+
+- A text written straight into a component → a key in `locales/en/*.json`, then `t()`.
+- A `<select>` or a hand-made list → `Combobox` (see "A dropdown").
+- A search box or filter above a table → filters in the `DataTable` column headers.
+- A sentence glued from pieces (`t("a") + count + t("b")`) → one key with variables, or a `_one`/`_other` plural pair.

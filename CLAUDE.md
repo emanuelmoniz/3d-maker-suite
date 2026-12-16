@@ -41,12 +41,15 @@ packages/adapters/bambu   Bambu Cloud + Bambu Studio adapter
 docs/              ADRs (docs/adr), user docs
 wiki/              the user guide's only source: the docs site (GitHub Pages) and the GitHub wiki mirror (guide: docs/wiki-guide.md)
 site/              VitePress config that builds the docs site from wiki/ (output site/dist)
+plans/             real-world-tests.md (hardware tests still to run, R1...); backlog-map.md (local, gitignored)
+docs/dev/builder.md  the builder's cookbook: which existing code to copy for each kind of change
 ```
 
 ## Commands
 - `pnpm dev` - server + web in watch mode
 - `pnpm start` - production build, one command for end users
 - `pnpm test` / `pnpm test:e2e`
+- `pnpm check:changed [--base <ref>] [--e2e <specs>]` - the checks below, picked from the files changed since `<ref>` (default: the working tree against HEAD)
 - `pnpm speed:check` - quick machine check (CPU load, memory, power, benchmark), useful when tests time out
 - `pnpm screenshots` - regenerates `docs/images/*.png` for the README and the wiki (`wiki-<screen>.png`, one per screen of the route map; not part of e2e or CI)
 - `pnpm lint` / `pnpm format`
@@ -57,10 +60,15 @@ site/              VitePress config that builds the docs site from wiki/ (output
 - `pnpm guide:build` - the copy of that site the app serves at `/guide/` (built into `apps/web/dist/guide`, after the web build; the release build and the Dockerfile run it)
 
 ## Workflow
-- Work is driven by `PLAN.md`. Read **only the current step** in it, not the whole file.
-- Open-plan directives (user's words): "Add this to the plan: ..." creates the next numbered step (same structure: Claude model+effort and local-model effort, Scope, Done when, Prompt); "release alpha" creates an alpha release step after the last done step; an open plan ends with an unnumbered release step.
+- Work is driven by `PLAN.md`, which holds only the open plan. Read **only the step you're on**. Never read `plans/backlog-map.md` or the plan history unless asked.
+- **Every step runs plan → build → verify (standing rule):**
+  - **Plan** (Claude): `/plan-step <request>` writes the step as a work order (files, code to copy, i18n keys, tests, docs, checks, Builder and Verifier). "Add this to the plan: ..." means `/plan-step`; "release alpha" adds an alpha release step. An open plan ends with an unnumbered release step.
+  - **Build** (the step's Builder, usually the local Qwen model in the "Qwen local" profile): `/build-step N` builds it, runs its checks, fills the Handoff and commits it as `wip(<scope>): step N - ...`. Status `built`.
+  - **Verify** (the step's Verifier, Claude): `/verify-step N` reviews the diff, re-runs the checks, fixes small problems itself or sends the step back as `rework` with a Fix list (it takes the step over after two rounds), then squashes the WIP commits into one conventional commit. Status `verified`.
+  - **Never push `dev` while a `wip(` commit is on it.** Only `/release` pushes.
 - **Never read `BACKLOG.md`** unless the user asks; it's the user's private notes (gitignored).
-- **What to check depends on what the step changed (standing rule).** Don't ask the user which tests to run.
+- **A real-hardware part that can't run** doesn't block a step: verify it anyway and add or extend an R-test in `plans/real-world-tests.md`.
+- **What to check depends on what the step changed (standing rule).** Don't ask the user which tests to run; `pnpm check:changed` picks them.
   - Only `wiki/` or Markdown docs: `pnpm wiki:check`.
   - The route map (`packages/core/src/wikiRoutes.ts`): `pnpm wiki:check`, `pnpm lint` and `pnpm typecheck`.
   - Wiki tooling (its scripts, workflows and the site in `site/`): the tooling's own tests, `pnpm lint`, `pnpm typecheck` and `pnpm docs:build`; `pnpm screenshots` too if the screenshots script changed.
@@ -72,13 +80,11 @@ site/              VitePress config that builds the docs site from wiki/ (output
   - As soon as a test fails on a timeout, stop the whole run. Start the tests that haven't passed yet again with `TEST_TIMEOUT` at double the limit that test failed at, and at least 30000 (PowerShell: `$env:TEST_TIMEOUT=30000; pnpm test`). Double it on each new timeout, up to 240000. A test that still times out at 240000 counts as a failed test. The env var reaches Playwright too, stretches polling helpers and skips speed checks.
   - Any other failure: fix the bug or the test, then re-run it until it passes. Never skip or weaken a test to get it to pass.
   - New tests follow the same timeout rules as the existing ones. Say in the summary which scope and timeouts were used.
-- Finish a step = the checks for what it changed pass (`pnpm wiki:check` whenever `wiki/` or the route map changed), docs updated, tick the step checkbox in `PLAN.md`, one conventional commit (`feat(printers): ...`).
+- A step is finished when `/verify-step` marks it `verified`: the checks for what it changed pass, docs updated, one conventional commit (`feat(printers): ...`).
 - **Docs follow the code, in the same commit.** A step that adds or changes something a user sees or does (a page, a field, a setup flow, a rule such as "one printer per source") or an API or design decision updates every doc that describes it: the user page in `wiki/` (setup steps, what it reads, limits; user guides live only there, and the files in `docs/` are pointers to it), the hub pages (`Hub-Setup`, `Connector-Setup`, `Hub-Management`) when the hub or a connector is involved, `docs/architecture.md` for APIs and data flow, the ADR it changes (amend it, saying which step), and README's feature list and support matrix. Search `wiki/`, `docs/` and README for the feature's names and the UI labels it renames or removes; stale text found on the way, also from earlier steps, gets fixed too. Say in the summary which docs changed.
-- **The wiki follows the code (standing rule).** `wiki/` is the source of the documentation site, where users read the guide, and of the GitHub wiki, its mirror. Once a page exists there, any step that changes what it describes (a page, section, field, button, label, right, setup flow or limit) updates that page and its screenshots in the same commit, **before the step is ticked**. A new app page gets its wiki section and Help link in the same step. Never edit the wiki on GitHub, because the next publish overwrites it (the site and the wiki publish together). Don't rename a wiki page or a heading the app links to without updating the route map and leaving a pointer page. If a step needs no wiki change, say so in the summary.
-- Release checklist (CONTRIBUTING.md#releases): CHANGELOG entry (it becomes the GitHub release notes via `scripts/release-notes.mjs`, so every release, pre-releases included, must list all changes since the last release), the same version in root, `apps/*` and `packages/*` `package.json`, `Version X.Y.Z.` on README's Status line, docs that name features or versions. `pnpm version:check` must pass before tagging. Never tag while README or docs still show the old version.
-- Versioning: stay on 4.x until 5.0.0 (the hub, an agreed major; see PLAN.md), then on 5.x; one plan = one release, minor bump if it adds features, patch if fixes only (major only for an agreed breaking change). Keep root, `apps/*` and `packages/*` versions in sync; `apps/connector` too, because a connector updates to its hub's version.
-- Branches: steps commit to `dev`, not `main`. A stable release = fast-forward `main` to `dev` and tag `vX.Y.Z` on `main`. Pre-releases tag `vX.Y.Z-alpha.N` on `dev`. The release workflow fails if a tag is on the wrong branch.
+- **The wiki follows the code (standing rule).** `wiki/` is the source of the documentation site, where users read the guide, and of the GitHub wiki, its mirror. Once a page exists there, any step that changes what it describes (a page, section, field, button, label, right, setup flow or limit) updates that page and its screenshots in the same commit, **before the step is verified**. A new app page gets its wiki section and Help link in the same step. Never edit the wiki on GitHub, because the next publish overwrites it (the site and the wiki publish together). Don't rename a wiki page or a heading the app links to without updating the route map and leaving a pointer page. If a step needs no wiki change, say so in the summary.
+- Steps commit to `dev`, never `main`. Releases, versioning and branches: the `/release` skill (it holds the checklist from CONTRIBUTING.md#releases).
 - If a step visibly changes a page that has a README screenshot, re-run `pnpm screenshots` and commit the images in `docs/images`.
-- If something is out of scope for the current step, note it in the summary instead of doing it.
+- If something is out of scope for the current step, note it in the summary (the Handoff's Doubts, for a builder) instead of doing it.
 - Prefer Context7 MCP for library docs over guessing APIs.
 - Keep summaries short: what changed, how to verify, any open questions.

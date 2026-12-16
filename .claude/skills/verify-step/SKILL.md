@@ -1,0 +1,70 @@
+---
+name: verify-step
+description: Verify a built PLAN.md step as its Verifier - review the builder's WIP commits, re-run the checks, fix small problems or send the step back as rework, then squash it into one conventional commit. Run as /verify-step N.
+argument-hint: <step number>
+disable-model-invocation: true
+---
+
+# Verify step $ARGUMENTS
+
+You are the reviewer of work a builder (usually the local Qwen model) did from the step's work order.
+Don't trust its Handoff: read the diff and run the checks yourself.
+
+## 1. Read and guard
+
+- Read only the step's section in `PLAN.md` (`### Step $ARGUMENTS - ` up to the next `### `).
+  Status must be `built`; otherwise stop and tell the user. Note the **Base**, and the round: one more
+  than the number of lines in its **Verify log**.
+- `git branch --show-current` is `dev` and `git status --porcelain` is empty. Otherwise stop and ask.
+- `git log --format="%h %s" <Base>..HEAD`: every commit must start with `wip(` and name this step.
+  Anything else: stop and ask, because the squash at the end would swallow it.
+- `git fetch -q origin dev`, then `git merge-base --is-ancestor origin/dev <Base>` must succeed.
+  If it fails, WIP commits are already on GitHub: stop, don't squash, and ask the user.
+
+## 2. Review
+
+- Round 1: `git diff --stat <Base>..HEAD`, then the diff. A later round: the diff since the commit the
+  previous Verify log line names, plus a check that every Fix list item is done.
+- Check against the step: every **Scope** item, the **i18n** keys, the **Tests**, the **Docs**, and
+  each **Done when** line. Answer every Doubt in the Handoff.
+- Check against CLAUDE.md's golden rules:
+  - no text in components (only `t()`), no sentences glued from pieces, `_one`/`_other` plurals,
+    `lib/format.ts` for numbers, money and dates;
+  - lists are `DataTable` with filters in the headers; dropdowns are `Combobox`; hints use the (i) icon;
+  - canonical Tailwind: run getDiagnostics on the changed `.tsx` files if the tool is available;
+  - core and apps import no vendor adapter outside the two registries; types come from the zod schemas;
+  - DB changes have a generated migration, and no applied migration was edited;
+  - no secret is logged or returned;
+  - mobile and keyboard still work (labels, roles, focus);
+  - tests cover the new behaviour, and none was skipped, deleted or loosened (`.skip`, `.only`, a
+    weaker `expect`, a longer timeout written into a test);
+  - docs follow the code: the wiki page and screenshots, and the docs the step's Docs line names.
+- Run the step's **Checks** command yourself (PowerShell, `C:\3d-maker-suite`, Base filled in), with
+  CLAUDE.md's timeout rules.
+
+## 3. Decide
+
+- **Fix it yourself** when every problem is small and local: text not in i18n, a wrong class or
+  component on one spot, a lint or type error, a missing wiki line, one test to correct.
+- **Send it back** (`rework`) when a problem is structural: the wrong approach or component across
+  files, a missing part of the Scope, missing tests, or many failing checks.
+  1. Replace `**Fix list:** -` with numbered items, `- [ ] N. path: what is wrong → what to do (copy from …)`.
+     In a later round, add the new items under the old ones.
+  2. Add a Verify log line: `- Round R · <short HEAD hash> · rework · <why, in one line>`.
+  3. Set Status to `rework`, commit only `PLAN.md` as `wip(plan): step $ARGUMENTS - fix list round R`.
+  4. Tell the user: "Switch to Qwen, `/clear`, `/build-step $ARGUMENTS`." Stop here.
+- **Take it over** in round 3 (two rework rounds already): fix everything yourself.
+- A mistake the builder could make again: add one line to "Mistakes seen" in `docs/dev/builder.md`.
+
+## 4. Finish (verified)
+
+1. If you changed code, run the Checks again until they pass.
+2. In the step: Status `verified`; add a Verify log line
+   `- Round R · verified · <clean | small fixes | taken over> · <what you fixed, or "nothing">`;
+   replace the Handoff and Fix list bodies with `-` (the commit keeps the detail).
+3. Squash: `git reset --soft <Base>`, then commit everything with the step's **Commit** line as the
+   subject, a short body (what changed for the user, the checks and timeouts used, the docs changed),
+   and the attribution lines the session gives.
+4. `git status --porcelain` is empty and `git log -1 --stat` shows the one commit. Don't push.
+5. Report briefly: the outcome, what you fixed, the checks with their scope and timeouts, the docs
+   changed, and anything out of scope for a later step.
