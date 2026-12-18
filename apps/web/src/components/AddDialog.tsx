@@ -1,5 +1,6 @@
 import { type ReactNode, useEffect, useId, useRef } from "react";
 import { createPortal } from "react-dom";
+import { focusPastHint } from "../lib/dialogFocus.ts";
 import { HintIcon } from "./HintIcon.tsx";
 
 /**
@@ -29,8 +30,10 @@ export function AddDialog({
   useEffect(() => {
     const d = ref.current;
     if (!d || open === d.open) return;
-    if (open) d.showModal();
-    else d.close();
+    if (open) {
+      d.showModal();
+      focusPastHint(d);
+    } else d.close();
   }, [open]);
   return createPortal(
     // biome-ignore lint/a11y/useKeyWithClickEvents: backdrop click is a pointer shortcut; Escape closes natively

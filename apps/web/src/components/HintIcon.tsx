@@ -35,6 +35,7 @@ export function HintIcon({ text }: { text: ReactNode }) {
         aria-label={t("common:hint")}
         aria-describedby={id}
         aria-expanded={open}
+        data-hint=""
         onClick={() => setOpen((o) => !o)}
         onMouseEnter={() => setOpen(true)}
         onMouseLeave={() => setOpen(false)}

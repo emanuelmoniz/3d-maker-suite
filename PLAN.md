@@ -187,10 +187,52 @@ Each item gives the exact old text and new text between double quotes; copy them
 **Scope:** `/release alpha 6.6.0-alpha.3`
 **Done when:** every step above is `verified`; `dev` and the tag `v6.6.0-alpha.3` are pushed; the workflow is green; the pre-release is published.
 
-## Release
+### Step 12 - A dialog opens with its title's hint closed: the (i) shows it only on hover, click or Tab
+**Status:** verified
+**Builder:** Qwen · high · **Verifier:** Sonnet · Medium
+**Base:** c48ea1940ff3ed01640867eae2b05bfe887e5c8a
+**Why:** on the review, Assign with a short spool opens "Not enough filament on the spool" with its hint already showing. `showModal()` focuses the dialog's first control, which is the (i) button next to the title, and `HintIcon` opens on focus. The same happens in "Correct usage" (`UsageDialog`, its title also has a `HintIcon`). Fix the first focus, not `HintIcon`: a hint must still open when a person Tabs to it.
+**Read first:** `apps/web/src/components/HintIcon.tsx` (whole, 2 KB: opens on hover, focus and click) · `apps/web/src/components/AddDialog.tsx` (whole, 2 KB: the `useEffect` that calls `showModal()`, the title row with the `HintIcon`) · `apps/web/src/pages/printers/UsageDialog.tsx` lines 30-60 (its own `showModal()` and the `HintIcon` in its `h2`) · `e2e/review-tables.e2e.ts` lines 171-215 (the short spool test, where the dialog opens) · `docs/design-hints.md` (whole, 3 KB)
+**Copy from:** `apps/web/src/lib/clipboard.ts` (a small DOM helper in `lib/` with a JSDoc) · `apps/web/src/components/richText/RichTextEditor.test.tsx` line 1 (the `// @vitest-environment jsdom` pragma for a test that needs a DOM)
+**Scope:** only the files below; no change to `HintIcon`'s open/close logic, `FormDialog` or `ShortSpoolDialog`.
+1. `apps/web/src/components/HintIcon.tsx`: add `data-hint=""` to the `<button>` (after `aria-expanded`). Nothing else.
+2. `apps/web/src/lib/dialogFocus.ts` (new):
+   ```ts
+   /** The controls a dialog can start on, in page order. */
+   const FOCUSABLE =
+     'input:not([type="hidden"]):not([disabled]), select:not([disabled]), textarea:not([disabled]), button:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])';
 
-### Release 6.6.0 - Docs, push & stable release
-**Status:** todo
-**Builder:** Claude · Haiku · Low · **Verifier:** none (the release checks are its verification)
-**Scope:** `/release stable 6.6.0`: CHANGELOG (only what changed since the last 6.6.0 pre-release, on top of its entry), version `6.6.0` in root, `apps/*` and `packages/*`, README Status line, docs naming the version, `pnpm version:check`, the full suite by the timeout rules. Commit on `dev`, fast-forward `main` to `dev`, push both, tag `v6.6.0` on `main`. Check the run, the release and the wiki.
-**Done when:** every step above is `verified`; `main`, `dev` and the tag are pushed; the workflow is green; the release is the latest.
+   /**
+    * Call right after `showModal()`. The browser focuses the dialog's first control; when that is a
+    * hint's (i) icon (`data-hint`, HintIcon), its tooltip would open on its own (6.6.0 Step 12).
+    * Start on the first control that isn't a hint instead, or take focus off the icon.
+    */
+   export function focusPastHint(d: HTMLDialogElement) {
+     const a = document.activeElement;
+     if (!(a instanceof HTMLElement) || !d.contains(a) || !a.hasAttribute("data-hint")) return;
+     const next = [...d.querySelectorAll<HTMLElement>(FOCUSABLE)].find((el) => !el.hasAttribute("data-hint"));
+     if (next) next.focus();
+     else a.blur();
+   }
+   ```
+3. `apps/web/src/components/AddDialog.tsx`: import `focusPastHint` from `../lib/dialogFocus.ts`; in the `useEffect`, `if (open) { d.showModal(); focusPastHint(d); } else d.close();`.
+4. `apps/web/src/pages/printers/UsageDialog.tsx`: the same, after its `d.showModal()` (line ~38), import from `../../lib/dialogFocus.ts`.
+5. `apps/web/src/lib/dialogFocus.test.ts` (new), first line `// @vitest-environment jsdom`. Build the DOM with `document.body.innerHTML = ...` (no React), a `<dialog>` holding the controls; focus with `.focus()` and read `document.activeElement`. Cases:
+   - focus on a `button[data-hint]` with an `<input type="hidden">`, a disabled button and a `<input name="a">` after it → focus moves to `input[name="a"]`;
+   - a second `button[data-hint]` before the field is skipped too (two hints, then a radio `<input type="radio">` → the radio);
+   - the hint is the only control → `document.activeElement` is no longer the hint (it's `document.body`);
+   - focus on a plain button (no `data-hint`) → unchanged;
+   - focus on a `button[data-hint]` outside the dialog → unchanged.
+6. `e2e/review-tables.e2e.ts`, the short spool test, right after `await expect(dialog.getByText("Not enough filament on the spool")).toBeVisible();`: `await expect(dialog.getByRole("tooltip")).toHaveCount(0);` then `await dialog.getByRole("button", { name: "Hint" }).first().hover();` and `await expect(dialog.getByRole("tooltip")).toContainText("Recorded weights are often a little off");`, then `await page.mouse.move(0, 0);` and `await expect(dialog.getByRole("tooltip")).toHaveCount(0);` before the test goes on. Leave everything after it unchanged.
+7. `docs/design-hints.md`, rule 4 (Accessibility): add the sentence "A dialog never opens with a hint showing: `AddDialog` and `UsageDialog` call `focusPastHint` after `showModal()`, so the first focus skips the (i) icon; a dialog with its own `showModal()` and a hint in its title does the same."
+**i18n:** none
+**Tests:** `apps/web/src/lib/dialogFocus.test.ts` (new, item 5) · e2e `e2e/review-tables.e2e.ts`: item 6 (the hint is closed when the dialog opens, hover opens it, moving away closes it); `e2e/record-prints.e2e.ts` and `e2e/combobox.e2e.ts` (other dialogs) pass unchanged
+**Docs:** `docs/design-hints.md`: item 7 · wiki: none (no page describes when a hint opens) · screenshots: no · README, architecture, ADRs: none
+**Checks:** `pnpm check:changed --base c48ea1940ff3ed01640867eae2b05bfe887e5c8a --e2e e2e/review-tables.e2e.ts e2e/record-prints.e2e.ts e2e/combobox.e2e.ts` (this machine needs the 120 s e2e limits from the timeout rules if the defaults time out)
+**Done when:** Assign with a short spool opens "Not enough filament on the spool" with no tooltip showing; hovering or clicking the (i) shows the hint, and Tab to it does too; "Correct usage" opens with its title hint closed; dialogs without a title hint start on the same control as before; the unit test, the three e2e specs, lint, typecheck and i18n:check pass
+**Commit:** `fix(web): a dialog opens with its title's hint closed`
+**Handoff:** -
+**Fix list:** -
+**Verify log:**
+- Round 1 · verified · clean · nothing
+

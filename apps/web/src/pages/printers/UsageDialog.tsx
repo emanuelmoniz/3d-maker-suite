@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { Button } from "../../components/Button.tsx";
 import { FormField, inputClass } from "../../components/FormField.tsx";
 import { HintIcon } from "../../components/HintIcon.tsx";
+import { focusPastHint } from "../../lib/dialogFocus.ts";
 import { formatDateTime, formatDuration, formatNumber } from "../../lib/format.ts";
 import { useCorrectUsage, useUsage, useUsageHistory } from "../../lib/printers.ts";
 
@@ -35,8 +36,10 @@ export function UsageDialog({
   useEffect(() => {
     const d = ref.current;
     if (!d || open === d.open) return;
-    if (open) d.showModal();
-    else d.close();
+    if (open) {
+      d.showModal();
+      focusPastHint(d);
+    } else d.close();
   }, [open]);
 
   return (

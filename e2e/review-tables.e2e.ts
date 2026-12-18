@@ -208,6 +208,13 @@ test("print review: a short spool splits the print over spools, or its weight is
   await rows.nth(1).getByRole("button", { name: "Assign" }).click();
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByText("Not enough filament on the spool")).toBeVisible();
+  await expect(dialog.getByRole("tooltip")).toHaveCount(0);
+  await dialog.getByRole("button", { name: "Hint" }).first().hover();
+  await expect(dialog.getByRole("tooltip")).toContainText(
+    "Recorded weights are often a little off",
+  );
+  await page.mouse.move(0, 0);
+  await expect(dialog.getByRole("tooltip")).toHaveCount(0);
   await expect(dialog.getByText("Other spools finished the print")).toBeVisible();
   await dialog.getByRole("combobox", { name: "Next spool" }).click();
   await page

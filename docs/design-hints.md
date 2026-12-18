@@ -32,6 +32,9 @@ outside closes it.
    reports state (empty, loading, offline, errors, "what happened") is not a hint and stays visible.
 4. **Accessibility:** the tooltip renders only while open (focus, hover or click open it), so the
    icon's text never leaks into a label's text. While open it is `aria-describedby` from the icon's
-   button. The field's own `aria-describedby` carries only its error.
+   button. The field's own `aria-describedby` carries only its error. A dialog never opens with a
+   hint showing: `AddDialog` and `UsageDialog` call `focusPastHint` after `showModal()`, so the
+   first focus skips the (i) icon; a dialog with its own `showModal()` and a hint in its title does
+   the same.
 5. **Styling:** tooltip uses theme tokens (`bg-surface`, `border-border`, `text-xs`); no arbitrary
    values, no longhand.
