@@ -121,10 +121,25 @@ export const filamentReviewItemSchema = z.object({
   suggestedSpoolId: id.nullable(),
 });
 /** `grams`: the slot's grams as a person corrected them; left out = as recorded (needed when unknown). */
-export const reviewAssignSchema = z.object({
-  spoolId: id,
-  grams: z.number().positive().optional(),
-});
+export const reviewAssignSchema = z
+  .object({
+    spoolId: id,
+    grams: z.number().positive().optional(),
+    /** The spools that finished the slot after `spoolId`, in order; every spool but the last gives all it holds and is marked empty. */
+    nextSpoolIds: z.array(id).max(9).optional(),
+    /** The last spool holds less than its share: its weight is corrected up to it first, a correction entry; never below 0 g. */
+    force: z.boolean().optional(),
+    /** The last spool, at 0 g after the print, stays in use and on offer instead of empty. */
+    keepInUse: z.boolean().optional(),
+  })
+  .refine(
+    (b) =>
+      new Set([b.spoolId, ...(b.nextSpoolIds ?? [])]).size === 1 + (b.nextSpoolIds?.length ?? 0),
+    {
+      message: "Each spool can be named once",
+      path: ["nextSpoolIds"],
+    },
+  );
 export const reviewBulkAssignSchema = z.object({
   usageIds: z.array(id).min(1).max(500),
   spoolId: id,
@@ -133,3 +148,4 @@ export const reviewBulkAssignSchema = z.object({
 export const reviewDismissSchema = z.object({ usageIds: z.array(id).min(1).max(500) });
 
 export type FilamentReviewItem = z.infer<typeof filamentReviewItemSchema>;
+export type ReviewAssign = z.infer<typeof reviewAssignSchema>;

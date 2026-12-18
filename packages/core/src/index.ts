@@ -69,6 +69,7 @@ export * from "./services/quoteStatus.ts";
 export * from "./services/readGate.ts";
 export * from "./services/reviewPolicy.ts";
 export * from "./services/richTextFill.ts";
+export * from "./services/splitUsage.ts";
 export * from "./services/spoolImportMatch.ts";
 export * from "./services/spoolMatch.ts";
 export * from "./services/spoolPush.ts";

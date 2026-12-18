@@ -1656,6 +1656,143 @@ describe("filament matching of imported prints", () => {
     expect(await queue()).toHaveLength(3);
   });
 
+  it("splits a slot over spools in order: each but the last is emptied", async () => {
+    await syncNow();
+    const small = await spool("#123456", 4);
+    const big = await spool("#123456", 1000);
+    const [item] = await queue();
+    expect(
+      (
+        await send("POST", `/api/prints/filament-review/${item.usageId}/assign`, {
+          spoolId: small.id,
+          nextSpoolIds: [big.id],
+        })
+      ).statusCode,
+    ).toBe(204);
+    expect(await get(`/api/filament/spools/${small.id}`)).toMatchObject({
+      remainingGrams: 0,
+      status: "empty",
+    });
+    expect(await left(big.id)).toBe(1000 - (item.grams - 4));
+    expect((await get(`/api/prints/${item.printId}`)).usages).toMatchObject([
+      { spoolId: small.id, grams: 4 },
+      { spoolId: big.id, grams: item.grams - 4 },
+    ]);
+    expect(await queue()).toHaveLength(2);
+
+    // A spool at 0 g in the middle gives nothing and ends empty, with no usage row.
+    const a = await spool("#123456", 2);
+    const z = await spool("#123456", 1);
+    await send("POST", `/api/filament/spools/${z.id}/adjust`, {
+      kind: "manual",
+      remainingGrams: 0,
+    });
+    await send("PATCH", `/api/filament/spools/${z.id}`, { status: "in_use" });
+    const big2 = await spool("#123456", 1000);
+    const [next] = await queue();
+    expect(
+      (
+        await send("POST", `/api/prints/filament-review/${next.usageId}/assign`, {
+          spoolId: a.id,
+          nextSpoolIds: [z.id, big2.id],
+        })
+      ).statusCode,
+    ).toBe(204);
+    expect(await get(`/api/filament/spools/${a.id}`)).toMatchObject({
+      remainingGrams: 0,
+      status: "empty",
+    });
+    expect((await get(`/api/filament/spools/${z.id}`)).status).toBe("empty");
+    expect(await left(big2.id)).toBe(1000 - (next.grams - 2));
+    expect((await get(`/api/prints/${next.printId}`)).usages).toMatchObject([
+      { spoolId: a.id, grams: 2 },
+      { spoolId: big2.id, grams: next.grams - 2 },
+    ]);
+  });
+
+  it("corrects a short spool's weight first, never below 0 g", async () => {
+    await syncNow();
+    const small = await spool("#123456", 1);
+    const [item] = await queue();
+    expect(
+      (
+        await send("POST", `/api/prints/filament-review/${item.usageId}/assign`, {
+          spoolId: small.id,
+          force: true,
+        })
+      ).statusCode,
+    ).toBe(204);
+    expect(await left(small.id)).toBe(0);
+    expect((await get(`/api/filament/spools/${small.id}`)).status).toBe("empty");
+    // Newest first: the print at 0 g, then the correction up to the print's share.
+    const history = await get(`/api/filament/spools/${small.id}/history`);
+    expect(history[0]).toMatchObject({ kind: "print", remainingAfter: 0 });
+    expect(history[1]).toMatchObject({ kind: "correction", remainingAfter: item.grams });
+    expect(history[1].note).toBe((await get(`/api/prints/${item.printId}`)).title);
+    // keepInUse: the spool stays in use at 0 g, and the next item can be force-assigned to it again.
+    const [second] = await queue();
+    const tiny = await spool("#123456", 1);
+    expect(
+      (
+        await send("POST", `/api/prints/filament-review/${second.usageId}/assign`, {
+          spoolId: tiny.id,
+          force: true,
+          keepInUse: true,
+        })
+      ).statusCode,
+    ).toBe(204);
+    expect((await get(`/api/filament/spools/${tiny.id}`)).status).toBe("in_use");
+    const [third] = await queue();
+    expect(
+      (
+        await send("POST", `/api/prints/filament-review/${third.usageId}/assign`, {
+          spoolId: tiny.id,
+          force: true,
+        })
+      ).statusCode,
+    ).toBe(204);
+    expect(await left(tiny.id)).toBe(0);
+  });
+
+  it("refuses a split that isn't one and books nothing", async () => {
+    await syncNow();
+    const full = await spool("#123456", 1000);
+    const extra = await spool("#123456", 100);
+    const [item] = await queue();
+    expect(
+      (
+        await send("POST", `/api/prints/filament-review/${item.usageId}/assign`, {
+          spoolId: full.id,
+          nextSpoolIds: [extra.id],
+        })
+      ).json().error,
+    ).toMatchObject({ code: "split_not_needed" });
+    // The last spool is short without force: nothing is booked, the first keeps its weight.
+    const a = await spool("#123456", 10);
+    const b = await spool("#123456", 2);
+    expect(
+      (
+        await send("POST", `/api/prints/filament-review/${item.usageId}/assign`, {
+          spoolId: a.id,
+          nextSpoolIds: [b.id],
+        })
+      ).json().error,
+    ).toMatchObject({ code: "insufficient_filament" });
+    // The same spool twice is refused.
+    expect(
+      (
+        await send("POST", `/api/prints/filament-review/${item.usageId}/assign`, {
+          spoolId: a.id,
+          nextSpoolIds: [a.id],
+        })
+      ).statusCode,
+    ).toBe(400);
+    expect(await left(full.id)).toBe(1000);
+    expect(await left(extra.id)).toBe(100);
+    expect(await left(a.id)).toBe(10);
+    expect(await queue()).toHaveLength(3);
+  });
+
   describe("review policy (ADR-0015)", () => {
     const setGlobal = (printReview: string) => send("PATCH", "/api/preferences", { printReview });
     const setPrinter = (reviewPolicy: string | null) =>

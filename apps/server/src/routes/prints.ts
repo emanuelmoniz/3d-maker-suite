@@ -17,9 +17,11 @@ import {
   printInputSchema,
   printPatchSchema,
   printSortFields,
+  type ReviewAssign,
   reviewAssignSchema,
   reviewBulkAssignSchema,
   reviewDismissSchema,
+  splitUsage,
 } from "@3d-maker-suite/core";
 import { type Db, schema } from "@3d-maker-suite/db";
 import { and, count, eq, inArray, isNull, sql } from "drizzle-orm";
@@ -36,7 +38,6 @@ import { assertNumberFree, nextNumber } from "../lib/numbers.ts";
 import { readPreferences } from "../lib/preferences.ts";
 import {
   assertOpened,
-  bookOrLink,
   energyFor,
   estimatedDuration,
   learnTag,
@@ -44,6 +45,7 @@ import {
   shortOf,
   syncUsages,
 } from "../lib/prints.ts";
+import { round, setRemaining, takeFromSpool } from "../lib/spools.ts";
 
 const {
   machinePresets,
@@ -145,11 +147,12 @@ export const printsRoutes =
       eq(printFilamentUsages.dismissed, false),
     );
     /**
-     * One waiting slot onto a spool, through the ledger: the only place a suggestion turns into a
-     * charge. `grams` are the slot's as a person corrected them. Throws the refusal the single
-     * assign gives.
+     * One waiting slot onto spools, through the ledger: the only place a suggestion turns into a
+     * charge. `grams` are the slot's as a person corrected them. Every spool but the last gives all
+     * it holds and goes empty; `force` corrects the last spool's weight up to its share first
+     * (Step 10). Throws the refusal the single assign gives.
      */
-    const assignOne = (usageId: string, spoolId: string, grams?: number) => {
+    const assignOne = (usageId: string, body: ReviewAssign) => {
       const row = db
         .select({ usage: printFilamentUsages, title: prints.title, startedAt: prints.startedAt })
         .from(printFilamentUsages)
@@ -158,28 +161,90 @@ export const printsRoutes =
         .get();
       if (!row) throw new HttpError(404, "not_found", "Nothing to review here");
       db.transaction((tx) => {
-        const spool = tx.select().from(spools).where(eq(spools.id, spoolId)).get();
-        if (!spool || spool.archivedAt)
-          throw new HttpError(400, "invalid_spool", "Spool not found");
-        const take = grams ?? row.usage.grams;
+        const chain = [body.spoolId, ...(body.nextSpoolIds ?? [])].map((spoolId) => {
+          const spool = tx.select().from(spools).where(eq(spools.id, spoolId)).get();
+          if (!spool || spool.archivedAt)
+            throw new HttpError(400, "invalid_spool", "Spool not found");
+          return spool;
+        });
+        const take = body.grams ?? row.usage.grams;
         // Unknown grams are never charged as 0 g: a person types them (Step 8h).
         if (take == null) throw new HttpError(400, "grams_required", "Type the grams used first");
-        if (!bookOrLink(tx, spool, take, row.title, row.startedAt))
-          throw shortOf(tx, spool.id, row.title, take);
+        for (const spool of chain) assertOpened(spool, row.startedAt);
+        // Every check before the first write, so a refusal books nothing.
+        const plan = splitUsage(
+          take,
+          chain.map((spool) => ({ id: spool.id, remainingGrams: spool.remainingGrams })),
+        );
+        const last = chain.at(-1);
+        const lastPart = plan.parts.at(-1);
+        if (!last || !lastPart) throw new HttpError(400, "invalid_spool", "Spool not found");
+        if (plan.unknown)
+          throw new HttpError(
+            400,
+            "split_weight_unknown",
+            "A spool whose weight isn't known can't give all it holds",
+          );
+        if (plan.coveredBy)
+          throw new HttpError(
+            400,
+            "split_not_needed",
+            "A spool before the last one already holds the rest",
+          );
+        if (plan.short > 0 && !body.force) throw shortOf(tx, last.id, row.title, lastPart.grams);
+        // Every spool but the last gives all it holds: empty at 0 g (Step 10).
+        for (const spool of chain.slice(0, -1)) {
+          if (spool.remainingGrams != null && spool.remainingGrams > 0)
+            setRemaining(tx, spool.id, "print", 0, row.title);
+          else tx.update(spools).set({ status: "empty" }).where(eq(spools.id, spool.id)).run();
+        }
+        // The last takes the rest; `force` corrects its weight up to its share first.
+        if (plan.short > 0) setRemaining(tx, last.id, "correction", lastPart.grams, row.title);
+        if (!takeFromSpool(tx, last.id, lastPart.grams, row.title))
+          throw shortOf(tx, last.id, row.title, lastPart.grams);
+        if (body.keepInUse && last.remainingGrams != null) {
+          const after = tx.select().from(spools).where(eq(spools.id, last.id)).get();
+          if (after?.remainingGrams != null && round(after.remainingGrams) <= 0)
+            tx.update(spools).set({ status: "in_use" }).where(eq(spools.id, last.id)).run();
+        }
+        // One usage row per spool that gave grams, sharing the slot; the tag stays on the first.
+        const parts = plan.parts.filter((part) => part.grams > 0);
+        const first = parts[0];
+        if (!first) throw new HttpError(400, "invalid_spool", "Spool not found");
+        // Grams a person typed are theirs: no longer the source's, nor an estimate.
+        const typed = take !== row.usage.grams;
         tx.update(printFilamentUsages)
           .set({
-            spoolId: spool.id,
+            spoolId: first.spoolId,
             suggestedSpoolId: null,
-            // Grams a person typed are theirs: no longer the source's, nor an estimate.
-            ...(take !== row.usage.grams && {
-              grams: take,
-              gramsSource: null,
-              gramsEstimated: false,
-            }),
+            // A split gives the row its own part's grams.
+            ...(typed || parts.length > 1
+              ? {
+                  grams: parts.length > 1 ? first.grams : take,
+                  ...(typed && { gramsSource: null, gramsEstimated: false }),
+                }
+              : {}),
           })
           .where(eq(printFilamentUsages.id, row.usage.id))
           .run();
-        if (row.usage.rfid) learnTag(tx, spool.id, row.usage.rfid);
+        for (const part of parts.slice(1))
+          tx.insert(printFilamentUsages)
+            .values({
+              printId: row.usage.printId,
+              spoolId: part.spoolId,
+              grams: part.grams,
+              slot: row.usage.slot,
+              material: row.usage.material,
+              colorHex: row.usage.colorHex,
+              gramsSource: typed ? null : row.usage.gramsSource,
+              gramsEstimated: typed ? false : row.usage.gramsEstimated,
+              rfid: null,
+              sourceSpool: row.usage.sourceSpool,
+              presetCode: row.usage.presetCode,
+              chargedAtSource: row.usage.chargedAtSource,
+            })
+            .run();
+        if (row.usage.rfid) learnTag(tx, first.spoolId, row.usage.rfid);
       });
     };
 
@@ -258,7 +323,7 @@ export const printsRoutes =
         },
       },
       async (req, reply) => {
-        assignOne(req.params.usageId, req.body.spoolId, req.body.grams);
+        assignOne(req.params.usageId, req.body);
         return reply.status(204).send(null);
       },
     );
@@ -276,7 +341,7 @@ export const printsRoutes =
         const result: BulkResult = { done: [], blocked: [] };
         for (const id of new Set(req.body.usageIds)) {
           try {
-            assignOne(id, req.body.spoolId);
+            assignOne(id, { spoolId: req.body.spoolId });
             result.done.push(id);
           } catch (e) {
             if (!(e instanceof HttpError)) throw e;
@@ -308,7 +373,7 @@ export const printsRoutes =
             if (spoolId === undefined)
               throw new HttpError(404, "not_found", "Nothing to review here");
             if (!spoolId) throw new HttpError(400, "no_suggestion", "No spool is suggested for it");
-            assignOne(id, spoolId);
+            assignOne(id, { spoolId });
             result.done.push(id);
           } catch (e) {
             if (!(e instanceof HttpError)) throw e;

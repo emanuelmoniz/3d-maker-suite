@@ -66,9 +66,9 @@ Each item gives the exact old text and new text between double quotes; copy them
 **Done when:** every step above is `verified`; `dev` and the tag `v6.6.0-alpha.2` are pushed; the workflow is green; the pre-release is published.
 
 ### Step 10 - Short spool on the review: split a print over several spools or force a weight correction (API)
-**Status:** todo
+**Status:** verified
 **Builder:** Qwen · xhigh · **Verifier:** Opus · High
-**Base:** -
+**Base:** 3039a7f0972b6b087994dedca8e478e8e96e1af0
 **Read first:** `apps/server/src/routes/prints.ts` lines 142-334 (`waiting`, `assignOne` and the four review routes) · `apps/server/src/lib/prints.ts` lines 61-100 (`shortOf`, `assertOpened`, `bookOrLink`) · `apps/server/src/lib/spools.ts` (whole, 4 KB: `setRemaining` sets status `empty` at 0 g by itself, `takeFromSpool`, `round`) · `packages/core/src/schemas/prints.ts` lines 120-135 (`reviewAssignSchema`) · `apps/server/src/integrations.test.ts` lines 1-110 (helpers `spool(colorHex, initialGrams)`, `left`, `get`, `send`) and 1400-1660 (the review `describe`: `queue()`, `syncNow()`, the test "refuses to assign more than the spool holds") · `docs/adr/0015-multi-brand-print-tracking.md` lines 116-157 ("Which spool", "Review policy")
 **Copy from:** `packages/core/src/services/spoolMatch.ts`, `usableOn` (a small pure exported helper with a JSDoc) and its test file `spoolMatch.test.ts` (test style) · `routes/prints.ts`, the test "refuses to assign more than the spool holds" (the shape of each new server test)
 **Scope:**
@@ -102,7 +102,8 @@ Each item gives the exact old text and new text between double quotes; copy them
 **Commit:** `feat(prints): split a review slot over several spools or correct a short spool's weight`
 **Handoff:** -
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · clean · nothing
 
 ### Step 10b - Short spool on the review: the dialog to split the print or correct the weight
 **Status:** todo
