@@ -71,7 +71,13 @@ describe("Bambu LAN (bambu/fixtures/lan)", () => {
       },
       { at: day("11:45:05.990"), state: "finished", job: { progress: 100 }, slots: ams() },
     ]);
-    expect(state).toEqual({ phase: "idle" });
+    expect(state).toEqual({
+      phase: "idle",
+      seen: [
+        { slot: 0, material: "PLA", colorHex: "#F7D959", rfid: "AAAAAAA100000100" },
+        { slot: 1, material: "PLA", colorHex: "#F7CED7", rfid: "AAAAAAA200000100" },
+      ],
+    });
     expect(prints).toEqual([
       {
         print: {
@@ -471,6 +477,73 @@ describe("the tracker's states", () => {
   });
 });
 
+describe("a slot that runs empty during a job (6.6.0 Step 11)", () => {
+  const tray = (slot: number, colorHex: string, active = false) => ({
+    slot,
+    material: "PLA",
+    colorHex,
+    rfid: `TAG${slot}`,
+    active,
+  });
+  const job = { id: "9", title: "tray", slots: [0, 2] };
+
+  it("a planned slot seen only before the job keeps its colour, not its tag", () => {
+    const { prints } = run([
+      { at: day("10:00:00.000"), state: "idle", slots: [tray(0, "#111111"), tray(2, "#a3d8e1")] },
+      { at: day("10:00:10.000"), state: "printing", job, slots: [tray(0, "#111111", true)] },
+      { at: day("10:30:00.000"), state: "finished", job, slots: [tray(0, "#111111")] },
+    ]);
+    expect(prints[0]?.print.filaments).toEqual([
+      { slot: 0, material: "PLA", colorHex: "#111111", rfid: "TAG0" },
+      { slot: 2, material: "PLA", colorHex: "#a3d8e1" },
+    ]);
+  });
+
+  it("across a restart mid-print the remembered slot survives", () => {
+    const before = run([
+      { at: day("10:00:00.000"), state: "idle", slots: [tray(2, "#a3d8e1")] },
+      { at: day("10:00:10.000"), state: "printing", job, slots: [tray(2, "#a3d8e1", true)] },
+    ]).state;
+    const { prints } = run(
+      [
+        { at: day("10:00:20.000"), state: "printing", job },
+        { at: day("10:30:00.000"), state: "finished", job, slots: [tray(2, "#a3d8e1")] },
+      ],
+      JSON.parse(JSON.stringify(before)),
+    );
+    expect(prints[0]?.print.filaments).toEqual([
+      { slot: 0 },
+      { slot: 2, material: "PLA", colorHex: "#a3d8e1", rfid: "TAG2" },
+    ]);
+  });
+
+  it("the job's own description wins over the memory", () => {
+    const { state, prints } = run([
+      { at: day("10:00:00.000"), state: "idle", slots: [tray(2, "#a3d8e1")] },
+      { at: day("10:00:10.000"), state: "printing", job, slots: [tray(2, "#a3d8e1", true)] },
+      // Slot 2 runs empty: the printer no longer describes it.
+      { at: day("10:00:20.000"), state: "printing", job },
+      // A new spool takes its place.
+      { at: day("10:00:30.000"), state: "printing", job, slots: [tray(2, "#ffffff", true)] },
+      { at: day("10:30:00.000"), state: "finished", job, slots: [tray(2, "#ffffff")] },
+    ]);
+    expect(prints[0]?.print.filaments).toEqual([
+      { slot: 0 },
+      { slot: 2, material: "PLA", colorHex: "#a3d8e1", rfid: "TAG2" },
+    ]);
+    expect(state.seen).toEqual([{ slot: 2, material: "PLA", colorHex: "#ffffff", rfid: "TAG2" }]);
+  });
+
+  it("an empty tray doesn't erase the memory; a bare slot doesn't replace it", () => {
+    const { state } = run([
+      { at: day("10:00:00.000"), state: "idle", slots: [tray(1, "#222222")] },
+      { at: day("10:00:10.000"), state: "idle", slots: [] },
+      { at: day("10:00:20.000"), state: "idle", slots: [{ slot: 1, gramsUsed: 3 }] },
+    ]);
+    expect(state.seen).toEqual([{ slot: 1, material: "PLA", colorHex: "#222222", rfid: "TAG1" }]);
+  });
+});
+
 describe("a job lost with the next one running (6.4.0 Step 15d)", () => {
   const a = { id: "7", file: "a.3mf", title: "a" };
   const b = { id: "8", file: "b.3mf", title: "b" };
@@ -564,5 +637,16 @@ describe("a job lost with the next one running (6.4.0 Step 15d)", () => {
     expect(trackerMark(run([on("12:02:00.000", { ...b, progress: 9 })], done).state)).toBe(
       trackerMark(done),
     );
+    // A slot the printer first describes saves; its grams rising on every read does not.
+    const said = run(
+      [on("12:03:00.000", b, { slots: [{ slot: 1, gramsUsed: 4, material: "PLA" }] })],
+      done,
+    ).state;
+    expect(trackerMark(said)).not.toBe(trackerMark(done));
+    const grams = run(
+      [on("12:04:00.000", b, { slots: [{ slot: 1, gramsUsed: 9, material: "PLA" }] })],
+      said,
+    ).state;
+    expect(trackerMark(grams)).toBe(trackerMark(said));
   });
 });

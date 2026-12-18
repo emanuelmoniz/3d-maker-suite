@@ -37,7 +37,7 @@ Each row is one filament slot of one print. With nothing waiting, the page says 
 |---|---|
 | **Print** | The print's number and name. It opens the print |
 | **Started** | When the print began |
-| **Filament** | The colour and material the printer reported, such as `PLA #C12E1F`, with a colour dot. **Unknown filament** if it reported none |
+| **Filament** | The colour and material the printer reported, such as `PLA #C12E1F`, with a colour dot. If the spool ran out during the print, it is what the slot held before it ran empty. **Unknown filament** if it reported none |
 | **Used** | The grams. A `~` and an input mean the grams are an estimate: a total scaled by how far the print got. For a print with an [unknown outcome](Prints.md#a-print-with-an-unknown-outcome) they are the file's whole total. Type the real grams there if you know them. An empty input that says **Unknown** means no source gave the grams: not the printer, its job file, the project plate or the print's other source. Type them before you assign the slot |
 | **Spool** | A list of spools to pick from, each with its color |
 | The last column | **Accept** or **Assign**, **Add new spool** and **Don't track** |

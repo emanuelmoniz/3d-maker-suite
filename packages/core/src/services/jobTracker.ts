@@ -53,6 +53,11 @@ export type TrackerState = (
    * ponytail: one per printer; a second one before the first is read records the first without.
    */
   earlier?: TrackedJob;
+  /**
+   * Each slot as the printer last described it, also between jobs: a tray that runs empty doesn't
+   * erase it (6.6.0 Step 11). Fills a slot a job used but never saw described. Sorted by `slot`.
+   */
+  seen?: Slot[];
 };
 
 export interface TrackedPrint {
@@ -148,14 +153,49 @@ const fileTitle = (file?: string) =>
     .pop()
     ?.replace(/(\.gcode)?\.[^.]+$/i, "");
 
+/** A slot the printer said something about, beyond its number and grams. */
+const described = (s: Slot) => !!(s.material || s.colorHex || s.rfid || s.presetCode || s.spoolId);
+
+/**
+ * What each slot held, after this snapshot: a slot it describes replaces the one remembered, a
+ * missing or bare one keeps it.
+ */
+export function remember(seen: Slot[] = [], snap: PrinterSnapshot): Slot[] {
+  const next = [...seen];
+  for (const { active, unit, gramsUsed, ...s } of snap.slots) {
+    if (!described(s)) continue;
+    const i = next.findIndex((x) => x.slot === s.slot);
+    if (i >= 0) next[i] = s;
+    else next.push(s);
+  }
+  return next.sort((a, b) => a.slot - b.slot);
+}
+
 function toPrint(
   printerExternalId: string,
   job: TrackedJob,
   end: { at: string; outcome: PrintOutcome; seen: boolean; failureReason?: string },
+  seen: Slot[] = [],
 ): TrackedPrint {
-  const slots = job.planned
-    ? job.planned.map((slot) => job.slots.find((s) => s.slot === slot) ?? { slot })
-    : [...job.slots].sort((a, b) => a.slot - b.slot);
+  // Never rfid or spoolId from the memory: a slot the job never saw waits in the review with its
+  // colour shown, never charged as a sure tag match on a memory.
+  const fill = (s: Slot) => {
+    if (described(s)) return s;
+    const m = seen.find((x) => x.slot === s.slot);
+    return m
+      ? {
+          ...s,
+          ...(m.material && { material: m.material }),
+          ...(m.colorHex && { colorHex: m.colorHex }),
+          ...(m.presetCode && { presetCode: m.presetCode }),
+        }
+      : s;
+  };
+  const slots = (
+    job.planned
+      ? job.planned.map((slot) => job.slots.find((s) => s.slot === slot) ?? { slot })
+      : [...job.slots].sort((a, b) => a.slot - b.slot)
+  ).map(fill);
   return {
     print: {
       // No id from the printer: the start tells two prints of one file apart.
@@ -196,14 +236,14 @@ const WATCHED_MS = 60_000;
  * A job that is gone with no end state: done if it had reached the end, else nobody knows how it
  * ended (6.4.0 Step 15d), nor what it had extruded by then, nor (unwatched) how long it ran.
  */
-function gone(printerExternalId: string, job: TrackedJob, at: string) {
+function gone(printerExternalId: string, job: TrackedJob, at: string, seen: Slot[]) {
   const done = (job.progress ?? 0) >= 100;
-  const seen = done ? job : { ...job, slots: job.slots.map(({ gramsUsed, ...s }) => s) };
-  const out = toPrint(printerExternalId, seen, {
-    at: job.lastAt,
-    outcome: done ? "success" : "unknown",
-    seen: false,
-  });
+  const out = toPrint(
+    printerExternalId,
+    done ? job : { ...job, slots: job.slots.map(({ gramsUsed, ...s }) => s) },
+    { at: job.lastAt, outcome: done ? "success" : "unknown", seen: false },
+    seen,
+  );
   if (!done && Date.parse(at) - Date.parse(job.lastAt) > WATCHED_MS) delete out.print.durationSec;
   return out;
 }
@@ -237,43 +277,56 @@ export function openJobs(
 
 /**
  * What of a state can't be read off the printer again: whoever keeps the trackers saves them when
- * this changes, not on every read.
+ * this changes (a job, its file's grams, a slot first described), not on every read.
  */
 export const trackerMark = (s: TrackerState) =>
   JSON.stringify([
     s.phase,
-    s.phase === "active" && [s.job.startedAt, s.job.id, s.job.totals],
+    s.phase === "active" && [
+      s.job.startedAt,
+      s.job.id,
+      s.job.totals,
+      s.job.slots.map(({ gramsUsed, ...d }) => d),
+    ],
     s.earlier?.startedAt,
+    s.seen,
   ]);
 
 export function track(
   state: TrackerState,
   snap: PrinterSnapshot,
 ): { state: TrackerState; prints: TrackedPrint[] } {
+  // The memory is updated before anything reads it: the snapshot that ends a job can't erase a
+  // slot, and an empty tray in it fills nothing.
+  const seen = remember(state.seen, snap);
   const said = snap.earlier;
   const stillRead = (job: TrackedJob) => !!said?.reading && said.id === job.id;
   const prints: TrackedPrint[] = [];
   const record = (job: TrackedJob) =>
-    prints.push(gone(snap.printerExternalId, withRead(job, said), snap.at));
+    prints.push(gone(snap.printerExternalId, withRead(job, said), snap.at, seen));
   let waiting = state.earlier;
   // The read it waited for is done, or its source no longer speaks of it.
   if (waiting && snap.state !== "offline" && !stillRead(waiting)) {
     record(waiting);
     waiting = undefined;
   }
-  const next = step(state, snap);
+  const next = step(state, snap, seen);
   if (next.lost && stillRead(next.lost)) {
     if (waiting) record(waiting);
     waiting = next.lost;
   } else if (next.lost) record(next.lost);
   prints.push(...next.prints);
-  return { state: waiting ? { ...next.state, earlier: waiting } : next.state, prints };
+  return {
+    state: { ...next.state, ...(waiting && { earlier: waiting }), ...(seen.length && { seen }) },
+    prints,
+  };
 }
 
 /** The running job's step; `lost` is one that went with no end state. */
 function step(
   state: TrackerState,
   snap: PrinterSnapshot,
+  seen: Slot[],
 ): { state: TrackerState; prints: TrackedPrint[]; lost?: TrackedJob } {
   const id = snap.printerExternalId;
   const outcome = OUTCOMES[snap.state];
@@ -300,5 +353,5 @@ function step(
   const now = merge(job, snap);
   if (!outcome) return { state: { phase: "active", job: now }, prints: [] };
   const end = { at: snap.at, outcome, seen: true, failureReason: snap.job?.failureReason };
-  return { state: { phase: "idle" }, prints: [toPrint(id, now, end)] };
+  return { state: { phase: "idle" }, prints: [toPrint(id, now, end, seen)] };
 }

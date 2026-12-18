@@ -143,7 +143,7 @@ Each item gives the exact old text and new text between double quotes; copy them
 - Round 1 · verified · clean · nothing
 
 ### Step 11 - A slot that ran empty during a print keeps its colour on the review: the tracker remembers what each slot held
-**Status:** todo
+**Status:** verified
 **Builder:** Qwen · xhigh · **Verifier:** Opus · High
 **Base:** 9672dedf7313ec92714d1161561a00e57e3dc6e5
 **Why:** on 2026-12-18 the LAN print "154_Catan-carina_player-tray+box_plate_6" ran slot 2's spool empty and finished on a new spool. Its slot 2 row was written as `{ slot: 2 }`: no material, colour or tag (slots 0 and 3 kept theirs), so the review showed **Unknown filament** with no colour dot. The job tracker only describes a slot from the snapshots it sees during the job (`withSlots`), and `trackerMark` doesn't include the slots, so a restart mid-print (the dev watch, a crash) also forgets a slot described after the last save. An AMS slot that ran out is no longer in `snap.slots`, so nothing describes it again.
@@ -178,7 +178,8 @@ Each item gives the exact old text and new text between double quotes; copy them
 **Commit:** `fix(prints): a slot that ran empty during a print keeps its colour on the review`
 **Handoff:** -
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · clean · nothing
 
 ## Release
 
