@@ -2,6 +2,24 @@
 
 All notable changes are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [6.6.0-alpha.3] - 2026-12-18
+
+Pre-release, third of 6.6.0. Lists everything since 6.6.0-alpha.2. Back up before updating. No migrations. Updating keeps all data. Connectors update to the hub's version. This pre-release does not publish the wiki or the documentation site.
+
+### Added
+- **Split a short spool's print**: on the print review, a print that ran a spool short can be split over other spools, or its weight corrected, from the review page ([wiki/Filament-Review.md](wiki/Filament-Review.md))
+
+### Fixed
+- **A slot that ran empty keeps its colour on the review**: when a spool ran empty during a print and the print finished on another spool, the review shows that slot's material and colour instead of **Unknown filament**, also after the app restarts mid-print ([wiki/Filament-Review.md](wiki/Filament-Review.md))
+
+### Not tested on real hardware
+- A short spool's split and weight correction, and a slot that ran empty during a real Bambu LAN print (R16)
+- A Bambu LAN print that ended while the app restarted (R11) or while it was down across two prints (R13), and a printer at its connection limit (R12)
+- A cancelled print raising its warning on the A1, grams of a Bambu LAN print from the job file end to end (R10), the A1 in LAN Only mode with a print started over LAN (R2), the A1 through a container connector (R1)
+- The filament preset an AMS slot reports for a spool without a tag (R14), envelope windows on paper and a real spool swap in the AMS (R15)
+- Printers of other brands and a real Spoolman (R3), a connector on ARM64 (R4), a NAS or server with Docker and real shares (R5), Windows Server headless (R6), images with a managed slicer as the PUID user (R7), Uninstall and Undo on macOS and Linux (R9)
+- The humidity of a first AMS (a level) and of an AMS HT
+
 ## [6.6.0-alpha.2] - 2026-12-16
 
 Pre-release, second of 6.6.0. Lists everything since 6.6.0-alpha.1. Back up before updating. No migrations. Updating keeps all data. Connectors update to the hub's version. This pre-release does not publish the wiki or the documentation site.

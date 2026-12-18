@@ -277,3 +277,14 @@ docker run --rm --network host -v "$PWD/listen.mjs:/listen.mjs:ro" node:22-trixi
 - [ ] **A swap.** Pick a spool in a slot, then put another in that slot. Pass: the slot clears and loads or suggests the new one, or an alert names the slot after 2 minutes; a print on it waits in Filament to review and the old spool isn't charged.
 
 **Write down:** a line in the CHANGELOG's next entry ("Tested by hand: window envelopes, and a spool swap in the AMS"), or the failure as a fix or plan step.
+
+## R16 - A short spool's print on the review, and a slot that ran empty mid-print
+
+**Why open:** the user didn't run a real print for Steps 10, 10b and 11 of 6.6.0. The split and weight correction are covered by tests with a mock printer, and the empty-slot case by recorded snapshots (a job tracker test), not by a real AMS.
+
+**Have ready:** the production or dev hub on 6.6.0-alpha.3, the A1 with its Bambu LAN source, two spools of different colours in two AMS slots, one of them nearly empty (under 20 g).
+
+- [ ] **A short spool.** Print a plate that uses more than the nearly empty spool holds, and let it run out. Pass: the print lands in Filament to review with that row marked short, and **Split over spools** or **Correct weight** takes the print. Both results match what the spools hold afterwards.
+- [ ] **A slot that ran empty mid-print.** Run a print where the spool in slot 2 runs out and a new spool finishes the job. Pass: the review row for slot 2 keeps its material and colour (no **Unknown filament**, no empty dot), also after an app restart in the middle of the print.
+
+**Write down:** a line in the CHANGELOG's next entry ("Tested by hand: a short spool's split and a slot that ran empty"), or the failure as a fix or plan step.
