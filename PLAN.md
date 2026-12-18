@@ -181,6 +181,12 @@ Each item gives the exact old text and new text between double quotes; copy them
 **Verify log:**
 - Round 1 · verified · clean · nothing
 
+### Release 6.6.0-alpha.3
+**Status:** todo
+**Builder:** Claude · Haiku · Low · **Verifier:** none (the release checks are its verification)
+**Scope:** `/release alpha 6.6.0-alpha.3`
+**Done when:** every step above is `verified`; `dev` and the tag `v6.6.0-alpha.3` are pushed; the workflow is green; the pre-release is published.
+
 ## Release
 
 ### Release 6.6.0 - Docs, push & stable release
