@@ -89,7 +89,9 @@ test("a preset page lists every setting of its file, each with where it comes fr
 
   // A preset the folder no longer has says so.
   await page.goto(`/catalog/filament-presets/${gone.id}`);
-  await expect(page.getByRole("status").filter({ hasText: "no longer has" })).toContainText("no longer has this preset");
+  await expect(page.getByRole("status").filter({ hasText: "no longer has" })).toContainText(
+    "no longer has this preset",
+  );
   await expect(all).toBeVisible();
 });
 
