@@ -2,6 +2,8 @@ import {
   type BulkResult,
   type FilamentReviewItem,
   filamentReviewFilters,
+  localDay,
+  splitUsage,
   usableOn,
 } from "@3d-maker-suite/core";
 import { Link } from "@tanstack/react-router";
@@ -32,6 +34,7 @@ import {
   useFilamentReview,
 } from "../../lib/prints.ts";
 import { NewSpoolDialog } from "../filament/NewSpoolDialog.tsx";
+import { ShortSpoolDialog } from "./ShortSpoolDialog.tsx";
 
 /**
  * The bar over ticked rows: one spool for all of them, or none tracked. Assign runs at once and
@@ -233,6 +236,19 @@ export function PrintReviewPage() {
       ? [{ spool: own, rank: 0 }, ...list]
       : list;
   };
+  const spoolOptions = (i: FilamentReviewItem) =>
+    optionsWithSuggestion(i).map(({ spool }) => ({
+      value: spool.id,
+      color: spool.colorHex,
+      label: t("prints:form.spoolOption", {
+        name: spoolName(t, spool),
+        weight: formatWeight(spool.remainingGrams),
+      }),
+    }));
+  // A row whose picked spool is short opens the dialog: split over other spools, or correct its weight.
+  const [short, setShort] = useState<FilamentReviewItem | null>(null);
+  const shortFirst = short ? spools.find((s) => s.id === spoolOf(short)) : undefined;
+  const shortGrams = short ? (gramsOf(short) ?? short.grams) : undefined;
 
   const spoolColumns: Column<FilamentReviewItem>[] = [
     {
@@ -248,17 +264,7 @@ export function PrintReviewPage() {
           })}
           value={spoolOf(i)}
           onChange={(v) => setPicked((p) => ({ ...p, [i.usageId]: v }))}
-          options={[
-            { value: "", label: "" },
-            ...optionsWithSuggestion(i).map(({ spool }) => ({
-              value: spool.id,
-              color: spool.colorHex,
-              label: t("prints:form.spoolOption", {
-                name: spoolName(t, spool),
-                weight: formatWeight(spool.remainingGrams),
-              }),
-            })),
-          ]}
+          options={[{ value: "", label: "" }, ...spoolOptions(i)]}
         />
       ),
     },
@@ -270,13 +276,16 @@ export function PrintReviewPage() {
           <Button
             variant="primary"
             disabled={!spoolOf(i) || (i.grams == null && !gramsOf(i)) || assign.isPending}
-            onClick={() =>
-              assign.mutate({
-                usageId: i.usageId,
-                spoolId: spoolOf(i),
-                grams: gramsOf(i),
-              })
-            }
+            onClick={() => {
+              const take = gramsOf(i) ?? i.grams;
+              const first = spools.find((s) => s.id === spoolOf(i));
+              if (first && take != null && splitUsage(take, [first]).short > 0) {
+                assign.reset();
+                setShort(i);
+              } else {
+                assign.mutate({ usageId: i.usageId, spoolId: spoolOf(i), grams: gramsOf(i) });
+              }
+            }}
           >
             {t(
               i.suggestedSpoolId && spoolOf(i) === i.suggestedSpoolId
@@ -313,7 +322,8 @@ export function PrintReviewPage() {
           </Link>
         }
       />
-      {(isError || assign.isError || dismiss.isError) && (
+      {/* The dialog shows the assign error while it is open. */}
+      {(isError || (assign.isError && !short) || dismiss.isError) && (
         <p role="alert" className="mb-4 text-bad">
           {t(assign.isError ? "prints:review.assignError" : "prints:review.error")}
         </p>
@@ -466,6 +476,33 @@ export function PrintReviewPage() {
         onClose={() => setAdding(null)}
         onSaved={(s) => adding && setPicked((p) => ({ ...p, [adding.usageId]: s.id }))}
       />
+      {/* The row's Assign is off without a spool or grams, so both are there when it opens. */}
+      {short && shortFirst && shortGrams != null && (
+        <ShortSpoolDialog
+          key={short.usageId}
+          printName={printName(t, { number: short.printNumber, title: short.printTitle })}
+          grams={shortGrams}
+          first={shortFirst}
+          spools={spools}
+          options={spoolOptions(short)}
+          newSpool={{
+            colorHex: short.colorHex ?? undefined,
+            filament: short.material ?? undefined,
+            // The new spool is usable on the print's day.
+            openedAt: localDay(short.startedAt),
+          }}
+          mayAddSpool={mayAddSpool}
+          busy={assign.isPending}
+          error={assign.isError ? t("prints:review.assignError") : undefined}
+          onSubmit={(v) =>
+            assign.mutate(
+              { usageId: short.usageId, spoolId: spoolOf(short), grams: gramsOf(short), ...v },
+              { onSuccess: () => setShort(null) },
+            )
+          }
+          onCancel={() => setShort(null)}
+        />
+      )}
     </>
   );
 }

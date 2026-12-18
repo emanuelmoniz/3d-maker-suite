@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures.ts";
-import { openBulkEdit, pick, seedProject, seedSpool } from "./helpers.ts";
+import { filamentOf, openBulkEdit, pick, seedFilament, seedProject, seedSpool } from "./helpers.ts";
 
 /** Opens the column's filter popover and applies a minimum. */
 const filterBy = async (page: Page, column: string, min: string) => {
@@ -166,6 +166,89 @@ test("choice filters search as you type and work from the keyboard", async ({ pa
   await head.getByRole("button", { name: /^Filter active|^Filter by/ }).click();
   await page.keyboard.press("Escape");
   await expect(head.getByRole("searchbox")).toBeHidden();
+});
+
+test("print review: a short spool splits the print over spools, or its weight is corrected", async ({
+  page,
+  app,
+}) => {
+  const { id } = await app.api<{ id: string }>("POST", "/api/integrations", {
+    adapterId: "mock",
+    secrets: { token: "t" },
+  });
+  await app.api("PATCH", `/api/integrations/${id}`, {
+    policies: [{ type: "prints", mode: "auto", frequency: "1h" }],
+  });
+  await app.api("POST", `/api/integrations/${id}/sync`, { type: "printers" });
+  await app.api("POST", `/api/integrations/${id}/sync`, { type: "prints" });
+  // One brand and material for all three spools: seedFilament is once per test.
+  const filament = await seedFilament(app.api);
+  const spool = (grams: number) =>
+    app.api<{ id: string }>("POST", "/api/filament/spools", {
+      ...filamentOf(filament),
+      colorHex: "#ff0000",
+      initialGrams: grams,
+    });
+  await spool(5);
+  await spool(100);
+  await spool(2);
+
+  // The mock prints are 10, 20 and 30 g; sort by grams so the 10 g slot is first.
+  await page.goto("/prints/review");
+  const rows = page.getByRole("region", { name: /./ }).getByRole("row");
+  await page.getByRole("button", { name: "Used", exact: true }).click();
+  await expect(rows.nth(1)).toContainText("10");
+
+  // Row 1: the 5 g spool is too short; the dialog offers to split over the 100 g spool.
+  await rows.nth(1).getByRole("combobox").click();
+  await page
+    .getByRole("listbox")
+    .getByText(/· 5 g left$/)
+    .click();
+  await rows.nth(1).getByRole("button", { name: "Assign" }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByText("Not enough filament on the spool")).toBeVisible();
+  await expect(dialog.getByText("Other spools finished the print")).toBeVisible();
+  await dialog.getByRole("combobox", { name: "Next spool" }).click();
+  await page
+    .getByRole("listbox")
+    .getByText(/· 100 g left$/)
+    .click();
+  await expect(dialog.getByText("gives its last 5 g and is marked empty")).toBeVisible();
+  await expect(dialog.getByText("takes 5 g")).toBeVisible();
+  await dialog.getByRole("button", { name: "Assign", exact: true }).click();
+  // 2 rows left: the 20 g and 30 g slots.
+  await expect(rows).toHaveCount(3);
+  const spools = await app.api<{ items: { remainingGrams: number | null; status: string }[] }>(
+    "GET",
+    "/api/filament/spools?pageSize=100",
+  );
+  const empty = spools.items.find((s) => s.remainingGrams === 0);
+  expect(empty?.status).toBe("empty"); // the 5 g spool: empty after giving its last
+  expect(spools.items.some((s) => s.remainingGrams === 95)).toBe(true); // the 100 g spool: took 5
+
+  // Row 2 (20 g): the 2 g spool, corrected instead.
+  await rows.nth(1).getByRole("combobox").click();
+  await page
+    .getByRole("listbox")
+    .getByText(/· 2 g left$/)
+    .click();
+  await rows.nth(1).getByRole("button", { name: "Assign" }).click();
+  await dialog.getByText("The spool had more than recorded: correct its weight").click();
+  await expect(dialog.getByRole("button", { name: "Assign", exact: true })).toBeDisabled();
+  await dialog.getByText("No, keep it in use. It can still be picked at 0 g.").click();
+  await dialog.getByRole("button", { name: "Assign", exact: true }).click();
+  await expect(rows).toHaveCount(2); // one row left
+  const after = await app.api<{ items: { remainingGrams: number; status: string }[] }>(
+    "GET",
+    "/api/filament/spools?pageSize=100",
+  );
+  const twoGram = after.items.find((s) => s.status === "in_use" && s.remainingGrams === 0);
+  expect(twoGram).toBeDefined();
+  // The corrected spool is still offered on the last row, at 0 g.
+  await rows.nth(1).getByRole("combobox").click();
+  await expect(page.getByRole("listbox").getByText("· 0 g left")).toBeVisible();
+  await page.keyboard.press("Escape");
 });
 
 test("print review: select all, assign one spool and report the rows it can't take, then stop tracking", async ({

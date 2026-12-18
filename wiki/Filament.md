@@ -124,7 +124,7 @@ Two tables list the **Projects** and the **Prints** that took filament from this
 4. Add a **Note** if you like.
 5. Press **Save**.
 
-The **History** list under the form has a line for each change with its date, the grams added or taken away, and the weight after it. A line is **Manual**, **Print** (a print took filament) or **Correction**, with your note. A new spool says **No changes yet.** If it fails, the dialog says **Couldn't adjust the weight.**
+The **History** list under the form has a line for each change with its date, the grams added or taken away, and the weight after it. A line is **Manual**, **Print** (a print took filament) or **Correction**, with your note. A **Correction** also comes from [Filament to review](Filament-Review.md#a-spool-with-too-little-filament) when you correct a spool's weight there; its note is the print's name. A new spool says **No changes yet.** If it fails, the dialog says **Couldn't adjust the weight.**
 
 ## Common tasks
 

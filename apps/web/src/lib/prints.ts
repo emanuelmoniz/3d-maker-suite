@@ -5,6 +5,7 @@ import type {
   PrintDetail,
   PrintInput,
   PrintPatch,
+  ReviewAssign,
 } from "@3d-maker-suite/core";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { TFunction } from "i18next";
@@ -70,12 +71,10 @@ export const useFilamentReview = (query: Record<string, string> = {}) =>
   useListPage<FilamentReviewItem>(["prints", "review"], "/api/prints/filament-review", query);
 
 export const useAssignReview = () =>
-  useInvalidating((v: { usageId: string; spoolId: string; grams?: number }) =>
-    api("POST", `/api/prints/filament-review/${v.usageId}/assign`, {
-      spoolId: v.spoolId,
-      grams: v.grams,
-    }),
-  );
+  useInvalidating((v: ReviewAssign & { usageId: string }) => {
+    const { usageId, ...body } = v;
+    return api("POST", `/api/prints/filament-review/${usageId}/assign`, body);
+  });
 
 /** "Accept suggestions": each slot onto its own suggested spool; the ones it couldn't do come back in `blocked`. */
 export const useAcceptSuggestions = () =>

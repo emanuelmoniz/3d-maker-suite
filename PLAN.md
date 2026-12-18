@@ -106,9 +106,9 @@ Each item gives the exact old text and new text between double quotes; copy them
 - Round 1 · verified · clean · nothing
 
 ### Step 10b - Short spool on the review: the dialog to split the print or correct the weight
-**Status:** todo
+**Status:** verified
 **Builder:** Qwen · high · **Verifier:** Sonnet · Medium
-**Base:** -
+**Base:** 55ec8d86654d61bad794c3cf9c6066c9033ebfc8
 **Read first:** `apps/web/src/pages/prints/PrintReviewPage.tsx` (whole, 17 KB: `spoolOf`, `gramsOf`, `optionsWithSuggestion`, the row Combobox and Assign button, the `NewSpoolDialog` at the end) · `apps/web/src/components/FormDialog.tsx` (props: `submitDisabled`, `hint`, `error`, `busy`) · `packages/core/src/services/splitUsage.ts` (from Step 10) · `apps/web/src/lib/prints.ts` lines 69-90 (`useAssignReview`) · `apps/web/src/locales/en/prints.json` lines 66-108 (`review` keys) · `e2e/review-tables.e2e.ts` (whole, 9 KB) · `wiki/Filament-Review.md`
 **Copy from:** `PrintReviewPage.tsx`, the `ReviewBar`'s `FormDialog` with a `FormField` + `Combobox` (the dialog shell) · `apps/web/src/pages/maintenance/TypeFormPage.tsx` lines 156-170 (a `fieldset` + `legend` of radio `label`s, for both radio groups) · `apps/web/src/pages/quotes/QuoteFormPage.tsx` lines 953-975, the Project field (label, then `flex gap-2` with the Combobox in `min-w-0 flex-1` and an Add button: each "Next spool" row) · `PrintReviewPage.tsx`, the `NewSpoolDialog` usage (the Add button of a Next spool row)
 **Scope:**
@@ -136,9 +136,11 @@ Each item gives the exact old text and new text between double quotes; copy them
 **Checks:** `pnpm check:changed --base <Base> --e2e e2e/review-tables.e2e.ts`
 **Done when:** Assign on a row whose spool is short opens **Not enough filament on the spool** instead of failing; splitting over any number of spools empties every spool but the last and charges the rest to the last; correcting asks **Is … empty now?** and **No** leaves the spool In use at 0 g and still offered; a spool with enough filament assigns at once as before; the bulk bar is unchanged; every new text is an i18n key; the dropdowns are `Combobox`; the e2e test, lint, typecheck, i18n:check and wiki:check pass
 **Commit:** `feat(web): split a short spool's print over other spools or correct its weight on the review page`
-**Handoff:** -
+**Handoff:**
+-
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · clean · nothing
 
 ## Release
 

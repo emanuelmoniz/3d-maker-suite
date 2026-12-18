@@ -105,7 +105,26 @@
     "gramsUnknownTip": "No source gave the grams: not the printer, its job file, the project plate or the print's other source. Type them to assign a spool.",
     "grams": "Grams for {{title}}",
     "accept": "Accept",
-    "acceptSuggestions": "Accept suggestions"
+    "acceptSuggestions": "Accept suggestions",
+    "short": {
+      "title": "Not enough filament on the spool",
+      "hint": "Recorded weights are often a little off. Split the print over the spools you used, or correct the spool's weight.",
+      "body": "{{spool}} has {{left}} left, but this print used {{used}}.",
+      "what": "What happened?",
+      "split": "Other spools finished the print",
+      "correct": "The spool had more than recorded: correct its weight",
+      "next": "Next spool",
+      "addNext": "Another spool",
+      "remove": "Remove this spool",
+      "gives": "{{spool}} gives its last {{grams}} and is marked empty.",
+      "takes": "{{spool}} takes {{grams}}.",
+      "corrected": "{{spool}}'s weight is corrected from {{from}} to {{to}} first, so it never goes below 0 g.",
+      "covered": "{{spool}} already holds the rest: remove the spools after it.",
+      "unknown": "{{spool}} has no weight recorded, so it can't give all it holds.",
+      "emptyQuestion": "Is {{spool}} empty now?",
+      "emptyYes": "Yes, mark it empty",
+      "emptyNo": "No, keep it in use. It can still be picked at 0 g."
+    }
   },
   "delete": {
     "body": "“{{title}}” will be removed and its filament returned to the spools."
