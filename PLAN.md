@@ -378,3 +378,69 @@ Each item gives the exact old text and new text between double quotes; copy them
 **Handoff:** -
 **Fix list:** -
 **Verify log:** -
+
+### Step 16 - After Save, the save bar stays in view and says Saved, also in the template editors
+**Status:** todo
+**Builder:** Qwen · high · **Verifier:** Sonnet · Medium
+**Base:** -
+**Why:** in Settings → Emails → **Email (SMTP)**, after a change to **Sender name** the user sees a greyed **Save** and can't tell whether the change was kept. Reproduced: the change is saved, but the bar is sticky only while something is unsaved. The moment the save ends it drops back to the end of the page, so **Saved** lands below the screen (at 1400 × 900 only the top edge of a greyed Save shows). Typing back the stored name does the same with **No changes**. In the email and document template editors the bar never stays in view, not even with unsaved changes: it sits in a `div` as tall as itself, and a sticky element can't leave its parent. (The wrong "Fill in all required fields…" text that stays after a corrected name is Step 15.)
+**Read first:** `apps/web/src/components/SaveBar.tsx` lines 46-105 (`SaveBar`) and 209-226 (`SavePage` renders it) · `apps/web/src/pages/settings/emails/EmailTemplatePage.tsx` lines 288-318 · `apps/web/src/pages/settings/documents/DocumentTemplatePage.tsx` lines 396-420 · `e2e/save-bar.e2e.ts` (whole, 5 KB) · `e2e/helpers.ts` lines 38-48
+**Copy from:** `apps/web/src/pages/clients/ClientFormPage.tsx` line 123 (a `SaveBar` with no `div` around it, which stays in view) · `e2e/archive.e2e.ts` line 311 (`toBeInViewport({ ratio: 1 })`)
+**Scope:** only the files below; no new text, no toast, no change to when Save is enabled or to the leave question. A page nobody has edited looks as it does today. The six form pages with the same `div` are Step 16b.
+1. `apps/web/src/components/SaveBar.tsx`, `SaveBar`:
+   - New prop `className?: string;` with the comment `/** Its place in the page's grid. Never wrap the bar in an element of its own: it could not stay in view. */`
+   - After `const { t } = useTranslation();`:
+     ```tsx
+     // From the first edit on it stays in view, so "Saved" (or "No changes", typed back) shows where
+     // Save was pressed (6.6.0 Step 16). A status on mount counts: a template that was just created.
+     const active = dirty || !!status;
+     const [used, setUsed] = useState(active);
+     if (active && !used) setUsed(true);
+     ```
+   - In the `cx(…)` of the outer `div`: `dirty && "sticky …"` becomes `used && "sticky …"` (the same classes), and `className` is added as the last argument.
+   - JSDoc of `SaveBar`: "stays in view while something is (above the mobile tab bar)" becomes "stays in view from the first edit on (above the mobile tab bar)".
+   - `LeaveGuard`, the status text and the button's `disabled` don't change. `SavePage` doesn't change.
+2. `apps/web/src/pages/settings/emails/EmailTemplatePage.tsx`: remove the `<div className="mt-4">` around `<SaveBar`, and give the bar `className="mt-4"`.
+3. `apps/web/src/pages/settings/documents/DocumentTemplatePage.tsx`: the same.
+4. `e2e/save-bar.e2e.ts`: the two tests below.
+5. The docs below.
+**i18n:** none
+**Tests:** e2e `e2e/save-bar.e2e.ts`, at the end of the file. Both use `const bar = (text: string) => page.getByRole("status").filter({ hasText: new RegExp(`^${text}$`) });` and `const top = () => page.evaluate(() => window.scrollTo(0, 0));`. Call `top()` before every viewport check: filling a field scrolls the page.
+- "save bar: it stays in view after a save, and says Saved": viewport 1280 × 500; `PUT /api/alerts/channels/email` with `{ enabled: false, config: { fromName: "BEKKAS" }, secrets: {} }`; `page.goto("/settings/emails")`; `const name = page.getByRole("region", { name: "Email (SMTP)" }).getByLabel("Sender name");`, wait until it has the value `BEKKAS`.
+  - Nothing edited: `bar("No changes")` is not in the viewport (`await expect(…).not.toBeInViewport()`).
+  - `name.fill("{{company.name}}")`: `bar("Unsaved changes")` is in the viewport (`{ ratio: 1 }`). Click Save: `bar("Saved")` is in the viewport (`{ ratio: 1 }`), Save is disabled, and `GET /api/alerts/channels` has `fromName: "{{company.name}}"` in the `email` config.
+  - `name.fill("Other")`, then `name.fill("{{company.name}}")`: `bar("No changes")` is in the viewport (`{ ratio: 1 }`).
+- "save bar: it stays in view in the template editors": for each of `["/settings/emails/templates/builtin-alert", "Sender name"]` and `["/settings/documents/builtin-quote", "Name"]`, and for each viewport 1280 × 500 and 390 × 600: `goto`, fill the field (`getByLabel(label, { exact: true }).first()`) with a new text each time (`Desk 1280`, `Desk 390`), `bar("Unsaved changes")` is in the viewport (`{ ratio: 1 }`); click Save; `bar("Saved")` is in the viewport (`{ ratio: 1 }`).
+The three existing tests of the file, `DocumentTemplatePage.test.tsx` and `EmailTemplatePage.test.tsx` pass unchanged.
+**Docs:** `wiki/Settings-General.md` lines 32-33, the first two bullets of "Save your changes": "- The bar says **No changes**, or **Unsaved changes** while something waits. From your first change on it stays in view at the bottom of the screen, also on a phone." and "- **Save** sends every change on the page at once, and the bar says **Saved**. **Save** is then greyed out until you change something else. If you type back what was already saved, the bar says **No changes**: there is nothing to save. A field that is empty or out of range stops the save and says what it needs." · `docs/architecture.md` line 504: "sticky while unsaved, and a leave guard" becomes "sticky from the first edit on (so it must not sit in an element of its own: its place in a grid goes in `className`), and a leave guard" · `docs/dev/builder.md`, "Mistakes seen", a new last line: "- A `SaveBar` inside a `div` of its own → it can't stay in view; put the classes in its `className`." · `wiki/Emails.md`: none (it links to that section) · screenshots: no (a page at rest doesn't change) · README, ADRs: none
+**Checks:** `pnpm check:changed --base <Base> --e2e e2e/save-bar.e2e.ts e2e/emails.e2e.ts e2e/document-templates.e2e.ts e2e/alert-settings.e2e.ts e2e/settings-tabs.e2e.ts e2e/responsive.e2e.ts`
+**Done when:** after changing the Sender name in Email (SMTP) and pressing Save, the bar is still on screen and says Saved, without scrolling; typing back the stored value leaves the bar on screen with No changes; both template editors keep the bar on screen from the first edit on, at desktop and phone width; a page nobody edited looks as before; the e2e specs, lint, typecheck, i18n:check and wiki:check pass
+**Commit:** `fix(web): the save bar stays in view after a save and in the template editors`
+**Handoff:** -
+**Fix list:** -
+**Verify log:** -
+
+### Step 16b - The save bar stays in view on the printer, accessory, spool, order, print and project folder forms
+**Status:** todo
+**Builder:** Qwen · low · **Verifier:** Sonnet · Medium
+**Base:** -
+**Why:** six form pages put the bar in a `div` of its own, as the template editors did before Step 16, so with unsaved changes it stays at the end of the form, off screen (measured on all six at 1280 × 500 and 390 × 600). The wiki says every form keeps it in view. Build it **after Step 16**, which adds `SaveBar`'s `className`.
+**Read first:** `apps/web/src/components/SaveBar.tsx` lines 46-110 (`className`) · the `<SaveBar` and the `div` around it in each file below (about 12 lines each; find it with a search for `<SaveBar`)
+**Copy from:** `apps/web/src/pages/settings/emails/EmailTemplatePage.tsx`, the `SaveBar` (Step 16: the `div` is gone, its classes are in `className`)
+**Scope:** only the files below. In each one remove the `div` around `<SaveBar … />` and give the bar that `div`'s classes; every other prop stays, and so does the `fullRow` import.
+1. `apps/web/src/pages/filament/SpoolFormPage.tsx`: `className={twoColumns ? fullRow : undefined}`
+2. `apps/web/src/pages/orders/OrderFormPage.tsx`: `className={fullRow}`
+3. `apps/web/src/pages/printers/AccessoryFormPage.tsx`: `className={fullRow}`
+4. `apps/web/src/pages/printers/PrinterFormPage.tsx`: `className={fullRow}`
+5. `apps/web/src/pages/prints/PrintFormPage.tsx`: `className={fullRow}`
+6. `apps/web/src/pages/settings/ProjectFolderPage.tsx`: `className="lg:col-span-2"`
+7. `e2e/save-bar.e2e.ts`: the test below.
+**i18n:** none
+**Tests:** e2e `e2e/save-bar.e2e.ts`, at the end of the file, one test per page in a `for` loop, "save bar: it stays in view on <path>": `["/printers/new", "Name"]`, `["/printers/accessories/new", "Name"]`, `["/filament/spools/new", "Color name"]`, `["/orders/new", "Notes"]`, `["/prints/new", "Notes"]`, `["/projects/settings/folders/new", "Folder path"]`. Viewport 1280 × 500; `goto`; fill `getByLabel(label, { exact: true }).first()` with `X`; then at 1280 × 500 and again at 390 × 600 (`setViewportSize`, no reload): scroll to the top (`page.evaluate(() => window.scrollTo(0, 0))`) and check that the status "Unsaved changes" and the button with `type="submit"` in the bar (`bar.locator("..").locator("button[type=submit]")`, as its label differs per form) are in the viewport with `{ ratio: 1 }`.
+**Docs:** none: `wiki/Settings-General.md` "Save your changes" already says it for every form, and `docs/architecture.md` has the rule since Step 16 · screenshots: no (the forms at rest don't change)
+**Checks:** `pnpm check:changed --base <Base> --e2e e2e/save-bar.e2e.ts e2e/app.e2e.ts e2e/accessories.e2e.ts e2e/orders.e2e.ts e2e/print-form-slots.e2e.ts e2e/project-folder-page.e2e.ts e2e/responsive.e2e.ts`
+**Done when:** on the six forms the save bar is on screen from the first edit on, at desktop and phone width, as wide as the form; a search for `<SaveBar` in `apps/web/src/pages` finds none with a `div` of its own around it; the e2e specs, lint and typecheck pass
+**Commit:** `fix(web): the save bar stays in view on every form`
+**Handoff:** -
+**Fix list:** -
+**Verify log:** -
