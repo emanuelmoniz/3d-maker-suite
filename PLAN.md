@@ -454,7 +454,7 @@ The three existing tests of the file, `DocumentTemplatePage.test.tsx` and `Email
 - Round 1 · verified · small fixes · one e2e test per page instead of one looping test; a builder.md line
 
 ### Release 6.6.0-alpha.4
-**Status:** todo
+**Status:** verified
 **Builder:** Claude · Haiku · Low · **Verifier:** none (the release checks are its verification)
 **Scope:** `/release alpha 6.6.0-alpha.4`
 **Done when:** every step above is `verified`; `dev` and the tag `v6.6.0-alpha.4` are pushed; the workflow is green; the pre-release is published.

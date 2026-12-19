@@ -2,6 +2,29 @@
 
 All notable changes are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [6.6.0-alpha.4] - 2026-12-19
+
+Pre-release, fourth of 6.6.0. Lists everything since 6.6.0-alpha.3. Back up before updating. No migrations. Updating keeps all data. Connectors update to the hub's version. This pre-release does not publish the wiki or the documentation site.
+
+### Added
+- **The sender name takes the app name**: `{{app.name}}` works next to `{{company.name}}` in the sender name of the mail server and of each email template ([wiki/Emails.md](wiki/Emails.md))
+
+### Changed
+- **The save bar stays in view from the first edit on**: it no longer drops to the end of the page after a save, so **Saved** (or **No changes**, when you type back what was saved) shows where you pressed **Save**. This also holds on every form, the email and document template editors, and the settings pages ([wiki/Settings-General.md](wiki/Settings-General.md))
+
+### Fixed
+- **The mail server card says what is wrong with a value**: a value it doesn't accept shows the reason next to the field, and **Save** stops there ([wiki/Emails.md](wiki/Emails.md))
+- **Deleting a backup stays busy until it is gone**: the Delete button is disabled with a spinner until the row disappears ([wiki/Backups-and-Restore.md](wiki/Backups-and-Restore.md))
+- **A dialog opens with its title's hint closed**: the (i) icon shows its hint on hover, click or Tab, not as soon as the dialog opens
+
+### Not tested on real hardware
+- A short spool's split and weight correction, and a slot that ran empty during a real Bambu LAN print (R16)
+- A Bambu LAN print that ended while the app restarted (R11) or while it was down across two prints (R13), and a printer at its connection limit (R12)
+- A cancelled print raising its warning on the A1, grams of a Bambu LAN print from the job file end to end (R10), the A1 in LAN Only mode with a print started over LAN (R2), the A1 through a container connector (R1)
+- The filament preset an AMS slot reports for a spool without a tag (R14), envelope windows on paper and a real spool swap in the AMS (R15)
+- Printers of other brands and a real Spoolman (R3), a connector on ARM64 (R4), a NAS or server with Docker and real shares (R5), Windows Server headless (R6), images with a managed slicer as the PUID user (R7), Uninstall and Undo on macOS and Linux (R9)
+- The humidity of a first AMS (a level) and of an AMS HT
+
 ## [6.6.0-alpha.3] - 2026-12-18
 
 Pre-release, third of 6.6.0. Lists everything since 6.6.0-alpha.2. Back up before updating. No migrations. Updating keeps all data. Connectors update to the hub's version. This pre-release does not publish the wiki or the documentation site.

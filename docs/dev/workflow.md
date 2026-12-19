@@ -62,7 +62,7 @@ Same commands, but you build in the Claude profile with the Builder's model and 
 
 ### A release
 
-- **Alpha:** say "release alpha" (Claude adds the release step), then `/release alpha 6.6.0-alpha.3`.
+- **Alpha:** say "release alpha" (Claude adds the release step), then `/release alpha 6.6.0-alpha.4`.
 - **Stable:** `/release stable 6.6.0`. Afterwards it empties `PLAN.md` for the next version. The
   finished plan stays in git, with its `git show` line at the top.
 
