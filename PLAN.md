@@ -452,3 +452,17 @@ The three existing tests of the file, `DocumentTemplatePage.test.tsx` and `Email
 **Fix list:** -
 **Verify log:**
 - Round 1 · verified · small fixes · one e2e test per page instead of one looping test; a builder.md line
+
+### Release 6.6.0-alpha.4
+**Status:** todo
+**Builder:** Claude · Haiku · Low · **Verifier:** none (the release checks are its verification)
+**Scope:** `/release alpha 6.6.0-alpha.4`
+**Done when:** every step above is `verified`; `dev` and the tag `v6.6.0-alpha.4` are pushed; the workflow is green; the pre-release is published.
+
+## Release
+
+### Release 6.6.0 - Docs, push & stable release
+**Status:** todo
+**Builder:** Claude · Haiku · Low · **Verifier:** none (the release checks are its verification)
+**Scope:** `/release stable 6.6.0`: CHANGELOG (only what changed since the last 6.6.0 pre-release, on top of its entry), version `6.6.0` in root, `apps/*` and `packages/*`, README Status line, docs naming the version, `pnpm version:check`, the full suite by the timeout rules. Commit on `dev`, fast-forward `main` to `dev`, push both, tag `v6.6.0` on `main`. Check the run, the release and the wiki.
+**Done when:** every step above is `verified`; `main`, `dev` and the tag are pushed; the workflow is green; the release is the latest.
