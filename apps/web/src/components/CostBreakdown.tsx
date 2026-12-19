@@ -1,5 +1,6 @@
 import {
   type CostBreakdown as Cost,
+  laborTotalOf,
   type PlateCostItem,
   type QuoteBreakdown,
   type QuoteBreakdownLine,
@@ -183,10 +184,13 @@ export function QuoteBreakdownView({
   const { t } = useTranslation();
   const { tax, discounts, quantity, lines } = quote;
   // With overrides: the lines' own amounts and the labour total; else the price per print × prints.
-  const laborTotal = quote.laborTotal ?? quote.labor * quantity;
+  // `laborTotalOf` adds the project labor, which `laborTotal` (a typed override) already holds.
+  const laborTotal = laborTotalOf(quote);
+  // Labor for the whole quote, once: its own row without lines, and in `laborTotal` with them.
+  const projectLabor = quote.projectLabor ?? 0;
   const price = lines
     ? lines.reduce((n, l) => n + l.unitPrice * l.quantity, 0) + laborTotal
-    : quote.unitPrice * quantity;
+    : quote.unitPrice * quantity + projectLabor;
   const total = {
     label: t("costs:quote.total", { count: quantity }),
     value: quote.total,
@@ -243,11 +247,16 @@ export function QuoteBreakdownView({
               {
                 label: t("costs:quote.unitPrice"),
                 value: quote.unitPrice,
-                strong: quantity === 1 && !tax && !discounts,
+                strong: quantity === 1 && !projectLabor && !tax && !discounts,
               },
+              // The project labor is not part of the price per print: it is a row of its own.
+              ...(projectLabor
+                ? [{ label: t("costs:quote.projectLabor"), value: projectLabor }]
+                : []),
               ...(discounts
                 ? [...discountRows, ...(tax ? [] : [total])]
-                : quantity > 1
+                : // The total also shows with project labor on one print: the price is more.
+                  quantity > 1 || projectLabor
                   ? [
                       tax
                         ? { label: t("costs:quote.price", { count: quantity }), value: price }

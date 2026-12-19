@@ -27,7 +27,7 @@ The first card holds the rates a new quote starts from. Your currency and the en
 
 | Field | What it means | Required | Example |
 |---|---|---|---|
-| **Labor rate per hour (pricing calculator)** | The labor rate a new quote starts with | No | `12.00` |
+| **Labor rate per hour (pricing calculator)** | The labor rate a new quote starts with: both of its labor rates, the one per print and the [project labor](Quotes.md#pricing), start with it | No | `12.00` |
 | **Failure margin % (pricing calculator)** | The failure margin a new quote starts with | No | `5` |
 | **Markup % on production cost (quotes)** | The markup a new quote starts with | No | `30` |
 

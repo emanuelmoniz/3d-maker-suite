@@ -12,7 +12,7 @@ Only the plan in progress lives here. Earlier plans (4.1.0 to 6.5.0) were remove
 | 22 | Template editor: a variable as a link's address shows its value and links to it | todo | Qwen | high | Sonnet | Medium |
 | 21 | Project page: with no prints yet, "Production cost of one print" takes the full width | ✅ verified | Qwen | low | Sonnet | Medium |
 | 20c | Project labor in the quotes import and export | todo | Qwen | high | Sonnet | Medium |
-| 20b | Project labor on a quote: the hours and rate fields, and its row on the Price card | todo | Qwen | high | Sonnet | Medium |
+| 20b | Project labor on a quote: the hours and rate fields, and its row on the Price card | ✅ verified | Qwen | high | Sonnet | Medium |
 | 20 | Project labor on a quote: hours and a rate for the whole quote, added to the labor per print (maths and document) | ✅ verified | Qwen | xhigh | Opus | High |
 | 19 | Quote page: number fields can be emptied, and take a comma or a period | ✅ verified | Qwen | high | Sonnet | Medium |
 | 18 | The Admin role's alerts can be changed; its permissions stay fixed | ✅ verified | Claude · Sonnet | Medium | Opus | High |
@@ -620,7 +620,7 @@ The three existing tests of the file, `DocumentTemplatePage.test.tsx` and `Email
 - Round 1 · verified · small fixes · formatting that failed lint; tests for project labor with typed prices and a typed labor total on the document; a stale JSDoc line; a builder.md line
 
 ### Step 20b - Project labor on a quote: the hours and rate fields, and its row on the Price card
-**Status:** todo
+**Status:** verified
 **Builder:** Qwen · high · **Verifier:** Sonnet · Medium
 **Needs:** Step 19, Step 20
 **Read first:** `apps/web/src/pages/quotes/QuoteFormPage.tsx`: `type Form`, `pricingOf`, `initial`, `Num`, the `settings` object, `laborCalc`, and the **Pricing** card (`c-price`) · `apps/web/src/components/CostBreakdown.tsx`, `QuoteBreakdownView` · `packages/core/src/services/cost.ts`, `laborTotalOf` (Step 20) · `e2e/quotes.e2e.ts` lines 124-192 and 324-360
@@ -640,7 +640,8 @@ The three existing tests of the file, `DocumentTemplatePage.test.tsx` and `Email
 **Commit:** `feat(quotes): labor hours and rate for the whole project`
 **Handoff:** -
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · clean · nothing
 
 ### Step 20c - Project labor in the quotes import and export
 **Status:** todo

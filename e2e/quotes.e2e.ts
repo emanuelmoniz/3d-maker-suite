@@ -407,6 +407,56 @@ test("quotes: the line overrides block — labour, a manual line, reset, saved w
   expect((await made).suggestedFilename()).toBe(`${Y}-001.pdf`);
 });
 
+test("quotes: labor for the whole quote is added to the labor per print", async ({ page, app }) => {
+  await app.api("PATCH", "/api/preferences", {
+    currency: "EUR",
+    markupPct: 0,
+    failureMarginPct: 0,
+  });
+  await page.goto("/quotes/new");
+  // A print typed in by hand: 100 g at 20.00 per kg (2.00), an hour of labour at 10.00 per print.
+  await page.getByLabel("Grams").fill("100");
+  await page.getByLabel("Price per kg").fill("20");
+  await page.getByLabel("Labor (hours per print)").fill("1");
+  await page.getByLabel("Labor rate per hour").fill("10");
+  const prints = page.getByLabel("Prints");
+  await prints.fill("2");
+  const projectHours = page.getByLabel("Project labor (hours)");
+  const projectRate = page.getByLabel("Project labor rate (per hour)");
+  await projectHours.fill("1.5");
+  await projectRate.fill("20");
+  const price = page.getByRole("region", { name: "Price", exact: true });
+  await expect(price).toContainText("Price per print€12.00");
+  // The project labor is not in the price per print: it is a row of its own, counted once.
+  await expect(price).toContainText("Project labor€30.00");
+  await expect(price).toContainText("Total for 2 prints€54.00");
+  // The labour line's calculated total holds both kinds of labor.
+  const labor = page.getByLabel("Labor (total)", { exact: true });
+  await expect(labor).toHaveValue("50");
+
+  // One print: the total row still shows, the project labor is part of what the client pays.
+  await prints.fill("1");
+  await expect(price).toContainText("Total for 1 print€42.00");
+
+  await prints.fill("2");
+  await page.getByRole("button", { name: "Save quote" }).click();
+  await expect(page.getByRole("heading", { name: `${Y}/001`, level: 1 })).toBeVisible();
+  await page.goto("/quotes");
+  const row = page.getByRole("row").filter({ hasText: `${Y}/001` });
+  await expect(row).toContainText("€54.00");
+
+  // Reopened, the fields and the price are the same; the document is made from the saved quote.
+  await row.getByRole("link", { name: `${Y}/001` }).click();
+  await expect(projectHours).toHaveValue("1,5");
+  await expect(projectRate).toHaveValue("20");
+  await expect(price).toContainText("Project labor€30.00");
+  await expect(price).toContainText("Total for 2 prints€54.00");
+  const doc = page.getByRole("region", { name: "Quote document" });
+  const made = page.waitForEvent("download");
+  await doc.getByRole("button", { name: "Generate document" }).click();
+  expect((await made).suggestedFilename()).toBe(`${Y}-001.pdf`);
+});
+
 test("quotes: number fields can be emptied, and take a comma or a period", async ({
   page,
   app,

@@ -99,6 +99,8 @@ With a printer picked, a **Production cost** block under the printer works as a 
 |---|---|---|---|
 | **Labor (hours per print)** | Your time for one print | No | `0.5` |
 | **Labor rate per hour** | Starts at the default of the settings | No | `12.00` |
+| **Project labor (hours)** | Work done once for the whole quote, such as design or setup. The number of prints doesn't multiply it; it is added to the labor per print | No | `1.5` |
+| **Project labor rate (per hour)** | Starts at the default of the settings | No | `12.00` |
 | **Failure margin (%)** | Covers failed prints. Added on production cost only, so a quote with nothing produced has none | No | `5` |
 | **Markup on production cost (%)** | Your profit. Added on production cost only | No | `30` |
 
@@ -109,7 +111,7 @@ Under **Discount**, at the bottom of the **Pricing** card, a discount has two pa
 | Part | What the discount comes off |
 |---|---|
 | **Discount on production** | The production cost, the failure margin and the markup, over all the prints, and the [added lines](#quote-lines) of kind **Production** |
-| **Discount on labor** | The labor hours times the labor rate, over all the prints, and the added lines of kind **Labor** |
+| **Discount on labor** | The labor hours times the labor rate, over all the prints, the [project labor](#pricing), and the added lines of kind **Labor** |
 
 An added line of kind **Other** never gets a discount.
 
@@ -142,7 +144,7 @@ The card shows while **Use taxes** is on in [Accounting settings](Accounting-Set
 | Part | What the tax is charged on |
 |---|---|
 | **Tax on production** | The production cost, the failure margin and the markup, over all the prints, and the [added lines](#quote-lines) of kind **Production** |
-| **Tax on labor** | The labor hours times the labor rate, over all the prints, and the added lines of kind **Labor** |
+| **Tax on labor** | The labor hours times the labor rate, over all the prints, the [project labor](#pricing), and the added lines of kind **Labor** |
 | **Tax on other** | The added lines of kind **Other** |
 
 With a part on:
@@ -187,7 +189,8 @@ The card is called **Price**:
 | **Failure margin** | The failure margin percent of the production cost only |
 | **Markup** | The markup percent of the production cost only |
 | **Price per print** | The four lines added. With one print this is the total |
-| **Total for 3 prints** | The price per print times the number of prints |
+| **Project labor** | The project labor hours times its rate, once. Shown only when the quote has project labor; it is not part of the price per print |
+| **Total for 3 prints** | The price per print times the number of prints, plus the project labor. It shows with project labor on one print too |
 
 With a discount, the lines after **Price per print** are these instead:
 
@@ -313,12 +316,12 @@ What the built-in template holds (a template can change the paper, layout and co
 | **Quote** | The template's title, then on one line the **Number** (`2026/001`) on the left, the **Date** it was made in the middle and **Valid until** on the right margin |
 | **Client details** | The client's **VAT number**, **Email** and **Phone** (its mobile), on one line laid out the same way. Not shown with **No client**, or when a template made before version 6.5 turned it off |
 | Text above the lines | The template's text, if it has one |
-| Lines | One per project, named after it as the quote was saved (no project number) or after its [typed name](#quote-lines), then **Uploaded files**, then any [added lines](#quote-lines), then **Labor** — or the labour row's typed name. A print typed in by hand has one **Production** line; a quote with no project, files or typed-in print has none. The built-in template's columns are **Description**, **Qty** (the prints, or the labor hours), **Unit price**, **Tax** (the line's percent, with **incl.** when the price holds it) and **Amount**; a template can [show others](Documents.md#lines-table) |
+| Lines | One per project, named after it as the quote was saved (no project number) or after its [typed name](#quote-lines), then **Uploaded files**, then any [added lines](#quote-lines), then **Labor** — or the labour row's typed name — holding the labor per print and the [project labor](#pricing) in one line. A print typed in by hand has one **Production** line; a quote with no project, files or typed-in print has none. The built-in template's columns are **Description**, **Qty** (the prints, or the labor hours), **Unit price**, **Tax** (the line's percent, with **incl.** when the price holds it) and **Amount**; a template can [show others](Documents.md#lines-table) |
 | Totals | With a discount: **Subtotal** (the lines) and one row per discount. With taxes: **Net**, one row per tax, then **Total**. The lines stay at full price. A template can [hide, order and rename](Documents.md#totals) these rows |
 | **Notes** | The quote's notes, over as many pages as they need |
 | Footer | The template's footer and the page number, on every page |
 
-A production line is the project's share of the production price of one print: its production cost, plus the failure margin and the markup in the same share. The shares are rounded down to the coin and the last production line takes what is left, so the lines add up to the price exactly. The labor line is the quote's labor; when hours × rate rounds differently, the difference is on it.
+A production line is the project's share of the production price of one print: its production cost, plus the failure margin and the markup in the same share. The shares are rounded down to the coin and the last production line takes what is left, so the lines add up to the price exactly. The labor line is the quote's labor and its project labor added together: one line with the hours and their rate when both have the same rate and hours × rate still gives each of them, else Qty `1` at the total. When hours × rate rounds differently, the difference is on it.
 
 A line with a [typed price](#quote-lines), an added line, and typed labour show their typed amounts as their own: Qty `1`, the typed price as the unit price, and no share of the margin or markup.
 
@@ -374,6 +377,8 @@ A 2 hour print that uses 50 g of PLA, `0.5` hours of labor, for 3 prints:
 | **Markup** | 30 % of 1.31 = 0.393 | 0.39 |
 | **Price per print** | 1.31 + 6.00 + 0.07 + 0.39 | 7.77 |
 | **Total for 3 prints** | 7.77 × 3 | 23.31 |
+
+With `2` hours of project labor at `12.00`, the quote adds `24.00` once, whatever the prints: `23.31 + 24.00 = 47.31` in all.
 
 With a `23` percent tax added on both production and labor, labor is 3 × 6.00 = 18.00 and production is the rest, 23.31 − 18.00 = 5.31:
 

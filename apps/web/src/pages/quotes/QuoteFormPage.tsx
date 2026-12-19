@@ -132,6 +132,9 @@ type Form = {
   /** Per print. */
   laborHours: number;
   laborRate: number;
+  /** For the whole quote, once (6.6.0 Step 20b). */
+  projectLaborHours: number;
+  projectLaborRate: number;
   failureMarginPct: number;
   markupPct: number;
   /** Per target; an amount in minor units (6.4.0 Step 21b). */
@@ -164,6 +167,8 @@ const pricingOf = (f: Form) =>
     f.quantity,
     f.laborHours,
     f.laborRate,
+    f.projectLaborHours,
+    f.projectLaborRate,
     f.failureMarginPct,
     f.markupPct,
     f.discounts,
@@ -195,6 +200,8 @@ const initial = (ctx: CostContext): Form => ({
   quantity: 1,
   laborHours: 0,
   laborRate: ctx.quoteDefaults.laborRatePerHour / 100,
+  projectLaborHours: 0,
+  projectLaborRate: ctx.quoteDefaults.laborRatePerHour / 100,
   failureMarginPct: ctx.quoteDefaults.failureMarginPct,
   markupPct: ctx.quoteDefaults.markupPct,
   discounts: NO_DISCOUNTS,
@@ -747,6 +754,8 @@ function QuoteForm({ ctx, editing }: { ctx: CostContext; editing?: Quote }) {
   const settings = {
     laborHours: f.laborHours,
     laborRatePerHour: toMinor(f.laborRate),
+    projectLaborHours: f.projectLaborHours,
+    projectLaborRatePerHour: toMinor(f.projectLaborRate),
     failureMarginPct: f.failureMarginPct,
     markupPct: f.markupPct,
     quantity: Math.max(1, Math.round(f.quantity)),
@@ -778,7 +787,9 @@ function QuoteForm({ ctx, editing }: { ctx: CostContext; editing?: Quote }) {
     const l = calcLines.find((x) => x.key === key);
     return l ? l.unitPrice * l.quantity : 0;
   };
-  const laborCalc = Math.round(f.laborHours * toMinor(f.laborRate)) * settings.quantity;
+  const laborCalc =
+    Math.round(f.laborHours * toMinor(f.laborRate)) * settings.quantity +
+    Math.round(f.projectLaborHours * toMinor(f.projectLaborRate));
   const partName = (projectId: string | null) => {
     if (!projectId) return t("costs:form.uploadedFiles");
     const p = allProjects.find((x) => x.id === projectId);
@@ -1080,6 +1091,17 @@ function QuoteForm({ ctx, editing }: { ctx: CostContext; editing?: Quote }) {
               label={t("costs:form.laborRate")}
               value={f.laborRate}
               onChange={(n) => set({ laborRate: n ?? 0 })}
+            />
+            <Num
+              label={t("costs:form.projectLaborHours")}
+              value={f.projectLaborHours}
+              hint={t("costs:form.projectLaborHoursHint")}
+              onChange={(n) => set({ projectLaborHours: n ?? 0 })}
+            />
+            <Num
+              label={t("costs:form.projectLaborRate")}
+              value={f.projectLaborRate}
+              onChange={(n) => set({ projectLaborRate: n ?? 0 })}
             />
             <Num
               label={t("costs:form.failureMargin")}
