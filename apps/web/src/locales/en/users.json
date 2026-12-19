@@ -129,7 +129,7 @@
     "deleteBody": "The role is removed. This can't be undone.",
     "deleteInUse_one": "1 user has this role. Give them another role first.",
     "deleteInUse_other": "{{count}} users have this role. Give them another role first.",
-    "adminFixed": "The Admin role has every permission. It can't be changed, disabled or deleted.",
+    "adminFixed": "The Admin role has every permission. Only its alerts can be changed: it can't be renamed, disabled or deleted.",
     "fields": {
       "name": "Name",
       "copyFrom": "Start from",
@@ -140,7 +140,7 @@
     "errors": {
       "role_in_use": "Users still have this role. Give them another role first.",
       "name_taken": "A role with this name already exists.",
-      "role_builtin": "The Admin role can't be changed."
+      "role_builtin": "Only the alerts of the Admin role can be changed."
     }
   },
   "rights": {

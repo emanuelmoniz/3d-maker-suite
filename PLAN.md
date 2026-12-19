@@ -15,7 +15,7 @@ Only the plan in progress lives here. Earlier plans (4.1.0 to 6.5.0) were remove
 | 20b | Project labor on a quote: the hours and rate fields, and its row on the Price card | todo | Qwen | high | Sonnet | Medium |
 | 20 | Project labor on a quote: hours and a rate for the whole quote, added to the labor per print (maths and document) | todo | Qwen | xhigh | Opus | High |
 | 19 | Quote page: number fields can be emptied, and take a comma or a period | todo | Qwen | high | Sonnet | Medium |
-| 18 | The Admin role's alerts can be changed; its permissions stay fixed | todo | Claude · Sonnet | Medium | Opus | High |
+| 18 | The Admin role's alerts can be changed; its permissions stay fixed | ✅ verified | Claude · Sonnet | Medium | Opus | High |
 | 17 | Alerts history: a long title shows its first 50 characters and (...), the whole text in a hint box on hover | ✅ verified | Qwen | high | Sonnet | Medium |
 | Release 6.6.0-alpha.4 | - | ✅ verified | Claude · Haiku | Low | none | - |
 | 16b | The save bar stays in view on the printer, accessory, spool, order, print and project folder forms | ✅ verified | Qwen | low | Sonnet | Medium |
@@ -523,7 +523,7 @@ The three existing tests of the file, `DocumentTemplatePage.test.tsx` and `Email
 - Round 1 · verified · small fixes · the hover box closed on any key (now Escape only) and at once when focus scrolled the link into view; e2e case added; a test string as a template
 
 ### Step 18 - The Admin role's alerts can be changed; its permissions stay fixed
-**Status:** todo
+**Status:** verified
 **Builder:** Claude · Sonnet · Medium · **Verifier:** Opus · High
 **Needs:** none
 **Why:** the whole Admin role is read-only, also its **My alerts**, so admins can't set what their role gets. This changes a rule of ADR-0016 (who may write to the Admin role), so Claude builds it.
@@ -541,7 +541,8 @@ The three existing tests of the file, `DocumentTemplatePage.test.tsx` and `Email
 **Commit:** `feat(users): the Admin role's alerts can be changed`
 **Handoff:** -
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · clean · nothing
 
 ### Step 19 - Quote page: number fields can be emptied, and take a comma or a period
 **Status:** todo

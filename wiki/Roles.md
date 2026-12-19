@@ -22,7 +22,7 @@ Know what the people in the role should do. It is easiest to start from the buil
 |---|---|
 | **Viewer** | Reads every module: printers, maintenance, filament, projects, prints, quotes, orders, clients, stats and alerts |
 | **Editor** | Writes every module: spools, prints, projects, quotes, orders, clients and tags, plus maintenance done, accessory installs and the spools loaded in printers. Runs syncs and reviews imports where allowed |
-| **Admin** | Everything. It can't be changed, disabled or deleted |
+| **Admin** | Everything. Its alerts can be changed; it can't be renamed, disabled or deleted |
 
 **Editor** and **Viewer** are ordinary roles. Rename them, change their rights, disable them, or delete them once nobody has them. The row shows **Built-in** next to the name of the three starting roles.
 
@@ -42,7 +42,7 @@ Know what the people in the role should do. It is easiest to start from the buil
 
 ## Role form
 
-**New role** and a role's name open the form. The Admin role opens read-only, with **The Admin role has every permission. It can't be changed, disabled or deleted.**
+**New role** and a role's name open the form. The Admin role opens read-only, except for **My alerts**, with **The Admin role has every permission. Only its alerts can be changed: it can't be renamed, disabled or deleted.** Only admins change the Admin role's alerts; anyone else with the **Users and roles** right sees them read-only, and has no **Save** bar.
 
 | Field | Required | What it means | Example |
 |---|---|---|---|
@@ -160,7 +160,7 @@ The last card sets what the role gets for each kind of alert: **Off**, **In app*
 
 - Changing a role changes every person in it. For one person only, use their user page.
 - A role can't give more than the person who edits it has.
-- The Admin role is fixed. Make a custom role for "almost admin".
+- The Admin role is fixed, except for its alerts: an admin changes what it notifies. Make a custom role for "almost admin".
 - Updating from an older version keeps each role's rights: nothing to do after the update. A role keeps the higher of its old **Catalog** and **Presets** levels, since they are one module now.
 
 ## Problems and fixes
@@ -169,7 +169,8 @@ The last card sets what the role gets for each kind of alert: **Off**, **In app*
 |---|---|
 | **Users still have this role. Give them another role first.** | Move the users on [Users](Users.md), then delete |
 | **A role with this name already exists.** | Choose another name |
-| **The Admin role can't be changed.** | Make another role instead |
+| **Only the alerts of the Admin role can be changed.** | Change its alerts, or make another role instead |
+| **Only admins change admin accounts.** | Ask an admin to change the Admin role's alerts |
 | **You can't give more than you have yourself.** | Ask someone with more rights, or pick a lower step |
 | **This doesn't exist, or you can't open it.** | Someone deleted it. Go back to the list |
 | **That didn't work. Try again.** | Check the connection, then try again |

@@ -14,7 +14,7 @@ ADR-0012 gave every user one of three fixed roles, checked against one prefix ta
 - Per-user overrides on `users`: permissions, project rights, alert kinds. Each is a partial map; a missing key means "same as role".
 - Per-user delivery: email on or off, an optional email address (empty = the account email), ntfy topic, ntfy token (encrypted, ADR-0005).
 - `alert_states` gets the per-user send stamp (`notifiedAt`, see "Delivery").
-- Seeded roles: **Admin** (built-in, every permission at its top, every project right; can't be edited, disabled or deleted), **Editor** and **Viewer** with exactly today's rights (tables below). Editor and Viewer are ordinary roles once seeded: they can be renamed, edited, disabled, and deleted when no user has them.
+- Seeded roles: **Admin** (built-in, every permission at its top, every project right; can't be renamed, disabled or deleted — *amended, 6.6.0 Step 18:* its alert kinds can be changed, by Admin-role users only), **Editor** and **Viewer** with exactly today's rights (tables below). Editor and Viewer are ordinary roles once seeded: they can be renamed, edited, disabled, and deleted when no user has them.
 
 ### Effective rights
 `effective(user) = role values, then the user's overrides on top`. The auth hook reads them per request (the session lookup already joins the user; it joins the role too), so a change to a role or an override applies on the next request, with no session reset. `/api/auth/me` returns the effective permissions and project rights, and the web hides what they don't allow (`useCan(permission)`). *Amended in 6.2.0 Step 3f:* every web route also declares the right its page needs (`staticData.access`), and one route guard sends someone without it from a form to the item or list ("Your role can't change this.") or shows "You can't open this". A hidden item reads the same as a missing one. See `docs/architecture.md`, "Web routes: the right each page needs".
@@ -87,7 +87,7 @@ Every permission and project right has three choices for a user: **same as role*
 ### Escalation and safety rules
 - A user with `users.manage` who isn't in the Admin role (a "manager") can't grant more than they have: every value they set in a role, an override or by picking a role for someone is at most their own effective value.
 - Nobody changes their own role, overrides or disabled state.
-- Only Admin-role users create, edit, disable or delete Admin-role users, or move someone into or out of the Admin role. Nobody edits the Admin role itself.
+- Only Admin-role users create, edit, disable or delete Admin-role users, or move someone into or out of the Admin role. Nobody edits the Admin role itself (*amended, 6.6.0 Step 18:* its alert kinds, by Admin-role users only).
 - A disabled role: its users can't sign in, their sessions end, their device tokens stop working (the same as a disabled user).
 - A role with users can't be deleted: 409 `role_in_use`.
 - The last enabled Admin-role user can't be disabled, moved to another role or deleted: 409, as today.

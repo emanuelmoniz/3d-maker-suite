@@ -295,3 +295,27 @@ test("users: my alerts and delivery on My account, an admin sets another user's 
   await expect(page.getByLabel("ntfy topic")).toHaveValue("vic-alerts");
   await expect(page.getByLabel("ntfy access token")).toHaveValue("");
 });
+
+// 6.6.0 Step 18: the Admin role keeps its rights, and its alerts change by Admin-role users only.
+test("users: the Admin role's alerts can be changed, its rights can't", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/");
+  const res = await page.request.post("/api/auth/setup", {
+    data: { displayName: "Ana Admin", email: "ana@example.com", password: PASSWORD },
+  });
+  expect(res.ok(), `setup ${res.status()}`).toBe(true);
+
+  await page.goto("/users/roles/00000000-0000-4000-8000-000000000001");
+  // Its name and its rights stay fixed.
+  await expect(page.getByLabel("Name", { exact: true })).toBeDisabled();
+  const modules = page.getByRole("region", { name: "Modules" });
+  await expect(modules.getByRole("radio").first()).toBeDisabled();
+  await pick(page.getByLabel("Maintenance due"), "Off");
+  await saveChanges(page);
+  await page.reload();
+  await expect(page.getByLabel("Maintenance due")).toHaveValue("Off");
+
+  // The admin has no override of their own: My account follows the role.
+  await page.goto("/account");
+  await expect(page.getByLabel("Maintenance due")).toHaveValue(/Same as role \(Off\)/);
+});

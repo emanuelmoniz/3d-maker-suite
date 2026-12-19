@@ -71,7 +71,7 @@ A short order that works for most people:
 
 ## Limits and tips
 
-- The first account is always an admin. The Admin role can't be changed, disabled or deleted.
+- The first account is always an admin. Only the Admin role's alerts can be changed; it can't be renamed, disabled or deleted.
 - Another admin can reset a password with **Reset password** in **Settings → Users and roles**. Keep a second admin account in case you forget yours.
 - With **User accounts** turned off, nobody signs in. Keep it on for any app that other devices can reach.
 

@@ -16,6 +16,7 @@ const ROLE_ERRORS: Record<string, string> = {
   role_in_use: "users:roles.errors.role_in_use",
   name_taken: "users:roles.errors.name_taken",
   role_builtin: "users:roles.errors.role_builtin",
+  admin_only: "users:list.errors.admin_only",
   escalation: "users:list.errors.escalation",
 };
 
@@ -25,7 +26,7 @@ export function useRoleError() {
     t(ROLE_ERRORS[e instanceof ApiError ? (e.code ?? "") : ""] ?? "users:list.errors.generic");
 }
 
-/** The roles (ADR-0016): users.manage only. The Admin role is listed but fixed. */
+/** The roles (ADR-0016): users.manage only. The Admin role keeps its rights, its alerts change. */
 export function RolesSection() {
   const { t } = useTranslation();
   const roles = useRoles(true);

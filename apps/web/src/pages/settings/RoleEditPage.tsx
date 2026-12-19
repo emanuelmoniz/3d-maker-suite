@@ -36,6 +36,8 @@ function RoleForm({ role, roles }: { role: Role | null; roles: Role[] }) {
   const [draft, setDraft] = useState(initial);
   const [saved, setSaved] = useState(false);
   const fixed = role?.builtIn === "admin";
+  // The Admin role's alerts change too, by Admin-role users only (6.6.0 Step 18).
+  const alertsFixed = fixed && !own?.admin;
   const dirty = !same(draft, initial);
   const save = role ? patch : create;
 
@@ -45,7 +47,12 @@ function RoleForm({ role, roles }: { role: Role | null; roles: Role[] }) {
       onSubmit={(e) => {
         e.preventDefault();
         setSaved(false);
-        if (role) patch.mutate({ id: role.id, ...draft }, { onSuccess: () => setSaved(true) });
+        // The Admin role sends its alert kinds only: its rights stay fixed (6.6.0 Step 18).
+        if (role)
+          patch.mutate(
+            fixed ? { id: role.id, alertKinds: draft.alertKinds } : { id: role.id, ...draft },
+            { onSuccess: () => setSaved(true) },
+          );
         else
           create.mutate(draft, {
             onSuccess: (r) =>
@@ -122,11 +129,11 @@ function RoleForm({ role, roles }: { role: Role | null; roles: Role[] }) {
         <AlertKindsEditor
           permissions={draft.permissions}
           value={draft.alertKinds}
-          disabled={fixed}
+          disabled={alertsFixed}
           onChange={(alertKinds) => setDraft({ ...draft, alertKinds })}
         />
       </section>
-      {!fixed && (
+      {!alertsFixed && (
         <SaveBar
           dirty={dirty}
           busy={save.isPending}

@@ -43,7 +43,7 @@ Nothing. Alerts are raised by the app itself. The menu item shows a count of the
 | **Slicer not installed again** | After a restore or a move, a slicer installed from the app couldn't be installed again. Installing a version closes it | **Set up integrations** |
 | **Connector outdated**, **Sync paused: many deletes** | A workstation needs updating, or deleted many files at once | **Manage the hub** |
 
-Most are **In app** by default. **Spool without price** and **Spool without open date** are **Off** by default. **Admin** gets every kind as **Notify**.
+Most are **In app** by default. **Spool without price** and **Spool without open date** are **Off** by default. **Admin** gets every kind as **Notify**, until someone changes it on the role.
 
 A **condition** alert (a spool, maintenance, a warranty, printer offline, sync needs review, filament to review, slot without a spool, connector outdated, deletes held) closes by itself for everyone when the cause is fixed. An **event** alert (a failed sync, a finished print) stays until each person dismisses it. **Accessory found on a printer** closes by itself once an accessory with that serial number is on that printer. Until then it stays until you dismiss it, and a dismissed one is never raised again for that serial number.
 

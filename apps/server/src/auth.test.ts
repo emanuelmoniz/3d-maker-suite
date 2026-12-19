@@ -7,6 +7,7 @@ import {
   ALERT_KIND_CATALOG,
   ALERT_KINDS,
   type AlertKind,
+  type AlertKinds,
   BUILT_IN_DOCUMENT_TEMPLATES,
   BUILT_IN_ROLE_IDS,
   type Capability,
@@ -1091,13 +1092,56 @@ describe("roles and overrides (ADR-0016)", () => {
     expect(await code(m.s.send("DELETE", `/api/users/${adminId}`))).toBe("admin_only");
   });
 
-  it("the Admin role is fixed; its users take only the device files override", async () => {
-    const { admin, role } = await start();
+  it("the Admin role keeps its rights; its alerts change by admins only", async () => {
+    const { db, admin, role, user } = await start();
     const url = `/api/roles/${BUILT_IN_ROLE_IDS.admin}`;
-    expect((await admin.send("PATCH", url, { name: "Boss" })).json().error.code).toBe(
-      "role_builtin",
-    );
+    const before = (await admin.get("/api/roles"))
+      .json()
+      .find((r: { id: string }) => r.id === BUILT_IN_ROLE_IDS.admin) as {
+      alertKinds: Partial<AlertKinds>;
+      permissions: object;
+      projectRights: object;
+    };
+    // Only the alert kinds: anything else in the body, or nothing, is refused.
+    for (const bad of [
+      { name: "Boss" },
+      { disabled: true },
+      { permissions: { costs: "read" } },
+      { alertKinds: { maintenance_due: "off" }, name: "Boss" },
+      {},
+    ])
+      expect((await admin.send("PATCH", url, bad)).json().error.code).toBe("role_builtin");
     expect((await admin.send("DELETE", url)).json().error.code).toBe("role_builtin");
+    // A manager with users.manage outside the Admin role may not change them either.
+    const keeper = await role("Keepers", { permissions: { "users.manage": true } });
+    const k = await user("k@x.io", keeper.id);
+    expect(
+      (await k.s.send("PATCH", url, { alertKinds: { maintenance_due: "off" } })).json().error.code,
+    ).toBe("admin_only");
+    // An admin sets one kind: the rest of the role stays, and the change applies at once.
+    const due = db
+      .insert(schema.alerts)
+      .values({
+        kind: "maintenance_due",
+        severity: "warning",
+        module: "system",
+        task: "maintenance_due",
+        entityType: "test",
+        entityId: crypto.randomUUID(),
+      })
+      .returning()
+      .get().id;
+    const ids = async () =>
+      (await admin.get("/api/alerts")).json().map((a: { id: string }) => a.id) as string[];
+    expect(await ids()).toContain(due);
+    const patched = await admin.send("PATCH", url, { alertKinds: { maintenance_due: "off" } });
+    expect(patched.statusCode).toBe(200);
+    const after = patched.json();
+    expect(after.alertKinds).toEqual({ ...before.alertKinds, maintenance_due: "off" });
+    expect(after.permissions).toEqual(before.permissions);
+    expect(after.projectRights).toEqual(before.projectRights);
+    // The admin has no override of their own: the role's Off wins.
+    expect(await ids()).not.toContain(due);
     const body = (extra: object) => ({
       email: `${crypto.randomUUID()}@x.io`,
       displayName: "A",

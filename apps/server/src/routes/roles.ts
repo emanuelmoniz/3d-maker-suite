@@ -19,7 +19,8 @@ const errors = { 403: apiErrorSchema, 404: apiErrorSchema, 409: apiErrorSchema }
 const isUnique = (e: unknown) => String((e as Error).message).includes("UNIQUE");
 const taken = () => new HttpError(409, "name_taken", "A role with this name exists");
 
-// Roles (ADR-0016), users.manage only (lib/auth.ts). The Admin role is fixed.
+// Roles (ADR-0016), users.manage only (lib/auth.ts). The Admin role keeps its rights; only its
+// alerts change, and only by Admin-role users (6.6.0 Step 18).
 export const rolesRoutes =
   (db: Db): FastifyPluginAsyncZod =>
   async (app) => {
@@ -72,7 +73,19 @@ export const rolesRoutes =
       "/:id",
       { schema: { params, body: rolePatchSchema, response: { 200: roleSchema, ...errors } } },
       async (req) => {
-        const role = editable(req.params.id);
+        const role = out(req.params.id);
+        if (role.builtIn === "admin") {
+          // Its rights stay fixed; the body holds alert kinds only, and admins change them.
+          const { alertKinds, ...rest } = req.body;
+          if (!alertKinds || Object.keys(rest).length)
+            throw new HttpError(
+              403,
+              "role_builtin",
+              "Only the alerts of the Admin role can be changed",
+            );
+          if (req.user && !req.user.rights.admin)
+            throw new HttpError(403, "admin_only", "Only admins change the Admin role's alerts");
+        }
         const permissions = changed(req.body.permissions, role.permissions);
         const projectRights = changed(req.body.projectRights, role.projectRights);
         assertWithin(req.user, { permissions, projectRights });

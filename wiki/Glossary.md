@@ -5,7 +5,7 @@ Words used in the app and in this guide, in alphabetical order.
 | Word | Meaning |
 |---|---|
 | **Accessory** | A part you fit to a printer, such as an AMS. It can be installed on a printer and has its own maintenance |
-| **Admin** | The built-in role that can do everything. It can't be changed or deleted |
+| **Admin** | The built-in role that can do everything. Only its alerts can be changed; it can't be renamed or deleted |
 | **Archive** | Hide an item from lists and pickers and keep its history. See [Archive and delete](Archive-and-Delete.md) |
 | **Auto** | A sync mode that runs by itself on a frequency. See [Sources and sync](Sources-and-Sync.md#auto-and-manual-sync) |
 | **Backup** | A copy of the app's data that you can restore. See [Backups and restore](Backups-and-Restore.md) |
