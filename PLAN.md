@@ -236,3 +236,65 @@ Each item gives the exact old text and new text between double quotes; copy them
 **Verify log:**
 - Round 1 · verified · clean · nothing
 
+### Step 13 - Deleting a backup shows it is working: the Delete button is disabled with a spinner until the row is gone
+**Status:** todo
+**Builder:** Qwen · high · **Verifier:** Sonnet · Medium
+**Base:** -
+**Why:** in Settings → Backup & export, **Delete** gives no sign that it was pressed: the row stays until the server has deleted the file and the list is read again, so people press it twice. The app already has the answer, `Button`'s `busy` prop (disabled at once, `aria-busy`, a spinner after about 1 s); this row never used it, and no document says when to use it.
+**Read first:** `apps/web/src/components/Button.tsx` (whole, 1 KB: `busy`) · `apps/web/src/pages/settings/BackupSection.tsx` lines 122-180 (the mutations, `refresh`) and 258-284 (the list) · `e2e/restore.e2e.ts` lines 1-30 (the `backup` fixture and `page.route` on `**/api/backups`) · `docs/design-hints.md` (whole, 3 KB: the shape of a design spec) · `docs/dev/builder.md` lines 18-39 (the table)
+**Copy from:** `BackupSection.tsx`, the **Back up now** button (`busy={create.isPending}`) · `apps/web/src/pages/settings/AccountSources.tsx` line 612 (`sync.isPending && sync.variables?.type === r.type`: which row of a list is the one running) · `e2e/restore.e2e.ts`, the first test (mocked backups)
+**Scope:** only the files below; no new component, no change to the spinner's CSS or its 1 s delay, no confirmation dialog, no server change.
+1. `apps/web/src/pages/settings/BackupSection.tsx`:
+   - After the `remove` mutation: `const deleting = remove.isPending ? remove.variables : null;` with the comment `// The row being deleted; pending until the list is read again, as onSuccess returns refresh's promise.` Leave `remove` and `refresh` as they are (`refresh` already returns the promise, so `isPending` lasts until the row is gone).
+   - The row's Delete button: `<Button variant="ghost" busy={deleting === b.name} disabled={remove.isPending} onClick={() => remove.mutate(b.name)}>`. Only the pressed one shows the spinner; the other rows' Delete buttons are disabled meanwhile (one mutation tracks one row).
+   - The same row's Restore button: add `disabled={deleting === b.name}`. Download stays a link, unchanged.
+2. `apps/web/src/components/Button.tsx`: only the JSDoc of `busy`: "Disables the button at once and shows a spinner after about 1 s. For every button that sends a request (docs/design-busy.md)."
+3. `docs/design-busy.md` (new), this text:
+   ```md
+   # Busy buttons: an action in progress
+
+   A button that sends a request shows that it is working and can't be pressed again until the result
+   is on screen. The look is always the same: `Button`'s `busy` prop. Never a spinner of your own, and
+   never a changed label ("Deleting…").
+
+   ## Components
+
+   - `apps/web/src/components/Button.tsx` (`busy` prop) — disables the button at once, sets `aria-busy`,
+     and shows a spinner before the label after about 1 s, so a fast action doesn't flicker.
+   - `ConfirmDialog`, `FormDialog` (`busy` prop) — the same, on the dialog's confirm or submit button.
+   - `SaveBar`, `SyncButton` — already busy while they save or sync.
+
+   ## Rules
+
+   1. **Every button that sends a request** gets `busy={mutation.isPending}`. `disabled` alone stops a
+      second press but doesn't say why; keep it for "not possible now".
+   2. **Busy until the result shows**, not only until the server answers: the mutation's `onSuccess`
+      returns the promise of `invalidateQueries`, so `isPending` lasts until the list is read again.
+   3. **In a list, only the pressed row is busy:** `busy={m.isPending && m.variables === row.id}`. With
+      one mutation for the whole list, the same button on the other rows is `disabled` meanwhile. Other
+      actions on the busy row that make no sense now (Restore on a backup being deleted) are too.
+   4. **An action behind a confirmation** is busy on the dialog's confirm button, and the dialog closes
+      when the action ends (`onSettled`).
+   5. **On an error** the button comes back and the error is shown as text (`role="alert"`).
+   6. **Not a busy button:** an upload with a known size shows a `<progress>` bar; a restart or an update
+      shows the full-screen overlay (`AppShell`).
+
+   An older button that only uses `disabled` while pending moves to `busy` when a step touches it.
+   ```
+4. `docs/dev/builder.md`, the "Where to copy from" table, a new row after "A hint": `| A button that sends a request | `docs/design-busy.md` | `Button`'s `busy` prop (`busy={save.isPending}`); in a list, only on the pressed row (Delete in `BackupSection.tsx`). Never your own spinner or only `disabled`. |`
+5. `e2e/restore.e2e.ts`: the new test below, at the end of the file.
+6. `wiki/Backups-and-Restore.md` line 50: the sentence under **Docs**.
+**i18n:** none
+**Tests:** e2e `e2e/restore.e2e.ts`, new test "backups: Delete is busy until the backup is gone from the list". Setup: `let list = [backup, { ...backup, name: "backup-20261102000000.zip", createdAt: "2026-11-02T00:00:00.000Z" }];`, `let deletes = 0;`, `let answer = () => {};` with `const answered = new Promise<void>((r) => { answer = r; });`, and the same pair `read` / `reread` for the list. Routes: `**/api/backups` → `async (r) => { if (deletes) await reread; return r.fulfill({ json: list }); }`; `**/api/backups/${backup.name}` → `async (r) => { deletes++; await answered; list = list.slice(1); return r.fulfill({ status: 204 }); }`. Then `page.goto("/settings")`; `const rows = page.getByRole("listitem").filter({ has: page.getByRole("link", { name: "Download" }) });` (2 rows); `const del = rows.first().getByRole("button", { name: "Delete" });` and click it. Check, in this order:
+   - `del` is disabled and has `aria-busy="true"`; `del.locator("svg")` becomes visible (the spinner has no width for its first second, so this waits for it); the row's **Restore** is disabled; the second row's **Delete** is disabled with no `aria-busy`, and its **Restore** is enabled;
+   - `await del.click({ force: true });` → `deletes` is still 1;
+   - `const again = page.waitForRequest((q) => q.url().endsWith("/api/backups"));`, `answer()`, `await again` → `del` is still disabled with `aria-busy="true"` (the list isn't read yet);
+   - `read()` → one row left, its **Delete** is enabled.
+   The three existing tests pass unchanged. No component test (the section has none; the e2e covers it).
+**Docs:** `docs/design-busy.md` (new) and `docs/dev/builder.md`: items 3 and 4 · `wiki/Backups-and-Restore.md` line 50, at the end of the paragraph: "After you click **Delete**, the button is greyed out, with a spinner if it takes longer than a second, until the backup is gone from the list." · screenshots: no (the page at rest doesn't change) · README, architecture, ADRs: none
+**Checks:** `pnpm check:changed --base <Base> --e2e e2e/restore.e2e.ts`
+**Done when:** pressing Delete on a backup disables the button at once and shows the app's usual spinner after about 1 s, until the row leaves the list; a second press sends no second request; the other backups can't be deleted meanwhile and can after; if the delete fails, the button comes back and the error shows; `docs/design-busy.md` holds the rule and the builder cookbook points to it; the e2e spec, lint, typecheck, i18n:check and wiki:check pass
+**Commit:** `fix(web): deleting a backup keeps its button busy until the row is gone`
+**Handoff:** -
+**Fix list:** -
+**Verify log:** -
