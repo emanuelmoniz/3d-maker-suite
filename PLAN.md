@@ -16,7 +16,7 @@ Only the plan in progress lives here. Earlier plans (4.1.0 to 6.5.0) were remove
 | 20 | Project labor on a quote: hours and a rate for the whole quote, added to the labor per print (maths and document) | todo | Qwen | xhigh | Opus | High |
 | 19 | Quote page: number fields can be emptied, and take a comma or a period | todo | Qwen | high | Sonnet | Medium |
 | 18 | The Admin role's alerts can be changed; its permissions stay fixed | todo | Claude · Sonnet | Medium | Opus | High |
-| 17 | Alerts history: a long title shows its first 50 characters and (...), the whole text in a hint box on hover | todo | Qwen | high | Sonnet | Medium |
+| 17 | Alerts history: a long title shows its first 50 characters and (...), the whole text in a hint box on hover | ✅ verified | Qwen | high | Sonnet | Medium |
 | Release 6.6.0-alpha.4 | - | ✅ verified | Claude · Haiku | Low | none | - |
 | 16b | The save bar stays in view on the printer, accessory, spool, order, print and project folder forms | ✅ verified | Qwen | low | Sonnet | Medium |
 | 16 | After Save, the save bar stays in view and says Saved, also in the template editors | ✅ verified | Qwen | high | Sonnet | Medium |
@@ -500,7 +500,7 @@ The three existing tests of the file, `DocumentTemplatePage.test.tsx` and `Email
 **Done when:** every step above is `verified`; `dev` and the tag `v6.6.0-alpha.4` are pushed; the workflow is green; the pre-release is published.
 
 ### Step 17 - Alerts history: a long title shows its first 50 characters and (...), the whole text in a hint box on hover
-**Status:** todo
+**Status:** verified
 **Builder:** Qwen · high · **Verifier:** Sonnet · Medium
 **Needs:** none
 **Why:** a title longer than its column makes the Alerts history table scroll sideways on a desktop.
@@ -519,7 +519,8 @@ The three existing tests of the file, `DocumentTemplatePage.test.tsx` and `Email
 **Commit:** `feat(alerts): a long title in the history is cut, and shown whole on hover`
 **Handoff:** -
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · small fixes · the hover box closed on any key (now Escape only) and at once when focus scrolled the link into view; e2e case added; a test string as a template
 
 ### Step 18 - The Admin role's alerts can be changed; its permissions stay fixed
 **Status:** todo

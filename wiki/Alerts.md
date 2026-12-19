@@ -123,7 +123,7 @@ Below the list, **Alerts history** is a table of everything that no longer needs
 
 | Column | What it shows |
 |---|---|
-| **Alert** | The title, as a link. Filters by kind |
+| **Alert** | The title, as a link. A title over 50 characters is cut and ends in **(...)**; point at it to read it whole. Filters by kind |
 | **Module** | Sorts and filters |
 | **Severity** | Sorts and filters |
 | **Raised** | When it appeared. Sorts and filters by date |

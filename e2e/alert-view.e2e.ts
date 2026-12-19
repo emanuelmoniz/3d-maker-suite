@@ -56,6 +56,53 @@ test("maintenance alert: postpone hides it from the list", async ({ page, app })
   await expect(page.getByRole("row").filter({ hasText: /Clean nozzle/ })).toHaveCount(0);
 });
 
+test("alerts history: a long title is cut and shown whole on hover", async ({ page, app }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await seedPrinter(app.api);
+  await app.api("POST", "/api/maintenance/types", {
+    name: "Clean the nozzle and check the whole extruder for leftover filament",
+    intervalDays: 10,
+    warnLeadDays: 10,
+  });
+  await page.goto("/alerts");
+  await page
+    .getByRole("listitem")
+    .filter({ hasText: /Clean the nozzle/ })
+    .getByRole("button", { name: "Dismiss" })
+    .click();
+  const link = page.getByRole("link", { name: /leftover filament/ });
+  await expect(link).toHaveText(/\(\.\.\.\)$/);
+  await expect(link).not.toContainText("leftover");
+  await expect(page.getByRole("tooltip")).toHaveCount(0);
+  await link.hover();
+  await expect(page.getByRole("tooltip")).toContainText("leftover filament");
+  await page.mouse.move(0, 0);
+  await expect(page.getByRole("tooltip")).toHaveCount(0);
+  await link.focus();
+  await expect(page.getByRole("tooltip")).toContainText("leftover filament");
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("tooltip")).toHaveCount(0);
+  // Focus that scrolls the link into view keeps its box; only Escape closes it, not any key.
+  await link.blur();
+  await page.setViewportSize({ width: 1440, height: 300 });
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expect(link).not.toBeInViewport();
+  await link.focus();
+  await expect(link).toBeInViewport();
+  // Two frames: the focus scroll's event has fired by then.
+  await page.evaluate(
+    () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
+  );
+  await page.keyboard.press("Shift");
+  await expect(page.getByRole("tooltip")).toBeVisible();
+  // The table does not scroll sideways with the long title.
+  const noScroll = await page
+    .getByRole("table", { name: "Alerts history" })
+    .locator("..")
+    .evaluate((el) => el.scrollWidth <= el.clientWidth);
+  expect(noScroll).toBe(true);
+});
+
 test("integration alert: a sync's log and a link to its Sources line", async ({ page, app }) => {
   const { id } = await app.api<{ id: string }>("POST", "/api/integrations", {
     adapterId: "mock",

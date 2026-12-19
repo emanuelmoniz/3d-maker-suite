@@ -97,6 +97,7 @@
     "title": "Alerts history",
     "table": "Alerts history",
     "error": "The alerts history could not be loaded.",
+    "cut": "{{title}} (...)",
     "columns": {
       "alert": "Alert",
       "module": "Module",
