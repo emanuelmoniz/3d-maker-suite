@@ -9,6 +9,25 @@ Only the plan in progress lives here. Earlier plans (4.1.0 to 6.5.0) were remove
 | Step | Title | Status | Builder | Effort | Verifier | Effort |
 | --- | --- | --- | --- | --- | --- | --- |
 | Release 6.6.0 | Docs, push & stable release | todo | Claude · Haiku | Low | none | - |
+| 28d | Ask to send the order's email when it is made from a quote, and when its status changes | todo | Qwen | high | Sonnet | Medium |
+| 28c | Order page: a button to send each status's email, and the order's sent emails | todo | Qwen | high | Sonnet | Medium |
+| 28b | Sending an order's email: the API | todo | Qwen | high | Opus | High |
+| 28 | Email templates for orders, one for each order status | todo | Qwen | high | Sonnet | Medium |
+| 27e | Quote page: the table of the emails sent for the quote | todo | Qwen | high | Sonnet | Medium |
+| 27d | An email's page: what was sent, its attachments, and sending it again | todo | Qwen | high | Sonnet | Medium |
+| 27c | Settings → Emails: the email history table, its statistics and the cleaning actions | todo | Qwen | high | Opus | High |
+| 27b | Sent emails: the API to list, open, count, clean and resend them | todo | Claude · Sonnet | High | Opus | High |
+| 27 | Every email sent is stored, with its attachments | todo | Claude · Opus | Medium | Opus | High |
+| 26e | Quote page: the Quote document section, with Generate, Send and Download in one line and the document shown | todo | Qwen | high | Sonnet | Medium |
+| 26d | Quote page, Overview: the quote lines with their type, and calculated lines can be removed and restored | todo | Qwen | high | Sonnet | Medium |
+| 26c | Quote page, Print by hand: pick a spool or write the material, in rows of three | todo | Qwen | high | Sonnet | Medium |
+| 26b | Quote page, Print Setup: Project, Upload file, Files and plates and Print by hand as folding sections | todo | Qwen | high | Sonnet | Medium |
+| 26 | Quote page: the new order and layout of its sections, top to bottom | todo | Qwen | high | Opus | High |
+| 25b | Quote: a number of prints per project, per file and for the print by hand; a line per file; print by hand always there | todo | Qwen | xhigh | Opus | High |
+| 25 | Quote maths: each project, file and print by hand counts its own number of times, and a line can be removed (price and document) | todo | Qwen | xhigh | Opus | High |
+| 24b | Print setup: a quantity field on each file and each plate | todo | Qwen | high | Sonnet | Medium |
+| 24 | Print setup: how many times each file and each plate is printed (stored, and counted in every cost) | todo | Qwen | high | Opus | High |
+| 23 | Filament table: the Filament column sorts by name, not by number | todo | Qwen | high | Sonnet | Medium |
 | Release 6.6.0-alpha.5 | - | ✅ verified | Claude · Haiku | Low | none | - |
 | 22 | Template editor: a variable as a link's address shows its value and links to it | ✅ verified | Qwen | high | Sonnet | Medium |
 | 21 | Project page: with no prints yet, "Production cost of one print" takes the full width | ✅ verified | Qwen | low | Sonnet | Medium |
@@ -719,6 +738,505 @@ The three existing tests of the file, `DocumentTemplatePage.test.tsx` and `Email
 **Builder:** Claude · Haiku · Low · **Verifier:** none (the release checks are its verification)
 **Scope:** `/release alpha 6.6.0-alpha.5`
 **Done when:** every step above is `verified`; `dev` and the tag `v6.6.0-alpha.5` are pushed; the workflow is green; the pre-release is published.
+
+### Step 23 - Filament table: the Filament column sorts by name, not by number
+**Status:** todo
+**Builder:** Qwen · high · **Verifier:** Sonnet · Medium
+**Needs:** none
+**Why:** the column sorts by the spool's number, because the name starts with it; people look for a filament by its name. Its filter must keep finding a spool by number too.
+**Read first:** `apps/server/src/lib/catalog.ts` lines 262-272 (`filamentName`, `spoolName`) · `apps/server/src/routes/filament.ts` lines 166-204 (the `/spools` list) · `apps/server/src/app.test.ts` lines 166-195 (the spools list test)
+**Copy from:** `apps/server/src/lib/catalog.ts`, `spoolName` (the new expression is the same text without the number)
+**Scope:**
+1. `apps/server/src/lib/catalog.ts`: new `export const spoolLabel` = the part of `spoolName` after the dash (`filamentName(spoolBrand, spoolMaterial, spools.name) || ' ' || coalesce(nullif(colorName, ''), colorHex)`), with a JSDoc ("A spool's name without its number: "Bambu Lab PLA Matte Scarlet Red"; the Filament column sorts by it"). `spoolName` becomes `printf('%03d', number) || '-' || ${spoolLabel}`; its result must not change.
+2. `apps/server/src/routes/filament.ts`, the `/spools` list: `sort.filament` is `` sql`${spoolLabel} COLLATE NOCASE` `` instead of `spools.number`, with the comment "By the name as shown, without its number; two spools of the same name stay in the order they were added". The `filament` **filter** keeps `spoolName`, so typing `012` still finds spool 12. `defaultSort` stays.
+**i18n:** none
+**Tests:** `apps/server/src/app.test.ts`, the spools list test: spools whose numbers and names are in opposite orders (and one starting with a lowercase letter) come by name with `sort=filament` and reversed with `sort=-filament`; `?filament=002` still returns the spool with number 2. Adjust the existing `sort=-filament` expectation only if its two spools now come in another order, and say so in the Handoff.
+**Docs:** `wiki/Filament.md` "Columns": **Filament** sorts by the name, without the number in front; its filter finds both, for example `012` or `red` · screenshots: no
+**Checks:** `pnpm check:changed --step 23`
+**Done when:** pressing the **Filament** header orders the spools by brand, filament and color, whatever their numbers; typing a number or a name in its filter finds the spool
+**Commit:** `fix(filament): the Filament column sorts by name`
+**Handoff:** -
+**Fix list:** -
+**Verify log:** -
+
+### Step 24 - Print setup: how many times each file and each plate is printed (stored, and counted in every cost)
+**Status:** todo
+**Builder:** Qwen · high · **Verifier:** Opus · High
+**Needs:** none
+**Why:** a project of 30 items on 3 equal plates needs the same plate three times in the 3MF. A plate, and a file, get a number of prints instead. This step stores it and counts it; Step 24b adds the fields.
+**Read first:** `packages/core/src/schemas/projectSlicing.ts` lines 34-60 · `packages/db/src/schema.ts`, `projectSlicePlates` · `apps/server/src/routes/projectSlicing.ts`, `read()` and the `PUT` (`stored`) · `apps/server/src/lib/cost.ts`, `projectSetupCosts` · `apps/web/src/lib/cost.ts`, `slicedWith`, `SlicedEstimate`, `estimateSlicedPlates`, `withProjectSlices` · `apps/web/src/lib/cost.test.ts` (the `estimateSlicedPlates` tests) · `apps/server/src/projects.test.ts` (Grep `slicing`)
+**Copy from:** the `kept` and `costOptions` columns of `projectSlicePlates` (a column with a default, mapped by hand in `read()`)
+**Scope:** the cost of a project is, over its files: file quantity × Σ (plate quantity × the plate's cost). Example: file A printed 2 times, its two plates 3 times each: 2 × (3 × plate 1 + 3 × plate 2). Cost, time, grams and metres all count this way. A plate with no quantity counts once, so every saved project and quote keeps its numbers.
+1. `packages/core/src/schemas/projectSlicing.ts`: `plateSetupInputSchema` gets, after `plate`, `quantity` and `fileQuantity`, both `z.number().int().min(1).max(PLATE_QUANTITY_MAX).optional()` with `export const PLATE_QUANTITY_MAX = 999` (JSDoc: how many times the plate is printed; how many times its whole file is, the same number on every plate of the file; left out = 1). New `export const platePrints = (p: { quantity?: number; fileQuantity?: number }) => (p.quantity ?? 1) * (p.fileQuantity ?? 1);` ("How many times a plate is printed in all").
+2. `packages/db/src/schema.ts`, `projectSlicePlates`: `quantity: integer().notNull().default(1)` and `fileQuantity: integer().notNull().default(1)` after `plate`, each with a JSDoc line; then `pnpm db:generate`. The migration must only be two `ALTER TABLE … ADD`.
+3. `apps/server/src/routes/projectSlicing.ts`: `read()` returns both. In the `PUT`, every plate of one file is stored with the file quantity of that file's first plate in the request (they are one number), and absent values as 1. A changed quantity must **not** drop a plate's slice: check the code that decides it, which compares file, printer, presets and filaments, and leave it without the quantities.
+4. `apps/server/src/lib/cost.ts`, `projectSetupCosts`: each row's `total` times `platePrints(r)`.
+5. `apps/web/src/lib/cost.ts`:
+   - `estimateSlicedPlates`: `const n = platePrints(p)` per sliced plate. Work the plate's cost out once with `computeCost` as today, then count it `n` times: multiply every number of that `CostBreakdown` (a small `timesCost(cost, n)` next to `estimatePlate`), the seconds, the grams per spool, material and color, the total grams, the metres, and `plates` (a plate printed 3 times counts 3). `EstimatedPlate` picks the two fields as optional.
+   - `slicedWith` stays without them: changing a quantity never needs a new slice.
+   - `withProjectSlices` (Update on a quote): a plate whose project still has it also takes the project plate's `quantity` and `fileQuantity`, also when its slice isn't taken. Extend its JSDoc.
+6. `apps/web/src/pages/quotes/QuoteFormPage.tsx`: `fromProject` copies `quantity` and `fileQuantity`; the plates sent to slice (`toSlice`) are sent without them (`({ result: _, quantity: _q, fileQuantity: _f, ...setup }) => setup`), so typing a quantity never asks the slicer again.
+7. `apps/web/src/pages/projects/SlicingSetup.tsx`, `stored`: both fields, so a save keeps them.
+**i18n:** none
+**Tests:** `apps/web/src/lib/cost.test.ts`: the example above gives 2 × (3a + 3b) for cost, seconds, grams, metres and plates, with the same totals by spool and material; without the fields the result is today's (`toEqual`); `withProjectSlices` takes new quantities; `keepResults` keeps a slice when only a quantity changed · `apps/server/src/projects.test.ts`: a `PUT` with quantities reads back the same, two plates of one file get one file quantity, the plate keeps its slice after a change of quantity, 0 and 1000 answer 400, and the projects list's `cost` is multiplied
+**Docs:** `docs/architecture.md`, where the print setup's estimate is described: the two quantities and the formula (Grep `projectSetupCosts`, `slice_plates`) · wiki: none (no screen changes until Step 24b; say so in the Handoff) · screenshots: no
+**Checks:** `pnpm check:changed --step 24 --e2e e2e/project-slicing.e2e.ts e2e/quote-slicing.e2e.ts`
+**Done when:** the API stores and returns both quantities; the projects list, the project page and a quote count them; a project or quote saved before costs the same; changing a quantity never marks a plate as needing slicing
+**Commit:** `feat(projects): count a plate or a file several times in the production cost`
+**Handoff:** -
+**Fix list:** -
+**Verify log:** -
+
+### Step 24b - Print setup: a quantity field on each file and each plate
+**Status:** todo
+**Builder:** Qwen · high · **Verifier:** Sonnet · Medium
+**Needs:** Step 24
+**Read first:** `apps/web/src/components/SliceSetup.tsx` lines 84-95 (`sameSetup`), 306-435 (`add`, `setFile`, `setPlate`, `patch`) and 1030-1175 (the file and plate cards) · `apps/web/src/components/FoldHeader.tsx` · `apps/web/src/components/DecimalInput.tsx` · `apps/web/src/pages/projects/ProjectDetailPage.tsx` lines 280-341 (`SlicedEstimate`) · `e2e/project-slicing.e2e.ts` lines 544-620
+**Copy from:** `apps/web/src/components/SliceSetup.tsx`, the file card's remove button in `FoldHeader`'s `end` (where the field goes) · `apps/web/src/pages/quotes/QuoteFormPage.tsx`, the **Prints** field (`whole`, `min={1}`)
+**Scope:** `SliceSetup` is shared, so the fields show in the project's print setup and in a quote's plates. After Step 24 a plate has `quantity` and `fileQuantity` (absent = 1).
+1. New `apps/web/src/components/PrintsInput.tsx`: the small number field every one of these cards uses. Props `label` (accessible name), `value`, `onChange: (n: number) => void`, `disabled`. It is a `<label>` in a row: the visible word `t("projects:slicing.prints")` in `text-sm text-muted`, then a `DecimalInput` with `whole`, `min={1}`, `max={PLATE_QUANTITY_MAX}` and `aria-label={label}` in a `w-16` box. An emptied field keeps the last number until it loses focus, then goes back to 1 (`onChange` never gives less than 1).
+2. `apps/web/src/components/SliceSetup.tsx`:
+   - `sameSetup` also compares `(a.quantity ?? 1)` and `(a.fileQuantity ?? 1)`.
+   - **File card:** `end` holds `PrintsInput` (label `fileQuantityOf`), then the remove button, so the field is on the left of the trash icon. Its value is the `fileQuantity` of the file's first ticked plate, else the last one typed for that file (keep it in a small state map by path, so unticking every plate doesn't lose it), else 1. A change sets `fileQuantity` on every plate of that file in one `onChange`.
+   - **Plate card:** `end` holds `PrintsInput` (label `quantityOf`), only while the plate is ticked; a change is `patch(key, { quantity })`.
+   - Plates ticked later (`setFile`, `setPlate`, `add`) get the file's current file quantity.
+   - **Defaults for all plates** (**Apply**) never changes a quantity. A plate unticked and ticked again in the project's print setup starts at 1, as its other picks start over; in a quote `changePlates` brings it back.
+   - The header must stay usable on a phone (375 px): the field may wrap under the title with the trash icon, as `FoldHeader`'s `flex-wrap` does.
+3. `apps/web/src/pages/projects/ProjectDetailPage.tsx`, `SlicedEstimate`: no change of layout; the figures follow. `sliced` and `total` keep counting plates, not prints.
+**i18n:** `projects:slicing.prints` "Prints" · `projects:slicing.quantityOf` "Number of prints of {{plate}}" · `projects:slicing.fileQuantityOf` "Number of prints of {{file}}"
+**Tests:** e2e `e2e/project-slicing.e2e.ts`, a new test "a plate and a file count several times in the production cost": a project with two plates sliced by the mock slicer (as in "slicing a project with the mock slicer"); note the project page's print time; on the edit page set one plate to 3 and the file to 2, **Save**; the project page shows 2 × (3a + b), no plate needs slicing, and the edit page opens with 3 and 2; an emptied field goes back to 1 on blur; at 375 px the field and the trash icon are both inside the screen. The existing tests pass unchanged
+**Docs:** `wiki/Projects.md` "Plates" (the **Prints** field of a file and of a plate, with the worked example: file × (plate 1 × 3 + plate 2 × 3)) and "Cost cards" (the figures count it) · `wiki/Quotes.md` "Print setup" (the same fields on a quote's plates) · screenshots: yes, `wiki-print-setup.png` and the quote images (`quote.png`, `quote-new.png`) if their plates show
+**Checks:** `pnpm check:changed --step 24b --e2e e2e/project-slicing.e2e.ts e2e/quote-slicing.e2e.ts e2e/responsive.e2e.ts`
+**Done when:** each file and each ticked plate has a **Prints** field on the right of its header, left of the trash icon when there is one; it saves with the project and with the quote; the costs, the time and the filament follow it at once
+**Commit:** `feat(projects): number of prints per file and per plate in the print setup`
+**Handoff:** -
+**Fix list:** -
+**Verify log:** -
+
+### Step 25 - Quote maths: each project, file and print by hand counts its own number of times, and a line can be removed (price and document)
+**Status:** todo
+**Builder:** Qwen · xhigh · **Verifier:** Opus · High
+**Needs:** none
+**Why:** the new quote page (Steps 25b to 26e) gives every project, file and typed-in print its own number of prints, quotes one line per file, and lets a calculated line be removed. This step teaches the core maths and the document to do it; nothing on the screen changes yet.
+**Read first:** `packages/core/src/schemas/cost.ts` lines 85-250 · `packages/core/src/services/cost.ts` from `QuotePriceOverrides` to the end · `packages/core/src/services/quoteDocument.ts` lines 100-370 · `apps/server/src/lib/quoteDocument.ts`, `quoteDocumentModel` · `packages/core/src/services/cost.test.ts` (the overrides tests) · `packages/core/src/services/quoteDocument.test.ts` lines 1-140
+**Copy from:** the same files: `projectLabor` (Step 20) for an optional field that older quotes don't have; `prices` in `QuotePriceOverrides` for `removed`
+**Scope:** a quote saved before, and any quote with no own quantities and nothing removed, must give **exactly** today's result (`toEqual`, no new keys). No migration: all of it is JSON.
+
+How it counts: `unitCost` is still the cost of **one print of the quote**, which is now every part times its own quantity; `quantity` (the **Prints** field) multiplies everything again, as today.
+1. `packages/core/src/schemas/cost.ts`:
+   - Move `QUOTE_PRODUCTION_LINE_KEY` up next to the other two line keys (it is used earlier now).
+   - `quoteBreakdownSchema.production`, each entry: keep `projectId` and `unitCost`, add all optional: `key: z.string()` (the line key when it isn't the project's id: `upload:<id>` for an uploaded file, `QUOTE_PRODUCTION_LINE_KEY` for the print typed in by hand; absent on an entry without a project = `QUOTE_UPLOADS_LINE_KEY`, one line for all files, as quotes before this step), `quantity: z.number().int().positive()` (how many of it one print of the quote takes; absent = 1; `unitCost` already has it), `unitPrice: minor` and `failureMargin: minor` (of **one** copy, written by `computeQuote`, only when some part has a quantity above 1). JSDoc each.
+   - `quoteOverridesSchema`: `removed: z.array(z.string()).optional()` ("The calculated lines taken off the quote, by line key, `QUOTE_LABOR_LINE_KEY` included: they cost the client nothing and aren't on the document. Their typed name and price stay for a restore").
+   - JSDoc of `quoteLineDetailSchema`: the figures are of one copy of the part.
+2. `packages/core/src/services/cost.ts`:
+   - Exported helpers, used everywhere a part is named (here, the document, the web): `quotePartKey(p)` = `p.key ?? p.projectId ?? QUOTE_UPLOADS_LINE_KEY`; `quotePartKind(p)` = `"project"` with a project, `"production"` when the key is `QUOTE_PRODUCTION_LINE_KEY`, else `"uploads"`; `quotePieceCost(p)` = `Math.round(p.unitCost / (p.quantity ?? 1))`.
+   - `QuotePriceOverrides`: `removed?: string[]`. `hasPriceOverrides` is also true when it isn't empty.
+   - `overriddenCost` also leaves out the parts in `removed`. With an empty `production` (an older typed-in print) and `QUOTE_PRODUCTION_LINE_KEY` removed, the cost left is 0.
+   - A removed part gets no line, its typed price is ignored, and it carries no margin or markup. `QUOTE_LABOR_LINE_KEY` removed: `labor`, `projectLabor` and `laborTotal` are all 0, whatever was typed.
+   - **Own quantities:** when some part has `quantity > 1`, the calculated parts are priced per copy so that every line adds up: `piece = quotePieceCost(p)`, `margin = Math.round(piece * failureMarginPct / 100)`, `markup = Math.round(piece * markupPct / 100)`, `price = piece + margin + markup`. The quote's `failureMargin` and `markup` (per print of the quote) are the sums of `margin × quantity` and `markup × quantity` over the calculated parts; `unitPrice`, `subtotal` and the total follow from them. `computeQuote` returns `production` with `unitPrice: price` and `failureMargin: margin` on **every** part (also overridden and removed ones). In `quoteLinePrices` a calculated line is `unitPrice: price`, `quantity: s.quantity × p.quantity`; an overridden one stays `quantity: 1` at its typed total.
+   - With no quantity above 1, the code path and result stay today's, and `unitPrice`/`failureMargin` left on a stored `production` by an earlier pricing are dropped from the returned one.
+   - Line `kind` and `key` come from the helpers. The old case of an empty `production` with a cost keeps its one `production` line.
+   - Update the JSDoc of `quoteLinePrices` and `computeQuote`.
+3. `packages/core/src/services/quoteDocument.ts`:
+   - `baseLines` uses the helpers. Without `q.lines`: a part with `unitPrice` is a line at that price, `quantity: q.quantity × (p.quantity ?? 1)`; the others keep today's split. `unitCost` of a line is the cost of one copy (`quotePieceCost`), also in `costOf`.
+   - A typed-in print: when it is the quote's only part and the quote has one project, the line stays the project's (kind, key, details), as today. In every other case it is a line of kind `production`.
+   - `nameOf` for kind `production`: the typed name (`o.names` by its key), else the quote's one project's name when no part is that project's, else undefined. For kind `uploads`: typed, else the file's name from the new input `uploads?: { key: string; name: string }[]`, else undefined. `quoteLineValues`: a `production` line's description is `l.name ?? words.production`.
+   - The margin and markup of a line whose part has `failureMargin`: that, and `unitPrice − cost − failureMargin`, per copy. Only the others share the quote's margin by weight as today.
+   - A removed labor line isn't there because its amount is 0.
+4. `apps/server/src/lib/quoteDocument.ts`, `quoteDocumentModel`: pass `uploads` from `q.form.uploads` when it is an array of `{ id, name }` strings (`key: QUOTE_UPLOAD_PREFIX + id`); anything else is ignored.
+**i18n:** none
+**Tests:** `packages/core/src/services/cost.test.ts`: a project of cost 333 twice, a file of cost 100 three times, margin 5 %, markup 30 %, Prints 2: `unitCost` 966, each line's price × quantity adds up to the production price, discounts and taxes on top; the same with a typed price on one part; a removed part, removed labor, everything removed (total 0), removed and then no longer removed = the first result; an old breakdown and one with keys but no quantities `toEqual` today's; a stored `production` with prices fed back in gives the same again · `packages/core/src/services/quoteDocument.test.ts`: the document of the first case (Qty 4 and 6, the lines add up to the subtotal with and without overrides, margin and markup per copy); one line per file with its name; a typed-in print alone with one project, and next to a project with plates; its typed name · `apps/server/src/quoteDocument.test.ts`: a quote with two uploads shows both names
+**Docs:** `docs/adr/0025-accounting-taxes-documents.md`: a section "Own quantities and removed lines (6.6.0 Step 25)" with the rule above (one print of the quote, per-copy rounding, when the new fields are written) · `docs/architecture.md`, "The quote document": one sentence · wiki: none (no screen changes until Step 25b) · screenshots: no
+**Checks:** `pnpm check:changed --step 25 --e2e e2e/quotes.e2e.ts e2e/quote-slicing.e2e.ts`
+**Done when:** every existing test passes unchanged; parts with a quantity, one line per file, a typed-in print next to other parts, and removed lines price and print with lines that add up to the total exactly
+**Commit:** `feat(quotes): own quantities per project, file and typed-in print, and removed lines, in the price and the document`
+**Handoff:** -
+**Fix list:** -
+**Verify log:** -
+
+### Step 25b - Quote: a number of prints per project, per file and for the print by hand; a line per file; print by hand always there
+**Status:** todo
+**Builder:** Qwen · xhigh · **Verifier:** Opus · High
+**Needs:** Step 24b, Step 25
+**Why:** this puts Step 25's maths behind the quote form, still in today's layout. Steps 26 and 26b then move and restyle the sections.
+**Read first:** `apps/web/src/pages/quotes/QuoteFormPage.tsx` lines 111-275, 300-345, 402-515, 586-815, 876-900 and 980-1080 · `apps/web/src/lib/cost.ts` from `SlicedEstimate` to the end · `apps/web/src/lib/cost.test.ts` lines 170-370 · `packages/core/src/services/cost.ts`, `quotePartKey`, `quotePartKind`, `computeQuote` (Step 25) · `apps/web/src/components/PrintsInput.tsx` (Step 24b) · `e2e/quote-slicing.e2e.ts` lines 70-190
+**Copy from:** `QuoteFormPage.tsx`, `PlateGroup`'s remove button in `end` (the field goes on its left) · `apps/web/src/components/SliceSetup.tsx`, the file card's `PrintsInput` (Step 24b)
+**Scope:**
+1. New `apps/web/src/lib/quoteParts.ts`, pure functions with their own test file; the form's maths moves there:
+   - `timesEstimate(e: SlicedEstimate, n)` and `sumEstimates(list)`: every number added or multiplied, spools, materials and colors merged by their key, `meters` null when one is null, `leftOut` the union. Reuse `timesCost` (Step 24).
+   - `typedEstimate(...)`: the print typed in by hand as a `SlicedEstimate` (what `typedCost`, `typedGrams` and `typedMeters` do today; `plates: 0`).
+   - `quoteParts({ projectIds, uploads, plates, quantities, typed })` gives the parts in the quote's order: each project that has a ticked plate, each uploaded file that has one (key `upload:<id>`, its plates are those with that `file`), then the typed-in print when it holds something (`minutes > 0` or a filament with `grams > 0`), key `QUOTE_PRODUCTION_LINE_KEY`. Each part: `key`, `projectId`, `quantity` (`quantities[key] ?? 1`), `plates`.
+   - `estimateParts(parts, typed, ctx, catalog)` returns `{ production, details, estimate }`: `production` entries as Step 25 describes (`key` left out for a project, `quantity` left out when 1, `unitCost` = one copy × quantity); `details` by key, of one copy, with `plates: null` for the typed-in print; `estimate` = all parts × their quantities, for the cost card.
+   - `liveOverrides(overrides, uploads)`: a quote saved with one **Uploaded files** line has its typed name and price under `uploads`. Once its price is worked out again: a typed price moves with its name to the first file and the other files go in `removed`, so the total stays what was typed; a typed name without a price moves only when there is one file. The `uploads` key then goes. Anything else comes back unchanged.
+   `estimateByProject` and `detailsByProject` in `apps/web/src/lib/cost.ts` go away with their tests moved here. `storedUsage` takes the stored `production` too and multiplies each line's grams by its quantity.
+2. `QuoteFormPage.tsx`, `Form`: `quantities?: Record<string, number>` ("How many of each part one print of the quote takes, by line key; absent = 1"), part of `productionOf`. Removing a project or a file drops its entry.
+3. `restore`: in older quotes the typed-in print was ignored when there were plates or files. When the saved quote has plates or uploads and its stored `quote.production` has no `QUOTE_PRODUCTION_LINE_KEY` entry, take the typed-in fields (`printerId`, `powerW`, `minutes`, `filaments`, `cost`) from `initial`, so an old value nobody saw never joins the price.
+4. `QuoteForm`: drop `byHand`; use the parts for `cost`, `production`, `details`, `usage`, `leftOut`. A stored quote keeps its own as today; one whose stored `production` is empty but has a cost is shown and priced as one typed-in part (`{ projectId: null, key: QUOTE_PRODUCTION_LINE_KEY, unitCost }`), which prices the same. `f.overrides` is read through `stored ? f.overrides : liveOverrides(f.overrides, f.uploads)` everywhere, also in `setOverrides` and the saved `form`.
+5. The names (`partName`, `lineRows`, `lineDisplayName`): a file's part is its file name; the typed-in print is the quote's one project's name when that project has no part, else `t("costs:form.byHand")`; `uploads` (a stored older quote) stays **Uploaded files**. The **Quote lines** block lists the typed-in print too, to name and price like the others.
+6. The **Print Setup** card: each project's `PlateGroup` gets `PrintsInput` in `end`, left of the remove button; the uploaded files become **one `PlateGroup` per file**, titled with the file's name, with `PrintsInput` and the remove button in `end` (the list of files inside goes); `ByHand` always shows, with a `PrintsInput` at the right end of its heading row (`flex items-center justify-between`). Delete the **byHandHidden** text.
+7. `apps/web/src/components/CostBreakdown.tsx`, `ProductionParts`: a part printed several times has its quantity in its label.
+**i18n:** `costs:form.quantityOf` "Number of prints of {{name}}" · `costs:form.byHandHint` becomes "No 3MF file? Enter the printer, print time and filament of one print. It is added to the projects and files above." · `costs:project.perProject` becomes "Cost per project and file" · `costs:project.partTimes` "{{name}} × {{count, number}}" · removed: `costs:form.byHandHidden`
+**Tests:** `apps/web/src/lib/quoteParts.test.ts`: parts and order; quantities multiply cost, time, grams and metres; project + file + typed-in print add up; a project with no ticked plate gives no part; `liveOverrides` in its four cases · e2e `e2e/quote-slicing.e2e.ts`: in the first test the typed-in fields stay visible with plates picked, each file is its own region by file name instead of "Uploaded files"; new test "a project, a file and a print by hand count their own number of times": a project ×2, a file ×3 and 1 h typed in ×2, each with a known energy cost: the cost card, the **Quote lines** and the **Price** add up, and the saved quote opens the same · e2e `e2e/quotes.e2e.ts`: use `{ exact: true }` on `getByLabel("Prints")`, the region of `Hook.3mf` instead of "Uploaded files", and the overrides test's typed-in line; new test: a quote saved through the API in the old shape (two `uploads` in the form, one `production` entry with `projectId: null`, a typed price under `uploads`) opens with its saved total, and keeps that total after **Update**
+**Docs:** `wiki/Quotes.md`: "Print setup" (each project and file has a number of prints; a card per file; the sentence "One print is every ticked plate once…"), "A print typed in by hand" (always there, its own number of prints, added to the rest), "Production cost of one print" (**Cost per project and file**), "Quote lines" and the document's "Lines" row (one line per file; the typed-in print has a line to name and price) · screenshots: yes, `quote.png` and `quote-new.png`
+**Checks:** `pnpm check:changed --step 25b --e2e e2e/quotes.e2e.ts e2e/quote-slicing.e2e.ts e2e/route-access.e2e.ts e2e/orders.e2e.ts e2e/archive.e2e.ts`
+**Done when:** a quote can hold projects, files and a print typed in by hand together, each with its number of prints; every file is its own line on the quote and its PDF; a quote saved before opens unmarked with its saved price
+**Commit:** `feat(quotes): number of prints per project, file and print by hand, and a line per file`
+**Handoff:** -
+**Fix list:** -
+**Verify log:** -
+
+### Step 26 - Quote page: the new order and layout of its sections, top to bottom
+**Status:** todo
+**Builder:** Qwen · high · **Verifier:** Opus · High
+**Needs:** Step 25b
+**Why:** the page is two long columns with the client and the save buttons deep in the right one. The user drew it as full-width sections in the order people work. This step only moves what is there; Steps 26b to 26e then rebuild the Print Setup, the print by hand, the quote lines and the document section.
+**Read first:** `apps/web/src/pages/quotes/QuoteFormPage.tsx`, everything from `const body = {` to the end of `QuoteForm` · `apps/web/src/components/CostBreakdown.tsx`, `MaterialUsage`, `ProductionCost`, `ProductionParts` · `apps/web/src/components/DiscountFields.tsx` · `apps/web/src/pages/quotes/QuoteTaxes.tsx` · `apps/web/src/pages/quotes/QuoteDocument.tsx` · `e2e/quotes.e2e.ts` lines 1-125 and 846-915
+**Copy from:** `QuoteFormPage.tsx`, the `panel` section with its `h2` (every section looks like it) · its `FormField`s, moved as they are
+**Scope:** in `QuoteFormPage.tsx` the outer two-column grid becomes one column (`grid gap-6`) with these, in this order. On a phone every inner grid is one column.
+1. **Notice**, full width, first on the page: the changed-project notice (**Update**, **Keep**), or the **Prices as saved on** line with its **Update**. Both as today.
+2. **Client** (new section, `sm:grid-cols-2`): **Client** left, **Client reference** right, then **Valid until** left, **Status** right. **Status** now also shows on a new quote, starting at **Open**; `body` sends it when it isn't what was saved, and on a new quote only when it isn't `open` (the server then still makes a new quote past its date Expired).
+3. **Print Setup**: as today, but without the **Prints** field.
+4. **Production cost of one print**: shown only when the quote has a part (a project or file with a ticked plate, a print by hand), or a stored cost. The printer line on top, then `lg:grid-cols-2`: **Material usage** and, under it, **Cost per project and file** on the left; **Aggregated cost** on the right. With no material usage, **Aggregated cost** takes the whole width. Don't make the outer `section` a `grid` class: `e2e/quote-slicing.e2e.ts` finds the inner ones as `section.grid`.
+5. **Pricing**: first **Prints** (the number for the whole quote, with the new hint), in the left half; then `lg:grid-cols-2`. Left: an `h3` **Labor** with its four fields **one per line**, then an `h3` **Margin and markup** with **Failure margin (%)** and **Markup on production cost (%)**, one per line. Right: an `h3` **Discounts** with the client's note and `DiscountFields` in one column (new prop `stacked` on `DiscountFields`: no `sm:grid-cols-2`; `apps/web/src/pages/clients` keeps two), then the **Taxes** when they show, also one under the other (`QuoteTaxes` becomes a block with an `h3` inside this card: its own `className` panel goes).
+6. **Overview** (new section, `lg:grid-cols-3`): the **Quote lines** block in two thirds (`lg:col-span-2`), and in the last third a `section` **Price** (keep `aria-labelledby` so it stays the region named **Price**) with the price table, then the `<form>` with only **Notes** and the save buttons. **Save changes** and **Save as new** stay on one line (`flex gap-2`, no wrap from 375 px up); **Changes saved.** and the error go under them.
+7. **Quote document**, full width, its own `panel` section (not inside the Price card any more): the **Document template** field (when there is more than one) with **Edit template** next to it, then today's `QuoteDocument` content. On a new quote the section shows the template field and the line "Save the quote first, then make its document here."
+8. `NewClientDialog` stays at the end of the page.
+Nothing about what is saved or priced changes, except the status of a new quote.
+**i18n:** `costs:form.client` "Client" (section title) · `costs:form.quantityHint` "How many times the whole quote is printed. It multiplies every project, file and print by hand above, each with its own number of prints." · `costs:form.labor` "Labor" · `costs:form.margins` "Margin and markup" · `costs:form.discount` becomes "Discounts" · `costs:form.overview` "Overview" · `costs:document.saveFirst` "Save the quote first, then make its document here." · `costs:saved.statusHint` is kept
+**Tests:** e2e `e2e/quotes.e2e.ts`: the existing tests pass with at most changed locators (say which in the Handoff); new test "quotes: the page's sections, top to bottom": on a new quote the regions **Client**, **Print Setup**, **Pricing**, **Overview** and **Quote document** come in that order, no **Production cost of one print** until a gram is typed, then it sits before **Pricing**; a new quote saved with **Status** Accepted opens as Accepted; at 1280 px **Client** and **Client reference** are side by side and the two save buttons are on one line, at 375 px nothing scrolls sideways (`hasHorizontalScroll` in `e2e/helpers.ts`)
+**Docs:** `wiki/Quotes.md`: "Quote form" rewritten to the new order, its sections reordered the same way (**keep every heading's text**, other pages link to them; "Save the quote" loses the fields that moved to a new heading "Client", and says what **Status** does on a new quote), "Pricing" (**Prints** here, **Discounts**), "Quote lines", "A saved quote's page" and "The quote document" (where they are now; the template field is in that section), the worked example's places · Grep `wiki/`, `docs/` and README for "on the right" and "Under the save buttons" · screenshots: yes, `quote.png`, `quote-new.png`
+**Checks:** `pnpm check:changed --step 26 --e2e e2e/quotes.e2e.ts e2e/quote-slicing.e2e.ts e2e/clients.e2e.ts e2e/route-access.e2e.ts e2e/responsive.e2e.ts e2e/orders.e2e.ts`
+**Done when:** the page reads top to bottom: notice, Client, Print Setup, Production cost, Pricing, Overview, Quote document, each full width with the columns above; it works at 375 px; saving, opening, updating and the document work as before
+**Commit:** `feat(quotes): the quote page in full-width sections`
+**Handoff:** -
+**Fix list:** -
+**Verify log:** -
+
+### Step 26b - Quote page, Print Setup: Project, Upload file, Files and plates and Print by hand as folding sections
+**Status:** todo
+**Builder:** Qwen · high · **Verifier:** Sonnet · Medium
+**Needs:** Step 24b, Step 25b, Step 26
+**Read first:** `apps/web/src/pages/quotes/QuoteFormPage.tsx`: `ByHand`, `PlateGroup`, `ProjectPlates`, `addProject`, `addFiles`, `removeUpload` and the **Print Setup** section · `apps/web/src/components/SliceSetup.tsx` lines 306-435, 793-835 and 1012-1140 · `apps/web/src/components/Collapsible.tsx` · `apps/web/src/components/PrintsInput.tsx` · `e2e/quote-slicing.e2e.ts` · `e2e/helpers.ts` lines 255-295 (`openSections`, `expandPlates`, `addFile`)
+**Copy from:** `QuoteFormPage.tsx`, the **Project** field (pick and add) and the **Add .3mf files** label with its hidden file input · `SliceSetup.tsx`, `add` (how new plates are made)
+**Scope:**
+1. `apps/web/src/components/Collapsible.tsx`: new prop `as` (heading level, passed to `FoldHeader`, default `"h2"`) and `end` (shown left of the hint, for the print by hand's number of prints).
+2. The **Print Setup** section of `QuoteFormPage.tsx` holds four `Collapsible as="h3"`, one under the other (`className=""`):
+   - **Project**, open: one row of three columns (`sm:grid-cols-4`, the first `sm:col-span-2`): the picker, label **Select a project**, its empty option shown as `-`; **Nr. of prints** (`DecimalInput`, whole, min 1, starts at 1); the **Add project** button, aligned to the fields' bottom. Adding sets `quantities[id]` when it isn't 1, then empties the picker and puts the number back to 1.
+   - **Upload file**, open, hidden for a reader (`mayWrite`): one row of four quarters (`sm:grid-cols-2 lg:grid-cols-4`): **Name** (read-only text; "No file selected to upload" in `text-muted` until one is picked, then the file's name, `wrap-anywhere`); the button **Select a 3MF file** (the `<label>` with the hidden input, `accept=".3mf"`, one file); **Nr. of prints**, starts at 1; the button **Upload file** (`Button` with `busy={upload.isPending}`, disabled until a file is picked). Picking a file uploads nothing; **Upload file** does. Then the file joins the quote with **all its plates ticked**, its number of prints goes in `quantities["upload:<id>"]`, and the row empties. A failed upload keeps the row and shows today's error. A file that is already on the quote (the server gives the same id for the same content) isn't added twice: a `role="status"` line says so.
+   - **Files and plates**, open, with today's hint; not shown while the quote has no project and no file. One folding card per project and per file, as Step 25b left them, then the **Slice** button and its status line.
+   - **Print by hand**: `ByHand` without its own heading; its `PrintsInput` goes in `end`. Open when the saved quote has one typed in, else closed. Always there.
+3. `apps/web/src/components/SliceSetup.tsx`:
+   - New prop `single?: boolean` for a card that is one uploaded file: no **Add files** section, no file card and no **Files** section around it; under **Defaults** come **Expand all** and the plates' cards of `files[0]` directly. A user can't add a file to a file. `added` is then always that file.
+   - The making of new plates (`add` with `settle`) becomes an exported hook `useNewPlates(defaultPrinterId, projectSlicerId)` returning `(f: SliceSetupFile, plates?: Plate[]) => PlateSetupInput[]`; `SliceSetup` uses it, and the quote uses it to tick every plate of a file just uploaded.
+4. In a quote, the uploaded files' `PlateGroup` passes `single`. Its number of prints is the card's own (`quantities`); the file quantity of Step 24 isn't shown there.
+**i18n:** `costs:form.project` "Project" (kept, the section) · `costs:form.selectProject` "Select a project" · `costs:form.pickProject` becomes "-" · `costs:form.printsCount` "Nr. of prints" · `costs:form.uploadFile` "Upload file" · `costs:form.fileName` "Name" · `costs:form.noFile` "No file selected to upload" · `costs:form.selectFile` "Select a 3MF file" · `costs:form.alreadyAdded` "{{name}} is already on this quote. Change its number of prints instead." · `costs:form.byHand` becomes "Print by hand" · `costs:form.platesHint` becomes "The projects and files of this quote. Tick the plates one print takes and choose the printer, process preset and filament for each. Each project starts with its own print setup. Plates marked “Needs slicing” get their time and weight when you click Slice." · removed when unused: `costs:form.addFile`, `costs:form.uploading`
+**Tests:** e2e `e2e/quote-slicing.e2e.ts`: the tests that add a file use the new row (pick, number, **Upload file**), and no longer its **Add files**; new test "the Print Setup sections: a project and a file with their number of prints": add a project with 2 and a file with 3, both cards show 2 and 3, every plate of the file is ticked, the file's card has no **Add files** and the project's has; the same file again gives the status line and no second card; **Files and plates** goes when both are removed; **Print by hand** stays · e2e `e2e/quotes.e2e.ts` and the others below: `openSections(page, "Print by hand")` before typing grams, the picker's name is **Select a project** · a small helper `uploadQuoteFile(page, name, buffer)` in `e2e/helpers.ts`
+**Docs:** `wiki/Quotes.md` "Print setup" (the four sections, their fields and what each button does; a file's card has no **Add files**) and "A print typed in by hand" (the section is **Print by hand**; keep the heading's text), "Price a file you only have on your computer", "Price a project", "Price several projects together", "Price a print with no file", "Problems and fixes" (the upload's messages) · screenshots: yes, `quote.png`, `quote-new.png`
+**Checks:** `pnpm check:changed --step 26b --e2e e2e/quotes.e2e.ts e2e/quote-slicing.e2e.ts e2e/project-slicing.e2e.ts e2e/route-access.e2e.ts e2e/clients.e2e.ts e2e/responsive.e2e.ts e2e/orders.e2e.ts`
+**Done when:** the Print Setup has the four folding sections with the columns above; a project and a file are added with their number of prints; a file's plates are ticked at once and its card has no **Add files**; print by hand is always available
+**Commit:** `feat(quotes): folding sections in the quote's print setup`
+**Handoff:** -
+**Fix list:** -
+**Verify log:** -
+
+### Step 26c - Quote page, Print by hand: pick a spool or write the material, in rows of three
+**Status:** todo
+**Builder:** Qwen · high · **Verifier:** Sonnet · Medium
+**Needs:** Step 25b, Step 26b
+**Read first:** `apps/web/src/pages/quotes/QuoteFormPage.tsx`: `Row`, `emptyRow`, `ByHand`, `Num` · `apps/web/src/lib/quoteParts.ts`, `typedEstimate` (Step 25b) and its test · `apps/web/src/components/SliceSetup.tsx`, Grep `spoolOption` and `usableSpools` (the spool options with their color) · `apps/web/src/components/Combobox.tsx` lines 36-110 and 210-225 (`free`) · `apps/web/src/lib/cost.ts`, `materialPrice` and how `estimateSlicedPlates` prices a spool
+**Copy from:** `SliceSetup.tsx`, the plate's **Spool** field (its options) · Grep `free` in `apps/web/src/pages` for a `Combobox` that also takes a typed name
+**Scope:**
+1. `QuoteFormPage.tsx`, `ByHand`:
+   - First row, three columns (`sm:grid-cols-3`): **Printer** left, **Power draw (W)** center, **Print time (minutes)** right. Then the printer's **Production cost** options as today.
+   - An `h4` **Filament**, then one line per filament with three columns and the remove button (`sm:grid-cols-[minmax(0,1fr)_7rem_8rem_auto]`, stacked on a phone): **Spool or material**, **Grams**, **Price per kg**. **Add filament** under them.
+   - **Spool or material** is a `Combobox free`: it lists the spools as the plate's spool field does (color, name, usable ones; a picked spool that is archived or empty now stays listed), and a name typed that isn't one of them is a material, as today.
+2. `Row` gets `spoolId?: string | null`. Picking a spool sets `spoolId`, `label` to its material, and `price` to its price per kg in major units: `spoolPricePerKg(spool, undefined) ?? materialPrice(ctx, spool.material)`, null when there is none. Typing a material clears `spoolId` and keeps the price. `onChange` gets the typed text on blur, so match a value against the spools' ids **and** their shown names before treating it as a material. The price stays editable after a pick. Picking another spool sets its price again.
+3. **Grams** takes any number, also more than the spool has left. Then a hint under the line says so; it never blocks and never changes the number.
+4. `typedEstimate`: a row with a spool counts in the spool's usage (name and grams, as a plate's) and its material; in the details its color is the spool's. A spool deleted since: the row counts as its material at its saved price.
+5. The spool is only for the estimate: nothing is taken from it.
+**i18n:** `costs:form.spoolOrMaterial` "Spool or material" · `costs:form.spoolOrMaterialHint` "Pick one of your spools, or write a material's name. A spool fills in its price, which you can change." · `costs:form.overSpool` "{{name}} has {{weight}} left. The quote still counts the grams you typed." · removed: `costs:form.material`
+**Tests:** `apps/web/src/lib/quoteParts.test.ts`: a row with a spool in the usage and the details; a deleted spool falls back to its label and price; two rows of one material add up · e2e `e2e/quotes.e2e.ts`, new test "quotes: a print by hand takes a spool or a typed material": pick a seeded spool of 1000 g bought at 20.00: the price per kg fills with 20; grams 1500 shows the hint and prices 30.00; change the price to 10: 15.00; a second line typed `Resin` with its own price; saved and reopened the same; the cost card names the spool
+**Docs:** `wiki/Quotes.md` "A print typed in by hand": the three columns, **Spool or material** with what a spool fills in, more grams than the spool holds, and that a quote takes nothing from the spool · screenshots: yes, `quote-new.png` if the section shows in it
+**Checks:** `pnpm check:changed --step 26c --e2e e2e/quotes.e2e.ts e2e/quote-slicing.e2e.ts e2e/responsive.e2e.ts`
+**Done when:** each filament line takes a spool or a written material; a spool fills in the price, which can be changed; more grams than the spool holds are allowed; older quotes show their materials as before
+**Commit:** `feat(quotes): spools in a print typed in by hand`
+**Handoff:** -
+**Fix list:** -
+**Verify log:** -
+
+### Step 26d - Quote page, Overview: the quote lines with their type, and calculated lines can be removed and restored
+**Status:** todo
+**Builder:** Qwen · high · **Verifier:** Sonnet · Medium
+**Needs:** Step 25, Step 26
+**Read first:** `apps/web/src/pages/quotes/QuoteFormPage.tsx`: `KIND_LABELS`, `lineGrid`, from `const computed = computeQuote(` to `lineDisplayName`, and the **Quote lines** `fieldset` · `apps/web/src/components/CostBreakdown.tsx`, `QuoteBreakdownView` · `packages/core/src/services/cost.ts`, `QuotePriceOverrides.removed` (Step 25) · `e2e/quotes.e2e.ts`, the test "the line overrides block"
+**Copy from:** `QuoteFormPage.tsx`, the added line's row (name, kind, price, button)
+**Scope:**
+1. New `apps/web/src/pages/quotes/QuoteLines.tsx` with the block, moved out of `QuoteFormPage.tsx`: it gets the rows, the overrides and `onChange`; the setters (`setName`, `setPrice`, `setLabor`, `resetRow`, `setLine`, `addLine`, `removeLine`) move with it. The rows are the projects, the files, the print by hand, then **Labor**, then the added lines **as today**.
+2. Every row has the same four columns: **name** 1/2, **type** 1/4, **price** 1/4, buttons (`grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_auto]` from `sm` up; on a phone the name takes the first line, type, price and buttons the second). From `sm` up a header row shows **Name**, **Type**, **Price** in `text-sm text-muted` (the fields keep their `aria-label`s).
+   - An automatic line's name and price can be typed over, as today. Its type is plain text, not a field: **Production**, or **Labor** for labor.
+   - An added line keeps its kind `Combobox` and its remove button.
+3. An automatic line (labor too) has a **remove** button (`Trash2`). Pressing it puts its key in `overrides.removed`; the row stays: its fields are disabled, muted and struck through (`line-through text-muted`), and the button becomes **Restore** (`Undo2`), which takes the key out again: the line is back with the name and price it had. Keep today's separate **Reset to the calculated value** button (`RotateCcw`), left of it, only on a line typed over and not removed.
+4. Pass `removed` to `computeQuote` and `quoteLinePrices`; removing a line of a stored quote prices its stored cost again, as a typed price does. A removed key whose part is gone is dropped when the quote is saved. The **Price** card doesn't list a removed line; with labor removed it has no **Labor** row (new prop `laborRemoved` on `QuoteBreakdownView`).
+5. `setPrice`'s compare with the calculated price uses the line's amount from `quoteLinePrices` without `removed`, so the prefill of a removed line doesn't turn to 0.
+**i18n:** `costs:overrides.columns.name` "Name" · `costs:overrides.columns.type` "Type" · `costs:overrides.columns.price` "Price" · `costs:overrides.restoreLine` "Restore {{name}}" · `costs:overrides.removed` "Removed from the quote" (a `sr-only` text on a removed row) · `costs:overrides.hint` gets a last sentence: "A removed line isn't on the quote or its PDF and costs nothing; Restore brings it back."
+**Tests:** e2e `e2e/quotes.e2e.ts`: the overrides test passes with the new columns; new test "quotes: a calculated line is removed and restored": a print by hand and an hour of labor; the type cells read **Production** and **Labor** and aren't fields; remove labor: the row stays struck through and disabled, the **Price** total drops by it, no **Labor** row there; save and reopen: still removed; **Restore**: the total is back; a typed price survives remove and restore; the PDF is made with the line removed
+**Docs:** `wiki/Quotes.md` "Quote lines" (the columns, the type, remove and restore, the print by hand's line), "Price" (a removed line), "The quote document" → "Lines" · screenshots: yes, `quote.png`
+**Checks:** `pnpm check:changed --step 26d --e2e e2e/quotes.e2e.ts e2e/quote-slicing.e2e.ts e2e/route-access.e2e.ts e2e/responsive.e2e.ts`
+**Done when:** each line shows its name, type and price in the widths above; a calculated line can be removed, stays on the page struck through, and comes back with Restore; the price and the PDF leave it out
+**Commit:** `feat(quotes): remove and restore calculated quote lines`
+**Handoff:** -
+**Fix list:** -
+**Verify log:** -
+
+### Step 26e - Quote page: the Quote document section, with Generate, Send and Download in one line and the document shown
+**Status:** todo
+**Builder:** Qwen · high · **Verifier:** Sonnet · Medium
+**Needs:** Step 26
+**Read first:** `apps/web/src/pages/quotes/QuoteDocument.tsx` · `apps/web/src/components/PdfPages.tsx` · `apps/web/src/pages/settings/documents/TemplatePreview.tsx` lines 165-270 (its zoom buttons and scroller) · `apps/web/src/lib/cost.ts`, `quoteDocumentUrl`, `useGenerateQuoteDocument` · `e2e/quotes.e2e.ts` lines 524-640 · `scripts/screenshots.shot.ts` lines 285-310
+**Copy from:** `TemplatePreview.tsx`, the zoom row and the scroller with `PdfPages` (without the section boxes)
+**Scope:**
+1. `QuoteDocument.tsx`, the buttons: one line, always in this order and always all three for someone who may write: **Generate** (or **Generate again** once there is a document), **Send**, **Download**.
+   - No document yet, or a stale one: **Generate**/**Generate again** is the primary button, **Send** and **Download** are disabled. Up to date: **Send** is primary, the others secondary. Unsaved changes: **Generate** and **Send** wait with **Save first**, as today.
+   - Someone who may only read sees **Download** alone, as today. **Download** is a link when there is an up-to-date document, else a disabled `Button`.
+2. The document itself, under the buttons, whenever the quote has one: a new `apps/web/src/components/PdfPreview.tsx` (props `data`, `label`, `busy`, `failed`): pages and zoom row, then `PdfPages` in a scroller (`max-h-[calc(100vh-12rem)]`, as in `TemplatePreview`), centered and at most `max-w-4xl` wide. A stale document still shows, with today's text above it saying the quote changed since.
+3. `apps/web/src/lib/cost.ts`: `useQuoteDocumentFile(id, documentAt)`, a query that fetches `quoteDocumentUrl(id)` as an `ArrayBuffer`; `documentAt` is in its key, so a new document replaces the preview. Enabled only with a `documentAt`. While it loads, or when it fails, the box says so.
+4. **Generate** still downloads the file as it does today.
+5. `scripts/screenshots.shot.ts`: the button's new name.
+**i18n:** `costs:document.generate` becomes "Generate" · `costs:document.download` becomes "Download" · `costs:send.open` becomes "Send" (the window keeps its title `costs:send.title`) · `costs:document.preview` "Preview of the quote document" · `costs:document.previewLoading` "Loading the document…" · `costs:document.previewError` "Couldn't show the document. You can still download it." · the zoom buttons use the existing `settings:documents.editor.preview.*` keys (the quote routes must then load the `settings` namespace: `router.tsx`, where the quote pages list theirs)
+**Tests:** e2e `e2e/quotes.e2e.ts`: the document and send tests use the new names inside the **Quote document** region; before a document: three buttons in order, **Send** and **Download** disabled, no preview; after **Generate**: **Send** is enabled and a canvas shows in the preview; after a save that changes the quote: the preview stays with the stale text, **Send** and **Download** disabled; a reader sees **Download** and the preview only (`e2e/route-access.e2e.ts`, the saved quote test, if it has a document; else there)
+**Docs:** `wiki/Quotes.md` "The quote document" (the three buttons, when each can be pressed, the preview), "Send a quote", "Hand a quote to a client", "Problems and fixes"; Grep `wiki/` for **Generate document**, **Download document** and **Send quote** · screenshots: yes, `quote.png`
+**Checks:** `pnpm check:changed --step 26e --e2e e2e/quotes.e2e.ts e2e/route-access.e2e.ts e2e/document-templates.e2e.ts e2e/responsive.e2e.ts`
+**Done when:** the section shows Generate or Generate again, Send and Download in that order on one line, with the right one highlighted; once made, the document is shown on the page
+**Commit:** `feat(quotes): the quote document shown on its page`
+**Handoff:** -
+**Fix list:** -
+**Verify log:** -
+
+### Step 27 - Every email sent is stored, with its attachments
+**Status:** todo
+**Builder:** Claude · Opus · Medium · **Verifier:** Opus · High
+**Needs:** none
+**Why:** only quote sends are logged today, and only their addresses and subject. This step stores every email the app sends with its content and files; Steps 27b to 27e show, clean and resend them. Claude builds it: it moves existing data and adds a data folder.
+**Read first:** `packages/db/src/schema.ts`, `quoteSends`, `quotes`, `orders` · `apps/server/src/alerts/channels.ts` · `apps/server/src/alerts/evaluate.ts` lines 560-780 (its `sendVia` calls) · `apps/server/src/routes/alerts.ts` lines 300-335 · `apps/server/src/lib/quoteSend.ts` · `apps/server/src/lib/quotes.ts` lines 37-95 · `apps/server/src/import/commerce.ts` lines 40-60 and 270-325 · `apps/server/src/lib/dependents.ts` lines 305-325 · `apps/server/src/backup/backup.ts` lines 30-70 · `apps/server/src/quoteSend.test.ts`
+**Copy from:** `quoteSends` (its column names) · `apps/server/src/lib/images.ts` (files in a data folder)
+**Scope:**
+1. `packages/db/src/schema.ts`:
+   - `emails`: `id`, `type` (`alert`, `test`, `quote`, `order`), `sentAt`, `quoteId` and `orderId` (both `set null`), `itemLabel` (the quote's `2026/001` or the order's `007`, as it was), `orderStatus`, `userId` (`set null`) and `userName` (who pressed Send; null for alerts), `to`, `cc`, `bcc`, `subject`, `html` and `text` (nullable), `contentSize` (bytes of html + text, 0 without), `contentRemovedAt`, `templateName`, `fromName`, `fromAddress`, `resentFromId` (an `emails` id, `set null`). Indexes on `sentAt`, `quoteId`, `orderId`.
+   - `emailAttachments`: `id`, `emailId` (cascade), `filename`, `contentType`, `cid` (set = a picture inside the message), `size`, `sha256`, `removedAt`. Indexes on `emailId` and `sha256`.
+   - `quotes.sentAt` (text, nullable): its last send, kept when the history is cleaned.
+   - `quoteSends` goes.
+2. The migration (`pnpm db:generate`, then edited by hand before it is ever applied): create the tables, add `quotes.sent_at`, fill it with each quote's last send, copy every `quote_sends` row into `emails` with the same `id` (`type` `quote`, `itemLabel` as the quote's number is shown, no content, `contentSize` 0), then drop `quote_sends`. It must not rebuild `quotes`: a rebuild would cascade into its child tables.
+3. New `apps/server/src/lib/emailLog.ts`: `recordEmail(db, dataDir, mail)`, called only after the mail server took the email. Each attachment's bytes go to `<dataDir>/email-files/<sha256>`, once per content (the logo of a thousand alerts is one file); rows point to it. A failure to record is logged with `warn`, and never fails or repeats the send. Nothing of the mail server's settings or password is ever stored or logged.
+4. `apps/server/src/alerts/channels.ts`: `sendVia` gets `dataDir` and the type (`alert` or `test`), and records what the email channel sent: recipient, subject, text, html, attachments, the sender it went out from, the template's name. `mailOf` returns `templateName` for it (optional on `Notification["mail"]` in core); it isn't passed to nodemailer. An email without `mail` is recorded with its text. Change all its callers.
+5. `apps/server/src/lib/quoteSend.ts`: `sendQuote` records with `recordEmail` (the PDF and the pictures), sets `quotes.sentAt` without moving `updatedAt`, and moves the status as today. The response keeps `quoteSendSchema`'s shape. `quoteSendsOf` reads `emails` of type `quote`, so the page's history works until Step 27e.
+6. `apps/server/src/lib/quotes.ts`: `quoteSentAt` becomes the column; `earnedStatusOf` uses it. `commerce.ts`: `sentAt` from the quote, `sentTo` from its last email, if it is still there. `dependents.ts`: `quoteSends` leaves `goes`; deleting a quote or an order keeps its emails, without the link.
+7. `apps/server/src/backup/backup.ts`: `email-files` in `DIRS`.
+**i18n:** none
+**Tests:** a migration test beside the existing ones (Grep `packages/db/src` for one that loads an older database): two sends of one quote and one of another keep every row, id and address, and both quotes' `sentAt`; `quotes` and `quote_projects` keep their rows · new `apps/server/src/emailLog.test.ts`: an alert, a test email and a quote send each leave one row with content and files; two emails with one logo store one file; a refused send stores nothing; an unwritable folder still sends · `quoteSend.test.ts`, `importExport.test.ts`, `deletes.test.ts` (all in `apps/server/src`), `packages/db/src/schema.test.ts` and the backup tests where they name `quote_sends` (say which lines changed, and why, in the Handoff)
+**Docs:** a new ADR (`docs/adr/0027-…`): what is stored, one file per content, why a quote's emails outlive it, who may read them (Step 27b) · `docs/architecture.md` (the tables, the data folder) · `wiki/Backups-and-Restore.md` (backups hold the sent emails and their files) · `wiki/Emails.md`: a short section "Email history": every email sent is kept with its content and attachments, since version 6.6 · screenshots: no
+**Checks:** `pnpm check:changed --step 27 --e2e e2e/quotes.e2e.ts e2e/emails.e2e.ts e2e/restore.e2e.ts`
+**Done when:** every alert, test and quote email the mail server accepts leaves a row with its content and files; quotes sent before keep their date and recipients; a restored backup has the emails
+**Commit:** `feat(emails): store every email sent, with its attachments`
+**Handoff:** -
+**Fix list:** -
+**Verify log:** -
+
+### Step 27b - Sent emails: the API to list, open, count, clean and resend them
+**Status:** todo
+**Builder:** Claude · Sonnet · High · **Verifier:** Opus · High
+**Needs:** Step 27
+**Why:** Claude builds it: who may read whose emails, and deleting them for good, are decided here.
+**Read first:** `apps/server/src/lib/auth.ts` lines 55-180 · `apps/server/src/lib/list.ts` · `packages/core/src/schemas/orders.ts` (sort fields, filters) and `packages/core/src/schemas/list.ts` (`listQuery`) · `apps/server/src/routes/orders.ts` (a list route) · `apps/server/src/lib/emailLog.ts` (Step 27) · `apps/server/src/lib/quoteSend.ts`
+**Copy from:** `apps/server/src/routes/orders.ts` (the list) · `apps/server/src/routes/costs.ts` (Grep `document`: sending a stored file)
+**Scope:**
+1. New `packages/core/src/schemas/sentEmails.ts`: `SENT_EMAIL_TYPES` (`alert`, `test`, `quote`, `order`); `sentEmailSchema` (a list row, without the content: `hasContent`, `contentSize`, `attachmentCount`, `attachmentSize`, `attachmentsRemoved`); `sentEmailDetailSchema` (plus `html`, `text`, `contentRemovedAt`, `attachments` with `id`, `filename`, `contentType`, `size`, `removedAt`); the sort fields and column filters: `sentAt` (date), `type` (select), `subject`, `to` (any of To, Cc, Bcc), `item` (`itemLabel`), `user`, `size` (range), and `quoteId`, `orderId` (for the quote's and the order's own table); `sentEmailStatsSchema`; `cleanEmailsSchema`; `resendEmailSchema` (`to`, `cc`, `bcc` as in `quoteSendInputSchema`, and `withoutAttachments`).
+2. New `apps/server/src/routes/emails.ts`, under `/api/emails`:
+   - `GET /`: the list, newest first.
+   - `GET /stats`: same filters, same rows: `emails`, `attachments` (files still there; pictures inside messages left out), `contentSize`, `attachmentSize` (bytes on disk, pictures included: a file used by many emails counts once), `oldest`, `newest`, and `cleanable` (`emails`, `contents`, `attachments`: the number of emails each action would touch for this caller).
+   - `POST /clean`: the same filters in the query, and `{ action: "attachments" | "content" | "emails", expected }` in the body. `attachments` deletes the files that aren't inside the message and keeps the line; `content` empties html and text, deletes the pictures inside, and keeps the line; `emails` deletes the rows. `expected` is the number the person confirmed: when the filters now match another number, 409 `emails_changed` and nothing is deleted. Afterwards, files no row uses any more are deleted from `email-files`. `quotes.sentAt` and the quote's status never move. The log gets the action, the count and the user, never addresses or subjects.
+   - `GET /:id`: the detail. Every `cid:` picture in its `html` is put in as a `data:` address, so a sandboxed frame can show it.
+   - `GET /:id/attachments/:attachmentId`: the file, always `content-disposition: attachment` and `x-content-type-options: nosniff`; 404 when removed.
+   - `POST /:id/resend`: sends the same subject, content and files to the given recipients, from the mail server's address with the sender name it had, and stores it as a new email with `resentFromId`, the same quote or order, and who sent it. It doesn't touch `quotes.sentAt` or any status. 409 `email_content_removed` without content; 409 `email_attachments_removed` when files are gone and `withoutAttachments` isn't true; a missing mail server and a refused send answer as `sendQuote` does.
+3. Rights, in `auth.ts` `RULES` and again per row in the route (one helper each, `mayRead(type)` and `mayChange(type)`): `alert` and `test` emails need `settings.emails`; `quote` and `order` emails need Quotes, orders and clients **Read** to see and **Write** to resend. Cleaning needs `settings.emails`, and for quote and order emails **Write** too. The list and the stats only ever hold what the caller may read; another email's id answers 404. The Admin role and the mode without users see everything.
+4. What `sendQuote` does around the send itself (send, errors, record) becomes one shared function in a new `apps/server/src/lib/sendMail.ts`, used by resend too, and by Step 28b.
+**i18n:** none (the codes get their texts in Steps 27c and 27d)
+**Tests:** new `apps/server/src/emails.test.ts`: each filter and sort; the stats follow the filters and count a shared file once; each clean action on a filter leaves the other rows and their files alone; a file another email still uses stays; a wrong `expected` deletes nothing; a role with only `settings.emails`, one with only Read, one with Write and one with neither, on every route; the attachment's headers; resend with and without its files, after the content was removed, and with the mail server refusing it
+**Docs:** ADR-0027 (Step 27): the rights and the three clean actions · `docs/architecture.md`: the routes · `wiki/Roles.md`: what the **Emails** settings right and **Quotes, orders and clients** let a person do with sent emails · screenshots: no
+**Checks:** `pnpm check:changed --step 27b --e2e e2e/route-access.e2e.ts e2e/quotes.e2e.ts`
+**Done when:** the API lists, opens, counts, cleans and resends emails by the same filters; each role reaches only its emails; nothing is deleted when the count changed since it was confirmed
+**Commit:** `feat(emails): API for the sent emails: list, statistics, clean and resend`
+**Handoff:** -
+**Fix list:** -
+**Verify log:** -
+
+### Step 27c - Settings → Emails: the email history table, its statistics and the cleaning actions
+**Status:** todo
+**Builder:** Qwen · high · **Verifier:** Opus · High
+**Needs:** Step 27b
+**Read first:** `apps/web/src/pages/settings/EmailsPage.tsx` · `apps/web/src/pages/quotes/QuotesTable.tsx` (a server table that can be fixed to one client or project) · `apps/web/src/lib/orders.ts` · `packages/core/src/schemas/sentEmails.ts` (Step 27b) · `apps/web/src/components/ConfirmDialog.tsx` · `apps/web/src/lib/format.ts` lines 115-140 (`formatSize`, `formatBytes`) · `e2e/emails.e2e.ts` lines 1-62 · `e2e/smtpSink.ts`
+**Copy from:** `apps/web/src/pages/quotes/QuotesTable.tsx` (`DataTable` with `server`, `useUrlListQuery`, `fixed`) · `apps/web/src/lib/orders.ts` (the hooks)
+**Scope:**
+1. New `apps/web/src/lib/emails.ts`: `useSentEmails(query)`, `useSentEmailStats(query)`, `useCleanEmails()`; a clean refreshes both. The stats get the table's filters, without page and sort.
+2. New `apps/web/src/pages/emails/EmailsTable.tsx`: a `DataTable` in `server` mode with `fixed?: { quoteId: string } | { orderId: string }`. Its address keys get the prefix `emails`, so they don't meet another table's on the same page. Columns: **Sent** (date and time; date filter), **Type** (select; left out when `fixed`), **Subject** (text filter), **To** (the To addresses, then "+2" when there are Cc or Bcc, all of them in its `title`; text filter), **For** (the quote or order, a link while it exists, else its label; text filter; left out when `fixed`), **Sent by** (text filter), **Attachments** (the count, or **Deleted**), **Size** (content and attachments; range filter). Sortable except **To** and **Attachments**. The page holds the list query and passes it in, so the stats can use the same one.
+3. New `apps/web/src/pages/emails/EmailHistory.tsx`: the section **Email history** on `EmailsPage`, **below** the **Email (SMTP)** card (inside `SavePage`, so the save bar stays last). The table; under it the statistics; under them the cleaning actions.
+   - **Statistics**, a `dl` grid of small figures: **Emails**, **Attachments**, **Messages size**, **Attachments size**, **Total size**, **Oldest email**. They follow the table's filters; with a filter on, a line says they count only the emails the filters show.
+   - **Clean up**: three buttons, **Delete attachments**, **Delete messages**, **Delete emails**, each with its count from `cleanable`, disabled at 0. They act on **every** email the filters match, on all pages, and on no other. Each always opens a destructive `ConfirmDialog` that says what goes, how many, that it can't be undone, and, without a filter, that this is the whole history. It sends `expected`; on `emails_changed` the dialog says the list changed, refreshes the counts and asks again.
+4. The table is the only list: no search box or filter above it.
+**i18n:** `emails:history.*`: `title` "Email history" · `hint` "Every email the app sent, with its message and attachments." · `empty` "No emails sent yet." · `columns.sentAt` "Sent" · `columns.type` "Type" · `columns.subject` "Subject" · `columns.to` "To" · `columns.item` "For" · `columns.user` "Sent by" · `columns.attachments` "Attachments" · `columns.size` "Size" · `order` "Order" (the type; the others use `emails:types.*`) · `removed` "Deleted" · `more` "{{to}} +{{count}}" · `stats.title` "Statistics" · `stats.filtered` "Only the emails the filters show." · `stats.emails` "Emails" · `stats.attachments` "Attachments" · `stats.contentSize` "Messages size" · `stats.attachmentSize` "Attachments size" · `stats.total` "Total size" · `stats.oldest` "Oldest email" · `clean.title` "Clean up" · `clean.hint` "These act on every email the table's filters show, on all its pages." · `clean.attachments` "Delete attachments ({{count}})" · `clean.content` "Delete messages ({{count}})" · `clean.emails` "Delete emails ({{count}})" · `clean.attachmentsBody_one` "The attachments of {{count}} email are deleted. Its message stays. This can't be undone." and `_other` "The attachments of {{count}} emails are deleted. Their messages stay. This can't be undone." · `clean.contentBody_one` "The message of {{count}} email is deleted. Its line and attachments stay, but it can't be sent again. This can't be undone." and `_other` "The messages of {{count}} emails are deleted. Their lines and attachments stay, but they can't be sent again. This can't be undone." · `clean.emailsBody_one` "{{count}} email is deleted with its message and attachments. This can't be undone." and `_other` "{{count}} emails are deleted with their messages and attachments. This can't be undone." · `clean.all` "No filter is on: this is the whole history." · `clean.changed` "The list changed. Check the new count and confirm again."
+**Tests:** e2e `e2e/emails.e2e.ts`, new test "emails: the history lists what was sent, its statistics follow the filters, and cleaning asks first": with the SMTP sink, a test email and two quote emails with a PDF: three rows, below the **Email (SMTP)** card; filtering **Type** to Quote changes **Emails** and the sizes; **Delete attachments** opens the dialog with 2; **Cancel** changes nothing; confirmed, both rows say **Deleted** and the test email is as it was; **Delete emails** with the filter on leaves the test email; at 375 px the page has no sideways scroll · any existing test that counts tables or sections on the page, if one breaks
+**Docs:** `wiki/Emails.md`: "Emails tab" (three parts now) and "Email history" (columns, statistics, the three actions and what each keeps, who sees which emails) · screenshots: yes, `wiki-emails-settings.png` (if the script's data sends no email, the empty table is fine: say so in the Handoff)
+**Checks:** `pnpm check:changed --step 27c --e2e e2e/emails.e2e.ts e2e/settings-tabs.e2e.ts e2e/save-bar.e2e.ts e2e/responsive.e2e.ts`
+**Done when:** the Emails tab shows the history under the mail server; the statistics change with the filters; each cleaning action touches only the filtered emails and always asks first
+**Commit:** `feat(emails): email history with statistics and cleaning in the settings`
+**Handoff:** -
+**Fix list:** -
+**Verify log:** -
+
+### Step 27d - An email's page: what was sent, its attachments, and sending it again
+**Status:** todo
+**Builder:** Qwen · high · **Verifier:** Sonnet · Medium
+**Needs:** Step 27c
+**Read first:** `apps/web/src/router.tsx` lines 154-215, 688-745 and 922-935 · `apps/web/src/pages/orders/OrderDetailPage.tsx` lines 120-225 (the header, the `dl` with `Info`) · `apps/web/src/pages/settings/emails/EmailPreview.tsx` · `apps/web/src/pages/quotes/SendQuoteDialog.tsx` lines 130-330 (recipients and errors) · `packages/core/src/wikiRoutes.ts` lines 150-195 · `docs/wiki-guide.md`
+**Copy from:** `OrderDetailPage.tsx` (the page) · `EmailPreview.tsx` (shows the HTML in a sandboxed frame, and the text: use it as it is, never put the HTML in the page itself) · `SendQuoteDialog.tsx`, the **To**, **Cc**, **Bcc** fields with their checks
+**Scope:**
+1. `apps/web/src/router.tsx`: `/emails/$id`, lazy, access `either(on("settings.emails"), at("costs", "read"))`, namespaces `emails`, `settings`, `costs`, `orders`. Its entry in `wikiRoutes.ts` (page `Emails`, section `an-email`), so its Help link works.
+2. New `apps/web/src/pages/emails/EmailPage.tsx`: the title is the subject; the back link goes to **Settings → Emails** for who may open that, else to the email's quote or order.
+   - A card with **Type**, **Sent**, **Sent by**, **From**, **To**, **Cc**, **Bcc**, **For** (a link while the quote or order exists), **Order status**, **Template**, **Size** and, on a resent one, **Sent again from** (a link); only those with a value.
+   - **Attachments**: each file's name and size with a **Download** link, or **Deleted**.
+   - The message, with `EmailPreview`. Without content: "The message was deleted on {{date}}.", or, for an email from before this version, "Its message wasn't kept: it was sent before version 6.6."
+3. **Send again** in the header, for who may (quote and order emails: Quotes, orders and clients **Write**; the others: the Emails settings right); disabled without content, saying why. It opens a `FormDialog` with **To**, **Cc** and **Bcc** filled with the email's own, editable, and a line that the same message and attachments go out again. With deleted attachments it names them, and sending passes `withoutAttachments`. Errors as in the Send quote window. Once sent, it opens the new email's page with "Sent again." as a `role="status"`.
+4. `EmailsTable` (Step 27c): **Subject** is now a link to this page.
+**i18n:** `emails:page.*`: `type` "Type" · `sentAt` "Sent" · `user` "Sent by" · `from` "From" · `item` "For" · `status` "Order status" · `template` "Template" · `size` "Size" · `resentFrom` "Sent again from" · `attachments` "Attachments" · `download` "Download {{name}}" · `message` "Message" · `contentRemoved` "The message was deleted on {{date}}." · `contentMissing` "Its message wasn't kept: it was sent before version 6.6." · `resend` "Send again" · `resendTitle` "Send this email again" · `resendBody` "The same message and attachments go out again, as they were sent on {{date}}." · `resendWithout` "These attachments were deleted and won't be sent: {{names}}" · `resent` "Sent again." · `loadError` "Couldn't load the email." · To, Cc and Bcc use `emails:recipients.*`, the errors `costs:send.*`
+**Tests:** e2e `e2e/emails.e2e.ts`, new test "emails: a sent email is opened, downloaded and sent again": from the history, open a quote email: its data, the PDF downloads with its name, the message is in the frame; **Send again** to another address: the sink gets the same subject, text and PDF, the new page links to the first, and the quote's status stays; after **Delete attachments** the window names the missing file and sends without it; after **Delete messages** the button is disabled · e2e `e2e/route-access.e2e.ts`: a role with neither right gets the no-access page; a quotes reader opens a quote's email without **Send again**, and can't open an alert's
+**Docs:** `wiki/Emails.md`: a new section "An email" (its anchor is `an-email`): what the page shows, **Send again**, what happens without attachments or message · screenshots: no
+**Checks:** `pnpm check:changed --step 27d --e2e e2e/emails.e2e.ts e2e/route-access.e2e.ts e2e/responsive.e2e.ts`
+**Done when:** every row of the history opens a page with the email as it was sent and its data; it can be sent again, to other people too; the page's Help link lands on its wiki section
+**Commit:** `feat(emails): a page for each sent email, with send again`
+**Handoff:** -
+**Fix list:** -
+**Verify log:** -
+
+### Step 27e - Quote page: the table of the emails sent for the quote
+**Status:** todo
+**Builder:** Qwen · high · **Verifier:** Sonnet · Medium
+**Needs:** Step 26e, Step 27d
+**Read first:** `apps/web/src/pages/quotes/QuoteDocument.tsx` (the **Sent on** line and the **History** list) · `apps/web/src/pages/emails/EmailsTable.tsx` (Step 27c) · `apps/web/src/pages/quotes/QuotesTable.tsx` (`title`, and nothing shown while there are none) · `apps/web/src/lib/cost.ts`, `useQuoteSends`, `useSendQuote` · `e2e/quotes.e2e.ts` lines 572-700 (the send test)
+**Copy from:** `apps/web/src/pages/quotes/QuotesTable.tsx` (`title` and the empty case)
+**Scope:**
+1. `EmailsTable`: an optional `title` above it, as in `QuotesTable`; with `fixed`, a `title` and no emails at all (not only none because of a filter) it shows nothing.
+2. `QuoteFormPage.tsx`: on a saved quote, after the **Quote document** section, a full-width `EmailsTable fixed={{ quoteId }}` with the title **Sent emails**.
+3. `QuoteDocument.tsx`: the **History** list goes; the **Sent on … to …** line and the "changed since it was sent" warning stay. After a send, the table shows the new email (`useSendQuote` refreshes the emails' queries too).
+4. The **Sent on** line takes the quote's newest email (`useSentEmails` with the quote, page size 1). Then `GET /api/costs/quotes/:id/sends`, `useQuoteSends` and `quoteSendsOf` go, if nothing else uses them (Grep).
+**i18n:** `costs:send.emails` "Sent emails" · removed: `costs:send.history_one`, `history_other`, `historyBy`, `historyTo`, `historyCc`, `historyBcc`, `historyFrom`, `historySubjectTemplate`
+**Tests:** e2e `e2e/quotes.e2e.ts`, the send test: instead of the **History** list, the **Sent emails** table has a row per send with its addresses, and its subject opens the email's page; a quote never sent has no such table · `apps/server/src/quoteSend.test.ts`: what read `/sends` reads `/api/emails?quoteId=`
+**Docs:** `wiki/Quotes.md` "Send a quote" (the table instead of the **History** list, and that a row opens the email) · `docs/architecture.md` if it names the removed route · screenshots: yes, `quote.png` only if the section shows in it
+**Checks:** `pnpm check:changed --step 27e --e2e e2e/quotes.e2e.ts e2e/emails.e2e.ts e2e/route-access.e2e.ts`
+**Done when:** a quote that was sent shows its emails in a table at the end of its page, each opening the email
+**Commit:** `feat(quotes): sent emails table on the quote page`
+**Handoff:** -
+**Fix list:** -
+**Verify log:** -
+
+### Step 28 - Email templates for orders, one for each order status
+**Status:** todo
+**Builder:** Qwen · high · **Verifier:** Sonnet · Medium
+**Needs:** none
+**Read first:** `packages/core/src/schemas/emails.ts` · `apps/web/src/pages/settings/emails/labels.ts`, `sampleVars.ts` · `apps/web/src/pages/settings/EmailsPage.tsx`, `NewTemplateDialog` · `apps/server/src/lib/templates.ts` lines 60-165 · `packages/core/src/schemas/preferences.ts` (Grep `orderStatuses`) · `apps/web/src/locales/en/editor.json` from `"groups"` on · `e2e/emails.e2e.ts` lines 263-295 and 359-420
+**Copy from:** `packages/core/src/schemas/emails.ts`, everything the `quote` type has (recipients, variables, built-in)
+**Scope:** each order status is a template **type** of its own, so the rules of today work as they are: one default per type, one built-in each, added to an existing database at the next start by `ensure`. No migration (`pnpm db:generate` must find nothing to do).
+1. `packages/core/src/schemas/emails.ts`:
+   - `EMAIL_TEMPLATE_TYPES` gets `order_accepted`, `order_in_progress`, `order_done`, `order_canceled` and, for any other status, `order` (people can add statuses in Orders settings). Change its comment ("`order` comes later").
+   - New `orderEmailType(status: string): EmailTemplateType`: the type of one of the four default statuses, else `order`.
+   - `TEMPLATE_RECIPIENTS`: all five as `quote`.
+   - `EMAIL_VARIABLES`, one list for the five: the common ones, `order.number`, `order.status`, `order.price`, `quote.number`, `quote.clientReference`, `client.name`, `client.email`, the client's address, `project.names`, `user.name`.
+   - `BUILT_IN_EMAIL_TEMPLATES`, ids `builtin-<type>`, built like the quote's ("Hello {{client.name}},", one paragraph, "Best regards,", the user's and the company's name). The number is bold.
+     - "Order accepted", subject "Order {{order.number}} from {{company.name}}: accepted": "Thank you. Your order {{order.number}} for {{project.names}} is confirmed. The price is {{order.price}}."
+     - "Order in progress", "…: in progress": "We have started on your order {{order.number}} for {{project.names}}."
+     - "Order done", "…: done": "Your order {{order.number}} for {{project.names}} is done."
+     - "Order canceled", "…: canceled": "Your order {{order.number}} for {{project.names}} was canceled."
+     - "Order, other status", "…: {{order.status}}": "The status of your order {{order.number}} for {{project.names}} is now {{order.status}}."
+2. `labels.ts`: the five types. `sampleVars.ts`: the new variables (`order.number` `007`, `order.status`, `order.price` as the quote's total).
+3. The **Type** filter, **Add template** and the editor list the types by themselves: check that they read in this order: Alert, Test email, Quote, then the five. Grep `type === "quote"` and `"quote"` in `apps/web/src/pages/settings` and `apps/server/src` for places that mean "has recipients" and must take the order types too.
+**i18n:** `emails:types.order_accepted` "Order accepted" · `emails:types.order_in_progress` "Order in progress" · `emails:types.order_done` "Order done" · `emails:types.order_canceled` "Order canceled" · `emails:types.order` "Order, other status" · `emails:sample.orderStatus` "In progress" · `editor:groups.order` "Order" · `editor:variables.order.number` "Order number", `.status` "Order status", `.price` "Order price" (the form of the `quote` ones beside them). Careful: i18next reads a key ending in `_other` as a plural; none of these do
+**Tests:** `packages/core/src/services/email.test.ts`: `orderEmailType` for the four and for a typed status; every variable a built-in uses is one of its type's; each type has one default · `apps/server/src/templates.test.ts`: a database without the five gets them at start, a second start adds nothing and leaves an edited one alone · e2e `e2e/emails.e2e.ts`: the table lists the five; **Order accepted** opens in the editor with its recipients and a preview without unknown variables; adjust the tests that count templates
+**Docs:** `wiki/Emails.md`: "Email templates" (the types), "Recipients" (order templates have them too), "Variables" (the order's, and which of the quote's and client's they share) · `wiki/Orders-Settings.md`, the statuses: a status of your own uses **Order, other status** · screenshots: yes, `wiki-emails-settings.png`
+**Checks:** `pnpm check:changed --step 28 --e2e e2e/emails.e2e.ts e2e/settings-tabs.e2e.ts`
+**Done when:** Settings → Emails has a built-in template for each default order status and one for the others, each editable, with the order's variables
+**Commit:** `feat(emails): templates for each order status`
+**Handoff:** -
+**Fix list:** -
+**Verify log:** -
+
+### Step 28b - Sending an order's email: the API
+**Status:** todo
+**Builder:** Qwen · high · **Verifier:** Opus · High
+**Needs:** Step 27b, Step 28
+**Read first:** `apps/server/src/lib/quoteSend.ts` · `apps/server/src/routes/quoteSends.ts` · `packages/core/src/schemas/quoteSend.ts` · `apps/server/src/routes/orders.ts` lines 1-75 · `apps/server/src/lib/sendMail.ts` (Step 27b) · `apps/server/src/app.ts` (Grep `quoteSendRoutes`) · `apps/server/src/quoteSend.test.ts`
+**Copy from:** `apps/server/src/lib/quoteSend.ts` (the variables, the window's data, the send) · `apps/server/src/routes/quoteSends.ts` (the routes)
+**Scope:**
+1. New `packages/core/src/schemas/orderSend.ts`: `orderSendInputSchema` = `quoteSendInputSchema` plus `status: z.string().min(1)`; `orderSendInfoSchema` = `quoteSendInfoSchema` without `attachment`.
+2. New `apps/server/src/lib/orderSend.ts`:
+   - `orderEmailVars(...)`: the variables Step 28 lists, in the person's language and formats: the number padded to three, the price with the currency, the order's client (empty without one), its projects' names joined as `quoteEmailVars` joins them, its quote's number and client reference (empty without one). `order.status` is the status as stored: the window puts the translated name in (Step 28c).
+   - `orderSendInfo(...)`: the templates of `orderEmailType(status)`, its default first, then those of type `order` when that is another type.
+   - `sendOrderEmail(...)`: sends and records through `sendMail.ts`: type `order`, `orderId`, `itemLabel` the padded number, `orderStatus` the status the email is about, the template's name. It changes nothing on the order. Any status in the `orderStatuses` preference, or the order's own, can be sent at any time; another answers 400 `invalid_status`.
+3. New `apps/server/src/routes/orderSends.ts`, registered beside `quoteSendRoutes` in `app.ts`: `GET /api/orders/:id/send?status=` and `POST /api/orders/:id/send` (201 with the stored email's list row). The rule `auth.ts` has for `orders` covers the rights: Read for the first, Write for the second.
+**i18n:** none
+**Tests:** new `apps/server/src/orderSend.test.ts`, like `quoteSend.test.ts`: the variables with and without a client and a quote; the templates offered for `accepted` and for a typed status; a send reaches the sink and is in `/api/emails?orderId=`; without a mail server 409; refused by it, nothing is stored; an unknown status 400; a reader can't send · `quoteSend.test.ts` passes unchanged
+**Docs:** `docs/architecture.md`: the two routes · ADR-0027: order emails · wiki: none (no screen until Step 28c) · screenshots: no
+**Checks:** `pnpm check:changed --step 28b --e2e e2e/orders.e2e.ts`
+**Done when:** the API gives the window's data for an order and a status, sends the email and stores it with the order
+**Commit:** `feat(orders): API to send an order's email`
+**Handoff:** -
+**Fix list:** -
+**Verify log:** -
+
+### Step 28c - Order page: a button to send each status's email, and the order's sent emails
+**Status:** todo
+**Builder:** Qwen · high · **Verifier:** Sonnet · Medium
+**Needs:** Step 27e, Step 28b
+**Read first:** `apps/web/src/pages/quotes/SendQuoteDialog.tsx` · `apps/web/src/pages/orders/OrderDetailPage.tsx` from `OrderDetailPage` to the end · `apps/web/src/lib/orders.ts` · `apps/web/src/lib/cost.ts`, `useQuoteSendInfo`, `useSendQuote` · `apps/web/src/pages/emails/EmailsTable.tsx` · `apps/web/src/router.tsx` lines 726-742 · `e2e/orders.e2e.ts` · `e2e/quotes.e2e.ts` lines 572-640 (the SMTP sink)
+**Copy from:** `SendQuoteDialog.tsx` (the same window) · `QuoteFormPage.tsx`, the **Sent emails** table (Step 27e)
+**Scope:**
+1. New `apps/web/src/components/SendEmailDialog.tsx`: `SendForm` moved out of `SendQuoteDialog.tsx`, with the title, the window's data, the send mutation, the texts that name the quote and `onClose` as props; the attachment line only when there is an attachment. `SendQuoteDialog` stays, small, and passes the quote's. The quote's window must look and work as before.
+2. `apps/web/src/lib/orders.ts`: `useOrderSendInfo(id, status)` and `useSendOrderEmail()`, as the quote's; a send refreshes the emails' queries.
+3. New `apps/web/src/pages/orders/SendOrderDialog.tsx` (`order`, `status`, `onClose`): the window for one status. It replaces the `order.status` variable with the translated name (`useOrderStatusLabel`) before the texts are filled.
+4. `OrderDetailPage.tsx`: a section **Emails**, after the order's details.
+   - With **Write**: one button per status, in the order of Orders settings (and the order's own status, if it isn't in that list any more), each with the `Send` icon; the one of the order's current status is the primary one. Each opens the window for its status, whatever the order's status is, and changes nothing on the order. Without a mail server they are disabled, with the reason, as the quote's **Send**.
+   - Under them, for everyone who sees the order, `EmailsTable fixed={{ orderId }}`.
+5. `EmailsTable`: with `fixed` to an order, a column **Order status** after **Sent** (the status the email was about, translated).
+6. `router.tsx`: the order routes also load `emails`, `settings` and `editor`, which the window needs.
+**i18n:** `orders:emails.title` "Emails" · `orders:emails.hint` "One email for each status, from its template in Settings, Emails. Sending one doesn't change the order." · `orders:emails.send` "Send “{{status}}” email" · `orders:emails.windowTitle` "Send order email: {{status}}" · `orders:emails.none` "No emails sent for this order yet." · `orders:emails.noValue` "Left out, no value on this order: {{names}}" · `orders:emails.noSmtp` "Email isn't set up, so nothing can be sent." · `emails:history.columns.orderStatus` "Order status" · the window's other texts stay `costs:send.*`
+**Tests:** e2e `e2e/orders.e2e.ts`, new test "orders: an email per status is sent from the order's page and listed there": an accepted order of a client with an email address: four buttons, the one for **Accepted** primary; the one for **In progress** opens the window with its subject and the client in **To**; sent, the sink has it, the table has a row with **In progress** whose subject opens the email, and the order is still Accepted; a status added in Orders settings has its button, and its email names it; a reader sees the table and no buttons · e2e `e2e/quotes.e2e.ts`: the send test passes unchanged
+**Docs:** `wiki/Orders.md`: a new section "Emails" (the buttons, the window, the table), "Who can use it" · `wiki/Emails.md`: where order templates are used · screenshots: yes, `order.png`
+**Checks:** `pnpm check:changed --step 28c --e2e e2e/orders.e2e.ts e2e/quotes.e2e.ts e2e/route-access.e2e.ts e2e/responsive.e2e.ts`
+**Done when:** the order's page has a button for each status that opens its email ready to send, and lists every email sent for the order
+**Commit:** `feat(orders): send an email for each status from the order page`
+**Handoff:** -
+**Fix list:** -
+**Verify log:** -
+
+### Step 28d - Ask to send the order's email when it is made from a quote, and when its status changes
+**Status:** todo
+**Builder:** Qwen · high · **Verifier:** Sonnet · Medium
+**Needs:** Step 28c
+**Read first:** `apps/web/src/pages/orders/OrderFormPage.tsx`, `OrderForm` and `onSubmit` · `apps/web/src/pages/orders/OrderDetailPage.tsx`, the **Status** field and the **Emails** section (Step 28c) · `apps/web/src/components/ConfirmDialog.tsx` · `apps/web/src/router.tsx` lines 726-742 · `e2e/orders.e2e.ts` lines 1-130
+**Copy from:** `apps/web/src/pages/orders/ProjectLeftPrompt.tsx` (a question with `ConfirmDialog` after a change to an order)
+**Scope:**
+1. `OrderDetailPage.tsx`: a question for one status, with **Send email…** and **Not now**. **Send email…** opens Step 28c's window for that status: nothing is sent until the person presses **Send** there. **Not now** only closes the question. It isn't a destructive dialog.
+   - It comes after the **Status** field saved another status (the save's `onSuccess`).
+   - It also comes when the page opens with `?ask=<status>`. The key is then taken off the address (`navigate` with `replace: true`), so a reload or Back doesn't ask again. A value that isn't the order's status is ignored.
+2. `OrderFormPage.tsx`, `onSubmit`: go to the order's page with `search: { ask: <the saved status> }` when a new order has a quote (from the quote's **Create order**, or picked in the form), and when an existing order was saved with another status. Otherwise as today.
+3. It never asks when email isn't set up, nor someone who may not write orders. Importing orders or changing several at once asks nothing.
+4. For a new order the question is about the order confirmation; for a changed status it names the new status. How it tells them apart is `?ask=` with `&new=1`, taken off with it.
+**i18n:** `orders:emails.askTitle` "Send an email to the client?" · `orders:emails.askNew` "{{order}} was created. Do you want to send the client the order confirmation?" · `orders:emails.askStatus` "{{order}} is now “{{status}}”. Do you want to send the client an email about it?" · `orders:emails.askSend` "Send email…" · `orders:emails.askLater` "Not now"
+**Tests:** e2e `e2e/orders.e2e.ts`, new test "orders: a new order from a quote and a changed status ask to email the client": with the SMTP sink, **Create order** from a quote and save: the question; **Send email…** opens the window for Accepted; sent, it is in the order's table; reload: no question. Change **Status** to Done on the page: asked; **Not now**: nothing sent, and the status stays Done. Change it in the edit form: asked; save the form without a status change: not asked. An order made without a quote: not asked. The existing order tests have no mail server, so they pass unchanged
+**Docs:** `wiki/Orders.md`: "Start from a quote", "Status" and "Emails" (when it asks, and that it never sends by itself) · `wiki/Quotes.md`, where a quote becomes an order · screenshots: no
+**Checks:** `pnpm check:changed --step 28d --e2e e2e/orders.e2e.ts e2e/quotes.e2e.ts e2e/import-orders.e2e.ts`
+**Done when:** making an order from a quote asks whether to send the confirmation; changing an order's status asks whether to send that status's email; nothing is sent without the person's **Send**
+**Commit:** `feat(orders): ask to email the client on a new order and a status change`
+**Handoff:** -
+**Fix list:** -
+**Verify log:** -
 
 ## Release
 
