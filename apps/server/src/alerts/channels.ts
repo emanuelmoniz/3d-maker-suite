@@ -10,6 +10,8 @@ import {
   renderEmail,
   resolveSenderName,
   senderNameSchema,
+  smtpFromSchema,
+  smtpPortSchema,
   uploadedImagesIn,
 } from "@3d-maker-suite/core";
 import { type Db, schema } from "@3d-maker-suite/db";
@@ -64,13 +66,9 @@ const ntfy: NotificationChannel = {
 
 const emailConfigSchema = z.object({
   host: z.string().min(1),
-  port: z.string().regex(/^\d+$/),
+  port: smtpPortSchema,
   user: z.string().optional(),
-  // The address alone: the name the mailbox shows is `fromName` (6.5.0 Step 3).
-  from: z
-    .string()
-    .min(1)
-    .refine((s) => !/[<>\r\n]/.test(s), "Only the address: the name goes in Sender name"),
+  from: smtpFromSchema,
   fromName: senderNameSchema.optional(),
   to: z.string().optional(),
 });

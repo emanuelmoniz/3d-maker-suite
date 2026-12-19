@@ -177,6 +177,7 @@
   "channels": {
     "enabled": "Send alerts here",
     "test": "Send test",
+    "fixFirst": "Fix the marked fields first",
     "secretKept": "Saved. Leave empty to keep it.",
     "noUsersOnly": "Used only while the app has no accounts. With accounts, each user sets their own.",
     "status": {
@@ -194,10 +195,12 @@
       "name": "Email (SMTP)",
       "host": "SMTP server",
       "port": "Port",
+      "portInvalid": "Use digits only, such as 587.",
       "user": "Username (optional)",
       "password": "Password",
       "from": "From address",
       "fromHint": "The address only. The name goes in Sender name.",
+      "fromInvalid": "Use the address only, without < or >. The name goes in Sender name.",
       "fromName": "Sender name",
       "fromNameHint": "What the mailbox shows as the sender, such as your company name. Empty shows the address alone. {{app}} is replaced by the app name and {{company}} by your company name. A template can use its own name.",
       "to": "To address"

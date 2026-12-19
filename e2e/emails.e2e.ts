@@ -59,6 +59,55 @@ test("emails: the mail server is set up and tested from Settings → Emails", as
   await expect(smtp.getByText("Test failed. Check the settings.")).toBeVisible();
 });
 
+test("emails: the mail server card says what is wrong with a value, and Save stops there", async ({
+  page,
+  app,
+}) => {
+  await page.goto("/settings/emails");
+  const smtp = page.getByRole("region", { name: "Email (SMTP)" });
+  const status = page.getByRole("status");
+  const name = smtp.getByLabel("Sender name");
+
+  // A name the app can't use, with the channel off: marked, and Save stops at the field.
+  await name.fill("{{client.name}}");
+  await expect(smtp.getByText(/^Use up to 100 characters on one line/)).toBeVisible();
+  await expect(name).toHaveAttribute("aria-invalid", "true");
+  await expect(smtp.getByText("Fix the marked fields first")).toBeVisible();
+  await expect(smtp.getByRole("button", { name: "Send test" })).toBeDisabled();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(name).toBeFocused();
+  await expect(status.filter({ hasText: /^Unsaved changes$/ })).toBeVisible();
+  const channels = await app.api<{ id: string; config: Record<string, string> }[]>(
+    "GET",
+    "/api/alerts/channels",
+  );
+  expect(channels.find((c) => c.id === "email")?.config).not.toHaveProperty("fromName");
+
+  // Corrected: the error and the fix-first text go, and "Save first" shows.
+  await name.fill("{{app.name}} alerts");
+  await expect(smtp.getByText(/^Use up to 100 characters on one line/)).toHaveCount(0);
+  await expect(smtp.getByText("Fix the marked fields first")).toHaveCount(0);
+  await expect(smtp.getByText("Save first")).toBeVisible();
+
+  await smtp.getByLabel("Port").fill("abc");
+  await expect(smtp.getByText("Use digits only, such as 587.")).toBeVisible();
+  await smtp.getByLabel("Port").fill("1");
+  await expect(smtp.getByText("Use digits only, such as 587.")).toHaveCount(0);
+  await smtp.getByLabel("From address").fill("BEKKAS <app@example.com>");
+  await expect(smtp.getByText(/^Use the address only/)).toBeVisible();
+  await smtp.getByLabel("From address").fill("app@example.com");
+  await expect(smtp.getByText(/^Use the address only/)).toHaveCount(0);
+
+  // With the channel on and a required field empty, the server refuses; the next edit clears it.
+  await smtp.getByRole("checkbox", { name: "Send alerts here" }).check();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByText("Fill in all required fields to turn this on.")).toBeVisible();
+  await smtp.getByLabel("SMTP server").fill("127.0.0.1");
+  await expect(page.getByText("Fill in all required fields to turn this on.")).toHaveCount(0);
+  await saveChanges(page);
+  await expect(smtp.getByRole("button", { name: "Send test" })).toBeEnabled();
+});
+
 test("emails: a template is edited on its page, with variables and a live preview", async ({
   page,
   app,

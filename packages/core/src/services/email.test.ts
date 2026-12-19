@@ -8,6 +8,8 @@ import {
   isTemplateRecipient,
   MAX_RECIPIENTS,
   senderNameSchema,
+  smtpFromSchema,
+  smtpPortSchema,
   templateRecipientSchema,
   withBuiltIns,
 } from "../schemas/emails.ts";
@@ -182,5 +184,22 @@ describe("default recipients (6.5.0 Step 4)", () => {
     expect(fillRecipients(["{{client.email}}"], { "client.email": "not one" }).addresses).toEqual([
       "not one",
     ]);
+  });
+});
+
+describe("mail server fields (6.6.0 Step 15)", () => {
+  it("the port is digits only", () => {
+    expect(smtpPortSchema.safeParse("25").success).toBe(true);
+    expect(smtpPortSchema.safeParse("587").success).toBe(true);
+    for (const bad of ["", "abc", "58 7", "-1"]) {
+      expect(smtpPortSchema.safeParse(bad).success, bad).toBe(false);
+    }
+  });
+
+  it("the From address is the address alone", () => {
+    expect(smtpFromSchema.safeParse("app@x.io").success).toBe(true);
+    for (const bad of ["", "BEKKAS <app@x.io>", "app@x.io\nBcc: a@b.test"]) {
+      expect(smtpFromSchema.safeParse(bad).success, bad).toBe(false);
+    }
   });
 });

@@ -1,4 +1,9 @@
-import type { ChannelSettings } from "@3d-maker-suite/core";
+import {
+  type ChannelSettings,
+  senderNameSchema,
+  smtpFromSchema,
+  smtpPortSchema,
+} from "@3d-maker-suite/core";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "../../components/Button.tsx";
@@ -16,6 +21,9 @@ type Field = {
   own?: boolean;
   hint?: string;
   maxLength?: number;
+  // A typed value the server would refuse, and the text that says so. Empty is never wrong: a channel may be half-filled while off.
+  accepts?: (value: string) => boolean;
+  error?: string;
 };
 const STATUS = {
   testOk: "alerts:channels.status.testOk",
@@ -27,15 +35,28 @@ const CHANNELS: { id: string; title: string; fields: Field[] }[] = [
     title: "alerts:channels.email.name",
     fields: [
       { name: "host", label: "alerts:channels.email.host" },
-      { name: "port", label: "alerts:channels.email.port" },
+      {
+        name: "port",
+        label: "alerts:channels.email.port",
+        accepts: (v) => smtpPortSchema.safeParse(v).success,
+        error: "alerts:channels.email.portInvalid",
+      },
       { name: "user", label: "alerts:channels.email.user" },
       { name: "password", label: "alerts:channels.email.password", secret: true },
-      { name: "from", label: "alerts:channels.email.from", hint: "alerts:channels.email.fromHint" },
+      {
+        name: "from",
+        label: "alerts:channels.email.from",
+        hint: "alerts:channels.email.fromHint",
+        accepts: (v) => smtpFromSchema.safeParse(v).success,
+        error: "alerts:channels.email.fromInvalid",
+      },
       {
         name: "fromName",
         label: "alerts:channels.email.fromName",
         hint: "alerts:channels.email.fromNameHint",
         maxLength: 100,
+        accepts: (v) => senderNameSchema.safeParse(v).success,
+        error: "emails:senderNameInvalid",
       },
       { name: "to", label: "alerts:channels.email.to", own: true },
     ],
@@ -73,6 +94,16 @@ function ChannelForm({
   };
   const [draft, setDraft] = useState(start);
   const dirty = JSON.stringify(draft) !== JSON.stringify(start);
+  const vars = { app: "{{app.name}}", company: "{{company.name}}" };
+  const wrong = (x: Field) => {
+    const v = String(draft[x.name]).trim();
+    return !!v && !!x.accepts && !x.accepts(v);
+  };
+  const anyWrong = def.fields.some(wrong);
+  const edit = (patch: Record<string, string | boolean>) => {
+    setDraft({ ...draft, ...patch });
+    save.reset();
+  };
   // Saved with the page (6.4.0 Step 18b).
   useSavePart(dirty, () => {
     const fields = (secret: boolean) =>
@@ -93,59 +124,69 @@ function ChannelForm({
         <input
           type="checkbox"
           checked={!!draft.enabled}
-          onChange={(e) => setDraft({ ...draft, enabled: e.target.checked })}
+          onChange={(e) => edit({ enabled: e.target.checked })}
         />
         {t("alerts:channels.enabled")}
       </label>
       {/* A full-width card puts its fields in two columns on a desktop. */}
       <div className={wide ? "grid gap-3 lg:grid-cols-2" : "grid gap-3"}>
-        {def.fields.map((x) => (
-          <FormField
-            key={x.name}
-            label={t(x.label)}
-            hint={
-              x.secret && saved?.secretsSet.includes(x.name)
-                ? t("alerts:channels.secretKept")
-                : x.own
-                  ? t("alerts:channels.noUsersOnly")
-                  : x.hint
-                    ? t(x.hint, { app: "{{app.name}}", company: "{{company.name}}" })
-                    : undefined
-            }
-          >
-            {(p) => (
-              <input
-                {...p}
-                className={inputClass}
-                type={x.secret ? "password" : "text"}
-                autoComplete="off"
-                maxLength={x.maxLength}
-                value={String(draft[x.name])}
-                onChange={(e) => setDraft({ ...draft, [x.name]: e.target.value })}
-              />
-            )}
-          </FormField>
-        ))}
+        {def.fields.map((x) => {
+          const error = wrong(x) && x.error ? t(x.error, vars) : undefined;
+          return (
+            <FormField
+              key={x.name}
+              label={t(x.label)}
+              hint={
+                x.secret && saved?.secretsSet.includes(x.name)
+                  ? t("alerts:channels.secretKept")
+                  : x.own
+                    ? t("alerts:channels.noUsersOnly")
+                    : x.hint
+                      ? t(x.hint, vars)
+                      : undefined
+              }
+              error={error}
+            >
+              {(p) => (
+                <input
+                  {...p}
+                  className={inputClass}
+                  type={x.secret ? "password" : "text"}
+                  autoComplete="off"
+                  maxLength={x.maxLength}
+                  value={String(draft[x.name])}
+                  ref={(el) => {
+                    // The page's Save stops at a wrong field and says why, with the channel on or off.
+                    el?.setCustomValidity(error ?? "");
+                  }}
+                  onChange={(e) => edit({ [x.name]: e.target.value })}
+                />
+              )}
+            </FormField>
+          );
+        })}
       </div>
       <div className="flex flex-wrap items-center gap-2">
         {/* A test sends what is saved: with edits waiting, it would test the old settings. */}
         <Button
           disabled={!saved?.enabled || dirty || test.isPending}
-          aria-describedby={dirty ? `${def.id}-save-first` : undefined}
+          aria-describedby={dirty || anyWrong ? `${def.id}-save-first` : undefined}
           onClick={() =>
             test.mutate(def.id, { onSuccess: (r) => setStatus(r.ok ? "testOk" : "testFailed") })
           }
         >
           {t("alerts:channels.test")}
         </Button>
-        {dirty && (
+        {(dirty || anyWrong) && (
           <span id={`${def.id}-save-first`} className="text-muted">
-            {t("common:saveBar.saveFirst")}
+            {t(anyWrong ? "alerts:channels.fixFirst" : "common:saveBar.saveFirst")}
           </span>
         )}
-        <span role="status" className={status === "testFailed" ? "text-bad" : "text-muted"}>
-          {status && t(STATUS[status])}
-          {save.isError && t("alerts:channels.status.invalid")}
+        <span
+          role="status"
+          className={save.isError || status === "testFailed" ? "text-bad" : "text-muted"}
+        >
+          {save.isError ? t("alerts:channels.status.invalid") : status && t(STATUS[status])}
         </span>
       </div>
     </div>

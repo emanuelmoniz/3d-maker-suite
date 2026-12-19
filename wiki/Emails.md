@@ -37,7 +37,7 @@ The tab has two parts: the **Email templates** table, where every change is save
 | **Sender name** | The name the mailbox shows as the sender, before the address. Up to 100 characters, on one line. Empty shows the address alone. `{{app.name}}` is replaced by the app name and `{{company.name}}` by your company name | No | `BEKKAS` |
 | **To address** | Where alert emails go when the app has no accounts. With accounts, each user sets their own | No | `me@example.com` |
 
-A stored password shows **Saved. Leave empty to keep it.** **Send test** sends the **Test email** template to your own address and says **Test sent** or **Test failed. Check the settings.** It works once email is saved and on; while the card has unsaved changes it says **Save first**.
+A stored password shows **Saved. Leave empty to keep it.** **Send test** sends the **Test email** template to your own address and says **Test sent** or **Test failed. Check the settings.** It works once email is saved and on; while the card has unsaved changes it says **Save first**. A **Port**, **From address** or **Sender name** the app can't use is marked in red with the reason, and **Save** stops at that field until you correct or empty it, also while **Send alerts here** is off.
 
 ### The sender name
 
@@ -215,9 +215,12 @@ A change typed in the **Send quote** window goes into that one email only.
 
 | What you see | What to do |
 |---|---|
-| **Fill in all required fields to turn this on.** | Fill **SMTP server**, **Port** and **From address**, then save. Also check that **From address** is the address alone (no name, no `<` `>`) and that **Sender name** is on one line, up to 100 characters, with no variable other than `{{app.name}}` and `{{company.name}}` |
+| **Fill in all required fields to turn this on.** | Fill **SMTP server**, **Port** and **From address**, then save |
 | **Test failed. Check the settings.** | Check the address, port, login and that the server is reachable from this one |
-| **Use up to 100 characters on one line, and no variable other than `{{app.name}}` and `{{company.name}}`.** in a template or the **Send quote** window | Shorten the name, put it on one line and drop any other variable |
+| **Use up to 100 characters on one line, and no variable other than `{{app.name}}` and `{{company.name}}`.** in the mail server card, a template or the **Send quote** window | Shorten the name, put it on one line and drop any other variable |
+| **Use digits only, such as 587.** | Type the port as a number, without spaces or letters |
+| **Use the address only, without &lt; or &gt;. The name goes in Sender name.** | Leave only the address in **From address** and type the name in **Sender name** |
+| **Fix the marked fields first** next to **Send test** | Correct or empty the fields marked in red, save, then send the test |
 | **Unknown variable, sent as written** | Pick the variable from the list under **Variables**, or fix its spelling |
 | **The template couldn't be saved. Try again.** | Check the connection to the server, then save again |
 | **There are 100 templates of this kind already. Remove one first.** | Remove a template you don't use |

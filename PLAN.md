@@ -332,9 +332,9 @@ Each item gives the exact old text and new text between double quotes; copy them
 - Round 1 · verified · small fixes · the sender name e2e now waits for the editor before filling Sender name (it could type into the mail server card and hang)
 
 ### Step 15 - The mail server card says what is wrong with a value it doesn't accept
-**Status:** todo
+**Status:** verified
 **Builder:** Qwen · high · **Verifier:** Sonnet · Medium
-**Base:** -
+**Base:** f03413299637b99f825b473d0aa7701fc9571aef
 **Why:** in Settings → Emails → **Email (SMTP)**, a **Sender name** the app can't use (`{{client.name}}`) gets no error at the field. Reproduced: with **Send alerts here** off it is saved without a word; with it on, Save is refused and the only text is a grey "Fill in all required fields to turn this on.", which is wrong and stays after the name is corrected, while **Send test** stays off. **Port** (`abc`) and **From address** (`Name <a@b.c>`) do the same. Build it **after Step 14** (`{{app.name}}` accepted): it uses that step's error text.
 **Read first:** `apps/web/src/pages/alerts/ChannelsSection.tsx` (whole, 6 KB) · `apps/web/src/components/FormField.tsx` (whole: the `error` prop) · `apps/web/src/components/SaveBar.tsx` lines 112-215 (`useSavePart`, and `SavePage`'s `save`: it stops at the first field whose `checkValidity()` is false, focuses it and shows its message) · `apps/web/src/pages/settings/PublicAddress.tsx` lines 66-78 · `apps/server/src/alerts/channels.ts` lines 1-22 and 64-76 (`emailConfigSchema`) · `packages/core/src/schemas/emails.ts` lines 20-30 and 71-87 · `e2e/emails.e2e.ts` lines 1-70
 **Copy from:** `apps/web/src/pages/settings/emails/MessageSettings.tsx`, the **Sender name** field (`error` on a `FormField`, checked with the core schema on every render) · `PublicAddress.tsx`, `type` (`setCustomValidity`, so the page's Save stays on and stops at the field)
@@ -378,9 +378,12 @@ Each item gives the exact old text and new text between double quotes; copy them
 **Checks:** `pnpm check:changed --base <Base> --e2e e2e/emails.e2e.ts e2e/quotes.e2e.ts`
 **Done when:** typing a sender name, port or From address the app can't use shows a red error under that field at once, with Send alerts here on or off; Save then goes to the field and stores nothing; the text next to Send test says to fix the marked fields; correcting or emptying the field removes the error, and after Save the test button works (channel on); "Fill in all required fields" shows in red only when a required field is empty, and goes away with the next edit; the ntfy card works as before; the related tests, both e2e specs, lint, typecheck, i18n:check and wiki:check pass
 **Commit:** `fix(emails): the mail server card says what is wrong with a value`
-**Handoff:** -
-**Fix list:** -
-**Verify log:** -
+**Handoff:**
+-
+**Fix list:**
+-
+**Verify log:**
+- Round 1 · verified · clean · nothing
 
 ### Step 16 - After Save, the save bar stays in view and says Saved, also in the template editors
 **Status:** todo

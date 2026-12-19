@@ -1011,6 +1011,7 @@ describe("email templates (6.4.0 Step 19)", () => {
     const refused: Record<string, string>[] = [
       { from: "BEKKAS <app@x.io>" },
       { from: "app@x.io\nBcc: a@b.test" },
+      { port: "abc" },
       { fromName: "x".repeat(101) },
       { fromName: "a\r\nBcc: a@b.test" },
       { fromName: "{{client.name}}" },

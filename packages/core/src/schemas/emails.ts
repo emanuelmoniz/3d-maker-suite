@@ -86,6 +86,14 @@ export const senderNameSchema = z
     `Only ${SENDER_NAME_VARIABLES.map((v) => `{{${v}}}`).join(", ")} can be used in a name`,
   );
 
+/** The mail server's port, as typed. */
+export const smtpPortSchema = z.string().regex(/^\d+$/);
+/** The From address alone: the name the mailbox shows is the sender name (6.5.0 Step 3). */
+export const smtpFromSchema = z
+  .string()
+  .min(1)
+  .refine((s) => !/[<>\r\n]/.test(s), "Only the address: the name goes in Sender name");
+
 /**
  * A subject with `{{variables}}` and a message built from sections (6.5.0 Step 11, `content`;
  * Markdown before); one default per type. `senderName` is the
