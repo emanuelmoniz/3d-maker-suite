@@ -62,3 +62,4 @@ The verifier adds one line per repeated mistake: what went wrong, and what to do
 - Two counts in one sentence built from word keys (`"plates": "plate"`, `"was_other": "were"`) → a `_one`/`_other` phrase per count with the number inside (`"{{count, number}} plates"`), passed into the sentence as a variable (`projects:slicing.defaults.plateCount`).
 - Steps, warnings or state (a command's "run this:", "works once, until …") behind a `HintIcon` → a visible paragraph. The (i) icon only explains, beside a title or label (`docs/design-hints.md`); a section's hint goes in `Section`'s `hint` prop.
 - A `SaveBar` inside a `div` of its own → it can't stay in view; put the classes in its `className`.
+- A step asks for one test per page, and one test loops over all of them → put `test()` inside the `for`, so each page gets a fresh browser page and fails by name.

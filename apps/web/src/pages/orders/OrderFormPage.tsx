@@ -221,16 +221,15 @@ function OrderForm({ order, quote }: { order?: OrderDetail; quote?: Quote }) {
             {t("orders:form.saveError")}
           </p>
         )}
-        <div className={fullRow}>
-          <SaveBar
-            dirty={form.dirty || picked}
-            busy={save.isPending}
-            isNew={!order}
-            blocked={!projectIds.length}
-            saveLabel={t("orders:form.save")}
-            onCancel={back}
-          />
-        </div>
+        <SaveBar
+          className={fullRow}
+          dirty={form.dirty || picked}
+          busy={save.isPending}
+          isNew={!order}
+          blocked={!projectIds.length}
+          saveLabel={t("orders:form.save")}
+          onCancel={back}
+        />
       </form>
       {/* Outside the form: the dialog holds a form of its own. */}
       <NewClientDialog

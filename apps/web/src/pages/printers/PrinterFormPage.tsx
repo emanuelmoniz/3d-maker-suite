@@ -278,15 +278,14 @@ function PrinterForm({ printer }: { printer?: PrinterDetail }) {
           {t(isConflict(save.error) ? "printers:form.numberTaken" : "printers:form.saveError")}
         </p>
       )}
-      <div className={fullRow}>
-        <SaveBar
-          dirty={form.dirty || tags.dirty}
-          busy={save.isPending}
-          isNew={!printer}
-          saveLabel={t("printers:form.save")}
-          onCancel={back}
-        />
-      </div>
+      <SaveBar
+        className={fullRow}
+        dirty={form.dirty || tags.dirty}
+        busy={save.isPending}
+        isNew={!printer}
+        saveLabel={t("printers:form.save")}
+        onCancel={back}
+      />
     </form>
   );
 }

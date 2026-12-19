@@ -494,16 +494,15 @@ function PrintForm({ print }: { print?: PrintDetail }) {
             {t(isConflict(save.error) ? "prints:form.numberTaken" : "prints:form.error")}
           </p>
         )}
-        <div className={fullRow}>
-          <SaveBar
-            dirty={form.dirty || picked || tags.dirty}
-            busy={save.isPending}
-            isNew={!print}
-            blocked={!printers.length}
-            saveLabel={t("prints:form.save")}
-            onCancel={back}
-          />
-        </div>
+        <SaveBar
+          className={fullRow}
+          dirty={form.dirty || picked || tags.dirty}
+          busy={save.isPending}
+          isNew={!print}
+          blocked={!printers.length}
+          saveLabel={t("prints:form.save")}
+          onCancel={back}
+        />
         {projectLeft.dialog}
       </form>
       <NewSpoolDialog

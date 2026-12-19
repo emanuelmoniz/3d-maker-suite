@@ -171,3 +171,29 @@ test("save bar: it stays in view in the template editors", async ({ page }) => {
     }
   }
 });
+
+for (const [path, label] of [
+  ["/printers/new", "Name"],
+  ["/printers/accessories/new", "Name"],
+  ["/filament/spools/new", "Color name"],
+  ["/orders/new", "Notes"],
+  ["/prints/new", "Notes"],
+  ["/projects/settings/folders/new", "Folder path"],
+] as const) {
+  test(`save bar: it stays in view on ${path}`, async ({ page }) => {
+    const bar = page.getByRole("status").filter({ hasText: /^Unsaved changes$/ });
+    await page.setViewportSize({ width: 1280, height: 500 });
+    await page.goto(path);
+    await page.getByLabel(label, { exact: true }).first().fill("X");
+    for (const [width, height] of [
+      [1280, 500],
+      [390, 600],
+    ] as const) {
+      await page.setViewportSize({ width, height });
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await expect(bar).toBeInViewport({ ratio: 1 });
+      // The label of Save differs per form.
+      await expect(bar.locator("..").locator("button[type=submit]")).toBeInViewport({ ratio: 1 });
+    }
+  });
+}

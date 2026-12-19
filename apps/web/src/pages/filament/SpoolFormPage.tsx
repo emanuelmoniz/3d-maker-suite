@@ -272,15 +272,14 @@ export function SpoolForm({
           <Button onClick={onCancel}>{t("common:actions.cancel")}</Button>
         </div>
       ) : (
-        <div className={twoColumns ? fullRow : undefined}>
-          <SaveBar
-            dirty={form.dirty || tags.dirty}
-            busy={save.isPending}
-            isNew={!spool}
-            saveLabel={t("filament:spools.save")}
-            onCancel={back}
-          />
-        </div>
+        <SaveBar
+          className={twoColumns ? fullRow : undefined}
+          dirty={form.dirty || tags.dirty}
+          busy={save.isPending}
+          isNew={!spool}
+          saveLabel={t("filament:spools.save")}
+          onCancel={back}
+        />
       )}
     </form>
   );

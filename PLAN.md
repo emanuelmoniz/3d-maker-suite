@@ -428,9 +428,9 @@ The three existing tests of the file, `DocumentTemplatePage.test.tsx` and `Email
 - Round 1 · verified · clean · nothing
 
 ### Step 16b - The save bar stays in view on the printer, accessory, spool, order, print and project folder forms
-**Status:** todo
+**Status:** verified
 **Builder:** Qwen · low · **Verifier:** Sonnet · Medium
-**Base:** -
+**Base:** 55a8f2fcbd79958bf1e1d4ff1f542ab13ecbae70
 **Why:** six form pages put the bar in a `div` of its own, as the template editors did before Step 16, so with unsaved changes it stays at the end of the form, off screen (measured on all six at 1280 × 500 and 390 × 600). The wiki says every form keeps it in view. Build it **after Step 16**, which adds `SaveBar`'s `className`.
 **Read first:** `apps/web/src/components/SaveBar.tsx` lines 46-110 (`className`) · the `<SaveBar` and the `div` around it in each file below (about 12 lines each; find it with a search for `<SaveBar`)
 **Copy from:** `apps/web/src/pages/settings/emails/EmailTemplatePage.tsx`, the `SaveBar` (Step 16: the `div` is gone, its classes are in `className`)
@@ -450,4 +450,5 @@ The three existing tests of the file, `DocumentTemplatePage.test.tsx` and `Email
 **Commit:** `fix(web): the save bar stays in view on every form`
 **Handoff:** -
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · small fixes · one e2e test per page instead of one looping test; a builder.md line

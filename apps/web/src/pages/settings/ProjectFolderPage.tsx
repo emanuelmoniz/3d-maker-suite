@@ -493,19 +493,18 @@ function FolderForm({ root }: { root: Root | null }) {
         )}
       </section>
 
-      <div className="lg:col-span-2">
-        <SaveBar
-          dirty={dirty}
-          busy={save.isPending}
-          status={
-            save.isError ? (
-              <span className="text-bad">{t(rootErrorKey(save.error, draft.location))}</span>
-            ) : saved && !dirty ? (
-              t("settings:folder.saved")
-            ) : undefined
-          }
-        />
-      </div>
+      <SaveBar
+        className="lg:col-span-2"
+        dirty={dirty}
+        busy={save.isPending}
+        status={
+          save.isError ? (
+            <span className="text-bad">{t(rootErrorKey(save.error, draft.location))}</span>
+          ) : saved && !dirty ? (
+            t("settings:folder.saved")
+          ) : undefined
+        }
+      />
     </form>
   );
 }

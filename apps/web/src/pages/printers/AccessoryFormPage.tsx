@@ -255,15 +255,14 @@ function AccessoryForm({ accessory, prefill = {} }: { accessory?: Accessory; pre
           )}
         </p>
       )}
-      <div className={fullRow}>
-        <SaveBar
-          dirty={form.dirty || tags.dirty}
-          busy={save.isPending}
-          isNew={!accessory}
-          saveLabel={t("printers:form.save")}
-          onCancel={back}
-        />
-      </div>
+      <SaveBar
+        className={fullRow}
+        dirty={form.dirty || tags.dirty}
+        busy={save.isPending}
+        isNew={!accessory}
+        saveLabel={t("printers:form.save")}
+        onCancel={back}
+      />
     </form>
   );
 }
