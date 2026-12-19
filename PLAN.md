@@ -11,7 +11,7 @@ Only the plan in progress lives here. Earlier plans (4.1.0 to 6.5.0) were remove
 | Release 6.6.0 | Docs, push & stable release | todo | Claude · Haiku | Low | none | - |
 | 22 | Template editor: a variable as a link's address shows its value and links to it | todo | Qwen | high | Sonnet | Medium |
 | 21 | Project page: with no prints yet, "Production cost of one print" takes the full width | ✅ verified | Qwen | low | Sonnet | Medium |
-| 20c | Project labor in the quotes import and export | todo | Qwen | high | Sonnet | Medium |
+| 20c | Project labor in the quotes import and export | ✅ verified | Qwen | high | Sonnet | Medium |
 | 20b | Project labor on a quote: the hours and rate fields, and its row on the Price card | ✅ verified | Qwen | high | Sonnet | Medium |
 | 20 | Project labor on a quote: hours and a rate for the whole quote, added to the labor per print (maths and document) | ✅ verified | Qwen | xhigh | Opus | High |
 | 19 | Quote page: number fields can be emptied, and take a comma or a period | ✅ verified | Qwen | high | Sonnet | Medium |
@@ -644,7 +644,7 @@ The three existing tests of the file, `DocumentTemplatePage.test.tsx` and `Email
 - Round 1 · verified · clean · nothing
 
 ### Step 20c - Project labor in the quotes import and export
-**Status:** todo
+**Status:** verified
 **Builder:** Qwen · high · **Verifier:** Sonnet · Medium
 **Needs:** Step 20, Step 20b
 **Why:** without these columns an exported quote loses its project labor when the file is imported.
@@ -661,7 +661,8 @@ The three existing tests of the file, `DocumentTemplatePage.test.tsx` and `Email
 **Commit:** `feat(import): project labor in the quotes import and export`
 **Handoff:** -
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · clean · nothing
 
 ### Step 21 - Project page: with no prints yet, "Production cost of one print" takes the full width
 **Status:** verified

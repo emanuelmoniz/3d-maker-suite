@@ -252,6 +252,8 @@ function settingsOf(db: Db, v: ImportValues): QuoteSettings {
   return {
     laborHours: num(v.laborHours) ?? 0,
     laborRatePerHour: num(v.laborRate) ?? minor(prefs.laborRatePerHour),
+    projectLaborHours: num(v.projectLaborHours) ?? 0,
+    projectLaborRatePerHour: num(v.projectLaborRate) ?? minor(prefs.laborRatePerHour),
     failureMarginPct: num(v.failureMarginPct) ?? prefs.failureMarginPct,
     markupPct: num(v.markupPct) ?? prefs.markupPct,
     quantity: num(v.quantity) ?? 1,
@@ -261,6 +263,8 @@ const formOf = (s: QuoteSettings) => ({
   quantity: s.quantity,
   laborHours: s.laborHours,
   laborRate: s.laborRatePerHour / 100,
+  projectLaborHours: s.projectLaborHours ?? 0,
+  projectLaborRate: (s.projectLaborRatePerHour ?? 0) / 100,
   failureMarginPct: s.failureMarginPct,
   markupPct: s.markupPct,
 });
@@ -302,6 +306,9 @@ export const quoteImport = {
           quantity: b.quantity,
           laborHours: n("laborHours"),
           laborRate: n("laborRate") == null ? null : minor(n("laborRate") as number),
+          projectLaborHours: n("projectLaborHours"),
+          projectLaborRate:
+            n("projectLaborRate") == null ? null : minor(n("projectLaborRate") as number),
           failureMarginPct: n("failureMarginPct"),
           markupPct: n("markupPct"),
           validUntil: q.validUntil,

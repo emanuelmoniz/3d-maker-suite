@@ -333,6 +333,43 @@ it("imports quotes and orders, refusing references that don't exist, and round-t
   expect((await get("/api/orders")).items[0].projectIds).toEqual([lid.id]);
 });
 
+it("imports project labor on quotes: the whole quote's labor, counted once", async () => {
+  await load("clients", "name,mobile\nAna,911\n");
+  await post("/api/projects", { name: "Box" });
+  // Project labor is for the whole quote: 1.5 h × 20.00 = 30.00, not times the prints (Step 20).
+  const q = await load(
+    "quotes",
+    "client,project,unitCost,quantity,projectLaborHours,projectLaborRate,failureMarginPct,markupPct\n" +
+      "Ana,1-Box,10,2,1.5,20,0,0\n",
+  );
+  expect(q.rows.map((r) => r.status)).toEqual(["new"]);
+  const quote = (await get("/api/costs/quotes")).items[0];
+  expect(quote.quote).toMatchObject({
+    unitCost: 1000,
+    quantity: 2,
+    projectLabor: 3000,
+    total: 5000,
+  });
+  expect(quote.form).toMatchObject({ projectLaborHours: 1.5, projectLaborRate: 20 });
+  // The file's own export comes back: a new quote with the same project labor and total.
+  const file = await exported("quotes");
+  expect(file).toContain("projectLaborHours,projectLaborRate");
+  expect((await load("quotes", file)).rows.map((r) => r.status)).toEqual(["new"]);
+  const after = (await get("/api/costs/quotes")).items;
+  expect(after.map((x: { number: number }) => x.number)).toEqual([2, 1]);
+  expect(after[0].quote).toEqual(quote.quote);
+  // A file without the columns imports as before: no project labor, the same total without it.
+  const plain = await load(
+    "quotes",
+    "client,project,unitCost,quantity,failureMarginPct,markupPct\nAna,1-Box,10,2,0,0\n",
+  );
+  expect(plain.rows.map((r) => r.status)).toEqual(["new"]);
+  const items = (await get("/api/costs/quotes")).items;
+  expect(items[0].quote).toMatchObject({ unitCost: 1000, total: 2000 });
+  expect(items[0].quote.projectLabor).toBeUndefined();
+  expect(items[0].form).toMatchObject({ projectLaborHours: 0, projectLaborRate: 0 });
+});
+
 it("imports accessory installs: round trip, bad references and overlaps are invalid rows", async () => {
   await load("printers", "name,brand,model\nA,Bambu Lab,X1C\nB,Bambu Lab,X1C\n");
   await load("accessories", "name,type\nAMS,AMS\n");

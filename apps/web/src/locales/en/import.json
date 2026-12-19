@@ -290,6 +290,8 @@
       "quantity": "Quantity",
       "laborHours": "Labor hours",
       "laborRate": "Labor rate per hour",
+      "projectLaborHours": "Project labor hours",
+      "projectLaborRate": "Project labor rate per hour",
       "failureMarginPct": "Failure margin (%)",
       "markupPct": "Markup (%)",
       "validUntil": "Valid until",

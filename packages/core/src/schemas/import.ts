@@ -379,6 +379,8 @@ export const IMPORT_COLUMNS = {
     { key: "quantity", type: "integer", label: "import:quotes.columns.quantity" },
     { key: "laborHours", type: "number", label: "import:quotes.columns.laborHours" },
     { key: "laborRate", type: "money", label: "import:quotes.columns.laborRate" },
+    { key: "projectLaborHours", type: "number", label: "import:quotes.columns.projectLaborHours" },
+    { key: "projectLaborRate", type: "money", label: "import:quotes.columns.projectLaborRate" },
     {
       key: "failureMarginPct",
       type: "number",
