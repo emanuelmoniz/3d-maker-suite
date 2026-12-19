@@ -108,3 +108,66 @@ test("save bar: alert channels join the page's Save; Send test waits for it", as
   await expect(page.getByRole("status").filter({ hasText: "Saved" })).toBeVisible();
   await expect(ntfy.getByRole("button", { name: "Send test" })).toBeEnabled();
 });
+
+test("save bar: it stays in view after a save, and says Saved", async ({ page, app }) => {
+  await page.setViewportSize({ width: 1280, height: 500 });
+  const bar = (text: string) =>
+    page.getByRole("status").filter({ hasText: new RegExp(`^${text}$`) });
+  const top = () => page.evaluate(() => window.scrollTo(0, 0));
+  await app.api("PUT", "/api/alerts/channels/email", {
+    enabled: false,
+    config: { fromName: "BEKKAS" },
+    secrets: {},
+  });
+  await page.goto("/settings/emails");
+  const name = page.getByRole("region", { name: "Email (SMTP)" }).getByLabel("Sender name");
+  await expect(name).toHaveValue("BEKKAS");
+
+  // Nothing edited: the bar is not in view, as before.
+  await top();
+  await expect(bar("No changes")).not.toBeInViewport();
+
+  // The first edit: it stays in view, and so does "Saved" after the save.
+  await name.fill("{{company.name}}");
+  await top();
+  await expect(bar("Unsaved changes")).toBeInViewport({ ratio: 1 });
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await top();
+  await expect(bar("Saved")).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole("button", { name: "Save", exact: true })).toBeDisabled();
+  const channels = await app.api<{ id: string; config: Record<string, string> }[]>(
+    "GET",
+    "/api/alerts/channels",
+  );
+  expect(channels.find((c) => c.id === "email")?.config.fromName).toBe("{{company.name}}");
+
+  // Typed back to what is saved: "No changes" in view too.
+  await name.fill("Other");
+  await name.fill("{{company.name}}");
+  await top();
+  await expect(bar("No changes")).toBeInViewport({ ratio: 1 });
+});
+
+test("save bar: it stays in view in the template editors", async ({ page }) => {
+  const bar = (text: string) =>
+    page.getByRole("status").filter({ hasText: new RegExp(`^${text}$`) });
+  const top = () => page.evaluate(() => window.scrollTo(0, 0));
+  for (const [path, label] of [
+    ["/settings/emails/templates/builtin-alert", "Sender name"],
+    ["/settings/documents/builtin-quote", "Name"],
+  ] as const) {
+    for (const [width, height] of [
+      [1280, 500],
+      [390, 600],
+    ] as const) {
+      await page.setViewportSize({ width, height });
+      await page.goto(path);
+      await page.getByLabel(label, { exact: true }).first().fill(`Desk ${width}`);
+      await top();
+      await expect(bar("Unsaved changes")).toBeInViewport({ ratio: 1 });
+      await page.getByRole("button", { name: "Save", exact: true }).click();
+      await top();
+      await expect(bar("Saved")).toBeInViewport({ ratio: 1 });
+    }
+  }
+});

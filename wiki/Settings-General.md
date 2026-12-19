@@ -29,8 +29,8 @@ Nothing. Your changes wait for **Save**, see [Save your changes](#save-your-chan
 
 Every settings page and form in the app works the same way: change what you need, then press **Save** in the bar at the bottom of the page.
 
-- The bar says **No changes**, or **Unsaved changes** while something waits. Then it stays in view at the bottom of the screen, also on a phone.
-- **Save** sends every change on the page at once, and the bar says **Saved**. A field that is empty or out of range stops the save and says what it needs.
+- The bar says **No changes**, or **Unsaved changes** while something waits. From your first change on it stays in view at the bottom of the screen, also on a phone.
+- **Save** sends every change on the page at once, and the bar says **Saved**. **Save** is then greyed out until you change something else. If you type back what was already saved, the bar says **No changes**: there is nothing to save. A field that is empty or out of range stops the save and says what it needs.
 - If a part can't be saved, it says so in its card and stays unsaved. The rest is saved. On this page the message is **Couldn't save your changes.**
 - Leaving the page with unsaved changes asks **Leave without saving?** **Leave** drops them, **Cancel** stays on the page. Closing the tab asks too.
 - A form for one item (a printer, a spool, a project) also has **Cancel**, which drops your changes and goes back without asking.

@@ -386,9 +386,9 @@ Each item gives the exact old text and new text between double quotes; copy them
 - Round 1 · verified · clean · nothing
 
 ### Step 16 - After Save, the save bar stays in view and says Saved, also in the template editors
-**Status:** todo
+**Status:** verified
 **Builder:** Qwen · high · **Verifier:** Sonnet · Medium
-**Base:** -
+**Base:** faf355884ff80e24c370646b1e542c5099a2f382
 **Why:** in Settings → Emails → **Email (SMTP)**, after a change to **Sender name** the user sees a greyed **Save** and can't tell whether the change was kept. Reproduced: the change is saved, but the bar is sticky only while something is unsaved. The moment the save ends it drops back to the end of the page, so **Saved** lands below the screen (at 1400 × 900 only the top edge of a greyed Save shows). Typing back the stored name does the same with **No changes**. In the email and document template editors the bar never stays in view, not even with unsaved changes: it sits in a `div` as tall as itself, and a sticky element can't leave its parent. (The wrong "Fill in all required fields…" text that stays after a corrected name is Step 15.)
 **Read first:** `apps/web/src/components/SaveBar.tsx` lines 46-105 (`SaveBar`) and 209-226 (`SavePage` renders it) · `apps/web/src/pages/settings/emails/EmailTemplatePage.tsx` lines 288-318 · `apps/web/src/pages/settings/documents/DocumentTemplatePage.tsx` lines 396-420 · `e2e/save-bar.e2e.ts` (whole, 5 KB) · `e2e/helpers.ts` lines 38-48
 **Copy from:** `apps/web/src/pages/clients/ClientFormPage.tsx` line 123 (a `SaveBar` with no `div` around it, which stays in view) · `e2e/archive.e2e.ts` line 311 (`toBeInViewport({ ratio: 1 })`)
@@ -424,7 +424,8 @@ The three existing tests of the file, `DocumentTemplatePage.test.tsx` and `Email
 **Commit:** `fix(web): the save bar stays in view after a save and in the template editors`
 **Handoff:** -
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · clean · nothing
 
 ### Step 16b - The save bar stays in view on the printer, accessory, spool, order, print and project folder forms
 **Status:** todo

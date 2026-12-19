@@ -21,7 +21,7 @@ rule from memory. The verifier adds a line under "Mistakes seen" each time a mis
 |---|---|---|
 | A list or table | `apps/web/src/pages/clients/ClientsPage.tsx` | `DataTable`; search, filters and sort in the column headers (`filter`, `sort` with `server`; `filterValue`, `filterOptions`, `sortValue` in client mode); row actions last. Never a `FilterBar` or search box above a table. |
 | Data hooks for a page | `apps/web/src/lib/clients.ts` | `useQuery`/`useMutation` with `api()`; invalidate the entity's query key on save. |
-| A form page | `apps/web/src/pages/clients/ClientFormPage.tsx` | `grid gap-4 sm:grid-cols-2`, `FormField`, the save bar. |
+| A form page | `apps/web/src/pages/clients/ClientFormPage.tsx` | `grid gap-4 sm:grid-cols-2`, `FormField`, the save bar (`SaveBar` straight in the form or page, never in a `div` of its own). |
 | A dropdown | `ProjectFormPage.tsx`, the **Preview file** field | `<FormField label hint>{(p) => <Combobox {...p} … />}</FormField>`. Never a bare `<select>`. |
 | Pick and add | `QuoteFormPage.tsx`, the **Project** field | Visible label, `Combobox` and an Add `Button` (with `Plus`) in a `flex gap-2` row. `PickerWithAdd` when Add opens a dialog. |
 | A hint | `docs/design-hints.md` | The `hint` prop of `FormField`, `Section`, `PageHeader`, `AddDialog`/`FormDialog`, or `HintIcon`. Never a muted paragraph. |
@@ -61,3 +61,4 @@ The verifier adds one line per repeated mistake: what went wrong, and what to do
 - A sentence glued from pieces (`t("a") + count + t("b")`) → one key with variables, or a `_one`/`_other` plural pair.
 - Two counts in one sentence built from word keys (`"plates": "plate"`, `"was_other": "were"`) → a `_one`/`_other` phrase per count with the number inside (`"{{count, number}} plates"`), passed into the sentence as a variable (`projects:slicing.defaults.plateCount`).
 - Steps, warnings or state (a command's "run this:", "works once, until …") behind a `HintIcon` → a visible paragraph. The (i) icon only explains, beside a title or label (`docs/design-hints.md`); a section's hint goes in `Section`'s `hint` prop.
+- A `SaveBar` inside a `div` of its own → it can't stay in view; put the classes in its `className`.

@@ -296,21 +296,20 @@ function Editor({ row, start }: { row: EmailTemplateRow | null; start: EmailStar
           note={valid ? undefined : t("emails:editor.previewInvalid")}
         />
       </div>
-      <div className="mt-4">
-        <SaveBar
-          dirty={dirty}
-          busy={busy}
-          isNew={!row}
-          onSave={() => void submit()}
-          status={
-            problem ? (
-              <span className="text-bad">{problem}</span>
-            ) : saved && !dirty ? (
-              t("common:saveBar.saved")
-            ) : undefined
-          }
-        />
-      </div>
+      <SaveBar
+        className="mt-4"
+        dirty={dirty}
+        busy={busy}
+        isNew={!row}
+        onSave={() => void submit()}
+        status={
+          problem ? (
+            <span className="text-bad">{problem}</span>
+          ) : saved && !dirty ? (
+            t("common:saveBar.saved")
+          ) : undefined
+        }
+      />
     </>
   );
 }

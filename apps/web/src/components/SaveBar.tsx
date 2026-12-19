@@ -51,7 +51,7 @@ export function useBack() {
 
 /**
  * The one save control of a page (6.4.0 Step 18b): says whether anything is unsaved, stays in view
- * while something is (above the mobile tab bar), and asks before the page is left with edits.
+ * from the first edit on (above the mobile tab bar), and asks before the page is left with edits.
  * Without `onSave` its Save submits the form it sits in. `isNew`: an add form, Save works before
  * anything is typed (the form's own checks say what is missing).
  */
@@ -65,6 +65,7 @@ export function SaveBar({
   onSave,
   onCancel,
   children,
+  className,
 }: {
   dirty: boolean;
   busy: boolean;
@@ -77,13 +78,21 @@ export function SaveBar({
   /** A Cancel button that leaves without asking (see `useBack`). */
   onCancel?: () => void;
   children?: ReactNode;
+  /** Its place in the page's grid. Never wrap the bar in an element of its own: it could not stay in view. */
+  className?: string;
 }) {
   const { t } = useTranslation();
+  // From the first edit on it stays in view, so "Saved" (or "No changes", typed back) shows where
+  // Save was pressed (6.6.0 Step 16). A status on mount counts: a template that was just created.
+  const active = dirty || !!status;
+  const [used, setUsed] = useState(active);
+  if (active && !used) setUsed(true);
   return (
     <div
       className={cx(
         "z-10 flex flex-wrap items-center gap-3 rounded-lg border border-border bg-surface px-4 py-3",
-        dirty && "sticky bottom-16 shadow-lg md:bottom-4",
+        used && "sticky bottom-16 shadow-lg md:bottom-4",
+        className,
       )}
     >
       <LeaveGuard dirty={dirty && !busy} />
