@@ -10,7 +10,7 @@ Only the plan in progress lives here. Earlier plans (4.1.0 to 6.5.0) were remove
 | --- | --- | --- | --- | --- | --- | --- |
 | Release 6.6.0 | Docs, push & stable release | todo | Claude · Haiku | Low | none | - |
 | 22 | Template editor: a variable as a link's address shows its value and links to it | todo | Qwen | high | Sonnet | Medium |
-| 21 | Project page: with no prints yet, "Production cost of one print" takes the full width | todo | Qwen | low | Sonnet | Medium |
+| 21 | Project page: with no prints yet, "Production cost of one print" takes the full width | ✅ verified | Qwen | low | Sonnet | Medium |
 | 20c | Project labor in the quotes import and export | todo | Qwen | high | Sonnet | Medium |
 | 20b | Project labor on a quote: the hours and rate fields, and its row on the Price card | todo | Qwen | high | Sonnet | Medium |
 | 20 | Project labor on a quote: hours and a rate for the whole quote, added to the labor per print (maths and document) | ✅ verified | Qwen | xhigh | Opus | High |
@@ -663,7 +663,7 @@ The three existing tests of the file, `DocumentTemplatePage.test.tsx` and `Email
 **Verify log:** -
 
 ### Step 21 - Project page: with no prints yet, "Production cost of one print" takes the full width
-**Status:** todo
+**Status:** verified
 **Builder:** Qwen · low · **Verifier:** Sonnet · Medium
 **Needs:** none
 **Why:** the two cost cards share a two-column row. Without prints, **Cost of printed copies** isn't there and half the row stays blank.
@@ -680,7 +680,8 @@ The three existing tests of the file, `DocumentTemplatePage.test.tsx` and `Email
 **Commit:** `fix(projects): the production cost card takes the full width until there are prints`
 **Handoff:** -
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · clean · nothing
 
 ### Step 22 - Template editor: a variable as a link's address shows its value and links to it
 **Status:** todo

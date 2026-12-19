@@ -493,7 +493,7 @@ export function ProjectDetailPage() {
           </div>
         )}
         {!hasGallery && (
-          <div className="grid min-w-0 content-start gap-4 [&>section]:mt-0">
+          <div className="grid min-w-0 content-start gap-4 [&>section]:mt-0 only:lg:col-span-2">
             <SlicedEstimate project={project} />
             <PrintedCost id={id} />
             {tags.length > 0 && <TagList tags={tags} />}
@@ -504,7 +504,8 @@ export function ProjectDetailPage() {
       {current && <Plates project={project} file={current.path} plate={plate} onPlate={setPlate} />}
       {hasGallery && (
         <>
-          <div className="mt-6 grid items-start gap-6 lg:grid-cols-2">
+          {/* One card (no prints yet, or no estimate) takes the whole row. */}
+          <div className="mt-6 grid items-start gap-6 lg:grid-cols-2 *:only:lg:col-span-2">
             <SlicedEstimate project={project} />
             <PrintedCost id={id} />
           </div>

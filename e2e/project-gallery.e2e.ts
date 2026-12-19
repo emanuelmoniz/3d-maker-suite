@@ -1,7 +1,7 @@
-import { mkdirSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "./fixtures.ts";
-import { addRoots, hasHorizontalScroll, openSections } from "./helpers.ts";
+import { addRoots, hasHorizontalScroll, openSections, seedPrinter } from "./helpers.ts";
 
 const VIEWPORTS = [
   { width: 375, height: 800 },
@@ -90,3 +90,51 @@ for (const viewport of VIEWPORTS) {
     await page.screenshot({ path: `test-results/gallery-detail-${viewport.width}.png` });
   });
 }
+
+test("project detail: the production cost card takes the full width until there are prints", async ({
+  page,
+  app,
+}) => {
+  const root = app.makeProjectDir("001_Cost");
+  const dir = join(root, "001_Cost");
+  writeFileSync(join(dir, "front.png"), PNG);
+  copyFileSync(
+    join(import.meta.dirname, "../packages/3mf/fixtures/multi_color.3mf"),
+    join(dir, "multi_color.3mf"),
+  );
+  await addRoots(app.api, root);
+  await app.api("POST", "/api/projects/scan");
+  const list = () => app.api<{ items: { id: string }[] }>("GET", "/api/projects");
+  await expect.poll(async () => (await list()).items.length).toBe(1);
+  const id = (await list()).items[0]?.id;
+  await app.api("PATCH", `/api/projects/${id}`, {
+    gallery: { folders: [], images: ["front.png"] },
+  });
+
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(`/projects/${id}`);
+  // Without prints only the estimate card is there: it takes the whole row.
+  const heading = page.getByRole("heading", { name: /Production cost of one print/ });
+  await expect(heading).toBeVisible();
+  const card = heading.locator("..");
+  const row = heading.locator("../..");
+  const cardBox = await card.boundingBox();
+  const rowBox = await row.boundingBox();
+  expect(Math.abs((cardBox?.width ?? 0) - (rowBox?.width ?? 0))).toBeLessThan(2);
+
+  // With a print the second card appears: the two share the row.
+  const printer = await seedPrinter(app.api);
+  await app.api("POST", "/api/prints", {
+    printerId: printer.id,
+    projectId: id,
+    startedAt: new Date().toISOString(),
+    usages: [],
+    title: "Calibration",
+    outcome: "success",
+  });
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Cost of printed copies" })).toBeVisible();
+  const cardBox2 = await card.boundingBox();
+  const rowBox2 = await row.boundingBox();
+  expect(cardBox2?.width ?? 0).toBeLessThan((rowBox2?.width ?? 0) * 0.6);
+});

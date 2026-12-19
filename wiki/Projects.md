@@ -213,7 +213,7 @@ Under it, a dot, the material and the grams for each filament slot. A model with
 
 ### Cost cards
 
-Next to the plates, two cards show the cost.
+Next to the plates, two cards show the cost. Until the project has prints, **Production cost of one print** takes the full width.
 
 **Production cost of one print** adds up one print of the whole project, from its sliced plates, using your default printer. It says which printer it used, or **multiple printers**, and shows the **Print time**, the **Material usage** (grams per spool, then the total per material) and the **Aggregated cost**. When only some plates are sliced, it says **2 of 4 plates are sliced; the estimate only counts those.** The material cost uses the spools or filaments you picked in the print setup, and the average price of the material when you picked none. A line warns when some filament has no price, and the cost is then too low.
 
