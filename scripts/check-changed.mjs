@@ -3,7 +3,9 @@
 // command, so a step's checks don't depend on either one remembering the rules.
 //
 //   pnpm check:changed                      working tree against HEAD
-//   pnpm check:changed --base <ref>         everything since <ref> (a step's Base), committed or not
+//   pnpm check:changed --base <ref>         everything since <ref>, committed or not
+//   pnpm check:changed --step <N>           only the files of that PLAN.md step: its WIP commits (see
+//                                           step.mjs) and the uncommitted changes
 //   pnpm check:changed --e2e [spec ...]     also builds the web app and runs these e2e specs plus
 //                                           every changed spec
 //   pnpm check:changed --dry                prints the plan, runs nothing
@@ -13,6 +15,7 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { stepFiles } from "./step.mjs";
 
 const CODE = /\.(ts|tsx|mts|mjs|js|jsx|json|css)$/;
 const TESTABLE = /\.(ts|tsx|mts|mjs|js|jsx)$/;
@@ -37,18 +40,22 @@ export function planChecks(files) {
 }
 
 export function parseArgs(argv) {
-  const opts = { base: "HEAD", e2e: null, dry: false };
+  const opts = { base: "HEAD", step: null, e2e: null, dry: false };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === "--") continue;
     if (a === "--base") opts.base = argv[++i];
-    else if (a === "--dry") opts.dry = true;
+    else if (a === "--step") {
+      opts.step = argv[++i];
+      if (!opts.step || opts.step.startsWith("--")) throw new Error("--step needs a step number");
+    } else if (a === "--dry") opts.dry = true;
     else if (a === "--e2e") {
       opts.e2e = [];
       while (argv[i + 1] && !argv[i + 1].startsWith("--")) opts.e2e.push(argv[++i]);
     } else throw new Error(`Unknown argument: ${a}`);
   }
   if (!opts.base) throw new Error("--base needs a commit");
+  if (opts.step && opts.base !== "HEAD") throw new Error("Use --base or --step, not both");
   return opts;
 }
 
@@ -76,7 +83,7 @@ function main() {
     d.toUpperCase(),
   );
   const opts = parseArgs(process.argv.slice(2));
-  const files = changedFiles(opts.base, root);
+  const files = opts.step ? stepFiles(opts.step, root) : changedFiles(opts.base, root);
   const plan = planChecks(files);
   const related = plan.related.filter((f) => existsSync(resolve(root, f)));
   const specs = opts.e2e ? [...new Set([...opts.e2e, ...plan.e2e])] : [];
@@ -95,7 +102,9 @@ function main() {
     specs.length > 0 && [`e2e (${specs.join(", ")})`, ["exec", "playwright", "test", ...specs]],
   ].filter(Boolean);
 
-  console.log(`check:changed: ${files.length} files changed since ${opts.base}`);
+  console.log(
+    `check:changed: ${files.length} files changed ${opts.step ? `by step ${opts.step}` : `since ${opts.base}`}`,
+  );
   for (const f of files) console.log(`  ${f}`);
   if (!opts.e2e && plan.e2e.length)
     console.log(`Changed e2e specs (add --e2e to run them): ${plan.e2e.join(", ")}`);

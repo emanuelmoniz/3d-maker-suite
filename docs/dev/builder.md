@@ -44,7 +44,7 @@ rule from memory. The verifier adds a line under "Mistakes seen" each time a mis
 Run in PowerShell from `C:\3d-maker-suite` (uppercase `C:`; a lowercase path breaks component tests):
 
 ```
-pnpm check:changed --base <the step's Base> --e2e <the step's e2e specs>
+pnpm check:changed --step <N> --e2e <the step's e2e specs>
 ```
 
 It picks lint, typecheck, i18n, wiki, the related Vitest tests and the e2e specs from what changed, and

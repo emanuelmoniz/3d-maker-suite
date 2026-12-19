@@ -15,6 +15,20 @@ live in `CLAUDE.md` and the skills in `.claude/skills/`; this page is how to dri
                                                                              then Claude takes over)
 ```
 
+You don't have to switch profile for every step. Each stage can run for several steps in a row, still
+one command per step:
+
+```
+ Claude:  /plan-step A   →  /plan-step B   →  /plan-step C
+ Qwen:    /build-step 10 →  /build-step 11 →  /build-step 12
+ Claude:  /verify-step 10 → /verify-step 11 → /verify-step 12
+```
+
+`pnpm step` shows every open step and the next commands for each profile, with their effort levels. The
+**Summary** table at the top of `PLAN.md` lists all steps, done or not, with the model and effort of
+their Builder and Verifier. The skills update it; after changing a step by hand, run
+`pnpm step --table`.
+
 | Stage | Where | Before the command | Command | You get |
 |---|---|---|---|---|
 | Plan | Claude profile | `/model opus`, `/effort high` | `/plan-step <request>` | A step in `PLAN.md`, committed |
@@ -46,12 +60,27 @@ Qwen profile they become Qwen's thinking levels: `low` → off (no thinking), `m
 3. **Claude:** `/clear`, `/model sonnet`, `/effort medium`, `/verify-step 10`. It ends with
    `verified` and one commit.
 
+### Several steps in a batch
+
+1. **Claude:** `/plan-step …` once per request. When a step builds on another open one, its **Needs**
+   line says so.
+2. **Qwen local:** for each step on `pnpm step`'s Build line, in that order: `/clear`,
+   `/effort <its level>`, `/build-step N`. Each ends with the next command. A step whose Builder is
+   Claude is built in the Claude profile; `/build-step` stops if a step it needs isn't built yet.
+3. **Claude:** for each step on the Verify line, oldest first: `/clear`, its model and effort,
+   `/verify-step N`. Each step becomes its own commit, and the others' WIP commits stay.
+4. Steps sent back as `rework` wait until you've verified the rest. Then one switch to Qwen builds
+   all their Fix lists, and one switch back verifies them.
+
+Keep a batch small (about 3 to 5 steps), and smaller when the steps build on each other: a mistake in
+the first one is only found after the others are built on it.
+
 ### A rework round
 
 Verify answered "rework":
 1. Optionally read the step's **Fix list** in `PLAN.md`.
 2. **Qwen local:** `/clear`, `/build-step 10`. It does only the Fix list and commits another WIP.
-3. **Claude:** `/clear`, `/verify-step 10`. It reviews only what changed since the last round.
+3. **Claude:** `/clear`, `/verify-step 10`. It reviews only the step's commits since the last round.
 
 In round 3, Claude stops sending the step back and fixes the rest itself.
 
@@ -74,8 +103,9 @@ Same commands, but you build in the Claude profile with the Builder's model and 
 
 **Do**
 - `/clear` before every build and every verify. Each one works from the step alone.
-- Finish one step (`verified`) before you build the next. Verify checks that everything since the
-  step's Base belongs to that step.
+- Build in the order of `pnpm step`, and verify oldest first.
+- Run an open alpha release step before you build the steps after it: `/release` refuses while any WIP
+  commit is on `dev`.
 - Keep steps small. When the planner splits a request into `10`, `10b`, `10c`, build them in order.
 - Give exact label texts in your request when the wording matters to you.
 - Let verify re-run the checks, even when the Handoff says they passed.
@@ -86,8 +116,9 @@ Same commands, but you build in the Claude profile with the Builder's model and 
   `git log --oneline origin/dev..dev`.
 - Don't edit files in the repo while Qwen builds. Its `git add -A` would commit your edits as part of
   the step.
-- Don't commit by hand between a build and its verify. Verify stops when it finds a non-WIP commit
-  after the Base.
+- Don't squash by hand with `git reset` or `git rebase` while several steps are built: it swallows the
+  other steps. `pnpm step N --squash` takes only step N's commits.
+- Don't plan, build and verify at the same time in two windows: they share one working tree.
 - Don't build in the Claude profile by mistake: it works, but it spends Claude tokens.
 - Don't set a step's Status by hand, except to unstick it (see Troubleshooting).
 - Don't start a second Playwright run while one is running: it wipes `test-results/` under the first.
@@ -99,6 +130,7 @@ Same commands, but you build in the Claude profile with the Builder's model and 
 |---|---|---|
 | `/build-step`: "tree not clean" | Uncommitted changes | Commit them (before the build starts), or put them aside with `git stash -u` |
 | `/build-step`: wrong status | The step is `built` or `verified` | `built`: run `/verify-step N`. To rebuild from scratch, see "Throw a build away" |
+| `/build-step`: "build step M first" | The step's **Needs** names a step still `todo` | Build that one first |
 | `/build-step` or `/verify-step` isn't offered | The session started before the skill existed, or VS Code opened another folder | Open `C:\3d-maker-suite` and start a new session |
 | Qwen doesn't answer, or "server is not running" | citron isn't started | Start the Qwen shortcut; check `C:\llama\citron.log` |
 | Qwen's first answer takes a while | It reads the prompt first (about 3,000 tokens/s); naming the ISTA model swaps models (15 to 27 s) | Normal. Stay on the default Swift model |
@@ -107,24 +139,26 @@ Same commands, but you build in the Claude profile with the Builder's model and 
 | A test fails on a timeout | Slow machine or parallel load | CLAUDE.md's rule: `$env:TEST_TIMEOUT=30000`, doubling up to 240000. `pnpm speed:check` shows the machine's state |
 | "Invalid hook call" in a component test | Vitest started from a lowercase `c:` path | Run from `C:\3d-maker-suite` (`pnpm check:changed` already does) |
 | `e2e/catalog-row.e2e.ts` fails on this PC | OrcaSlicer isn't installed here | Environmental, not a regression |
-| `check:changed` runs unexpected checks | It picks them from the changed files | `pnpm check:changed --base <Base> --dry` shows the plan without running it |
-| `/verify-step`: "a commit after Base isn't a WIP of this step" | A manual commit, or two steps built at once | Tell Claude what that commit is. It can verify on top without squashing, or you move the commit |
-| `/verify-step`: "WIP commits are already on GitHub" | `dev` was pushed mid-step | Don't force-push. Ask Claude to finish with a normal commit on top, without squashing |
+| `check:changed` runs unexpected checks | It picks them from the changed files | `pnpm check:changed --step N --dry` shows the plan without running it |
+| `/verify-step` finds no WIP commit | `dev` was pushed mid-step, or the commit isn't named `wip(…): step N - …` | Pushed: don't force-push; ask Claude to finish with a normal commit on top, without squashing. Misnamed: ask Claude to reword it |
+| `--squash` leaves the step in parts (`… (part 1)`) | Another step changed the same lines between this step's commits | Nothing to do: no WIP commit is left and the files are right |
 | `/release` refuses | A WIP commit on `dev`, or a step not `verified` | Verify the step first, or move it out of this plan with `/plan-step` |
 
 ### Recovery commands
 
-- **The step's Base:** its `**Base:**` line. If it's lost: `git log --oneline -15`; the Base is the
-  commit just before the first `wip(…): step N`.
-- **What the builder changed:** `git diff --stat <Base>..HEAD`, then `git diff <Base>..HEAD`.
-- **Throw a build away** (nothing pushed): `git reset --hard <Base>`. This deletes the step's WIP
-  commits and any uncommitted changes. `PLAN.md` goes back too, because the Base, Handoff and Status
-  were committed in the WIP.
+- **The step's commits:** `pnpm step N`.
+- **What the builder changed:** `git show <hash>` for each of them.
+- **Throw the last build away** (nothing pushed, no commit after it): `git reset --hard <first
+  hash>~1`, with the first hash of `pnpm step N`. This deletes the step's WIP commits and any
+  uncommitted changes. `PLAN.md` goes back too, because the Handoff and Status were committed in the
+  WIP.
+- **Throw a build away that has other steps on top:** ask Claude to `git revert` its commits and set
+  the step back to `todo`. A `reset` would delete the later steps too.
 - **Qwen stopped half-way without committing:** in the Qwen session, "continue /build-step N from
   where you stopped". Or set the work aside with `git stash -u` (you can get it back with
   `git stash pop`) and build again.
-- **Undo a verify you regret** (not pushed): `git reflog` lists where `HEAD` was before the squash;
-  ask Claude to reset there.
+- **Undo a squash** (not pushed): the `git reset --soft <hash>` line it printed. `git reflog` lists the
+  hash too.
 - **A verified step that turns out wrong:** a new step via `/plan-step` ("fix for step N"), or
   `git revert <hash>`.
 
@@ -151,6 +185,7 @@ Select-String -Path PLAN.md -Pattern "^- Round"
 | `docs/dev/builder.md` | The builder's cookbook: which code to copy, mistakes seen | You or Claude; verify adds mistakes |
 | `docs/dev/workflow.md` | This page | You or Claude |
 | `.claude/skills/{plan,build,verify}-step`, `release` | What each command does | Change them through Claude |
+| `scripts/step.mjs` | `pnpm step`: the open steps, a step's commits, the squash, the Summary table | Change it through Claude |
 | `plans/real-world-tests.md` | Hardware tests still to run (R1…) | Steps that can't run on real hardware |
 | `plans/backlog-map.md` | Backlog item → step (local only) | `/plan-step` |
 | `CLAUDE.md` | Golden rules, checks, test timeouts, docs rules | You or Claude |

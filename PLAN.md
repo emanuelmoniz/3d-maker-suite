@@ -2,6 +2,37 @@
 
 Only the plan in progress lives here. Earlier plans (4.1.0 to 6.5.0) were removed on 2026-12-16: `git show b9acda840c26a709211436fe2c0b3498bfb273f0:PLAN.md`. Hardware tests still to run are in `plans/real-world-tests.md` (R1 to R15).
 
+## Summary
+
+<!-- steps:start (written by `pnpm step --table` from the steps below; don't edit by hand) -->
+
+| Step | Title | Status | Builder | Effort | Verifier | Effort |
+| --- | --- | --- | --- | --- | --- | --- |
+| Release 6.6.0 | Docs, push & stable release | todo | Claude · Haiku | Low | none | - |
+| Release 6.6.0-alpha.4 | - | ✅ verified | Claude · Haiku | Low | none | - |
+| 16b | The save bar stays in view on the printer, accessory, spool, order, print and project folder forms | ✅ verified | Qwen | low | Sonnet | Medium |
+| 16 | After Save, the save bar stays in view and says Saved, also in the template editors | ✅ verified | Qwen | high | Sonnet | Medium |
+| 15 | The mail server card says what is wrong with a value it doesn't accept | ✅ verified | Qwen | high | Sonnet | Medium |
+| 14 | The sender name accepts the app name too: `{{app.name}}` next to `{{company.name}}` | ✅ verified | Qwen | high | Sonnet | Medium |
+| 13 | Deleting a backup shows it is working: the Delete button is disabled with a spinner until the row is gone | ✅ verified | Qwen | high | Sonnet | Medium |
+| 12 | A dialog opens with its title's hint closed: the (i) shows it only on hover, click or Tab | ✅ verified | Qwen | high | Sonnet | Medium |
+| Release 6.6.0-alpha.3 | - | ✅ verified | Claude · Haiku | Low | none | - |
+| 11 | A slot that ran empty during a print keeps its colour on the review: the tracker remembers what each slot held | ✅ verified | Qwen | xhigh | Opus | High |
+| 10b | Short spool on the review: the dialog to split the print or correct the weight | ✅ verified | Qwen | high | Sonnet | Medium |
+| 10 | Short spool on the review: split a print over several spools or force a weight correction (API) | ✅ verified | Qwen | xhigh | Opus | High |
+| Release 6.6.0-alpha.2 | - | ✅ verified | Claude · Haiku | Low | none | - |
+| 9 | Plurals in the docs: the _one/_other keys the app uses, not ICU | ✅ verified | Qwen | low | Haiku | Low |
+| 8 | "Apply to X plates" says what changed, on plates and spool slots | ✅ verified | - | - | - | - |
+| 7 | Docs, push & v6.6.0-alpha.1 | ✅ verified | - | - | - | - |
+| 6 | Hints behind an (i) icon, with a design spec | ✅ verified | - | - | - | - |
+| 5 | Collapsible sections in the document and email template editors | ✅ verified | - | - | - | - |
+| 4 | Project tables: Cost instead of multicolour; the print setup file picker and collapsible sections | ✅ verified | - | - | - | - |
+| 3 | Filament edit form in two columns, "Use today" on its dates | ✅ verified | - | - | - | - |
+| 2 | AMS unit status and its loaded spools on the printer page | ✅ verified | - | - | - | - |
+| 1 | SMTP settings below the templates table | ✅ verified | - | - | - | - |
+
+<!-- steps:end -->
+
 ## How this plan works
 
 Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow"):
@@ -14,6 +45,7 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 
 - **Status:** `todo` → `built` → `verified`; verify can send a step back as `rework` (Qwen fixes only the Fix list, then verify again). After two rework rounds the Verifier takes the step over.
 - **Builder/Verifier** carry the model and the level to type in `/effort` before the command. In the Qwen profile it maps to Qwen's thinking: low = off, medium = low, high = high, xhigh = xhigh.
+- **Batches:** plan several steps, then build them one by one, then verify them one by one; `pnpm step` shows what is next. **Needs** names the steps that must be built first.
 - Cheat sheet (cycles, do and don't, troubleshooting): `docs/dev/workflow.md`.
 - **Never push `dev` while a `wip(` commit is on it.** Only release steps push.
 - Open-plan directives (the user's words): "Add this to the plan: ..." → `/plan-step ...`; "Release alpha" → an alpha release step after the last verified step (`/release` runs it).

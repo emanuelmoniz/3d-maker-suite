@@ -17,10 +17,14 @@ Request: $ARGUMENTS
 
 - Read `PLAN.md` (it holds only the open plan). The new step number is the last step's number + 1
   (the "Done before" list counts). A fix for an earlier step can take a letter (`9b`).
+- Several steps are often planned before any is built. `pnpm step` lists the open ones. If this
+  request touches what a `todo`, `built` or `rework` step changes, plan for the code as it will be
+  **after** that step: say so in the Scope ("after Step N, `path` has …") and name it in **Needs**.
+  Never change a step that is already `built`; plan a new one.
 - If the request is ambiguous in a way that changes what gets built, ask the user (AskUserQuestion)
   before researching further.
 - "Release alpha" is not a feature step: add `### Release X.Y.Z-alpha.N` before `## Release` with
-  Builder `Claude · Haiku · Low`, Verifier `none`, Scope `/release alpha X.Y.Z-alpha.N`, and stop.
+  Builder `Claude · Haiku · Low`, Verifier `none`, Scope `/release alpha X.Y.Z-alpha.N`, then go to 5.
 
 ## 2. Research the code
 
@@ -50,7 +54,7 @@ Insert it before `## Release`, replacing nothing, in exactly this form:
 ### Step N - <title, in the user's words>
 **Status:** todo
 **Builder:** Qwen · high · **Verifier:** Sonnet · Medium
-**Base:** -
+**Needs:** <the open steps that must be built first, e.g. "Step 10", or "none">
 **Read first:** `path` (why) · `path` (why)
 **Copy from:** `path`, <the field/function> (for what)
 **Scope:**
@@ -59,7 +63,7 @@ Insert it before `## Release`, replacing nothing, in exactly this form:
 **i18n:** `ns:key` "English text" · ... (or "none")
 **Tests:** `path.test.ts`: <what to cover> · e2e `e2e/x.e2e.ts`: <what to cover>
 **Docs:** `wiki/Page.md` <section>: <what to say> · screenshots: <yes, which screen | no> · <other docs or "none">
-**Checks:** `pnpm check:changed --base <Base> --e2e e2e/x.e2e.ts`
+**Checks:** `pnpm check:changed --step N --e2e e2e/x.e2e.ts`
 **Done when:** <observable results, one per line or separated by ";">
 **Commit:** `feat(<scope>): <summary>`
 **Handoff:** -
@@ -70,6 +74,9 @@ Insert it before `## Release`, replacing nothing, in exactly this form:
 ## 5. Finish
 
 - If the request came from a backlog item, add its row to `plans/backlog-map.md` (local, gitignored).
+- Run `pnpm step --table`: it rewrites the Summary table at the top of `PLAN.md` from the steps. Run
+  it after any other edit of a step too. Never edit the table by hand.
 - Commit only `PLAN.md`: `chore(plan): add step N - <title>`. Don't push.
-- Tell the user, in three lines: the step and its Builder/Verifier, then the next command, e.g.
-  "Switch to the Qwen local profile, set effort high, `/clear`, `/build-step N`."
+- Tell the user, in at most four lines: the step with its Builder/Verifier and Needs, then both ways
+  on: plan another step (`/clear`, `/plan-step …`), or switch to the Qwen local profile and build the
+  waiting steps one at a time, in the order of `pnpm step`'s Build line (with each one's effort).

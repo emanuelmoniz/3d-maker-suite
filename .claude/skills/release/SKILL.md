@@ -35,7 +35,7 @@ disable-model-invocation: true
    `pnpm wiki:check`, then the full suite (`pnpm test`, then `pnpm test:e2e`) with CLAUDE.md's
    timeout rules. Every failure gets fixed before tagging.
 5. **Commit** `chore: release <version>` on `dev`. In `PLAN.md`, set the release step to
-   `verified` (same commit).
+   `verified` and run `pnpm step --table` (same commit).
 6. **Push and tag.**
    - Alpha: push `dev`, tag `v<version>` on `dev`, push the tag.
    - Stable: fast-forward `main` to `dev`, push `main` and `dev`, tag `v<version>` on `main`, push
@@ -43,7 +43,7 @@ disable-model-invocation: true
 7. **Watch.** Check the workflow run (`gh run watch`) and that the release is the latest (a
    pre-release for an alpha). For a stable release, also check the wiki publish.
 8. **Stable only, after the release is out:** replace `PLAN.md` with an empty open plan for the next
-   version: the same header and "How this plan works", a history line naming this release's commit
-   (`git show <hash>:PLAN.md`), an empty "Steps" section and the unnumbered release step. Commit it as
+   version: the same header, "Summary" (with its two `steps:` markers) and "How this plan works", a history line naming this release's commit
+   (`git show <hash>:PLAN.md`), an empty "Steps" section and the unnumbered release step. Run `pnpm step --table`, then commit it as
    `chore(plan): start <next version>` on `dev`.
 9. **Report** the version, the tag, the run's result and the release link.

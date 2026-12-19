@@ -50,7 +50,8 @@ docs/dev/          builder.md (the builder's cookbook: which code to copy for ea
 - `pnpm dev` - server + web in watch mode
 - `pnpm start` - production build, one command for end users
 - `pnpm test` / `pnpm test:e2e`
-- `pnpm check:changed [--base <ref>] [--e2e <specs>]` - the checks below, picked from the files changed since `<ref>` (default: the working tree against HEAD)
+- `pnpm check:changed [--base <ref> | --step <N>] [--e2e <specs>]` - the checks below, picked from the files changed since `<ref>` (default: the working tree against HEAD), or by plan step N only
+- `pnpm step [--table | <N> [--squash]]` - the open steps and what to run next; a step's WIP commits; `--squash` folds them into one (the verifier's last action); `--table` rewrites PLAN.md's Summary table
 - `pnpm speed:check` - quick machine check (CPU load, memory, power, benchmark), useful when tests time out
 - `pnpm screenshots` - regenerates `docs/images/*.png` for the README and the wiki (`wiki-<screen>.png`, one per screen of the route map; not part of e2e or CI)
 - `pnpm lint` / `pnpm format`
@@ -65,7 +66,9 @@ docs/dev/          builder.md (the builder's cookbook: which code to copy for ea
 - **Every step runs plan → build → verify (standing rule):**
   - **Plan** (Claude): `/plan-step <request>` writes the step as a work order (files, code to copy, i18n keys, tests, docs, checks, Builder and Verifier). "Add this to the plan: ..." means `/plan-step`; "release alpha" adds an alpha release step. An open plan ends with an unnumbered release step.
   - **Build** (the step's Builder, usually the local Qwen model in the "Qwen local" profile): `/build-step N` builds it, runs its checks, fills the Handoff and commits it as `wip(<scope>): step N - ...`. Status `built`.
-  - **Verify** (the step's Verifier, Claude): `/verify-step N` reviews the diff, re-runs the checks, fixes small problems itself or sends the step back as `rework` with a Fix list (it takes the step over after two rounds), then squashes the WIP commits into one conventional commit. Status `verified`.
+  - **Verify** (the step's Verifier, Claude): `/verify-step N` reviews the diff, re-runs the checks, fixes small problems itself or sends the step back as `rework` with a Fix list (it takes the step over after two rounds), then squashes the step's WIP commits into one conventional commit (`pnpm step N --squash`). Status `verified`.
+  - **PLAN.md's Summary table is generated.** After any change to a step (added, built, rework, verified, released, or edited by hand) run `pnpm step --table` before the commit; never edit the table itself.
+  - **Stages can be batched**, one command per step: plan several steps, build them one after the other, then verify them one after the other. So `dev` can hold the WIP commits of several steps: touch only your own step's, and never squash with `git reset` or `git rebase`.
   - **Never push `dev` while a `wip(` commit is on it.** Only `/release` pushes.
 - **Never read `BACKLOG.md`** unless the user asks; it's the user's private notes (gitignored).
 - **A real-hardware part that can't run** doesn't block a step: verify it anyway and add or extend an R-test in `plans/real-world-tests.md`.

@@ -56,17 +56,23 @@ describe("planChecks", () => {
 
 describe("parseArgs", () => {
   it("defaults to the working tree against HEAD, no e2e", () => {
-    expect(parseArgs([])).toEqual({ base: "HEAD", e2e: null, dry: false });
+    expect(parseArgs([])).toEqual({ base: "HEAD", step: null, e2e: null, dry: false });
   });
 
   it("reads --base, --dry and the specs after --e2e", () => {
     expect(
       parseArgs(["--base", "abc123", "--e2e", "e2e/a.e2e.ts", "e2e/b.e2e.ts", "--dry"]),
-    ).toEqual({ base: "abc123", e2e: ["e2e/a.e2e.ts", "e2e/b.e2e.ts"], dry: true });
+    ).toEqual({ base: "abc123", step: null, e2e: ["e2e/a.e2e.ts", "e2e/b.e2e.ts"], dry: true });
   });
 
   it("takes --e2e alone as: run the changed specs", () => {
     expect(parseArgs(["--e2e"]).e2e).toEqual([]);
+  });
+
+  it("reads --step, and refuses it without a number or together with --base", () => {
+    expect(parseArgs(["--step", "10b", "--e2e"])).toMatchObject({ step: "10b", e2e: [] });
+    expect(() => parseArgs(["--step", "--e2e"])).toThrow("--step needs a step number");
+    expect(() => parseArgs(["--base", "abc", "--step", "10"])).toThrow("not both");
   });
 
   it("refuses unknown arguments and a --base with no commit", () => {
