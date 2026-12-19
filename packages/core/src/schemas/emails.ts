@@ -18,7 +18,7 @@ export const EMAIL_TEMPLATE_TYPES = ["alert", "test", "quote"] as const;
 export type EmailTemplateType = (typeof EMAIL_TEMPLATE_TYPES)[number];
 
 /** The variables a sender name takes (6.5.0 Step 3); the rest of a message's are no use there. */
-export const SENDER_NAME_VARIABLES = ["company.name"] as const;
+export const SENDER_NAME_VARIABLES = ["app.name", "company.name"] as const;
 export const SENDER_NAME_MAX = 100;
 
 /** One email address, trimmed. */
@@ -70,7 +70,8 @@ const recipientsSchema = z.array(templateRecipientSchema).max(MAX_RECIPIENTS);
 
 /**
  * The name a mailbox shows for the sender (6.5.0 Step 3): plain text on one line, up to
- * `SENDER_NAME_MAX` characters, `{{company.name}}` its only variable. Empty = the address alone.
+ * `SENDER_NAME_MAX` characters, `{{app.name}}` and `{{company.name}}` its only variables. Empty = the
+ * address alone.
  */
 export const senderNameSchema = z
   .string()

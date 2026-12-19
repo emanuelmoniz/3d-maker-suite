@@ -185,9 +185,8 @@ export interface OutgoingMail {
  */
 export function defaultSender(db: Db, key: Buffer) {
   const { config } = readChannel(db, key, "email");
-  const company = readPreferences(db).companyName;
   return {
-    name: resolveSenderName([config.fromName], company),
+    name: resolveSenderName([config.fromName], companyVars(readPreferences(db), DEFAULT_APP_NAME)),
     address: emailReady(db, key) ? (config.from ?? "") : "",
   };
 }
@@ -232,7 +231,7 @@ export async function sendVia(
   const channel = channels.find((c) => c.id === id);
   if (!channel) throw new Error(`Unknown channel ${id}`);
   const { config, secrets } = readChannel(db, key, id);
-  // The email channel's default sender name may name the company (6.5.0 Step 3).
+  // The email channel's default sender name may name the app or the company (6.5.0 Step 3).
   const filled = id === "email" ? { fromName: defaultSender(db, key).name } : {};
   await channel.send(
     { config: { ...config, ...filled, ...to?.config }, secrets: to?.secrets ?? secrets },
@@ -296,9 +295,10 @@ export async function mailOf(
     alt: prefs.companyName || prefs.appName || DEFAULT_APP_NAME,
     sources: uploadedImagesIn(JSON.stringify(template.content)),
   });
+  const company = companyVars(prefs, DEFAULT_APP_NAME);
   const out = renderEmail(
     template,
-    { ...companyVars(prefs, DEFAULT_APP_NAME), ...vars },
+    { ...company, ...vars },
     { images: images.resolve, lang: prefs.language },
   );
   const attachments = images.attachments(out.images);
@@ -306,7 +306,7 @@ export async function mailOf(
     subject: out.subject,
     text: out.text,
     html: out.html,
-    senderName: resolveSenderName([template.senderName], prefs.companyName),
+    senderName: resolveSenderName([template.senderName], company),
     ...(attachments.length && { attachments }),
   };
 }

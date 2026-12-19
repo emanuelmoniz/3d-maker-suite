@@ -64,6 +64,8 @@ describe("sender name (6.5.0 Step 3)", () => {
       "Café ☕ Ltd.",
       'Acme, "Inc"',
       "{{company.name}} Sales",
+      "{{app.name}}",
+      "{{app.name}} by {{company.name}}",
       "x".repeat(100),
     ])
       expect(senderNameSchema.safeParse(name).success).toBe(true);
@@ -95,20 +97,30 @@ describe("sender name (6.5.0 Step 3)", () => {
   });
 
   it("resolves the first name that is something, filling the company name", () => {
-    expect(resolveSenderName(["Sales", "BEKKAS"], "Acme")).toBe("Sales");
-    expect(resolveSenderName(["", undefined, "BEKKAS"], "Acme")).toBe("BEKKAS");
-    expect(resolveSenderName(["{{company.name}} Sales"], "Acme")).toBe("Acme Sales");
+    const vars = { "app.name": "Print Lab", "company.name": "Acme" };
+    expect(resolveSenderName(["Sales", "BEKKAS"], vars)).toBe("Sales");
+    expect(resolveSenderName(["", undefined, "BEKKAS"], vars)).toBe("BEKKAS");
+    expect(resolveSenderName(["{{company.name}} Sales"], vars)).toBe("Acme Sales");
+    expect(resolveSenderName(["{{app.name}} by {{company.name}}"], vars)).toBe("Print Lab by Acme");
     // A name that is empty once filled falls through to the next one; none at all is "".
-    expect(resolveSenderName(["{{company.name}}", "BEKKAS"], "")).toBe("BEKKAS");
-    expect(resolveSenderName(["{{company.name}}"], "  ")).toBe("");
-    expect(resolveSenderName([], "Acme")).toBe("");
+    expect(resolveSenderName(["{{company.name}}", "BEKKAS"], { ...vars, "company.name": "" })).toBe(
+      "BEKKAS",
+    );
+    expect(resolveSenderName(["{{company.name}}"], { ...vars, "company.name": "  " })).toBe("");
+    expect(resolveSenderName([], vars)).toBe("");
   });
 
   it("drops line breaks a company name brings, and cuts at 100 characters", () => {
-    expect(resolveSenderName(["{{company.name}}"], "Acme\r\nBcc: x@y.test")).toBe(
-      "Acme Bcc: x@y.test",
-    );
-    expect(resolveSenderName(["{{company.name}}"], "x".repeat(150))).toHaveLength(100);
+    const vars = { "app.name": "Print Lab", "company.name": "Acme" };
+    expect(
+      resolveSenderName(["{{company.name}}"], { ...vars, "company.name": "Acme\r\nBcc: x@y.test" }),
+    ).toBe("Acme Bcc: x@y.test");
+    expect(
+      resolveSenderName(["{{app.name}}"], { ...vars, "app.name": "Lab\r\nBcc: x@y.test" }),
+    ).toBe("Lab Bcc: x@y.test");
+    expect(
+      resolveSenderName(["{{company.name}}"], { ...vars, "company.name": "x".repeat(150) }),
+    ).toHaveLength(100);
   });
 
   it("builds nodemailer's from: the address alone without a name", () => {

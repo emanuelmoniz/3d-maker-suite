@@ -34,7 +34,7 @@ The tab has two parts: the **Email templates** table, where every change is save
 | **Username (optional)** | The login, if the server asks for one | No | `alerts@example.com` |
 | **Password** | The login's password. It is stored encrypted and never shown again | No | |
 | **From address** | The address the emails are sent from. The address only: the name the mailbox shows goes in **Sender name** | Yes, to turn it on | `alerts@example.com` |
-| **Sender name** | The name the mailbox shows as the sender, before the address. Up to 100 characters, on one line. Empty shows the address alone. `{{company.name}}` is replaced by your company name | No | `BEKKAS` |
+| **Sender name** | The name the mailbox shows as the sender, before the address. Up to 100 characters, on one line. Empty shows the address alone. `{{app.name}}` is replaced by the app name and `{{company.name}}` by your company name | No | `BEKKAS` |
 | **To address** | Where alert emails go when the app has no accounts. With accounts, each user sets their own | No | `me@example.com` |
 
 A stored password shows **Saved. Leave empty to keep it.** **Send test** sends the **Test email** template to your own address and says **Test sent** or **Test failed. Check the settings.** It works once email is saved and on; while the card has unsaved changes it says **Save first**.
@@ -99,7 +99,7 @@ The settings fold into blocks, as in the [document editor](Documents.md#the-edit
 | **Name** | What the template is called in the table, up to 100 characters | Yes |
 | **Type** | Alert, Test email or Quote. A built-in template keeps its type | Yes |
 | **Default template of its type** | Makes it the one the app uses. To change the default, make another template the default | No |
-| **Sender name** | The name the mailbox shows as the sender of this email. Empty uses the **Sender name** of the mail server above. Up to 100 characters, on one line; `{{company.name}}` is the only variable it takes | No |
+| **Sender name** | The name the mailbox shows as the sender of this email. Empty uses the **Sender name** of the mail server above. Up to 100 characters, on one line; `{{app.name}}` and `{{company.name}}` are the only variables it takes | No |
 | **To**, **Cc**, **Bcc** | **Quote** templates only: who the **Send quote** window starts with, see [Recipients](#recipients) | No |
 | **Subject** | The email's subject, on one line. The variables under it go in where the cursor is | No |
 | **Look** | **Width (px)** of the message on a large screen (400 to 800; phones use their own width), **Text size (pt)**, **Accent color** (links, and buttons without a color of their own) and **Background color** around the message | Yes |
@@ -215,9 +215,9 @@ A change typed in the **Send quote** window goes into that one email only.
 
 | What you see | What to do |
 |---|---|
-| **Fill in all required fields to turn this on.** | Fill **SMTP server**, **Port** and **From address**, then save. Also check that **From address** is the address alone (no name, no `<` `>`) and that **Sender name** is on one line, up to 100 characters, with no variable other than `{{company.name}}` |
+| **Fill in all required fields to turn this on.** | Fill **SMTP server**, **Port** and **From address**, then save. Also check that **From address** is the address alone (no name, no `<` `>`) and that **Sender name** is on one line, up to 100 characters, with no variable other than `{{app.name}}` and `{{company.name}}` |
 | **Test failed. Check the settings.** | Check the address, port, login and that the server is reachable from this one |
-| **Use up to 100 characters on one line, and no variable other than `{{company.name}}`.** in a template or the **Send quote** window | Shorten the name, put it on one line and drop the other variable |
+| **Use up to 100 characters on one line, and no variable other than `{{app.name}}` and `{{company.name}}`.** in a template or the **Send quote** window | Shorten the name, put it on one line and drop any other variable |
 | **Unknown variable, sent as written** | Pick the variable from the list under **Variables**, or fix its spelling |
 | **The template couldn't be saved. Try again.** | Check the connection to the server, then save again |
 | **There are 100 templates of this kind already. Remove one first.** | Remove a template you don't use |

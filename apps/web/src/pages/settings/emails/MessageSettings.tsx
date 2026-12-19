@@ -127,10 +127,16 @@ export function MessageSettings({
           <div className="sm:col-span-2">
             <FormField
               label={t("emails:senderName")}
-              hint={t("emails:senderNameHint", { variable: "{{company.name}}" })}
+              hint={t("emails:senderNameHint", {
+                app: "{{app.name}}",
+                company: "{{company.name}}",
+              })}
               error={
                 nameWrong
-                  ? t("emails:senderNameInvalid", { variable: "{{company.name}}" })
+                  ? t("emails:senderNameInvalid", {
+                      app: "{{app.name}}",
+                      company: "{{company.name}}",
+                    })
                   : undefined
               }
             >

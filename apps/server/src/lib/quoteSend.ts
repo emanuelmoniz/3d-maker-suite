@@ -69,7 +69,7 @@ export function quoteEmailVars(db: Db, q: Quote, userId?: string): Record<string
 /** What the Send quote window opens with. */
 export function quoteSendInfo(db: Db, key: Buffer, q: Quote, userId?: string): QuoteSendInfo {
   const vars = quoteEmailVars(db, q, userId);
-  const company = readPreferences(db).companyName;
+  const company = companyVars(readPreferences(db), DEFAULT_APP_NAME);
   return {
     smtp: emailReady(db, key),
     vars,
@@ -142,7 +142,7 @@ export async function sendQuote(
   );
   // The window's name, even an empty one, wins; else the template's; else (left undefined) the
   // mail server's default (6.5.0 Step 3).
-  const company = readPreferences(db).companyName;
+  const company = companyVars(readPreferences(db), DEFAULT_APP_NAME);
   const senderName =
     input.senderName !== undefined
       ? resolveSenderName([input.senderName], company)

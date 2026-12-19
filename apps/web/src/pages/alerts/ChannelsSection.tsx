@@ -109,7 +109,7 @@ function ChannelForm({
                 : x.own
                   ? t("alerts:channels.noUsersOnly")
                   : x.hint
-                    ? t(x.hint, { variable: "{{company.name}}" })
+                    ? t(x.hint, { app: "{{app.name}}", company: "{{company.name}}" })
                     : undefined
             }
           >

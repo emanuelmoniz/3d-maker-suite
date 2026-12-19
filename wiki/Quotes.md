@@ -347,7 +347,7 @@ The PDF is kept with the quote in the data folder (`quote-docs`), so [backups](B
 - The **Preview** beside the message shows the email as it goes out, at **Desktop** or **Phone** width, and the line under them names the PDF: **Attached: 2026-001.pdf**. On a narrow screen, switch with **Write** and **Preview**.
 - **Edit template** opens the template in [Settings → Emails](Emails.md#the-editor). It shows for whoever has that right. A change there is used from the next time you open the window.
 - **Send** sends one email to everyone, with the PDF attached, through the mail server of [Emails](Emails.md#email-smtp), from its **From address**, and with the name shown in **From**. The address is always the mail server's; only the name changes.
-- A name changed in **From** is for that email only: the template keeps its own. Empty sends from the address alone. Up to 100 characters on one line, with no variable other than `{{company.name}}`; if it doesn't fit, the window says so and **Send** waits.
+- A name changed in **From** is for that email only: the template keeps its own. Empty sends from the address alone. Up to 100 characters on one line, with no variable other than `{{app.name}}` and `{{company.name}}`; if it doesn't fit, the window says so and **Send** waits.
 - With no mail server set up, the window says **Email isn't set up, so the quote can't be sent.**, with a link to set it up, and **Send** is greyed out.
 - When the mail server refuses the email, the window says **The email wasn't sent:** and its reason. Nothing is recorded, so you can fix it and press **Send** again.
 

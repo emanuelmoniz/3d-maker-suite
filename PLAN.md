@@ -301,9 +301,9 @@ Each item gives the exact old text and new text between double quotes; copy them
 - Round 1 · verified · small fixes · added the final newline to docs/design-busy.md
 
 ### Step 14 - The sender name accepts the app name too: `{{app.name}}` next to `{{company.name}}`
-**Status:** todo
+**Status:** verified
 **Builder:** Qwen · high · **Verifier:** Sonnet · Medium
-**Base:** -
+**Base:** c92fe824d63a161a2ce8567e5f112d8ae7a00d75
 **Why:** the **Sender name** of an email template takes `{{company.name}}` only and refuses `{{app.name}}`, though the subject and the message take both. One rule (`senderNameSchema`) covers the three places a sender name is typed (the template editor, the mail server card, the Send quote window), so all three get it.
 **Read first:** `packages/core/src/schemas/emails.ts` lines 20-22, 71-86 and 315-330 (`SENDER_NAME_VARIABLES`, `senderNameSchema`, `companyVars`) · `packages/core/src/services/email.ts` lines 40-56 (`resolveSenderName`) · `packages/core/src/services/email.test.ts` lines 59-113 · `apps/server/src/alerts/channels.ts` lines 182-193, 235 and 280-312 · `apps/server/src/lib/quoteSend.ts` lines 70-95 and 140-150 · `e2e/emails.e2e.ts` lines 207-262
 **Copy from:** `apps/server/src/alerts/channels.ts`, `mailOf` (`companyVars(prefs, DEFAULT_APP_NAME)`: the app's name, or the default one when none is set)
@@ -325,9 +325,11 @@ Each item gives the exact old text and new text between double quotes; copy them
 **Checks:** `pnpm check:changed --base <Base> --e2e e2e/emails.e2e.ts e2e/quotes.e2e.ts`
 **Done when:** a template with the sender name `{{app.name}}` saves and its email shows the app name (the one in App branding, else 3D Maker Suite) in the mailbox; the mail server's Sender name and the Send quote window take it too; any other variable is still refused, and the error names both accepted ones; names without `{{app.name}}` go out as before; the related tests, both e2e specs, lint, typecheck, i18n:check and wiki:check pass
 **Commit:** `feat(emails): the sender name accepts the app name`
-**Handoff:** -
+**Handoff:**
+-
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · small fixes · the sender name e2e now waits for the editor before filling Sender name (it could type into the mail server card and hang)
 
 ### Step 15 - The mail server card says what is wrong with a value it doesn't accept
 **Status:** todo

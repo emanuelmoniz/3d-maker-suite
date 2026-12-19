@@ -39,12 +39,13 @@ export function fillRecipients(list: readonly string[], vars: Record<string, str
 
 /**
  * The sender name an email goes out with (6.5.0 Step 3): the first of `names`, most specific first,
- * that is something once `{{company.name}}` is filled. Control characters and line breaks are
- * dropped, whatever the company name holds. Empty = none, the address alone.
+ * that is something once its variables (`SENDER_NAME_VARIABLES`) are filled from `vars`. Control
+ * characters and line breaks are dropped, whatever the app or company name holds. Empty = none, the
+ * address alone.
  */
-export function resolveSenderName(names: (string | undefined)[], companyName: string) {
+export function resolveSenderName(names: (string | undefined)[], vars: Record<string, string>) {
   for (const raw of names) {
-    const name = fillTemplate(raw ?? "", { "company.name": companyName })
+    const name = fillTemplate(raw ?? "", vars)
       .text.replace(/[\p{Cc}\p{Zl}\p{Zp}]+/gu, " ")
       .trim()
       .slice(0, SENDER_NAME_MAX)

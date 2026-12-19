@@ -275,7 +275,10 @@ function SendForm({
               hint={t("costs:send.senderNameHint")}
               error={
                 nameWrong
-                  ? t("emails:senderNameInvalid", { variable: "{{company.name}}" })
+                  ? t("emails:senderNameInvalid", {
+                      app: "{{app.name}}",
+                      company: "{{company.name}}",
+                    })
                   : undefined
               }
             >

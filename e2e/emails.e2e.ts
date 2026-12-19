@@ -232,6 +232,8 @@ test("emails: the sender name shows in the mailbox, from the mail server and per
 
     // A template's own name wins; it is saved with the template.
     await page.getByRole("button", { name: "Edit Test email", exact: true }).click();
+    // The mail server card has a "Sender name" too: wait for the editor before filling.
+    await expect(page.getByRole("heading", { name: "Test email", level: 1 })).toBeVisible();
     const name = page.getByLabel("Sender name");
     await name.fill("Print desk");
     await saveTemplate(page);
@@ -240,15 +242,18 @@ test("emails: the sender name shows in the mailbox, from the mail server and per
     });
 
     // A name the app can't send is refused in the editor, with the reason, and isn't saved.
-    await name.fill("{{app.name}}");
+    await name.fill("{{client.name}}");
     await expect(page.getByText(/^Use up to 100 characters on one line/)).toBeVisible();
     await page.getByRole("button", { name: "Save", exact: true }).click();
     await expect(
       page.getByText("The email has a setting that isn't valid.", { exact: false }),
     ).toBeVisible();
-    await name.fill("Print desk");
+    // The app's name is accepted, and the mailbox shows it (the default one, no branding name set).
+    await name.fill("{{app.name}} alerts");
+    await expect(page.getByText(/^Use up to 100 characters on one line/)).toBeHidden();
+    await saveTemplate(page);
     await page.goto("/settings/emails");
-    expect(await test(2)).toContain("From: Print desk <app@example.com>");
+    expect(await test(2)).toContain("From: 3D Maker Suite alerts <app@example.com>");
 
     // No name anywhere: the address alone.
     await app.api("PATCH", "/api/email-templates/builtin-test", { senderName: "" });

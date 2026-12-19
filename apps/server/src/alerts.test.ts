@@ -981,6 +981,11 @@ describe("email templates (6.4.0 Step 19)", () => {
     await send("POST", "/api/alerts/channels/email/test");
     await patchTest("{{company.name}} Sales");
     await send("POST", "/api/alerts/channels/email/test");
+    // The app's name fills in too, the default one when none is set.
+    await patchTest("{{app.name}} alerts");
+    await send("POST", "/api/alerts/channels/email/test");
+    await send("PATCH", "/api/preferences", { appName: "Print Lab" });
+    await send("POST", "/api/alerts/channels/email/test");
     expect(from()).toEqual([
       "app@x.io",
       { name: "BEKKAS", address: "app@x.io" },
@@ -988,6 +993,8 @@ describe("email templates (6.4.0 Step 19)", () => {
       { name: "BEKKAS", address: "app@x.io" },
       { name: "Acme, Inc.", address: "app@x.io" },
       { name: "Acme, Inc. Sales", address: "app@x.io" },
+      { name: "3D Maker Suite alerts", address: "app@x.io" },
+      { name: "Print Lab alerts", address: "app@x.io" },
     ]);
     // The name is not an email option of its own.
     expect(mails().every((m) => !("senderName" in m))).toBe(true);

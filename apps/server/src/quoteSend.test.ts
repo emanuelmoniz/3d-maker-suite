@@ -426,6 +426,7 @@ describe("sender name (6.5.0 Step 3)", () => {
     await smtp({ fromName: "{{company.name}} Quotes" });
     await send("PATCH", "/api/preferences", { companyName: "Acme" });
     const named = await quoteTemplate("Sales desk");
+    const appNamed = await quoteTemplate("{{app.name}} Quotes");
     const empty = await quoteTemplate("");
     const id = await readyQuote();
     const i = await info(id);
@@ -433,7 +434,12 @@ describe("sender name (6.5.0 Step 3)", () => {
     const names = Object.fromEntries(
       i.templates.map((t: { id: string; senderName: string }) => [t.id, t.senderName]),
     );
-    expect(names).toMatchObject({ [named]: "Sales desk", [empty]: "", "builtin-quote": "" });
+    expect(names).toMatchObject({
+      [named]: "Sales desk",
+      [appNamed]: "3D Maker Suite Quotes",
+      [empty]: "",
+      "builtin-quote": "",
+    });
   });
 
   it("without SMTP the window has no sender address", async () => {
@@ -486,6 +492,8 @@ describe("sender name (6.5.0 Step 3)", () => {
     expect(lastFrom()).toEqual({ name: "Zoë's desk", address: "quotes@acme.test" });
     await post(id, { templateId: named, senderName: "{{company.name}} Team" });
     expect(lastFrom()).toEqual({ name: "Team", address: "quotes@acme.test" });
+    await post(id, { templateId: named, senderName: "{{app.name}} Team" });
+    expect(lastFrom()).toEqual({ name: "3D Maker Suite Team", address: "quotes@acme.test" });
     // Empty = the address alone, not the template's or the default.
     await post(id, { templateId: named, senderName: "" });
     expect(lastFrom()).toBe("quotes@acme.test");
