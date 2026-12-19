@@ -9,6 +9,14 @@ Only the plan in progress lives here. Earlier plans (4.1.0 to 6.5.0) were remove
 | Step | Title | Status | Builder | Effort | Verifier | Effort |
 | --- | --- | --- | --- | --- | --- | --- |
 | Release 6.6.0 | Docs, push & stable release | todo | Claude · Haiku | Low | none | - |
+| 22 | Template editor: a variable as a link's address shows its value and links to it | todo | Qwen | high | Sonnet | Medium |
+| 21 | Project page: with no prints yet, "Production cost of one print" takes the full width | todo | Qwen | low | Sonnet | Medium |
+| 20c | Project labor in the quotes import and export | todo | Qwen | high | Sonnet | Medium |
+| 20b | Project labor on a quote: the hours and rate fields, and its row on the Price card | todo | Qwen | high | Sonnet | Medium |
+| 20 | Project labor on a quote: hours and a rate for the whole quote, added to the labor per print (maths and document) | todo | Qwen | xhigh | Opus | High |
+| 19 | Quote page: number fields can be emptied, and take a comma or a period | todo | Qwen | high | Sonnet | Medium |
+| 18 | The Admin role's alerts can be changed; its permissions stay fixed | todo | Claude · Sonnet | Medium | Opus | High |
+| 17 | Alerts history: a long title shows its first 50 characters and (...), the whole text in a hint box on hover | todo | Qwen | high | Sonnet | Medium |
 | Release 6.6.0-alpha.4 | - | ✅ verified | Claude · Haiku | Low | none | - |
 | 16b | The save bar stays in view on the printer, accessory, spool, order, print and project folder forms | ✅ verified | Qwen | low | Sonnet | Medium |
 | 16 | After Save, the save bar stays in view and says Saved, also in the template editors | ✅ verified | Qwen | high | Sonnet | Medium |
@@ -39,7 +47,7 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 
 | Stage | Who | Command | Ends with |
 |---|---|---|---|
-| Plan | Claude (Opus) | `/plan-step <request>` | a step below with Status `todo` |
+| Plan | Claude (Opus) | `/plan-step <request or list>` | one or more steps below with Status `todo` |
 | Build | the step's **Builder** (usually Qwen, the "Qwen local" profile) | `/clear`, then `/build-step N` | a `wip(...)` commit, Handoff filled, Status `built` |
 | Verify | the step's **Verifier** (Claude) | `/clear`, then `/verify-step N` | one conventional commit, Status `verified` (or `rework` with a Fix list) |
 
@@ -490,6 +498,212 @@ The three existing tests of the file, `DocumentTemplatePage.test.tsx` and `Email
 **Builder:** Claude · Haiku · Low · **Verifier:** none (the release checks are its verification)
 **Scope:** `/release alpha 6.6.0-alpha.4`
 **Done when:** every step above is `verified`; `dev` and the tag `v6.6.0-alpha.4` are pushed; the workflow is green; the pre-release is published.
+
+### Step 17 - Alerts history: a long title shows its first 50 characters and (...), the whole text in a hint box on hover
+**Status:** todo
+**Builder:** Qwen · high · **Verifier:** Sonnet · Medium
+**Needs:** none
+**Why:** a title longer than its column makes the Alerts history table scroll sideways on a desktop.
+**Read first:** `apps/web/src/pages/alerts/AlertsPage.tsx` lines 180-290 (`Title`, its `inList` link) and 590-640 (`History`, the `alert` column) · `apps/web/src/components/HintIcon.tsx` (whole, 2 KB: the tooltip's look) · `apps/web/src/lib/placePopover.ts` (whole) · `apps/web/src/components/Combobox.tsx` lines 120-140 and 225-240 (a `popover="manual"` placed with `placePopover`) · `e2e/alert-view.e2e.ts` lines 39-57 · `docs/design-hints.md` (whole, 3 KB)
+**Copy from:** `HintIcon.tsx` (open state, Escape, the tooltip's classes) · `FormField.tsx` (`children` as a function that gets props)
+**Scope:** only the Alerts history table. The **Needs attention** list, the alert's own page and `DataTable` don't change. `HintIcon` can't be used: its absolute box would be cut off by the table's scroll area, so the box is a popover (top layer).
+1. `apps/web/src/lib/cutText.ts` (new): `export const cutText = (text: string, max = 50): string | null`. Count characters with `const chars = [...text]`; `chars.length > max` returns `chars.slice(0, max).join("").trimEnd()`, else `null` (it fits).
+2. `apps/web/src/components/HoverText.tsx` (new): `HoverText({ text, children }: { text: string; children: (p: HoverProps) => ReactNode })`, with `HoverProps = { onMouseEnter, onMouseLeave, onFocus, onBlur }` (each `() => void`). It returns `<span ref={anchor}>{children({...})}{open && <span ref={box} popover="manual" role="tooltip" className="pointer-events-none fixed max-w-sm whitespace-normal rounded-md border border-border bg-surface px-2.5 py-1.5 text-xs leading-snug text-fg wrap-anywhere">{text}</span>}</span>`. The box is in the page only while open, so the full text never counts twice. Mouse enter and focus open it, mouse leave and blur close it. A `useLayoutEffect` on `[open]`: when open, `box.current.showPopover()`, then `placePopover(anchor.current, box.current)`; close on Escape (`document`, `keydown`) and on any scroll (`window.addEventListener("scroll", close, true)`); remove both listeners in the cleanup.
+3. `apps/web/src/pages/alerts/AlertsPage.tsx`: `Title` gets a prop `cut?: boolean` ("in the history table: a long title is cut, the whole one in a box on hover"). In the `if (inList)` branch: `const short = cut ? cutText(text) : null;`. With `short` null, the link stays as it is. Else `<HoverText text={text}>{(p) => <Link {...p} to="/alerts/$id" params={{ id: a.id }} aria-label={text} className={textLink}>{t("alerts:history.cut", { title: short })}</Link>}</HoverText>`. In `History`, the `alert` column's cell is `<Title a={a} inList cut />`.
+4. `docs/design-hints.md`, "Components": one bullet: "`HoverText`: a text cut short in a table cell, its whole text in a box on hover or focus. The link or button keeps the whole text as its `aria-label`. Used by the Alerts history title; not for hints."
+**i18n:** `alerts:history.cut` "{{title}} (...)"
+**Tests:** `apps/web/src/lib/cutText.test.ts` (new): 50 characters → null; 51 → the first 50; a space at the cut is trimmed; emoji count as one character · e2e `e2e/alert-view.e2e.ts`, a new test "alerts history: a long title is cut and shown whole on hover": viewport 1440 × 900; `seedPrinter`; a maintenance type named `Clean the nozzle and check the whole extruder for leftover filament` with `intervalDays: 10, warnLeadDays: 10`; on `/alerts` press **Dismiss** on its list item; the table row's link (found with `getByRole("link", { name: /leftover filament/ })`) has a visible text that ends in `(...)` and doesn't contain `leftover`; no `tooltip` before; `hover()` shows `getByRole("tooltip")` with `leftover filament`; `page.mouse.move(0, 0)` removes it; focus on the link shows it and Escape closes it; the table doesn't scroll: `page.getByRole("table", { name: "Alerts history" }).locator("..").evaluate((el) => el.scrollWidth <= el.clientWidth)` is `true`
+**Docs:** `wiki/Alerts.md` "Alerts history", the **Alert** row: "The title, as a link. A title over 50 characters is cut and ends in **(...)**; point at it to read it whole. Filters by kind" · `docs/design-hints.md`: item 4 · screenshots: no
+**Checks:** `pnpm check:changed --step 17 --e2e e2e/alert-view.e2e.ts e2e/responsive.e2e.ts`
+**Done when:** in the history table a title over 50 characters shows its first 50 and `(...)`; pointing at it or tabbing to it shows the whole title in a box that isn't cut off by the table; a shorter title looks as before and has no box; at 1440 px the table doesn't scroll sideways with a long title
+**Commit:** `feat(alerts): a long title in the history is cut, and shown whole on hover`
+**Handoff:** -
+**Fix list:** -
+**Verify log:** -
+
+### Step 18 - The Admin role's alerts can be changed; its permissions stay fixed
+**Status:** todo
+**Builder:** Claude · Sonnet · Medium · **Verifier:** Opus · High
+**Needs:** none
+**Why:** the whole Admin role is read-only, also its **My alerts**, so admins can't set what their role gets. This changes a rule of ADR-0016 (who may write to the Admin role), so Claude builds it.
+**Read first:** `apps/server/src/routes/roles.ts` (whole, 5 KB) · `apps/server/src/routes/users.ts` lines 72-95 (`assertChange`, the `admin_only` rule) · `apps/web/src/pages/settings/RoleEditPage.tsx` (whole, 6 KB) · `apps/web/src/pages/settings/RolesSection.tsx` lines 16-27 · `apps/server/src/auth.test.ts` lines 1094-1124 and 1270-1300 · `docs/adr/0016-roles-permissions-alerts.md` lines 14-20 and 86-92
+**Copy from:** `routes/users.ts` `assertChange` (the `admin_only` error) · `e2e/users.e2e.ts` "users: my alerts and delivery on My account…" (setup, `pick` on an alert kind)
+**Scope:**
+1. `apps/server/src/routes/roles.ts`, `PATCH /:id`: read the role with `out(...)` instead of `editable(...)`. For the Admin role: the body may hold `alertKinds` only; anything else in it, or no `alertKinds`, is 403 `role_builtin` ("Only the alerts of the Admin role can be changed"). Then a caller with a user who isn't in the Admin role (`req.user && !req.user.rights.admin`) is 403 `admin_only` ("Only admins change the Admin role's alerts"). Every other role keeps today's path. `DELETE` keeps `editable`. Update the comment above `rolesRoutes`.
+2. `apps/web/src/pages/settings/RoleEditPage.tsx`: `const alertsFixed = fixed && !own?.admin;` (`own` is `useRights()`). `AlertKindsEditor` takes `disabled={alertsFixed}`; `RightsEditor`, the name and the switch keep `fixed`. The `SaveBar` shows with `!alertsFixed`. On submit, the Admin role sends `{ id: role.id, alertKinds: draft.alertKinds }` only; other roles send the whole draft as now.
+3. `apps/web/src/pages/settings/RolesSection.tsx`: `ROLE_ERRORS` gets `admin_only: "users:list.errors.admin_only"`.
+**i18n:** `users:roles.adminFixed` becomes "The Admin role has every permission. Only its alerts can be changed: it can't be renamed, disabled or deleted." · `users:roles.errors.role_builtin` becomes "Only the alerts of the Admin role can be changed." · no new keys
+**Tests:** `apps/server/src/auth.test.ts`, the test "the Admin role is fixed…": `{ alertKinds: { maintenance_due: "off" } }` by an admin is 200, keeps every other kind, the permissions and the project rights, and an admin without an override of their own no longer gets that alert; `{ name }`, `{ disabled: true }`, `{ permissions }`, `{ alertKinds, name }` and `{}` are `role_builtin`; a manager with `users.manage` outside the Admin role gets `admin_only`; `DELETE` is still `role_builtin` · e2e `e2e/users.e2e.ts`, a new test "users: the Admin role's alerts can be changed, its rights can't": after `/api/auth/setup`, on `/users/roles/00000000-0000-4000-8000-000000000001` **Name** is disabled and a right's control too; pick **Off** for **Maintenance due**, `saveChanges(page)`, reload, it is still **Off**; on `/account` the same kind says it follows the role with **Off**
+**Docs:** `wiki/Roles.md`: the **Admin** row of the roles table, the "Role form" paragraph (the new sentence; who can change them: admins only), "Limits and tips" ("The Admin role is fixed, except for its alerts…") and "Problems and fixes" (the new error text) · `wiki/Alerts.md` "**Admin** gets every kind as **Notify**": add "until someone changes it on the role" · `wiki/First-Run.md` line 74 and `wiki/Glossary.md` **Admin**: only its alerts can be changed · `docs/adr/0016-roles-permissions-alerts.md`: amend the seeded-roles line and "Nobody edits the Admin role itself" ("*amended, 6.6.0 Step 18:* its alert kinds, by Admin-role users only") · screenshots: yes, `wiki-role.png` (it shows the first role, Admin)
+**Checks:** `pnpm check:changed --step 18 --e2e e2e/users.e2e.ts e2e/roles.e2e.ts`
+**Done when:** an admin opens the Admin role, changes an alert kind, saves, and it stays; its name, state and rights can't be changed in the page or through the API; someone with **Users and roles** who isn't an admin sees the alerts read-only and the API refuses them; other roles work as before
+**Commit:** `feat(users): the Admin role's alerts can be changed`
+**Handoff:** -
+**Fix list:** -
+**Verify log:** -
+
+### Step 19 - Quote page: number fields can be emptied, and take a comma or a period
+**Status:** todo
+**Builder:** Qwen · high · **Verifier:** Sonnet · Medium
+**Needs:** none
+**Why:** the fields are `type="number"` with the value written back on each key, so a `0` can't be erased to type a new number, and the browser's language decides which decimal separator works.
+**Read first:** `apps/web/src/pages/quotes/QuoteFormPage.tsx` lines 268-404 (`Num`, `ByHand`), 813-860 (`setPrice`, `setLabor`), 977-981, 1084-1108 and 1275-1390 (the quote lines' inputs) · `apps/web/src/components/DiscountFields.tsx` (whole, 3 KB) · `apps/web/src/components/FormField.tsx` (whole) · `apps/web/src/lib/format.ts` lines 1-50 · `apps/web/src/lib/format.test.ts` lines 1-30
+**Copy from:** `apps/web/src/components/PlateCostFields.tsx`, `HoursInput` (the typed text kept in state while the field has focus, dropped on blur)
+**Scope:** decisions: the fields always show a comma; a period typed becomes one; empty counts as 0 and shows `0` again once left. Exceptions: **Price per kg** stays empty (unknown price, warned about), and **Prints** goes back to `1` (a quote has at least one print). The lifetime hours of a **Production cost** block (`PlateCostFields`) stay as they are: whole hours that can already be emptied.
+1. `apps/web/src/lib/format.ts`, after `formatPercent`, with a JSDoc each:
+   ```ts
+   /** The decimal separator number fields show; a period typed becomes it (6.6.0 Step 19). */
+   export const DECIMAL_MARK = ",";
+   /** A number as a field shows it: "12,5", no thousands separator. */
+   export const decimalText = (n: number) =>
+     new Intl.NumberFormat("en", { useGrouping: false, maximumFractionDigits: 6 })
+       .format(n)
+       .replace(".", DECIMAL_MARK);
+   /** Typed text as a field keeps it, periods as commas; null when it can't be a number. */
+   export function typedDecimal(text: string) {
+     const s = text.trim().replaceAll(".", DECIMAL_MARK);
+     return /^\d{0,12}(,\d{0,6})?$/.test(s) ? s : null;
+   }
+   /** The number of a typed text; null when it has no digit. */
+   export const parseDecimal = (text: string) =>
+     /\d/.test(text) ? Number(text.replace(DECIMAL_MARK, ".")) : null;
+   ```
+2. `apps/web/src/components/DecimalInput.tsx` (new): props `value: number | null`, `onChange: (n: number | null) => void` (null: empty), `min?: number`, `max?: number`, `whole?: boolean`, plus `id`, `aria-label`, `aria-describedby`, `aria-invalid`. An `<input type="text" autoComplete="off" inputMode={whole ? "numeric" : "decimal"} className={inputClass}>` with `const [text, setText] = useState<string | null>(null)` and `value={text ?? (value == null ? "" : decimalText(value))}`.
+   - `onChange`: `const next = typedDecimal(e.target.value)`; return when it is null, or when `whole` and it holds `DECIMAL_MARK` (the key is ignored). When `next !== e.target.value`, keep the caret: read `selectionStart`, set `e.target.value = next`, `setSelectionRange(at, at)`. Then `const n = parseDecimal(next)`: above `max`, `setText(decimalText(max))` and `onChange(max)`; else `setText(next)` and `onChange(n)`.
+   - `onBlur`: when `min != null && (value ?? 0) < min`, `onChange(min)`; then `setText(null)`.
+3. `QuoteFormPage.tsx`:
+   - `Num` becomes `<FormField label={label} hint={hint}>{(p) => <DecimalInput {...p} value min whole onChange />}</FormField>` with props `label`, `value`, `onChange: (n: number | null) => void`, `hint?: string`, `min?`, `whole?`. Drop `step` and `nullable`, also where it is used: the callers already write `n ?? 0`, and **Price per kg** takes `n`.
+   - **Prints**: `whole min={1}`, `onChange={(n) => set({ quantity: n ?? 0 })}` (the maths already count 0 as 1).
+   - The two price inputs in the quote lines and the **Labor (total)** input become `DecimalInput` with the same `aria-label`; `value` is a number, no `String(...)`. `setPrice(key, calc, n: number | null)` and `setLabor(n: number | null)`: `const v = n ?? 0`; equal to the calculated price (`toMinor(v) === calc`) removes the override, else `v` is stored. So an emptied price is 0, and the row's reset button brings the calculated one back. Update the comment above `setName`: a name left empty keeps the default, a price left empty is 0.
+4. `apps/web/src/components/DiscountFields.tsx`: the value input becomes `<DecimalInput {...p} max={d.type === "percent" ? 100 : undefined} value={shown(d)} onChange={(n) => set(withShown(d.type, n ?? 0))} />`. The client form uses this component too, and gets the same fields.
+5. `docs/dev/builder.md`, "Where to copy from", after "Numbers, money, dates": a row "A number field in a quote or a discount" → `apps/web/src/components/DecimalInput.tsx`, "Can be emptied, takes a comma or a period. Inside `FormField`: `{(p) => <DecimalInput {...p} … />}`. Other pages still use `type=\"number\"`."
+**i18n:** none
+**Tests:** `apps/web/src/lib/format.test.ts`: `decimalText(12.5)` "12,5", `decimalText(1234)` "1234"; `typedDecimal` of "12.5", "12,", ",5", "" kept with commas, of "1,2,3", "a", "-1", "1.234,56" null; `parseDecimal("0,5")` 0.5, `(",5")` 0.5, `("")` and `(",")` null · e2e `e2e/quotes.e2e.ts`, a new test "quotes: number fields can be emptied, and take a comma or a period" on `/quotes/new`: **Labor rate per hour**: `press("Control+A")`, `press("Backspace")` → `""`, `pressSequentially("12.5")` → `12,5`; **Labor (hours per print)** typed `0,5` → the **Price** card says `Labor€6.25`; cleared and left → `0` and `Labor€0.00`; a letter typed changes nothing; **Prints** cleared and left → `1`; **Price per kg** cleared and left → `""`; **Labor (total)** cleared → the card says `Labor€0.00`, and its reset button brings the calculated value back · existing checks that show a decimal change to a comma: `e2e/quotes.e2e.ts` line 400 (`7,5`), `e2e/clients.e2e.ts` lines 57-58 (`12,5`, `2,3`)
+**Docs:** `wiki/Quotes.md`: "Limits and tips", one bullet ("Number fields take a comma or a period and show a comma. An empty one counts as `0`; **Prints** goes back to `1`, and an empty **Price per kg** is an unknown price."); "Quote lines", first bullet ("A field left as it is keeps the calculated value, and so does an emptied name; an emptied price is `0`. …") · `wiki/Clients.md` "Default discount": "The value takes a comma or a period." · `docs/dev/builder.md`: item 5 · screenshots: no (Step 20b takes the quote form's)
+**Checks:** `pnpm check:changed --step 19 --e2e e2e/quotes.e2e.ts e2e/clients.e2e.ts e2e/quote-slicing.e2e.ts`
+**Done when:** every number field of the quote page, the discounts included, can be emptied with Backspace and typed anew; a period turns into a comma as it is typed and the price follows; the lifetime hours fields work as before; a quote saved with `12,5` opens with `12,5` and the same total
+**Commit:** `feat(quotes): number fields can be emptied, and take a comma or a period`
+**Handoff:** -
+**Fix list:** -
+**Verify log:** -
+
+### Step 20 - Project labor on a quote: hours and a rate for the whole quote, added to the labor per print (maths and document)
+**Status:** todo
+**Builder:** Qwen · xhigh · **Verifier:** Opus · High
+**Needs:** none
+**Why:** labor is per print only, so work done once (design, setup) is multiplied by the prints. This step adds it to the core maths and the quote document; Step 20b adds the fields, Step 20c the import and export.
+**Read first:** `packages/core/src/schemas/cost.ts` lines 52-68 and 184-225 · `packages/core/src/services/cost.ts` lines 218-235 and 305-380 (`computeQuote`) · `packages/core/src/services/quoteDocument.ts` lines 104-250 (`baseLines`, `QuoteDocumentLinesInput`) and 440-458 (`quoteDocumentTotals`) · `apps/server/src/lib/quoteDocument.ts` lines 290-340 · `packages/core/src/services/cost.test.ts` lines 262-300 and 490-560 · `packages/core/src/services/quoteDocument.test.ts` lines 14-60 and 85-140
+**Copy from:** the same files' labor per print (`laborHours`, `laborRatePerHour`, `o.labor`)
+**Scope:** quotes saved before have none of the new fields and must give exactly the same results. No migration: the form and the breakdown are JSON.
+1. `packages/core/src/schemas/cost.ts`: `quoteSettingsSchema` gets `projectLaborHours: z.number().nonnegative().optional()` and `projectLaborRatePerHour: z.number().int().nonnegative().optional()` (JSDoc: labor for the whole quote, not multiplied by the prints; minor units per hour; absent: none). `quoteBreakdownSchema` gets `projectLabor: minor.optional()` after `laborTotal` ("Labor for the whole quote, once; absent: none. Part of `laborTotal` when that is there, and never in `labor` or `unitPrice`"). Update the JSDoc of `laborTotal`: absent is `labor` × `quantity` + `projectLabor` (`laborTotalOf`).
+2. `packages/core/src/services/cost.ts`:
+   - New, before `computeQuote`: `export const laborTotalOf = (q: Pick<QuoteBreakdown, "labor" | "quantity" | "laborTotal" | "projectLabor">) => q.laborTotal ?? q.labor * q.quantity + (q.projectLabor ?? 0);` with a JSDoc ("The labour line's total for the whole quote").
+   - In `computeQuote`: `const projectLabor = overrides?.labor != null ? 0 : Math.round((s.projectLaborHours ?? 0) * (s.projectLaborRatePerHour ?? 0));` and `laborTotal = overrides?.labor != null ? overrides.labor : labor * s.quantity + projectLabor`. `unitPrice`, `subtotal`, the margin, the markup and the production price stay as they are. The labour target already uses `laborTotal`, so its discount and tax follow. Return `...(projectLabor && { projectLabor })` before the `lines` spread. Extend the JSDoc and the one of `QuotePriceOverrides.labor` (a typed total replaces both kinds of labor).
+3. `packages/core/src/services/quoteDocument.ts`:
+   - `QuoteDocumentLinesInput` gets `projectLabor?: { hours: number; ratePerHour: number }` (`labor` is per print).
+   - One function `laborLine(q, o, named): Base[]` replaces the two `if (… > 0) { … lines.push({ kind: "labor" …}) }` blocks of `baseLines`; the document keeps **one** labor line with everything added together. `amount = laborTotalOf(q)`; none when it is 0 or less. Collect the hours behind it: for `q.labor > 0`, `o.labor` with its hours × `q.quantity`, when `l.hours > 0 && Math.round(l.hours * l.ratePerHour) === q.labor`; for `q.projectLabor`, `o.projectLabor` with its hours, when they give `q.projectLabor` the same way. The line is in hours (`hours: true`, `quantity` the hours added, `unitPrice` the rate) only when the two amounts add up to `amount` (a typed total doesn't), each amount above 0 has its hours, and all the rates are the same. Otherwise it is flat: without `q.lines` and without `projectLabor`, `quantity: q.quantity`, `unitPrice: q.labor` as today; else `quantity: 1`, `unitPrice: amount`. `target`, `key`, `named`, `unitCost: null` and `calculated: false` stay.
+   - `quoteDocumentTotals`: the subtotal is the lines' sum + `laborTotalOf(q)` with `q.lines`, else `q.unitPrice * q.quantity + (q.projectLabor ?? 0)`.
+   - Update the JSDoc of `quoteDocumentLines` ("Then labor…").
+4. `apps/server/src/lib/quoteDocument.ts`, `quoteDocumentModel`: read `q.form.projectLaborHours` and `q.form.projectLaborRate` with `num(...)` as `laborHours` and `laborRate` are, and pass `projectLabor: { hours, ratePerHour: toMinor(rate) }` when both are there.
+**i18n:** none
+**Tests:** `packages/core/src/services/cost.test.ts`: 0.5 h × 10.00 per print and 2 h × 15.00 for the project over 3 prints: `labor` 500, `projectLabor` 3000, `unitPrice` without it, total = `unitPrice` × 3 + 3000; project labor alone; a discount and a tax on labour count it, those on production don't; with a manual line `laborTotal` holds both; a typed labor total replaces both (`projectLabor` absent); without the new settings the result equals today's (`toEqual`, no new key) and `quoteBreakdownSchema.parse(q)` equals `q` · `packages/core/src/services/quoteDocument.test.ts`: same rate → one line of 3.5 h at the rate; different rates → Qty 1 at the total; project labor alone → its hours; the lines add up to the totals' subtotal with and without overrides · `apps/server/src/quoteDocument.test.ts`: a quote whose form has project labor gives its document line
+**Docs:** `docs/adr/0025-accounting-taxes-documents.md`: a section "Labor for the whole quote (6.6.0 Step 20)" after "Added lines with a kind…": the two form fields, `projectLabor`, the one labor line and when it shows hours · `docs/architecture.md`, "The quote document": one sentence on the labor line · wiki: none (no screen changes until Step 20b) · screenshots: no
+**Checks:** `pnpm check:changed --step 20 --e2e e2e/quotes.e2e.ts`
+**Done when:** `computeQuote` adds the project labor once, whatever the prints; discounts and taxes on labor count it; the document shows one labor line with both added together; every existing test passes unchanged
+**Commit:** `feat(quotes): labor for the whole quote in the price and the document`
+**Handoff:** -
+**Fix list:** -
+**Verify log:** -
+
+### Step 20b - Project labor on a quote: the hours and rate fields, and its row on the Price card
+**Status:** todo
+**Builder:** Qwen · high · **Verifier:** Sonnet · Medium
+**Needs:** Step 19, Step 20
+**Read first:** `apps/web/src/pages/quotes/QuoteFormPage.tsx`: `type Form`, `pricingOf`, `initial`, `Num`, the `settings` object, `laborCalc`, and the **Pricing** card (`c-price`) · `apps/web/src/components/CostBreakdown.tsx`, `QuoteBreakdownView` · `packages/core/src/services/cost.ts`, `laborTotalOf` (Step 20) · `e2e/quotes.e2e.ts` lines 124-192 and 324-360
+**Copy from:** `QuoteFormPage.tsx`, the fields **Labor (hours per print)** and **Labor rate per hour**
+**Scope:** after Step 19, `Num` is a `FormField` with a `DecimalInput` and takes `hint`; after Step 20, `quoteSettingsSchema` has `projectLaborHours` and `projectLaborRatePerHour`, and the breakdown `projectLabor`.
+1. `apps/web/src/pages/quotes/QuoteFormPage.tsx`:
+   - `Form`: `projectLaborHours: number; projectLaborRate: number;` after `laborRate` ("For the whole quote, once (6.6.0 Step 20b)"); both in `pricingOf`; in `initial`, hours `0` and the rate `ctx.quoteDefaults.laborRatePerHour / 100`. `restore` needs no change: an older quote takes these defaults.
+   - `settings`: `projectLaborHours: f.projectLaborHours`, `projectLaborRatePerHour: toMinor(f.projectLaborRate)`.
+   - `laborCalc`: add `Math.round(f.projectLaborHours * toMinor(f.projectLaborRate))`, so **Labor (total)** holds both.
+   - The **Pricing** card: the two new `Num` fields right after **Labor rate per hour**, so the grid has one row per kind of labor; the hours field with the hint.
+2. `apps/web/src/components/CostBreakdown.tsx`, `QuoteBreakdownView`: `laborTotal = laborTotalOf(quote)` (import it from core); `const projectLabor = quote.projectLabor ?? 0;`; the price without `lines` is `quote.unitPrice * quantity + projectLabor`. Without `lines`: a row `t("costs:quote.projectLabor")` right after **Price per print**, only when `projectLabor` isn't 0; **Price per print** is strong only when there is no project labor either; where the total row shows with `quantity > 1`, it also shows with project labor. With `lines`, the one labor row already has both.
+**i18n:** `costs:form.projectLaborHours` "Project labor (hours)" · `costs:form.projectLaborHoursHint` "Work done once for the whole quote, such as design or setup. The number of prints doesn't multiply it. It is added to the labor per print." · `costs:form.projectLaborRate` "Project labor rate (per hour)" · `costs:quote.projectLabor` "Project labor"
+**Tests:** e2e `e2e/quotes.e2e.ts`, a new test "quotes: labor for the whole quote is added to the labor per print": markup and margin 0; **Grams** 100, **Price per kg** 20, **Labor (hours per print)** 1, **Labor rate per hour** 10, **Prints** 2, **Project labor (hours)** 1.5, **Project labor rate (per hour)** 20: the **Price** card says `Price per print€12.00`, `Project labor€30.00`, `Total for 2 prints€54.00`, and **Labor (total)** is `50`; with **Prints** 1 the total row still shows (`Total for 1 print€42.00`); back to 2 prints, save, reopen from the list: the fields, the card and the list's total are the same; **Generate document** downloads. The existing tests pass unchanged (the new labels don't match `Labor rate per hour`)
+**Docs:** `wiki/Quotes.md`: "Pricing" (two rows after **Labor rate per hour**), **Discount on labor** and **Tax on labor** (the project labor counts too), "Price" (the **Project labor** row, and that the totals include it), the document's "Lines" row and the paragraph on the labor line (one line with both added: hours × rate when both have the same rate, else Qty `1` with the total), "Worked example" (one sentence: 2 project hours at `12.00` add 24.00 once, 47.31 in all) · `wiki/Quotes-Settings.md` **Labor rate per hour**: both labor rates of a new quote start with it · README: none · screenshots: yes, `quote-new.png` and `quote.png` (the Pricing card)
+**Checks:** `pnpm check:changed --step 20b --e2e e2e/quotes.e2e.ts e2e/quote-slicing.e2e.ts e2e/clients.e2e.ts e2e/responsive.e2e.ts`
+**Done when:** the Pricing card has a line for the labor per print and one for the project, each with hours and a rate; the price counts the second once, whatever the prints, and the PDF shows them added together; an older quote opens with its saved price, 0 project hours, and isn't marked as changed
+**Commit:** `feat(quotes): labor hours and rate for the whole project`
+**Handoff:** -
+**Fix list:** -
+**Verify log:** -
+
+### Step 20c - Project labor in the quotes import and export
+**Status:** todo
+**Builder:** Qwen · high · **Verifier:** Sonnet · Medium
+**Needs:** Step 20, Step 20b
+**Why:** without these columns an exported quote loses its project labor when the file is imported.
+**Read first:** `packages/core/src/schemas/import.ts` lines 368-405 (`quotes` columns) · `apps/server/src/import/commerce.ts` lines 232-320 (`typedPrint` to `targets`) and 335-360 (`create`) · `apps/web/src/locales/en/import.json` lines 284-300 · `apps/server/src/importExport.test.ts` lines 269-315
+**Copy from:** the same files' `laborHours` and `laborRate`
+**Scope:**
+1. `packages/core/src/schemas/import.ts`: after `laborRate`, `{ key: "projectLaborHours", type: "number", label: "import:quotes.columns.projectLaborHours" }` and `{ key: "projectLaborRate", type: "money", label: "import:quotes.columns.projectLaborRate" }`.
+2. `apps/server/src/import/commerce.ts`: `settingsOf` gives `projectLaborHours: num(v.projectLaborHours) ?? 0` and `projectLaborRatePerHour: num(v.projectLaborRate) ?? minor(prefs.laborRatePerHour)`; `formOf` gives `projectLaborHours: s.projectLaborHours ?? 0` and `projectLaborRate: (s.projectLaborRatePerHour ?? 0) / 100`; `targets` writes both columns as it writes `laborHours` and `laborRate` (empty for an older quote).
+**i18n:** `import:quotes.columns.projectLaborHours` "Project labor hours" · `import:quotes.columns.projectLaborRate` "Project labor rate per hour" · `laborHours` keeps its label "Labor hours": files exported before have it as their header
+**Tests:** `apps/server/src/importExport.test.ts`: a quotes file with `projectLaborHours` 1.5 and `projectLaborRate` 20 over 2 prints: `quote.projectLabor` 3000, in the total once, and `form.projectLaborHours` 1.5, `form.projectLaborRate` 20; its own export imported again gives a quote with the same total; the existing file without the columns gives the same totals as before.
+**Docs:** `wiki/Import-and-Export.md`, the **Quotes** row: "**Project labor hours** and **Project labor rate per hour** are the labor for the whole quote, counted once." · screenshots: no
+**Checks:** `pnpm check:changed --step 20c --e2e e2e/import-orders.e2e.ts`
+**Done when:** a quotes export has the two columns, and importing the file gives quotes with the same project labor and total; files without the columns import as before
+**Commit:** `feat(import): project labor in the quotes import and export`
+**Handoff:** -
+**Fix list:** -
+**Verify log:** -
+
+### Step 21 - Project page: with no prints yet, "Production cost of one print" takes the full width
+**Status:** todo
+**Builder:** Qwen · low · **Verifier:** Sonnet · Medium
+**Needs:** none
+**Why:** the two cost cards share a two-column row. Without prints, **Cost of printed copies** isn't there and half the row stays blank.
+**Read first:** `apps/web/src/pages/projects/ProjectDetailPage.tsx` lines 341-353 (`PrintedCost`, null without prints) and 445-512 (the two places the cards go) · `e2e/project-gallery.e2e.ts` lines 1-32 (a project with images) · `e2e/project-slicing.e2e.ts` lines 96-150 (a project whose estimate shows)
+**Copy from:** nothing: one Tailwind variant each (`*:` is every child, `only:` an only child)
+**Scope:** only the classes below; the cards don't change.
+1. `ProjectDetailPage.tsx`, the cards' row under the plates (with a gallery): `className="mt-6 grid items-start gap-6 lg:grid-cols-2 *:only:lg:col-span-2"`, with the comment `// One card (no prints yet, or no estimate) takes the whole row.`
+2. The same file, the cards' column at the top (without a gallery): add `only:lg:col-span-2`, so it takes the whole row when there is no preview beside it. With a 3D preview the cards stay next to it, as now: there is no blank space there.
+**i18n:** none
+**Tests:** e2e `e2e/project-gallery.e2e.ts`, a new test "project detail: the production cost card takes the full width until there are prints" at 1440 × 900: a project folder with `front.png` and a copy of `packages/3mf/fixtures/multi_color.3mf`, added with `addRoots` and a scan as the first test does; give it a gallery with the image through the API (`PATCH /api/projects/:id` with `{ gallery: { folders: [], images: ["front.png"] } }`); on its page, the card around the heading **Production cost of one print** (`heading.locator("..")`) is as wide as the row (`locator("../..")` of the heading, within 2 px). Then `POST /api/prints` with `projectId` as `e2e/project-empty-cards.e2e.ts` does, reload: **Cost of printed copies** shows, and the first card is less than 60 % of the row
+**Docs:** `wiki/Projects.md` "Cost cards": "Until the project has prints, **Production cost of one print** takes the full width." · screenshots: no (the demo project has prints; if `project.png` changes, commit it)
+**Checks:** `pnpm check:changed --step 21 --e2e e2e/project-gallery.e2e.ts e2e/project-empty-cards.e2e.ts e2e/project-slicing.e2e.ts`
+**Done when:** a project with a gallery and no prints shows **Production cost of one print** over the whole row on a desktop; with prints the two cards share the row as before; on a phone nothing changes
+**Commit:** `fix(projects): the production cost card takes the full width until there are prints`
+**Handoff:** -
+**Fix list:** -
+**Verify log:** -
+
+### Step 22 - Template editor: a variable as a link's address shows its value and links to it
+**Status:** todo
+**Builder:** Qwen · high · **Verifier:** Sonnet · Medium
+**Needs:** none
+**Why:** with no text selected, **Link** puts its address in as plain text. For `{{company.website}}` that text is never filled, so the email says `{{company.website}}`. The link is lost too when the website is saved without `https://` (`www.example.com`, the example the settings give): the filled address isn't a safe link, so it is dropped. Documents use the same editor and the same code, and get the same fix.
+**Read first:** `apps/web/src/components/richText/RichTextEditor.tsx` lines 52-75 (props, `items`), 205-215 and 296-375 (`LinkForm`) · `packages/core/src/services/richTextFill.ts` lines 1-90 · `packages/core/src/schemas/richText.ts` lines 1-100 · `packages/core/src/services/emailRender.ts` lines 98-110 (the button) and 466-500 (`bare`, `inlinesText`) · `packages/core/src/schemas/documentTemplates.test.ts` lines 370-425 · `apps/web/src/components/richText/RichTextEditor.test.tsx` lines 1-75 and 148-160
+**Copy from:** `richTextFill.ts`, `fillMarks` (a regular expression over `{{name}}`) · `RichTextEditor.test.tsx`, `mount`
+**Scope:**
+1. `packages/core/src/schemas/richText.ts`, two exported functions after `richInlineSchema`:
+   - `splitVariables(node: z.infer<typeof richTextNodeSchema>): RichInline[]`: the text cut at each `/\{\{\s*([a-z][a-zA-Z0-9]*(?:\.[a-zA-Z0-9]+)+)\s*\}\}/g`, each match a `{ type: "variable", attrs: { name } }`, the rest text nodes (none empty), every piece with the node's `marks` when it has them. No match: `[node]`. A name without a dot (`{{nope}}`) stays text, as today.
+   - `linkHref(address: string): string | null`, for a filled address: trimmed; as it is when `SAFE_LINK` fits; `mailto:` before an email (`/^[^\s@:/]+@[^\s@:/]+\.[^\s@:/]+$/`); `https://` before a bare web address (`/^[\p{L}\p{N}-]+(\.[\p{L}\p{N}-]+)+(:\d+)?([/?#]\S*)?$/u`); else null (`javascript:…`, `data:…`, empty).
+2. `packages/core/src/services/richTextFill.ts`: `fillMarks` uses `const safe = linkHref(href)` and keeps the mark with that address, or drops it on null. `fillInlines` first turns its text nodes into `splitVariables(n)`, before `linesOf`, so a template already saved with the plain text works without editing it. Values are filled after the split and never split again: a client called `{{company.vat}}` stays text. Say so in the file's JSDoc.
+3. `packages/core/src/services/emailRender.ts`: a button's filled address goes through `linkHref` too (null: the button is left out, as now). In `inlinesText`, a label equal to the address without `https://` isn't written twice: add `shown !== href.replace(/^https:\/\//i, "")` to the condition.
+4. `apps/web/src/components/richText/RichTextEditor.tsx`, `LinkForm`: takes `variables={items}`.
+   - Nothing selected: `insertContent(splitVariables({ type: "text", text: value, marks: [{ type: "link", attrs: { href: value } }] }))`, so a variable goes in as its chip, linked.
+   - On submit, a `{{name}}` in the address that `variables` doesn't have is an error (`editor:link.unknown`, with the name in braces) and nothing is inserted. `error` becomes `string | null`, the text to show.
+   - With no variables (the **Send quote** window, where the texts are already filled) the hint is `editor:link.hintPlain`.
+**i18n:** `editor:link.hintPlain` "A web address (https://), an email (mailto:) or a phone number (tel:)." · `editor:link.unknown` "This text has no variable {{name}}." (called with `name: "{{company.web}}"`, as `editor:link.hint` gets its example)
+**Tests:** `packages/core/src/schemas/richText.test.ts`: `splitVariables` (a variable alone, text around it, two, spaces in the braces, marks kept, `{{nope}}` unchanged) and `linkHref` (`https://a.io`, `www.a.io`, `a.io/x?y=1`, `info@a.io`, ` https://a.io `; null for `javascript:alert(1)`, `data:x`, `a b.io`, `""`) · `packages/core/src/schemas/documentTemplates.test.ts`, `fillRichText`: a text node `{{company.website}}` linked to `{{company.website}}` gives the site's text and link, with `https://acme.io` and with `www.acme.io` (text `www.acme.io`, link `https://www.acme.io`); a value that holds `{{company.vat}}` stays as written · `packages/core/src/services/emailRender.test.ts`: the same in the HTML and the plain text, and a button to `{{company.website}}` with `www.acme.test` · `RichTextEditor.test.tsx`: Link with an empty selection and `{{company.website}}` hands out a `variable` node with the link mark; `{{company.web}}` shows the error and hands out nothing · e2e `e2e/emails.e2e.ts`, a new test "emails: a link to the company's website shows the address and opens it": `PATCH /api/preferences` with `companyWebsite: "www.acme.test"`; open the Alert template, `selectSection(page, 0)`, click at the end of the text, the toolbar's **Link** button, **Link address** `{{company.website}}`, **Apply**; the text has one more `[data-variable]` chip; the preview frame has a link named `www.acme.test` with `href` `https://www.acme.test` and no `{{company.website}}`; save, reload, the same
+**Docs:** `wiki/Documents.md` "Writing text", a new paragraph: **Link** takes a web address, an email (`mailto:`), a phone (`tel:`) or a variable; with text selected, that text becomes the link; with none, the address goes in as its own text, a variable as its chip, filled when the document is made; an address from a variable without `https://` (`www.example.com`) gets it, and an email gets `mailto:` · `wiki/Emails.md`: the **Button** row (the same for an address from a variable) and, above the variables table, a link to "Writing text" for links · `docs/adr/0026-templates-built-from-sections.md`: amend the link rule ("*6.6.0 Step 22:* …") and that a typed `{{name}}` in a text node is filled · screenshots: no
+**Checks:** `pnpm check:changed --step 22 --e2e e2e/emails.e2e.ts e2e/document-templates.e2e.ts e2e/quotes.e2e.ts`
+**Done when:** adding `{{company.website}}` with **Link** shows a chip in the editor, and the preview and the sent email show the website's address as a working link, with or without `https://` in the settings; a template already saved with the plain `{{company.website}}` text sends right without being edited; an unsafe address is still dropped
+**Commit:** `fix(templates): a variable as a link's address is filled and linked`
+**Handoff:** -
+**Fix list:** -
+**Verify log:** -
 
 ## Release
 
