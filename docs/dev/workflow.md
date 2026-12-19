@@ -24,6 +24,8 @@ one command per step:
  Claude:  /verify-step 10 → /verify-step 11 → /verify-step 12
 ```
 
+One `/plan-step` can also take a whole list of requirements; Claude divides it into steps.
+
 `pnpm step` shows every open step and the next commands for each profile, with their effort levels. The
 **Summary** table at the top of `PLAN.md` lists all steps, done or not, with the model and effort of
 their Builder and Verifier. The skills update it; after changing a step by hand, run
@@ -31,7 +33,7 @@ their Builder and Verifier. The skills update it; after changing a step by hand,
 
 | Stage | Where | Before the command | Command | You get |
 |---|---|---|---|---|
-| Plan | Claude profile | `/model opus`, `/effort high` | `/plan-step <request>` | A step in `PLAN.md`, committed |
+| Plan | Claude profile | `/model opus`, `/effort high` | `/plan-step <request or list>` | One or more steps in `PLAN.md`, committed |
 | Build | **Qwen local** profile | Qwen server running; `/clear`; `/effort <Builder level>` | `/build-step N` | A `wip(…)` commit and a Handoff in the step |
 | Verify | Claude profile | `/clear`; `/model <Verifier>`; `/effort <Verifier level>` | `/verify-step N` | One conventional commit, or `rework` with a Fix list |
 | Release | Claude profile | All steps `verified` | `/release alpha X.Y.Z-alpha.N` or `/release stable X.Y.Z` | Tag, pushed branches, GitHub release |
@@ -62,8 +64,18 @@ Qwen profile they become Qwen's thinking levels: `low` → off (no thinking), `m
 
 ### Several steps in a batch
 
-1. **Claude:** `/plan-step …` once per request. When a step builds on another open one, its **Needs**
-   line says so.
+1. **Claude:** one `/plan-step` with everything you want, in any form (a list, or plain text):
+
+   ```
+   /plan-step
+   - Notes column on the clients table, with a filter
+   - Export the prints list as CSV
+   - The quote page remembers the last margin used
+   ```
+
+   Claude groups or splits the requirements into steps, orders them, and ends with one line per step.
+   Read the steps and change what you disagree with before you build. One `/plan-step` per request
+   works too. When a step builds on another open one, its **Needs** line says so.
 2. **Qwen local:** for each step on `pnpm step`'s Build line, in that order: `/clear`,
    `/effort <its level>`, `/build-step N`. Each ends with the next command. A step whose Builder is
    Claude is built in the Claude profile; `/build-step` stops if a step it needs isn't built yet.
@@ -72,8 +84,9 @@ Qwen profile they become Qwen's thinking levels: `low` → off (no thinking), `m
 4. Steps sent back as `rework` wait until you've verified the rest. Then one switch to Qwen builds
    all their Fix lists, and one switch back verifies them.
 
-Keep a batch small (about 3 to 5 steps), and smaller when the steps build on each other: a mistake in
-the first one is only found after the others are built on it.
+Build and verify in small batches (about 3 to 5 steps), smaller when the steps build on each other: a
+mistake in the first one is only found after the others are built on it. A longer list can be planned in
+one go and built in several batches.
 
 ### A rework round
 

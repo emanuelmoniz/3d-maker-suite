@@ -1,13 +1,16 @@
 ---
 name: plan-step
-description: Add a step to PLAN.md as a work order the builder (usually the local Qwen model) can follow without guessing. Use when the user says "Add this to the plan: ..." or asks for a new plan step.
-argument-hint: <what to build or fix>
+description: Add one or more steps to PLAN.md as work orders the builder (usually the local Qwen model) can follow without guessing. Takes one request or a whole list of requirements and features, and divides it into steps. Use when the user says "Add this to the plan: ..." or asks for new plan steps.
+argument-hint: <what to build or fix, one thing or a list>
 ---
 
-# Plan a step
+# Plan one or more steps
 
-Write the request below as a new step in `PLAN.md`. The builder is often a small local model (Qwen,
-256k context, weak at judging the repo's conventions on its own), so the step has to say **how**, not
+Write the request below as new steps in `PLAN.md`: one step for one small change, several when it holds
+several requirements or a big one. You decide the division (section 2); the user doesn't have to
+number or group anything.
+
+The builder is often a small local model (Qwen, 256k context, weak at judging the repo's conventions on its own), so a step has to say **how**, not
 only **what**: exact files, the existing code to copy, the i18n keys, the tests and the docs. Every
 design decision is made here, never left to the builder.
 
@@ -15,20 +18,46 @@ Request: $ARGUMENTS
 
 ## 1. Understand
 
-- Read `PLAN.md` (it holds only the open plan). The new step number is the last step's number + 1
+- List every separate requirement in the request, however it is written (bullets, numbers, prose, one
+  long sentence). This list is what section 6 checks against: nothing may be dropped or merged away
+  silently.
+- Read `PLAN.md` (it holds only the open plan). The first new step number is the last step's number + 1
   (the "Done before" list counts). A fix for an earlier step can take a letter (`9b`).
 - Several steps are often planned before any is built. `pnpm step` lists the open ones. If this
   request touches what a `todo`, `built` or `rework` step changes, plan for the code as it will be
   **after** that step: say so in the Scope ("after Step N, `path` has …") and name it in **Needs**.
   Never change a step that is already `built`; plan a new one.
 - If the request is ambiguous in a way that changes what gets built, ask the user (AskUserQuestion)
-  before researching further.
+  before researching further. With several requirements, collect the questions and ask them together.
 - "Release alpha" is not a feature step: add `### Release X.Y.Z-alpha.N` before `## Release` with
-  Builder `Claude · Haiku · Low`, Verifier `none`, Scope `/release alpha X.Y.Z-alpha.N`, then go to 5.
+  Builder `Claude · Haiku · Low`, Verifier `none`, Scope `/release alpha X.Y.Z-alpha.N`, then go to 6.
+  Inside a longer list it goes after the steps it should ship.
 
-## 2. Research the code
+## 2. Divide into steps
 
-Find, with Grep/Glob and short reads:
+Skip this when the request is one small change. Otherwise look at the code just enough to see which
+files each requirement touches, then group them:
+
+- **One step = one result** the user can see and check, with one conventional commit. Unrelated
+  requirements never share a step, even small ones.
+- **Put together** requirements that change the same component or the same few files for the same
+  purpose, and tiny changes of one kind on one screen (two labels, a column and its filter).
+- **Split** a requirement that goes over the size limit in section 4, or that has a risky part
+  (schema, migration, API, secrets) and a simple part (UI, docs): the part the others stand on first.
+  Docs and tests stay in the step they belong to, never in a step of their own at the end.
+- **Order** by dependency first (`Needs`), then so that steps changing the same files follow each
+  other. Keep steps independent where possible, so one `rework` doesn't hold up the rest.
+- **Number** separate requirements `N`, `N+1`, `N+2`; the parts of one split requirement `N`, `Nb`,
+  `Nc`.
+
+Don't ask the user to approve the division: tell them in one short line per step what it will be, and
+go on. They can change it before anything is built. Then do sections 3 to 5 **one step at a time**,
+writing each step into `PLAN.md` before researching the next, so a long session loses nothing. Plan
+each step for the code as the steps before it leave it.
+
+## 3. Research the code
+
+For each step, find with Grep/Glob and short reads:
 - every file to change, and the component or page to copy from (start from `docs/dev/builder.md`;
   name the exact field or function, e.g. "the Preview file field in `ProjectFormPage.tsx`");
 - the i18n namespace, and the exact English text of each new key when the user gave it;
@@ -36,7 +65,7 @@ Find, with Grep/Glob and short reads:
 - the wiki page(s) and screenshots the change touches, and any doc CLAUDE.md's "Docs follow the
   code" rule names (architecture, ADR, README).
 
-## 3. Decide
+## 4. Decide
 
 - **Builder:** `Qwen · high` for code, `Qwen · xhigh` for tricky logic, `Qwen · low` for docs-only or
   mechanical steps. `Claude · <model> · <effort>` when the step is security-sensitive (auth, rights,
@@ -46,9 +75,9 @@ Find, with Grep/Glob and short reads:
 - **Size:** a step a Qwen builder takes must change at most about 8 files and read at most about
   200 KB in total. Split anything bigger into `N`, `Nb`, `Nc`, each one usable on its own.
 
-## 4. Write the step
+## 5. Write the step
 
-Insert it before `## Release`, replacing nothing, in exactly this form:
+Insert it after the last step, before `## Release`, replacing nothing, in exactly this form:
 
 ```
 ### Step N - <title, in the user's words>
@@ -71,12 +100,17 @@ Insert it before `## Release`, replacing nothing, in exactly this form:
 **Verify log:** -
 ```
 
-## 5. Finish
+## 6. Finish
 
-- If the request came from a backlog item, add its row to `plans/backlog-map.md` (local, gitignored).
+- Several steps: check the list from section 1 against them. Every requirement is in a step's Scope, or
+  is named in the summary as left out, with the reason. Every `Needs` names a step that comes earlier.
+- If a requirement came from a backlog item, add its row to `plans/backlog-map.md` (local, gitignored).
 - Run `pnpm step --table`: it rewrites the Summary table at the top of `PLAN.md` from the steps. Run
   it after any other edit of a step too. Never edit the table by hand.
-- Commit only `PLAN.md`: `chore(plan): add step N - <title>`. Don't push.
-- Tell the user, in at most four lines: the step with its Builder/Verifier and Needs, then both ways
-  on: plan another step (`/clear`, `/plan-step …`), or switch to the Qwen local profile and build the
-  waiting steps one at a time, in the order of `pnpm step`'s Build line (with each one's effort).
+- Commit only `PLAN.md`, once for the whole request: `chore(plan): add step N - <title>`, or
+  `chore(plan): add steps N to M - <what they cover>`. Don't push.
+- Tell the user, one line per step: number, title, Builder/Verifier, Needs, and which of their
+  requirements it covers when that isn't obvious. Add what was left out, if anything. More than about
+  5 steps: suggest where to stop and verify before building on. Then, in at most two lines, both ways on:
+  plan more (`/clear`, `/plan-step …`), or switch to the Qwen local profile and build the waiting
+  steps one at a time, in the order of `pnpm step`'s Build line (with each one's effort).

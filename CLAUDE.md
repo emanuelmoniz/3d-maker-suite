@@ -64,7 +64,7 @@ docs/dev/          builder.md (the builder's cookbook: which code to copy for ea
 ## Workflow
 - Work is driven by `PLAN.md`, which holds only the open plan. Read **only the step you're on**. Never read `plans/backlog-map.md` or the plan history unless asked.
 - **Every step runs plan → build → verify (standing rule):**
-  - **Plan** (Claude): `/plan-step <request>` writes the step as a work order (files, code to copy, i18n keys, tests, docs, checks, Builder and Verifier). "Add this to the plan: ..." means `/plan-step`; "release alpha" adds an alpha release step. An open plan ends with an unnumbered release step.
+  - **Plan** (Claude): `/plan-step <request>` writes each step as a work order (files, code to copy, i18n keys, tests, docs, checks, Builder and Verifier). The request can be a list of requirements: Claude divides it into steps. "Add this to the plan: ..." means `/plan-step`; "release alpha" adds an alpha release step. An open plan ends with an unnumbered release step.
   - **Build** (the step's Builder, usually the local Qwen model in the "Qwen local" profile): `/build-step N` builds it, runs its checks, fills the Handoff and commits it as `wip(<scope>): step N - ...`. Status `built`.
   - **Verify** (the step's Verifier, Claude): `/verify-step N` reviews the diff, re-runs the checks, fixes small problems itself or sends the step back as `rework` with a Fix list (it takes the step over after two rounds), then squashes the step's WIP commits into one conventional commit (`pnpm step N --squash`). Status `verified`.
   - **PLAN.md's Summary table is generated.** After any change to a step (added, built, rework, verified, released, or edited by hand) run `pnpm step --table` before the commit; never edit the table itself.
