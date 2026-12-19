@@ -54,8 +54,8 @@ test("clients: create, edit, duplicates show an error on their field", async ({ 
   await expect(details).toContainText("Discount on production12.5%");
   await expect(details).toContainText(/Discount on labor\D*2\.30/);
   await page.getByRole("link", { name: "Edit" }).click();
-  await expect(production.getByLabel("Percentage (%)")).toHaveValue("12.5");
-  await expect(labour.getByLabel("Amount", { exact: true })).toHaveValue("2.3");
+  await expect(production.getByLabel("Percentage (%)")).toHaveValue("12,5");
+  await expect(labour.getByLabel("Amount", { exact: true })).toHaveValue("2,3");
   await page.goBack();
 
   await page.goto("/clients");

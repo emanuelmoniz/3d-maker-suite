@@ -23,6 +23,25 @@ export const formatCurrency = (amount: number, currency = "EUR") =>
 /** 23 → "23%", with up to the three decimals a tax can have. */
 export const formatPercent = (percent: number) => formatPercentIn(locale(), percent);
 
+/** The decimal separator number fields show; a period typed becomes it (6.6.0 Step 19). */
+export const DECIMAL_MARK = ",";
+
+/** A number as a field shows it: "12,5", no thousands separator. */
+export const decimalText = (n: number) =>
+  new Intl.NumberFormat("en", { useGrouping: false, maximumFractionDigits: 6 })
+    .format(n)
+    .replace(".", DECIMAL_MARK);
+
+/** Typed text as a field keeps it, periods as commas; null when it can't be a number. */
+export function typedDecimal(text: string) {
+  const s = text.trim().replaceAll(".", DECIMAL_MARK);
+  return /^\d{0,12}(,\d{0,6})?$/.test(s) ? s : null;
+}
+
+/** The number of a typed text; null when it has no digit. */
+export const parseDecimal = (text: string) =>
+  /\d/.test(text) ? Number(text.replace(DECIMAL_MARK, ".")) : null;
+
 /** "A, B and C" in the UI language. */
 export const formatList = (items: string[]) =>
   new Intl.ListFormat(locale(), { type: "conjunction" }).format(items);

@@ -8,7 +8,8 @@ import {
 } from "@3d-maker-suite/core";
 import { useTranslation } from "react-i18next";
 import { Combobox } from "./Combobox.tsx";
-import { FormField, inputClass } from "./FormField.tsx";
+import { DecimalInput } from "./DecimalInput.tsx";
+import { FormField } from "./FormField.tsx";
 import { Switch } from "./Switch.tsx";
 
 export const DISCOUNT_LABELS = {
@@ -72,16 +73,11 @@ export function DiscountFields({
                 </FormField>
                 <FormField label={t(TYPES[d.type].value)}>
                   {(p) => (
-                    <input
+                    <DecimalInput
                       {...p}
-                      type="number"
-                      min={0}
                       max={d.type === "percent" ? 100 : undefined}
-                      // "any": inside a form, a step would refuse 12.5 % or 0.30.
-                      step="any"
-                      className={inputClass}
                       value={shown(d)}
-                      onChange={(e) => set(withShown(d.type, e.target.valueAsNumber || 0))}
+                      onChange={(n) => set(withShown(d.type, n ?? 0))}
                     />
                   )}
                 </FormField>

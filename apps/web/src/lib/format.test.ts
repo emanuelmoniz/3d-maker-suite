@@ -1,5 +1,6 @@
 import { expect, test } from "vitest";
 import {
+  decimalText,
   formatBytes,
   formatCurrency,
   formatDate,
@@ -10,8 +11,10 @@ import {
   formatWeight,
   from12h,
   parseDateText,
+  parseDecimal,
   setDateTimePrefs,
   to12h,
+  typedDecimal,
 } from "./format.ts";
 
 test("formats base units for the en locale", () => {
@@ -59,6 +62,23 @@ test("relative times use the largest whole unit", () => {
   expect(ago(2 * 3600 + 59 * 60)).toBe("2 hr. ago");
   expect(ago(86400)).toBe("yesterday");
   expect(ago(400 * 86400)).toBe("last yr.");
+});
+
+test("number fields show and take a comma decimal", () => {
+  expect(decimalText(12.5)).toBe("12,5");
+  expect(decimalText(1234)).toBe("1234");
+  expect(typedDecimal("12.5")).toBe("12,5");
+  expect(typedDecimal("12,")).toBe("12,");
+  expect(typedDecimal(",5")).toBe(",5");
+  expect(typedDecimal("")).toBe("");
+  expect(typedDecimal("1,2,3")).toBeNull();
+  expect(typedDecimal("a")).toBeNull();
+  expect(typedDecimal("-1")).toBeNull();
+  expect(typedDecimal("1.234,56")).toBeNull();
+  expect(parseDecimal("0,5")).toBe(0.5);
+  expect(parseDecimal(",5")).toBe(0.5);
+  expect(parseDecimal("")).toBeNull();
+  expect(parseDecimal(",")).toBeNull();
 });
 
 test("parseDateText reads the saved format and rejects impossible days", () => {

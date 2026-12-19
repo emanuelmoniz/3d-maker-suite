@@ -14,7 +14,7 @@ Only the plan in progress lives here. Earlier plans (4.1.0 to 6.5.0) were remove
 | 20c | Project labor in the quotes import and export | todo | Qwen | high | Sonnet | Medium |
 | 20b | Project labor on a quote: the hours and rate fields, and its row on the Price card | todo | Qwen | high | Sonnet | Medium |
 | 20 | Project labor on a quote: hours and a rate for the whole quote, added to the labor per print (maths and document) | todo | Qwen | xhigh | Opus | High |
-| 19 | Quote page: number fields can be emptied, and take a comma or a period | todo | Qwen | high | Sonnet | Medium |
+| 19 | Quote page: number fields can be emptied, and take a comma or a period | ✅ verified | Qwen | high | Sonnet | Medium |
 | 18 | The Admin role's alerts can be changed; its permissions stay fixed | ✅ verified | Claude · Sonnet | Medium | Opus | High |
 | 17 | Alerts history: a long title shows its first 50 characters and (...), the whole text in a hint box on hover | ✅ verified | Qwen | high | Sonnet | Medium |
 | Release 6.6.0-alpha.4 | - | ✅ verified | Claude · Haiku | Low | none | - |
@@ -545,7 +545,7 @@ The three existing tests of the file, `DocumentTemplatePage.test.tsx` and `Email
 - Round 1 · verified · clean · nothing
 
 ### Step 19 - Quote page: number fields can be emptied, and take a comma or a period
-**Status:** todo
+**Status:** verified
 **Builder:** Qwen · high · **Verifier:** Sonnet · Medium
 **Needs:** none
 **Why:** the fields are `type="number"` with the value written back on each key, so a `0` can't be erased to type a new number, and the browser's language decides which decimal separator works.
@@ -587,7 +587,8 @@ The three existing tests of the file, `DocumentTemplatePage.test.tsx` and `Email
 **Commit:** `feat(quotes): number fields can be emptied, and take a comma or a period`
 **Handoff:** -
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · small fixes · the wiki line under "Charge your own price for a line" still said an emptied price field brings the calculated price back
 
 ### Step 20 - Project labor on a quote: hours and a rate for the whole quote, added to the labor per print (maths and document)
 **Status:** todo

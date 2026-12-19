@@ -51,6 +51,7 @@ import {
   QuoteBreakdownView,
 } from "../../components/CostBreakdown.tsx";
 import { DateInput } from "../../components/DateInput.tsx";
+import { DecimalInput } from "../../components/DecimalInput.tsx";
 import { DiscountFields } from "../../components/DiscountFields.tsx";
 import { FoldHeader } from "../../components/FoldHeader.tsx";
 import { FormField, inputClass } from "../../components/FormField.tsx";
@@ -269,30 +270,21 @@ function Num({
   label,
   value,
   onChange,
-  step = 1,
-  nullable,
+  hint,
+  min,
+  whole,
 }: {
   label: string;
   value: number | null;
   onChange: (n: number | null) => void;
-  step?: number;
-  nullable?: boolean;
+  hint?: string;
+  min?: number;
+  whole?: boolean;
 }) {
   return (
-    <label className="grid gap-1.5">
-      <span className="font-medium">{label}</span>
-      <input
-        type="number"
-        min={0}
-        step={step}
-        className={inputClass}
-        value={value ?? ""}
-        onChange={(e) => {
-          const n = e.target.valueAsNumber;
-          onChange(Number.isFinite(n) ? n : nullable ? null : 0);
-        }}
-      />
-    </label>
+    <FormField label={label} hint={hint}>
+      {(p) => <DecimalInput {...p} value={value} min={min} whole={whole} onChange={onChange} />}
+    </FormField>
   );
 }
 
@@ -372,14 +364,11 @@ function ByHand({
             <Num
               label={t("costs:form.grams")}
               value={r.grams}
-              step={0.01}
               onChange={(n) => row(i, { grams: n ?? 0 })}
             />
             <Num
               label={t("costs:form.pricePerKg")}
               value={r.price}
-              step={0.01}
-              nullable
               onChange={(n) => row(i, { price: n })}
             />
             <Button
@@ -812,7 +801,7 @@ function QuoteForm({ ctx, editing }: { ctx: CostContext; editing?: Quote }) {
   ];
   const setOverrides = (patch: (cur: QuoteOverrides) => QuoteOverrides) =>
     setF((cur) => ({ ...cur, overrides: patch(cur.overrides ?? {}) }));
-  // An empty or unchanged name keeps the default; an empty or calculated price keeps the calculated.
+  // A name left empty keeps the default; a price left empty is 0, the calculated one via the row's reset.
   const setName = (key: string, fallback: string, text: string) =>
     setOverrides((cur) => {
       const names = { ...cur.names };
@@ -820,21 +809,18 @@ function QuoteForm({ ctx, editing }: { ctx: CostContext; editing?: Quote }) {
       else names[key] = text;
       return { ...cur, names };
     });
-  const setPrice = (key: string, calc: number, text: string) =>
+  const setPrice = (key: string, calc: number, n: number | null) =>
     setOverrides((cur) => {
       const prices = { ...cur.prices };
-      const n = text === "" ? Number.NaN : Number(text);
-      if (!Number.isFinite(n) || n < 0 || toMinor(n) === calc) delete prices[key];
-      else prices[key] = n;
+      const v = n ?? 0;
+      if (toMinor(v) === calc) delete prices[key];
+      else prices[key] = v;
       return { ...cur, prices };
     });
-  const setLabor = (text: string) =>
+  const setLabor = (n: number | null) =>
     setOverrides((cur) => {
-      const n = text === "" ? Number.NaN : Number(text);
-      return {
-        ...cur,
-        labor: !Number.isFinite(n) || n < 0 || toMinor(n) === laborCalc ? null : n,
-      };
+      const v = n ?? 0;
+      return { ...cur, labor: toMinor(v) === laborCalc ? null : v };
     });
   const rowOverridden = (key: string) =>
     f.overrides?.names?.[key] != null || f.overrides?.prices?.[key] != null;
@@ -974,10 +960,13 @@ function QuoteForm({ ctx, editing }: { ctx: CostContext; editing?: Quote }) {
                 </Button>
               </div>
             </div>
+            {/* A quote has at least one print: emptied and left, it goes back to 1. */}
             <Num
               label={t("costs:form.quantity")}
               value={f.quantity}
-              onChange={(n) => set({ quantity: n ?? 1 })}
+              whole
+              min={1}
+              onChange={(n) => set({ quantity: n ?? 0 })}
             />
           </div>
 
@@ -1085,19 +1074,16 @@ function QuoteForm({ ctx, editing }: { ctx: CostContext; editing?: Quote }) {
             <Num
               label={t("costs:form.laborHours")}
               value={f.laborHours}
-              step={0.25}
               onChange={(n) => set({ laborHours: n ?? 0 })}
             />
             <Num
               label={t("costs:form.laborRate")}
               value={f.laborRate}
-              step={0.5}
               onChange={(n) => set({ laborRate: n ?? 0 })}
             />
             <Num
               label={t("costs:form.failureMargin")}
               value={f.failureMarginPct}
-              step={0.5}
               onChange={(n) => set({ failureMarginPct: n ?? 0 })}
             />
             <Num
@@ -1315,23 +1301,17 @@ function QuoteForm({ ctx, editing }: { ctx: CostContext; editing?: Quote }) {
                     ) : (
                       <span className="hidden sm:block" />
                     )}
-                    <input
+                    <DecimalInput
                       aria-label={t("costs:overrides.priceOf", { name: label })}
-                      type="number"
-                      min={0}
-                      step={0.01}
-                      className={inputClass}
                       value={
                         row.kind === "manual"
-                          ? String(line?.price ?? 0)
+                          ? (line?.price ?? 0)
                           : (f.overrides?.prices?.[row.key] ?? calcOf(row.key) / 100)
                       }
-                      onChange={(e) =>
+                      onChange={(n) =>
                         row.kind === "manual"
-                          ? setLine(row.key, {
-                              price: e.target.value === "" ? 0 : Number(e.target.value),
-                            })
-                          : setPrice(row.key, calcOf(row.key), e.target.value)
+                          ? setLine(row.key, { price: n ?? 0 })
+                          : setPrice(row.key, calcOf(row.key), n)
                       }
                     />
                     {row.kind === "manual" ? (
@@ -1364,16 +1344,10 @@ function QuoteForm({ ctx, editing }: { ctx: CostContext; editing?: Quote }) {
                   onChange={(e) => setName(QUOTE_LABOR_LINE_KEY, laborDefault, e.target.value)}
                 />
                 <span className="hidden sm:block" />
-                <input
+                <DecimalInput
                   aria-label={t("costs:overrides.labor")}
-                  type="number"
-                  min={0}
-                  step={0.01}
-                  className={inputClass}
-                  value={
-                    f.overrides?.labor != null ? String(f.overrides.labor) : String(laborCalc / 100)
-                  }
-                  onChange={(e) => setLabor(e.target.value)}
+                  value={f.overrides?.labor ?? laborCalc / 100}
+                  onChange={setLabor}
                 />
                 {f.overrides?.labor != null || laborName != null ? (
                   <Button

@@ -28,6 +28,7 @@ rule from memory. The verifier adds a line under "Mistakes seen" each time a mis
 | A button that sends a request | `docs/design-busy.md` | `Button`'s `busy` prop (`busy={save.isPending}`); in a list, only on the pressed row (Delete in `BackupSection.tsx`). Never your own spinner or only `disabled`. |
 | A folding section | `apps/web/src/components/Collapsible.tsx` | Closed by default (`defaultOpen` to change it); `FoldHeader` for a custom header. |
 | Numbers, money, dates | `apps/web/src/lib/format.ts` | `formatNumber`, `formatCurrency`, `formatDate`, `formatWeight`… Never `toFixed` or hand-built dates in the UI. |
+| A number field in a quote or a discount | `apps/web/src/components/DecimalInput.tsx` | Can be emptied, takes a comma or a period. Inside `FormField`: `{(p) => <DecimalInput {...p} … />}`. Other pages still use `type="number"`. |
 | Text in the UI | `apps/web/src/locales/en/<namespace>.json` | `t("ns:key", { name })` with `{{name}}` in the text. Plurals are two keys, `"plates_one": "{{count, number}} plate"` and `"plates_other": "{{count, number}} plates"`, called as `t("ns:plates", { count })`. A sentence is one key with variables, never pieces joined. |
 | A zod schema / type | `packages/core/src/schemas/clients.ts` | The one source of types: the API, OpenAPI and the web app import it from `@3d-maker-suite/core`. |
 | An API endpoint | `apps/server/src/routes/clients.ts` | `FastifyPluginAsyncZod`, `HttpError` for errors; registered in `apps/server/src/app.ts` (`app.register(…, { prefix })`). Test: `apps/server/src/clients.test.ts`. |

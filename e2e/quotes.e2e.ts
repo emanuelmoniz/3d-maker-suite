@@ -397,7 +397,7 @@ test("quotes: the line overrides block — labour, a manual line, reset, saved w
   await expect(labor).toHaveValue("10");
   await expect(laborName).toHaveValue("Setup fee");
   await expect(lines.getByLabel("Name of Assembly", { exact: true })).toHaveValue("Assembly");
-  await expect(lines.getByLabel("Price of Assembly", { exact: true })).toHaveValue("7.5");
+  await expect(lines.getByLabel("Price of Assembly", { exact: true })).toHaveValue("7,5");
   await expect(lines.getByRole("combobox", { name: "Kind of Assembly" })).toHaveValue("Labor");
   await expect(lines.getByRole("combobox", { name: "Kind of Shipping" })).toHaveValue("Other");
   // The document is made from the saved quote with its overrides.
@@ -405,6 +405,70 @@ test("quotes: the line overrides block — labour, a manual line, reset, saved w
   const made = page.waitForEvent("download");
   await doc.getByRole("button", { name: "Generate document" }).click();
   expect((await made).suggestedFilename()).toBe(`${Y}-001.pdf`);
+});
+
+test("quotes: number fields can be emptied, and take a comma or a period", async ({
+  page,
+  app,
+}) => {
+  await app.api("PATCH", "/api/preferences", {
+    currency: "EUR",
+    markupPct: 0,
+    failureMarginPct: 0,
+  });
+  await page.goto("/quotes/new");
+  const price = page.getByRole("region", { name: "Price", exact: true });
+  const rate = page.getByLabel("Labor rate per hour");
+  // It can be emptied: the number in it is erased to type a new one, and a period becomes a comma.
+  await rate.press("Control+A");
+  await rate.press("Backspace");
+  await expect(rate).toHaveValue("");
+  await rate.pressSequentially("12.5");
+  await expect(rate).toHaveValue("12,5");
+
+  const hours = page.getByLabel("Labor (hours per print)");
+  await hours.press("Control+A");
+  await hours.pressSequentially("0,5");
+  await expect(hours).toHaveValue("0,5");
+  await expect(price).toContainText("Labor€6.25");
+
+  // Labor (total) emptied is 0; its reset button brings the calculated value back.
+  const labor = page.getByLabel("Labor (total)", { exact: true });
+  await labor.press("Control+A");
+  await labor.press("Backspace");
+  await expect(price).toContainText("Labor€0.00");
+  await page.getByRole("button", { name: "Reset to the calculated value" }).click();
+  await expect(labor).toHaveValue("6,25");
+  await expect(price).toContainText("Labor€6.25");
+
+  // Hours emptied and left count as 0, and show 0 again.
+  await hours.press("Control+A");
+  await hours.press("Backspace");
+  await hours.press("Tab");
+  await expect(hours).toHaveValue("0");
+  await expect(price).toContainText("Labor€0.00");
+
+  // A letter typed changes nothing; leaving the field shows its value again.
+  await rate.press("Control+A");
+  await rate.pressSequentially("abc");
+  await expect(price).toContainText("Labor€0.00");
+  await rate.press("Tab");
+  await expect(rate).toHaveValue("12,5");
+
+  // Prints: a quote has at least one, so emptied and left it goes back to 1.
+  const prints = page.getByLabel("Prints");
+  await prints.press("Control+A");
+  await prints.press("Backspace");
+  await prints.press("Tab");
+  await expect(prints).toHaveValue("1");
+
+  // Price per kg stays empty when emptied: an unknown price.
+  const perKg = page.getByLabel("Price per kg");
+  await perKg.fill("20");
+  await perKg.press("Control+A");
+  await perKg.press("Backspace");
+  await perKg.press("Tab");
+  await expect(perKg).toHaveValue("");
 });
 
 test("quotes: the quote document is made from the saved quote and downloaded", async ({

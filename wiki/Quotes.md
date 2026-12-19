@@ -253,7 +253,7 @@ Quotes made before version 6.5 got a status from what had happened to them: **Ac
 
 Between **Valid until** and **Notes**, the **Quote lines** block lists the quote's lines: one per project, one **Uploaded files** line when you added files, and any lines you added. Each row has a **name** and a **production price**, prefilled with the project's name and what the line is calculated to cost. The **labour** row below them has the same two fields: its name works like a project's, and its price is the labour total for the whole quote.
 
-- A field left as it is (or emptied) keeps the calculated value; a typed one is used instead, on the **Price** card and on the [document](#the-quote-document).
+- A field left as it is keeps the calculated value, and so does an emptied name; an emptied price is `0`. A typed one is used instead, on the **Price** card and on the [document](#the-quote-document).
 - A typed price is the line's **final total**: the number of prints does not multiply it, and the line carries no failure margin or markup. The margin and the markup ride on the calculated lines only. The labour price works the same way for the whole quote.
 - **Discounts** still come off the typed prices, and **taxes** follow each target's settings: an included tax leaves the typed price as what the client pays, an added one goes on top.
 - Each added line has a **kind**, picked next to its price. It decides the discount and tax the line takes:
@@ -456,7 +456,7 @@ For a client who always gets one, set it on the client instead: see [Give a clie
 2. Type the line's name and price. The labour row's price sets the labour for the whole quote; **Add line** adds a line with no project or file. Pick its kind: **Production**, **Labor** or **Other** (see [Quote lines](#quote-lines)).
 3. Press **Save quote**. The **Price** card and the [document](#the-quote-document) use the typed values.
 
-To go back to the calculated price, press the row's reset button, or empty the field.
+To go back to the calculated price, press the row's reset button. An emptied price is `0`.
 
 ### Offer another amount of prints
 
@@ -476,6 +476,7 @@ To go back to the calculated price, press the row's reset button, or empty the f
 - A saved quote isn't marked outdated when a spool price, a filament preset, a material price or a printer or energy rate changes. Open it and press **Update** on the **Prices as saved on** line to take today's prices in.
 - Only plates that are sliced count. With some plates unsliced, the cost is too low, so slice them all first.
 - A spool or material with no price counts as free, and the cost shows the warning. Set the price for a true total.
+- Number fields take a comma or a period and show a comma. An empty one counts as `0`; **Prints** goes back to `1`, and an empty **Price per kg** is an unknown price.
 - A quote made by [importing a file](Import-and-Export.md) has no discount, no tax and no typed [lines](#quote-lines). A file that changes the pricing of a saved quote works both out again: the same discounts, and taxes with the same name and percent.
 - The failure margin and the markup are both on the production cost, never on labor or on [added lines](#quote-lines). A quote with only labor and added lines has neither.
 - Files you add are kept only with the quote. They don't become a project.
