@@ -130,6 +130,20 @@ describe("renderEmail (6.5.0 Step 11)", () => {
     expect(r.text).toBe("site (https://acme.test)\n\nbad");
   });
 
+  it("fills a variable written as text and linked in HTML and plain text, and a button's address from a variable", () => {
+    const c = content(
+      text("m", p(txt("{{company.website}}", "{{company.website}}"))),
+      button("Open", "{{company.website}}"),
+    );
+    const r = renderEmail({ subject: "", content: c }, { "company.website": "www.acme.test" });
+    expect(r.html).toContain('<a href="https://www.acme.test"');
+    expect(r.html).toContain(">www.acme.test</a>");
+    // The address is written once, with the scheme, not as "www.acme.test (https://www.acme.test)".
+    expect(r.text).toContain("https://www.acme.test");
+    expect(r.text).not.toContain("www.acme.test (https://www.acme.test)");
+    expect(r.text).toContain("Open: https://www.acme.test");
+  });
+
   it("draws a button that every client shows, its label readable on its colour", () => {
     const r = renderEmail(
       {

@@ -1,4 +1,4 @@
-import type { DocumentVariableGroup, RichDoc } from "@3d-maker-suite/core";
+import { type DocumentVariableGroup, type RichDoc, splitVariables } from "@3d-maker-suite/core";
 import { EditorContent, useEditor, useEditorState } from "@tiptap/react";
 import {
   type FormEvent,
@@ -226,7 +226,9 @@ export default function RichTextEditor({
       <p id={hintId} className="sr-only">
         {t("editor:toolbarHint")}
       </p>
-      {linkOpen && <LinkForm editor={editor} onClose={() => setLinkOpen(false)} />}
+      {linkOpen && (
+        <LinkForm editor={editor} variables={items} onClose={() => setLinkOpen(false)} />
+      )}
       {selection.variable && (
         <FallbackField
           key={`${selection.variable.name}:${selection.variable.fallback}`}
@@ -293,9 +295,12 @@ const BAR = "flex flex-wrap items-end gap-2 border-b border-border bg-surface-2 
 
 function LinkForm({
   editor,
+  variables,
   onClose,
 }: {
   editor: ReturnType<typeof useEditor>;
+  /** The document's variables, by name; an address may hold one (`{{company.website}}`). */
+  variables: VariableItem[];
   onClose: () => void;
 }) {
   const { t } = useTranslation();
@@ -303,7 +308,7 @@ function LinkForm({
   const [href, setHref] = useState(
     () => (editor.getAttributes("link").href as string | undefined) ?? "",
   );
-  const [error, setError] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const close = () => {
     onClose();
     editor.commands.focus();
@@ -312,18 +317,28 @@ function LinkForm({
     e.preventDefault();
     const value = href.trim();
     if (!isAllowedHref(value)) {
-      setError(true);
+      setError(t("editor:link.invalid"));
+      return;
+    }
+    // A variable the document doesn't have would be sent as written: refuse it.
+    const unknown = [...value.matchAll(/\{\{\s*([\w.]+)\s*\}\}/g)].find(
+      (m) => !variables.some((v) => v.name === m[1]),
+    );
+    if (unknown) {
+      setError(t("editor:link.unknown", { name: `{{${unknown[1]}}}` }));
       return;
     }
     const chain = editor.chain().focus().extendMarkRange("link");
-    // Nothing selected: the address goes in as its own text.
+    // Nothing selected: the address goes in as its own text, a variable as its chip, linked.
     if (editor.state.selection.empty && !editor.isActive("link"))
       chain
-        .insertContent({
-          type: "text",
-          text: value,
-          marks: [{ type: "link", attrs: { href: value } }],
-        })
+        .insertContent(
+          splitVariables({
+            type: "text",
+            text: value,
+            marks: [{ type: "link", attrs: { href: value } }],
+          }),
+        )
         .run();
     else chain.setLink({ href: value }).run();
     onClose();
@@ -338,11 +353,11 @@ function LinkForm({
           // biome-ignore lint/a11y/noAutofocus: the form opens for this field
           autoFocus
           value={href}
-          aria-invalid={error}
+          aria-invalid={error !== null}
           aria-describedby={`${id}-hint`}
           onChange={(e) => {
             setHref(e.target.value);
-            setError(false);
+            setError(null);
           }}
         />
       </label>
@@ -363,9 +378,10 @@ function LinkForm({
         {t("editor:link.cancel")}
       </Button>
       <p id={`${id}-hint`} className={cx("basis-full text-sm", error ? "text-bad" : "text-muted")}>
-        {error
-          ? t("editor:link.invalid")
-          : t("editor:link.hint", { example: "{{company.website}}" })}
+        {error ??
+          (variables.length
+            ? t("editor:link.hint", { example: "{{company.website}}" })
+            : t("editor:link.hintPlain"))}
       </p>
     </form>
   );

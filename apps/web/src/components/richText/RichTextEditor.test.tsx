@@ -151,6 +151,51 @@ describe("RichTextEditor", () => {
     expect(byName("Merge cells")).toBeUndefined();
   });
 
+  it("links a variable address as its chip, and refuses one the document doesn't have", () => {
+    const { host, editor, changes, byName } = mount();
+    act(() => editor.commands.focus("end"));
+    // The form mounts fresh each time it opens, so its controls are found per action.
+    const typeInto = (value: string) =>
+      act(() => {
+        const input = host.querySelector<HTMLInputElement>("form input");
+        if (!input) throw new Error("no address field");
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(
+          input,
+          value,
+        );
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+      });
+    const apply = () =>
+      act(() => host.querySelector<HTMLButtonElement>('form button[type="submit"]')?.click());
+
+    act(() => byName("Link").click());
+    typeInto("{{company.website}}");
+    apply();
+    expect(changes.at(-1)).toEqual({
+      type: "doc",
+      content: [
+        {
+          type: "paragraph",
+          content: [
+            { type: "text", text: "Hello world" },
+            {
+              type: "variable",
+              attrs: { name: "company.website" },
+              marks: [{ type: "link", attrs: { href: "{{company.website}}" } }],
+            },
+          ],
+        },
+      ],
+    });
+
+    // An address with a variable the document doesn't have: an error, and nothing inserted.
+    act(() => byName("Link").click());
+    typeInto("{{company.web}}");
+    apply();
+    expect(host.textContent).toContain("This text has no variable {{company.web}}.");
+    expect(changes).toHaveLength(1);
+  });
+
   it("shows a selected chip's words, and its fallback field", () => {
     const { host, editor } = mount({
       type: "doc",

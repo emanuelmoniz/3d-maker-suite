@@ -421,6 +421,26 @@ describe("fillRichText (6.5.0 Step 5)", () => {
     );
   });
 
+  it("fills a variable written as text and linked, with or without the scheme, and never cuts a value again", () => {
+    const link = (href: string) => [{ type: "link", attrs: { href } }];
+    const filled = (website: string) =>
+      fillRichText(doc(p(txt("{{company.website}}", link("{{company.website}}")))), {
+        ...vars,
+        "company.website": website,
+      }).doc;
+    expect(filled("https://acme.io")).toEqual(
+      doc(p(txt("https://acme.io", link("https://acme.io")))),
+    );
+    expect(filled("www.acme.io")).toEqual(doc(p(txt("www.acme.io", link("https://www.acme.io")))));
+    // A value holding a variable stays as written.
+    expect(
+      fillRichText(doc(p(v("company.name"))), {
+        ...vars,
+        "company.name": "VAT {{company.vat}}",
+      }).doc,
+    ).toEqual(doc(p(txt("VAT {{company.vat}}"))));
+  });
+
   it("drops list items and lists left empty, keeps a table's empty cells", () => {
     const li = (...content: object[]) => ({ type: "listItem", content });
     const cell = (...content: object[]) => ({ type: "tableCell", content });

@@ -9,7 +9,7 @@ Only the plan in progress lives here. Earlier plans (4.1.0 to 6.5.0) were remove
 | Step | Title | Status | Builder | Effort | Verifier | Effort |
 | --- | --- | --- | --- | --- | --- | --- |
 | Release 6.6.0 | Docs, push & stable release | todo | Claude · Haiku | Low | none | - |
-| 22 | Template editor: a variable as a link's address shows its value and links to it | todo | Qwen | high | Sonnet | Medium |
+| 22 | Template editor: a variable as a link's address shows its value and links to it | ✅ verified | Qwen | high | Sonnet | Medium |
 | 21 | Project page: with no prints yet, "Production cost of one print" takes the full width | ✅ verified | Qwen | low | Sonnet | Medium |
 | 20c | Project labor in the quotes import and export | ✅ verified | Qwen | high | Sonnet | Medium |
 | 20b | Project labor on a quote: the hours and rate fields, and its row on the Price card | ✅ verified | Qwen | high | Sonnet | Medium |
@@ -686,7 +686,7 @@ The three existing tests of the file, `DocumentTemplatePage.test.tsx` and `Email
 - Round 1 · verified · clean · nothing
 
 ### Step 22 - Template editor: a variable as a link's address shows its value and links to it
-**Status:** todo
+**Status:** verified
 **Builder:** Qwen · high · **Verifier:** Sonnet · Medium
 **Needs:** none
 **Why:** with no text selected, **Link** puts its address in as plain text. For `{{company.website}}` that text is never filled, so the email says `{{company.website}}`. The link is lost too when the website is saved without `https://` (`www.example.com`, the example the settings give): the filled address isn't a safe link, so it is dropped. Documents use the same editor and the same code, and get the same fix.
@@ -710,7 +710,8 @@ The three existing tests of the file, `DocumentTemplatePage.test.tsx` and `Email
 **Commit:** `fix(templates): a variable as a link's address is filled and linked`
 **Handoff:** -
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · clean · nothing
 
 ## Release
 

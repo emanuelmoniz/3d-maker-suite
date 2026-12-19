@@ -111,7 +111,7 @@ The settings fold into blocks, as in the [document editor](Documents.md#the-edit
 | **Text** | Rich text with variables, written as in a document, see [Writing text](Documents.md#writing-text) | **Text size (pt)**, **Text color**, **Space between paragraphs (mm)** |
 | **Columns** | Two or three texts side by side. On a phone they show one under the other | **Columns**, **Gap between columns (mm)**, each column a fold (**Column 1** open at first, the rest when you need them) with its **Width share** and text |
 | **Image** | Your [company logo](Settings-General.md#company-branding), or a picture you upload. Mail apps that block images show the company name for the logo, and nothing for an uploaded picture | **Picture**: the company logo, or **Upload image** for a PNG, JPEG or SVG of up to 5 MB (**Use the company logo** goes back); **Size**: **Automatic** (never enlarged) or a set width or height; **Alignment** |
-| **Button** | A link drawn as a button, such as **Open the alert** | **Button text** (one line, variables allowed), **Link** (an `https://`, `http://` or `mailto:` address, or one that starts with a variable such as `{{alert.link}}`), **Alignment**, **Button color** or **Use the accent color** |
+| **Button** | A link drawn as a button, such as **Open the alert** | **Button text** (one line, variables allowed), **Link** (an `https://`, `http://` or `mailto:` address, or one that starts with a variable such as `{{alert.link}}`; an address from a variable without a scheme gets one, an email `mailto:`), **Alignment**, **Button color** or **Use the accent color** |
 | **Divider** | A line across the message | **Line color**, **Thickness (pt)** |
 | **Spacer** | Empty room | **Height (mm)** |
 
@@ -128,6 +128,8 @@ A **Quote** template holds default **To**, **Cc** and **Bcc**. The [Send quote](
 - The three fields together take at most 20 entries.
 - The built-in **Quote** template has `{{client.email}}` in **To**, and a new **Quote** template starts the same way. Quote templates made before version 6.5 got it when the app was updated, so they send to the client as before.
 - **Reset** puts the built-in template's **To** back to `{{client.email}}` and empties **Cc** and **Bcc**. **Duplicate** copies all three.
+
+A link's address, in a text section or in a button's **Link**, is filled when the email is made, as [Writing text](Documents.md#writing-text) describes: a variable's address gets the scheme its shape says, and an unsafe one is left out.
 
 ### Variables
 

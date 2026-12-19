@@ -87,6 +87,55 @@ export const richInlineSchema = z.discriminatedUnion("type", [
 ]);
 export type RichInline = z.infer<typeof richInlineSchema>;
 
+/** A `{{name}}` written as text: the name must have a dot, as `VARIABLE_NAME` has it. */
+const VARIABLE_IN_TEXT = /\{\{\s*([a-z][a-zA-Z0-9]*(?:\.[a-zA-Z0-9]+)+)\s*\}\}/g;
+
+const piece = (text: string, marks: RichMark[] | undefined): RichInline => ({
+  type: "text",
+  text,
+  ...(marks && { marks }),
+});
+
+/**
+ * A text node cut at its `{{name}}` text (6.6.0 Step 22): a variable node at each match, the rest
+ * text nodes, none empty, each with the node's marks when it has them. A name without a dot
+ * (`{{nope}}`) stays text, as today. No match: `[node]`.
+ */
+export function splitVariables(node: z.infer<typeof richTextNodeSchema>): RichInline[] {
+  const out: RichInline[] = [];
+  let last = 0;
+  for (const m of node.text.matchAll(VARIABLE_IN_TEXT)) {
+    const start = m.index ?? 0;
+    if (start > last) out.push(piece(node.text.slice(last, start), node.marks));
+    out.push({
+      type: "variable",
+      attrs: { name: m[1] as string },
+      ...(node.marks && { marks: node.marks }),
+    });
+    last = start + m[0].length;
+  }
+  if (!out.length) return [node];
+  if (last < node.text.length) out.push(piece(node.text.slice(last), node.marks));
+  return out;
+}
+
+const EMAIL_ADDRESS = /^[^\s@:/]+@[^\s@:/]+\.[^\s@:/]+$/;
+const BARE_WEB = /^[\p{L}\p{N}-]+(\.[\p{L}\p{N}-]+)+(:\d+)?([/?#]\S*)?$/u;
+
+/**
+ * A filled address as a link the app keeps (6.6.0 Step 22): as it is when `SAFE_LINK` fits it,
+ * `mailto:` before an email, `https://` before a bare web address (`www.example.com`, the example
+ * the settings give); null when no link can be made (`javascript:…`, `data:…`, empty).
+ */
+export function linkHref(address: string): string | null {
+  const a = address.trim();
+  if (!a) return null;
+  if (SAFE_LINK.test(a)) return a;
+  if (EMAIL_ADDRESS.test(a)) return `mailto:${a}`;
+  if (BARE_WEB.test(a)) return `https://${a}`;
+  return null;
+}
+
 const inlines = z.array(richInlineSchema).max(2000).optional();
 export const richParagraphSchema = z.object({
   type: z.literal("paragraph"),

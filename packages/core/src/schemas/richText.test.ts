@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { type RichDoc, richDocSchema } from "./richText.ts";
+import {
+  linkHref,
+  type RichDoc,
+  type RichMark,
+  richDocSchema,
+  splitVariables,
+} from "./richText.ts";
 
 // Cases drafted by the local model (Qwen), reviewed and completed (6.5.0 Step 5).
 
@@ -160,5 +166,44 @@ describe("richDocSchema (6.5.0 Step 5)", () => {
     ["a text of 5001 characters", doc(p(txt("a".repeat(5001))))],
   ] as [string, object][])("refuses %s", (_, d) => {
     expect(richDocSchema.safeParse(d).success).toBe(false);
+  });
+});
+
+describe("splitVariables and linkHref (6.6.0 Step 22)", () => {
+  const node = (text: string, marks?: RichMark[]) =>
+    marks ? { type: "text" as const, text, marks } : { type: "text" as const, text };
+  it("cuts a text node at its variables, keeping marks, and leaves {{nope}} as text", () => {
+    expect(splitVariables(node("{{company.name}}"))).toEqual([v("company.name")]);
+    expect(splitVariables(node("Hi {{company.name}}!"))).toEqual([
+      txt("Hi "),
+      v("company.name"),
+      txt("!"),
+    ]);
+    expect(splitVariables(node("a {{company.name}} b {{client.name}} c"))).toEqual([
+      txt("a "),
+      v("company.name"),
+      txt(" b "),
+      v("client.name"),
+      txt(" c"),
+    ]);
+    expect(splitVariables(node("{{ company.name }}"))).toEqual([v("company.name")]);
+    expect(splitVariables(node("a {{company.name}}", [{ type: "bold" }]))).toEqual([
+      txt("a ", [{ type: "bold" }]),
+      { ...v("company.name"), marks: [{ type: "bold" }] },
+    ]);
+    expect(splitVariables(node("{{nope}}"))).toEqual([txt("{{nope}}")]);
+    expect(splitVariables(node("plain"))).toEqual([txt("plain")]);
+  });
+
+  it("makes a filled address a safe link, adding the scheme its shape says", () => {
+    expect(linkHref("https://a.io")).toBe("https://a.io");
+    expect(linkHref("www.a.io")).toBe("https://www.a.io");
+    expect(linkHref("a.io/x?y=1")).toBe("https://a.io/x?y=1");
+    expect(linkHref("info@a.io")).toBe("mailto:info@a.io");
+    expect(linkHref(" https://a.io ")).toBe("https://a.io");
+    expect(linkHref("javascript:alert(1)")).toBeNull();
+    expect(linkHref("data:x")).toBeNull();
+    expect(linkHref("a b.io")).toBeNull();
+    expect(linkHref("")).toBeNull();
   });
 });

@@ -34,7 +34,9 @@
     "label": "Link",
     "address": "Link address",
     "hint": "A web address (https://), an email (mailto:), a phone number (tel:), or a variable such as {{example}}.",
+    "hintPlain": "A web address (https://), an email (mailto:) or a phone number (tel:).",
     "invalid": "Use an address that starts with https://, http://, mailto: or tel:, or with a variable.",
+    "unknown": "This text has no variable {{name}}.",
     "apply": "Apply",
     "remove": "Remove link",
     "cancel": "Cancel"

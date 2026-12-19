@@ -206,6 +206,8 @@ The built-in template shows every row in this order, the net and the total in bo
 
 Texts are written as in a word processor, with a toolbar above them. **Variable** in the toolbar, or typing `{{`, adds a value of the quote as a chip, such as the client's name or the quote's number, filled in when the document is made. A chip with a warning sign names a variable the document doesn't know: remove it and pick one from the list.
 
+**Link** in the toolbar takes a web address, an email (`mailto:`), a phone number (`tel:`) or a variable, such as `{{company.website}}`. With text selected, that text becomes the link; with none selected, the address goes in as its own text, a variable as its chip, filled in when the document is made. An address from a variable without `https://` (`www.example.com`, the example the settings give) gets it, and an email gets `mailto:`.
+
 **Company logo** in the toolbar adds your logo as a block, and **Upload image** a PNG, JPEG or SVG of your own. Select a picture to set its **Alignment** and **Width (mm)**; an empty width is its own size.
 
 A text can hold tables of your own. The toolbar's table tools add and remove rows and columns, merge and split cells, make the first row a header, and set each cell's background, its lines and their color; drag a column's edge to change its width. Cells can hold variables. A table goes on over as many pages as it needs: its header row repeats at the top of each page, and a row, or rows a merged cell spans, is never split. A row taller than a whole page is cut at the page's end.

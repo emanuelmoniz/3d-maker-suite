@@ -7,14 +7,17 @@ import type {
   RichNode,
   RichTableCell,
 } from "../schemas/richText.ts";
-import { richVariables, SAFE_LINK } from "../schemas/richText.ts";
+import { linkHref, richVariables, splitVariables } from "../schemas/richText.ts";
 
 /**
  * Variables filled into rich text (6.5.0 Step 5, ADR-0026), with the rules the 6.4 text blocks had:
  * a line whose variables are all empty is left out (`VAT: {{company.vat}}` without a VAT number), a
  * value of several lines gives several lines, a value is text and never formatting, and a name
  * `vars` lacks stays as written (`{{nope}}`) and is reported, so the editor can warn about it. A
- * variable's fallback ("—") counts as a value.
+ * variable's fallback ("—") counts as a value. Since 6.6.0 Step 22 a text node holding `{{name}}`
+ * is cut at it first (`splitVariables`), so a template saved with a variable as plain text fills
+ * without editing it; filled values are never cut again, so a value holding `{{company.vat}}` stays
+ * text.
  */
 
 type Vars = Record<string, string>;
@@ -32,7 +35,8 @@ function fillMarks(marks: RichMark[], vars: Vars, unknown: Set<string>): RichMar
         return all;
       })
       .trim();
-    return SAFE_LINK.test(href) ? [{ ...m, attrs: { href } }] : [];
+    const safe = linkHref(href);
+    return safe ? [{ ...m, attrs: { href: safe } }] : [];
   });
 }
 
@@ -53,8 +57,11 @@ export function fillInlines(
   unknown: Set<string> = new Set(),
 ): RichInline[] | null {
   if (!inlines.length) return [];
+  // A variable written as plain text is cut out first, so a saved template fills without editing;
+  // filled values are pushed as they are and never cut again.
+  const split = inlines.flatMap((n) => (n.type === "text" ? splitVariables(n) : [n]));
   const out: RichInline[][] = [];
-  for (const line of linesOf(inlines)) {
+  for (const line of linesOf(split)) {
     const variables = line.flatMap((n) => (n.type === "variable" ? [n] : []));
     for (const v of variables) if (!Object.hasOwn(vars, v.attrs.name)) unknown.add(v.attrs.name);
     if (

@@ -156,6 +156,45 @@ test("emails: a template is edited on its page, with variables and a live previe
   await expect.poll(() => subjectOf(app.api, "builtin-alert")).toBe("{{alert.title}}");
 });
 
+test("emails: a link to the company's website shows the address and opens it", async ({
+  page,
+  app,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await app.api("PATCH", "/api/preferences", { companyWebsite: "www.acme.test" });
+  await page.goto("/settings/emails");
+  await page.getByRole("button", { name: "Edit Alert", exact: true }).click();
+  await expect(page).toHaveURL(/\/settings\/emails\/templates\/builtin-alert$/);
+
+  await selectSection(page, 0);
+  const text = page.getByRole("textbox", { name: "Text of Text" });
+  await text.click();
+  await page.keyboard.press("Control+End");
+  await expect(text.locator("[data-variable]")).toHaveCount(3);
+
+  await page.getByRole("button", { name: "Link", exact: true }).click();
+  await page.getByLabel("Link address", { exact: true }).fill("{{company.website}}");
+  await page.getByRole("button", { name: "Apply" }).click();
+  await expect(text.locator("[data-variable]")).toHaveCount(4);
+
+  // The preview fills the variable: the address as its link, with the scheme added.
+  const mail = page.frameLocator('iframe[title="Preview of Alert"]');
+  await expect(mail.getByRole("link", { name: "www.acme.test" })).toHaveAttribute(
+    "href",
+    "https://www.acme.test",
+  );
+  await expect(mail.getByText("{{company.website}}")).toHaveCount(0);
+
+  await saveTemplate(page);
+  await page.reload();
+  await selectSection(page, 0);
+  await expect(text.locator("[data-variable]")).toHaveCount(4);
+  await expect(mail.getByRole("link", { name: "www.acme.test" })).toHaveAttribute(
+    "href",
+    "https://www.acme.test",
+  );
+});
+
 test("emails: edit, preview and send the test email, with the logo inline", async ({
   page,
   app,

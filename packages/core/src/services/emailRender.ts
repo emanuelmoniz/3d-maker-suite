@@ -14,7 +14,7 @@ import type {
   RichMark,
   RichTableCell,
 } from "../schemas/richText.ts";
-import { SAFE_LINK } from "../schemas/richText.ts";
+import { linkHref, SAFE_LINK } from "../schemas/richText.ts";
 import { fillTemplate } from "./email.ts";
 import { allVariablesEmpty, fillRichText, richHasContent } from "./richTextFill.ts";
 
@@ -103,7 +103,8 @@ export function fillEmailContent(content: EmailContent, vars: Vars) {
           .replace(/\s*\r?\n\s*/g, " ")
           .trim();
         const href = fillPlain(s.href, vars, unknown, true).trim();
-        if (label && SAFE_LINK.test(href)) sections.push({ ...s, label, href });
+        const safe = linkHref(href);
+        if (label && safe) sections.push({ ...s, label, href: safe });
         break;
       }
       default:
@@ -475,7 +476,9 @@ function inlinesText(content: RichInline[] | undefined) {
     if (href === undefined) return;
     const shown = label.trim();
     out +=
-      shown && shown !== href && shown !== bare(href) ? `${label} (${bare(href)})` : bare(href);
+      shown && shown !== href && shown !== bare(href) && shown !== href.replace(/^https:\/\//i, "")
+        ? `${label} (${bare(href)})`
+        : bare(href);
     label = "";
     href = undefined;
   };
