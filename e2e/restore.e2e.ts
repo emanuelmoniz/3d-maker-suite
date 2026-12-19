@@ -113,3 +113,59 @@ test("restore: a waiting restore shows its banner in Settings until it is cancel
   await expect(banner).toHaveCount(0);
   expect(waiting).toBe(false);
 });
+
+test("backups: Delete is busy until the backup is gone from the list", async ({ page }) => {
+  let list = [
+    backup,
+    { ...backup, name: "backup-20261102000000.zip", createdAt: "2026-11-02T00:00:00.000Z" },
+  ];
+  let deletes = 0;
+  let answer = () => {};
+  const answered = new Promise<void>((r) => {
+    answer = r;
+  });
+  let read = () => {};
+  const reread = new Promise<void>((r) => {
+    read = r;
+  });
+  await page.route("**/api/backups", async (r) => {
+    if (deletes) await reread;
+    return r.fulfill({ json: list });
+  });
+  await page.route(`**/api/backups/${backup.name}`, async (r) => {
+    deletes++;
+    await answered;
+    list = list.slice(1);
+    return r.fulfill({ status: 204 });
+  });
+  await page.goto("/settings");
+  const rows = page
+    .getByRole("listitem")
+    .filter({ has: page.getByRole("link", { name: "Download" }) });
+  await expect(rows).toHaveCount(2);
+  const del = rows.first().getByRole("button", { name: "Delete" });
+  await del.click();
+  // Disabled at once with aria-busy; the spinner has no width for its first second, so this waits.
+  await expect(del).toBeDisabled();
+  await expect(del).toHaveAttribute("aria-busy", "true");
+  await expect(del.locator("svg")).toBeVisible();
+  // The pressed row's Restore makes no sense now; the other row's Delete is disabled, no spinner.
+  await expect(rows.first().getByRole("button", { name: "Restore" })).toBeDisabled();
+  await expect(rows.nth(1).getByRole("button", { name: "Delete" })).toBeDisabled();
+  await expect(rows.nth(1).getByRole("button", { name: "Delete" })).not.toHaveAttribute(
+    "aria-busy",
+  );
+  await expect(rows.nth(1).getByRole("button", { name: "Restore" })).toBeEnabled();
+  // A second press sends no second request.
+  await del.click({ force: true });
+  expect(deletes).toBe(1);
+  // The server answered, but the list isn't read again yet: still busy.
+  const again = page.waitForRequest((q) => q.url().endsWith("/api/backups"));
+  answer();
+  await again;
+  await expect(del).toBeDisabled();
+  await expect(del).toHaveAttribute("aria-busy", "true");
+  read();
+  await expect(rows).toHaveCount(1);
+  await expect(rows.first().getByRole("button", { name: "Delete" })).toBeEnabled();
+});

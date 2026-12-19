@@ -47,7 +47,7 @@ Open **Settings** and go to the **Backup & export** section.
 | **Back up automatically every night** | Turns the 03:00 backup on or off | On |
 | **Automatic backups to keep** | How many automatic backups stay. The oldest are deleted. Manual, uploaded and update backups are never removed by this. 1 to 100 | 7 |
 
-Each backup in the list shows its date, its size, **Automatic** when it is one, and **Includes file versions** when it holds them. Next to it: **Download**, **Restore** (Admin only) and **Delete**.
+Each backup in the list shows its date, its size, **Automatic** when it is one, and **Includes file versions** when it holds them. Next to it: **Download**, **Restore** (Admin only) and **Delete**. After you click **Delete**, the button is greyed out, with a spinner if it takes longer than a second, until the backup is gone from the list.
 
 ## Make a backup
 

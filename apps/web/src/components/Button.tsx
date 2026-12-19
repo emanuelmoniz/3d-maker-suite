@@ -18,7 +18,10 @@ export function Button({
   ...props
 }: ButtonHTMLAttributes<HTMLButtonElement> & {
   variant?: keyof typeof variants;
-  /** Disables the button and shows a spinner after about 1 s. Only for actions that can be slow. */
+  /**
+   * Disables the button at once and shows a spinner after about 1 s. For every button that sends a
+   * request (docs/design-busy.md).
+   */
   busy?: boolean;
 }) {
   return (

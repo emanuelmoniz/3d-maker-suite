@@ -237,9 +237,9 @@ Each item gives the exact old text and new text between double quotes; copy them
 - Round 1 · verified · clean · nothing
 
 ### Step 13 - Deleting a backup shows it is working: the Delete button is disabled with a spinner until the row is gone
-**Status:** todo
+**Status:** verified
 **Builder:** Qwen · high · **Verifier:** Sonnet · Medium
-**Base:** -
+**Base:** 8826d5571d9c050db3c920d7c4834c97467575ba
 **Why:** in Settings → Backup & export, **Delete** gives no sign that it was pressed: the row stays until the server has deleted the file and the list is read again, so people press it twice. The app already has the answer, `Button`'s `busy` prop (disabled at once, `aria-busy`, a spinner after about 1 s); this row never used it, and no document says when to use it.
 **Read first:** `apps/web/src/components/Button.tsx` (whole, 1 KB: `busy`) · `apps/web/src/pages/settings/BackupSection.tsx` lines 122-180 (the mutations, `refresh`) and 258-284 (the list) · `e2e/restore.e2e.ts` lines 1-30 (the `backup` fixture and `page.route` on `**/api/backups`) · `docs/design-hints.md` (whole, 3 KB: the shape of a design spec) · `docs/dev/builder.md` lines 18-39 (the table)
 **Copy from:** `BackupSection.tsx`, the **Back up now** button (`busy={create.isPending}`) · `apps/web/src/pages/settings/AccountSources.tsx` line 612 (`sync.isPending && sync.variables?.type === r.type`: which row of a list is the one running) · `e2e/restore.e2e.ts`, the first test (mocked backups)
@@ -297,7 +297,8 @@ Each item gives the exact old text and new text between double quotes; copy them
 **Commit:** `fix(web): deleting a backup keeps its button busy until the row is gone`
 **Handoff:** -
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · small fixes · added the final newline to docs/design-busy.md
 
 ### Step 14 - The sender name accepts the app name too: `{{app.name}}` next to `{{company.name}}`
 **Status:** todo

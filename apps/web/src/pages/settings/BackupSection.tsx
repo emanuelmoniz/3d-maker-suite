@@ -142,6 +142,8 @@ export function BackupSection() {
     mutationFn: (name: string) => api("DELETE", `/api/backups/${name}`),
     onSuccess: refresh,
   });
+  // The row being deleted; pending until the list is read again, as onSuccess returns refresh's promise.
+  const deleting = remove.isPending ? remove.variables : null;
   // Streamed to disk on the server, so its size has no limit but the free space (6.3.0 Step 8e).
   const [progress, setProgress] = useState(0);
   const upload = useMutation({
@@ -271,9 +273,16 @@ export function BackupSection() {
                 {t("settings:backup.download")}
               </a>
               {admin && (
-                <Button onClick={() => setRestoring(b.name)}>{t("settings:backup.restore")}</Button>
+                <Button onClick={() => setRestoring(b.name)} disabled={deleting === b.name}>
+                  {t("settings:backup.restore")}
+                </Button>
               )}
-              <Button variant="ghost" onClick={() => remove.mutate(b.name)}>
+              <Button
+                variant="ghost"
+                busy={deleting === b.name}
+                disabled={remove.isPending}
+                onClick={() => remove.mutate(b.name)}
+              >
                 {t("settings:backup.delete")}
               </Button>
             </li>
