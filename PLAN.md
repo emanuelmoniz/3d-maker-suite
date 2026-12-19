@@ -327,3 +327,54 @@ Each item gives the exact old text and new text between double quotes; copy them
 **Handoff:** -
 **Fix list:** -
 **Verify log:** -
+
+### Step 15 - The mail server card says what is wrong with a value it doesn't accept
+**Status:** todo
+**Builder:** Qwen · high · **Verifier:** Sonnet · Medium
+**Base:** -
+**Why:** in Settings → Emails → **Email (SMTP)**, a **Sender name** the app can't use (`{{client.name}}`) gets no error at the field. Reproduced: with **Send alerts here** off it is saved without a word; with it on, Save is refused and the only text is a grey "Fill in all required fields to turn this on.", which is wrong and stays after the name is corrected, while **Send test** stays off. **Port** (`abc`) and **From address** (`Name <a@b.c>`) do the same. Build it **after Step 14** (`{{app.name}}` accepted): it uses that step's error text.
+**Read first:** `apps/web/src/pages/alerts/ChannelsSection.tsx` (whole, 6 KB) · `apps/web/src/components/FormField.tsx` (whole: the `error` prop) · `apps/web/src/components/SaveBar.tsx` lines 112-215 (`useSavePart`, and `SavePage`'s `save`: it stops at the first field whose `checkValidity()` is false, focuses it and shows its message) · `apps/web/src/pages/settings/PublicAddress.tsx` lines 66-78 · `apps/server/src/alerts/channels.ts` lines 1-22 and 64-76 (`emailConfigSchema`) · `packages/core/src/schemas/emails.ts` lines 20-30 and 71-87 · `e2e/emails.e2e.ts` lines 1-70
+**Copy from:** `apps/web/src/pages/settings/emails/MessageSettings.tsx`, the **Sender name** field (`error` on a `FormField`, checked with the core schema on every render) · `PublicAddress.tsx`, `type` (`setCustomValidity`, so the page's Save stays on and stops at the field)
+**Scope:** only the files below; `SaveBar.tsx`, `FormField.tsx` and the API's behavior don't change (the server still lets a switched-off channel be half-filled), the ntfy card gets no new check, and From address is not checked more strictly than today.
+1. `packages/core/src/schemas/emails.ts`, after `senderNameSchema`, two schemas moved out of the server so the card and the API share them:
+   ```ts
+   /** The mail server's port, as typed. */
+   export const smtpPortSchema = z.string().regex(/^\d+$/);
+   /** The From address alone: the name the mailbox shows is the sender name (6.5.0 Step 3). */
+   export const smtpFromSchema = z
+     .string()
+     .min(1)
+     .refine((s) => !/[<>\r\n]/.test(s), "Only the address: the name goes in Sender name");
+   ```
+2. `apps/server/src/alerts/channels.ts`, `emailConfigSchema`: `port: smtpPortSchema`, `from: smtpFromSchema` (import both from `@3d-maker-suite/core`; drop the comment that moved).
+3. `apps/web/src/pages/alerts/ChannelsSection.tsx`:
+   - `Field` gets `accepts?: (value: string) => boolean;` and `error?: string;` with the comment `// A typed value the server would refuse, and the text that says so. Empty is never wrong: a channel may be half-filled while off.`
+   - In `CHANNELS`, email: `port` gets `accepts: (v) => smtpPortSchema.safeParse(v).success, error: "alerts:channels.email.portInvalid"`; `from` the same with `smtpFromSchema` and `"alerts:channels.email.fromInvalid"`; `fromName` with `senderNameSchema` and `"emails:senderNameInvalid"`.
+   - In `ChannelForm`: `const wrong = (x: Field) => { const v = String(draft[x.name]).trim(); return !!v && !!x.accepts && !x.accepts(v); };` and `const anyWrong = def.fields.some(wrong);`.
+   - One `const vars = { app: "{{app.name}}", company: "{{company.name}}" };` for the hint (Step 14 wrote that object inline) and the error.
+   - In the `def.fields.map`, the callback gets a body with `const error = wrong(x) && x.error ? t(x.error, vars) : undefined;`; `FormField` gets `error={error}`; the `<input>` gets `ref={(el) => { el?.setCustomValidity(error ?? ""); }}` with the comment `// The page's Save stops at a wrong field and says why, with the channel on or off.`
+   - Both `onChange` handlers go through one `const edit = (patch: Record<string, string | boolean>) => { setDraft({ ...draft, ...patch }); save.reset(); };`, so a refused save's text goes away with the next edit.
+   - The text next to **Send test** shows while `dirty || anyWrong`, and is `t(anyWrong ? "alerts:channels.fixFirst" : "common:saveBar.saveFirst")`; the button's `aria-describedby` uses the same condition. Its `disabled` doesn't change.
+   - The `role="status"` span: `className` is `text-bad` when `save.isError || status === "testFailed"`, else `text-muted`; its content is `save.isError ? t("alerts:channels.status.invalid") : status && t(STATUS[status])` (one text, never two glued).
+4. `apps/web/src/locales/en/alerts.json`: the keys under **i18n** (`fixFirst` after `test`; the other two after the field they belong to).
+**i18n:** `alerts:channels.fixFirst` "Fix the marked fields first" · `alerts:channels.email.portInvalid` "Use digits only, such as 587." · `alerts:channels.email.fromInvalid` "Use the address only, without < or >. The name goes in Sender name." · reused as they are: `emails:senderNameInvalid`, `alerts:channels.status.invalid`, `common:saveBar.saveFirst`
+**Tests:**
+- `packages/core/src/services/email.test.ts`, a new `describe("mail server fields (6.6.0 Step 15)")`: `smtpPortSchema` accepts `"25"` and `"587"`, refuses `""`, `"abc"`, `"58 7"`, `"-1"`; `smtpFromSchema` accepts `"app@x.io"`, refuses `""`, `"BEKKAS <app@x.io>"`, `"app@x.io\nBcc: a@b.test"`.
+- `apps/server/src/alerts.test.ts`, "the sender name and the From address are checked when the channel is on …": add `{ port: "abc" }` to `refused`.
+- e2e `e2e/emails.e2e.ts`, new test after "emails: the mail server is set up and tested from Settings → Emails": "emails: the mail server card says what is wrong with a value, and Save stops there". `smtp` as in that test; `status` = `page.getByRole("status")`. In order:
+  - channel off, **Sender name** filled with `{{client.name}}`: `smtp.getByText(/^Use up to 100 characters on one line/)` is visible, the field has `aria-invalid="true"`, "Fix the marked fields first" is visible and **Send test** is disabled. Click **Save** (`page.getByRole("button", { name: "Save", exact: true })`): the field is focused, `status.filter({ hasText: /^Unsaved changes$/ })` is still visible, and `GET /api/alerts/channels` has no `fromName` in the email config.
+  - **Sender name** `{{app.name}} alerts`: the error and "Fix the marked fields first" are gone, "Save first" shows.
+  - **Port** `abc` → "Use digits only, such as 587." shows, `1` → gone. **From address** `BEKKAS <app@example.com>` → `/^Use the address only/` shows, `app@example.com` → gone.
+  - Check **Send alerts here** with **SMTP server** empty and click **Save**: "Fill in all required fields to turn this on." shows. Fill **SMTP server** `127.0.0.1`: that text is gone before saving. `saveChanges(page)`: **Send test** is enabled.
+  The other tests of the file, and `e2e/quotes.e2e.ts`, pass unchanged.
+**Docs:** `wiki/Emails.md`:
+- the paragraph under the **Email (SMTP)** table ("A stored password shows …"), at the end: "A **Port**, **From address** or **Sender name** the app can't use is marked in red with the reason, and **Save** stops at that field until you correct or empty it, also while **Send alerts here** is off."
+- "Problems and fixes": the row **Fill in all required fields to turn this on.** keeps only "Fill **SMTP server**, **Port** and **From address**, then save"; the row **Use up to 100 characters on one line, …** says "in the mail server card, a template or the **Send quote** window"; three new rows after them: **Use digits only, such as 587.** → "Type the port as a number, without spaces or letters"; **Use the address only, without < or >. The name goes in Sender name.** (write `<` and `>` as `&lt;` and `&gt;` there) → "Leave only the address in **From address** and type the name in **Sender name**"; **Fix the marked fields first** next to **Send test** → "Correct or empty the fields marked in red, save, then send the test".
+
+`docs/architecture.md` line 431: after "(the address alone; `emailConfigSchema` refuses `<`, `>` and line breaks)" add ", with `smtpFromSchema`, `smtpPortSchema` and `senderNameSchema` from core, which the mail server card also checks as you type" inside the same parentheses · `wiki/Alerts-Settings.md`: none (the ntfy card's text is the same) · screenshots: no (the card at rest doesn't change) · README, ADRs: none
+**Checks:** `pnpm check:changed --base <Base> --e2e e2e/emails.e2e.ts e2e/quotes.e2e.ts`
+**Done when:** typing a sender name, port or From address the app can't use shows a red error under that field at once, with Send alerts here on or off; Save then goes to the field and stores nothing; the text next to Send test says to fix the marked fields; correcting or emptying the field removes the error, and after Save the test button works (channel on); "Fill in all required fields" shows in red only when a required field is empty, and goes away with the next edit; the ntfy card works as before; the related tests, both e2e specs, lint, typecheck, i18n:check and wiki:check pass
+**Commit:** `fix(emails): the mail server card says what is wrong with a value`
+**Handoff:** -
+**Fix list:** -
+**Verify log:** -
