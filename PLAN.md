@@ -13,7 +13,7 @@ Only the plan in progress lives here. Earlier plans (4.1.0 to 6.5.0) were remove
 | 21 | Project page: with no prints yet, "Production cost of one print" takes the full width | todo | Qwen | low | Sonnet | Medium |
 | 20c | Project labor in the quotes import and export | todo | Qwen | high | Sonnet | Medium |
 | 20b | Project labor on a quote: the hours and rate fields, and its row on the Price card | todo | Qwen | high | Sonnet | Medium |
-| 20 | Project labor on a quote: hours and a rate for the whole quote, added to the labor per print (maths and document) | todo | Qwen | xhigh | Opus | High |
+| 20 | Project labor on a quote: hours and a rate for the whole quote, added to the labor per print (maths and document) | ✅ verified | Qwen | xhigh | Opus | High |
 | 19 | Quote page: number fields can be emptied, and take a comma or a period | ✅ verified | Qwen | high | Sonnet | Medium |
 | 18 | The Admin role's alerts can be changed; its permissions stay fixed | ✅ verified | Claude · Sonnet | Medium | Opus | High |
 | 17 | Alerts history: a long title shows its first 50 characters and (...), the whole text in a hint box on hover | ✅ verified | Qwen | high | Sonnet | Medium |
@@ -591,7 +591,7 @@ The three existing tests of the file, `DocumentTemplatePage.test.tsx` and `Email
 - Round 1 · verified · small fixes · the wiki line under "Charge your own price for a line" still said an emptied price field brings the calculated price back
 
 ### Step 20 - Project labor on a quote: hours and a rate for the whole quote, added to the labor per print (maths and document)
-**Status:** todo
+**Status:** verified
 **Builder:** Qwen · xhigh · **Verifier:** Opus · High
 **Needs:** none
 **Why:** labor is per print only, so work done once (design, setup) is multiplied by the prints. This step adds it to the core maths and the quote document; Step 20b adds the fields, Step 20c the import and export.
@@ -616,7 +616,8 @@ The three existing tests of the file, `DocumentTemplatePage.test.tsx` and `Email
 **Commit:** `feat(quotes): labor for the whole quote in the price and the document`
 **Handoff:** -
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · small fixes · formatting that failed lint; tests for project labor with typed prices and a typed labor total on the document; a stale JSDoc line; a builder.md line
 
 ### Step 20b - Project labor on a quote: the hours and rate fields, and its row on the Price card
 **Status:** todo

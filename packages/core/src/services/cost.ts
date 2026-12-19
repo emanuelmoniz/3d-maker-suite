@@ -222,7 +222,10 @@ export function taxByRate(lines: QuoteTaxLine[]) {
 export interface QuotePriceOverrides {
   /** A line's final total by line key; the prints do not multiply it. */
   prices?: Record<string, number>;
-  /** The final labour total for the whole quote; null or absent: hours × rate × prints. */
+  /**
+   * The final labour total for the whole quote, replacing both kinds of labor; null or absent:
+   * hours × rate × prints plus the project labor.
+   */
   labor?: number | null;
   /** Lines added by hand, in order, each at its final total, priced by its kind (Step 12b). */
   manual?: { id: string; price: number; kind: QuoteTaxTarget }[];
@@ -303,16 +306,24 @@ export function quoteLinePrices(
   return lines;
 }
 
+/** The labour line's total for the whole quote. */
+export const laborTotalOf = (
+  q: Pick<QuoteBreakdown, "labor" | "quantity" | "laborTotal" | "projectLabor">,
+) => q.laborTotal ?? q.labor * q.quantity + (q.projectLabor ?? 0);
+
 /**
  * Price for a customer. Per print (every plate of the quote once): production cost + labor, plus
  * the failure margin and the markup, both on the production cost only (6.5.0 Step 12b: the margin
- * was on labour too). The total is that times the prints. `production` is `unitCost` by project
- * (and uploaded files), kept as given.
+ * was on labour too). The total is that times the prints. The project labor (`projectLaborHours` ×
+ * `projectLaborRatePerHour`) is for the whole quote, not multiplied by the prints, and joins the
+ * labour total only (6.6.0 Step 20). `production` is `unitCost` by project (and uploaded files),
+ * kept as given.
  *
  * With price overrides (`QuotePriceOverrides`), the overridden and manual lines are at their final
  * totals — no failure margin, no markup, and the prints do not multiply them — and the margin and
- * markup ride on the calculated part only. The breakdown then carries the lines and the labour
- * total; without them it is the calculated price as before.
+ * markup ride on the calculated part only. A typed labour total replaces both kinds of labor. The
+ * breakdown then carries the lines and the labour total; without them it is the calculated price as
+ * before.
  *
  * A manual line joins the target of its kind: Production the production price, Labor the labour
  * price, Other a price of its own with no discount and the tax on other. Discounts are per target
@@ -328,6 +339,10 @@ export function computeQuote(
 ): QuoteBreakdown {
   const priced = hasPriceOverrides(overrides);
   const labor = overrides?.labor != null ? 0 : Math.round(s.laborHours * s.laborRatePerHour);
+  const projectLabor =
+    overrides?.labor != null
+      ? 0
+      : Math.round((s.projectLaborHours ?? 0) * (s.projectLaborRatePerHour ?? 0));
   // The margin and markup ride on the calculated part: the whole cost without overrides.
   const base = priced ? overriddenCost(unitCost, production, overrides) : unitCost;
   const failureMargin = Math.round((base * s.failureMarginPct) / 100);
@@ -335,7 +350,7 @@ export function computeQuote(
   const markup = Math.round((base * s.markupPct) / 100);
   const unitPrice = subtotal + markup;
   const lines = priced ? quoteLinePrices(unitCost, s, production, overrides) : undefined;
-  const laborTotal = overrides?.labor != null ? overrides.labor : labor * s.quantity;
+  const laborTotal = overrides?.labor != null ? overrides.labor : labor * s.quantity + projectLabor;
   // Each line's amount by the target it joins: a manual line by its kind, the rest production.
   const sumOf = (target: QuoteTaxTarget) =>
     (lines ?? [])
@@ -372,6 +387,7 @@ export function computeQuote(
     quantity: s.quantity,
     total,
     production,
+    ...(projectLabor && { projectLabor }),
     ...(lines && { lines, laborTotal }),
     ...(discounts.length && { discounts }),
     ...(taxLines.length && { tax: { net: total - sum(taxLines), lines: taxLines } }),

@@ -202,6 +202,37 @@ describe("quote document", () => {
     expect(page).not.toMatch(/\b00[12]-Lamp/);
   });
 
+  it("adds the project labor to the labor line, once", async () => {
+    const lamp = (await send("POST", "/api/projects", { name: "Lamp" })).json();
+    // labor 0.5 h × 10.00 per print (1000 over 2) + project 2 h × 10.00 (2000) = 3000.
+    const quote = computeQuote(
+      600,
+      {
+        laborHours: 0.5,
+        laborRatePerHour: 1000,
+        failureMarginPct: 0,
+        markupPct: 0,
+        quantity: 2,
+        projectLaborHours: 2,
+        projectLaborRatePerHour: 1000,
+      },
+      [{ projectId: lamp.id, unitCost: 600 }],
+    );
+    const q = (
+      await send("POST", "/api/costs/quotes", {
+        ...QUOTE_BODY,
+        projectIds: [lamp.id],
+        form: { laborHours: 0.5, laborRate: 10, projectLaborHours: 2, projectLaborRate: 10 },
+        quote,
+      })
+    ).json();
+    await generate(q.id);
+    const [page] = await pagesOf((await download(q.id)).rawPayload);
+    // One labor line: 0.5 × 2 + 2 = 3 h at 10.00, both kinds added together.
+    for (const text of ["Lamp 2 €6.00 €12.00", "Labor 3 h €10.00 €30.00", "Total€42.00"])
+      expect(page).toContain(squash(text));
+  });
+
   it("uses the typed overrides for the lines, the names and the labour", async () => {
     const lamp = (await send("POST", "/api/projects", { name: "Lamp" })).json();
     const quote = computeQuote(

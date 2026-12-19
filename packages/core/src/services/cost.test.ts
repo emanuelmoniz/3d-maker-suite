@@ -282,6 +282,105 @@ describe("computeQuote", () => {
     });
   });
 
+  describe("project labor (6.6.0 Step 20)", () => {
+    // Per print: production 400, labor 0.5 h × 10.00 = 500, margin 10 %, markup 20 % (both on
+    // production only); over 3 prints the calculated total is 3060. The project: 2 h × 15.00.
+    const s = {
+      laborHours: 0.5,
+      laborRatePerHour: 1000,
+      failureMarginPct: 10,
+      markupPct: 20,
+      quantity: 3,
+      projectLaborHours: 2,
+      projectLaborRatePerHour: 1500,
+    };
+
+    it("adds the project labor once, whatever the prints", () => {
+      const q = computeQuote(400, s);
+      // labor 500 per print; the project labor 3000 is not in `labor` or `unitPrice`.
+      expect(q.labor).toBe(500);
+      expect(q.projectLabor).toBe(3000);
+      expect(q.unitPrice).toBe(1020);
+      expect(q.total).toBe(q.unitPrice * 3 + 3000);
+      expect(quoteBreakdownSchema.parse(q)).toEqual(q);
+    });
+
+    it("counts the project labor alone when there is no labour per print", () => {
+      const q = computeQuote(400, {
+        laborHours: 0,
+        laborRatePerHour: 0,
+        failureMarginPct: 0,
+        markupPct: 0,
+        quantity: 3,
+        projectLaborHours: 2,
+        projectLaborRatePerHour: 1500,
+      });
+      expect(q.labor).toBe(0);
+      expect(q.projectLabor).toBe(3000);
+      expect(q.total).toBe(1200 + 3000);
+    });
+
+    it("counts it in a discount and a tax on labour, and leaves production's alone", () => {
+      const vat = { id: "vat", name: "VAT", percent: 23 };
+      const q = computeQuote(400, {
+        ...s,
+        discounts: {
+          production: { on: true, type: "percent", value: 10 },
+          labour: { on: true, type: "percent", value: 10 },
+        },
+        taxes: {
+          production: { on: true, tax: vat, included: false },
+          labour: { on: true, tax: vat, included: false },
+        },
+      });
+      // Labour 1500 + project 3000 = 4500: its 10 % is 450 and its tax on 4050 is 932.
+      // Production is 1560 less 10 % (156) and its tax on 1404 is 323; the project labor is not in it.
+      expect(q.discounts).toEqual([
+        { target: "production", type: "percent", value: 10, amount: 156 },
+        { target: "labour", type: "percent", value: 10, amount: 450 },
+      ]);
+      expect(q.total).toBe(1404 + 4050 + 323 + 932);
+    });
+
+    it("keeps both in `laborTotal` with a manual labour line", () => {
+      const q = computeQuote(400, s, [], { manual: [{ id: "m1", price: 700, kind: "labour" }] });
+      // laborTotal is 1500 + 3000; the manual line joins the labour target on top of it.
+      expect(q.laborTotal).toBe(4500);
+      expect(q.projectLabor).toBe(3000);
+      expect(q.total).toBe(1560 + 4500 + 700);
+    });
+
+    it("takes a typed labor total as replacing both kinds of labor", () => {
+      const q = computeQuote(400, s, [], { labor: 9000 });
+      expect(q.labor).toBe(0);
+      expect(q.projectLabor).toBeUndefined();
+      expect(q.laborTotal).toBe(9000);
+      expect(q.total).toBe(1560 + 9000);
+    });
+
+    it("changes nothing without the new settings", () => {
+      const q = computeQuote(400, {
+        laborHours: 0.5,
+        laborRatePerHour: 1000,
+        failureMarginPct: 10,
+        markupPct: 20,
+        quantity: 3,
+      });
+      expect(q).toEqual({
+        unitCost: 400,
+        labor: 500,
+        failureMargin: 40,
+        subtotal: 940,
+        markup: 80,
+        unitPrice: 1020,
+        quantity: 3,
+        total: 3060,
+        production: [],
+      });
+      expect(quoteBreakdownSchema.parse(q)).toEqual(q);
+    });
+  });
+
   describe("taxes (6.4.0 Step 21)", () => {
     // Per print: production cost 400 + labor 500 + margin 40 + markup 80 = 1020. Over 3 prints
     // the production price is 1560 and labour 1500.

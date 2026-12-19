@@ -7,7 +7,7 @@ import {
   type QuoteLineColumnKey,
 } from "../schemas/documentTypes.ts";
 import { quoteDocumentState } from "../schemas/quoteDocument.ts";
-import { computeQuote } from "./cost.ts";
+import { computeQuote, laborTotalOf } from "./cost.ts";
 import {
   quoteDocumentLines,
   quoteDocumentTotals,
@@ -34,20 +34,22 @@ function expectAddsUp(
   q: QuoteBreakdown,
   labor?: { hours: number; ratePerHour: number },
   priced?: string[],
+  projectLabor?: { hours: number; ratePerHour: number },
 ) {
   const lines = quoteDocumentLines(q, {
     projects,
     ...(labor && { labor }),
+    ...(projectLabor && { projectLabor }),
     ...(priced && { priced }),
   });
   const t = quoteDocumentTotals(q);
   const linesSum = sum(lines.map((l) => l.amount));
   // With the quote's own lines (overrides): their amounts and the labour total; else the price
-  // per print times the prints.
+  // per print times the prints plus the project labor.
   expect(linesSum).toBe(
     q.lines
-      ? sum(q.lines.map((l) => l.unitPrice * l.quantity)) + (q.laborTotal ?? q.labor * q.quantity)
-      : q.unitPrice * q.quantity,
+      ? sum(q.lines.map((l) => l.unitPrice * l.quantity)) + laborTotalOf(q)
+      : q.unitPrice * q.quantity + (q.projectLabor ?? 0),
   );
   for (const l of lines) {
     expect(l.amount).toBeGreaterThanOrEqual(0);
@@ -132,6 +134,84 @@ describe("quoteDocumentLines", () => {
       unitPrice: 2000,
     });
     expect(expectAddsUp(q).lines.at(-1)).toMatchObject({ hours: false, unitPrice: 2000 });
+  });
+
+  it("adds the project labor to the labor line, in hours when the rates are the same", () => {
+    // labor 0.5 h × 10.00 per print (1500 over 3) + project 2 h × 10.00 (2000) = 3500.
+    const q = computeQuote(
+      100,
+      {
+        ...base,
+        laborHours: 0.5,
+        laborRatePerHour: 1000,
+        quantity: 3,
+        projectLaborHours: 2,
+        projectLaborRatePerHour: 1000,
+      },
+      [{ projectId: "a", unitCost: 100 }],
+    );
+    const { lines } = expectAddsUp(q, { hours: 0.5, ratePerHour: 1000 }, undefined, {
+      hours: 2,
+      ratePerHour: 1000,
+    });
+    // One line: 0.5 × 3 + 2 = 3.5 h at 10.00.
+    expect(lines.at(-1)).toMatchObject({
+      kind: "labor",
+      hours: true,
+      quantity: 3.5,
+      unitPrice: 1000,
+      amount: 3500,
+    });
+  });
+
+  it("shows one flat labor line when the two rates differ", () => {
+    // labor 1500 over 3 prints + project 2 h × 15.00 (3000) = 4500, at two rates: no hours.
+    const q = computeQuote(
+      100,
+      {
+        ...base,
+        laborHours: 0.5,
+        laborRatePerHour: 1000,
+        quantity: 3,
+        projectLaborHours: 2,
+        projectLaborRatePerHour: 1500,
+      },
+      [{ projectId: "a", unitCost: 100 }],
+    );
+    const { lines } = expectAddsUp(q, { hours: 0.5, ratePerHour: 1000 }, undefined, {
+      hours: 2,
+      ratePerHour: 1500,
+    });
+    expect(lines.at(-1)).toMatchObject({
+      kind: "labor",
+      hours: false,
+      quantity: 1,
+      unitPrice: 4500,
+      amount: 4500,
+    });
+  });
+
+  it("shows the project labor alone as its hours", () => {
+    const q = computeQuote(
+      100,
+      {
+        ...base,
+        laborHours: 0,
+        laborRatePerHour: 0,
+        quantity: 3,
+        projectLaborHours: 2,
+        projectLaborRatePerHour: 1500,
+      },
+      [{ projectId: "a", unitCost: 100 }],
+    );
+    const { lines } = expectAddsUp(q, undefined, undefined, { hours: 2, ratePerHour: 1500 });
+    expect(lines.at(-1)).toMatchObject({
+      kind: "labor",
+      hours: true,
+      quantity: 2,
+      unitPrice: 1500,
+      amount: 3000,
+    });
   });
 
   it("one line when typed in by hand or saved before projects were split", () => {
@@ -322,6 +402,26 @@ describe("quoteDocumentLines", () => {
         unitPrice: 2500,
         amount: 2500,
       });
+    });
+
+    it("adds the project labor to the quote's own lines, and a typed labour replaces it", () => {
+      const withProject = { ...s, projectLaborHours: 2, projectLaborRatePerHour: 1000 };
+      const hours = { hours: 1, ratePerHour: 1000 };
+      const q = computeQuote(400, withProject, production, { prices: { a: 5000 } });
+      const same = expectAddsUp(q, hours, ["a"], { hours: 2, ratePerHour: 1000 }).lines;
+      // 1 h × 3 prints + 2 h for the project.
+      expect(same.at(-1)).toMatchObject({
+        hours: true,
+        quantity: 5,
+        unitPrice: 1000,
+        amount: 5000,
+      });
+      // Hours that no longer give the project's amount: flat, at both kinds' total.
+      const stale = expectAddsUp(q, hours, ["a"], { hours: 9, ratePerHour: 1000 }).lines;
+      expect(stale.at(-1)).toMatchObject({ hours: false, quantity: 1, unitPrice: 5000 });
+      const typed = computeQuote(400, withProject, production, { labor: 2500 });
+      const flat = expectAddsUp(typed, hours, undefined, { hours: 2, ratePerHour: 1000 }).lines;
+      expect(flat.at(-1)).toMatchObject({ hours: false, quantity: 1, unitPrice: 2500 });
     });
 
     it("puts the manual lines after the production ones", () => {

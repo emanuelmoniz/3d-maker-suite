@@ -65,3 +65,4 @@ The verifier adds one line per repeated mistake: what went wrong, and what to do
 - A `SaveBar` inside a `div` of its own → it can't stay in view; put the classes in its `className`.
 - A step asks for one test per page, and one test loops over all of them → put `test()` inside the `for`, so each page gets a fresh browser page and fails by name.
 - A box that "closes on Escape" with a `keydown` listener that closes on any key → check `e.key === "Escape"`, as `HintIcon` does.
+- Lint fails and the Handoff names only another step's file → read its whole output; when it lists your own files, run `pnpm format` before the commit.

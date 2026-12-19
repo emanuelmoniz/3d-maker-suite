@@ -58,6 +58,12 @@ export const quoteSettingsSchema = z.object({
   laborHours: z.number().nonnegative(),
   /** Minor units per hour. */
   laborRatePerHour: z.number().int().nonnegative(),
+  /**
+   * Labor for the whole quote, not multiplied by the prints (6.6.0 Step 20); the rate in minor
+   * units per hour. Absent: none.
+   */
+  projectLaborHours: z.number().nonnegative().optional(),
+  projectLaborRatePerHour: z.number().int().nonnegative().optional(),
   failureMarginPct: z.number().nonnegative(),
   markupPct: z.number().nonnegative(),
   quantity: z.number().int().positive(),
@@ -210,10 +216,15 @@ export const quoteBreakdownSchema = z.object({
    */
   lines: z.array(quoteBreakdownLineSchema).optional(),
   /**
-   * The labour line's total; absent: `labor` × `quantity`. The labour target is that plus the
-   * Labor lines added by hand, before its discount and tax.
+   * The labour line's total (`laborTotalOf`); absent: `labor` × `quantity` + `projectLabor`. The
+   * labour target is that plus the Labor lines added by hand, before its discount and tax.
    */
   laborTotal: minor.optional(),
+  /**
+   * Labor for the whole quote, once; absent: none. Part of `laborTotal` when that is there, and
+   * never in `labor` or `unitPrice`.
+   */
+  projectLabor: minor.optional(),
   /**
    * Each production line's values as saved (6.5.0 Step 6), by line key: a project's id,
    * `QUOTE_UPLOADS_LINE_KEY`, or `QUOTE_PRODUCTION_LINE_KEY`. Absent in older quotes.

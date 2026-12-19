@@ -300,6 +300,8 @@ export function quoteDocumentModel(
   const { projects: ordered, client } = quoteParties(db, q);
   const hours = num(q.form.laborHours);
   const rate = num(q.form.laborRate);
+  const projectHours = num(q.form.projectLaborHours);
+  const projectRate = num(q.form.projectLaborRate);
   const template = documentTemplateFor(documentTemplatesOf(db), "quote", q.documentTemplateId);
   // Overrides typed on the form (name over the project's, or a manual line's own name); absent or
   // malformed on a quote saved before them, so its lines take the live project names as before.
@@ -328,6 +330,10 @@ export function quoteDocumentModel(
         ...(names && { names }),
         ...(overrides.success && { priced: Object.keys(overrides.data.prices ?? {}) }),
         ...(hours != null && rate != null && { labor: { hours, ratePerHour: toMinor(rate) } }),
+        ...(projectHours != null &&
+          projectRate != null && {
+            projectLabor: { hours: projectHours, ratePerHour: toMinor(projectRate) },
+          }),
         cost: q.cost,
         clientReference: q.clientReference,
       },

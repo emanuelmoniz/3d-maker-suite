@@ -413,6 +413,8 @@ The company's name, address, email, phone, website and NIF are the preferences `
 - the cost by part, and the failure margin and markup shares;
 - its tax target (6.5.0 Step 12b): production, labour, or a line added by hand's kind (production, labour or other; a manual line stored without one is production), which picks the discount and tax it shares and fills the **Type** column (`kind`).
 
+The labor line carries the labour per print and the project's labor added together (6.6.0 Step 20): one line in hours when both kinds' hours × rate still give their amounts and share a rate, else flat at the total.
+
 `quoteLineValues` turns a line into `{ kind, value }` per column of `DOCUMENT_TYPES.quote`, and the renderer formats them (`document/format.ts`, the labels' `hours` and `taxIncluded` words). The figures are the quote's `quote.details` (`quoteLineDetailSchema`, by line key). The web works them out with the price:
 - `estimateSlicedPlates`, `detailsByProject`;
 - a slot's colour from its spool, else the 3MF;
