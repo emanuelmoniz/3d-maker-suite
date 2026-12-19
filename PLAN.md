@@ -9,7 +9,7 @@ Only the plan in progress lives here. Earlier plans (4.1.0 to 6.5.0) were remove
 | Step | Title | Status | Builder | Effort | Verifier | Effort |
 | --- | --- | --- | --- | --- | --- | --- |
 | Release 6.6.0 | Docs, push & stable release | todo | Claude · Haiku | Low | none | - |
-| Release 6.6.0-alpha.5 | - | todo | Claude · Haiku | Low | none | - |
+| Release 6.6.0-alpha.5 | - | ✅ verified | Claude · Haiku | Low | none | - |
 | 22 | Template editor: a variable as a link's address shows its value and links to it | ✅ verified | Qwen | high | Sonnet | Medium |
 | 21 | Project page: with no prints yet, "Production cost of one print" takes the full width | ✅ verified | Qwen | low | Sonnet | Medium |
 | 20c | Project labor in the quotes import and export | ✅ verified | Qwen | high | Sonnet | Medium |
@@ -715,7 +715,7 @@ The three existing tests of the file, `DocumentTemplatePage.test.tsx` and `Email
 - Round 1 · verified · clean · nothing
 
 ### Release 6.6.0-alpha.5
-**Status:** todo
+**Status:** verified
 **Builder:** Claude · Haiku · Low · **Verifier:** none (the release checks are its verification)
 **Scope:** `/release alpha 6.6.0-alpha.5`
 **Done when:** every step above is `verified`; `dev` and the tag `v6.6.0-alpha.5` are pushed; the workflow is green; the pre-release is published.

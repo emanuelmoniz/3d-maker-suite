@@ -2,6 +2,28 @@
 
 All notable changes are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [6.6.0-alpha.5] - 2026-12-19
+
+Pre-release, fifth of 6.6.0. Lists everything since 6.6.0-alpha.4. Back up before updating. No migrations. Updating keeps all data. Connectors update to the hub's version. This pre-release does not publish the wiki or the documentation site.
+
+### Added
+- **Project labor on a quote**: hours and a rate for the whole quote, added to the labor per print in the price and the document, and shown as its own row on the Price card; the quotes import and export carry it too ([wiki/Quotes.md](wiki/Quotes.md), [wiki/Import-and-Export.md](wiki/Import-and-Export.md))
+- **Template links take the variable's value**: a variable used as a link's address in the template editor is filled in and linked ([wiki/Documents.md](wiki/Documents.md), [wiki/Emails.md](wiki/Emails.md))
+
+### Changed
+- **The Admin role's alerts can be changed**: the alerts an Admin receives can be turned on and off; the Admin role's permissions stay fixed ([wiki/Users.md](wiki/Users.md), [wiki/Alerts-Settings.md](wiki/Alerts-Settings.md))
+- **Alerts history cuts long titles**: a long title shows its first 50 characters and (...), and the whole text shows in a hint on hover ([wiki/Alerts.md](wiki/Alerts.md))
+- **Quote number fields can be emptied**, and take a comma or a period as the decimal separator ([wiki/Quotes.md](wiki/Quotes.md))
+- **"Production cost of one print" takes the full width** on a project with no prints yet ([wiki/Projects.md](wiki/Projects.md))
+
+### Not tested on real hardware
+- A short spool's split and weight correction, and a slot that ran empty during a real Bambu LAN print (R16)
+- A Bambu LAN print that ended while the app restarted (R11) or while it was down across two prints (R13), and a printer at its connection limit (R12)
+- A cancelled print raising its warning on the A1, grams of a Bambu LAN print from the job file end to end (R10), the A1 in LAN Only mode with a print started over LAN (R2), the A1 through a container connector (R1)
+- The filament preset an AMS slot reports for a spool without a tag (R14), envelope windows on paper and a real spool swap in the AMS (R15)
+- Printers of other brands and a real Spoolman (R3), a connector on ARM64 (R4), a NAS or server with Docker and real shares (R5), Windows Server headless (R6), images with a managed slicer as the PUID user (R7), Uninstall and Undo on macOS and Linux (R9)
+- The humidity of a first AMS (a level) and of an AMS HT
+
 ## [6.6.0-alpha.4] - 2026-12-19
 
 Pre-release, fourth of 6.6.0. Lists everything since 6.6.0-alpha.3. Back up before updating. No migrations. Updating keeps all data. Connectors update to the hub's version. This pre-release does not publish the wiki or the documentation site.
