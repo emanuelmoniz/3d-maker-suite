@@ -118,6 +118,61 @@ test("prices each slot by its spool, else its material, on each plate's printer"
   ]);
 });
 
+test("a plate printed several times counts as many times (Step 24)", () => {
+  // PLA 1.24 g/cm³ at 1.75 mm.
+  const pla = { id: "pla", material: "PLA", densityGcm3: 1.24, diameterMm: 1.75 } as FilamentPreset;
+  const red = spool("red", "PLA", 5000); // 50.00 a kg paid
+  const catalog = { spools: [red], presets: [pla], fallbackPrinterId: "cheap" };
+  // File A printed 2 times, its two plates 3 times each: 2 × (3a + 3b), six of each.
+  const plated = [
+    {
+      ...plate(
+        { printerId: "cheap", filaments: ["pla"], spools: ["red"], quantity: 3, fileQuantity: 2 },
+        [[1, 100, "PLA"]],
+      ),
+      projectId: "a",
+    },
+    {
+      ...plate(
+        { printerId: "cheap", filaments: ["pla"], spools: ["red"], quantity: 3, fileQuantity: 2 },
+        [[1, 50, "PLA"]],
+      ),
+      projectId: "a",
+    },
+  ];
+  const out = estimateSlicedPlates(plated, ctx, catalog);
+  // a: 100 wear + 500 material; b: 100 + 250; 2 × (3a + 3b): twelve plate-prints.
+  expect(out.cost).toMatchObject({ material: 4500, wear: 1200, total: 5700 });
+  expect(out.printTimeSeconds).toBe(2 * (3 * 3600 + 3 * 3600));
+  expect(out.grams).toBe(2 * (3 * 100 + 3 * 50));
+  expect(out.plates).toBe(2 * (3 + 3));
+  expect(out.spools).toEqual([{ spool: red, grams: 900 }]);
+  expect(out.materials).toEqual([{ material: "PLA", grams: 900 }]);
+  const m = filamentMeters(100, 1.24, 1.75) + filamentMeters(50, 1.24, 1.75);
+  expect(out.meters).toBeCloseTo(6 * m, 6);
+  // Without the fields the result is today's.
+  const plain = plated.map(({ quantity: _q, fileQuantity: _f, ...p }) => p);
+  expect(estimateSlicedPlates(plain, ctx, catalog)).toEqual({
+    cost: {
+      material: 750,
+      energy: 0,
+      wear: 200,
+      maintenance: 0,
+      total: 950,
+      unpricedGrams: 0,
+      unknownSlots: 0,
+    },
+    printTimeSeconds: 2 * 3600,
+    spools: [{ spool: red, grams: 150 }],
+    materials: [{ material: "PLA", grams: 150 }],
+    leftOut: [],
+    plates: 2,
+    grams: 150,
+    meters: m,
+    filaments: [{ material: "PLA", colorName: null, colorHex: null, grams: 150 }],
+  });
+});
+
 test("a quote plate keeps its slice while it slices the same, and loses it when not", () => {
   const setup = {
     file: "a.3mf",
@@ -137,6 +192,10 @@ test("a quote plate keeps its slice while it slices the same, and loses it when 
   expect(keepResults([{ ...setup, processPresetId: "fine" }], [sliced])[0]?.result).toBeNull();
   expect(keepResults([{ ...setup, slicerIntegrationId: "orca" }], [sliced])[0]?.result).toBeNull();
   expect(keepResults([{ ...setup, plate: 2 }], [sliced])[0]?.result).toBeNull();
+  // A changed print count is no change of setup: the slice stays (Step 24).
+  expect(keepResults([{ ...setup, quantity: 2, fileQuantity: 3 }], [sliced])[0]?.result).toBe(
+    sliced.result,
+  );
 });
 
 test("a plate ticked again gets back its own setup and slice, not the defaults", () => {
@@ -319,6 +378,18 @@ test("Update takes the project's slice where the plate slices the same", () => {
     p1: projectSetup({ result: slice(900) }) as never,
   });
   expect(p?.result?.printTimeSeconds).toBe(900);
+});
+
+test("Update takes the project plate's print counts too (Step 24)", () => {
+  const [p] = withProjectSlices([quotePlate()], {
+    p1: projectSetup({ quantity: 2, fileQuantity: 3 }) as never,
+  });
+  expect(p).toMatchObject({ quantity: 2, fileQuantity: 3 });
+  // Also when its slice isn't taken.
+  const [q] = withProjectSlices([quotePlate()], {
+    p1: projectSetup({ quantity: 2, fileQuantity: 3, needsSlicing: true }) as never,
+  });
+  expect(q).toMatchObject({ quantity: 2, fileQuantity: 3 });
 });
 
 test("Update keeps the quote's own slice for a plate set up otherwise, or one that needs slicing", () => {

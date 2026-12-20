@@ -138,6 +138,8 @@ export const projectSlicingRoutes =
             return {
               file: r.file,
               plate: r.plate,
+              quantity: r.quantity,
+              fileQuantity: r.fileQuantity,
               printerId: r.printerId,
               machinePresetId: r.machinePresetId,
               processPresetId: r.processPresetId,
@@ -277,12 +279,18 @@ export const projectSlicingRoutes =
         // sets a slot's preset (ADR-0020).
         const resolve = plateResolver(db);
         const slicerOf = slicerResolver(db, adapters);
+        // One file quantity per file: the first plate of the file in the request carries it (they
+        // are one number), and a plate left out counts once (Step 24).
+        const fileQty = new Map<string, number>();
+        for (const p of plates) if (!fileQty.has(p.file)) fileQty.set(p.file, p.fileQuantity ?? 1);
         const stored = plates.map(({ cost, ...p }) => {
           const model = meta.models.find((m) => m.file === p.file);
           const found = slicerOf([p.slicerIntegrationId, slicerIntegrationId]);
           const { printer, fromFile } = resolve(p, model, found && presetLibrary(found.adapter));
           return {
             ...p,
+            quantity: p.quantity ?? 1,
+            fileQuantity: fileQty.get(p.file) ?? 1,
             // Prices only: a slice doesn't depend on it.
             costOptions: cost ?? {},
             printerId: printer?.id ?? null,

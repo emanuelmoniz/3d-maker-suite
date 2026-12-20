@@ -16,6 +16,7 @@ import {
   type ProjectModel,
   type ProjectSlicing,
   plateCostLeftOut,
+  platePrints,
   plateRates,
   QUOTE_UPLOADS_LINE_KEY,
   type Quote,
@@ -235,6 +236,17 @@ export function estimatePlate(plate: Plate, printerId: string | undefined, ctx: 
   );
 }
 
+/** A plate's breakdown counted `n` times (Step 24): every number times `n`. */
+const timesCost = (cost: CostBreakdown, n: number): CostBreakdown => ({
+  material: cost.material * n,
+  energy: cost.energy * n,
+  wear: cost.wear * n,
+  maintenance: cost.maintenance * n,
+  total: cost.total * n,
+  unpricedGrams: cost.unpricedGrams * n,
+  unknownSlots: cost.unknownSlots == null ? undefined : cost.unknownSlots * n,
+});
+
 /** A plate's slicing setup, and its slice once there is one. */
 export type SlicedPlate = PlateSetupInput & { result: SliceResultInfo | null };
 /** A plate on a quote: of one of its projects, or of an uploaded file (`projectId` null). */
@@ -292,7 +304,7 @@ export type SlicedEstimate = {
   materials: { material: string; grams: number }[];
   /** The production cost items some sliced plate switched off (6.4.0 Step 23d). */
   leftOut: PlateCostItem[];
-  /** Sliced plates counted (6.5.0 Step 6). */
+  /** Sliced plates counted, a plate printed several times counting that many (6.6.0 Step 24). */
   plates: number;
   /** Filament grams over the sliced plates. */
   grams: number;
@@ -307,7 +319,10 @@ export function currentPlates<T extends { state: PlateSetup["state"] }>(plates: 
   return plates.filter((p) => p.state !== "missing");
 }
 
-type EstimatedPlate = Pick<PlateSetup, "printerId" | "result" | "spools" | "filaments" | "cost"> &
+type EstimatedPlate = Pick<
+  PlateSetup,
+  "printerId" | "result" | "spools" | "filaments" | "cost" | "quantity" | "fileQuantity"
+> &
   Partial<Pick<PlateSetup, "file" | "plate">> & { projectId?: string | null };
 
 /** Metres of filament in `grams`, from its density (g/cm³) and diameter (mm). */
@@ -344,11 +359,13 @@ export function estimateSlicedPlates(
   let meters: number | null = 0;
   const costs = plates.flatMap((p) => {
     if (!p.result) return [];
-    count++;
+    // A plate printed several times counts that many (Step 24); its cost is worked out once.
+    const n = platePrints(p);
+    count += n;
     for (const item of plateCostLeftOut(p.cost)) leftOut.add(item);
     const { printer, rates } = printerRates(p.printerId ?? catalog.fallbackPrinterId, ctx, p.cost);
     const seconds = p.result.printTimeSeconds;
-    printTimeSeconds += seconds;
+    printTimeSeconds += seconds * n;
     const model = catalog.plateOf?.(p);
     const filaments = p.result.filaments.map((f) => {
       const spool = catalog.spools.find((s) => s.id === p.spools[f.slot - 1]);
@@ -356,33 +373,36 @@ export function estimateSlicedPlates(
       const material = (spool?.material ?? preset?.material ?? f.material ?? "").toUpperCase();
       if (spool) {
         const seen = spools.get(spool.id) ?? { spool, grams: 0 };
-        spools.set(spool.id, { spool, grams: seen.grams + f.grams });
+        spools.set(spool.id, { spool, grams: seen.grams + f.grams * n });
       }
-      if (material) materials.set(material, (materials.get(material) ?? 0) + f.grams);
+      if (material) materials.set(material, (materials.get(material) ?? 0) + f.grams * n);
       const slot = model?.filaments.find((x) => x.slot === f.slot);
       const colorName = spool?.colorName ?? null;
       const colorHex = spool?.colorHex ?? slot?.color ?? null;
       const key = `${material}|${colorName}|${colorHex}`;
       const seen = byColor.get(key) ?? { material, colorName, colorHex, grams: 0 };
-      byColor.set(key, { ...seen, grams: seen.grams + f.grams });
-      grams += f.grams;
+      byColor.set(key, { ...seen, grams: seen.grams + f.grams * n });
+      grams += f.grams * n;
       const length = preset
         ? filamentMeters(f.grams, preset.densityGcm3, preset.diameterMm)
         : slot?.meters && slot.grams
           ? (f.grams * slot.meters) / slot.grams
           : null;
-      meters = meters == null || length == null ? null : meters + length;
+      meters = meters == null || length == null ? null : meters + length * n;
       const own = spool && spoolPricePerKg(spool, undefined);
       return { grams: f.grams, pricePerKg: own ?? materialPrice(ctx, material) };
     });
     return [
-      computeCost(
-        {
-          durationSec: seconds,
-          energyWh: estimateEnergyWh(printer?.powerW ?? null, seconds),
-          filaments,
-        },
-        rates,
+      timesCost(
+        computeCost(
+          {
+            durationSec: seconds,
+            energyWh: estimateEnergyWh(printer?.powerW ?? null, seconds),
+            filaments,
+          },
+          rates,
+        ),
+        n,
       ),
     ];
   });
@@ -461,7 +481,9 @@ export function detailsByProject(
 /**
  * The quote's plates after Update (6.5.0 Step 6b): a project's plate takes the project's current
  * slice when the project's saved plate slices the same and needs no slicing; every other plate
- * keeps its own. Plates the project gained since don't come along.
+ * keeps its own. A plate whose project still has it also takes the project plate's `quantity` and
+ * `fileQuantity`, even when its slice isn't taken (6.6.0 Step 24). Plates the project gained since
+ * don't come along.
  */
 export function withProjectSlices<P extends QuotePlate>(
   plates: P[],
@@ -469,9 +491,17 @@ export function withProjectSlices<P extends QuotePlate>(
 ): P[] {
   return plates.map((p) => {
     const own = p.projectId ? setups[p.projectId]?.plates.find(samePlate(p)) : undefined;
-    return own && !own.needsSlicing && own.result && slicedWith(own) === slicedWith(p)
-      ? { ...p, result: own.result }
-      : p;
+    if (!own) return p;
+    const quantities =
+      own.quantity == null && own.fileQuantity == null
+        ? {}
+        : { quantity: own.quantity, fileQuantity: own.fileQuantity };
+    const taken = { ...p, ...quantities };
+    return own.needsSlicing === false && own.result && slicedWith(own) === slicedWith(p)
+      ? { ...taken, result: own.result }
+      : Object.keys(quantities).length
+        ? taken
+        : p;
   });
 }
 

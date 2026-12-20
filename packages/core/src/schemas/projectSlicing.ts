@@ -31,11 +31,22 @@ export const plateCostSchema = z.object({
   energy: z.boolean().optional(),
 });
 
+/** The most a plate or a whole file can be printed (6.6.0 Step 24). */
+export const PLATE_QUANTITY_MAX = 999;
+
+/** How many times a plate is printed in all: its own times its whole file's (6.6.0 Step 24). */
+export const platePrints = (p: { quantity?: number; fileQuantity?: number }) =>
+  (p.quantity ?? 1) * (p.fileQuantity ?? 1);
+
 export const plateSetupInputSchema = z.object({
   /** A 3MF of the project, relative to its folder (one of `meta.files`). */
   file: z.string().min(1),
   /** 1-based, as `projectPlateSchema.index`. */
   plate: z.number().int().positive(),
+  /** How many times the plate is printed; left out = 1 (6.6.0 Step 24). */
+  quantity: z.number().int().min(1).max(PLATE_QUANTITY_MAX).optional(),
+  /** How many times its whole file is; the same number on every plate of the file; left out = 1. */
+  fileQuantity: z.number().int().min(1).max(PLATE_QUANTITY_MAX).optional(),
   /** The printer it slices for: its machine preset and cost rates. Null = `defaultSlicePrinter`. */
   printerId: id.nullable().default(null),
   /** The machine preset. Null = the 3MF's when the printer fits the file, else the printer's. */

@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { mockAdapter } from "@3d-maker-suite/adapter-mock";
 import { openDb, schema } from "@3d-maker-suite/db";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { testTimeout } from "../../../test-timeout.ts";
 import { buildApp } from "./app.ts";
@@ -360,7 +360,7 @@ describe("manual projects", () => {
     ];
     db.delete(schema.filamentMaterials).where(eq(schema.filamentMaterials.name, "PLA")).run();
     db.insert(schema.filamentMaterials).values({ name: "PLA", pricePerKg: 2000 }).run();
-    const plate = (projectId: string, plate: number, slicedGrams?: number) =>
+    const plate = (projectId: string, plate: number, slicedGrams?: number, over: object = {}) =>
       db
         .insert(schema.projectSlicePlates)
         .values({
@@ -370,6 +370,7 @@ describe("manual projects", () => {
           fileSize: 1,
           fileMtimeMs: 1,
           fileSha256: "x",
+          ...over,
           ...(slicedGrams != null && {
             slicedAt: "2026-12-01T00:00:00.000Z",
             printTimeSeconds: 3600,
@@ -379,14 +380,14 @@ describe("manual projects", () => {
         })
         .run();
     plate(unsliced.id, 1);
-    plate(sliced.id, 1, 100);
+    // The first plate printed twice (Step 24): 250 g of PLA at 20.00 a kg, no printer: 500.
+    plate(sliced.id, 1, 100, { quantity: 2 });
     plate(sliced.id, 2, 50);
     plate(sliced.id, 3);
     const cost = async (id: string) => (await list()).find((p: { id: string }) => p.id === id).cost;
     expect(await cost(none.id)).toBeNull();
     expect(await cost(unsliced.id)).toBe(0);
-    // 150 g of PLA at 20.00 a kg, no printer: no wear or energy.
-    expect(await cost(sliced.id)).toBe(300);
+    expect(await cost(sliced.id)).toBe(500);
     // Sorted by it, across pages: no setup first going up, the dearest first going down.
     const sorted = async (sort: string) =>
       (await app.inject(`/api/projects?sort=${sort}&pageSize=10`))
@@ -403,6 +404,73 @@ describe("manual projects", () => {
       payload: { name: "Bad", sourceUrl: "javascript:alert(1)" },
     });
     expect(res.statusCode).toBe(400);
+  });
+
+  // 6.6.0 Step 24: the print counts are stored, kept through a change, and counted.
+  it("store the plate and file quantities, keep the slice, and count them", async () => {
+    await sampleTree();
+    // A file with two plates, for the one file quantity.
+    await cp(join(fixtures, "empty_plate.3mf"), join(root(), "Benchy", "two.3mf"));
+    await setRoots();
+    const boat = (
+      await app.inject({
+        method: "POST",
+        url: "/api/projects",
+        payload: { name: "Boat", folderPath: join(root(), "Benchy") },
+      })
+    ).json();
+    const put = (plates: unknown[]) =>
+      app.inject({ method: "PUT", url: `/api/projects/${boat.id}/slicing`, payload: { plates } });
+    const plates = async () => (await app.inject(`/api/projects/${boat.id}/slicing`)).json().plates;
+    const plate = { file: "benchy.3mf", plate: 1, processPresetId: null, filaments: [] };
+    // Reads back the same; values left out count once.
+    expect((await put([{ ...plate, quantity: 3 }])).statusCode).toBe(200);
+    expect((await plates())[0]).toMatchObject({ quantity: 3, fileQuantity: 1 });
+    expect((await put([plate])).statusCode).toBe(200);
+    expect((await plates())[0]).toMatchObject({ quantity: 1, fileQuantity: 1 });
+    // Below 1 and above the max are refused.
+    expect((await put([{ ...plate, quantity: 0 }])).statusCode).toBe(400);
+    expect((await put([{ ...plate, quantity: 1000 }])).statusCode).toBe(400);
+    expect((await put([{ ...plate, fileQuantity: 0 }])).statusCode).toBe(400);
+    expect((await put([{ ...plate, fileQuantity: 1000 }])).statusCode).toBe(400);
+    // One file quantity per file: the first plate of the file in the request carries it.
+    const two = (n: number, over: object) => ({
+      file: "two.3mf",
+      plate: n,
+      processPresetId: null,
+      filaments: [],
+      ...over,
+    });
+    expect(
+      (await put([two(1, { quantity: 2, fileQuantity: 4 }), two(2, { quantity: 5 })])).statusCode,
+    ).toBe(200);
+    expect((await plates()).filter((p: { file: string }) => p.file === "two.3mf")).toMatchObject([
+      { quantity: 2, fileQuantity: 4 },
+      { quantity: 5, fileQuantity: 4 },
+    ]);
+    // A changed quantity keeps the plate's slice: the row is back (the last save replaced all),
+    // its slice stored, then the quantity changed.
+    expect((await put([plate])).statusCode).toBe(200);
+    db.update(schema.projectSlicePlates)
+      .set({
+        slicedAt: "2026-12-01T00:00:00.000Z",
+        printTimeSeconds: 3600,
+        weightGrams: 100,
+        slicedFilaments: [{ slot: 1, grams: 100, material: "PLA" }],
+      })
+      .where(
+        and(
+          eq(schema.projectSlicePlates.projectId, boat.id),
+          eq(schema.projectSlicePlates.file, "benchy.3mf"),
+          eq(schema.projectSlicePlates.plate, 1),
+        ),
+      )
+      .run();
+    expect((await put([{ ...plate, quantity: 3 }])).statusCode).toBe(200);
+    expect((await plates())[0]).toMatchObject({
+      quantity: 3,
+      result: { printTimeSeconds: 3600, weightGrams: 100 },
+    });
   });
 });
 

@@ -260,6 +260,9 @@ const fromProject = (s: ProjectSlicing): SlicedPlate[] =>
   s.plates.map((p) => ({
     file: p.file,
     plate: p.plate,
+    // The print counts come along (Step 24); the quote then keeps its own.
+    quantity: p.quantity,
+    fileQuantity: p.fileQuantity,
     printerId: p.printerId,
     machinePresetId: p.machinePresetId,
     processPresetId: p.processPresetId,
@@ -583,9 +586,12 @@ function QuoteForm({ ctx, editing }: { ctx: CostContext; editing?: Quote }) {
     }));
   };
 
-  // Slices made here are merged in as they come, and saved with the plates.
+  // Slices made here are merged in as they come, and saved with the plates. The print counts are
+  // not part of a slice (Step 24), so typing one never asks the slicer again.
   const toSlice = {
-    plates: f.plates.filter((p) => !p.result).map(({ result: _, ...setup }) => setup),
+    plates: f.plates
+      .filter((p) => !p.result)
+      .map(({ result: _, quantity: _q, fileQuantity: _f, ...setup }) => setup),
   };
   const slice = useQuoteSlice(toSlice, mayWrite);
   const sliceOf = (p: { projectId: string | null; file: string; plate: number }) =>

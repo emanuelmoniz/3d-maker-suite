@@ -117,6 +117,9 @@ describe("project slicing setup", () => {
         slicerIntegrationId: null,
         // A setup saved without production cost options costs as the settings say (Step 23d).
         cost: {},
+        // Print counts left out count once (Step 24).
+        quantity: 1,
+        fileQuantity: 1,
         state: "ok",
         result: null,
         error: null,

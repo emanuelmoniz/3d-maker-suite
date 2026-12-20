@@ -36,6 +36,9 @@ export function useSlicingDraft(project?: Pick<Project, "id" | "meta"> & Project
   const stored: PlateSetupInput[] = (saved?.plates ?? []).map((p) => ({
     file: p.file,
     plate: p.plate,
+    // The print counts stay through a save (Step 24); the fields come with Step 24b.
+    quantity: p.quantity,
+    fileQuantity: p.fileQuantity,
     printerId: p.printerId,
     machinePresetId: p.machinePresetId,
     processPresetId: p.processPresetId,

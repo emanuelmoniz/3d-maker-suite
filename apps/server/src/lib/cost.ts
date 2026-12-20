@@ -7,6 +7,7 @@ import {
   computeCost,
   estimateEnergyWh,
   maintenancePerHour,
+  platePrints,
   plateRates,
   spoolPricePerKg,
   toMinor,
@@ -236,8 +237,9 @@ export function costContext(db: Db): CostContext {
 
 /**
  * Estimated production cost of each project's print setup, in minor units: the sliced plates'
- * costs added up with today's prices and rates (6.6.0 Step 4). `null` = the project has no setup
- * (no plate rows); a setup with nothing sliced yet costs 0.
+ * costs added up with today's prices and rates (6.6.0 Step 4), each plate counted as many times as
+ * it is printed (`platePrints`, Step 24). `null` = the project has no setup (no plate rows); a
+ * setup with nothing sliced yet costs 0.
  */
 export function projectSetupCosts(db: Db, ids: string[]): Map<string, number | null> {
   const out = new Map<string, number | null>();
@@ -283,7 +285,7 @@ export function projectSetupCosts(db: Db, ids: string[]): Map<string, number | n
       },
       plateRates(printer, ctx.rates.energyPerKwh, r.costOptions),
     ).total;
-    out.set(r.projectId, (out.get(r.projectId) ?? 0) + total);
+    out.set(r.projectId, (out.get(r.projectId) ?? 0) + total * platePrints(r));
   }
   return out;
 }

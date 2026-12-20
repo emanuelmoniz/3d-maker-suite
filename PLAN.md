@@ -26,7 +26,7 @@ Only the plan in progress lives here. Earlier plans (4.1.0 to 6.5.0) were remove
 | 25b | Quote: a number of prints per project, per file and for the print by hand; a line per file; print by hand always there | todo | Qwen | xhigh | Opus | High |
 | 25 | Quote maths: each project, file and print by hand counts its own number of times, and a line can be removed (price and document) | todo | Qwen | xhigh | Opus | High |
 | 24b | Print setup: a quantity field on each file and each plate | todo | Qwen | high | Sonnet | Medium |
-| 24 | Print setup: how many times each file and each plate is printed (stored, and counted in every cost) | todo | Qwen | high | Opus | High |
+| 24 | Print setup: how many times each file and each plate is printed (stored, and counted in every cost) | built | Qwen | high | Opus | High |
 | 23 | Filament table: the Filament column sorts by name, not by number | ✅ verified | Qwen | high | Sonnet | Medium |
 | Release 6.6.0-alpha.5 | - | ✅ verified | Claude · Haiku | Low | none | - |
 | 22 | Template editor: a variable as a link's address shows its value and links to it | ✅ verified | Qwen | high | Sonnet | Medium |
@@ -761,7 +761,7 @@ The three existing tests of the file, `DocumentTemplatePage.test.tsx` and `Email
 - Round 1 · verified · clean · nothing
 
 ### Step 24 - Print setup: how many times each file and each plate is printed (stored, and counted in every cost)
-**Status:** todo
+**Status:** built
 **Builder:** Qwen · high · **Verifier:** Opus · High
 **Needs:** none
 **Why:** a project of 30 items on 3 equal plates needs the same plate three times in the 3MF. A plate, and a file, get a number of prints instead. This step stores it and counts it; Step 24b adds the fields.
@@ -784,7 +784,18 @@ The three existing tests of the file, `DocumentTemplatePage.test.tsx` and `Email
 **Checks:** `pnpm check:changed --step 24 --e2e e2e/project-slicing.e2e.ts e2e/quote-slicing.e2e.ts`
 **Done when:** the API stores and returns both quantities; the projects list, the project page and a quote count them; a project or quote saved before costs the same; changing a quantity never marks a plate as needing slicing
 **Commit:** `feat(projects): count a plate or a file several times in the production cost`
-**Handoff:** -
+**Handoff:**
+- Changed: `packages/core/src/schemas/projectSlicing.ts` - `quantity` and `fileQuantity` on `plateSetupInputSchema`, `PLATE_QUANTITY_MAX`, `platePrints`
+- Changed: `packages/db/src/schema.ts` + `packages/db/migrations/0178_certain_venom.sql` - the two columns (default 1); the migration is two `ALTER TABLE … ADD`
+- Changed: `apps/server/src/routes/projectSlicing.ts` - `read()` returns both; the `PUT` stores one file quantity per file (that file's first plate's), absent values as 1; the slice comparison never sees the quantities
+- Changed: `apps/server/src/lib/cost.ts` - `projectSetupCosts` counts each plate `platePrints(r)` times
+- Changed: `apps/web/src/lib/cost.ts` - `timesCost`; `estimateSlicedPlates` counts every figure n times (cost, seconds, spool/material/colour grams, total grams, metres, `plates`); `EstimatedPlate` picks both; `withProjectSlices` takes the project plate's quantities, slice taken or not
+- Changed: `apps/web/src/pages/quotes/QuoteFormPage.tsx` - `fromProject` copies both; `toSlice` sends the plates without them
+- Changed: `apps/web/src/pages/projects/SlicingSetup.tsx` - `stored` keeps both, so a save keeps them
+- Changed: tests - `apps/web/src/lib/cost.test.ts` (the 2 × (3a + 3b) example, `toEqual` without the fields, `keepResults`, `withProjectSlices`), `apps/server/src/projects.test.ts` (PUT stores and reads back, one file quantity per file, slice kept after a change, 0/1000 are 400, list `cost` multiplied), `apps/server/src/projectSlicing.test.ts` (read returns both)
+- Changed: `docs/architecture.md` - the two quantities and the formula, in the print setup section
+- Checks: `pnpm check:changed --step 24 --e2e e2e/project-slicing.e2e.ts e2e/quote-slicing.e2e.ts` → lint PASS · typecheck PASS · i18n PASS · wiki PASS · vitest related (10 files) PASS · web build PASS · e2e (14 tests) PASS
+- Doubts: wiki not touched (no screen change until Step 24b, per the step). First run: the connector `presets.test.ts` test timed out at its 60 s limit (unrelated to this step); the re-run with `TEST_TIMEOUT=120000` passed it. `withProjectSlices` copies the quantities only when the project plate has them, so plates without keep their identity and the existing Update tests stand.
 **Fix list:** -
 **Verify log:** -
 

@@ -895,6 +895,10 @@ export const projectSlicePlates = sqliteTable(
     /** Relative to the project folder, `/` separators. */
     file: text().notNull(),
     plate: integer().notNull(),
+    /** How many times the plate is printed; 1 = counted once (6.6.0 Step 24). */
+    quantity: integer().notNull().default(1),
+    /** How many times its whole file is; one number per file, on every plate of it. */
+    fileQuantity: integer().notNull().default(1),
     /** The printer it slices for (machine preset and cost rates); null = picked by the server. */
     printerId: text().references((): AnySQLiteColumn => printers.id, { onDelete: "set null" }),
     /** Its machine preset; null = the 3MF's when the printer fits the file, else the printer's. */
