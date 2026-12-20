@@ -75,6 +75,7 @@ Every page checks its right, also when it's opened by its address or from a book
 | **Stats** | Not used | Not used. **Read** opens [Stats](Stats.md) |
 | **Catalog** | Deleting and restoring [Preset library](Catalog-Settings.md#preset-library) presets, and setting what computers send and receive | Adding, editing, archiving and deleting brands, models, materials and presets, and their import settings |
 
+- **Quotes, orders and clients** also covers the emails sent for quotes and orders: **Read** sees them and their attachments, **Write** sends them again. See [Emails](Emails.md#email-history).
 - **Load spools into printers** is an on/off switch under **Printers and accessories**. It lets a person pick, accept or clear the spool in a printer's slot, and read the slots from the printer, see [Printers](Printers.md#loaded-spools), without **Manage**. It needs **Printers and accessories** at **Read**. Admin and Editor have it, Viewer doesn't. Roles made before version 6.4.0 got it where they had **Printers and accessories** at **Write** or **Manage**.
 - **Printers and accessories** need **Printers** at **Read**. The **Maintenance** tab needs **Maintenance** at **Read**, so a role can have one without the other.
 - With **Catalog** at **Read**, a person sees the brands, models, materials and slicer presets, their sources and the preset library. The printer, spool and print forms read brands, models, materials and presets with **Printers** or **Filament** at **Read** too, and presets are readable with **Projects** at **Read**.
@@ -121,7 +122,7 @@ Admin has all three. Editor and Viewer have none.
 | **Logs** | Read the logs and change what is logged, see [Logs](Logs.md) |
 | **Branding** | The app name, logo and icon, and the company details and logo, for everyone |
 | **Alert settings** | Thresholds and the ntfy channel, see [Alerts settings](Alerts-Settings.md) |
-| **Emails** | The mail server (SMTP) and the email templates, see [Emails](Emails.md). Updating to 6.4.0 gives it to whoever had **Alert settings** |
+| **Emails** | The mail server (SMTP) and the email templates, see [Emails](Emails.md). Also seeing the sent alert and test emails, sending them again, and deleting emails from the history; for quote and order emails, deleting also needs **Quotes, orders and clients** at **Write**. Updating to 6.4.0 gives it to whoever had **Alert settings** |
 | **Users and roles** | Add and edit users and roles, never with more than they have themselves |
 
 ### My alerts

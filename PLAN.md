@@ -16,7 +16,7 @@ Only the plan in progress lives here. Earlier plans (4.1.0 to 6.5.0) were remove
 | 27e | Quote page: the table of the emails sent for the quote | todo | Qwen | high | Sonnet | Medium |
 | 27d | An email's page: what was sent, its attachments, and sending it again | todo | Qwen | high | Sonnet | Medium |
 | 27c | Settings → Emails: the email history table, its statistics and the cleaning actions | todo | Qwen | high | Opus | High |
-| 27b | Sent emails: the API to list, open, count, clean and resend them | todo | Claude · Sonnet | High | Opus | High |
+| 27b | Sent emails: the API to list, open, count, clean and resend them | ✅ verified | Claude · Sonnet | High | Opus | High |
 | 27 | Every email sent is stored, with its attachments | ✅ verified | Claude · Opus | Medium | Opus | High |
 | 26e | Quote page: the Quote document section, with Generate, Send and Download in one line and the document shown | ✅ verified | Qwen | high | Sonnet | Medium |
 | 26d | Quote page, Overview: the quote lines with their type, and calculated lines can be removed and restored | ✅ verified | Qwen | high | Sonnet | Medium |
@@ -1092,7 +1092,7 @@ Nothing about what is saved or priced changes, except the status of a new quote.
 - Round 1 · verified · clean · nothing
 
 ### Step 27b - Sent emails: the API to list, open, count, clean and resend them
-**Status:** todo
+**Status:** verified
 **Builder:** Claude · Sonnet · High · **Verifier:** Opus · High
 **Needs:** Step 27
 **Why:** Claude builds it: who may read whose emails, and deleting them for good, are decided here.
@@ -1117,7 +1117,8 @@ Nothing about what is saved or priced changes, except the status of a new quote.
 **Commit:** `feat(emails): API for the sent emails: list, statistics, clean and resend`
 **Handoff:** -
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · clean · nothing
 
 ### Step 27c - Settings → Emails: the email history table, its statistics and the cleaning actions
 **Status:** todo

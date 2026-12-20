@@ -182,7 +182,8 @@ export interface OutgoingMail {
   bcc: string[];
   subject: string;
   text: string;
-  html: string;
+  /** Left out on a message of text alone (an alert sent again, 6.6.0 Step 27b). */
+  html?: string;
   /** With a `cid`, an image the HTML shows (6.5.0 Step 11). */
   attachments: { filename: string; content: Buffer; contentType: string; cid?: string }[];
   /** The sender name, filled; "" = none. Left out = the mail server's default (6.5.0 Step 3). */
@@ -218,7 +219,7 @@ export async function sendEmail(db: Db, key: Buffer, mail: OutgoingMail) {
     ...(mail.bcc.length && { bcc: mail.bcc }),
     subject: mail.subject,
     text: mail.text,
-    html: mail.html,
+    ...(mail.html !== undefined && { html: mail.html }),
     attachments: mail.attachments,
   });
   return { name, address: c.from };

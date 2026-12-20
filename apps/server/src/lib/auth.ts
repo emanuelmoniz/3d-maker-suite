@@ -165,6 +165,11 @@ const RULES: [RegExp, string, Need][] = [
   [p("document-templates"), "R", at("costs", "read")],
   [p("document-templates"), "W", at("costs", "manage")],
   [p("email-templates"), "*", on("settings.emails")],
+  // The email history (6.6.0 Step 27b): `alert` and `test` emails are the Emails settings', a
+  // quote's and an order's need `costs`. The route narrows both to the emails each may reach.
+  [/^\/api\/emails\/clean$/, "POST", on("settings.emails")],
+  [p("emails"), "R", either(on("settings.emails"), at("costs", "read"))],
+  [p("emails"), "W", either(on("settings.emails"), at("costs", "write"))],
   // Pictures in either kind of template (6.5.0 Step 10): who edits one uploads, anyone may see them.
   [p("template-images"), "R", SESSION],
   [p("template-images"), "W", either(at("costs", "manage"), on("settings.emails"))],

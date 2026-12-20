@@ -75,6 +75,7 @@ import {
 import { catalogSourcesRoutes } from "./routes/catalogSources.ts";
 import { clientsRoutes } from "./routes/clients.ts";
 import { costsRoutes } from "./routes/costs.ts";
+import { emailsRoutes } from "./routes/emails.ts";
 import { filamentRoutes } from "./routes/filament.ts";
 import { fsRoutes } from "./routes/fs.ts";
 import { healthRoutes } from "./routes/health.ts";
@@ -223,7 +224,9 @@ export async function buildApp(
     // The Logs page polls itself; static files and the SPA shell aren't worth a line.
     if (!req.url.startsWith("/api/") || req.url.startsWith("/api/logs")) return;
     const s = reply.statusCode;
-    const line = `${req.method} ${req.url} ${s}`;
+    // The email history's filters hold addresses and subjects, which stay out of the log (ADR-0027).
+    const url = req.url.startsWith("/api/emails") ? req.url.split("?")[0] : req.url;
+    const line = `${req.method} ${url} ${s}`;
     const ms = { ms: Math.round(reply.elapsedTime) };
     if (s >= 500) return; // the error handler logged it
     if (s >= 400) req.log.warn(ms, line);
@@ -576,6 +579,7 @@ export async function buildApp(
   await app.register(quoteSendRoutes(db, dataDir, key), { prefix: "/api/costs" });
   await app.register(documentTemplatesRoutes(db), { prefix: "/api/document-templates" });
   await app.register(emailTemplatesRoutes(db), { prefix: "/api/email-templates" });
+  await app.register(emailsRoutes(db, dataDir, key), { prefix: "/api/emails" });
   await app.register(statsRoutes(db), { prefix: "/api/stats" });
   // Devices pull the changes when told; one nudge for a burst of them.
   let nudge: NodeJS.Timeout | undefined;

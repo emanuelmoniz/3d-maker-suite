@@ -77,6 +77,19 @@ export interface ListOptions {
   where?: (SQL | undefined)[];
 }
 
+/** A list's `where`: its own conditions, the date range and the column filters of `q`. */
+export const listWhere = (
+  q: DateRangeQuery,
+  o: Pick<ListOptions, "where" | "dateColumn" | "filters">,
+) =>
+  and(
+    ...(o.where ?? []),
+    o.dateColumn && dateRange(o.dateColumn, q),
+    ...Object.entries(o.filters ?? {}).map(([k, column]) =>
+      columnFilter(column, (q as Record<string, unknown>)[k]),
+    ),
+  );
+
 /** One-stop list endpoint: filters + sort + pagination + total. */
 export function listPage<T extends SQLiteTable>(
   db: Db,
@@ -84,13 +97,7 @@ export function listPage<T extends SQLiteTable>(
   q: PaginationQuery & DateRangeQuery & { sort?: string },
   o: ListOptions,
 ): Page<T["$inferSelect"]> {
-  const where = and(
-    ...(o.where ?? []),
-    o.dateColumn && dateRange(o.dateColumn, q),
-    ...Object.entries(o.filters ?? {}).map(([k, column]) =>
-      columnFilter(column, (q as Record<string, unknown>)[k]),
-    ),
-  );
+  const where = listWhere(q, o);
   const defaultSort = o.defaultSort ?? (Object.keys(o.sort)[0] as string);
   const items = db
     .select(o.select as never)

@@ -28,11 +28,32 @@ Only quote sends were logged (`quote_sends`), and only their addresses, subject 
 - `quotes.sent_at` holds the last send. It was a subquery on the log; as a column it stays when the history is cleaned (Step 27b), and with it the status the quote earned and **Changed since sent**. The quotes export takes **Last sent to** from the email of that moment, and leaves it empty once that email is gone.
 
 ### Who may read them
-- The content can be personal (a client's quote) or internal (an alert), so the API that lists and opens emails comes with its rights in Step 27b. Until then only `GET /api/costs/quotes/:id/sends` reads the table, with the right to read quotes, and without the message.
+The content can be personal (a client's quote) or internal (an alert), so the rights follow what the email is about (`/api/emails`, Step 27b):
+
+| Emails | See (list, statistics, message, files) | Send again | Delete |
+| --- | --- | --- | --- |
+| `alert`, `test` | **Emails** settings right | **Emails** settings right | **Emails** settings right |
+| `quote`, `order` | Quotes, orders and clients **Read** | Quotes, orders and clients **Write** | **Emails** settings right and **Write** |
+
+- The list, the statistics and the cleaning only ever touch what the caller may read; another email's id answers 404. The Admin role and the mode without users reach everything.
+- `GET /api/costs/quotes/:id/sends` still lists a quote's sends without the message, with Read, until Step 27e replaces it.
+- The list's filters hold addresses and subjects, so the request log writes `/api/emails` without its query.
+
+### Cleaning
+Three actions, each on every email the list's filters match:
+
+- **attachments**: deletes the files (not the pictures inside the message) and keeps the line.
+- **content**: empties the message and deletes its pictures; the line and the files stay, and the email can't be sent again.
+- **emails**: deletes the lines, with everything in them.
+
+The request names how many emails the person confirmed (`expected`); another number now (409 `emails_changed`) deletes nothing. A file is removed from disk once no line needs it. `quotes.sent_at` and the quote's status never move. The log gets the action, the number and the user.
+
+### Sending again
+The same subject, message and files go to the recipients given, from the mail server's address with the sender name the email had, and are kept as a new email (`resent_from_id`) of the same quote or order. It moves no date and no status. Deleted files are only left out when the request says so (`withoutAttachments`).
 
 ### Moving the old log
 - Migration 0179 creates the tables, adds and fills `quotes.sent_at`, copies each `quote_sends` row to `emails` with the same id and no content (it was never stored), and drops `quote_sends`. It adds the column with `ALTER TABLE`, because rebuilding `quotes` would cascade into its child tables.
 
 ## Consequences
-- Data grows with every email: about 10 to 40 KB for a message, plus each quote's PDF. Cleaning comes in Step 27b.
+- Data grows with every email: about 10 to 40 KB for a message, plus each quote's PDF. The cleaning actions free it.
 - A backup holds what was sent to clients, one more reason to keep backup files private.

@@ -20,13 +20,13 @@ import {
 } from "@3d-maker-suite/core";
 import { type Db, schema } from "@3d-maker-suite/db";
 import { and, desc, eq, sql } from "drizzle-orm";
-import { DEFAULT_APP_NAME, defaultSender, emailReady, sendEmail } from "../alerts/channels.ts";
+import { DEFAULT_APP_NAME, defaultSender, emailReady } from "../alerts/channels.ts";
 import { HttpError } from "../errors.ts";
 import { loadEmailImages } from "./emailImages.ts";
-import { recordEmail } from "./emailLog.ts";
 import { readPreferences } from "./preferences.ts";
 import { quoteParties } from "./quoteDocument.ts";
 import { quoteDocPath, quoteFileName, quoteTitle, quoteToday, setQuoteStatus } from "./quotes.ts";
+import { assertEmailReady, deliverEmail } from "./sendMail.ts";
 import { documentTemplatesOf, emailTemplatesOf } from "./templates.ts";
 
 const { emails, quotes, users } = schema;
@@ -133,8 +133,7 @@ export async function sendQuote(
   userId?: string,
   log?: { warn: (o: object, m: string) => void },
 ): Promise<QuoteSend> {
-  if (!emailReady(db, key))
-    throw new HttpError(409, "smtp_missing", "Email isn't set up: see Settings, Emails");
+  assertEmailReady(db, key);
   const file = quoteDocPath(dataDir, q.id);
   if (quoteDocumentState(q) !== "fresh" || !existsSync(file))
     throw new HttpError(409, "document_stale", "Generate the quote's document first");
@@ -165,9 +164,11 @@ export async function sendQuote(
     { filename: quoteFileName(q), content: readFileSync(file), contentType: "application/pdf" },
     ...images.attachments(out.images).map((a) => ({ ...a, content: Buffer.from(a.content) })),
   ];
-  let from: { name: string; address: string };
-  try {
-    from = await sendEmail(db, key, {
+  const sent = await deliverEmail(
+    db,
+    key,
+    dataDir,
+    {
       senderName,
       to: input.to,
       cc: input.cc,
@@ -176,46 +177,26 @@ export async function sendQuote(
       text,
       html,
       attachments,
-    });
-  } catch (e) {
-    throw new HttpError(502, "send_failed", e instanceof Error ? e.message : String(e));
-  }
-  const user = userId
-    ? db.select({ name: users.displayName }).from(users).where(eq(users.id, userId)).get()
-    : undefined;
-  const sentAt = new Date().toISOString();
-  db.transaction((tx) => {
-    // `updatedAt` stays, so the document stays fresh.
-    tx.update(quotes)
-      .set({ sentAt, updatedAt: sql`${quotes.updatedAt}` })
-      .where(eq(quotes.id, q.id))
-      .run();
-    // An Open quote is Sent now (6.5.0 Step 6c); Accepted and Canceled stay.
-    const status = quoteStatusOnSend(q.status, q.validUntil, quoteToday());
-    if (status !== q.status) setQuoteStatus(tx, q.id, status);
-  });
-  const { to, cc, bcc } = input;
-  const sent = recordEmail(
-    db,
-    dataDir,
+    },
     {
       type: "quote",
-      sentAt,
       quoteId: q.id,
       itemLabel: quoteTitle(q),
       userId,
-      userName: user?.name,
-      to,
-      cc,
-      bcc,
-      subject,
-      html,
-      text,
       templateName: template?.name,
-      from,
-      attachments,
     },
     log,
+    (sentAt) =>
+      db.transaction((tx) => {
+        // `updatedAt` stays, so the document stays fresh.
+        tx.update(quotes)
+          .set({ sentAt, updatedAt: sql`${quotes.updatedAt}` })
+          .where(eq(quotes.id, q.id))
+          .run();
+        // An Open quote is Sent now (6.5.0 Step 6c); Accepted and Canceled stay.
+        const status = quoteStatusOnSend(q.status, q.validUntil, quoteToday());
+        if (status !== q.status) setQuoteStatus(tx, q.id, status);
+      }),
   );
   return { ...sent, quoteId: q.id };
 }

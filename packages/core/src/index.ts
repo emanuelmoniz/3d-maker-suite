@@ -36,6 +36,7 @@ export * from "./schemas/quoteSend.ts";
 export * from "./schemas/richText.ts";
 export * from "./schemas/roles.ts";
 export * from "./schemas/roots.ts";
+export * from "./schemas/sentEmails.ts";
 export * from "./schemas/serverConfig.ts";
 export * from "./schemas/slicerCatalog.ts";
 export * from "./schemas/stats.ts";

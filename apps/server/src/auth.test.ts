@@ -78,6 +78,10 @@ const MATRIX: Record<string, [viewer: string, editor: string]> = {
   // Quotes Read lists them (a quote picks one); changing one is Manage (6.5.0 Step 2).
   "/api/document-templates": ["R", "R"],
   "/api/email-templates": ["-", "-"],
+  // The email history (6.6.0 Step 27b): quotes read lists theirs; the route narrows each row.
+  "/api/emails": ["R", "RW"],
+  // Cleaning needs the Emails settings right; this GET is no route.
+  "/api/emails/clean": ["R", "R"],
   // Pictures for templates (6.5.0 Step 10): seen by anyone, uploaded by who edits templates.
   "/api/template-images": ["R", "R"],
   "/api/accessories/abc/installs": ["R", "RW"],
