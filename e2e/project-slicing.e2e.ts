@@ -112,7 +112,10 @@ test("slicing a project with the mock slicer: results, estimate, list filter, re
     adapterId: "mock",
     secrets: { token: "t" },
   });
-  await app.api("PATCH", `/api/integrations/${mock.id}`, { slicerPath: process.execPath });
+  await app.api("PATCH", `/api/integrations/${mock.id}`, {
+    slicerPath: process.execPath,
+    policies: [{ type: "printers", mode: "manual" }], // auto: a scheduler tick adds its printer mid-test
+  });
   await seedSpool(app.api);
 
   await page.goto(`/projects/${project.id}/edit`);
@@ -197,7 +200,10 @@ test("a plate and a file count several times in the production cost", async ({ p
     adapterId: "mock",
     secrets: { token: "t" },
   });
-  await app.api("PATCH", `/api/integrations/${mock.id}`, { slicerPath: process.execPath });
+  await app.api("PATCH", `/api/integrations/${mock.id}`, {
+    slicerPath: process.execPath,
+    policies: [{ type: "printers", mode: "manual" }], // auto: a scheduler tick adds its printer mid-test
+  });
   await seedSpool(app.api);
 
   await page.goto(`/projects/${project.id}/edit`);
@@ -266,7 +272,10 @@ test("plate pickers list the slicer's presets, slots default to the file's, misf
     adapterId: "mock",
     secrets: { token: "t" },
   });
-  await app.api("PATCH", `/api/integrations/${mock.id}`, { slicerPath: process.execPath });
+  await app.api("PATCH", `/api/integrations/${mock.id}`, {
+    slicerPath: process.execPath,
+    policies: [{ type: "printers", mode: "manual" }], // auto: a scheduler tick adds its printer mid-test
+  });
   const model = await seedModel(app.api);
   // The mock slicer's preset, another slicer's, and an older hand-made one (no slicer's).
   for (const [name, sourcePreset] of [

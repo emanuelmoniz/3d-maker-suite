@@ -472,16 +472,14 @@ export function withProjectSlices<P extends QuotePlate>(
   return plates.map((p) => {
     const own = p.projectId ? setups[p.projectId]?.plates.find(samePlate(p)) : undefined;
     if (!own) return p;
-    const quantities =
-      own.quantity == null && own.fileQuantity == null
-        ? {}
-        : { quantity: own.quantity, fileQuantity: own.fileQuantity };
-    const taken = { ...p, ...quantities };
-    return own.needsSlicing === false && own.result && slicedWith(own) === slicedWith(p)
-      ? { ...taken, result: own.result }
-      : Object.keys(quantities).length
-        ? taken
-        : p;
+    const counted = {
+      ...p,
+      quantity: own.quantity ?? 1,
+      fileQuantity: own.fileQuantity ?? 1,
+    };
+    return !own.needsSlicing && own.result && slicedWith(own) === slicedWith(p)
+      ? { ...counted, result: own.result }
+      : counted;
   });
 }
 

@@ -380,14 +380,15 @@ describe("manual projects", () => {
         })
         .run();
     plate(unsliced.id, 1);
-    // The first plate printed twice (Step 24): 250 g of PLA at 20.00 a kg, no printer: 500.
-    plate(sliced.id, 1, 100, { quantity: 2 });
-    plate(sliced.id, 2, 50);
+    // The file printed 3 times, its first plate twice (Step 24): 3 × (2 × 100 + 50) = 750 g of PLA
+    // at 20.00 a kg, no printer: 1500.
+    plate(sliced.id, 1, 100, { quantity: 2, fileQuantity: 3 });
+    plate(sliced.id, 2, 50, { fileQuantity: 3 });
     plate(sliced.id, 3);
     const cost = async (id: string) => (await list()).find((p: { id: string }) => p.id === id).cost;
     expect(await cost(none.id)).toBeNull();
     expect(await cost(unsliced.id)).toBe(0);
-    expect(await cost(sliced.id)).toBe(500);
+    expect(await cost(sliced.id)).toBe(1500);
     // Sorted by it, across pages: no setup first going up, the dearest first going down.
     const sorted = async (sort: string) =>
       (await app.inject(`/api/projects?sort=${sort}&pageSize=10`))

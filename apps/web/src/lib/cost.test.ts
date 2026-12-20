@@ -351,6 +351,11 @@ test("Update takes the project plate's print counts too (Step 24)", () => {
     p1: projectSetup({ quantity: 2, fileQuantity: 3, needsSlicing: true }) as never,
   });
   expect(q).toMatchObject({ quantity: 2, fileQuantity: 3 });
+  // Back to once in the project: the quote's own counts go too.
+  const [r] = withProjectSlices([quotePlate({ quantity: 5, fileQuantity: 4 })], {
+    p1: projectSetup({ quantity: 1, fileQuantity: 1 }) as never,
+  });
+  expect(r).toMatchObject({ quantity: 1, fileQuantity: 1 });
 });
 
 test("Update keeps the quote's own slice for a plate set up otherwise, or one that needs slicing", () => {
@@ -358,12 +363,12 @@ test("Update keeps the quote's own slice for a plate set up otherwise, or one th
   const own = quotePlate();
   expect(
     withProjectSlices([tweaked], { p1: projectSetup({ result: slice(900) }) as never })[0],
-  ).toBe(tweaked);
+  ).toEqual({ ...tweaked, quantity: 1, fileQuantity: 1 });
   expect(
     withProjectSlices([own], {
       p1: projectSetup({ result: slice(900), needsSlicing: true }) as never,
     })[0],
-  ).toBe(own);
+  ).toEqual({ ...own, quantity: 1, fileQuantity: 1 });
 });
 
 test("Update leaves uploads and projects without a setup alone", () => {
