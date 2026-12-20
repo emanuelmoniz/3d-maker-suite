@@ -1128,7 +1128,13 @@ test("quotes: a quote saved before per-file lines opens with its name and price 
     `/api/costs/quotes/${id}`,
   );
   await app.api("PATCH", `/api/costs/quotes/${id}`, {
-    form: { ...saved.form, overrides: { names: { uploads: "My files" }, prices: { uploads: 50 } } },
+    form: {
+      ...saved.form,
+      // Typed in and then hidden by the files: it never was in the price, and must not join it.
+      minutes: 60,
+      filaments: [{ label: "PLA", grams: 100, price: 20 }],
+      overrides: { names: { uploads: "My files" }, prices: { uploads: 50 } },
+    },
     quote: {
       ...saved.quote,
       production: [{ projectId: null, unitCost: 0 }],

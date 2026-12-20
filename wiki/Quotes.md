@@ -286,6 +286,7 @@ In the **Overview** card, the **Quote lines** block lists the quote's lines: one
 - **Add line** adds a free line with a name and a price and no project or file, after the production lines. Every added line needs a name (**Every added line needs a name.**) until you type one or remove the line; its remove button takes it back.
 - The typed names and prices are saved with the quote, and a quote opened later shows them again. A quote made by [importing a file](Import-and-Export.md) has none.
 - A print priced by hand has a row of its own at its calculated price, unless you type over it; it can be removed and restored like any calculated line. Its labour and any added lines can still be typed.
+- Quotes saved before version 6.6 have one **Uploaded files** line for all their files, and keep it until their price is worked out again (**Update**, or a change to the plates, projects, files or print by hand). Each file with a ticked plate then gets its own line. A price you had typed for **Uploaded files** goes to the first of them, with its name, and the others come off the quote, so the total stays the same. A typed name with no price is kept only when there is one such file.
 - Quotes saved before version 6.5 priced an added line as production. Updating made those lines **Other**, and gave the quote a **Tax on other** like its tax on production. The quote keeps the price it was saved with until you change its pricing; then the line is priced as **Other**. Change the kind back to **Production** to price it as before.
 
 ### A saved quote's page

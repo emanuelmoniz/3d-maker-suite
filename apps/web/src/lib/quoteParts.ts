@@ -10,6 +10,7 @@ import {
   QUOTE_PRODUCTION_LINE_KEY,
   QUOTE_UPLOAD_PREFIX,
   QUOTE_UPLOADS_LINE_KEY,
+  type Quote,
   type QuoteBreakdown,
   type QuoteLineDetail,
   type QuoteLineMaterial,
@@ -88,9 +89,10 @@ export function typedEstimate(
     const preset = catalog.presets.find(
       (p) => p.material.toUpperCase() === r.label.trim().toUpperCase(),
     );
-    meters = preset
-      ? (meters ?? 0) + filamentMeters(r.grams, preset.densityGcm3, preset.diameterMm)
-      : null;
+    meters =
+      meters == null || !preset
+        ? null
+        : meters + filamentMeters(r.grams, preset.densityGcm3, preset.diameterMm);
   }
   return {
     cost,
@@ -120,7 +122,10 @@ export function timesEstimate(e: SlicedEstimate, n: number): SlicedEstimate {
   };
 }
 
-/** Several estimates added up: spools, materials and colors merged by their key, `leftOut` the union. */
+/**
+ * Several estimates added up: spools, materials and colors merged by their key, `leftOut` the
+ * union, metres null when one is null.
+ */
 export function sumEstimates(list: SlicedEstimate[]): SlicedEstimate {
   const spools = new Map<
     string,
@@ -138,7 +143,7 @@ export function sumEstimates(list: SlicedEstimate[]): SlicedEstimate {
     printTimeSeconds += e.printTimeSeconds;
     count += e.plates;
     grams += e.grams;
-    if (e.meters != null) meters = meters == null ? e.meters : meters + e.meters;
+    meters = meters == null || e.meters == null ? null : meters + e.meters;
     for (const { spool, grams: g } of e.spools) {
       const seen = spools.get(spool.id) ?? { spool, grams: 0 };
       spools.set(spool.id, { spool, grams: seen.grams + g });
@@ -252,6 +257,19 @@ export function estimateParts(
   return { production, details, estimate: sumEstimates(wholes) };
 }
 
+/**
+ * A saved quote's production parts (Step 25b): a typed-in print from before Step 25 has a cost and
+ * no part, and is shown and priced as one typed-in part, which prices the same.
+ */
+export const storedProduction = (
+  q: Pick<Quote, "cost" | "quote">,
+): QuoteBreakdown["production"] => {
+  const production = q.quote.production ?? [];
+  return production.length || !(q.cost.total > 0)
+    ? production
+    : [{ projectId: null, key: QUOTE_PRODUCTION_LINE_KEY, unitCost: q.cost.total }];
+};
+
 const drop = <T>(record: Record<string, T> | undefined, key: string) => {
   if (!record || !(key in record)) return record;
   const next = { ...record };
@@ -265,18 +283,24 @@ const put = <T>(record: Record<string, T> | undefined, key: string, value: T | u
  * A quote saved with one **Uploaded files** line has its typed name and price under `uploads`
  * (Step 25b). Once its price is worked out again: a typed price moves with its name to the first
  * file and the other files go in `removed`, so the total stays what was typed; a typed name without
- * a price moves only when there is one file. The `uploads` key then goes. Anything else comes back
- * unchanged.
+ * a price moves only when there is one file. The `uploads` key then goes. Only files with a ticked
+ * plate count, since the others have no line to carry it (all of them when none has one). Anything
+ * else comes back unchanged.
  */
 export function liveOverrides(
   overrides: QuoteOverrides | undefined,
   uploads: QuoteUpload[],
+  plates: Pick<QuotePlate, "file">[],
 ): QuoteOverrides | undefined {
   if (!overrides) return overrides;
   const { names, prices, removed } = overrides;
   if (names?.[QUOTE_UPLOADS_LINE_KEY] == null && prices?.[QUOTE_UPLOADS_LINE_KEY] == null)
     return overrides;
-  const first = uploads[0];
+  const ticked = uploads.filter((u) =>
+    plates.some((p) => p.file === `${QUOTE_UPLOAD_PREFIX}${u.id}`),
+  );
+  const files = ticked.length ? ticked : uploads;
+  const first = files[0];
   if (!first)
     return {
       ...overrides,
@@ -289,16 +313,12 @@ export function liveOverrides(
       ...overrides,
       names: put(drop(names, QUOTE_UPLOADS_LINE_KEY), key, names?.[QUOTE_UPLOADS_LINE_KEY]),
       prices: put(drop(prices, QUOTE_UPLOADS_LINE_KEY), key, prices[QUOTE_UPLOADS_LINE_KEY]),
-      removed: [
-        ...(removed ?? []),
-        ...uploads.slice(1).map((u) => `${QUOTE_UPLOAD_PREFIX}${u.id}`),
-      ],
+      removed: [...(removed ?? []), ...files.slice(1).map((u) => `${QUOTE_UPLOAD_PREFIX}${u.id}`)],
     };
-  // A name without a price moves only when the one file takes it; with more, it stays as saved.
-  return uploads.length === 1
-    ? {
-        ...overrides,
-        names: put(drop(names, QUOTE_UPLOADS_LINE_KEY), key, names?.[QUOTE_UPLOADS_LINE_KEY]),
-      }
-    : overrides;
+  // A name without a price moves only to a file on its own; with more, each keeps its own name.
+  const kept = drop(names, QUOTE_UPLOADS_LINE_KEY);
+  return {
+    ...overrides,
+    names: files.length === 1 ? put(kept, key, names?.[QUOTE_UPLOADS_LINE_KEY]) : kept,
+  };
 }

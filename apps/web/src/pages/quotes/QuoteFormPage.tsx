@@ -106,6 +106,7 @@ import {
   liveOverrides,
   quoteParts,
   type Row,
+  storedProduction,
   type TypedPrint,
 } from "../../lib/quoteParts.ts";
 import { useDocumentTemplates } from "../../lib/templates.ts";
@@ -810,7 +811,7 @@ function QuoteForm({ ctx, editing }: { ctx: CostContext; editing?: Quote }) {
   // Print by hand opens when the saved quote has one typed in (Step 26b), else it stays closed.
   const typedSaved =
     !!editing &&
-    (editing.quote.production ?? []).some((p) => quotePartKey(p) === QUOTE_PRODUCTION_LINE_KEY);
+    storedProduction(editing).some((p) => quotePartKey(p) === QUOTE_PRODUCTION_LINE_KEY);
 
   // One print: every part — each project's plates, each uploaded file's, the print typed in by
   // hand — each at its own number of prints (Step 25b).
@@ -847,7 +848,7 @@ function QuoteForm({ ctx, editing }: { ctx: CostContext; editing?: Quote }) {
   const usage = stored?.quote.details
     ? { spools: [], materials: storedUsage(stored.quote.details, stored.quote.production) }
     : estimate;
-  const production = stored ? stored.quote.production : liveProduction;
+  const production = stored ? storedProduction(stored) : liveProduction;
   // Stored: sent back as they are. Live: the server stamps each project line again, but a project
   // changed since that wasn't updated keeps its stored project, so it stays outdated.
   const details: Record<string, QuoteLineDetail> | undefined = stored
@@ -874,7 +875,7 @@ function QuoteForm({ ctx, editing }: { ctx: CostContext; editing?: Quote }) {
   // an older quote's "Uploaded files" name and price move over today's files); in minor-unit
   // finals for the maths, a name alone changes no price. A stored quote shows its own breakdown
   // as saved until its pricing changes.
-  const ov = stored ? f.overrides : liveOverrides(f.overrides, f.uploads);
+  const ov = stored ? f.overrides : liveOverrides(f.overrides, f.uploads, plates);
   const computed = computeQuote(
     cost.total,
     settings,
@@ -903,7 +904,7 @@ function QuoteForm({ ctx, editing }: { ctx: CostContext; editing?: Quote }) {
   };
   // The typed-in print: the quote's one project's name when that project has no part of its own.
   const typedName = () => {
-    const [only] = f.projectIds;
+    const only = f.projectIds.length === 1 ? f.projectIds[0] : undefined;
     return only && !parts.some((p) => p.projectId === only)
       ? nameOfProject(only)
       : t("costs:form.byHand");

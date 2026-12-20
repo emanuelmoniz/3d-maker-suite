@@ -1,4 +1,4 @@
-import type { CostContext, FilamentPreset, PlateSetup, Spool } from "@3d-maker-suite/core";
+import type { CostContext, FilamentPreset, PlateSetup, Quote, Spool } from "@3d-maker-suite/core";
 import {
   QUOTE_PRODUCTION_LINE_KEY,
   QUOTE_UPLOADS_LINE_KEY,
@@ -11,7 +11,11 @@ import {
   liveOverrides,
   type QuotePart,
   quoteParts,
+  storedProduction,
+  sumEstimates,
   type TypedPrint,
+  timesEstimate,
+  typedEstimate,
 } from "./quoteParts.ts";
 
 const ctx: CostContext = {
@@ -34,6 +38,17 @@ const ctx: CostContext = {
       wearPerHour: 100,
       maintenancePerHour: 0,
       device: device(100000),
+      accessories: [],
+    },
+    // 300 per hour.
+    {
+      id: "dear",
+      number: 2,
+      name: "Dear",
+      powerW: null,
+      wearPerHour: 300,
+      maintenancePerHour: 0,
+      device: device(300000),
       accessories: [],
     },
   ],
@@ -217,7 +232,7 @@ test("two rows of one material add up", () => {
 test("keeps one print's cost per project and for the uploaded files, adding up to the whole", () => {
   const catalog = { spools: [], presets: [], fallbackPrinterId: "cheap" };
   const plates = [
-    { ...plate({ printerId: "cheap" }, [[1, 100, "PLA"]]), projectId: "a" },
+    { ...plate({ printerId: "dear" }, [[1, 100, "PLA"]]), projectId: "a" },
     { ...plate({}, [[1, 50, "PETG"]]), projectId: "a" },
     { ...plate({}, [[1, 10, "PLA"]]), projectId: "b" },
     { ...plate({ result: null }, []), projectId: "c" },
@@ -230,9 +245,9 @@ test("keeps one print's cost per project and for the uploaded files, adding up t
     typed: noTyped,
   });
   const { production, estimate } = estimateParts(parts, noTyped, ctx, catalog);
-  // a: 100 wear + 200 PLA, then 100 wear + 150 PETG; b: 100 + 20; c not sliced; the file: 100 + 40.
+  // a: 300 wear + 200 PLA, then 100 wear + 150 PETG; b: 100 + 20; c not sliced; the file: 100 + 40.
   expect(production).toEqual([
-    { projectId: "a", unitCost: 550 },
+    { projectId: "a", unitCost: 750 },
     { projectId: "b", unitCost: 120 },
     { projectId: "c", unitCost: 0 },
     { projectId: null, key: "upload:x", unitCost: 140 },
@@ -294,19 +309,50 @@ test("liveOverrides moves an older quote's uploads line onto today's files", () 
   const u1 = upload("a");
   const u2 = upload("b");
   const k1 = `upload:${u1.id}`;
+  const both = [{ file: k1 }, { file: `upload:${u2.id}` }];
   // A typed price moves with its name to the first file; the other files go in `removed`.
   expect(
-    liveOverrides({ names: { uploads: "My files" }, prices: { uploads: 50 } }, [u1, u2]),
+    liveOverrides({ names: { uploads: "My files" }, prices: { uploads: 50 } }, [u1, u2], both),
   ).toEqual({ names: { [k1]: "My files" }, prices: { [k1]: 50 }, removed: [`upload:${u2.id}`] });
+  // A first file with no plate ticked has no line: the price goes to the one that has.
+  expect(liveOverrides({ prices: { uploads: 50 } }, [u1, u2], both.slice(1))).toEqual({
+    prices: { [`upload:${u2.id}`]: 50 },
+    removed: [],
+  });
   // A typed name without a price moves only when there is one file.
-  expect(liveOverrides({ names: { uploads: "My files" } }, [u1])).toEqual({
+  expect(liveOverrides({ names: { uploads: "My files" } }, [u1], both)).toEqual({
     names: { [k1]: "My files" },
   });
-  expect(liveOverrides({ names: { uploads: "My files" } }, [u1, u2])).toEqual({
-    names: { uploads: "My files" },
+  expect(liveOverrides({ labor: 5, names: { uploads: "My files" } }, [u1, u2], both)).toEqual({
+    labor: 5,
   });
   // Anything else comes back unchanged.
   const plain = { labor: 5 };
-  expect(liveOverrides(plain, [u1, u2])).toBe(plain);
-  expect(liveOverrides(undefined, [u1])).toBeUndefined();
+  expect(liveOverrides(plain, [u1, u2], both)).toBe(plain);
+  expect(liveOverrides(undefined, [u1], both)).toBeUndefined();
+});
+
+test("metres are unknown for the whole when one filament's or one part's length is", () => {
+  const pla = { id: "pla", material: "PLA", densityGcm3: 1.24, diameterMm: 1.75 } as FilamentPreset;
+  const catalog = { spools: [], presets: [pla], fallbackPrinterId: "cheap" };
+  const row = (label: string) => ({ label, grams: 10, price: null });
+  const meters = (...labels: string[]) =>
+    typedEstimate({ ...noTyped, filaments: labels.map(row) }, ctx, catalog);
+  expect(meters("PLA").meters).toBeCloseTo(filamentMeters(10, 1.24, 1.75), 6);
+  // The unknown one first, so a known one after it must not bring a partial length back.
+  expect(meters("ASA", "PLA").meters).toBeNull();
+  expect(sumEstimates([meters("ASA"), meters("PLA")]).meters).toBeNull();
+  expect(timesEstimate(meters("ASA"), 2).meters).toBeNull();
+});
+
+test("a typed-in print saved with no parts is one typed-in part at its cost", () => {
+  const saved = (total: number, production: object[]) =>
+    ({ cost: { total }, quote: { production } }) as unknown as Quote;
+  expect(storedProduction(saved(200, []))).toEqual([
+    { projectId: null, key: QUOTE_PRODUCTION_LINE_KEY, unitCost: 200 },
+  ]);
+  expect(storedProduction(saved(0, []))).toEqual([]);
+  expect(storedProduction(saved(200, [{ projectId: "a", unitCost: 200 }]))).toEqual([
+    { projectId: "a", unitCost: 200 },
+  ]);
 });

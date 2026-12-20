@@ -284,6 +284,13 @@ test("a quote saved before plates opens with its numbers", async ({ page, app })
   const price = page.getByRole("region", { name: "Price" });
   await expect(price.getByText("Total for 3 prints")).toBeVisible();
   await expect(price.getByRole("definition").last()).toHaveText(/6[.,]00/);
+  // Its typed-in print has a line to name and price, as a new quote's (Step 25b).
+  const line = page
+    .getByRole("group", { name: "Quote lines" })
+    .getByLabel("Price of Print by hand", { exact: true });
+  await expect(line).toHaveValue("6");
+  await line.fill("9");
+  await expect(price.getByRole("definition").last()).toHaveText(/9[.,]00/);
 });
 
 test("a project, a file and a print by hand count their own number of times", async ({

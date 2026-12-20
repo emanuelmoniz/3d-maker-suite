@@ -23,7 +23,7 @@ Only the plan in progress lives here. Earlier plans (4.1.0 to 6.5.0) were remove
 | 26c | Quote page, Print by hand: pick a spool or write the material, in rows of three | ✅ verified | Qwen | high | Sonnet | Medium |
 | 26b | Quote page, Print Setup: Project, Upload file, Files and plates and Print by hand as folding sections | built | Qwen | high | Sonnet | Medium |
 | 26 | Quote page: the new order and layout of its sections, top to bottom | built | Qwen | high | Opus | High |
-| 25b | Quote: a number of prints per project, per file and for the print by hand; a line per file; print by hand always there | built | Qwen | xhigh | Opus | High |
+| 25b | Quote: a number of prints per project, per file and for the print by hand; a line per file; print by hand always there | ✅ verified | Qwen | xhigh | Opus | High |
 | 25 | Quote maths: each project, file and print by hand counts its own number of times, and a line can be removed (price and document) | ✅ verified | Qwen | xhigh | Opus | High |
 | 24b | Print setup: a quantity field on each file and each plate | ✅ verified | Qwen | high | Sonnet | Medium |
 | 24 | Print setup: how many times each file and each plate is printed (stored, and counted in every cost) | ✅ verified | Qwen | high | Opus | High |
@@ -859,7 +859,7 @@ How it counts: `unitCost` is still the cost of **one print of the quote**, which
 - Round 1 · verified · small fixes · the document: a typed-in print beside other parts showed the whole quote's cost once a line was overridden, and alone with one project it lost its figures and typed name; two tests added
 
 ### Step 25b - Quote: a number of prints per project, per file and for the print by hand; a line per file; print by hand always there
-**Status:** built
+**Status:** verified
 **Builder:** Qwen · xhigh · **Verifier:** Opus · High
 **Needs:** Step 24b, Step 25
 **Why:** this puts Step 25's maths behind the quote form, still in today's layout. Steps 26 and 26b then move and restyle the sections.
@@ -885,23 +885,10 @@ How it counts: `unitCost` is still the cost of **one print of the quote**, which
 **Checks:** `pnpm check:changed --step 25b --e2e e2e/quotes.e2e.ts e2e/quote-slicing.e2e.ts e2e/route-access.e2e.ts e2e/orders.e2e.ts e2e/archive.e2e.ts`
 **Done when:** a quote can hold projects, files and a print typed in by hand together, each with its number of prints; every file is its own line on the quote and its PDF; a quote saved before opens unmarked with its saved price
 **Commit:** `feat(quotes): number of prints per project, file and print by hand, and a line per file`
-**Handoff:**
-- Changed: `apps/web/src/lib/quoteParts.ts` - new pure module: `timesEstimate`, `sumEstimates`, `typedEstimate`, `quoteParts`, `estimateParts`, `liveOverrides`
-- Changed: `apps/web/src/lib/quoteParts.test.ts` - 6 tests: parts and order, quantities multiply, the three kinds add up, no ticked plate gives no part, `liveOverrides` four cases
-- Changed: `apps/web/src/lib/cost.ts` - `estimateByProject`/`detailsByProject` removed; `storedUsage` takes stored production and multiplies grams by quantity
-- Changed: `apps/web/src/lib/cost.test.ts` - the moved tests kept and updated
-- Changed: `apps/web/src/components/CostBreakdown.tsx` - `ProductionParts` label shows the part's quantity
-- Changed: `apps/web/src/components/SliceSetup.tsx` - new `bare` prop: the plates list without the file card's own heading, Prints field and remove (the quote's upload card holds those); no Add files picker
-- Changed: `apps/web/src/pages/quotes/QuoteFormPage.tsx` - `Form.quantities` per part (dropped on remove); `restore` drops typed-in fields for older quotes with plates/uploads unless stored production has the key; `QuoteForm` uses the parts, reads overrides through `liveOverrides`; one PlateGroup per uploaded file with PrintsInput and remove in `end`; ByHand always visible with PrintsInput in its heading row; byHandHidden text deleted
-- Changed: `apps/web/src/locales/en/costs.json` - added `form.quantityOf`, `project.partTimes`; reworded `form.byHandHint`, `project.perProject`; removed `form.byHandHidden`
-- Changed: `e2e/quote-slicing.e2e.ts` - each file its own region; new test "a project, a file and a print by hand count their own number of times"
-- Changed: `e2e/quotes.e2e.ts` - `{ exact: true }` on Prints labels, per-file regions; new old-shape API test keeps its saved total after Update
-- Changed: `wiki/Quotes.md` - Print setup, print by hand, production cost and quote lines sections
-- Changed: `docs/images/*.png` - screenshots regenerated (`pnpm screenshots`; byte diffs across all images)
-- Checks: `pnpm check:changed --step 25b --e2e e2e/quotes.e2e.ts e2e/quote-slicing.e2e.ts e2e/route-access.e2e.ts e2e/orders.e2e.ts e2e/archive.e2e.ts` → lint PASS, typecheck PASS, i18n:check PASS, wiki:check PASS, vitest related PASS, web build PASS, e2e PASS (42 passed, 25.0s, default timeouts)
-- Doubts: item 6's "(the list of files inside goes)" read as: upload cards keep the Files collapsible and expand-all, list the file's plates directly (bare mode), and the card header holds the file's Prints field and remove. Also note `pnpm screenshots` touched every image in `docs/images`, not only the quote ones.
+**Handoff:** -
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · small fixes · an older typed-in quote has its line to name and price; an older "Uploaded files" price goes to a file with a ticked plate (the total fell to 0); the typed-in print takes a project's name only when the quote has one project; metres stay unknown once one is; the moved cost test has its dear printer back; tests and a wiki line added
 
 ### Step 26 - Quote page: the new order and layout of its sections, top to bottom
 **Status:** built
