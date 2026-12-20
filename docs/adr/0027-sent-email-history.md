@@ -1,0 +1,38 @@
+# ADR-0027: Every email sent is kept, with its attachments
+
+- Status: Accepted (2026-12-20, Plan 6.6.0 Step 27). Amends ADR-0025 (the send log of quotes).
+- Date: 2026-12-20
+
+## Context
+Only quote sends were logged (`quote_sends`), and only their addresses, subject and sender. Nobody could see what a client actually got, or whether an alert went out by email, and the log of a quote went with the quote.
+
+## Decision
+
+### What is kept
+- One row in `emails` per email the mail server **accepted**: an alert, a test, a quote, and from Step 28 an order. A refused email leaves nothing: the quote window and the log already say why.
+- The row holds the recipients (To, Cc, Bcc), the subject, the HTML and the plain text as sent, their size, the template's name, the sender's name and address, and who pressed Send (nobody for an alert). Names and the quote's or order's number (`itemLabel`) are copied, so the row still reads right when the user, the template or the quote is gone or renamed.
+- **Never** anything of the mail server: not its address, its login or its password. A failure to record logs the cause without the message or its addresses (drizzle's own error quotes the values of the query).
+- Only emails: ntfy messages aren't kept.
+
+### One file per content
+- What an email carried (the quote's PDF, the pictures its HTML shows by `cid:`) is a row in `email_attachments`, and its bytes are `<dataDir>/email-files/<sha256>`. The same bytes are stored once, so the company logo of a thousand alerts is one file. A file can go only when no row with its `sha256` still needs it.
+- Files, not blobs: the database stays small for the copy every backup makes, as with quote PDFs and photos. `email-files` is in the backup's folders. Older backups don't have it, so the backup format stays the same.
+- A file is written beside its place and renamed, so it is never half written.
+
+### Recording never touches the send
+- `recordEmail` runs after the send and never throws. An error there must not say the email failed, because the person (or the alert's retry) would send it again.
+- When only the file can't be written, the row is kept with that attachment marked removed, rather than losing the whole email.
+
+### A quote's emails outlive it
+- `emails.quote_id`, `order_id` and `user_id` are `set null`. The history answers "what did we send, to whom", which matters most once the quote is gone. The delete map lists them under `clears`.
+- `quotes.sent_at` holds the last send. It was a subquery on the log; as a column it stays when the history is cleaned (Step 27b), and with it the status the quote earned and **Changed since sent**. The quotes export takes **Last sent to** from the email of that moment, and leaves it empty once that email is gone.
+
+### Who may read them
+- The content can be personal (a client's quote) or internal (an alert), so the API that lists and opens emails comes with its rights in Step 27b. Until then only `GET /api/costs/quotes/:id/sends` reads the table, with the right to read quotes, and without the message.
+
+### Moving the old log
+- Migration 0179 creates the tables, adds and fills `quotes.sent_at`, copies each `quote_sends` row to `emails` with the same id and no content (it was never stored), and drops `quote_sends`. It adds the column with `ALTER TABLE`, because rebuilding `quotes` would cascade into its child tables.
+
+## Consequences
+- Data grows with every email: about 10 to 40 KB for a message, plus each quote's PDF. Cleaning comes in Step 27b.
+- A backup holds what was sent to clients, one more reason to keep backup files private.

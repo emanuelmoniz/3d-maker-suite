@@ -299,7 +299,7 @@ export const quoteSchema = z.object({
   documentAt: isoDate.nullable(),
   /** The document template it picked (6.4.0 Step 22a); null, or one since removed: the default. */
   documentTemplateId: z.string().max(64).nullable(),
-  /** Its last send by email (6.4.0 Step 23, `quote_sends`); null when never sent. Read only. */
+  /** Its last send by email (6.4.0 Step 23; a column since 6.6.0 Step 27); null when never sent. Read only. */
   sentAt: isoDate.nullable(),
   /**
    * Its projects changed since their line was stored (6.5.0 Step 6b): the project, its tags, or its

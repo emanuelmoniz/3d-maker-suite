@@ -1161,6 +1161,8 @@ export const quotes = sqliteTable(
     // changed, null after the backfill; the job leaves a status set after Valid until alone.
     status: text().notNull().default("open"),
     statusAt: text(),
+    // Its last send by email (6.6.0 Step 27); stays when the email history is cleaned.
+    sentAt: text(),
     // When its PDF (`<dataDir>/quote-docs/<id>.pdf`) was made; older than `updatedAt` = stale.
     documentAt: text(),
     // The document template it picked (6.4.0 Step 22a, a `documentTemplates` id); null = the default.
@@ -1322,28 +1324,68 @@ export const quoteProjects = sqliteTable(
   ],
 );
 
-// A quote sent by email (6.4.0 Step 23): one row per send the SMTP server accepted, so the quote
-// shows when and to whom. Names are kept as they were, so the log outlives the user or template.
-export const quoteSends = sqliteTable(
-  "quote_sends",
+// Every email the app sent (6.6.0 Step 27, ADR-0027; before it `quote_sends`, quotes only): one row
+// per email the mail server accepted. Names and labels are kept as they were, so the history
+// outlives the user, the template, and the quote or order it was about.
+export const emails = sqliteTable(
+  "emails",
   {
     id: id(),
-    quoteId: text()
-      .notNull()
-      .references(() => quotes.id, { onDelete: "cascade" }),
+    type: text({ enum: ["alert", "test", "quote", "order"] }).notNull(),
     sentAt: text().notNull(),
+    quoteId: text().references(() => quotes.id, { onDelete: "set null" }),
+    orderId: text().references((): AnySQLiteColumn => orders.id, { onDelete: "set null" }),
+    /** What the quote or order was called: "2026/001", "007". */
+    itemLabel: text(),
+    /** The order status the email was about. */
+    orderStatus: text(),
+    /** Who pressed Send; null for alerts and without users. */
     userId: text().references((): AnySQLiteColumn => users.id, { onDelete: "set null" }),
     userName: text(),
     to: text({ mode: "json" }).$type<string[]>().notNull(),
     cc: text({ mode: "json" }).$type<string[]>().notNull().default([]),
     bcc: text({ mode: "json" }).$type<string[]>().notNull().default([]),
     subject: text().notNull(),
+    /** The message as sent; null when it was never kept (before 6.6.0) or was removed. */
+    html: text(),
+    text: text(),
+    /** Bytes of `html` and `text`; 0 without them. */
+    contentSize: integer().notNull().default(0),
+    contentRemovedAt: text(),
     templateName: text(),
     /** The sender it went out from (6.5.0 Step 3); null on sends from before. */
     fromName: text(),
     fromAddress: text(),
+    /** The email this one sent again. */
+    resentFromId: text().references((): AnySQLiteColumn => emails.id, { onDelete: "set null" }),
   },
-  (t) => [index("quote_sends_quote_idx").on(t.quoteId, t.sentAt)],
+  (t) => [
+    index("emails_sent_idx").on(t.sentAt),
+    index("emails_quote_idx").on(t.quoteId),
+    index("emails_order_idx").on(t.orderId),
+  ],
+);
+
+// What an email carried; the bytes are in `<dataDir>/email-files/<sha256>`, once per content.
+export const emailAttachments = sqliteTable(
+  "email_attachments",
+  {
+    id: id(),
+    emailId: text()
+      .notNull()
+      .references(() => emails.id, { onDelete: "cascade" }),
+    filename: text().notNull(),
+    contentType: text().notNull(),
+    /** Set on a picture the message shows by `cid:`. */
+    cid: text(),
+    size: integer().notNull(),
+    sha256: text().notNull(),
+    removedAt: text(),
+  },
+  (t) => [
+    index("email_attachments_email_idx").on(t.emailId),
+    index("email_attachments_sha_idx").on(t.sha256),
+  ],
 );
 
 /** App log lines, fed from pino (apps/server/src/lib/logSink.ts) and pruned hourly. */

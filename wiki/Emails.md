@@ -152,6 +152,18 @@ A link's address, in a text section or in a button's **Link**, is filled when th
 
 An empty field fills in as nothing, and a line of a text whose variables are all empty is left out, so an address written one variable per line (with Shift+Enter between them) leaves no gap for an empty **Address line 2**. Values can't add formatting of their own: a spool called `*Galaxy*` shows the stars.
 
+### Email history
+
+Since version 6.6, every email the app sends is kept: alerts, tests and quotes, each with its recipients, subject, message and attachments.
+
+- Only emails the mail server accepted are kept. One it refused isn't. Messages sent through ntfy aren't either.
+- Quotes sent before version 6.6 keep their date, recipients and subject, but not the message or the PDF, which weren't stored then.
+- Deleting a quote keeps its emails.
+- The same attachment is stored once, however many emails carried it, such as your logo. The files are in the data folder (`email-files`), and [backups](Backups-and-Restore.md#what-a-backup-holds) hold the emails and their files.
+- The mail server's login and password are never part of it.
+
+For now you see a quote's emails on its page, under **History**, see [Send a quote](Quotes.md#send-a-quote).
+
 ## Common tasks
 
 ### Send alerts by email

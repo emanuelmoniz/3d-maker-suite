@@ -3422,6 +3422,96 @@ describe("migration 0173", () => {
   });
 });
 
+describe("migration 0179", () => {
+  it("moves the quote sends into the emails and keeps each quote's last send (6.6.0 Step 27)", () => {
+    const now = migrateAcross(178, (sqlite) => {
+      const at = "2026-01-01T00:00:00.000Z";
+      sqlite
+        .prepare("insert into projects (id, name, created_at, updated_at) values ('p1', 'P', ?, ?)")
+        .run(at, at);
+      const quote = sqlite.prepare(`insert into quotes
+        (id, number, year, form, cost, quote, created_at, updated_at)
+        values (?, ?, 2026, '{}', '{}', '{}', 'x', 'saved')`);
+      const link = sqlite.prepare(
+        "insert into quote_projects (quote_id, project_id) values (?, 'p1')",
+      );
+      for (const [i, id] of ["twice", "once", "never"].entries()) {
+        quote.run(id, i + 1);
+        link.run(id);
+      }
+      const sent = sqlite.prepare(`insert into quote_sends
+        (id, quote_id, sent_at, user_name, "to", cc, bcc, subject, template_name, from_name, from_address)
+        values (?, ?, ?, 'Sam', ?, '["c@x.test"]', '["b@x.test"]', ?, 'Quote', 'Shop', 'shop@x.test')`);
+      sent.run("s1", "twice", "2026-02-01T00:00:00.000Z", '["old@x.test"]', "First");
+      sent.run("s2", "twice", "2026-03-01T00:00:00.000Z", '["new@x.test","two@x.test"]', "Again");
+      sent.run("s3", "once", "2026-02-15T00:00:00.000Z", '["one@x.test"]', "Only");
+    });
+    const moved = {
+      type: "quote",
+      orderId: null,
+      orderStatus: null,
+      userId: null,
+      userName: "Sam",
+      cc: ["c@x.test"],
+      bcc: ["b@x.test"],
+      html: null,
+      text: null,
+      contentSize: 0,
+      contentRemovedAt: null,
+      templateName: "Quote",
+      fromName: "Shop",
+      fromAddress: "shop@x.test",
+      resentFromId: null,
+    };
+    expect(now.select().from(s.emails).orderBy(s.emails.id).all()).toEqual([
+      {
+        ...moved,
+        id: "s1",
+        quoteId: "twice",
+        itemLabel: "2026/001",
+        sentAt: "2026-02-01T00:00:00.000Z",
+        to: ["old@x.test"],
+        subject: "First",
+      },
+      {
+        ...moved,
+        id: "s2",
+        quoteId: "twice",
+        itemLabel: "2026/001",
+        sentAt: "2026-03-01T00:00:00.000Z",
+        to: ["new@x.test", "two@x.test"],
+        subject: "Again",
+      },
+      {
+        ...moved,
+        id: "s3",
+        quoteId: "once",
+        itemLabel: "2026/002",
+        sentAt: "2026-02-15T00:00:00.000Z",
+        to: ["one@x.test"],
+        subject: "Only",
+      },
+    ]);
+    const q = s.quotes;
+    expect(
+      now
+        .select({ id: q.id, sentAt: q.sentAt, updatedAt: q.updatedAt })
+        .from(q)
+        .orderBy(q.number)
+        .all(),
+    ).toEqual([
+      { id: "twice", sentAt: "2026-03-01T00:00:00.000Z", updatedAt: "saved" },
+      { id: "once", sentAt: "2026-02-15T00:00:00.000Z", updatedAt: "saved" },
+      { id: "never", sentAt: null, updatedAt: "saved" },
+    ]);
+    expect(now.select().from(s.quoteProjects).all()).toHaveLength(3);
+    const tables = (now.$client as Database.Database)
+      .prepare("select name from sqlite_master where name = 'quote_sends'")
+      .all();
+    expect(tables).toEqual([]);
+  });
+});
+
 describe("migration 0175", () => {
   it("makes the lines added by hand Other and copies the production tax to other (6.5.0 Step 12b)", () => {
     const vat = { on: true, tax: { id: "vat", name: "VAT", percent: 23 }, included: true };

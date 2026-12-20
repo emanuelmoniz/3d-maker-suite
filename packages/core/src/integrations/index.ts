@@ -389,6 +389,8 @@ export interface Notification {
     text: string;
     html: string;
     senderName?: string;
+    /** The template it was made from, for the email history (6.6.0 Step 27); never sent. */
+    templateName?: string;
     /** Images the HTML shows by `cid:` (6.5.0 Step 11: the company logo). */
     attachments?: MailAttachment[];
   };

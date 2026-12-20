@@ -36,6 +36,7 @@ import { slicerConfigDir } from "./integrations/capabilities.ts";
 import { repointWorkers } from "./integrations/managedSlicer.ts";
 import { adapters } from "./integrations/registry.ts";
 import { modelIdFor } from "./lib/catalog.ts";
+import { emailFilePath, recordEmail } from "./lib/emailLog.ts";
 import { hashPassword } from "./lib/password.ts";
 import { savedPublicUrl, savePublicUrl } from "./lib/publicUrl.ts";
 import { VERSION } from "./lib/version.ts";
@@ -71,6 +72,17 @@ describe("backup", () => {
     mkdirSync(join(a.dataDir, "photos"));
     writeFileSync(join(a.dataDir, "photos", "x.png"), "img");
     writeFileSync(join(a.dataDir, "secret.key"), "k".repeat(32));
+    // A sent email comes back with its file (6.6.0 Step 27).
+    recordEmail(a.db, a.dataDir, {
+      type: "test",
+      to: ["me@x.test"],
+      cc: [],
+      bcc: [],
+      subject: "Kept",
+      text: "Hi",
+      from: { name: "", address: "app@x.test" },
+      attachments: [{ filename: "a.txt", contentType: "text/plain", content: Buffer.from("abc") }],
+    });
 
     const plain = (await a.app.inject({ method: "POST", url: "/api/backups" })).json();
     expect(plain.versions).toBe(false);
@@ -115,6 +127,9 @@ describe("backup", () => {
     expect((await app.inject("/api/printers")).json().items).toMatchObject([{ id: printer.id }]);
     expect(readFileSync(join(b.dataDir, "photos", "x.png"), "utf8")).toBe("img");
     expect(existsSync(join(b.dataDir, "restore-pending"))).toBe(false);
+    expect(restored.select().from(schema.emails).all()).toMatchObject([{ subject: "Kept" }]);
+    const [kept] = restored.select().from(schema.emailAttachments).all();
+    expect(readFileSync(emailFilePath(b.dataDir, kept?.sha256 ?? ""), "utf8")).toBe("abc");
     await app.close();
   });
 
@@ -410,6 +425,7 @@ describe("backup", () => {
       "thumbnails",
       "quote-files",
       "quote-docs",
+      "email-files",
     ])
       expect(found).toContain(n);
     expect(unmarked(found)).toEqual([]);

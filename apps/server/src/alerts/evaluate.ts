@@ -679,7 +679,7 @@ export async function evaluateAlerts(
     const n = await messageOf(db, a, prefs, baseUrl, dataDir);
     for (const id of targets)
       try {
-        await sendVia(db, key, id, n);
+        await sendVia(db, key, id, n, { type: "alert", dataDir, log });
       } catch (e) {
         // ponytail: no retry; a failed delivery is logged and the alert stays in the app.
         log.warn({ err: e, channel: id }, "notification failed");
@@ -762,7 +762,8 @@ async function notifyUsers(
         next[d.channel] = "";
         if ((failing.get(k) ?? 0) > now.getTime()) continue;
         try {
-          await sendVia(db, key, d.channel, await messageOf(db, alert, prefs, baseUrl, dataDir), d);
+          const n = await messageOf(db, alert, prefs, baseUrl, dataDir);
+          await sendVia(db, key, d.channel, n, { type: "alert", dataDir, log }, d);
           next[d.channel] = stamp;
           failing.delete(k);
         } catch (e) {

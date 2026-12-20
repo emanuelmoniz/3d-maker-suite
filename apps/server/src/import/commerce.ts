@@ -20,7 +20,7 @@ import {
   type QuoteTarget,
 } from "@3d-maker-suite/core";
 import { type Db, schema } from "@3d-maker-suite/db";
-import { asc, eq } from "drizzle-orm";
+import { and, asc, eq, isNotNull } from "drizzle-orm";
 import { z } from "zod";
 import { unique } from "../lib/clients.ts";
 import {
@@ -44,7 +44,7 @@ import {
 } from "../lib/quotes.ts";
 import { find, printImport, projectRef, type Ref, refOf } from "./prints.ts";
 
-const { clients, orderProjects, orders, quoteSends, quotes } = schema;
+const { clients, emails, orderProjects, orders, quotes } = schema;
 
 /** Project labels `;` apart, sorted, as a cell shows them ("1-Box; 2-Lid"). */
 const projectLabels = (labels: Map<string, string>, ids: string[]) =>
@@ -282,12 +282,14 @@ export const quoteImport = {
       db,
       rows.map((q) => q.id),
     );
-    // The last send of each (6.4.0 Step 23): export-only columns, for reference.
+    // The last send of each (6.4.0 Step 23): export-only columns, for reference. Who it went to is
+    // in the email history, which may have been cleaned (6.6.0 Step 27).
     const lastSend = new Map(
       db
-        .select({ quoteId: quoteSends.quoteId, sentAt: quoteSends.sentAt, to: quoteSends.to })
-        .from(quoteSends)
-        .orderBy(asc(quoteSends.sentAt))
+        .select({ quoteId: emails.quoteId, sentAt: emails.sentAt, to: emails.to })
+        .from(emails)
+        .where(and(eq(emails.type, "quote"), isNotNull(emails.quoteId)))
+        .orderBy(asc(emails.sentAt))
         .all()
         .map((s) => [s.quoteId, s]),
     );
@@ -315,8 +317,9 @@ export const quoteImport = {
           clientReference: q.clientReference,
           status: q.status,
           notes: q.notes,
-          sentAt: sent?.sentAt ?? null,
-          sentTo: sent?.to.join(", ") || null,
+          sentAt: q.sentAt,
+          // An older email's recipients would not go with this date.
+          sentTo: (sent?.sentAt === q.sentAt && sent?.to.join(", ")) || null,
         },
       };
     });

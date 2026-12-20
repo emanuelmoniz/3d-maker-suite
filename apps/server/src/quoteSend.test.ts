@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { addDays, emailContentFromMarkdown, localDay, newEmailSection } from "@3d-maker-suite/core";
 import { openDb, schema } from "@3d-maker-suite/db";
+import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { buildApp } from "./app.ts";
 // The document's words: their values don't matter here.
@@ -277,7 +278,7 @@ describe("send a quote (6.4.0 Step 23)", () => {
       message: "550 Mailbox unavailable",
     });
     expect((await getQuote(id)).sentAt).toBeNull();
-    expect(db.select().from(schema.quoteSends).all()).toEqual([]);
+    expect(db.select().from(schema.emails).all()).toEqual([]);
   });
 
   it("without SMTP the window says so and nothing is sent", async () => {
@@ -361,12 +362,14 @@ describe("send a quote (6.4.0 Step 23)", () => {
     );
   });
 
-  it("goes with its quote", async () => {
+  it("stays in the history when its quote is deleted, without the link (6.6.0 Step 27)", async () => {
     await smtpOn();
     const id = await readyQuote();
     await send("POST", `/api/costs/quotes/${id}/send`, body());
     expect((await send("DELETE", `/api/costs/quotes/${id}`)).statusCode).toBe(204);
-    expect(db.select().from(schema.quoteSends).all()).toEqual([]);
+    expect(db.select().from(schema.emails).all()).toMatchObject([
+      { type: "quote", quoteId: null, itemLabel: `${new Date().getFullYear()}/001` },
+    ]);
   });
 
   it("the quotes export shows the last send, and an import leaves it out", async () => {
@@ -392,6 +395,15 @@ describe("send a quote (6.4.0 Step 23)", () => {
     expect(preview.statusCode, preview.body).toBe(200);
     expect(preview.json().ignoredHeaders).toEqual([]);
     expect(preview.json().columns).not.toContain("sentAt");
+
+    // Without its last email the date stays, and no older email's recipients stand in for it.
+    db.delete(schema.emails).where(eq(schema.emails.id, last.id)).run();
+    const [cleaned] = (
+      await send("POST", "/api/import/quotes/export?format=json", template)
+    ).json();
+    expect(cleaned.sentAt).toBe(last.sentAt);
+    expect(cleaned.sentTo ?? null).toBeNull();
+    expect((await getQuote(id)).sentAt).toBe(last.sentAt);
   });
 });
 
@@ -418,8 +430,8 @@ describe("sender name (6.5.0 Step 3)", () => {
   const lastFrom = () => mails().at(-1)?.from;
   const logged = () =>
     db
-      .select({ n: schema.quoteSends.fromName, a: schema.quoteSends.fromAddress })
-      .from(schema.quoteSends)
+      .select({ n: schema.emails.fromName, a: schema.emails.fromAddress })
+      .from(schema.emails)
       .all();
 
   it("the window opens with the default sender and each template's name", async () => {

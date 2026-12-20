@@ -322,7 +322,12 @@ export const alertsRoutes =
       async (req) => {
         const c = channel(req.params.id);
         try {
-          await sendVia(db, key, c.id, await testNotification(db, dataDir, link()));
+          await sendVia(db, key, c.id, await testNotification(db, dataDir, link()), {
+            type: "test",
+            dataDir,
+            log: req.log,
+            user: req.user,
+          });
           return { ok: true };
         } catch (e) {
           req.log.warn({ err: e, channel: c.id }, "test notification failed");

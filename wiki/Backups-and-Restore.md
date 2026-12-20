@@ -13,12 +13,13 @@ Making, downloading and deleting backups needs the backup right in **Settings**.
 | The database: printers, filament, prints, projects, costs, accounts, settings, logs, and the **Public address** | Your project files, the 3D files in your project folders |
 | Photos, thumbnails and quote files | Slicers you installed from the app. They are installed again on their own, see below |
 | Printer model images, and brand and filament brand logos | The saved **Host** and **Port** (`config.json`) |
+| The emails sent, with their attachments, see [Email history](Emails.md#email-history) | |
 | The hub's file versions, if there are any | |
 | User presets imported from a slicer config zip while the hub is off | |
 | System presets of a slicer config zip imported for a slicer on a connector computer, so the hub slices for it as before | |
 | `secret.key`, which protects saved logins | |
 
-Saved logins, such as Bambu Cloud, keep working after a restore because the backup holds their key. For the same reason, **keep backup files private**.
+Saved logins, such as Bambu Cloud, keep working after a restore because the backup holds their key. For the same reason, and because it holds the emails you sent, **keep backup files private**.
 
 Two things stay out on purpose:
 

@@ -20,6 +20,7 @@ import { eq } from "drizzle-orm";
 import nodemailer from "nodemailer";
 import { z } from "zod";
 import { loadEmailImages } from "../lib/emailImages.ts";
+import { recordEmail, type SentEmail } from "../lib/emailLog.ts";
 import { readPreferences } from "../lib/preferences.ts";
 import { emailTemplatesOf } from "../lib/templates.ts";
 
@@ -83,30 +84,41 @@ const mailTransport = (c: z.infer<typeof emailConfigSchema>, secrets: Secrets) =
     connectionTimeout: 10_000,
   });
 
+/**
+ * The email a notification goes out as, from the channel's config as `sendVia` fills it: what is
+ * sent and what the history keeps (6.6.0 Step 27) are the same.
+ */
+function emailOf(config: unknown, n: Notification) {
+  const c = emailConfigSchema.parse(config);
+  if (!c.to) throw new Error("email has no recipient");
+  return {
+    c,
+    to: c.to,
+    // The template's name, else the default, which `sendVia` has filled in.
+    from: { name: n.mail?.senderName || c.fromName || "", address: c.from },
+    subject: n.mail?.subject ?? n.title,
+    text: n.mail?.text ?? [n.body, n.detail?.join("\n"), n.url].filter(Boolean).join("\n\n"),
+    html: n.mail?.html,
+    attachments: n.mail?.attachments ?? [],
+  };
+}
+
 const email: NotificationChannel = {
   id: "email",
   configSchema: emailConfigSchema,
   secretsSchema: z.object({ password: z.string().optional() }),
   async send({ config, secrets }, n) {
-    const c = emailConfigSchema.parse(config);
-    if (!c.to) throw new Error("email has no recipient");
-    // The template's name, else the default, which `sendVia` has filled in.
-    const { senderName, attachments, ...mail } = n.mail ?? {};
+    const { c, to, from, subject, text, html, attachments } = emailOf(config, n);
     await mailTransport(c, secrets as Secrets).sendMail({
-      from: fromOf(c.from, senderName || c.fromName || ""),
-      to: c.to,
-      ...(n.mail
-        ? {
-            ...mail,
-            // The logo the HTML shows by `cid:` (6.5.0 Step 11); nodemailer sends an image's inline.
-            ...(attachments?.length && {
-              attachments: attachments.map((a) => ({ ...a, content: Buffer.from(a.content) })),
-            }),
-          }
-        : {
-            subject: n.title,
-            text: [n.body, n.detail?.join("\n"), n.url].filter(Boolean).join("\n\n"),
-          }),
+      from: fromOf(from.address, from.name),
+      to,
+      subject,
+      text,
+      ...(html !== undefined && { html }),
+      // The logo the HTML shows by `cid:` (6.5.0 Step 11); nodemailer sends an image's inline.
+      ...(attachments.length && {
+        attachments: attachments.map((a) => ({ ...a, content: Buffer.from(a.content) })),
+      }),
     });
   },
 };
@@ -215,15 +227,25 @@ export async function sendEmail(db: Db, key: Buffer, mail: OutgoingMail) {
 /** A user's own end of a channel: what replaces the global destination (and, if set, secrets). */
 export type Destination = { channel: string; config: Record<string, string>; secrets?: Secrets };
 
+/** What the email history keeps of a notification besides the email itself (6.6.0 Step 27). */
+export interface SendContext {
+  type: "alert" | "test";
+  dataDir: string;
+  log?: { warn: (o: object, m: string) => void };
+  /** Who pressed a test button; none for an alert. */
+  user?: { id: string; displayName: string };
+}
+
 /**
  * Throws if the channel is unknown or its saved settings are invalid. `to`: a user's destination,
- * else the global one (the no-users mode).
+ * else the global one (the no-users mode). An email the server took is kept in the history.
  */
 export async function sendVia(
   db: Db,
   key: Buffer,
   id: string,
   n: Notification,
+  ctx: SendContext,
   to?: Omit<Destination, "channel">,
 ) {
   const channel = channels.find((c) => c.id === id);
@@ -231,10 +253,24 @@ export async function sendVia(
   const { config, secrets } = readChannel(db, key, id);
   // The email channel's default sender name may name the app or the company (6.5.0 Step 3).
   const filled = id === "email" ? { fromName: defaultSender(db, key).name } : {};
-  await channel.send(
-    { config: { ...config, ...filled, ...to?.config }, secrets: to?.secrets ?? secrets },
-    n,
-  );
+  const used = { ...config, ...filled, ...to?.config };
+  await channel.send({ config: used, secrets: to?.secrets ?? secrets }, n);
+  if (id !== "email") return;
+  const { c: _, to: address, ...sent } = emailOf(used, n);
+  const kept: SentEmail = {
+    ...sent,
+    type: ctx.type,
+    to: address
+      .split(",")
+      .map((a) => a.trim())
+      .filter(Boolean),
+    cc: [],
+    bcc: [],
+    templateName: n.mail?.templateName,
+    userId: ctx.user?.id,
+    userName: ctx.user?.displayName,
+  };
+  recordEmail(db, ctx.dataDir, kept, ctx.log);
 }
 
 // --- Per-user delivery (ADR-0016): the servers are the channels' above, the ends are the user's.
@@ -305,6 +341,7 @@ export async function mailOf(
     text: out.text,
     html: out.html,
     senderName: resolveSenderName([template.senderName], company),
+    templateName: template.name,
     ...(attachments.length && { attachments }),
   };
 }
@@ -337,7 +374,8 @@ export async function testDelivery(
   for (const d of destinationsOf(key, user)) {
     if (!readChannel(db, key, d.channel).enabled) continue;
     try {
-      await sendVia(db, key, d.channel, await testNotification(db, dataDir, url), d);
+      const n = await testNotification(db, dataDir, url);
+      await sendVia(db, key, d.channel, n, { type: "test", dataDir, log, user }, d);
       results.push({ channel: d.channel, ok: true });
     } catch (e) {
       log.warn({ err: e, channel: d.channel }, "test notification failed");

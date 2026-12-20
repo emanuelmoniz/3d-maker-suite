@@ -372,7 +372,7 @@ Once sent, the quote's page says **Sent on** the date and time **to** the addres
 
 A quote you change and save after it was sent says **Changed since it was sent: generate the document again before sending it.** Its document is then out of date, so **Send** is greyed out until you press **Generate again**, and the client gets the new one.
 
-The sends are kept with the quote, carried by [backups](Backups-and-Restore.md), and go when the quote is deleted. Sending an **Open** quote makes it **Sent** (see [Quote status](#quote-status)). A [quotes export](Import-and-Export.md) has two columns more, **Last sent** and **Last sent to**, which an import leaves out.
+Each email is kept with its message and the PDF, see [Email history](Emails.md#email-history), also when the quote is deleted, and [backups](Backups-and-Restore.md) carry it. Sending an **Open** quote makes it **Sent** (see [Quote status](#quote-status)). A [quotes export](Import-and-Export.md) has two columns more, **Last sent** and **Last sent to**, which an import leaves out.
 
 ## Worked example
 

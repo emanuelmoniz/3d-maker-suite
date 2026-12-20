@@ -57,7 +57,6 @@ import {
   loadQuote,
   nextQuoteNumber,
   outdatedProjects,
-  quoteColumns,
   quoteDocPath,
   quoteFileName,
   quoteProjectIdsOf,
@@ -352,7 +351,6 @@ export const costsRoutes =
             status: sql`CASE ${quotes.status} WHEN 'open' THEN 0 WHEN 'sent' THEN 1 WHEN 'accepted' THEN 2 WHEN 'canceled' THEN 3 ELSE 4 END`,
           },
           defaultSort: "-name",
-          select: quoteColumns,
           filters: {
             name: quoteLabel,
             clientId: quotes.clientId,

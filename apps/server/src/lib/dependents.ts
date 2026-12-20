@@ -36,6 +36,7 @@ const {
   brands,
   clients,
   deletedSources,
+  emails,
 
   filamentBrands,
   filamentMaterials,
@@ -56,7 +57,6 @@ const {
   projectSlicePlates: plates,
   projects,
   quoteProjects,
-  quoteSends,
   quotes,
   settings,
   spools,
@@ -313,11 +313,14 @@ export const ITEMS = {
     table: orders,
     uses: [on(PRINT, prints.orderId)],
     goes: [orderProjects.orderId],
+    clears: [emails.orderId],
   },
   quotes: {
     table: quotes,
     uses: [on(ORDER, orders.quoteId)],
-    goes: [quoteProjects.quoteId, quoteSends.quoteId],
+    goes: [quoteProjects.quoteId],
+    // The emails sent stay in the history, without the link (FK `set null`, ADR-0027).
+    clears: [emails.quoteId],
     file: quoteDocPath,
   },
   clients: {

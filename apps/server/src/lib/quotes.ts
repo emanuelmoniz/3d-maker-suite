@@ -8,11 +8,11 @@ import {
   quoteStatusOnOrder,
 } from "@3d-maker-suite/core";
 import { type Db, schema } from "@3d-maker-suite/db";
-import { and, asc, eq, getTableColumns, inArray, isNotNull, lt, or, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNotNull, lt, or, sql } from "drizzle-orm";
 import { projectVisible, type Rights } from "./auth.ts";
 import { PAD, padded } from "./numbers.ts";
 
-const { quoteProjects, quoteSends, orders, projects, projectSlicePlates, taggings, tags } = schema;
+const { quoteProjects, orders, projects, projectSlicePlates, taggings, tags } = schema;
 
 /** Quote PDFs (6.4.0 Step 22), one per quote by id, in the data folder (backed up with it). */
 export const QUOTE_DOCS = "quote-docs";
@@ -34,19 +34,9 @@ export const quoteFileName = (q: { year: number | null; number: number | null })
 /** The year a quote made now goes under: the server's local year. */
 export const quoteYear = (now = new Date()) => now.getFullYear();
 
-/** When the quote was last sent by email (6.4.0 Step 23), null if never: `Quote.sentAt`. */
-// Names written out: in a select list drizzle leaves columns unqualified, and a bare "id" in the
-// subquery would be the send's own.
-export const quoteSentAt = sql<
-  string | null
->`(SELECT max(s.sent_at) FROM quote_sends s WHERE s.quote_id = "quotes"."id")`;
-
-/** A quotes row with its `sentAt`, as `db.select(quoteColumns)`. */
-export const quoteColumns = { ...getTableColumns(quotes), sentAt: quoteSentAt };
-
 /** A quote as the API gives it, or undefined; `outdated` always, also past its date. */
 export const loadQuote = (db: Db, id: string): Quote | undefined => {
-  const row = db.select(quoteColumns).from(quotes).where(eq(quotes.id, id)).get();
+  const row = db.select().from(quotes).where(eq(quotes.id, id)).get();
   if (!row) return undefined;
   const q = { ...row, projectIds: quoteProjectIdsOf(db, [id])(id) } as Omit<Quote, "outdated">;
   return { ...q, outdated: outdatedProjects(db, [q]).get(id) ?? [] };
@@ -72,11 +62,7 @@ export const setQuoteStatus = (
 export const earnedStatusOf = (db: Pick<Db, "select">, id: string): QuoteStatus =>
   earnedQuoteStatus({
     order: !!db.select({ id: orders.id }).from(orders).where(eq(orders.quoteId, id)).get(),
-    send: !!db
-      .select({ id: quoteSends.id })
-      .from(quoteSends)
-      .where(eq(quoteSends.quoteId, id))
-      .get(),
+    send: !!db.select({ at: quotes.sentAt }).from(quotes).where(eq(quotes.id, id)).get()?.at,
   });
 
 /** An order was made from (or linked to) the quote: Accepted, unless it was Canceled. */

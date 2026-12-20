@@ -17,7 +17,7 @@ Only the plan in progress lives here. Earlier plans (4.1.0 to 6.5.0) were remove
 | 27d | An email's page: what was sent, its attachments, and sending it again | todo | Qwen | high | Sonnet | Medium |
 | 27c | Settings → Emails: the email history table, its statistics and the cleaning actions | todo | Qwen | high | Opus | High |
 | 27b | Sent emails: the API to list, open, count, clean and resend them | todo | Claude · Sonnet | High | Opus | High |
-| 27 | Every email sent is stored, with its attachments | todo | Claude · Opus | Medium | Opus | High |
+| 27 | Every email sent is stored, with its attachments | ✅ verified | Claude · Opus | Medium | Opus | High |
 | 26e | Quote page: the Quote document section, with Generate, Send and Download in one line and the document shown | ✅ verified | Qwen | high | Sonnet | Medium |
 | 26d | Quote page, Overview: the quote lines with their type, and calculated lines can be removed and restored | ✅ verified | Qwen | high | Sonnet | Medium |
 | 26c | Quote page, Print by hand: pick a spool or write the material, in rows of three | ✅ verified | Qwen | high | Sonnet | Medium |
@@ -1062,7 +1062,7 @@ Nothing about what is saved or priced changes, except the status of a new quote.
 - Round 1 · verified · small fixes · ADR 0025 button names
 
 ### Step 27 - Every email sent is stored, with its attachments
-**Status:** todo
+**Status:** verified
 **Builder:** Claude · Opus · Medium · **Verifier:** Opus · High
 **Needs:** none
 **Why:** only quote sends are logged today, and only their addresses and subject. This step stores every email the app sends with its content and files; Steps 27b to 27e show, clean and resend them. Claude builds it: it moves existing data and adds a data folder.
@@ -1088,7 +1088,8 @@ Nothing about what is saved or priced changes, except the status of a new quote.
 **Commit:** `feat(emails): store every email sent, with its attachments`
 **Handoff:** -
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · clean · nothing
 
 ### Step 27b - Sent emails: the API to list, open, count, clean and resend them
 **Status:** todo

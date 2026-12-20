@@ -50,7 +50,8 @@ export const quoteSendRoutes =
         },
       },
       async (req, reply) => {
-        const sent = await sendQuote(db, key, dataDir, get(req.params.id), req.body, req.user?.id);
+        const q = get(req.params.id);
+        const sent = await sendQuote(db, key, dataDir, q, req.body, req.user?.id, req.log);
         return reply.status(201).send(sent);
       },
     );
