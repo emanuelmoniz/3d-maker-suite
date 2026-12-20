@@ -9,7 +9,6 @@ Only the plan in progress lives here. Earlier plans (4.1.0 to 6.5.0) were remove
 | Step | Title | Status | Builder | Effort | Verifier | Effort |
 | --- | --- | --- | --- | --- | --- | --- |
 | Release 6.6.0 | Docs, push & stable release | todo | Claude · Haiku | Low | none | - |
-| Release 6.6.0-alpha.6 | - | todo | Claude · Haiku | Low | none | - |
 | 33 | Quote: Add project, Select a 3MF file and Upload file as primary buttons when they are the next thing to press | todo | Qwen | low | Sonnet | Medium |
 | 32 | Quote: project and file cards in two shades of the accent color, with (PROJECT) or (FILE) before the name | todo | Qwen | high | Sonnet | Medium |
 | 31 | Project, file and plate cards: the name on its own full-width line when the card is narrow | todo | Qwen | high | Opus | High |
@@ -19,6 +18,7 @@ Only the plan in progress lives here. Earlier plans (4.1.0 to 6.5.0) were remove
 | 28c | Order page: a button to send each status's email, and the order's sent emails | todo | Qwen | high | Sonnet | Medium |
 | 28b | Sending an order's email: the API | todo | Qwen | high | Opus | High |
 | 28 | Email templates for orders, one for each order status | todo | Qwen | high | Sonnet | Medium |
+| Release 6.6.0-alpha.6 | - | todo | Claude · Haiku | Low | none | - |
 | 27e | Quote page: the table of the emails sent for the quote | ✅ verified | Qwen | high | Sonnet | Medium |
 | 27d | An email's page: what was sent, its attachments, and sending it again | ✅ verified | Qwen | high | Sonnet | Medium |
 | 27c | Settings → Emails: the email history table, its statistics and the cleaning actions | ✅ verified | Qwen | high | Opus | High |
@@ -1161,6 +1161,12 @@ Nothing about what is saved or priced changes, except the status of a new quote.
 **Verify log:**
 - Round 1 · verified · clean · nothing
 
+### Release 6.6.0-alpha.6
+**Status:** todo
+**Builder:** Claude · Haiku · Low · **Verifier:** none (the release checks are its verification)
+**Scope:** `/release alpha 6.6.0-alpha.6`
+**Done when:** every step above is `verified`; `dev` and the tag `v6.6.0-alpha.6` are pushed; the workflow is green; the pre-release is published.
+
 ### Step 28 - Email templates for orders, one for each order status
 **Status:** todo
 **Builder:** Qwen · high · **Verifier:** Sonnet · Medium
@@ -1376,12 +1382,6 @@ Nothing about what is saved or priced changes, except the status of a new quote.
 **Handoff:** -
 **Fix list:** -
 **Verify log:** -
-
-### Release 6.6.0-alpha.6
-**Status:** todo
-**Builder:** Claude · Haiku · Low · **Verifier:** none (the release checks are its verification)
-**Scope:** `/release alpha 6.6.0-alpha.6`
-**Done when:** every step above is `verified`; `dev` and the tag `v6.6.0-alpha.6` are pushed; the workflow is green; the pre-release is published.
 
 ## Release
 
