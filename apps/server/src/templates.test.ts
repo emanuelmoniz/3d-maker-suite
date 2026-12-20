@@ -8,10 +8,14 @@ import {
   TEMPLATES_MAX,
 } from "@3d-maker-suite/core";
 import { openDb, schema } from "@3d-maker-suite/db";
-import { eq } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import { buildApp } from "./app.ts";
-import { upgradeDocumentTemplates, upgradeEmailTemplates } from "./lib/templates.ts";
+import {
+  ensureBuiltInTemplates,
+  upgradeDocumentTemplates,
+  upgradeEmailTemplates,
+} from "./lib/templates.ts";
 import { LEGACY_BUILT_IN } from "./testDocumentGolden.ts";
 import { signedIn } from "./testRealDb.ts";
 
@@ -77,6 +81,30 @@ describe("document and email templates (6.5.0 Step 2)", () => {
       });
   });
 
+  it("a database without the five order built-ins gets them at start, and a second start adds nothing (6.6.0 Step 28)", async () => {
+    const { emailTemplates } = schema;
+    const orderIds = [
+      "order_accepted",
+      "order_in_progress",
+      "order_done",
+      "order_canceled",
+      "order",
+    ].map((type) => `builtin-${type}`);
+    db.delete(emailTemplates).where(inArray(emailTemplates.id, orderIds)).run();
+    expect((await req("GET", MAIL)).json()).toHaveLength(3);
+    ensureBuiltInTemplates(db);
+    expect((await req("GET", MAIL)).json()).toHaveLength(BUILT_IN_EMAIL_TEMPLATES.en.length);
+    // A second start adds nothing and leaves an edited one alone.
+    await req("PATCH", `${MAIL}/builtin-order_done`, { name: "Done, renamed" });
+    ensureBuiltInTemplates(db);
+    const list = (await req("GET", MAIL)).json();
+    expect(list).toHaveLength(BUILT_IN_EMAIL_TEMPLATES.en.length);
+    expect(list.find((t: Listed) => t.id === "builtin-order_done")).toMatchObject({
+      name: "Done, renamed",
+    });
+    expect(defaultsOf(list, "order_done")).toEqual(["builtin-order_done"]);
+  });
+
   it("create one; a change writes only the fields it was sent", async () => {
     const created = await req("POST", DOCS, documentInput({ name: "Colour", format: "LETTER" }));
     expect(created.statusCode).toBe(201);
@@ -110,7 +138,7 @@ describe("document and email templates (6.5.0 Step 2)", () => {
       409,
       "template_builtin",
     ]);
-    expect((await req("GET", MAIL)).json()).toHaveLength(3);
+    expect((await req("GET", MAIL)).json()).toHaveLength(BUILT_IN_EMAIL_TEMPLATES.en.length);
   });
 
   it("reset puts a built-in back as shipped and keeps whether it is the default", async () => {

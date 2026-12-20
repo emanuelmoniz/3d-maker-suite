@@ -5,11 +5,7 @@ import {
   emailContentSchema,
   newEmailSection,
 } from "../schemas/emailSections.ts";
-import {
-  BUILT_IN_EMAIL_TEMPLATES,
-  EMAIL_TEMPLATE_TYPES,
-  type EmailTemplateType,
-} from "../schemas/emails.ts";
+import { BUILT_IN_EMAIL_TEMPLATES, type EmailTemplateType } from "../schemas/emails.ts";
 import { RICH_TEXT_LIMITS, type RichBlock, richDoc } from "../schemas/richText.ts";
 import { markdownToRichText } from "./legacyTemplate.ts";
 
@@ -22,22 +18,24 @@ import { markdownToRichText } from "./legacyTemplate.ts";
 /** `{{appName}}` as `{{app.name}}`, the name a rich-text variable can have. */
 export const renameAppName = (s: string) => s.replace(/\{\{\s*appName\s*\}\}/g, "{{app.name}}");
 
-/** What the built-ins were before 6.5.0 Step 11; one left as shipped becomes the new built-in. */
-export const LEGACY_BUILT_IN_EMAILS: Record<EmailTemplateType, { subject: string; body: string }> =
-  {
-    alert: {
-      subject: "{{alert.title}}",
-      body: "**{{alert.severity}} · {{alert.module}}**\n\n{{alert.message}}\n\n[Open the alert]({{alert.link}})\n\n{{appName}}",
-    },
-    test: {
-      subject: "{{appName}}: test email",
-      body: "This is a test email from {{appName}}. Email works.",
-    },
-    quote: {
-      subject: "Quote {{quote.number}} from {{company.name}}",
-      body: "Hello {{client.name}},\n\nHere is quote **{{quote.number}}** for {{project.names}}: {{quote.total}}, valid until {{quote.validUntil}}.\n\nBest regards,\n\n{{user.name}}\n{{company.name}}",
-    },
-  };
+/** What the built-ins were before 6.5.0 Step 11; one left as shipped becomes the new built-in. The order types came later (6.6.0 Step 28), so they have none. */
+export const LEGACY_BUILT_IN_EMAILS: Record<
+  "alert" | "test" | "quote",
+  { subject: string; body: string }
+> = {
+  alert: {
+    subject: "{{alert.title}}",
+    body: "**{{alert.severity}} · {{alert.module}}**\n\n{{alert.message}}\n\n[Open the alert]({{alert.link}})\n\n{{appName}}",
+  },
+  test: {
+    subject: "{{appName}}: test email",
+    body: "This is a test email from {{appName}}. Email works.",
+  },
+  quote: {
+    subject: "Quote {{quote.number}} from {{company.name}}",
+    body: "Hello {{client.name}},\n\nHere is quote **{{quote.number}}** for {{project.names}}: {{quote.total}}, valid until {{quote.validUntil}}.\n\nBest regards,\n\n{{user.name}}\n{{company.name}}",
+  },
+};
 
 const page = () => ({ ...DEFAULT_EMAIL_PAGE });
 
@@ -86,7 +84,10 @@ export function upgradeEmailTemplate(row: {
     return subject === row.subject ? null : { subject, content: row.content as EmailContent };
   const markdown = typeof stored.markdown === "string" ? stored.markdown : "";
   const type = row.type as EmailTemplateType;
-  const legacy = EMAIL_TEMPLATE_TYPES.includes(type) ? LEGACY_BUILT_IN_EMAILS[type] : undefined;
+  const legacy =
+    type === "alert" || type === "test" || type === "quote"
+      ? LEGACY_BUILT_IN_EMAILS[type]
+      : undefined;
   const shipped = BUILT_IN_EMAIL_TEMPLATES.en.find((b) => b.id === row.id);
   if (shipped && legacy && legacy.subject === row.subject && legacy.body === markdown)
     return { subject: shipped.subject, content: structuredClone(shipped.content) };

@@ -339,14 +339,14 @@ test("emails: duplicate, make default, filter by type and remove a template", as
 
   // The Type column's filter, in its header like every list's, leaves that type's templates.
   const edits = page.getByRole("button", { name: /^Edit / });
-  await expect(edits).toHaveCount(4);
+  await expect(edits).toHaveCount(9);
   await expect(page.getByRole("searchbox", { name: "Search templates" })).toHaveCount(0);
   await page.getByRole("button", { name: "Filter by Type" }).click();
   await page.getByRole("checkbox", { name: "Alert", exact: true }).check();
   await page.getByRole("button", { name: "Apply" }).click();
   await expect(edits).toHaveCount(2);
   await page.getByRole("button", { name: "Clear filters" }).click();
-  await expect(edits).toHaveCount(4);
+  await expect(edits).toHaveCount(9);
 
   // A built-in one can't be removed, only reset.
   await expect(page.getByRole("button", { name: "Remove Alert", exact: true })).toHaveCount(0);
@@ -457,6 +457,30 @@ test("emails: a quote template holds default To, Cc and Bcc", async ({ page, app
   await expect
     .poll(async () => (await templates(app.api)).find((x) => x.name === "Quote (copy)"))
     .toMatchObject(lists);
+});
+
+test("emails: the table lists the five order templates, and Order accepted opens with its recipients and a clean preview", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/settings/emails");
+  // The five, one row each, with their built-in badge like the others.
+  for (const name of [
+    "Order accepted",
+    "Order in progress",
+    "Order done",
+    "Order canceled",
+    "Order, other status",
+  ])
+    await expect(page.getByRole("button", { name: `Edit ${name}`, exact: true })).toBeVisible();
+
+  await page.getByRole("button", { name: "Edit Order accepted", exact: true }).click();
+  await expect(page).toHaveURL(/\/settings\/emails\/templates\/builtin-order_accepted$/);
+  await expect(page.getByRole("heading", { name: "Order accepted", level: 1 })).toBeVisible();
+  // Its recipients: To starts as {{client.email}}, as the quote's does.
+  await expect(page.getByRole("button", { name: "Remove {{client.email}}" })).toBeVisible();
+  // The preview fills every variable the template uses: nothing left as {{...}}.
+  expect(await page.getByLabel("Plain-text part").inputValue()).not.toContain("{{");
 });
 
 test("emails: the history lists what was sent, its statistics follow the filters, and cleaning asks first", async ({

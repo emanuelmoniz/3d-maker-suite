@@ -17,7 +17,7 @@ Only the plan in progress lives here. Earlier plans (4.1.0 to 6.5.0) were remove
 | 28d | Ask to send the order's email when it is made from a quote, and when its status changes | todo | Qwen | high | Sonnet | Medium |
 | 28c | Order page: a button to send each status's email, and the order's sent emails | todo | Qwen | high | Sonnet | Medium |
 | 28b | Sending an order's email: the API | todo | Qwen | high | Opus | High |
-| 28 | Email templates for orders, one for each order status | todo | Qwen | high | Sonnet | Medium |
+| 28 | Email templates for orders, one for each order status | ✅ verified | Qwen | high | Sonnet | Medium |
 | Release 6.6.0-alpha.6 | - | ✅ verified | Claude · Haiku | Low | none | - |
 | 27e | Quote page: the table of the emails sent for the quote | ✅ verified | Qwen | high | Sonnet | Medium |
 | 27d | An email's page: what was sent, its attachments, and sending it again | ✅ verified | Qwen | high | Sonnet | Medium |
@@ -1168,7 +1168,7 @@ Nothing about what is saved or priced changes, except the status of a new quote.
 **Done when:** every step above is `verified`; `dev` and the tag `v6.6.0-alpha.6` are pushed; the workflow is green; the pre-release is published.
 
 ### Step 28 - Email templates for orders, one for each order status
-**Status:** todo
+**Status:** verified
 **Builder:** Qwen · high · **Verifier:** Sonnet · Medium
 **Needs:** none
 **Read first:** `packages/core/src/schemas/emails.ts` · `apps/web/src/pages/settings/emails/labels.ts`, `sampleVars.ts` · `apps/web/src/pages/settings/EmailsPage.tsx`, `NewTemplateDialog` · `apps/server/src/lib/templates.ts` lines 60-165 · `packages/core/src/schemas/preferences.ts` (Grep `orderStatuses`) · `apps/web/src/locales/en/editor.json` from `"groups"` on · `e2e/emails.e2e.ts` lines 263-295 and 359-420
@@ -1195,7 +1195,8 @@ Nothing about what is saved or priced changes, except the status of a new quote.
 **Commit:** `feat(emails): templates for each order status`
 **Handoff:** -
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · clean · nothing
 
 ### Step 28b - Sending an order's email: the API
 **Status:** todo

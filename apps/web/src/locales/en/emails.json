@@ -4,7 +4,12 @@
   "types": {
     "alert": "Alert",
     "test": "Test email",
-    "quote": "Quote"
+    "quote": "Quote",
+    "order_accepted": "Order accepted",
+    "order_in_progress": "Order in progress",
+    "order_done": "Order done",
+    "order_canceled": "Order canceled",
+    "order": "Order, other status"
   },
   "addTemplate": "Add template",
   "removeBody": "Emails of its type use the default template.",
@@ -37,6 +42,7 @@
     "alertModule": "Filament",
     "clientName": "Alex Client",
     "clientReference": "PO-1042",
+    "orderStatus": "In progress",
     "projectNames": "Bracket, Lid",
     "userName": "Sam Maker"
   },

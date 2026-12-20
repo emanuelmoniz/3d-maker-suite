@@ -59,6 +59,11 @@ Each email is built from a template: a **Subject** and a **Message** made of sec
 | **Alert** | Every alert sent by email |
 | **Test email** | **Send test**, here and in [My account](My-Account.md#my-delivery) |
 | **Quote** | **Send** on a quote's page: the window starts with the default and offers the others. See [Send a quote](Quotes.md#send-a-quote) |
+| **Order accepted** | The email for an order whose status is **Accepted** |
+| **Order in progress** | The email for an order whose status is **In progress** |
+| **Order done** | The email for an order whose status is **Done** |
+| **Order canceled** | The email for an order whose status is **Canceled** |
+| **Order, other status** | The email for any other status, such as one you added in [Orders settings](Orders-Settings.md#order-statuses) |
 
 Each type has a **Built-in** template. You can edit it, but not remove it: the reset arrow brings back its shipped subject and message.
 
@@ -67,7 +72,7 @@ As in every list, the search and filters are in the column headers: the filter b
 | Column | What it shows |
 |---|---|
 | **Name** | The template's name, with a **Built-in** badge on a shipped template |
-| **Type** | **Alert**, **Test email** or **Quote** |
+| **Type** | **Alert**, **Test email**, **Quote**, one of the four order statuses, or **Order, other status** |
 | **Subject** | The email's subject, with its variables |
 | **Default** | A **Default** badge on the default of its type |
 | **Updated** | When the template last changed |
@@ -98,10 +103,10 @@ The settings fold into blocks, as in the [document editor](Documents.md#the-edit
 | Field | What it means | Required |
 |---|---|---|
 | **Name** | What the template is called in the table, up to 100 characters | Yes |
-| **Type** | Alert, Test email or Quote. A built-in template keeps its type | Yes |
+| **Type** | Alert, Test email, Quote, one of the four order statuses, or **Order, other status**. A built-in template keeps its type | Yes |
 | **Default template of its type** | Makes it the one the app uses. To change the default, make another template the default | No |
 | **Sender name** | The name the mailbox shows as the sender of this email. Empty uses the **Sender name** of the mail server above. Up to 100 characters, on one line; `{{app.name}}` and `{{company.name}}` are the only variables it takes | No |
-| **To**, **Cc**, **Bcc** | **Quote** templates only: who the **Send quote** window starts with, see [Recipients](#recipients) | No |
+| **To**, **Cc**, **Bcc** | **Quote** and order templates only: who the send window starts with, see [Recipients](#recipients) | No |
 | **Subject** | The email's subject, on one line. The variables under it go in where the cursor is | No |
 | **Look** | **Width (px)** of the message on a large screen (400 to 800; phones use their own width), **Text size (pt)**, **Accent color** (links, and buttons without a color of their own) and **Background color** around the message | Yes |
 
@@ -118,16 +123,16 @@ The settings fold into blocks, as in the [document editor](Documents.md#the-edit
 
 Every section also has **Space above**, **Space below** and **Hide when empty** (left out when all its variables are empty). A button whose text or link is empty once filled is left out, so an alert sent with no [public address](Public-Access.md) has no **Open the alert** button.
 
-**Preview** shows the subject and the email as it is sent, filled with your company details from [Company branding](Settings-General.md#company-branding) and made-up alert and quote values. **Desktop** and **Phone** show it at a computer's and a phone's width. A variable the type doesn't offer is sent as written, and the preview warns **Unknown variable, sent as written: {names}**. Under it, **Plain-text part** shows the text-only copy sent with every email, made from the same sections, for mail apps that show only text: a button there is its text and link, a divider a dashed line.
+**Preview** shows the subject and the email as it is sent, filled with your company details from [Company branding](Settings-General.md#company-branding) and made-up alert, quote and order values. **Desktop** and **Phone** show it at a computer's and a phone's width. A variable the type doesn't offer is sent as written, and the preview warns **Unknown variable, sent as written: {names}**. Under it, **Plain-text part** shows the text-only copy sent with every email, made from the same sections, for mail apps that show only text: a button there is its text and link, a divider a dashed line.
 
 ### Recipients
 
-A **Quote** template holds default **To**, **Cc** and **Bcc**. The [Send quote](Quotes.md#send-a-quote) window starts with them, and you can change them there before sending. **Alert** and **Test email** templates don't have these fields: an alert goes to the user it is for, and the test to the **To address** of the mail server.
+A **Quote** or order template holds default **To**, **Cc** and **Bcc**. The [Send quote](Quotes.md#send-a-quote) window starts with them, and you can change them there before sending. **Alert** and **Test email** templates don't have these fields: an alert goes to the user it is for, and the test to the **To address** of the mail server.
 
 - Each field takes email addresses and two variables: `{{client.email}}`, the email of the quote's client, and `{{company.email}}`, your company's. Anything else stays red with **Not an address or a variable of this email: …**, and **Save** waits until you remove it.
 - Type an address or a variable and press Enter or a comma, or press the **+ `{{client.email}}`** and **+ `{{company.email}}`** buttons under a field.
 - The three fields together take at most 20 entries.
-- The built-in **Quote** template has `{{client.email}}` in **To**, and a new **Quote** template starts the same way. Quote templates made before version 6.5 got it when the app was updated, so they send to the client as before.
+- The built-in **Quote** and order templates have `{{client.email}}` in **To**, and a new template of those types starts the same way. Quote templates made before version 6.5 got it when the app was updated, so they send to the client as before.
 - **Reset** puts the built-in template's **To** back to `{{client.email}}` and empties **Cc** and **Bcc**. **Duplicate** copies all three.
 
 A link's address, in a text section or in a button's **Link**, is filled when the email is made, as [Writing text](Documents.md#writing-text) describes: a variable's address gets the scheme its shape says, and an unsafe one is left out.
@@ -145,11 +150,13 @@ A link's address, in a text section or in a button's **Link**, is filled when th
 | `{{alert.severity}}` | Alert | `Error`, `Warning` or `Success` |
 | `{{alert.module}}` | Alert | The part of the app, such as `Filament` |
 | `{{alert.link}}` | Alert | The alert's address in the app |
-| `{{quote.number}}`, `{{quote.total}}`, `{{quote.validUntil}}` | Quote | The quote's number (`2026/001`), total and **Valid until**, as its document shows them |
-| `{{quote.clientReference}}` | Quote | The quote's [**Client reference**](Quotes.md#client), such as `PO-1042`; empty without one |
-| `{{client.name}}`, `{{client.email}}` | Quote | The client's name (or the document template's generic client) and email |
-| `{{client.addressLine1}}`, `{{client.addressLine2}}`, `{{client.postalCode}}`, `{{client.city}}`, `{{client.country}}` | Quote | The client's address, one variable per field |
-| `{{project.names}}`, `{{user.name}}` | Quote | The quote's projects (`Lamp and Vase`), and who sends it (empty without accounts) |
+| `{{quote.number}}` | Quote and the order types | The quote's number (`2026/001`), as its document shows it |
+| `{{quote.total}}`, `{{quote.validUntil}}` | Quote | The quote's total and **Valid until**, as its document shows them |
+| `{{quote.clientReference}}` | Quote and the order types | The quote's [**Client reference**](Quotes.md#client), such as `PO-1042`; empty without one |
+| `{{order.number}}`, `{{order.status}}`, `{{order.price}}` | The order types | The order's number (`007`), its status as stored, and its price with the currency |
+| `{{client.name}}`, `{{client.email}}` | Quote and the order types | The client's name (or the document template's generic client) and email |
+| `{{client.addressLine1}}`, `{{client.addressLine2}}`, `{{client.postalCode}}`, `{{client.city}}`, `{{client.country}}` | Quote and the order types | The client's address, one variable per field |
+| `{{project.names}}`, `{{user.name}}` | Quote and the order types | The quote's or order's projects (`Lamp and Vase`), and who sends it (empty without accounts) |
 
 An empty field fills in as nothing, and a line of a text whose variables are all empty is left out, so an address written one variable per line (with Shift+Enter between them) leaves no gap for an empty **Address line 2**. Values can't add formatting of their own: a spool called `*Galaxy*` shows the stars.
 

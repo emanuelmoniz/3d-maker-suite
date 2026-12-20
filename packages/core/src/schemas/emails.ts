@@ -13,9 +13,28 @@ import type { LANGUAGES, Preferences } from "./preferences.ts";
 import type { RichBlock, RichInline } from "./richText.ts";
 import { withBuiltInsFrom } from "./templates.ts";
 
-/** What an email template is for (6.4.0 Step 19); `order` comes later. */
-export const EMAIL_TEMPLATE_TYPES = ["alert", "test", "quote"] as const;
+/** What an email template is for (6.4.0 Step 19); the order types came in 6.6.0 Step 28. */
+export const EMAIL_TEMPLATE_TYPES = [
+  "alert",
+  "test",
+  "quote",
+  "order_accepted",
+  "order_in_progress",
+  "order_done",
+  "order_canceled",
+  "order",
+] as const;
 export type EmailTemplateType = (typeof EMAIL_TEMPLATE_TYPES)[number];
+
+/** The type of one order status: the four defaults have their own, any other status is `order`. */
+const ORDER_STATUS_TYPES: Partial<Record<string, EmailTemplateType>> = {
+  accepted: "order_accepted",
+  in_progress: "order_in_progress",
+  done: "order_done",
+  canceled: "order_canceled",
+};
+export const orderEmailType = (status: string): EmailTemplateType =>
+  ORDER_STATUS_TYPES[status] ?? "order";
 
 /** The variables a sender name takes (6.5.0 Step 3); the rest of a message's are no use there. */
 export const SENDER_NAME_VARIABLES = ["app.name", "company.name"] as const;
@@ -32,10 +51,20 @@ export const MAX_RECIPIENTS = 20;
  * Default To, Cc and Bcc (6.5.0 Step 4): only the types sent from a window have them. Each declares
  * the variables that give an address, and what To starts with on a new template.
  */
+const QUOTE_RECIPIENTS = {
+  variables: ["client.email", "company.email"],
+  to: ["{{client.email}}"],
+};
 export const TEMPLATE_RECIPIENTS: Partial<
   Record<EmailTemplateType, { variables: readonly string[]; to: readonly string[] }>
 > = {
-  quote: { variables: ["client.email", "company.email"], to: ["{{client.email}}"] },
+  quote: QUOTE_RECIPIENTS,
+  // The order types are sent from a window too (6.6.0 Step 28), with the quote's recipients.
+  order_accepted: QUOTE_RECIPIENTS,
+  order_in_progress: QUOTE_RECIPIENTS,
+  order_done: QUOTE_RECIPIENTS,
+  order_canceled: QUOTE_RECIPIENTS,
+  order: QUOTE_RECIPIENTS,
 };
 const RECIPIENT_VARIABLES = [
   ...new Set(Object.values(TEMPLATE_RECIPIENTS).flatMap((r) => r.variables)),
@@ -149,6 +178,21 @@ const COMMON = [
   "company.vat",
 ] as const;
 
+/** The variables the order types share (6.6.0 Step 28). */
+const ORDER_VARIABLES = [
+  ...COMMON,
+  "order.number",
+  "order.status",
+  "order.price",
+  "quote.number",
+  "quote.clientReference",
+  "client.name",
+  "client.email",
+  ...addressVarNames("client"),
+  "project.names",
+  "user.name",
+] as const;
+
 /** The variables each type offers, in the order the editor lists them. */
 export const EMAIL_VARIABLES: Record<EmailTemplateType, readonly string[]> = {
   alert: [
@@ -172,6 +216,13 @@ export const EMAIL_VARIABLES: Record<EmailTemplateType, readonly string[]> = {
     "project.names",
     "user.name",
   ],
+  // One list for the five order types (6.6.0 Step 28): the order's own, the quote's number and the
+  // client's reference, and what the client and project ones need.
+  order_accepted: ORDER_VARIABLES,
+  order_in_progress: ORDER_VARIABLES,
+  order_done: ORDER_VARIABLES,
+  order_canceled: ORDER_VARIABLES,
+  order: ORDER_VARIABLES,
 };
 
 /**
@@ -279,6 +330,110 @@ export const BUILT_IN_EMAIL_TEMPLATES: Record<(typeof LANGUAGES)[number], EmailT
             v("quote.total"),
             txt(", valid until "),
             v("quote.validUntil"),
+            txt("."),
+          ),
+          para(txt("Best regards,")),
+          para(v("user.name"), br, v("company.name")),
+        ),
+      ),
+    ),
+    builtIn(
+      "order_accepted",
+      "Order accepted",
+      "Order {{order.number}} from {{company.name}}: accepted",
+      content(
+        text(
+          "message",
+          para(txt("Hello "), v("client.name"), txt(",")),
+          para(
+            txt("Thank you. Your order "),
+            v("order.number", true),
+            txt(" for "),
+            v("project.names"),
+            txt(" is confirmed. The price is "),
+            v("order.price"),
+            txt("."),
+          ),
+          para(txt("Best regards,")),
+          para(v("user.name"), br, v("company.name")),
+        ),
+      ),
+    ),
+    builtIn(
+      "order_in_progress",
+      "Order in progress",
+      "Order {{order.number}} from {{company.name}}: in progress",
+      content(
+        text(
+          "message",
+          para(txt("Hello "), v("client.name"), txt(",")),
+          para(
+            txt("We have started on your order "),
+            v("order.number", true),
+            txt(" for "),
+            v("project.names"),
+            txt("."),
+          ),
+          para(txt("Best regards,")),
+          para(v("user.name"), br, v("company.name")),
+        ),
+      ),
+    ),
+    builtIn(
+      "order_done",
+      "Order done",
+      "Order {{order.number}} from {{company.name}}: done",
+      content(
+        text(
+          "message",
+          para(txt("Hello "), v("client.name"), txt(",")),
+          para(
+            txt("Your order "),
+            v("order.number", true),
+            txt(" for "),
+            v("project.names"),
+            txt(" is done."),
+          ),
+          para(txt("Best regards,")),
+          para(v("user.name"), br, v("company.name")),
+        ),
+      ),
+    ),
+    builtIn(
+      "order_canceled",
+      "Order canceled",
+      "Order {{order.number}} from {{company.name}}: canceled",
+      content(
+        text(
+          "message",
+          para(txt("Hello "), v("client.name"), txt(",")),
+          para(
+            txt("Your order "),
+            v("order.number", true),
+            txt(" for "),
+            v("project.names"),
+            txt(" was canceled."),
+          ),
+          para(txt("Best regards,")),
+          para(v("user.name"), br, v("company.name")),
+        ),
+      ),
+    ),
+    builtIn(
+      "order",
+      "Order, other status",
+      "Order {{order.number}} from {{company.name}}: {{order.status}}",
+      content(
+        text(
+          "message",
+          para(txt("Hello "), v("client.name"), txt(",")),
+          para(
+            txt("The status of your order "),
+            v("order.number", true),
+            txt(" for "),
+            v("project.names"),
+            txt(" is now "),
+            v("order.status"),
             txt("."),
           ),
           para(txt("Best regards,")),

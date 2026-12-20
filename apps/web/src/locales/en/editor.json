@@ -85,6 +85,7 @@
     "company": "Company",
     "client": "Client",
     "quote": "Quote",
+    "order": "Order",
     "page": "Page",
     "line": "Line",
     "app": "App",
@@ -123,6 +124,11 @@
       "total": "Quote total",
       "notes": "Quote notes",
       "clientReference": "Client reference"
+    },
+    "order": {
+      "number": "Order number",
+      "status": "Order status",
+      "price": "Order price"
     },
     "page": {
       "number": "Page number",

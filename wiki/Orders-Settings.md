@@ -42,6 +42,7 @@ They show as **Accepted**, **In progress**, **Done** and **Canceled**. Any other
 - The list can't be empty: **Save** asks for at least one line.
 - Put the status new orders should start with on the first line.
 - The statuses are filters in the **Status** column of [Orders](Orders.md#orders-list), and the choices in the order form and on the order's page.
+- Each of the four default statuses has its own email template in [Emails](Emails.md#email-templates). A status you add uses the **Order, other status** template.
 
 ## Common tasks
 

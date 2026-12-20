@@ -3,10 +3,13 @@ import { emptyEmailContent } from "../schemas/emailSections.ts";
 import {
   BUILT_IN_EMAIL_TEMPLATES,
   defaultTemplate,
+  EMAIL_TEMPLATE_TYPES,
+  EMAIL_VARIABLES,
   emailTemplateInputSchema,
   emailTemplatePatchSchema,
   isTemplateRecipient,
   MAX_RECIPIENTS,
+  orderEmailType,
   senderNameSchema,
   smtpFromSchema,
   smtpPortSchema,
@@ -44,7 +47,17 @@ describe("built-in templates", () => {
       isDefault: false,
     };
     const list = withBuiltIns([own]);
-    expect(list.map((x) => x.id)).toEqual(["x", "builtin-alert", "builtin-test", "builtin-quote"]);
+    expect(list.map((x) => x.id)).toEqual([
+      "x",
+      "builtin-alert",
+      "builtin-test",
+      "builtin-quote",
+      "builtin-order_accepted",
+      "builtin-order_in_progress",
+      "builtin-order_done",
+      "builtin-order_canceled",
+      "builtin-order",
+    ]);
     expect(defaultTemplate([own], "alert")).toEqual(BUILT_IN_EMAIL_TEMPLATES.en[0]);
     expect(defaultTemplate([{ ...own, isDefault: true }], "alert").id).toBe("x");
   });
@@ -55,6 +68,47 @@ describe("built-in templates", () => {
     expect(emailTemplatePatchSchema.parse({ subject: "s" })).toEqual({ subject: "s" });
     expect(emailTemplatePatchSchema.safeParse({ isDefault: true }).success).toBe(false);
     expect(emailTemplateInputSchema.safeParse({ name: "", type: "alert" }).success).toBe(false);
+  });
+});
+
+describe("order templates (6.6.0 Step 28)", () => {
+  it("maps the four default statuses to their type, and any other status to `order`", () => {
+    expect(orderEmailType("accepted")).toBe("order_accepted");
+    expect(orderEmailType("in_progress")).toBe("order_in_progress");
+    expect(orderEmailType("done")).toBe("order_done");
+    expect(orderEmailType("canceled")).toBe("order_canceled");
+    expect(orderEmailType("shipped")).toBe("order");
+    expect(orderEmailType("")).toBe("order");
+  });
+
+  it("every variable a built-in uses is one of its type's", () => {
+    const names = (value: unknown): string[] =>
+      Array.isArray(value)
+        ? value.flatMap(names)
+        : value && typeof value === "object"
+          ? "type" in value && (value as { type?: string }).type === "variable"
+            ? [(value as { attrs?: { name?: string } }).attrs?.name ?? ""]
+            : Object.values(value).flatMap(names)
+          : [];
+    const inText = (s: string) =>
+      [...s.matchAll(/\{\{\s*([\w.]+)\s*\}\}/g)].map((m) => m[1] as string);
+    for (const b of BUILT_IN_EMAIL_TEMPLATES.en) {
+      const allowed = EMAIL_VARIABLES[b.type];
+      const hrefs = b.content.sections
+        .filter((s) => s.type === "button")
+        .flatMap((s) => inText((s as { href: string }).href));
+      for (const name of [...names(b.content), ...inText(b.subject), ...hrefs])
+        expect(allowed, `${b.id} uses ${name}`).toContain(name);
+    }
+  });
+
+  it("each type has exactly one default in the shipped list", () => {
+    const list = withBuiltIns([]);
+    for (const type of EMAIL_TEMPLATE_TYPES)
+      expect(
+        list.filter((x) => x.type === type && x.isDefault),
+        type,
+      ).toHaveLength(1);
   });
 });
 
@@ -158,11 +212,16 @@ describe("default recipients (6.5.0 Step 4)", () => {
     expect(emailTemplatePatchSchema.parse({ subject: "s" })).toEqual({ subject: "s" });
   });
 
-  it("ships the quote template to the client, and nothing for alert and test", () => {
+  it("ships the quote and order templates to the client, and nothing for alert and test", () => {
     expect(BUILT_IN_EMAIL_TEMPLATES.en.map((x) => [x.type, x.to, x.cc, x.bcc])).toEqual([
       ["alert", [], [], []],
       ["test", [], [], []],
       ["quote", ["{{client.email}}"], [], []],
+      ["order_accepted", ["{{client.email}}"], [], []],
+      ["order_in_progress", ["{{client.email}}"], [], []],
+      ["order_done", ["{{client.email}}"], [], []],
+      ["order_canceled", ["{{client.email}}"], [], []],
+      ["order", ["{{client.email}}"], [], []],
     ]);
   });
 
