@@ -36,7 +36,7 @@ The content can be personal (a client's quote) or internal (an alert), so the ri
 | `quote`, `order` | Quotes, orders and clients **Read** | Quotes, orders and clients **Write** | **Emails** settings right and **Write** |
 
 - The list, the statistics and the cleaning only ever touch what the caller may read; another email's id answers 404. The Admin role and the mode without users reach everything.
-- `GET /api/costs/quotes/:id/sends` still lists a quote's sends without the message, with Read, until Step 27e replaces it.
+- `GET /api/costs/quotes/:id/sends` went in Step 27e: the quote page's **Sent emails** table reads the list with `quoteId`, under the same Read rule, and its **Sent on** line takes the list's newest row.
 - The list's filters hold addresses and subjects, so the request log writes `/api/emails` without its query.
 
 ### Cleaning

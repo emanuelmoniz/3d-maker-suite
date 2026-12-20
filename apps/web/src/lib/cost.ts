@@ -157,20 +157,20 @@ export const useQuoteSendInfo = (id: string, enabled: boolean) =>
     gcTime: 0,
   });
 
-/** A quote's sends, the last first. */
-export const useQuoteSends = (id: string, enabled = true) =>
-  useQuery({
-    queryKey: ["costs", "quotes", id, "sends"],
-    queryFn: () => api<QuoteSend[]>("GET", `/api/costs/quotes/${id}/sends`),
-    enabled,
+/** Emails the quote's PDF; the quote and the email history are read again (Step 27e). */
+export const useSendQuote = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: QuoteSendInput & { id: string }) => {
+      const { id, ...body } = v;
+      return api<QuoteSend>("POST", `/api/costs/quotes/${id}/send`, body);
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["costs", "quotes"] });
+      qc.invalidateQueries({ queryKey: ["emails"] });
+    },
   });
-
-/** Emails the quote's PDF; the quote's `sentAt` and its sends are read again. */
-export const useSendQuote = () =>
-  useQuoteMutation((v: QuoteSendInput & { id: string }) => {
-    const { id, ...body } = v;
-    return api<QuoteSend>("POST", `/api/costs/quotes/${id}/send`, body);
-  });
+};
 
 /**
  * A document template's preview (6.4.0 Step 22a): the PDF the server makes from the unsaved

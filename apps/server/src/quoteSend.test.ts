@@ -205,7 +205,8 @@ describe("send a quote (6.4.0 Step 23)", () => {
       templateName: "Quote",
     });
     expect((await getQuote(id)).sentAt).toBe(sent.sentAt);
-    expect((await app.inject(`/api/costs/quotes/${id}/sends`)).json()).toEqual([sent]);
+    // What the page reads now: the history list, fixed to the quote (Step 27e).
+    expect((await app.inject(`/api/emails?quoteId=${id}`)).json().items).toMatchObject([sent]);
   });
 
   it("attaches the company logo the message shows, by cid (6.5.0 Step 11)", async () => {
@@ -311,9 +312,9 @@ describe("send a quote (6.4.0 Step 23)", () => {
 
     await send("POST", `/api/costs/quotes/${id}/document`, { labels: LABELS });
     expect((await send("POST", `/api/costs/quotes/${id}/send`, body())).statusCode).toBe(201);
-    const sends = (await app.inject(`/api/costs/quotes/${id}/sends`)).json();
-    expect(sends).toHaveLength(2);
-    expect(sends[0].sentAt > sends[1].sentAt).toBe(true);
+    const listed = (await app.inject(`/api/emails?quoteId=${id}`)).json().items;
+    expect(listed).toHaveLength(2);
+    expect(listed[0].sentAt > listed[1].sentAt).toBe(true);
   });
 
   it("no document yet: nothing to attach", async () => {
@@ -357,7 +358,7 @@ describe("send a quote (6.4.0 Step 23)", () => {
     const res = await as(writer.cookie, "POST", `/api/costs/quotes/${id}/send`, body());
     expect(res.statusCode).toBe(201);
     expect(res.json().userName).toBe(writer.user.displayName);
-    expect((await as(reader.cookie, "GET", `/api/costs/quotes/${id}/sends`)).json()).toHaveLength(
+    expect((await as(reader.cookie, "GET", `/api/emails?quoteId=${id}`)).json().items).toHaveLength(
       1,
     );
   });
@@ -489,9 +490,9 @@ describe("sender name (6.5.0 Step 3)", () => {
       { n: "Sales desk", a: "quotes@acme.test" },
     ]);
     expect(
-      (await app.inject(`/api/costs/quotes/${id}/sends`))
+      (await app.inject(`/api/emails?quoteId=${id}`))
         .json()
-        .map((s: { fromName: string }) => s.fromName),
+        .items.map((s: { fromName: string }) => s.fromName),
     ).toHaveLength(4);
   });
 

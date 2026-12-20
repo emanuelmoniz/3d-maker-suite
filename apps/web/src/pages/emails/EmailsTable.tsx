@@ -22,24 +22,28 @@ export const TYPE_LABELS: Record<SentEmailType, string> = {
 /**
  * The email history (6.6.0 Step 27c): every email the app sent, or one quote's / order's
  * (`fixed`, whose Type and For columns are left out). The page holds the list query and passes it
- * in, so its statistics use the same one.
+ * in, so its statistics use the same one. A `title` goes above the table, as on `QuotesTable`; a
+ * `fixed` table with none at all shows nothing.
  */
 export function EmailsTable({
   fixed,
+  title,
   query,
   onQueryChange,
 }: {
   fixed?: { quoteId: string } | { orderId: string };
+  /** Shown above the table; with `fixed`, the section is left out while there are no emails. */
+  title?: string;
   query: ListQuery;
   onQueryChange: (q: ListQuery) => void;
 }) {
   const { t } = useTranslation();
   const typeLabel = (type: SentEmailType) => t(TYPE_LABELS[type]);
-  const { data } = useSentEmails(query);
+  const { data } = useSentEmails({ ...query, ...fixed });
   if (!data) return null;
   if (!data.total && !Object.keys(query).length)
-    return <p className="text-muted">{t("emails:history.empty")}</p>;
-  return (
+    return fixed ? null : <p className="text-muted">{t("emails:history.empty")}</p>;
+  const table = (
     <DataTable<SentEmailSummary>
       label={t("emails:history.title")}
       rows={data.items}
@@ -147,5 +151,16 @@ export function EmailsTable({
         },
       ]}
     />
+  );
+
+  return title ? (
+    <section aria-labelledby="emails">
+      <h2 id="emails" className="mb-2 text-base font-semibold">
+        {title}
+      </h2>
+      {table}
+    </section>
+  ) : (
+    table
   );
 }

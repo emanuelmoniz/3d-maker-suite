@@ -8,7 +8,7 @@ import type { Db } from "@3d-maker-suite/db";
 import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { z } from "zod";
 import { HttpError } from "../errors.ts";
-import { quoteSendInfo, quoteSendsOf, sendQuote } from "../lib/quoteSend.ts";
+import { quoteSendInfo, sendQuote } from "../lib/quoteSend.ts";
 import { loadQuote } from "../lib/quotes.ts";
 
 const params = z.object({ id: z.uuid() });
@@ -54,11 +54,5 @@ export const quoteSendRoutes =
         const sent = await sendQuote(db, key, dataDir, q, req.body, req.user?.id, req.log);
         return reply.status(201).send(sent);
       },
-    );
-
-    app.get(
-      "/quotes/:id/sends",
-      { schema: { params, response: { 200: z.array(quoteSendSchema), ...notFound } } },
-      async (req) => quoteSendsOf(db, get(req.params.id).id),
     );
   };

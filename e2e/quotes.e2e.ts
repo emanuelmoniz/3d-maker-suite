@@ -964,10 +964,23 @@ test("quotes: a quote is sent by email with its PDF, and shows when and to whom"
       /Sent on .+ to ana@client\.test, bo@client\.test, and cy@client\.test\./,
     );
 
+    // The Sent emails table (Step 27e): a row per send with its addresses, and its subject opens
+    // the email's page.
+    await expect(page.getByRole("heading", { name: "Sent emails" })).toBeVisible();
+    const sentEmails = page.getByRole("table", { name: "Email history" });
+    await expect(sentEmails.getByRole("row")).toHaveCount(2); // header and the one send
+    const sentRow = sentEmails.getByRole("row").filter({ hasText: `${Y}/001 attached` });
+    await expect(sentRow).toContainText("ana@client.test, bo@client.test, cy@client.test +2");
+    await sentRow.getByRole("link", { name: `${Y}/001 attached` }).click();
+    await expect(page.getByRole("heading", { level: 1, name: `${Y}/001 attached` })).toBeVisible();
+    await page.goto(`/quotes/${q.id}`);
+
     // The log keeps the sender, and the template keeps its own name.
-    expect(await app.api("GET", `/api/costs/quotes/${q.id}/sends`)).toMatchObject([
-      { fromName: "Ana Desk", fromAddress: "quotes@acme.test" },
-    ]);
+    const logged = await app.api<{ items: { fromName: string; fromAddress: string }[] }>(
+      "GET",
+      `/api/emails?quoteId=${q.id}`,
+    );
+    expect(logged.items).toMatchObject([{ fromName: "Ana Desk", fromAddress: "quotes@acme.test" }]);
     expect(await app.api("GET", `/api/email-templates/${short.id}`)).toMatchObject({
       senderName: "Short desk",
     });
@@ -978,7 +991,7 @@ test("quotes: a quote is sent by email with its PDF, and shows when and to whom"
     await dialog.getByRole("button", { name: "Send" }).click();
     await expect(dialog.getByText("The email wasn't sent:")).toBeVisible();
     await dialog.getByRole("button", { name: "Cancel" }).click();
-    await expect(doc.getByText(/History/)).toHaveCount(0);
+    await expect(sentEmails.getByRole("row")).toHaveCount(2); // the refused send isn't logged
 
     // The list: the send made the quote Sent (6.5.0 Step 6c), and the Status filter.
     await page.goto("/quotes");
@@ -994,8 +1007,9 @@ test("quotes: a quote is sent by email with its PDF, and shows when and to whom"
     await expect(table.getByRole("link", { name: `${Y}/002` })).toBeVisible();
     await expect(table.getByRole("link", { name: `${Y}/001` })).toHaveCount(0);
 
-    // Set by hand on the form: Canceled.
+    // Set by hand on the form: Canceled. Never sent, so no Sent emails table.
     await page.goto(`/quotes/${other.id}`);
+    await expect(page.getByRole("heading", { name: "Sent emails" })).toHaveCount(0);
     await pick(page.getByLabel("Status", { exact: true }), "Canceled");
     await page.getByRole("button", { name: "Save changes" }).click();
     await expect(page.getByText("Changes saved.")).toBeVisible();

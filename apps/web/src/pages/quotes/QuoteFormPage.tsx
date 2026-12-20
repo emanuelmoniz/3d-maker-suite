@@ -91,7 +91,7 @@ import {
 } from "../../lib/cost.ts";
 import { spoolName, useFilamentPresets, useSpools } from "../../lib/filament.ts";
 import { formatDate, formatList, formatWeight } from "../../lib/format.ts";
-import { withOwn } from "../../lib/list.ts";
+import { useUrlListQuery, withOwn } from "../../lib/list.ts";
 import { usePreferences } from "../../lib/preferences.ts";
 import { printerName } from "../../lib/printers.ts";
 import {
@@ -110,6 +110,7 @@ import {
 } from "../../lib/quoteParts.ts";
 import { useDocumentTemplates } from "../../lib/templates.ts";
 import { NewClientDialog } from "../clients/NewClientDialog.tsx";
+import { EmailsTable } from "../emails/EmailsTable.tsx";
 import { QuoteDocument } from "./QuoteDocument.tsx";
 import { type LineRow, QuoteLines } from "./QuoteLines.tsx";
 import { QUOTE_STATUS_LABELS } from "./QuoteStatusPill.tsx";
@@ -610,6 +611,8 @@ function QuoteForm({ ctx, editing }: { ctx: CostContext; editing?: Quote }) {
   const save = useSaveQuote();
   const patch = usePatchQuote();
   const qc = useQueryClient();
+  // The sent emails' table query (Step 27e), in the URL as on the emails pages.
+  const [emailsQuery, setEmailsQuery] = useUrlListQuery("emails.");
   const upload = useUploadQuoteFile();
   const runSlice = useRunQuoteSlice();
   const presets = useFilamentPresets().data?.items ?? [];
@@ -1541,6 +1544,16 @@ function QuoteForm({ ctx, editing }: { ctx: CostContext; editing?: Quote }) {
           <p className="text-muted">{t("costs:document.saveFirst")}</p>
         )}
       </section>
+
+      {/* The quote's emails, one row per send, each opening the email's page (Step 27e). */}
+      {editing && (
+        <EmailsTable
+          fixed={{ quoteId: editing.id }}
+          title={t("costs:send.emails")}
+          query={emailsQuery}
+          onQueryChange={setEmailsQuery}
+        />
+      )}
 
       <NewClientDialog
         open={newClient}

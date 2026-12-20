@@ -13,7 +13,7 @@ Only the plan in progress lives here. Earlier plans (4.1.0 to 6.5.0) were remove
 | 28c | Order page: a button to send each status's email, and the order's sent emails | todo | Qwen | high | Sonnet | Medium |
 | 28b | Sending an order's email: the API | todo | Qwen | high | Opus | High |
 | 28 | Email templates for orders, one for each order status | todo | Qwen | high | Sonnet | Medium |
-| 27e | Quote page: the table of the emails sent for the quote | todo | Qwen | high | Sonnet | Medium |
+| 27e | Quote page: the table of the emails sent for the quote | ✅ verified | Qwen | high | Sonnet | Medium |
 | 27d | An email's page: what was sent, its attachments, and sending it again | ✅ verified | Qwen | high | Sonnet | Medium |
 | 27c | Settings → Emails: the email history table, its statistics and the cleaning actions | built | Qwen | high | Opus | High |
 | 27b | Sent emails: the API to list, open, count, clean and resend them | ✅ verified | Claude · Sonnet | High | Opus | High |
@@ -1178,7 +1178,7 @@ Nothing about what is saved or priced changes, except the status of a new quote.
 - Round 1 · verified · clean · nothing
 
 ### Step 27e - Quote page: the table of the emails sent for the quote
-**Status:** todo
+**Status:** verified
 **Builder:** Qwen · high · **Verifier:** Sonnet · Medium
 **Needs:** Step 26e, Step 27d
 **Read first:** `apps/web/src/pages/quotes/QuoteDocument.tsx` (the **Sent on** line and the **History** list) · `apps/web/src/pages/emails/EmailsTable.tsx` (Step 27c) · `apps/web/src/pages/quotes/QuotesTable.tsx` (`title`, and nothing shown while there are none) · `apps/web/src/lib/cost.ts`, `useQuoteSends`, `useSendQuote` · `e2e/quotes.e2e.ts` lines 572-700 (the send test)
@@ -1196,7 +1196,8 @@ Nothing about what is saved or priced changes, except the status of a new quote.
 **Commit:** `feat(quotes): sent emails table on the quote page`
 **Handoff:** -
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · clean · nothing
 
 ### Step 28 - Email templates for orders, one for each order status
 **Status:** todo

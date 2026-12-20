@@ -19,7 +19,7 @@ import {
   uploadedImagesIn,
 } from "@3d-maker-suite/core";
 import { type Db, schema } from "@3d-maker-suite/db";
-import { and, desc, eq, sql } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { DEFAULT_APP_NAME, defaultSender, emailReady } from "../alerts/channels.ts";
 import { HttpError } from "../errors.ts";
 import { loadEmailImages } from "./emailImages.ts";
@@ -29,7 +29,7 @@ import { quoteDocPath, quoteFileName, quoteTitle, quoteToday, setQuoteStatus } f
 import { assertEmailReady, deliverEmail } from "./sendMail.ts";
 import { documentTemplatesOf, emailTemplatesOf } from "./templates.ts";
 
-const { emails, quotes, users } = schema;
+const { quotes, users } = schema;
 
 /**
  * A quote's email variables (`EMAIL_VARIABLES.quote`, 6.4.0 Step 23), in the language and formats of
@@ -98,27 +98,6 @@ export function quoteSendInfo(db: Db, key: Buffer, q: Quote, userId?: string): Q
     attachment: quoteFileName(q),
   };
 }
-
-/** A quote's sends, the last first: its emails in the history (6.6.0 Step 27), without the message. */
-export const quoteSendsOf = (db: Db, quoteId: string): QuoteSend[] =>
-  db
-    .select({
-      id: emails.id,
-      sentAt: emails.sentAt,
-      userName: emails.userName,
-      to: emails.to,
-      cc: emails.cc,
-      bcc: emails.bcc,
-      subject: emails.subject,
-      templateName: emails.templateName,
-      fromName: emails.fromName,
-      fromAddress: emails.fromAddress,
-    })
-    .from(emails)
-    .where(and(eq(emails.type, "quote"), eq(emails.quoteId, quoteId)))
-    .orderBy(desc(emails.sentAt))
-    .all()
-    .map((e) => ({ ...e, quoteId }));
 
 /**
  * Emails the quote's PDF to everyone at once and keeps the email in the history. Only a send the

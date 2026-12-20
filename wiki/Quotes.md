@@ -368,7 +368,7 @@ The PDF is kept with the quote in the data folder (`quote-docs`), so [backups](B
 - With no mail server set up, the window says **Email isn't set up, so the quote can't be sent.**, with a link to set it up, and **Send** is greyed out.
 - When the mail server refuses the email, the window says **The email wasn't sent:** and its reason. Nothing is recorded, so you can fix it and press **Send** again.
 
-Once sent, the quote's page says **Sent on** the date and time **to** the addresses of **To**. A quote sent more than once also has a **History** list: each send with who sent it, its **To**, **Cc** and **Bcc**, the **From** it went out from (sends made before version 6.5 have none), the subject and the template.
+Once sent, the quote's page says **Sent on** the date and time **to** the addresses of **To**. Under the document, the **Sent emails** table lists every email the quote went out with, newest first: when it went, its subject, its **To** (Cc and Bcc count as **+n**, and the cell's hint shows all the addresses), who sent it, its attachments and their size. The subject opens the email's page, with its message, its files and **Send again** ([Email history](Emails.md#email-history)). A quote never sent has no such table.
 
 A quote you change and save after it was sent says **Changed since it was sent: generate the document again before sending it.** Its document is then out of date, so **Send** is greyed out until you press **Generate again**, and the client gets the new one.
 
