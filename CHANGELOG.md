@@ -2,6 +2,30 @@
 
 All notable changes are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [6.6.0-alpha.6] - 2026-12-20
+
+Pre-release, sixth of 6.6.0. Lists everything since 6.6.0-alpha.5. Back up before updating. Two migrations (0178 and 0179). Updating keeps all data: every saved plate counts once, so projects and quotes keep their costs and prices, and sent emails are kept from this version on. Connectors update to the hub's version. This pre-release does not publish the wiki or the documentation site.
+
+### Added
+- **Number of prints per file and per plate**: the print setup has a **Prints** field on each file and each plate, and every cost, time and weight counts it, so a plate printed three times needs no copy in the 3MF ([wiki/Projects.md](wiki/Projects.md))
+- **Number of prints on a quote**: each project, file and print by hand on a quote has its own number of prints, with a quote line per file; a calculated line can be removed and restored, in the price and the document ([wiki/Quotes.md](wiki/Quotes.md))
+- **Email history**: every email sent is stored with its content and attachments. **Settings → Emails** lists them with statistics and three clean-up actions (attachments, messages, whole emails); each email has its own page with **Send again**; a quote's page shows the emails sent for it ([wiki/Emails.md](wiki/Emails.md), [wiki/Quotes.md](wiki/Quotes.md), [wiki/Roles.md](wiki/Roles.md), [wiki/Backups-and-Restore.md](wiki/Backups-and-Restore.md))
+- **Spools in a print by hand**: a quote's print by hand picks a spool or takes a written material, in rows of three ([wiki/Quotes.md](wiki/Quotes.md))
+
+### Changed
+- **The quote page in full-width sections**, in a new order; the print setup's Project, Upload file, Files and plates and Print by hand are folding sections, and the quote document shows on the page with Generate, Send and Download in one line ([wiki/Quotes.md](wiki/Quotes.md))
+
+### Fixed
+- **The Filament column sorts by name**, not by the spool's number; its filter still finds a spool by number ([wiki/Filament.md](wiki/Filament.md))
+
+### Not tested on real hardware
+- A short spool's split and weight correction, and a slot that ran empty during a real Bambu LAN print (R16)
+- A Bambu LAN print that ended while the app restarted (R11) or while it was down across two prints (R13), and a printer at its connection limit (R12)
+- A cancelled print raising its warning on the A1, grams of a Bambu LAN print from the job file end to end (R10), the A1 in LAN Only mode with a print started over LAN (R2), the A1 through a container connector (R1)
+- The filament preset an AMS slot reports for a spool without a tag (R14), envelope windows on paper and a real spool swap in the AMS (R15)
+- Printers of other brands and a real Spoolman (R3), a connector on ARM64 (R4), a NAS or server with Docker and real shares (R5), Windows Server headless (R6), images with a managed slicer as the PUID user (R7), Uninstall and Undo on macOS and Linux (R9)
+- The humidity of a first AMS (a level) and of an AMS HT
+
 ## [6.6.0-alpha.5] - 2026-12-19
 
 Pre-release, fifth of 6.6.0. Lists everything since 6.6.0-alpha.4. Back up before updating. No migrations. Updating keeps all data. Connectors update to the hub's version. This pre-release does not publish the wiki or the documentation site.
