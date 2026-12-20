@@ -79,6 +79,7 @@
     }
   },
   "form": {
+    "client": "Client",
     "print": "Print Setup",
     "project": "Project",
     "pickProject": "Pick a project",
@@ -106,6 +107,9 @@
     "addFilament": "Add filament",
     "removeFilament": "Remove filament",
     "pricing": "Pricing",
+    "labor": "Labor",
+    "margins": "Margin and markup",
+    "overview": "Overview",
     "laborHours": "Labor (hours per print)",
     "laborRate": "Labor rate per hour",
     "projectLaborHours": "Project labor (hours)",
@@ -114,7 +118,8 @@
     "failureMargin": "Failure margin (%)",
     "markup": "Markup on production cost (%)",
     "quantity": "Prints",
-    "discount": "Discount",
+    "quantityHint": "How many times the whole quote is printed. It multiplies every project, file and print by hand above, each with its own number of prints.",
+    "discount": "Discounts",
     "discountFromClient": "Default discount of {{name}}. You can change it here.",
     "discountProduction": "Discount on production",
     "discountLabour": "Discount on labor",
@@ -250,6 +255,7 @@
   },
   "document": {
     "heading": "Quote document",
+    "saveFirst": "Save the quote first, then make its document here.",
     "none": "No document yet. Generate a PDF to hand to the client.",
     "fresh": "Made on {{date}}.",
     "stale": "The quote changed since its document was made on {{date}}. Generate it again.",

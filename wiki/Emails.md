@@ -145,7 +145,7 @@ A link's address, in a text section or in a button's **Link**, is filled when th
 | `{{alert.module}}` | Alert | The part of the app, such as `Filament` |
 | `{{alert.link}}` | Alert | The alert's address in the app |
 | `{{quote.number}}`, `{{quote.total}}`, `{{quote.validUntil}}` | Quote | The quote's number (`2026/001`), total and **Valid until**, as its document shows them |
-| `{{quote.clientReference}}` | Quote | The quote's [**Client reference**](Quotes.md#save-the-quote), such as `PO-1042`; empty without one |
+| `{{quote.clientReference}}` | Quote | The quote's [**Client reference**](Quotes.md#client), such as `PO-1042`; empty without one |
 | `{{client.name}}`, `{{client.email}}` | Quote | The client's name (or the document template's generic client) and email |
 | `{{client.addressLine1}}`, `{{client.addressLine2}}`, `{{client.postalCode}}`, `{{client.city}}`, `{{client.country}}` | Quote | The client's address, one variable per field |
 | `{{project.names}}`, `{{user.name}}` | Quote | The quote's projects (`Lamp and Vase`), and who sends it (empty without accounts) |

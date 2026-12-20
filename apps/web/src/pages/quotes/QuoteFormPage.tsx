@@ -928,7 +928,9 @@ function QuoteForm({ ctx, editing }: { ctx: CostContext; editing?: Quote }) {
     clientId: clientId || null,
     clientReference: clientReference.trim() || null,
     validUntil: validUntil || defaultUntil || null,
-    ...(editing && status !== savedStatus && { status }),
+    // A saved quote sends its status when it changed here; a new one only when it isn't Open —
+    // left out, the server still makes a new quote past its date Expired.
+    ...((editing ? status !== savedStatus : status !== "open") && { status }),
     documentTemplateId: pickedTemplate || null,
     projectIds: f.projectIds,
     form: { ...f, plates, ...(ov ? { overrides: ov } : {}) },
@@ -983,155 +985,297 @@ function QuoteForm({ ctx, editing }: { ctx: CostContext; editing?: Quote }) {
   const changed = stored && !dismissed ? stored.outdated : [];
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-      <div className="grid content-start gap-6">
-        <section aria-labelledby="c-print" className={panel}>
-          <h2 id="c-print" className="text-base font-semibold">
-            {t("costs:form.print")}
-          </h2>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="grid gap-1.5 sm:col-span-2">
-              <label htmlFor="c-project" className="font-medium">
-                {t("costs:form.project")}
-              </label>
-              <div className="flex gap-2">
-                <div className="min-w-0 flex-1">
-                  <Combobox
-                    id="c-project"
-                    value={toAdd}
-                    onChange={setToAdd}
-                    options={[
-                      { value: "", label: t("costs:form.pickProject") },
-                      ...projects
-                        .filter((p) => !p.archivedAt && !f.projectIds.includes(p.id))
-                        .map((p) => ({ value: p.id, label: projectName(t, p) })),
-                    ]}
-                  />
-                </div>
-                <Button disabled={!toAdd} onClick={addProject}>
-                  <Plus className="size-4" aria-hidden />
-                  {t("costs:form.addProject")}
-                </Button>
+    <div className="grid gap-6">
+      {/* The notice first on the page: the changed projects, or the prices' date, with Update. */}
+      {changed.length > 0 ? (
+        <div role="status" className="grid gap-3 rounded-lg border border-warn/40 bg-warn/10 p-4">
+          <p>
+            {t("costs:stored.changed", {
+              count: changed.length,
+              projects: formatList(changed.map((id) => nameOfProject(id))),
+            })}
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <Button variant="primary" onClick={() => void update()}>
+              {t("costs:stored.update")}
+            </Button>
+            <Button onClick={() => setDismissed(true)}>{t("costs:stored.keep")}</Button>
+          </div>
+        </div>
+      ) : (
+        stored && (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-surface p-4">
+            <p className="text-muted">
+              {t("costs:stored.savedOn", { date: formatDate(stored.updatedAt) })}
+            </p>
+            <Button onClick={() => void update()}>{t("costs:stored.update")}</Button>
+          </div>
+        )
+      )}
+
+      <section aria-labelledby="c-client" className={panel}>
+        <h2 id="c-client" className="text-base font-semibold">
+          {t("costs:form.client")}
+        </h2>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <FormField label={t("costs:saved.client")}>
+            {(p) => {
+              const picker = (
+                <Combobox
+                  {...p}
+                  value={clientId}
+                  onChange={(id) => pickClient(id)}
+                  options={[
+                    { value: "", label: t("costs:saved.noClient") },
+                    ...clients.map((c) => ({ value: c.id, label: c.name })),
+                  ]}
+                />
+              );
+              return mayWrite ? (
+                <PickerWithAdd label={t("costs:saved.newClient")} onAdd={() => setNewClient(true)}>
+                  {picker}
+                </PickerWithAdd>
+              ) : (
+                picker
+              );
+            }}
+          </FormField>
+          <FormField
+            label={t("costs:saved.clientReference")}
+            hint={t("costs:saved.clientReferenceHint")}
+          >
+            {(p) => (
+              <input
+                {...p}
+                className={inputClass}
+                maxLength={120}
+                value={clientReference}
+                onChange={(e) => setClientReference(e.target.value)}
+              />
+            )}
+          </FormField>
+          <FormField label={t("costs:saved.validUntil")} hint={t("costs:saved.validUntilHint")}>
+            {(p) => (
+              <DateInput
+                {...p}
+                className={inputClass}
+                value={validUntil ?? defaultUntil ?? ""}
+                onChange={setValidUntil}
+              />
+            )}
+          </FormField>
+          <FormField label={t("costs:saved.statusLabel")} hint={t("costs:saved.statusHint")}>
+            {(p) => (
+              <Combobox
+                {...p}
+                value={status}
+                onChange={(v) => setStatus(v as QuoteStatus)}
+                options={QUOTE_STATUSES.map((s) => ({
+                  value: s,
+                  label: t(QUOTE_STATUS_LABELS[s]),
+                }))}
+              />
+            )}
+          </FormField>
+        </div>
+      </section>
+
+      <section aria-labelledby="c-print" className={panel}>
+        <h2 id="c-print" className="text-base font-semibold">
+          {t("costs:form.print")}
+        </h2>
+        <div className="grid gap-4">
+          <div className="grid gap-1.5">
+            <label htmlFor="c-project" className="font-medium">
+              {t("costs:form.project")}
+            </label>
+            <div className="flex gap-2">
+              <div className="min-w-0 flex-1">
+                <Combobox
+                  id="c-project"
+                  value={toAdd}
+                  onChange={setToAdd}
+                  options={[
+                    { value: "", label: t("costs:form.pickProject") },
+                    ...projects
+                      .filter((p) => !p.archivedAt && !f.projectIds.includes(p.id))
+                      .map((p) => ({ value: p.id, label: projectName(t, p) })),
+                  ]}
+                />
               </div>
+              <Button disabled={!toAdd} onClick={addProject}>
+                <Plus className="size-4" aria-hidden />
+                {t("costs:form.addProject")}
+              </Button>
             </div>
-            {/* A quote has at least one print: emptied and left, it goes back to 1. */}
-            <Num
-              label={t("costs:form.quantity")}
-              value={f.quantity}
-              whole
-              min={1}
-              onChange={(n) => set({ quantity: n ?? 0 })}
+          </div>
+        </div>
+
+        <h3 className="font-medium">
+          {t("costs:form.plates")} <HintIcon text={t("costs:form.platesHint")} />
+        </h3>
+        {f.projectIds.map((id) => (
+          <ProjectPlates
+            key={id}
+            id={id}
+            plates={plates.filter((p) => p.projectId === id)}
+            onChange={setGroup(id)}
+            onRemove={() => removeProject(id)}
+            prints={{
+              label: t("costs:form.quantityOf", { name: nameOfProject(id) }),
+              value: f.quantities?.[id] ?? 1,
+              onChange: (n) => setQuantity(id, n),
+            }}
+            defaultPrinterId={defaultPrinterId}
+            plateInfo={plateInfo(id)}
+          />
+        ))}
+        {/* One card per uploaded file, titled with its name (Step 25b). */}
+        {f.uploads.map((u) => {
+          const file = `${QUOTE_UPLOAD_PREFIX}${u.id}`;
+          return (
+            <PlateGroup
+              key={u.id}
+              label={u.name}
+              bare
+              onRemove={() => removeUpload(u)}
+              removeLabel={t("costs:form.removeFile", { name: u.name })}
+              prints={{
+                label: t("costs:form.quantityOf", { name: u.name }),
+                value: f.quantities?.[file] ?? 1,
+                onChange: (n) => setQuantity(file, n),
+              }}
+              files={[
+                {
+                  path: u.model.file,
+                  label: u.name,
+                  plates: u.model.plates,
+                  printerModel: u.model.printerModel,
+                  nozzleDiameter: u.model.nozzleDiameter,
+                  processPreset: u.model.processPreset,
+                  machinePreset: u.model.machinePreset,
+                  thumbnailUrl: (entry: string) => quoteFileUrl(u.id, entry),
+                },
+              ]}
+              plates={plates.filter((p) => p.file === file)}
+              saved={[]}
+              onChange={setFileGroup(file)}
+              defaultPrinterId={defaultPrinterId}
+              plateInfo={plateInfo(null)}
+            />
+          );
+        })}
+        {mayWrite && (
+          <div className="flex flex-wrap items-center gap-3">
+            <label
+              className={`inline-flex h-9 cursor-pointer items-center gap-2 rounded-md border border-border bg-surface px-3 font-medium hover:bg-surface-2 focus-within:ring-2 focus-within:ring-accent ${upload.isPending ? "opacity-60" : ""}`}
+            >
+              <Upload className="size-4" aria-hidden />
+              {upload.isPending ? t("costs:form.uploading") : t("costs:form.addFile")}
+              <input
+                type="file"
+                accept=".3mf"
+                multiple
+                className="sr-only"
+                disabled={upload.isPending}
+                onChange={(e) => {
+                  if (e.target.files?.length) void addFiles(e.target.files);
+                  e.target.value = "";
+                }}
+              />
+            </label>
+            <Button
+              disabled={!unsliced || !!left || runSlice.isPending || slice.data?.canSlice === false}
+              onClick={() => runSlice.mutate(toSlice)}
+            >
+              {t("projects:slicing.slice")}
+            </Button>
+            {plates.length > 0 && (
+              <p aria-live="polite" className={runSlice.isError ? "text-bad" : "text-muted"}>
+                {sliceStatus}
+              </p>
+            )}
+          </div>
+        )}
+        {upload.isError && (
+          <p role="alert" className="text-bad">
+            {t("costs:form.uploadFailed")}
+          </p>
+        )}
+
+        <ByHand
+          ctx={ctx}
+          f={f}
+          set={set}
+          quantity={f.quantities?.[QUOTE_PRODUCTION_LINE_KEY] ?? 1}
+          onQuantity={(n) => setQuantity(QUOTE_PRODUCTION_LINE_KEY, n)}
+        />
+      </section>
+
+      {/* Shown when the quote has a part — a project or file with a ticked plate, a print typed
+            in by hand — or a stored cost. Not a `grid` class: the e2e finds its inner blocks as
+            `section.grid`. */}
+      {(parts.length > 0 || stored) && (
+        <section
+          aria-labelledby="c-cost"
+          className="rounded-lg border border-border bg-surface p-4"
+        >
+          <h2 id="c-cost" className="flex items-center gap-1.5 text-base font-semibold">
+            {t("costs:project.onePrint")}
+            <HintIcon text={t("costs:project.onePrintHintNoPrinter")} />
+          </h2>
+          <div className="mt-2">
+            <PrinterHint
+              printers={ctx.printers}
+              used={[
+                ...plates.filter((p) => p.result).map((p) => p.printerId ?? fallback?.id),
+                ...(parts.some((p) => p.typed) ? [f.printerId || undefined] : []),
+              ]}
             />
           </div>
-
-          <h3 className="font-medium">
-            {t("costs:form.plates")} <HintIcon text={t("costs:form.platesHint")} />
-          </h3>
-          {f.projectIds.map((id) => (
-            <ProjectPlates
-              key={id}
-              id={id}
-              plates={plates.filter((p) => p.projectId === id)}
-              onChange={setGroup(id)}
-              onRemove={() => removeProject(id)}
-              prints={{
-                label: t("costs:form.quantityOf", { name: nameOfProject(id) }),
-                value: f.quantities?.[id] ?? 1,
-                onChange: (n) => setQuantity(id, n),
-              }}
-              defaultPrinterId={defaultPrinterId}
-              plateInfo={plateInfo(id)}
-            />
-          ))}
-          {/* One card per uploaded file, titled with its name (Step 25b). */}
-          {f.uploads.map((u) => {
-            const file = `${QUOTE_UPLOAD_PREFIX}${u.id}`;
-            return (
-              <PlateGroup
-                key={u.id}
-                label={u.name}
-                bare
-                onRemove={() => removeUpload(u)}
-                removeLabel={t("costs:form.removeFile", { name: u.name })}
-                prints={{
-                  label: t("costs:form.quantityOf", { name: u.name }),
-                  value: f.quantities?.[file] ?? 1,
-                  onChange: (n) => setQuantity(file, n),
-                }}
-                files={[
-                  {
-                    path: u.model.file,
-                    label: u.name,
-                    plates: u.model.plates,
-                    printerModel: u.model.printerModel,
-                    nozzleDiameter: u.model.nozzleDiameter,
-                    processPreset: u.model.processPreset,
-                    machinePreset: u.model.machinePreset,
-                    thumbnailUrl: (entry: string) => quoteFileUrl(u.id, entry),
-                  },
-                ]}
-                plates={plates.filter((p) => p.file === file)}
-                saved={[]}
-                onChange={setFileGroup(file)}
-                defaultPrinterId={defaultPrinterId}
-                plateInfo={plateInfo(null)}
-              />
-            );
-          })}
-          {mayWrite && (
-            <div className="flex flex-wrap items-center gap-3">
-              <label
-                className={`inline-flex h-9 cursor-pointer items-center gap-2 rounded-md border border-border bg-surface px-3 font-medium hover:bg-surface-2 focus-within:ring-2 focus-within:ring-accent ${upload.isPending ? "opacity-60" : ""}`}
-              >
-                <Upload className="size-4" aria-hidden />
-                {upload.isPending ? t("costs:form.uploading") : t("costs:form.addFile")}
-                <input
-                  type="file"
-                  accept=".3mf"
-                  multiple
-                  className="sr-only"
-                  disabled={upload.isPending}
-                  onChange={(e) => {
-                    if (e.target.files?.length) void addFiles(e.target.files);
-                    e.target.value = "";
-                  }}
+          <div className="mt-3 grid gap-3 lg:grid-cols-2">
+            <div className="grid content-start gap-3">
+              <MaterialUsage estimate={usage} />
+              {production.length > 1 && (
+                <ProductionParts
+                  parts={production.map((p) => ({
+                    label: partName(p),
+                    value: p.unitCost,
+                    count: p.quantity ?? 1,
+                  }))}
                 />
-              </label>
-              <Button
-                disabled={
-                  !unsliced || !!left || runSlice.isPending || slice.data?.canSlice === false
-                }
-                onClick={() => runSlice.mutate(toSlice)}
-              >
-                {t("projects:slicing.slice")}
-              </Button>
-              {plates.length > 0 && (
-                <p aria-live="polite" className={runSlice.isError ? "text-bad" : "text-muted"}>
-                  {sliceStatus}
-                </p>
               )}
             </div>
-          )}
-          {upload.isError && (
-            <p role="alert" className="text-bad">
-              {t("costs:form.uploadFailed")}
-            </p>
-          )}
-
-          <ByHand
-            ctx={ctx}
-            f={f}
-            set={set}
-            quantity={f.quantities?.[QUOTE_PRODUCTION_LINE_KEY] ?? 1}
-            onQuantity={(n) => setQuantity(QUOTE_PRODUCTION_LINE_KEY, n)}
-          />
+            {/* With no material usage, the aggregated cost takes the whole width. */}
+            <div
+              className={
+                usage.spools.length > 0 || usage.materials.length > 0 ? undefined : "lg:col-span-2"
+              }
+            >
+              <ProductionCost cost={cost} leftOut={leftOut} typed={parts.some((p) => p.typed)} />
+            </div>
+          </div>
         </section>
+      )}
 
-        <section aria-labelledby="c-price" className={panel}>
-          <h2 id="c-price" className="text-base font-semibold">
-            {t("costs:form.pricing")}
-          </h2>
-          <div className="grid gap-4 sm:grid-cols-2">
+      <section aria-labelledby="c-price" className={panel}>
+        <h2 id="c-price" className="text-base font-semibold">
+          {t("costs:form.pricing")}
+        </h2>
+        <div className="grid gap-4 lg:grid-cols-2">
+          {/* A quote has at least one print: emptied and left, it goes back to 1. */}
+          <Num
+            label={t("costs:form.quantity")}
+            hint={t("costs:form.quantityHint")}
+            value={f.quantity}
+            whole
+            min={1}
+            onChange={(n) => set({ quantity: n ?? 0 })}
+          />
+        </div>
+        <div className="grid gap-4 lg:grid-cols-2">
+          <div className="grid gap-4">
+            <h3 className="font-medium">{t("costs:form.labor")}</h3>
             <Num
               label={t("costs:form.laborHours")}
               value={f.laborHours}
@@ -1153,6 +1297,7 @@ function QuoteForm({ ctx, editing }: { ctx: CostContext; editing?: Quote }) {
               value={f.projectLaborRate}
               onChange={(n) => set({ projectLaborRate: n ?? 0 })}
             />
+            <h3 className="font-medium">{t("costs:form.margins")}</h3>
             <Num
               label={t("costs:form.failureMargin")}
               value={f.failureMarginPct}
@@ -1164,92 +1309,151 @@ function QuoteForm({ ctx, editing }: { ctx: CostContext; editing?: Quote }) {
               onChange={(n) => set({ markupPct: n ?? 0 })}
             />
           </div>
-          <div className="grid gap-2 border-t border-border pt-4">
+          <div className="grid gap-4">
             <h3 className="font-medium">{t("costs:form.discount")}</h3>
             <p role="status" className="text-muted empty:hidden">
               {client && fromClient(f.discounts, client.discounts)
                 ? t("costs:form.discountFromClient", { name: client.name })
                 : null}
             </p>
-            <DiscountFields value={f.discounts} onChange={(discounts) => set({ discounts })} />
-          </div>
-        </section>
-        {showTaxes && (
-          <QuoteTaxes
-            className={panel}
-            taxes={prefs?.taxes ?? []}
-            value={f.taxes}
-            onChange={(taxes) => set({ taxes })}
-          />
-        )}
-      </div>
-      <div className="grid content-start gap-6">
-        {changed.length > 0 ? (
-          <div role="status" className="grid gap-3 rounded-lg border border-warn/40 bg-warn/10 p-4">
-            <p>
-              {t("costs:stored.changed", {
-                count: changed.length,
-                projects: formatList(changed.map((id) => nameOfProject(id))),
-              })}
-            </p>
-            <div className="flex flex-wrap gap-2">
-              <Button variant="primary" onClick={() => void update()}>
-                {t("costs:stored.update")}
-              </Button>
-              <Button onClick={() => setDismissed(true)}>{t("costs:stored.keep")}</Button>
-            </div>
-          </div>
-        ) : (
-          stored && (
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-surface p-4">
-              <p className="text-muted">
-                {t("costs:stored.savedOn", { date: formatDate(stored.updatedAt) })}
-              </p>
-              <Button onClick={() => void update()}>{t("costs:stored.update")}</Button>
-            </div>
-          )
-        )}
-        <section
-          aria-labelledby="c-cost"
-          className="rounded-lg border border-border bg-surface p-4"
-        >
-          <h2 id="c-cost" className="mb-2 flex items-center gap-1.5 text-base font-semibold">
-            {t("costs:project.onePrint")}
-            <HintIcon text={t("costs:project.onePrintHintNoPrinter")} />
-          </h2>
-          <div className="mb-2">
-            <PrinterHint
-              printers={ctx.printers}
-              used={[
-                ...plates.filter((p) => p.result).map((p) => p.printerId ?? fallback?.id),
-                ...(parts.some((p) => p.typed) ? [f.printerId || undefined] : []),
-              ]}
+            <DiscountFields
+              stacked
+              value={f.discounts}
+              onChange={(discounts) => set({ discounts })}
             />
-          </div>
-          <div className="grid gap-3">
-            <MaterialUsage estimate={usage} />
-            <ProductionCost cost={cost} leftOut={leftOut} typed={parts.some((p) => p.typed)} />
-            {production.length > 1 && (
-              <ProductionParts
-                parts={production.map((p) => ({
-                  label: partName(p),
-                  value: p.unitCost,
-                  count: p.quantity ?? 1,
-                }))}
+            {showTaxes && (
+              <QuoteTaxes
+                taxes={prefs?.taxes ?? []}
+                value={f.taxes}
+                onChange={(taxes) => set({ taxes })}
               />
             )}
           </div>
-        </section>
-        <section
-          aria-labelledby="c-quote"
-          className="rounded-lg border border-border bg-surface p-4"
-        >
-          <h2 id="c-quote" className="mb-2 text-base font-semibold">
+        </div>
+      </section>
+      <section aria-labelledby="c-overview" className={`${panel} lg:grid-cols-3`}>
+        <h2 id="c-overview" className="text-base font-semibold lg:col-span-3">
+          {t("costs:form.overview")}
+        </h2>
+        <fieldset className="grid gap-2 lg:col-span-2">
+          <legend className="font-medium">
+            {t("costs:overrides.title")} <HintIcon text={t("costs:overrides.hint")} />
+          </legend>
+          {/* Line names and prices typed over the calculated ones; the PDF shows these. */}
+          {lineRows.map((row) => {
+            const line =
+              row.kind === "manual"
+                ? f.overrides?.manual?.find((m) => m.id === row.key)
+                : undefined;
+            const label = row.name || t("costs:overrides.newLine");
+            return (
+              <div key={row.key} className={lineGrid}>
+                <input
+                  aria-label={t("costs:overrides.nameOf", { name: label })}
+                  className={inputClass}
+                  value={
+                    row.kind === "manual" ? (line?.name ?? "") : (ov?.names?.[row.key] ?? row.name)
+                  }
+                  onChange={(e) =>
+                    row.kind === "manual"
+                      ? setLine(row.key, { name: e.target.value })
+                      : setName(row.key, row.name, e.target.value)
+                  }
+                />
+                {row.kind === "manual" ? (
+                  // Its kind says the discount and tax it takes (6.5.0 Step 12b); on a
+                  // narrow screen it goes under the name and price.
+                  <div className="order-last col-span-3 sm:order-0 sm:col-span-1">
+                    <Combobox
+                      aria-label={t("costs:overrides.kindOf", { name: label })}
+                      value={line?.kind ?? "production"}
+                      onChange={(kind) => setLine(row.key, { kind: kind as QuoteTaxTarget })}
+                      options={QUOTE_TAX_TARGETS.map((k) => ({
+                        value: k,
+                        label: t(KIND_LABELS[k]),
+                      }))}
+                    />
+                  </div>
+                ) : (
+                  <span className="hidden sm:block" />
+                )}
+                <DecimalInput
+                  aria-label={t("costs:overrides.priceOf", { name: label })}
+                  value={
+                    row.kind === "manual"
+                      ? (line?.price ?? 0)
+                      : (ov?.prices?.[row.key] ?? calcOf(row.key) / 100)
+                  }
+                  onChange={(n) =>
+                    row.kind === "manual"
+                      ? setLine(row.key, { price: n ?? 0 })
+                      : setPrice(row.key, calcOf(row.key), n)
+                  }
+                />
+                {row.kind === "manual" ? (
+                  <Button
+                    variant="ghost"
+                    aria-label={t("costs:overrides.removeLine", { name: label })}
+                    onClick={() => removeLine(row.key)}
+                  >
+                    <Trash2 className="size-4 text-bad" aria-hidden />
+                  </Button>
+                ) : rowOverridden(row.key) ? (
+                  <Button
+                    variant="ghost"
+                    aria-label={t("costs:overrides.reset")}
+                    onClick={() => resetRow(row.key)}
+                  >
+                    <RotateCcw className="size-4" aria-hidden />
+                  </Button>
+                ) : (
+                  <span />
+                )}
+              </div>
+            );
+          })}
+          <div className={lineGrid}>
+            <input
+              aria-label={t("costs:overrides.nameOf", { name: laborDefault })}
+              className={inputClass}
+              value={laborName ?? laborDefault}
+              onChange={(e) => setName(QUOTE_LABOR_LINE_KEY, laborDefault, e.target.value)}
+            />
+            <span className="hidden sm:block" />
+            <DecimalInput
+              aria-label={t("costs:overrides.labor")}
+              value={ov?.labor ?? laborCalc / 100}
+              onChange={setLabor}
+            />
+            {ov?.labor != null || laborName != null ? (
+              <Button variant="ghost" aria-label={t("costs:overrides.reset")} onClick={resetLabor}>
+                <RotateCcw className="size-4" aria-hidden />
+              </Button>
+            ) : (
+              <span />
+            )}
+          </div>
+          <div>
+            <Button onClick={addLine} disabled={missingNames}>
+              <Plus className="size-4" aria-hidden />
+              {t("costs:overrides.addLine")}
+            </Button>
+          </div>
+          {missingNames && (
+            <p role="alert" className="text-bad">
+              {t("costs:overrides.nameRequired")}
+            </p>
+          )}
+        </fieldset>
+
+        {/* Overview's last third: the price table, then Notes and the save buttons. */}
+        <section aria-labelledby="c-quote" className="grid content-start gap-4">
+          <h3 id="c-quote" className="font-medium">
             {t("costs:quote.title")}
-          </h2>
+          </h3>
           <QuoteBreakdownView quote={quote} lineName={lineDisplayName} laborName={laborName} />
           <form
-            className="mt-4 grid gap-3"
+            className="grid gap-3"
             onSubmit={(e) => {
               e.preventDefault();
               if (missingNames) return;
@@ -1268,221 +1472,6 @@ function QuoteForm({ ctx, editing }: { ctx: CostContext; editing?: Quote }) {
               else saveNew();
             }}
           >
-            <FormField label={t("costs:saved.client")}>
-              {(p) => {
-                const picker = (
-                  <Combobox
-                    {...p}
-                    value={clientId}
-                    onChange={(id) => pickClient(id)}
-                    options={[
-                      { value: "", label: t("costs:saved.noClient") },
-                      ...clients.map((c) => ({ value: c.id, label: c.name })),
-                    ]}
-                  />
-                );
-                return mayWrite ? (
-                  <PickerWithAdd
-                    label={t("costs:saved.newClient")}
-                    onAdd={() => setNewClient(true)}
-                  >
-                    {picker}
-                  </PickerWithAdd>
-                ) : (
-                  picker
-                );
-              }}
-            </FormField>
-            <FormField
-              label={t("costs:saved.clientReference")}
-              hint={t("costs:saved.clientReferenceHint")}
-            >
-              {(p) => (
-                <input
-                  {...p}
-                  className={inputClass}
-                  maxLength={120}
-                  value={clientReference}
-                  onChange={(e) => setClientReference(e.target.value)}
-                />
-              )}
-            </FormField>
-            <FormField label={t("costs:saved.validUntil")} hint={t("costs:saved.validUntilHint")}>
-              {(p) => (
-                <DateInput
-                  {...p}
-                  className={inputClass}
-                  value={validUntil ?? defaultUntil ?? ""}
-                  onChange={setValidUntil}
-                />
-              )}
-            </FormField>
-            {editing && (
-              <FormField label={t("costs:saved.statusLabel")} hint={t("costs:saved.statusHint")}>
-                {(p) => (
-                  <Combobox
-                    {...p}
-                    value={status}
-                    onChange={(v) => setStatus(v as QuoteStatus)}
-                    options={QUOTE_STATUSES.map((s) => ({
-                      value: s,
-                      label: t(QUOTE_STATUS_LABELS[s]),
-                    }))}
-                  />
-                )}
-              </FormField>
-            )}
-            {/* Line names and prices typed over the calculated ones; the PDF shows these. */}
-            <fieldset className="grid gap-2">
-              <legend className="font-medium">
-                {t("costs:overrides.title")} <HintIcon text={t("costs:overrides.hint")} />
-              </legend>
-              {lineRows.map((row) => {
-                const line =
-                  row.kind === "manual"
-                    ? f.overrides?.manual?.find((m) => m.id === row.key)
-                    : undefined;
-                const label = row.name || t("costs:overrides.newLine");
-                return (
-                  <div key={row.key} className={lineGrid}>
-                    <input
-                      aria-label={t("costs:overrides.nameOf", { name: label })}
-                      className={inputClass}
-                      value={
-                        row.kind === "manual"
-                          ? (line?.name ?? "")
-                          : (ov?.names?.[row.key] ?? row.name)
-                      }
-                      onChange={(e) =>
-                        row.kind === "manual"
-                          ? setLine(row.key, { name: e.target.value })
-                          : setName(row.key, row.name, e.target.value)
-                      }
-                    />
-                    {row.kind === "manual" ? (
-                      // Its kind says the discount and tax it takes (6.5.0 Step 12b); on a
-                      // narrow screen it goes under the name and price.
-                      <div className="order-last col-span-3 sm:order-0 sm:col-span-1">
-                        <Combobox
-                          aria-label={t("costs:overrides.kindOf", { name: label })}
-                          value={line?.kind ?? "production"}
-                          onChange={(kind) => setLine(row.key, { kind: kind as QuoteTaxTarget })}
-                          options={QUOTE_TAX_TARGETS.map((k) => ({
-                            value: k,
-                            label: t(KIND_LABELS[k]),
-                          }))}
-                        />
-                      </div>
-                    ) : (
-                      <span className="hidden sm:block" />
-                    )}
-                    <DecimalInput
-                      aria-label={t("costs:overrides.priceOf", { name: label })}
-                      value={
-                        row.kind === "manual"
-                          ? (line?.price ?? 0)
-                          : (ov?.prices?.[row.key] ?? calcOf(row.key) / 100)
-                      }
-                      onChange={(n) =>
-                        row.kind === "manual"
-                          ? setLine(row.key, { price: n ?? 0 })
-                          : setPrice(row.key, calcOf(row.key), n)
-                      }
-                    />
-                    {row.kind === "manual" ? (
-                      <Button
-                        variant="ghost"
-                        aria-label={t("costs:overrides.removeLine", { name: label })}
-                        onClick={() => removeLine(row.key)}
-                      >
-                        <Trash2 className="size-4 text-bad" aria-hidden />
-                      </Button>
-                    ) : rowOverridden(row.key) ? (
-                      <Button
-                        variant="ghost"
-                        aria-label={t("costs:overrides.reset")}
-                        onClick={() => resetRow(row.key)}
-                      >
-                        <RotateCcw className="size-4" aria-hidden />
-                      </Button>
-                    ) : (
-                      <span />
-                    )}
-                  </div>
-                );
-              })}
-              <div className={lineGrid}>
-                <input
-                  aria-label={t("costs:overrides.nameOf", { name: laborDefault })}
-                  className={inputClass}
-                  value={laborName ?? laborDefault}
-                  onChange={(e) => setName(QUOTE_LABOR_LINE_KEY, laborDefault, e.target.value)}
-                />
-                <span className="hidden sm:block" />
-                <DecimalInput
-                  aria-label={t("costs:overrides.labor")}
-                  value={ov?.labor ?? laborCalc / 100}
-                  onChange={setLabor}
-                />
-                {ov?.labor != null || laborName != null ? (
-                  <Button
-                    variant="ghost"
-                    aria-label={t("costs:overrides.reset")}
-                    onClick={resetLabor}
-                  >
-                    <RotateCcw className="size-4" aria-hidden />
-                  </Button>
-                ) : (
-                  <span />
-                )}
-              </div>
-              <div>
-                <Button onClick={addLine} disabled={missingNames}>
-                  <Plus className="size-4" aria-hidden />
-                  {t("costs:overrides.addLine")}
-                </Button>
-              </div>
-              {missingNames && (
-                <p role="alert" className="text-bad">
-                  {t("costs:overrides.nameRequired")}
-                </p>
-              )}
-            </fieldset>
-            {documentTemplates.length > 1 && (
-              <FormField
-                label={t("costs:saved.documentTemplate")}
-                hint={t("costs:saved.documentTemplateHint")}
-              >
-                {(p) => (
-                  <Combobox
-                    {...p}
-                    value={pickedTemplate}
-                    onChange={setDocumentTemplateId}
-                    options={[
-                      {
-                        value: "",
-                        label: t("costs:saved.documentTemplateDefault", {
-                          name: defaultTemplate?.name,
-                        }),
-                      },
-                      ...documentTemplates
-                        .filter((x) => !x.isDefault)
-                        .map((x) => ({ value: x.id, label: x.name })),
-                    ]}
-                  />
-                )}
-              </FormField>
-            )}
-            {mayManageTemplates && (pickedTemplate || defaultTemplate) && (
-              // The picked template, or the default, in its editor (6.5.0 Step 8).
-              <Link
-                to="/settings/documents/$id"
-                params={{ id: pickedTemplate || defaultTemplate?.id || "" }}
-                className="-mt-2 justify-self-start text-accent hover:underline"
-              >
-                {t("costs:saved.editTemplate")}
-              </Link>
-            )}
             <FormField label={t("costs:saved.notes")}>
               {(p) => (
                 <textarea
@@ -1494,7 +1483,8 @@ function QuoteForm({ ctx, editing }: { ctx: CostContext; editing?: Quote }) {
               )}
             </FormField>
             {mayWrite && (
-              <div className="flex flex-wrap gap-2">
+              // Both buttons stay on one line, from 375 px up.
+              <div className="flex gap-2">
                 <Button
                   type="submit"
                   variant="primary"
@@ -1514,20 +1504,73 @@ function QuoteForm({ ctx, editing }: { ctx: CostContext; editing?: Quote }) {
                 {t("costs:saved.updated")}
               </p>
             )}
+            {(save.isError || patch.isError) && (
+              <p role="alert" className="text-bad">
+                {t("costs:saved.saveError")}
+              </p>
+            )}
           </form>
-          {(save.isError || patch.isError) && (
-            <p role="alert" className="mt-2 text-bad">
-              {t("costs:saved.saveError")}
-            </p>
-          )}
-          {editing && <QuoteDocument quote={editing} dirty={dirty} />}
-          <NewClientDialog
-            open={newClient}
-            onClose={() => setNewClient(false)}
-            onSaved={(c) => pickClient(c.id, c)}
-          />
         </section>
-      </div>
+      </section>
+
+      <section aria-labelledby="c-document" className={panel}>
+        <h2 id="c-document" className="text-base font-semibold">
+          {t("costs:document.heading")}
+        </h2>
+        {(documentTemplates.length > 1 ||
+          (mayManageTemplates && (pickedTemplate || defaultTemplate))) && (
+          <div className="flex flex-wrap items-end gap-3">
+            {documentTemplates.length > 1 && (
+              <div className="min-w-0 flex-1">
+                <FormField
+                  label={t("costs:saved.documentTemplate")}
+                  hint={t("costs:saved.documentTemplateHint")}
+                >
+                  {(p) => (
+                    <Combobox
+                      {...p}
+                      value={pickedTemplate}
+                      onChange={setDocumentTemplateId}
+                      options={[
+                        {
+                          value: "",
+                          label: t("costs:saved.documentTemplateDefault", {
+                            name: defaultTemplate?.name,
+                          }),
+                        },
+                        ...documentTemplates
+                          .filter((x) => !x.isDefault)
+                          .map((x) => ({ value: x.id, label: x.name })),
+                      ]}
+                    />
+                  )}
+                </FormField>
+              </div>
+            )}
+            {mayManageTemplates && (pickedTemplate || defaultTemplate) && (
+              // The picked template, or the default, in its editor (6.5.0 Step 8).
+              <Link
+                to="/settings/documents/$id"
+                params={{ id: pickedTemplate || defaultTemplate?.id || "" }}
+                className="whitespace-nowrap text-accent hover:underline"
+              >
+                {t("costs:saved.editTemplate")}
+              </Link>
+            )}
+          </div>
+        )}
+        {editing ? (
+          <QuoteDocument quote={editing} dirty={dirty} />
+        ) : (
+          <p className="text-muted">{t("costs:document.saveFirst")}</p>
+        )}
+      </section>
+
+      <NewClientDialog
+        open={newClient}
+        onClose={() => setNewClient(false)}
+        onSaved={(c) => pickClient(c.id, c)}
+      />
     </div>
   );
 }

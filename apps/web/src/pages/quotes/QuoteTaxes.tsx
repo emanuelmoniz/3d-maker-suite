@@ -25,17 +25,16 @@ const LABELS = {
 const keyOf = (x: Tax) => JSON.stringify([x.id, x.name, x.percent]);
 
 /**
- * The quote's "Taxes" section (6.4.0 Step 21): per target a switch, a tax from the settings' list
- * and "Include tax in price". The quote keeps a copy of the tax. The third target, other, is the
- * lines added by hand as Other (6.5.0 Step 12b).
+ * The quote's "Taxes" (6.4.0 Step 21): per target a switch, a tax from the settings' list and
+ * "Include tax in price". The quote keeps a copy of the tax. The third target, other, is the
+ * lines added by hand as Other (6.5.0 Step 12b). A block with its own heading inside the quote's
+ * Pricing card, one target under the other.
  */
 export function QuoteTaxes({
-  className,
   taxes,
   value,
   onChange,
 }: {
-  className: string;
   taxes: Tax[];
   value: Choices;
   onChange: (next: Choices) => void;
@@ -43,10 +42,8 @@ export function QuoteTaxes({
   const { t } = useTranslation();
   const manages = useCan("costs", "manage");
   return (
-    <section aria-labelledby="c-taxes" className={className}>
-      <h2 id="c-taxes" className="text-base font-semibold">
-        {t("costs:form.taxes")}
-      </h2>
+    <div className="grid gap-2">
+      <h3 className="font-medium">{t("costs:form.taxes")}</h3>
       {!taxes.length && (
         <p className="text-muted">
           {t("costs:form.noTaxes")}{" "}
@@ -57,7 +54,7 @@ export function QuoteTaxes({
           )}
         </p>
       )}
-      <div className="grid items-start gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid items-start gap-4">
         {QUOTE_TAX_TARGETS.map((target) => {
           const c = value[target];
           const set = (patch: Partial<QuoteTaxChoice>) =>
@@ -103,6 +100,6 @@ export function QuoteTaxes({
           );
         })}
       </div>
-    </section>
+    </div>
   );
 }

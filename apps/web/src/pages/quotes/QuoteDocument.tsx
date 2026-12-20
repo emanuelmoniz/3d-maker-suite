@@ -1,5 +1,5 @@
 import { type Quote, quoteDocumentState, quoteSendState } from "@3d-maker-suite/core";
-import { Download, FileText, Send } from "lucide-react";
+import { Download, Send } from "lucide-react";
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "../../components/Button.tsx";
@@ -23,7 +23,8 @@ const download = (href: string) => {
 /**
  * The saved quote's PDF (6.4.0 Step 22): made from what is saved, so only without unsaved changes.
  * Downloaded at once when made; a save after it asks to make it again. Once up to date it can be
- * sent by email, and the quote says when and to whom it last went (Step 23).
+ * sent by email, and the quote says when and to whom it last went (Step 23). The page gives it its
+ * section and heading; this is the content under them.
  */
 export function QuoteDocument({ quote, dirty }: { quote: Quote; dirty: boolean }) {
   const { t } = useTranslation();
@@ -38,11 +39,7 @@ export function QuoteDocument({ quote, dirty }: { quote: Quote; dirty: boolean }
   const url = quoteDocumentUrl(quote.id);
   const date = quote.documentAt ? formatDateTime(quote.documentAt) : "";
   return (
-    <section aria-labelledby={`${id}-h`} className="mt-4 grid gap-2 border-t border-border pt-4">
-      <h3 id={`${id}-h`} className="flex items-center gap-2 font-semibold">
-        <FileText className="size-4" aria-hidden />
-        {t("costs:document.heading")}
-      </h3>
+    <div className="grid gap-2">
       <p className="text-muted">
         {state === "none"
           ? t("costs:document.none")
@@ -144,6 +141,6 @@ export function QuoteDocument({ quote, dirty }: { quote: Quote; dirty: boolean }
         </details>
       )}
       {sending && <SendQuoteDialog quote={quote} onClose={() => setSending(false)} />}
-    </section>
+    </div>
   );
 }

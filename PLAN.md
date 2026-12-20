@@ -22,7 +22,7 @@ Only the plan in progress lives here. Earlier plans (4.1.0 to 6.5.0) were remove
 | 26d | Quote page, Overview: the quote lines with their type, and calculated lines can be removed and restored | todo | Qwen | high | Sonnet | Medium |
 | 26c | Quote page, Print by hand: pick a spool or write the material, in rows of three | todo | Qwen | high | Sonnet | Medium |
 | 26b | Quote page, Print Setup: Project, Upload file, Files and plates and Print by hand as folding sections | todo | Qwen | high | Sonnet | Medium |
-| 26 | Quote page: the new order and layout of its sections, top to bottom | todo | Qwen | high | Opus | High |
+| 26 | Quote page: the new order and layout of its sections, top to bottom | built | Qwen | high | Opus | High |
 | 25b | Quote: a number of prints per project, per file and for the print by hand; a line per file; print by hand always there | built | Qwen | xhigh | Opus | High |
 | 25 | Quote maths: each project, file and print by hand counts its own number of times, and a line can be removed (price and document) | ✅ verified | Qwen | xhigh | Opus | High |
 | 24b | Print setup: a quantity field on each file and each plate | built | Qwen | high | Sonnet | Medium |
@@ -916,7 +916,7 @@ How it counts: `unitCost` is still the cost of **one print of the quote**, which
 **Verify log:** -
 
 ### Step 26 - Quote page: the new order and layout of its sections, top to bottom
-**Status:** todo
+**Status:** built
 **Builder:** Qwen · high · **Verifier:** Opus · High
 **Needs:** Step 25b
 **Why:** the page is two long columns with the client and the save buttons deep in the right one. The user drew it as full-width sections in the order people work. This step only moves what is there; Steps 26b to 26e then rebuild the Print Setup, the print by hand, the quote lines and the document section.
@@ -938,7 +938,18 @@ Nothing about what is saved or priced changes, except the status of a new quote.
 **Checks:** `pnpm check:changed --step 26 --e2e e2e/quotes.e2e.ts e2e/quote-slicing.e2e.ts e2e/clients.e2e.ts e2e/route-access.e2e.ts e2e/responsive.e2e.ts e2e/orders.e2e.ts`
 **Done when:** the page reads top to bottom: notice, Client, Print Setup, Production cost, Pricing, Overview, Quote document, each full width with the columns above; it works at 375 px; saving, opening, updating and the document work as before
 **Commit:** `feat(quotes): the quote page in full-width sections`
-**Handoff:** -
+**Handoff:**
+- Changed: `apps/web/src/pages/quotes/QuoteFormPage.tsx` - one full-width column in the order notice, Client (new, `sm:grid-cols-2`, Status also on a new quote, sent when changed / not `open`), Print Setup (no Prints), Production cost of one print (only with a part or stored, printer line on top, `lg:grid-cols-2`, full width when no material usage, outer section not a `grid`), Pricing (Prints + hint, `h3` Labor / Margin and markup / Discounts with `stacked` DiscountFields and Taxes block), Overview (`lg:grid-cols-3`, Quote lines `lg:col-span-2`, Price region with Notes and both save buttons on one line), Quote document section (template field + Edit template, `saveFirst` line on a new quote); `NewClientDialog` stays last
+- Changed: `apps/web/src/pages/quotes/QuoteDocument.tsx` - lost its own section and heading (the page's section provides them)
+- Changed: `apps/web/src/pages/quotes/QuoteTaxes.tsx` - now a block with an `h3` inside Pricing (its `className` prop gone)
+- Changed: `apps/web/src/components/DiscountFields.tsx` - new `stacked` prop (clients page keeps two columns)
+- Changed: `apps/web/src/locales/en/costs.json` - added `form.client`, `form.quantityHint`, `form.labor`, `form.margins`, `form.overview`, `document.saveFirst`; `form.discount` becomes "Discounts"
+- Changed: `e2e/quotes.e2e.ts` - new test "quotes: the page's sections, top to bottom"; the existing tests pass with **no** locator changes
+- Changed: `wiki/Quotes.md` - "Quote form" rewritten to the order, new "Client" heading, sections reordered (Production cost above Pricing, Overview before Price), "Discounts", the moved fields, the notice line, the document section's template field; worked example needed no place changes
+- Changed: `wiki/Emails.md` - the `{{quote.clientReference}}` link points at the `#client` anchor
+- Changed: `docs/images/quote.png`, `docs/images/quote-new.png` - regenerated
+- Checks: `pnpm check:changed --step 26 --e2e e2e/quotes.e2e.ts e2e/quote-slicing.e2e.ts e2e/clients.e2e.ts e2e/route-access.e2e.ts e2e/responsive.e2e.ts e2e/orders.e2e.ts` → PASS lint · PASS typecheck · PASS i18n:check · PASS vitest related (4 files) · PASS web build · PASS e2e (27/27, 21.7 s) · `pnpm wiki:check` PASS · `pnpm screenshots` PASS (only the two quote images changed; the other screenshots re-encoded by a few bytes and were restored)
+- Doubts: the new test finds "Production cost of one print" without `exact` (its heading carries the (i) icon, so the region's name is not exact). `pnpm screenshots` re-encodes every image slightly; only `quote.png` and `quote-new.png` were kept.
 **Fix list:** -
 **Verify log:** -
 

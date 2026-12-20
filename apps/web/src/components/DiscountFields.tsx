@@ -31,17 +31,23 @@ function withShown(type: Discount["type"], n: number): Pick<Discount, "type" | "
   return { type, value: type === "amount" ? toMinor(typed) : Math.min(100, typed) };
 }
 
-/** "Discount on production" and "Discount on labor": each a switch, a type and a value. */
+/**
+ * "Discount on production" and "Discount on labor": each a switch, a type and a value. Two columns
+ * by default; `stacked` puts them one under the other (the quote's Pricing card).
+ */
 export function DiscountFields({
   value,
   onChange,
+  stacked,
 }: {
   value: Discounts;
   onChange: (next: Discounts) => void;
+  /** One under the other, no `sm:grid-cols-2`. */
+  stacked?: boolean;
 }) {
   const { t } = useTranslation();
   return (
-    <div className="grid items-start gap-4 sm:grid-cols-2">
+    <div className={`grid items-start gap-4${stacked ? "" : " sm:grid-cols-2"}`}>
       {QUOTE_TARGETS.map((target) => {
         const d = value[target];
         const set = (patch: Partial<Discount>) =>

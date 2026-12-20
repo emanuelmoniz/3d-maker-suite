@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { emptyEmailContent, newEmailSection } from "../packages/core/src/schemas/emailSections.ts";
 import { expect, test } from "./fixtures.ts";
-import { openSections, pick, seedProject } from "./helpers.ts";
+import { hasHorizontalScroll, openSections, pick, seedProject } from "./helpers.ts";
 import { decodeMail, smtpSink } from "./smtpSink.ts";
 
 const fixture = join(import.meta.dirname, "../packages/3mf/fixtures/single_color.3mf");
@@ -120,6 +120,40 @@ test("quotes: list, new quote page with a client made in place, edit page, shown
   // Old links to the costs page land on the quotes.
   await page.goto("/costs");
   await expect(page).toHaveURL(/\/quotes$/);
+});
+
+test("quotes: the page's sections, top to bottom", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/quotes/new");
+  const names = ["Client", "Print Setup", "Pricing", "Overview", "Quote document"];
+  for (const name of names)
+    await expect(page.getByRole("region", { name, exact: true })).toBeVisible();
+  const top = async (name: string, exact = true) =>
+    (await page.getByRole("region", { name, exact }).boundingBox())?.y ?? -1;
+  // Full-width sections, in the order people work.
+  const ys: number[] = [];
+  for (const name of names) ys.push(await top(name));
+  expect(ys).toStrictEqual([...ys].sort((a, b) => a - b));
+  // The production cost waits for a part: a gram typed in by hand, and then before Pricing.
+  await expect(page.getByRole("region", { name: "Production cost of one print" })).toHaveCount(0);
+  await page.getByLabel("Grams").fill("100");
+  // Its heading carries the (i) icon, so its name is not exact.
+  expect(await top("Production cost of one print", false)).toBeLessThan(await top("Pricing"));
+  // A new quote takes a status: saved with Accepted, it opens as Accepted.
+  await pick(page.getByRole("combobox", { name: "Status", exact: true }), "Accepted");
+  await page.getByRole("button", { name: "Save quote" }).click();
+  await expect(page.getByRole("heading", { name: `${Y}/001`, level: 1 })).toBeVisible();
+  await expect(page.getByRole("combobox", { name: "Status", exact: true })).toHaveValue("Accepted");
+  // At 1280 px the Client fields sit side by side, and the two save buttons on one line.
+  const clientY = (await page.getByRole("combobox", { name: "Client" }).boundingBox())?.y ?? -1;
+  const refY = (await page.getByLabel("Client reference").boundingBox())?.y ?? -1;
+  expect(Math.abs(clientY - refY)).toBeLessThan(2);
+  const saveY = (await page.getByRole("button", { name: "Save changes" }).boundingBox())?.y ?? -1;
+  const copyY = (await page.getByRole("button", { name: "Save as new" }).boundingBox())?.y ?? -1;
+  expect(Math.abs(saveY - copyY)).toBeLessThan(2);
+  // At 375 px nothing scrolls sideways.
+  await page.setViewportSize({ width: 375, height: 800 });
+  expect(await hasHorizontalScroll(page)).toBe(false);
 });
 
 test("quotes: tax on production and labour, kept after the tax is edited", async ({
