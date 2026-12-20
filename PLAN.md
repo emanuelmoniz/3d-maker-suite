@@ -9,6 +9,11 @@ Only the plan in progress lives here. Earlier plans (4.1.0 to 6.5.0) were remove
 | Step | Title | Status | Builder | Effort | Verifier | Effort |
 | --- | --- | --- | --- | --- | --- | --- |
 | Release 6.6.0 | Docs, push & stable release | todo | Claude · Haiku | Low | none | - |
+| 33 | Quote: Add project, Select a 3MF file and Upload file as primary buttons when they are the next thing to press | todo | Qwen | low | Sonnet | Medium |
+| 32 | Quote: project and file cards in two shades of the accent color, with (PROJECT) or (FILE) before the name | todo | Qwen | high | Sonnet | Medium |
+| 31 | Project, file and plate cards: the name on its own full-width line when the card is narrow | todo | Qwen | high | Opus | High |
+| 30 | Print setup: no "Files" folding section; the file cards stand under Defaults | todo | Qwen | high | Sonnet | Medium |
+| 29 | Template editor: a `mailto:` or `tel:` link from a variable shows only the email or the phone number | todo | Qwen | high | Sonnet | Medium |
 | 28d | Ask to send the order's email when it is made from a quote, and when its status changes | todo | Qwen | high | Sonnet | Medium |
 | 28c | Order page: a button to send each status's email, and the order's sent emails | todo | Qwen | high | Sonnet | Medium |
 | 28b | Sending an order's email: the API | todo | Qwen | high | Opus | High |
@@ -1255,6 +1260,123 @@ Nothing about what is saved or priced changes, except the status of a new quote.
 **Handoff:** -
 **Fix list:** -
 **Verify log:** -
+
+### Step 29 - Template editor: a `mailto:` or `tel:` link from a variable shows only the email or the phone number
+**Status:** todo
+**Builder:** Qwen · high · **Verifier:** Sonnet · Medium
+**Needs:** none
+**Why:** with nothing selected, **Link** with `mailto:{{company.email}}` puts in the text `mailto:` and the chip, both linked (Step 22). Filled, the preview and the sent email show `mailto:info@example.com`; the same with `tel:{{company.phone}}`. The shown text should be only the address or the number; the link keeps its scheme. Documents use the same editor and fill, and get the same fix.
+**Read first:** `apps/web/src/components/richText/RichTextEditor.tsx`, `LinkForm` (lines 296-385) · `packages/core/src/services/richTextFill.ts` lines 1-100 (`fillMarks`, `fillInlines`) · `packages/core/src/schemas/richText.ts` lines 95-140 (`splitVariables`, `linkHref`) · `packages/core/src/services/emailRender.ts` lines 466-500 (`bare`, `inlinesText`: the plain text already writes `bare(href)`, keep it) · `apps/web/src/components/richText/RichTextEditor.test.tsx` lines 150-200 · `e2e/emails.e2e.ts` lines 222-259
+**Copy from:** `emailRender.ts`, `bare` (the scheme regular expression `/^(mailto:|tel:)/i`) · `RichTextEditor.test.tsx`, the test "links a variable address as its chip, and refuses one the document doesn't have" · `e2e/emails.e2e.ts`, the test "emails: a link to the company's website shows the address and opens it"
+**Scope:**
+1. `packages/core/src/schemas/richText.ts`: export `LINK_SCHEME_SHOWN = /^(mailto:|tel:)/i` (the schemes a link's text doesn't show) and use it in `emailRender.ts`'s `bare` instead of its own copy. In `linkHref`, a `tel:` address loses its whitespace after the scheme (`tel:+351 912 345 678` → `tel:+351912345678`), so the phone link dials; nothing else changes there.
+2. `RichTextEditor.tsx`, `LinkForm`, nothing selected: the inserted text is the address without `LINK_SCHEME_SHOWN` (`value.replace(LINK_SCHEME_SHOWN, "")`); the link mark keeps the whole `value`. So `mailto:{{company.email}}` goes in as the `company.email` chip alone, linked to `mailto:{{company.email}}`; `mailto:info@acme.test` as the text `info@acme.test`. When the text left is empty (`mailto:` alone), insert `value` as today. With text selected: unchanged.
+3. `richTextFill.ts`, `fillInlines`, for templates already saved with the `mailto:` text: after a line is filled, a text node with a link mark whose filled `href` matches `LINK_SCHEME_SHOWN`, and whose text starts with the same scheme (any case), loses it from its text; a node left empty is dropped. Examples: text `mailto:` + chip `company.email`, both linked to `mailto:{{company.email}}`, with `info@acme.test` → one text `info@acme.test` linked to `mailto:info@acme.test`; text `tel:+351 1` linked to `tel:+351 1` (typed, no variable: `fillMarks` leaves its address as it is) → `+351 1` linked to `tel:+351 1`; text `Write to us` linked to `mailto:…` → unchanged; text `mailto:x` linked to `https://a.io` → unchanged. Add a sentence on it to the file's JSDoc ("6.6.0 Step 29").
+4. Nothing else: web links (`https://…`) still show as they were typed.
+**i18n:** none
+**Tests:** `packages/core/src/schemas/richText.test.ts`, `linkHref`: `tel:+351 912 345 678` → `tel:+351912345678`, `mailto:a@b.io` unchanged · `packages/core/src/schemas/documentTemplates.test.ts`, `fillRichText`: the four examples of Scope 3 · `packages/core/src/services/emailRender.test.ts`: a Text section with text `mailto:` + chip `company.email` linked to `mailto:{{company.email}}` and `companyEmail: "info@acme.test"`: the HTML has `<a href="mailto:info@acme.test"` with the text `info@acme.test` and no `mailto:info@acme.test</a>`; the plain text is `info@acme.test`; the same with `tel:{{company.phone}}` and `+351 912 345 678` (`href="tel:+351912345678"`, shown `+351 912 345 678`) · `RichTextEditor.test.tsx`, in the link test's `describe`: **Link** with an empty selection and `mailto:{{company.email}}` hands out the `variable` node `company.email` alone with the mark `{ href: "mailto:{{company.email}}" }` (no `mailto:` text node); `tel:+351 1` hands out the text `+351 1` linked to `tel:+351 1` · e2e `e2e/emails.e2e.ts`, new test after the website one, "emails: an email and a phone link show the address and the number": `PATCH /api/preferences` with `companyEmail: "info@acme.test"`, `companyPhone: "+351 912 345 678"`; on the Alert template add **Link** `mailto:{{company.email}}`, then **Link** `tel:{{company.phone}}` (as the website test does); the preview frame has a link named `info@acme.test` with `href` `mailto:info@acme.test`, one named `+351 912 345 678` with `href` `tel:+351912345678`, and no text `mailto:` or `tel:`
+**Docs:** `wiki/Documents.md` "Writing text", the **Link** paragraph: with nothing selected, an email or phone link (`mailto:`, `tel:`) shows only the address or the number; a phone link's spaces are taken out of the link, not out of the text · `wiki/Emails.md`: nothing (it points to "Writing text") · `docs/adr/0026-templates-built-from-sections.md`: amend the link rule ("*6.6.0 Step 29:* …") · screenshots: no
+**Checks:** `pnpm check:changed --step 29 --e2e e2e/emails.e2e.ts e2e/document-templates.e2e.ts`
+**Done when:** a link `mailto:{{company.email}}` or `tel:{{company.phone}}` shows the email or the phone number without `mailto:`/`tel:` in the editor's preview, the sent email and a document, also for a template saved before this step; the links still open the mail program and dial the number
+**Commit:** `fix(templates): an email or phone link shows the address, not mailto: or tel:`
+**Handoff:** -
+**Fix list:** -
+**Verify log:** -
+
+### Step 30 - Print setup: no "Files" folding section; the file cards stand under Defaults
+**Status:** todo
+**Builder:** Qwen · high · **Verifier:** Sonnet · Medium
+**Needs:** none
+**Why:** in a project's print setup and in each project card of a quote, the file cards sit inside a third folding section, **Files**, which is one more click and one more frame for nothing. An uploaded file's card in a quote (`single`) already shows its plates straight under **Defaults**; the other print setups do the same now.
+**Read first:** `apps/web/src/components/SliceSetup.tsx` lines 1060-1075 (`expandAll`, `fileCards`) and 1405-1450 (the return: `single`, `fold`) · `e2e/helpers.ts` lines 262-290 (`openSections`, `expandPlates`) · `e2e/project-slicing.e2e.ts` lines 75-95 and 645-660
+**Copy from:** `SliceSetup.tsx`, the `single` branch of the return (`{expandAll}{fileCards}` straight under **Defaults**)
+**Scope:**
+1. `SliceSetup.tsx`, the `fold` return: the `<Collapsible title={t("projects:slicing.files")} defaultOpen>` goes; its content stays where it was, `{added.length > 0 && (<div className="space-y-4">{expandAll}{fileCards}</div>)}`, after the **Defaults** `Collapsible`. Without `fold` (nothing uses it folded off but keep it working) it is the same block.
+2. `apps/web/src/locales/en/projects.json`: `slicing.files` goes if nothing else uses it (`pnpm i18n:check` says so); the other `files` keys of that file stay.
+3. `e2e/helpers.ts`, `expandPlates`: the lines about a **Files** button go; it presses **Expand all** only. Its JSDoc says the file cards stand under **Defaults** (6.6.0 Step 30).
+4. The e2e specs that open the section: `openSections(page, "Print setup", "Files")` becomes `openSections(page, "Print setup")` and `openSections(page, "Files")` is removed, in `e2e/project-slicing.e2e.ts` (lines 80, 91, 653) and anywhere else `rg -n 'openSections\([^)]*"Files"' e2e` finds. Don't touch `"Files"` in `last-saved`, `project-download`, `project-files`, `project-empty-cards`, `upload-conflict` and `v13`: that is the project page's **Files** card (`ProjectFiles.tsx`), not this one.
+**i18n:** removed: `projects:slicing.files` (when unused)
+**Tests:** e2e `e2e/project-slicing.e2e.ts`, in the test at line 645 (`two.3mf`), after `addFile`: no button named **Files** exactly in the **Print setup** region (`toHaveCount(0)`), and the file's header button is visible right away without opening anything · the other print setup specs pass with the changed helper: `e2e/quote-slicing.e2e.ts`, `e2e/quotes.e2e.ts`, `e2e/auto-slice.e2e.ts`
+**Docs:** `wiki/Projects.md` "Print setup" (line ~300: the sections are **Add files** and **Defaults**, then the file cards under them; no **Files** section) and line ~317 ("its card appears under **Defaults**") · `wiki/Quotes.md` "Print setup", the bullet at line ~80 (a project card has **Add files** and **Defaults**, its file cards under them, as an uploaded file's plates) · Grep `wiki/` for "**Files** section" and "**Files** is open" · screenshots: yes, the print setup ones `pnpm screenshots` makes (`wiki-project-edit.png` or the name the route map gives the project edit screen)
+**Checks:** `pnpm check:changed --step 30 --e2e e2e/project-slicing.e2e.ts e2e/quote-slicing.e2e.ts e2e/quotes.e2e.ts e2e/auto-slice.e2e.ts`
+**Done when:** the project print setup and each project card of a quote show **Add files**, **Defaults**, then **Expand all** and the file cards, with no **Files** section to open
+**Commit:** `feat(projects): the print setup's file cards under Defaults, no Files section`
+**Handoff:** -
+**Fix list:** -
+**Verify log:** -
+
+### Step 31 - Project, file and plate cards: the name on its own full-width line when the card is narrow
+**Status:** todo
+**Builder:** Qwen · high · **Verifier:** Opus · High
+**Needs:** Step 30
+**Why:** a card's title row holds the checkbox, the thumbnail, the name and the actions (number of prints, remove). The name's column may shrink to nothing (`min-w-0`), so on a phone it gets what is left. Measured with a project "001-Robot arm for the workshop shelf" and a file "keychain_holder_large_v2.3mf" on a quote (planning probe, 2026-12-20): the quote's project and file cards give the name **0 px at 320 px** (31 lines), **35 px at 375 px** (12 lines), 72 px at 412, 140 px at 480 (3 lines), 200 px at 540 (2 lines); from a card 512 px wide (viewport ≈ 620 px) it reads well. Plate cards and the project print setup's file cards keep 80-170 px today (their actions already wrap, `wrapEnd`), but a long plate name next to the checkbox and the 64 px thumbnail still gets cramped. The break is set on the **card's own width** (a container query), not the screen's, because the same card is nested deeper in a quote than in a project.
+**Read first:** `apps/web/src/components/FoldHeader.tsx` (all) · `apps/web/src/components/SliceSetup.tsx` lines 325-345 (`PickBox`), 1095-1165 (the plate header) and 1335-1400 (the file header, after Step 30) · `apps/web/src/pages/quotes/QuoteFormPage.tsx`, `PlateGroup` (lines 470-560) · `apps/web/src/pages/settings/AccountSources.tsx` line 813 and `apps/web/src/pages/settings/PolicyRow.tsx` lines 640-660 (the app's `@container` / `@xl:` use) · `e2e/collapsible-card.e2e.ts` · `e2e/helpers.ts`, `hasHorizontalScroll`
+**Copy from:** `AccountSources.tsx` / `PolicyRow.tsx`, the `@container` parent with `@…:` variants on its children (Tailwind v4 container queries, no plugin)
+**Scope:**
+1. `FoldHeader.tsx`, a new prop `stack?: boolean` ("the title on its own line when the card is narrower than 32rem"). Without it, nothing changes (Integrations, `Collapsible`, Sources keep today's markup). With it:
+   - The outer element is `<div className="@container">` around one flex row `flex flex-wrap items-center gap-x-2 gap-y-1 pr-4 pb-2 pl-3 sm:pr-5 sm:pl-4 @lg:pb-0` whose children, **in this DOM order**, are: `start`, `icon` (now **outside** the button, in a `<span className="shrink-0">`), the `Heading` with the button, then `end` in `<div className="ml-auto flex items-center gap-2">`.
+   - The `Heading` gets `order-first basis-full @lg:order-none @lg:basis-0 @lg:flex-1 min-w-0`. So below 32rem of card width the name's button is the whole first line and `start`, `icon` and `end` share the second (`end` pushed right by `ml-auto`); from `@lg` up it is one row in today's order: checkbox, thumbnail, name, actions.
+   - In the button: the chevron, then the `title` (`wrap-anywhere` as today, it only breaks inside a word when a whole word doesn't fit the line), the `subtitle` under it and `meta`, as today. The button's left padding is `pl-0` (the row's `pl-3` gives it) and it keeps `min-h-14` only from `@lg` up (`min-h-11 @lg:min-h-14`), so the narrow card doesn't get taller than it needs.
+   - `wrapEnd` is ignored with `stack` (say so in its JSDoc).
+   - The component's JSDoc: what `stack` does, the 32rem break and why on the card's width, and that the thumbnail no longer folds the card when clicked (6.6.0 Step 31).
+2. `SliceSetup.tsx`: the plate header and the file header pass `stack` instead of `wrapEnd`. Nothing else changes in them (`start` is the `PickBox`, `icon` the thumbnail, `end` the number of prints and the remove button).
+3. `QuoteFormPage.tsx`, `PlateGroup`: its `FoldHeader` passes `stack` (no `start`, no `icon`: below 32rem the name is the first line and **Nr. of prints** with the remove button the second, right-aligned).
+4. Keyboard order stays the DOM order (checkbox, name, actions); only the narrow layout shows the name first. Nothing else in the cards changes.
+**i18n:** none
+**Tests:** e2e `e2e/quote-slicing.e2e.ts`, new test "quotes: project, file and plate cards keep their names readable on a phone": seed a project folder `Robot arm for the workshop shelf` (copy the setup of the test "quote from a project…"), add it to a new quote and upload `keychain_holder_large_v2.3mf` (`uploadQuoteFile`); open both cards (the heading buttons) and **Expand all** in the file's card. At 375×900: for the project card and the file card, the heading button's box is at least 250 px wide and the remove button's `y` is below the heading button's bottom (`>= bottom - 1`); for the first plate card, its checkbox's `y` is below its heading button's bottom; `hasHorizontalScroll(page)` is false; also false at 320×900. At 1280×900: the project card's remove button's vertical center lies between its heading button's top and bottom (one row), and so does the plate's checkbox · `e2e/collapsible-card.e2e.ts` and `e2e/project-slicing.e2e.ts` pass unchanged (the fold button still folds from its whole row)
+**Docs:** `wiki/Quotes.md` "Print setup" and `wiki/Projects.md` "Print setup": one sentence each, "On a narrow screen a card's name takes the first line, with its checkbox, picture and buttons under it." · `docs/dev/builder.md` line 29 (the folding section row): add "`stack` for a card whose title row holds a checkbox, a picture or buttons (the name gets its own line below 32rem)" · screenshots: no (`pnpm screenshots` is desktop width; check the 375 px look by hand and say so in the Handoff)
+**Checks:** `pnpm check:changed --step 31 --e2e e2e/quote-slicing.e2e.ts e2e/project-slicing.e2e.ts e2e/collapsible-card.e2e.ts e2e/quotes.e2e.ts e2e/responsive.e2e.ts e2e/integrations-fold.e2e.ts`
+**Done when:** on a phone (320 to 480 px) the quote's project and file cards and every plate and file card of a print setup show the whole name on the first line, wrapped at words, with the checkbox, picture and buttons on the line under it; from a card 512 px wide they are one row as before; the Integrations cards and the other folding sections look as before
+**Commit:** `feat(projects): a print setup card's name on its own line when the card is narrow`
+**Handoff:** -
+**Fix list:** -
+**Verify log:** -
+
+### Step 32 - Quote: project and file cards in two shades of the accent color, with (PROJECT) or (FILE) before the name
+**Status:** todo
+**Builder:** Qwen · high · **Verifier:** Sonnet · Medium
+**Needs:** Step 31
+**Why:** in **Files and plates** a project card and an uploaded file's card look the same, and a project's file has the same kind of name as an uploaded file. The user chose a tinted background from the accent color (the one the user picks in Settings → Appearance, so it follows that and the dark theme): a stronger tint for a project, a fainter one for a file, and a tag before the name.
+**Read first:** `apps/web/src/pages/quotes/QuoteFormPage.tsx`, `PlateGroup`, `ProjectPlates` and the **Files and plates** `Collapsible` (Grep `costs:form.plates`) · `apps/web/src/components/FoldHeader.tsx` (after Step 31) · `apps/web/src/styles.css` lines 1-70 (`--accent`, `--accent-soft`, `--color-accent`) · `e2e/quote-slicing.e2e.ts` and `e2e/quotes.e2e.ts`, every locator listed under Tests
+**Copy from:** `apps/web/src/pages/settings/FoldCard.tsx`, the section's `className` built with `cx` from a state (here from the kind)
+**Scope:**
+1. `FoldHeader.tsx`: a new prop `prefix?: ReactNode`, rendered inside the button's title span, before `title` on the same line (`<span className="wrap-anywhere">{prefix}{title}</span>`). It is part of the heading's text, so the card's accessible name starts with it.
+2. `QuoteFormPage.tsx`, `PlateGroup`: a new prop `kind: "project" | "file"` (required). `ProjectPlates` passes `"project"`, the uploaded files' `PlateGroup` `"file"`.
+   - The `section`'s background: `bg-accent/15` for a project, `bg-accent/5` for a file, instead of `bg-surface`; the border stays `border-border`. Use `cx` (`../../lib/cx.ts`). The fields, the **Defaults** card and the file and plate cards inside keep their own backgrounds.
+   - `prefix`: `<span className="mr-1.5 text-xs font-semibold tracking-wide text-muted uppercase">{t(kind === "project" ? "costs:form.projectTag" : "costs:form.fileTag")}</span>`. The text in the locale is "(Project)" / "(File)"; `uppercase` shows it as (PROJECT) / (FILE), and a screen reader reads the heading as "(Project) 001-Robot arm".
+3. Nothing else changes: the remove button's and **Nr. of prints**' labels keep the bare name (`costs:form.removeProject`, `costs:form.quantityOf`).
+**i18n:** `costs:form.projectTag` "(Project)" · `costs:form.fileTag` "(File)"
+**Tests:** e2e: the card names now start with the tag. Update every locator of a quote's project or uploaded-file card by name, and only those: `openSections(page, "<name>")` → `"(Project) <name>"` or `"(File) <name>"`, `getByRole("region", { name: "<name>" })` the same, in `e2e/quotes.e2e.ts` (lines ~55-61: `002-Shade`, `Hook.3mf`) and `e2e/quote-slicing.e2e.ts` (lines ~89, 118-125, 148-151, 163, 177, 363, 367, 431-457: `001-Benchy`, `Second.3mf`, `Benchy.3mf`) plus Step 31's new test; check each: a `.3mf` name may be a **project's file** card (a `fieldset` inside the project card, not renamed) rather than an uploaded file's card. Links in the quote lines and orders (`001-Lamp`) are not cards: leave them. In `e2e/quote-slicing.e2e.ts`, the test "the Print Setup sections: a project and a file with their number of prints" (Step 26b) gets: the project card's heading text starts with `(Project)` and the file card's with `(File)`; the project card's computed `background-color` differs from the file card's, and neither is the page's `bg-surface` color (compare with the **Print Setup** section's)
+**Docs:** `wiki/Quotes.md` "Print setup", the **Files and plates** bullet: a project's card has a stronger tint of the accent color and **(PROJECT)** before its name, an uploaded file's a fainter one and **(FILE)** · screenshots: yes, `quote.png` and `quote-new.png` if the cards show in them (`pnpm screenshots`)
+**Checks:** `pnpm check:changed --step 32 --e2e e2e/quotes.e2e.ts e2e/quote-slicing.e2e.ts e2e/orders.e2e.ts e2e/route-access.e2e.ts`
+**Done when:** in a quote's **Files and plates**, a project card is tinted with the accent color and its name reads "(PROJECT) …", an uploaded file's card is tinted more faintly and reads "(FILE) …", in the light and the dark theme and with another accent color
+**Commit:** `feat(quotes): project and file cards told apart by tint and tag`
+**Handoff:** -
+**Fix list:** -
+**Verify log:** -
+
+### Step 33 - Quote: Add project, Select a 3MF file and Upload file as primary buttons when they are the next thing to press
+**Status:** todo
+**Builder:** Qwen · low · **Verifier:** Sonnet · Medium
+**Needs:** none
+**Why:** the Print Setup's three action buttons look like every other secondary button, so the next step isn't obvious.
+**Read first:** `apps/web/src/pages/quotes/QuoteFormPage.tsx`, the **Project** and **Upload file** `Collapsible`s of the **Print Setup** section (Grep `costs:form.addProject` and `costs:form.selectFile`) · `apps/web/src/components/Button.tsx` (`variants`)
+**Copy from:** `Button.tsx`, `variants.primary` (`bg-accent text-accent-fg hover:opacity-90`) and `variants.secondary` (`border border-border bg-surface hover:bg-surface-2`)
+**Scope:**
+1. **Add project**: `variant="primary"` always (it stays disabled until a project is picked, as today).
+2. **Select a 3MF file** (the `<label>` with the hidden input, not a `Button`): primary look while no file is picked (`!picked`), today's secondary look once one is. Build its class with `cx`: the shared part (`inline-flex min-h-9 cursor-pointer items-center justify-center gap-2 rounded-md px-3 py-1 text-center font-medium focus-within:ring-2 focus-within:ring-accent`, plus `opacity-60` while uploading) and then either `bg-accent text-accent-fg hover:opacity-90` or `border border-border bg-surface hover:bg-surface-2`. Keep a transparent border in the primary look (`border border-transparent`) so the button doesn't change size between the two.
+3. **Upload file**: `variant={picked ? "primary" : "secondary"}` (disabled until a file is picked, as today). So exactly one of **Select a 3MF file** and **Upload file** is primary at a time.
+**i18n:** none
+**Tests:** e2e `e2e/quote-slicing.e2e.ts`, in the test "the Print Setup sections: a project and a file with their number of prints": before a file is picked, **Select a 3MF file**'s label has the class `bg-accent` and **Upload file** hasn't; after picking one, the other way round; **Add project** has `bg-accent`. (`uploadQuoteFile` needs no change)
+**Docs:** none (the wiki names the buttons, not their colors) · screenshots: yes, `quote-new.png` (`pnpm screenshots`)
+**Checks:** `pnpm check:changed --step 33 --e2e e2e/quote-slicing.e2e.ts e2e/quotes.e2e.ts`
+**Done when:** **Add project** is a primary button; **Select a 3MF file** is primary until a file is picked, then **Upload file** is primary instead
+**Commit:** `feat(quotes): the print setup's next button stands out`
+**Handoff:** -
+**Fix list:** -
+**Verify log:** -
+
+## Release
 
 ### Release 6.6.0 - Docs, push & stable release
 **Status:** todo
