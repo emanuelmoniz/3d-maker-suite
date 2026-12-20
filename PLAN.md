@@ -15,7 +15,7 @@ Only the plan in progress lives here. Earlier plans (4.1.0 to 6.5.0) were remove
 | 30 | Print setup: no "Files" folding section; the file cards stand under Defaults | todo | Qwen | high | Sonnet | Medium |
 | 29 | Template editor: a `mailto:` or `tel:` link from a variable shows only the email or the phone number | todo | Qwen | high | Sonnet | Medium |
 | 28d | Ask to send the order's email when it is made from a quote, and when its status changes | todo | Qwen | high | Sonnet | Medium |
-| 28c | Order page: a button to send each status's email, and the order's sent emails | todo | Qwen | high | Sonnet | Medium |
+| 28c | Order page: a button to send each status's email, and the order's sent emails | ✅ verified | Qwen | high | Sonnet | Medium |
 | 28b | Sending an order's email: the API | ✅ verified | Qwen | high | Opus | High |
 | 28 | Email templates for orders, one for each order status | ✅ verified | Qwen | high | Sonnet | Medium |
 | Release 6.6.0-alpha.6 | - | ✅ verified | Claude · Haiku | Low | none | - |
@@ -1223,7 +1223,7 @@ Nothing about what is saved or priced changes, except the status of a new quote.
 - Round 1 · verified · small fixes · a generic `order` template sent for a status with its own type lost its name in the history; `order.status` named the order's status, not the one asked for; architecture: Costs right, not Orders, and no heading mid-section; two tests for those
 
 ### Step 28c - Order page: a button to send each status's email, and the order's sent emails
-**Status:** todo
+**Status:** verified
 **Builder:** Qwen · high · **Verifier:** Sonnet · Medium
 **Needs:** Step 27e, Step 28b
 **Read first:** `apps/web/src/pages/quotes/SendQuoteDialog.tsx` · `apps/web/src/pages/orders/OrderDetailPage.tsx` from `OrderDetailPage` to the end · `apps/web/src/lib/orders.ts` · `apps/web/src/lib/cost.ts`, `useQuoteSendInfo`, `useSendQuote` · `apps/web/src/pages/emails/EmailsTable.tsx` · `apps/web/src/router.tsx` lines 726-742 · `e2e/orders.e2e.ts` · `e2e/quotes.e2e.ts` lines 572-640 (the SMTP sink)
@@ -1243,9 +1243,23 @@ Nothing about what is saved or priced changes, except the status of a new quote.
 **Checks:** `pnpm check:changed --step 28c --e2e e2e/orders.e2e.ts e2e/quotes.e2e.ts e2e/route-access.e2e.ts e2e/responsive.e2e.ts`
 **Done when:** the order's page has a button for each status that opens its email ready to send, and lists every email sent for the order
 **Commit:** `feat(orders): send an email for each status from the order page`
-**Handoff:** -
+**Handoff:**
+- Changed: `apps/web/src/components/SendEmailDialog.tsx` - new: `SendForm` moved out of `SendQuoteDialog.tsx`; title, window data (`SendInfo`), the send (`SendAction`, bound by the caller), the quote-naming texts (`SendTexts`) and `onClose` as props; the attachment line only when there is one
+- Changed: `apps/web/src/pages/quotes/SendQuoteDialog.tsx` - stays, small: passes the quote's info, send and texts; loads as before
+- Changed: `apps/web/src/lib/orders.ts` - `useOrderSendInfo(id, status, enabled)` (fresh, as the quote's; its `smtp` serves the page's buttons) and `useSendOrderEmail()` (a send invalidates the emails' queries)
+- Changed: `apps/web/src/pages/orders/SendOrderDialog.tsx` - new: the window for one status; `order.status` replaced by its translated name in the variables before the texts are filled
+- Changed: `apps/web/src/pages/orders/OrderDetailPage.tsx` - the **Emails** section after the details: one button per status (settings' order, plus the order's own), the current one primary, disabled with the reason without a mail server; `EmailsTable fixed` under them for everyone; **No emails sent for this order yet.** with none
+- Changed: `apps/web/src/pages/emails/EmailsTable.tsx` - an **Order status** column after **Sent** when fixed to an order, translated
+- Changed: `apps/web/src/router.tsx` - the order routes also load `emails`, `settings`, `editor`
+- Changed: `apps/web/src/locales/en/orders.json`, `apps/web/src/locales/en/emails.json` - the step's keys
+- Changed: `e2e/orders.e2e.ts` - the new test (four buttons, primary Accepted, the In progress window and its send, the table row and its email, the added status, the reader)
+- Changed: `wiki/Orders.md` (the **Emails** section, the right to send, Related pages), `wiki/Emails.md` (where the order templates are used)
+- Changed: `docs/images/order.png` - regenerated; the other screenshots only differ by today's date, left as they were
+- Checks: `pnpm check:changed --step 28c --e2e e2e/orders.e2e.ts e2e/quotes.e2e.ts e2e/route-access.e2e.ts e2e/responsive.e2e.ts` → lint PASS · typecheck PASS · i18n:check PASS · wiki:check PASS · vitest related (7 files) PASS · web build PASS · e2e 24/24 PASS (default timeouts)
+- Doubts: the window's other texts stay `costs:send.*` as the step says, so the order's window hint reads "The quote's values are filled in" and a generic failure "Couldn't send the quote."; the order page fetches the current status's send info (writers only) just for its `smtp` flag
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · clean · nothing
 
 ### Step 28d - Ask to send the order's email when it is made from a quote, and when its status changes
 **Status:** todo

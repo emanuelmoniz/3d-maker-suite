@@ -65,7 +65,7 @@ Each email is built from a template: a **Subject** and a **Message** made of sec
 | **Order canceled** | The email for an order whose status is **Canceled** |
 | **Order, other status** | The email for any other status, such as one you added in [Orders settings](Orders-Settings.md#order-statuses) |
 
-Each type has a **Built-in** template. You can edit it, but not remove it: the reset arrow brings back its shipped subject and message.
+Each type has a **Built-in** template. You can edit it, but not remove it: the reset arrow brings back its shipped subject and message. The order types are sent from the **Emails** section on an order's page: one button per status opens that status's email, see [Orders](Orders.md#emails).
 
 As in every list, the search and filters are in the column headers: the filter button next to **Name** or **Subject** finds templates by what they contain, and the one next to **Type** shows only the types you tick. **Clear filters** under the table shows them all again.
 
@@ -170,7 +170,7 @@ Since version 6.6, every email the app sends is kept: alerts, tests and quotes, 
 - The same attachment is stored once, however many emails carried it, such as your logo. The files are in the data folder (`email-files`), and [backups](Backups-and-Restore.md#what-a-backup-holds) hold the emails and their files.
 - The mail server's login and password are never part of it.
 
-You also see a quote's emails on its page, under **History**, see [Send a quote](Quotes.md#send-a-quote).
+You also see a quote's emails on its page, under **History**, see [Send a quote](Quotes.md#send-a-quote). An order's emails are on its page too, in its **Emails** section, with the status each was about, see [Orders](Orders.md#emails).
 
 ### The history table
 

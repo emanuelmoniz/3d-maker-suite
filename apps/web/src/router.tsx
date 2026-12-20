@@ -743,8 +743,13 @@ const routes: AnyRoute[] = [
       path: path as string,
       ...access(a as RouteAccess),
       // "prints", "tags", "costs": the order's prints table; "clients": the new client dialog.
+      // "emails", "settings", "editor": the send window (Step 28c), as on the quote's routes.
       loader: () =>
-        Promise.all(["orders", "clients", "costs", "prints", "tags"].map(loadNamespace)),
+        Promise.all(
+          ["orders", "clients", "costs", "prints", "tags", "emails", "settings", "editor"].map(
+            loadNamespace,
+          ),
+        ),
       component: component as () => ReactNode,
     }),
   ),

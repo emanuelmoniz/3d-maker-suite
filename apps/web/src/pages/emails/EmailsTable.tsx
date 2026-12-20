@@ -10,6 +10,7 @@ import { DataTable, type ListQuery } from "../../components/DataTable.tsx";
 import { cx, textLink } from "../../lib/cx.ts";
 import { useSentEmails } from "../../lib/emails.ts";
 import { formatBytes, formatDateTime, formatList, formatNumber } from "../../lib/format.ts";
+import { useOrderStatusLabel } from "../../lib/orders.ts";
 
 /** What each type is called, on the table and on an email's page. */
 export const TYPE_LABELS: Record<SentEmailType, string> = {
@@ -39,6 +40,7 @@ export function EmailsTable({
 }) {
   const { t } = useTranslation();
   const typeLabel = (type: SentEmailType) => t(TYPE_LABELS[type]);
+  const statusLabel = useOrderStatusLabel();
   const { data } = useSentEmails({ ...query, ...fixed });
   if (!data) return null;
   if (!data.total && !Object.keys(query).length)
@@ -64,6 +66,16 @@ export function EmailsTable({
           sort: "sentAt",
           filter: "sentAt",
         },
+        // An order's table names the status its email was about, translated (Step 28c).
+        ...(fixed && "orderId" in fixed
+          ? [
+              {
+                id: "orderStatus",
+                header: t("emails:history.columns.orderStatus"),
+                cell: (e: SentEmailSummary) => (e.orderStatus ? statusLabel(e.orderStatus) : ""),
+              },
+            ]
+          : []),
         ...(fixed
           ? []
           : [

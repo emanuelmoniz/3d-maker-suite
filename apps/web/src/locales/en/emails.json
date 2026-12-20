@@ -96,6 +96,7 @@
     "empty": "No emails sent yet.",
     "columns": {
       "sentAt": "Sent",
+      "orderStatus": "Order status",
       "type": "Type",
       "subject": "Subject",
       "to": "To",

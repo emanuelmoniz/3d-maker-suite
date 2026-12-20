@@ -31,6 +31,15 @@
     "addPrint": "Add print",
     "removePrint": "Remove {{name}} from the order"
   },
+  "emails": {
+    "title": "Emails",
+    "hint": "One email for each status, from its template in Settings, Emails. Sending one doesn't change the order.",
+    "send": "Send “{{status}}” email",
+    "windowTitle": "Send order email: {{status}}",
+    "none": "No emails sent for this order yet.",
+    "noValue": "Left out, no value on this order: {{names}}",
+    "noSmtp": "Email isn't set up, so nothing can be sent."
+  },
   "form": {
     "addTitle": "New order",
     "editTitle": "Edit order",

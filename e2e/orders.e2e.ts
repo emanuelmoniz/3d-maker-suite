@@ -1,5 +1,10 @@
 import { expect, test } from "./fixtures.ts";
 import { pick, saveChanges, seedPrinter, seedProject } from "./helpers.ts";
+import { smtpSink } from "./smtpSink.ts";
+
+// The seeded viewer role (migration 0086): reads everything, writes nothing.
+const VIEWER = "00000000-0000-4000-8000-000000000003";
+const PASSWORD = "correct horse";
 
 test("orders: create, statuses, prints from both sides, project and client pages", async ({
   page,
@@ -128,4 +133,94 @@ test("orders: create order from a quote fills client, project and price", async 
     details.getByRole("link", { name: `${new Date().getFullYear()}/001` }),
   ).toBeVisible();
   await expect(details.getByRole("link", { name: "001-Lamp" })).toBeVisible();
+});
+
+test("orders: an email per status is sent from the order's page and listed there", async ({
+  page,
+  app,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  const sink = await smtpSink();
+  try {
+    await app.api("PATCH", "/api/preferences", { companyName: "Acme" });
+    await app.api("PUT", "/api/alerts/channels/email", {
+      enabled: true,
+      config: { host: "127.0.0.1", port: String(sink.port), from: "orders@acme.test" },
+      secrets: {},
+    });
+    const ana = await app.api<{ id: string }>("POST", "/api/clients", {
+      name: "Ana",
+      mobile: "911",
+      email: "ana@client.test",
+    });
+    const project = await seedProject(app.api, "Lamp");
+    const order = await app.api<{ id: string }>("POST", "/api/orders", {
+      projectIds: [project.id],
+      price: 1000,
+      clientId: ana.id,
+    });
+
+    await page.goto(`/orders/${order.id}`);
+    // One button per status of Orders settings; the order's current one is the primary.
+    await expect(page.getByRole("button", { name: /^Send “/ })).toHaveCount(4);
+    await expect(page.getByRole("button", { name: "Send “Accepted” email" })).toHaveClass(
+      /bg-accent/,
+    );
+    await expect(page.getByText("No emails sent for this order yet.")).toBeVisible();
+
+    // The window for In progress opens with its subject and the client in To, from its template.
+    await page.getByRole("button", { name: "Send “In progress” email" }).click();
+    const dialog = page.getByRole("dialog", { name: "Send order email: In progress" });
+    await expect(dialog.getByLabel("Subject")).toHaveValue("Order 001 from Acme: in progress");
+    await expect(dialog.getByText("ana@client.test")).toBeVisible();
+    await dialog.getByRole("button", { name: "Send" }).click();
+    await expect(dialog).toHaveCount(0);
+    expect(sink.messages).toHaveLength(1);
+    expect(sink.messages[0]?.to).toContain("ana@client.test");
+    expect(sink.messages[0]?.data).toContain("Subject: Order 001 from Acme: in progress");
+
+    // Sending changes nothing on the order; the table lists the email, its subject opens it.
+    await expect(page.getByLabel("Status")).toHaveValue("Accepted");
+    const table = page.getByRole("table", { name: "Email history" });
+    await expect(table.getByRole("row")).toHaveCount(2); // header and the one send
+    const row = table.getByRole("row").filter({ hasText: "Order 001 from Acme: in progress" });
+    await expect(row).toContainText("In progress"); // the status the email was about
+    await row.getByRole("link", { name: "Order 001 from Acme: in progress" }).click();
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Order 001 from Acme: in progress" }),
+    ).toBeVisible();
+
+    // A status added in Orders settings has its button, and its email names it.
+    await app.api("PATCH", "/api/preferences", {
+      orderStatuses: ["accepted", "in_progress", "done", "canceled", "printing"],
+    });
+    await page.goto(`/orders/${order.id}`);
+    await page.getByRole("button", { name: "Send “printing” email" }).click();
+    const other = page.getByRole("dialog", { name: "Send order email: printing" });
+    await expect(other.getByLabel("Subject")).toHaveValue("Order 001 from Acme: printing");
+    await other.getByRole("button", { name: "Cancel" }).click();
+    await expect(other).toHaveCount(0);
+
+    // A reader sees the table and no buttons.
+    await page.request.post("/api/auth/setup", {
+      data: { displayName: "Ana Admin", email: "ana@example.com", password: PASSWORD },
+    });
+    await page.request.post("/api/users", {
+      data: {
+        displayName: "Vic Viewer",
+        email: "vic@example.com",
+        password: PASSWORD,
+        roleId: VIEWER,
+      },
+    });
+    await page.context().clearCookies();
+    await page.request.post("/api/auth/login", {
+      data: { email: "vic@example.com", password: PASSWORD },
+    });
+    await page.goto(`/orders/${order.id}`);
+    await expect(page.getByRole("table", { name: "Email history" })).toBeVisible();
+    await expect(page.getByRole("button", { name: /^Send “/ })).toHaveCount(0);
+  } finally {
+    await sink.close().catch(() => {});
+  }
 });

@@ -1,13 +1,14 @@
 import type { OrderDetail, Page, PrintDetail } from "@3d-maker-suite/core";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useParams } from "@tanstack/react-router";
-import { Plus, Unlink } from "lucide-react";
-import { Fragment, useState } from "react";
+import { Plus, Send, Unlink } from "lucide-react";
+import { Fragment, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ArchiveActions, ArchivedBadge } from "../../components/ArchiveActions.tsx";
 import { Button } from "../../components/Button.tsx";
 import { Combobox } from "../../components/Combobox.tsx";
 import { FormField } from "../../components/FormField.tsx";
+import { HintIcon } from "../../components/HintIcon.tsx";
 import { ItemMissing } from "../../components/ItemMissing.tsx";
 import { PageHeader } from "../../components/PageHeader.tsx";
 import { ProjectRef } from "../../components/ProjectRef.tsx";
@@ -17,13 +18,22 @@ import { useCan } from "../../lib/auth.ts";
 import { useClient } from "../../lib/clients.ts";
 import { quoteName, useMoney, useQuote } from "../../lib/cost.ts";
 import { textLink } from "../../lib/cx.ts";
+import { useSentEmails } from "../../lib/emails.ts";
 import { useHasArchived, useUrlListQuery } from "../../lib/list.ts";
-import { orderName, useOrder, useOrderStatusLabel, useSaveOrder } from "../../lib/orders.ts";
+import {
+  orderName,
+  useOrder,
+  useOrderSendInfo,
+  useOrderStatusLabel,
+  useSaveOrder,
+} from "../../lib/orders.ts";
 import { usePreferences } from "../../lib/preferences.ts";
 import { printName, usePrints } from "../../lib/prints.ts";
+import { EmailsTable } from "../emails/EmailsTable.tsx";
 import { Info, linkButton } from "../filament/SpoolDetailPage.tsx";
 import { PrintsTable } from "../prints/PrintsPage.tsx";
 import { useProjectLeftPrompt } from "./ProjectLeftPrompt.tsx";
+import { SendOrderDialog } from "./SendOrderDialog.tsx";
 
 /** Links or unlinks a print, then refreshes prints and orders. */
 function useLinkPrint() {
@@ -118,6 +128,65 @@ function OrderPrints({ order }: { order: OrderDetail }) {
           <p className="text-muted">{t("orders:detail.printsNone")}</p>
         ))}
       {prompt.dialog}
+    </section>
+  );
+}
+
+/**
+ * The order's emails (6.6.0 Step 28c): with **Write**, one send button per status — the settings'
+ * list, plus the order's own status when it isn't in that list any more; the current status's is
+ * the primary one. Each opens its window, and sending changes nothing on the order. Under them,
+ * for everyone who sees the order, the emails sent for it.
+ */
+function OrderEmails({ order }: { order: OrderDetail }) {
+  const { t } = useTranslation();
+  const statusLabel = useOrderStatusLabel();
+  const [query, setQuery] = useUrlListQuery("emails.");
+  const statuses = usePreferences().data?.values.orderStatuses ?? [];
+  const mayWrite = useCan("costs");
+  const [sending, setSending] = useState<string | null>(null);
+  const id = useId();
+  // The mail server's state, so the buttons are disabled without it; a reader doesn't ask.
+  const smtp = useOrderSendInfo(order.id, order.status, mayWrite).data?.smtp;
+  // The same query the table below holds, so both read one fetch.
+  const emails = useSentEmails({ ...query, orderId: order.id }).data;
+  const list = [...new Set([...statuses, order.status])];
+
+  return (
+    <section aria-labelledby="order-emails" className="mt-6">
+      <h2 id="order-emails" className="mb-3 flex items-center gap-1.5 text-base font-semibold">
+        {t("orders:emails.title")}
+        <HintIcon text={t("orders:emails.hint")} />
+      </h2>
+      {mayWrite && (
+        <div className="mb-3 flex flex-wrap items-center gap-2">
+          {list.map((status) => (
+            <Button
+              key={status}
+              variant={status === order.status ? "primary" : "secondary"}
+              disabled={smtp === false}
+              aria-describedby={smtp === false ? `${id}-no-smtp` : undefined}
+              onClick={() => setSending(status)}
+            >
+              <Send className="size-4" aria-hidden />
+              {t("orders:emails.send", { status: statusLabel(status) })}
+            </Button>
+          ))}
+          {smtp === false && (
+            <span id={`${id}-no-smtp`} className="text-muted">
+              {t("orders:emails.noSmtp")}
+            </span>
+          )}
+        </div>
+      )}
+      {emails?.total || Object.keys(query).length ? (
+        <EmailsTable fixed={{ orderId: order.id }} query={query} onQueryChange={setQuery} />
+      ) : (
+        <p className="text-muted">{t("orders:emails.none")}</p>
+      )}
+      {sending && (
+        <SendOrderDialog order={order} status={sending} onClose={() => setSending(null)} />
+      )}
     </section>
   );
 }
@@ -227,6 +296,7 @@ export function OrderDetailPage() {
           </div>
         </dl>
       </section>
+      <OrderEmails order={order} />
       <OrderPrints order={order} />
     </>
   );
