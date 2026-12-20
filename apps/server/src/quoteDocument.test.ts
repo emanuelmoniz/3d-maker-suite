@@ -202,6 +202,32 @@ describe("quote document", () => {
     expect(page).not.toMatch(/\b00[12]-Lamp/);
   });
 
+  it("names each uploaded file of its own from the form (6.6.0 Step 25)", async () => {
+    const quote = computeQuote(300, QUOTE_SETTINGS_NONE, [
+      { projectId: null, key: "upload:aaa", unitCost: 100 },
+      { projectId: null, key: "upload:bbb", unitCost: 200 },
+    ]);
+    const res = await send("POST", "/api/costs/quotes", {
+      ...QUOTE_BODY,
+      projectIds: [],
+      form: {
+        uploads: [
+          { id: "aaa", name: "Bracket" },
+          { id: "bbb", name: "Hook.3mf" },
+        ],
+      },
+      quote,
+    });
+    expect(res.statusCode).toBe(201);
+    const q = res.json();
+    expect((await generate(q.id)).statusCode).toBe(200);
+    const [page] = await pagesOf((await download(q.id)).rawPayload);
+    expect(page).toContain(squash("Bracket"));
+    expect(page).toContain(squash("Hook.3mf"));
+    // One line per file, so the default uploads name is not there.
+    expect(page).not.toContain(squash("Uploaded files"));
+  });
+
   it("adds the project labor to the labor line, once", async () => {
     const lamp = (await send("POST", "/api/projects", { name: "Lamp" })).json();
     // labor 0.5 h × 10.00 per print (1000 over 2) + project 2 h × 10.00 (2000) = 3000.

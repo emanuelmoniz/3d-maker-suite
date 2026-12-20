@@ -24,7 +24,7 @@ Only the plan in progress lives here. Earlier plans (4.1.0 to 6.5.0) were remove
 | 26b | Quote page, Print Setup: Project, Upload file, Files and plates and Print by hand as folding sections | todo | Qwen | high | Sonnet | Medium |
 | 26 | Quote page: the new order and layout of its sections, top to bottom | todo | Qwen | high | Opus | High |
 | 25b | Quote: a number of prints per project, per file and for the print by hand; a line per file; print by hand always there | todo | Qwen | xhigh | Opus | High |
-| 25 | Quote maths: each project, file and print by hand counts its own number of times, and a line can be removed (price and document) | todo | Qwen | xhigh | Opus | High |
+| 25 | Quote maths: each project, file and print by hand counts its own number of times, and a line can be removed (price and document) | ✅ verified | Qwen | xhigh | Opus | High |
 | 24b | Print setup: a quantity field on each file and each plate | built | Qwen | high | Sonnet | Medium |
 | 24 | Print setup: how many times each file and each plate is printed (stored, and counted in every cost) | built | Qwen | high | Opus | High |
 | 23 | Filament table: the Filament column sorts by name, not by number | ✅ verified | Qwen | high | Sonnet | Medium |
@@ -829,7 +829,7 @@ The three existing tests of the file, `DocumentTemplatePage.test.tsx` and `Email
 **Verify log:** -
 
 ### Step 25 - Quote maths: each project, file and print by hand counts its own number of times, and a line can be removed (price and document)
-**Status:** todo
+**Status:** verified
 **Builder:** Qwen · xhigh · **Verifier:** Opus · High
 **Needs:** none
 **Why:** the new quote page (Steps 25b to 26e) gives every project, file and typed-in print its own number of prints, quotes one line per file, and lets a calculated line be removed. This step teaches the core maths and the document to do it; nothing on the screen changes yet.
@@ -867,7 +867,8 @@ How it counts: `unitCost` is still the cost of **one print of the quote**, which
 **Commit:** `feat(quotes): own quantities per project, file and typed-in print, and removed lines, in the price and the document`
 **Handoff:** -
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · small fixes · the document: a typed-in print beside other parts showed the whole quote's cost once a line was overridden, and alone with one project it lost its figures and typed name; two tests added
 
 ### Step 25b - Quote: a number of prints per project, per file and for the print by hand; a line per file; print by hand always there
 **Status:** todo

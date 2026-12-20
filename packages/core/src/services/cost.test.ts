@@ -19,6 +19,7 @@ import {
   plateCostView,
   plateRates,
   type QuotePriceOverrides,
+  quoteLinePrices,
   spoolPricePerKg,
   sumCosts,
   taxByRate,
@@ -756,6 +757,139 @@ describe("computeQuote", () => {
         { key: idB, kind: "project", unitPrice: 108, quantity: 3 },
       ]);
       expect(q.total).toBe(1000 + 324);
+    });
+  });
+
+  describe("own quantities and removed lines (6.6.0 Step 25)", () => {
+    // A project printed twice (333 each) and an uploaded file three times (100 each), Prints 2:
+    // unitCost 966. Margin 5 % and markup 30 % per copy: the project 17 and 100, the file 5 and 30.
+    const s = {
+      laborHours: 0,
+      laborRatePerHour: 0,
+      failureMarginPct: 5,
+      markupPct: 30,
+      quantity: 2,
+    };
+    const idA = "11111111-1111-4111-8111-111111111111";
+    const production = [
+      { projectId: idA, unitCost: 666, quantity: 2 },
+      { projectId: null, key: "upload:file1", unitCost: 300, quantity: 3 },
+    ];
+
+    it("prices each part per copy and multiplies it by the prints", () => {
+      const q = computeQuote(966, s, production);
+      expect(q).toMatchObject({
+        unitCost: 966,
+        failureMargin: 49,
+        markup: 290,
+        subtotal: 1015,
+        unitPrice: 1305,
+        total: 2610,
+      });
+      expect(q.production).toEqual([
+        { projectId: idA, unitCost: 666, quantity: 2, unitPrice: 450, failureMargin: 17 },
+        {
+          projectId: null,
+          key: "upload:file1",
+          unitCost: 300,
+          quantity: 3,
+          unitPrice: 135,
+          failureMargin: 5,
+        },
+      ]);
+      expect(quoteBreakdownSchema.parse(q)).toEqual(q);
+      const lines = quoteLinePrices(966, s, production);
+      expect(lines).toEqual([
+        { key: idA, kind: "project", unitPrice: 450, quantity: 4 },
+        { key: "upload:file1", kind: "uploads", unitPrice: 135, quantity: 6 },
+      ]);
+      // Every line's price × quantity adds up to the production price.
+      expect(lines.reduce((n, l) => n + l.unitPrice * l.quantity, 0)).toBe(
+        (q.unitPrice - q.labor) * s.quantity,
+      );
+    });
+
+    it("takes a typed price off one part, and the margin rides on the rest", () => {
+      const q = computeQuote(966, s, production, { prices: { [idA]: 2000 } });
+      expect(q.lines).toEqual([
+        { key: idA, kind: "project", unitPrice: 2000, quantity: 1 },
+        { key: "upload:file1", kind: "uploads", unitPrice: 135, quantity: 6 },
+      ]);
+      expect(q.failureMargin).toBe(15);
+      expect(q.markup).toBe(90);
+      // 2000 flat + 6 × 135; the typed price is not multiplied by the prints.
+      expect(q.total).toBe(2810);
+      expect(quoteBreakdownSchema.parse(q)).toEqual(q);
+    });
+
+    it("leaves a removed part out, with no line, margin or markup on it", () => {
+      const q = computeQuote(966, s, production, { removed: ["upload:file1"] });
+      expect(q.lines).toEqual([{ key: idA, kind: "project", unitPrice: 450, quantity: 4 }]);
+      expect(q.failureMargin).toBe(34);
+      expect(q.markup).toBe(200);
+      expect(q.total).toBe(1800);
+      expect(quoteBreakdownSchema.parse(q)).toEqual(q);
+    });
+
+    it("takes the labour line off whatever was typed", () => {
+      const q = computeQuote(966, { ...s, laborHours: 1, laborRatePerHour: 1000 }, production, {
+        removed: ["labor"],
+        labor: 5000,
+      });
+      expect(q.labor).toBe(0);
+      expect(q.laborTotal).toBe(0);
+      expect(q.projectLabor).toBeUndefined();
+      expect(q.total).toBe(2610);
+    });
+
+    it("prices everything removed at nothing", () => {
+      const q = computeQuote(966, { ...s, laborHours: 1, laborRatePerHour: 1000 }, production, {
+        removed: [idA, "upload:file1", "labor"],
+      });
+      expect(q).toMatchObject({
+        labor: 0,
+        failureMargin: 0,
+        markup: 0,
+        unitPrice: 0,
+        laborTotal: 0,
+        total: 0,
+      });
+      expect(q.lines).toEqual([]);
+    });
+
+    it("brings a line back when it is no longer removed", () => {
+      const first = computeQuote(966, s, production);
+      const gone = computeQuote(966, s, production, { removed: ["upload:file1"] });
+      expect(computeQuote(966, s, production, { removed: [] })).toEqual(first);
+      expect(gone.total).toBeLessThan(first.total);
+    });
+
+    it("keeps an old breakdown and one with keys but no quantities as today", () => {
+      const settings = { ...s, failureMarginPct: 0, markupPct: 0 };
+      const old = [
+        { projectId: idA, unitCost: 300 },
+        { projectId: null, unitCost: 100 },
+      ];
+      expect(computeQuote(400, settings, old).production).toEqual(old);
+      const keyed = [
+        { projectId: idA, unitCost: 300 },
+        { projectId: null, key: "upload:file1", unitCost: 100 },
+      ];
+      expect(computeQuote(400, settings, keyed).production).toEqual(keyed);
+    });
+
+    it("prices a stored production with prices fed back the same again, and drops them when the quantities go", () => {
+      const first = computeQuote(966, s, production);
+      expect(computeQuote(966, s, first.production)).toEqual(first);
+      const plain = computeQuote(
+        966,
+        s,
+        first.production.map(({ quantity: _q, ...p }) => p),
+      );
+      expect(plain.production).toEqual([
+        { projectId: idA, unitCost: 666 },
+        { projectId: null, key: "upload:file1", unitCost: 300 },
+      ]);
     });
   });
 

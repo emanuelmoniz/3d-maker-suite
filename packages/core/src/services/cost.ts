@@ -3,6 +3,8 @@ import {
   type CostBreakdown,
   type CostContextPrinter,
   type CostRates,
+  QUOTE_LABOR_LINE_KEY,
+  QUOTE_PRODUCTION_LINE_KEY,
   QUOTE_UPLOADS_LINE_KEY,
   type QuoteBreakdown,
   type QuoteBreakdownLine,
@@ -215,6 +217,23 @@ export function taxByRate(lines: QuoteTaxLine[]) {
   return [...rates.values()];
 }
 
+type QuotePart = QuoteBreakdown["production"][number];
+
+/** A part's line key: its `key`, else its project's id, else the uploads line (6.6.0 Step 25). */
+export const quotePartKey = (p: Pick<QuotePart, "projectId" | "key">) =>
+  p.key ?? p.projectId ?? QUOTE_UPLOADS_LINE_KEY;
+
+/** A part's kind as its line is: a project's, the print typed in by hand, else the uploads. */
+export const quotePartKind = (p: Pick<QuotePart, "projectId" | "key">) =>
+  p.projectId
+    ? "project"
+    : quotePartKey(p) === QUOTE_PRODUCTION_LINE_KEY
+      ? "production"
+      : "uploads";
+
+/** The cost of one copy of a part (6.6.0 Step 25); `unitCost` holds all of its copies. */
+export const quotePieceCost = (p: QuotePart) => Math.round(p.unitCost / (p.quantity ?? 1));
+
 /**
  * Price overrides for `computeQuote`, in minor units: the quote form stores them in major units
  * (what people type) and converts. A line key left out of `prices` follows its calculated price.
@@ -229,33 +248,56 @@ export interface QuotePriceOverrides {
   labor?: number | null;
   /** Lines added by hand, in order, each at its final total, priced by its kind (Step 12b). */
   manual?: { id: string; price: number; kind: QuoteTaxTarget }[];
+  /**
+   * The calculated lines taken off the quote, by line key, `QUOTE_LABOR_LINE_KEY` included (6.6.0
+   * Step 25): no line, no cost, no margin or markup, and none on the document.
+   */
+  removed?: string[];
 }
 
 /** Whether the overrides change the price (a name alone does not). */
 const hasPriceOverrides = (o: QuotePriceOverrides | undefined) =>
-  !!o && (Object.keys(o.prices ?? {}).length > 0 || o.labor != null || (o.manual?.length ?? 0) > 0);
+  !!o &&
+  (Object.keys(o.prices ?? {}).length > 0 ||
+    o.labor != null ||
+    (o.manual?.length ?? 0) > 0 ||
+    (o.removed?.length ?? 0) > 0);
 
-/** The cost of the parts of `production` that have no price override. */
+/** The cost of the parts of `production` that have no price override and are not removed. */
 const overriddenCost = (
   unitCost: number,
   production: QuoteBreakdown["production"],
   overrides: QuotePriceOverrides | undefined,
-) =>
-  unitCost -
-  production.reduce(
-    (n, p) =>
-      overrides?.prices?.[p.projectId ?? QUOTE_UPLOADS_LINE_KEY] != null ? n + p.unitCost : n,
-    0,
+) => {
+  const removed = overrides?.removed ?? [];
+  if (!production.length)
+    // The print typed in by hand: removing its line leaves nothing (6.6.0 Step 25).
+    return removed.includes(QUOTE_PRODUCTION_LINE_KEY) ? 0 : unitCost;
+  return (
+    unitCost -
+    production.reduce(
+      (n, p) =>
+        overrides?.prices?.[quotePartKey(p)] != null || removed.includes(quotePartKey(p))
+          ? n + p.unitCost
+          : n,
+      0,
+    )
   );
+};
 
 /**
  * The production lines' final prices (overrides), in the quote's order: one per part of
  * `production`, at its override when the key has one; the print typed in by hand as one line when
- * there are no parts; the manual lines after them, each with its kind as `target`. A calculated
- * line's `unitPrice` is its share of the production price per print — the production cost, and the
- * failure margin and the markup on the calculated part only (an overridden line carries neither) —
- * split by cost, rounded down with the rest on the last line, so they add up exactly. With every
- * part overridden there is nothing to charge a margin on.
+ * there are no parts; the manual lines after them, each with its kind as `target`. A part in
+ * `removed` gets no line (6.6.0 Step 25).
+ *
+ * With no part printed more than once per print, a calculated line's `unitPrice` is its share of
+ * the production price per print — the production cost, and the failure margin and the markup on
+ * the calculated part only (an overridden line carries neither) — split by cost, rounded down with
+ * the rest on the last line, so they add up exactly. With a part printed several times per print,
+ * each calculated part is priced per copy — its cost, its margin and its markup on it — and its
+ * line is that price at `s.quantity` × its own quantity; overridden lines stay at their typed
+ * total with `quantity` 1. With every part overridden there is nothing to charge a margin on.
  */
 export function quoteLinePrices(
   unitCost: number,
@@ -263,39 +305,61 @@ export function quoteLinePrices(
   production: QuoteBreakdown["production"],
   overrides?: QuotePriceOverrides,
 ): QuoteBreakdownLine[] {
-  const keyOf = (projectId: string | null) => projectId ?? QUOTE_UPLOADS_LINE_KEY;
-  const overrideOf = (projectId: string | null) => overrides?.prices?.[keyOf(projectId)];
-  const calc = production.filter((p) => overrideOf(p.projectId) == null);
+  const removed = overrides?.removed ?? [];
+  const gone = (p: Pick<QuotePart, "projectId" | "key">) => removed.includes(quotePartKey(p));
+  const overrideOf = (p: QuotePart) => overrides?.prices?.[quotePartKey(p)];
+  const calc = production.filter((p) => overrideOf(p) == null && !gone(p));
   const base = overriddenCost(unitCost, production, overrides);
   const perPrint =
     base + Math.round((base * s.failureMarginPct) / 100) + Math.round((base * s.markupPct) / 100);
+  const own = production.some((p) => (p.quantity ?? 1) > 1);
   const lines: QuoteBreakdownLine[] = [];
   if (production.length) {
-    // The per-print price split over the calculated parts by their cost; the last takes the rest.
-    const total = calc.reduce((n, p) => n + p.unitCost, 0);
-    const shares: number[] = [];
-    let left = perPrint;
-    for (const p of calc) {
-      const share = total > 0 ? Math.floor((perPrint * p.unitCost) / total) : 0;
-      shares.push(share);
-      left -= share;
+    if (own) {
+      // Each calculated part at its own per-copy price; the prints multiply it (6.6.0 Step 25).
+      for (const p of production) {
+        if (gone(p)) continue;
+        const piece = quotePieceCost(p);
+        const price =
+          piece +
+          Math.round((piece * s.failureMarginPct) / 100) +
+          Math.round((piece * s.markupPct) / 100);
+        const override = overrideOf(p);
+        lines.push({
+          key: quotePartKey(p),
+          kind: quotePartKind(p),
+          unitPrice: override ?? price,
+          quantity: override == null ? s.quantity * (p.quantity ?? 1) : 1,
+        });
+      }
+    } else {
+      // The per-print price split over the calculated parts by their cost; the last takes the rest.
+      const total = calc.reduce((n, p) => n + p.unitCost, 0);
+      const shares: number[] = [];
+      let left = perPrint;
+      for (const p of calc) {
+        const share = total > 0 ? Math.floor((perPrint * p.unitCost) / total) : 0;
+        shares.push(share);
+        left -= share;
+      }
+      const last = shares.length - 1;
+      if (last >= 0) shares[last] = (shares[last] ?? 0) + left;
+      let i = 0;
+      for (const p of production) {
+        if (gone(p)) continue;
+        const override = overrideOf(p);
+        lines.push({
+          key: quotePartKey(p),
+          kind: quotePartKind(p),
+          unitPrice: override ?? shares[i++] ?? 0,
+          quantity: override == null ? s.quantity : 1,
+        });
+      }
     }
-    const last = shares.length - 1;
-    if (last >= 0) shares[last] = (shares[last] ?? 0) + left;
-    let i = 0;
-    for (const p of production) {
-      const override = overrideOf(p.projectId);
-      lines.push({
-        key: keyOf(p.projectId),
-        kind: p.projectId ? "project" : "uploads",
-        unitPrice: override ?? shares[i++] ?? 0,
-        quantity: override == null ? s.quantity : 1,
-      });
-    }
-  } else if (unitCost > 0) {
+  } else if (unitCost > 0 && !gone({ projectId: null, key: QUOTE_PRODUCTION_LINE_KEY })) {
     // The print typed in by hand: one line at the whole production price per print.
     lines.push({
-      key: "production",
+      key: QUOTE_PRODUCTION_LINE_KEY,
       kind: "production",
       unitPrice: perPrint,
       quantity: s.quantity,
@@ -319,9 +383,18 @@ export const laborTotalOf = (
  * labour total only (6.6.0 Step 20). `production` is `unitCost` by project (and uploaded files),
  * kept as given.
  *
+ * With a part printed several times per print (6.6.0 Step 25), each calculated part is priced per
+ * copy — `quotePieceCost`, and the margin and the markup on that — and the quote's failure margin
+ * and markup are the sums of those over the calculated parts, each times its own quantity. The
+ * breakdown's `production` then carries `unitPrice` and `failureMargin` of one copy on every part;
+ * with no part above 1 they are left out, also from a stored `production` an earlier pricing left
+ * them on.
+ *
  * With price overrides (`QuotePriceOverrides`), the overridden and manual lines are at their final
  * totals — no failure margin, no markup, and the prints do not multiply them — and the margin and
- * markup ride on the calculated part only. A typed labour total replaces both kinds of labor. The
+ * markup ride on the calculated part only. A part in `removed` costs nothing, gets no line and
+ * carries no margin or markup; `QUOTE_LABOR_LINE_KEY` removed leaves `labor`, `projectLabor` and
+ * the labour total 0, whatever was typed. A typed labour total replaces both kinds of labor. The
  * breakdown then carries the lines and the labour total; without them it is the calculated price as
  * before.
  *
@@ -338,19 +411,46 @@ export function computeQuote(
   overrides?: QuotePriceOverrides,
 ): QuoteBreakdown {
   const priced = hasPriceOverrides(overrides);
-  const labor = overrides?.labor != null ? 0 : Math.round(s.laborHours * s.laborRatePerHour);
+  const laborGone = overrides?.removed?.includes(QUOTE_LABOR_LINE_KEY) ?? false;
+  const labor =
+    laborGone || overrides?.labor != null ? 0 : Math.round(s.laborHours * s.laborRatePerHour);
   const projectLabor =
-    overrides?.labor != null
+    laborGone || overrides?.labor != null
       ? 0
       : Math.round((s.projectLaborHours ?? 0) * (s.projectLaborRatePerHour ?? 0));
   // The margin and markup ride on the calculated part: the whole cost without overrides.
   const base = priced ? overriddenCost(unitCost, production, overrides) : unitCost;
-  const failureMargin = Math.round((base * s.failureMarginPct) / 100);
+  const own = production.some((p) => (p.quantity ?? 1) > 1);
+  const marginOf = (p: QuotePart) => Math.round((quotePieceCost(p) * s.failureMarginPct) / 100);
+  const markupOf = (p: QuotePart) => Math.round((quotePieceCost(p) * s.markupPct) / 100);
+  const kept = priced
+    ? production.filter(
+        (p) =>
+          overrides?.prices?.[quotePartKey(p)] == null &&
+          !(overrides?.removed ?? []).includes(quotePartKey(p)),
+      )
+    : production;
+  const failureMargin = own
+    ? kept.reduce((n, p) => n + marginOf(p) * (p.quantity ?? 1), 0)
+    : Math.round((base * s.failureMarginPct) / 100);
+  const markup = own
+    ? kept.reduce((n, p) => n + markupOf(p) * (p.quantity ?? 1), 0)
+    : Math.round((base * s.markupPct) / 100);
   const subtotal = base + labor + failureMargin;
-  const markup = Math.round((base * s.markupPct) / 100);
   const unitPrice = subtotal + markup;
   const lines = priced ? quoteLinePrices(unitCost, s, production, overrides) : undefined;
-  const laborTotal = overrides?.labor != null ? overrides.labor : labor * s.quantity + projectLabor;
+  const laborTotal = laborGone
+    ? 0
+    : overrides?.labor != null
+      ? overrides.labor
+      : labor * s.quantity + projectLabor;
+  const parts = own
+    ? production.map((p) => ({
+        ...p,
+        unitPrice: quotePieceCost(p) + marginOf(p) + markupOf(p),
+        failureMargin: marginOf(p),
+      }))
+    : production.map(({ unitPrice: _u, failureMargin: _f, ...rest }) => rest);
   // Each line's amount by the target it joins: a manual line by its kind, the rest production.
   const sumOf = (target: QuoteTaxTarget) =>
     (lines ?? [])
@@ -386,7 +486,7 @@ export function computeQuote(
     unitPrice,
     quantity: s.quantity,
     total,
-    production,
+    production: parts,
     ...(projectLabor && { projectLabor }),
     ...(lines && { lines, laborTotal }),
     ...(discounts.length && { discounts }),

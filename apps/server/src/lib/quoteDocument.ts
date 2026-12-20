@@ -22,6 +22,7 @@ import {
   localDay,
   type Preferences,
   QUOTE_LABOR_LINE_KEY,
+  QUOTE_UPLOAD_PREFIX,
   type Quote,
   type QuoteDocumentLabels,
   type QuoteDocumentLine,
@@ -312,6 +313,24 @@ export function quoteDocumentModel(
         ...overrides.data.names,
       }
     : undefined;
+  // The uploaded files' names for the document's lines (6.6.0 Step 25); anything else in the form
+  // is ignored, and quotes saved before it have no names, so the uploads line keeps its default.
+  const formUploads = q.form.uploads;
+  const uploads = Array.isArray(formUploads)
+    ? formUploads.flatMap((u): { key: string; name: string }[] =>
+        typeof u === "object" &&
+        u !== null &&
+        typeof (u as { id?: unknown }).id === "string" &&
+        typeof (u as { name?: unknown }).name === "string"
+          ? [
+              {
+                key: `${QUOTE_UPLOAD_PREFIX}${(u as { id: string }).id}`,
+                name: (u as { name: string }).name,
+              },
+            ]
+          : [],
+      )
+    : [];
   // A quote saved before Step 6 has no copy of its projects: they are read as they are now.
   const missing = q.projectIds.filter((id) => !q.quote.details?.[id]?.project);
   const live = withProjectDetails(db, { ...q.quote, details: {} }, missing).details ?? {};
@@ -328,6 +347,7 @@ export function quoteDocumentModel(
       {
         projects: ordered,
         ...(names && { names }),
+        ...(uploads.length && { uploads }),
         ...(overrides.success && { priced: Object.keys(overrides.data.prices ?? {}) }),
         ...(hours != null && rate != null && { labor: { hours, ratePerHour: toMinor(rate) } }),
         ...(projectHours != null &&

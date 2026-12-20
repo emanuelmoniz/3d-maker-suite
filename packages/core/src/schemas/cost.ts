@@ -91,6 +91,9 @@ export const QUOTE_UPLOADS_LINE_KEY = "uploads";
 /** The line key of the quote's labour line: its name can be typed over "Labor" like a project's. */
 export const QUOTE_LABOR_LINE_KEY = "labor";
 
+/** The line key of the print typed in by hand (no files), as `quoteLinePrices` keys it. */
+export const QUOTE_PRODUCTION_LINE_KEY = "production";
+
 /**
  * A line the user added to the quote by hand (no project, no file): a name, a final total and its
  * kind (6.5.0 Step 12b), which says the discount and tax it takes: production's, labour's, or none
@@ -120,6 +123,12 @@ export const quoteOverridesSchema = z.object({
   labor: z.number().nonnegative().nullable().optional(),
   /** Lines added by hand, in order. */
   manual: z.array(quoteManualLineSchema).optional(),
+  /**
+   * The calculated lines taken off the quote, by line key, `QUOTE_LABOR_LINE_KEY` included (6.6.0
+   * Step 25): they cost the client nothing and aren't on the document. Their typed name and price
+   * stay for a restore.
+   */
+  removed: z.array(z.string()).optional(),
 });
 
 /**
@@ -139,9 +148,6 @@ export const quoteBreakdownLineSchema = z.object({
   unitPrice: minor,
   quantity: z.number().int().positive(),
 });
-
-/** The line key of the print typed in by hand (no files), as `quoteLinePrices` keys it. */
-export const QUOTE_PRODUCTION_LINE_KEY = "production";
 
 /**
  * A quote line's project as the quote was saved (6.5.0 Step 6): the server copies it from the
@@ -170,8 +176,10 @@ export const quoteLineMaterialSchema = z.object({
 });
 
 /**
- * What a production line held when the quote was saved (6.5.0 Step 6), per print. The browser
- * works the figures out with the price; the server adds `project`. Quotes saved before have none.
+ * What a production line held when the quote was saved (6.5.0 Step 6). The figures are of one copy
+ * of the part (6.6.0 Step 25: a part printed several times per print has them per copy). The
+ * browser works the figures out with the price; the server adds `project`. Quotes saved before have
+ * none.
  */
 export const quoteLineDetailSchema = z.object({
   project: quoteLineProjectSchema.nullable().optional(),
@@ -208,7 +216,33 @@ export const quoteBreakdownSchema = z.object({
    * `unitCost` by part (6.4.0 Step 20): one per project, in the quote's order, then the uploaded
    * files (`projectId` null). Empty when the print is typed in by hand, and in older quotes.
    */
-  production: z.array(z.object({ projectId: id.nullable(), unitCost: minor })).default([]),
+  production: z
+    .array(
+      z.object({
+        projectId: id.nullable(),
+        /**
+         * The line key when it isn't the project's id (6.6.0 Step 25): `upload:<id>` for an
+         * uploaded file, `QUOTE_PRODUCTION_LINE_KEY` for the print typed in by hand. Absent on an
+         * entry without a project: `QUOTE_UPLOADS_LINE_KEY`, one line for all files, as quotes
+         * before this step have.
+         */
+        key: z.string().optional(),
+        /**
+         * How many of it one print of the quote takes (6.6.0 Step 25); absent: 1. `unitCost`
+         * already has it: the cost of all its copies.
+         */
+        quantity: z.number().int().positive().optional(),
+        unitCost: minor,
+        /**
+         * The price of one copy, written by `computeQuote` when some part has a quantity above 1
+         * (6.6.0 Step 25); left out otherwise, also on parts an earlier pricing left them on.
+         */
+        unitPrice: minor.optional(),
+        /** The failure margin of one copy, written by `computeQuote` as `unitPrice` is. */
+        failureMargin: minor.optional(),
+      }),
+    )
+    .default([]),
   /**
    * The lines' final prices (overrides): the production lines in the quote's order, the manual
    * lines after them. Absent without a price, labour or manual-line override, and in older quotes;

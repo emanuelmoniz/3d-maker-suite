@@ -2,13 +2,12 @@ import {
   type CostBreakdown,
   QUOTE_LABOR_LINE_KEY,
   QUOTE_PRODUCTION_LINE_KEY,
-  QUOTE_UPLOADS_LINE_KEY,
   type QuoteBreakdown,
   type QuoteDiscountLine,
 } from "../schemas/cost.ts";
 import { QUOTE_TAX_TARGETS, type QuoteTaxTarget } from "../schemas/discounts.ts";
 import type { DocumentValue, QuoteLineColumnKey } from "../schemas/documentTypes.ts";
-import { laborTotalOf, taxByRate } from "./cost.ts";
+import { laborTotalOf, quotePartKey, quotePartKind, quotePieceCost, taxByRate } from "./cost.ts";
 
 /** A filament of a line, per print: its colour from the spool, else from the 3MF. */
 export interface QuoteDocumentMaterial {
@@ -105,6 +104,8 @@ type Base = Pick<
   unitCost: number | null;
   /** Priced by the quote's maths: it carries a share of the margin and the markup. */
   calculated: boolean;
+  /** The part's own per-copy failure margin, when it was priced with quantities (Step 25). */
+  ownMargin?: number;
 };
 
 /**
@@ -164,11 +165,13 @@ function baseLines(
     return name !== undefined ? { name } : {};
   };
   if (q.lines) {
-    const costOf = (key: string, kind: string) =>
-      kind === "production"
-        ? q.unitCost
-        : (q.production.find((p) => (p.projectId ?? QUOTE_UPLOADS_LINE_KEY) === key)?.unitCost ??
-          null);
+    const partOf = (key: string) => q.production.find((p) => quotePartKey(p) === key);
+    const costOf = (key: string, kind: string) => {
+      const part = partOf(key);
+      if (part) return quotePieceCost(part);
+      // The print typed in by hand on a quote that keeps no parts: the whole cost is its own.
+      return kind === "production" ? q.unitCost : null;
+    };
     const lines: Base[] = q.lines.map((l) => ({
       kind: l.kind,
       target: l.kind === "manual" ? (l.target ?? "production") : "production",
@@ -179,6 +182,8 @@ function baseLines(
       unitPrice: l.unitPrice,
       amount: l.unitPrice * l.quantity,
       unitCost: l.kind === "manual" ? null : costOf(l.key, l.kind),
+      // The part's own per-copy margin (6.6.0 Step 25), when it was priced with quantities.
+      ownMargin: l.kind === "manual" ? undefined : partOf(l.key)?.failureMargin,
       // An overridden line is a flat total, not multiplied by the prints.
       calculated:
         l.kind !== "manual" && !o.priced?.includes(l.key) && !(l.quantity === 1 && q.quantity > 1),
@@ -186,36 +191,78 @@ function baseLines(
     return [...lines, ...laborLine(q, o, named)];
   }
   const perPrint = q.unitPrice - q.labor;
-  // Typed in by hand, or saved before Step 20: one line, named after the project when there is one.
-  const parts: { kind: QuoteDocumentLine["kind"]; key: string; unitCost: number }[] = q.production
-    .length
-    ? q.production.map((p) =>
-        p.projectId
-          ? { kind: "project", key: p.projectId, unitCost: p.unitCost }
-          : { kind: "uploads", key: QUOTE_UPLOADS_LINE_KEY, unitCost: p.unitCost },
-      )
+  // A part with `unitPrice` is a line at that price, the prints times its own quantity (6.6.0
+  // Step 25); the others keep the split below. The print typed in by hand alone, with the quote's
+  // one project, keeps the project's kind, key and details, as today.
+  const alone = q.production.length === 1 && o.projects.length === 1 && o.projects[0];
+  const first = q.production[0];
+  const typedAlone = !!alone && !!first && quotePartKind(first) === "production";
+  const parts: {
+    kind: QuoteDocumentLine["kind"];
+    key: string;
+    unitCost: number;
+    quantity: number;
+    ownPrice: number | null;
+    ownMargin: number | undefined;
+  }[] = q.production.length
+    ? q.production.map((p) => ({
+        kind: typedAlone ? "project" : quotePartKind(p),
+        key: typedAlone && alone ? alone.id : quotePartKey(p),
+        unitCost: quotePieceCost(p),
+        quantity: p.unitPrice == null ? q.quantity : q.quantity * (p.quantity ?? 1),
+        ownPrice: p.unitPrice ?? null,
+        ownMargin: p.failureMargin,
+      }))
     : o.projects.length === 1 && o.projects[0]
-      ? [{ kind: "project", key: o.projects[0].id, unitCost: q.unitCost }]
+      ? // Typed in by hand, or saved before Step 20: one line, named after the project.
+        [
+          {
+            kind: "project",
+            key: o.projects[0].id,
+            unitCost: q.unitCost,
+            quantity: q.quantity,
+            ownPrice: null,
+            ownMargin: undefined,
+          },
+        ]
       : // No project, no files and no print typed in: no production line to show (6.5.0 Step 9).
         q.unitCost > 0 || perPrint > 0
-        ? [{ kind: "production", key: QUOTE_PRODUCTION_LINE_KEY, unitCost: q.unitCost }]
+        ? [
+            {
+              kind: "production",
+              key: QUOTE_PRODUCTION_LINE_KEY,
+              unitCost: q.unitCost,
+              quantity: q.quantity,
+              ownPrice: null,
+              ownMargin: undefined,
+            },
+          ]
         : [];
-  const costs = parts.reduce((n, p) => n + p.unitCost, 0);
+  // The split of the production price over the parts without their own price, by cost; the last
+  // takes the rest.
+  const split = parts.filter((p) => p.ownPrice == null);
+  const costs = split.reduce((n, p) => n + p.unitCost, 0);
+  const shares = new Map<(typeof parts)[number], number>();
   let left = perPrint;
-  const lines = parts.map((p, i): Base => {
-    const last = i === parts.length - 1;
-    const unitPrice = last ? left : costs > 0 ? Math.floor((perPrint * p.unitCost) / costs) : 0;
-    left -= unitPrice;
+  for (const [i, p] of split.entries()) {
+    const share =
+      i === split.length - 1 ? left : costs > 0 ? Math.floor((perPrint * p.unitCost) / costs) : 0;
+    shares.set(p, share);
+    left -= share;
+  }
+  const lines: Base[] = parts.map((p): Base => {
+    const unitPrice = p.ownPrice ?? shares.get(p) ?? 0;
     return {
       kind: p.kind,
       target: "production",
       key: p.key,
       ...named(p.key, p.kind),
-      quantity: q.quantity,
+      quantity: p.quantity,
       hours: false,
       unitPrice,
-      amount: unitPrice * q.quantity,
+      amount: unitPrice * p.quantity,
       unitCost: p.unitCost,
+      ownMargin: p.ownMargin,
       calculated: true,
     };
   });
@@ -233,6 +280,11 @@ export interface QuoteDocumentLinesInput {
   names?: Record<string, string>;
   /** The line keys whose price the quote typed over the calculated one (overrides). */
   priced?: string[];
+  /**
+   * The uploaded files' names by line key (`upload:<id>`, 6.6.0 Step 25); absent: each uploads
+   * line keeps its default name.
+   */
+  uploads?: { key: string; name: string }[];
   /** The whole print's cost by part, which every quote keeps: the parts of a single line. */
   cost?: Pick<CostBreakdown, "material" | "energy" | "wear" | "maintenance" | "total">;
   clientReference?: string | null;
@@ -254,6 +306,10 @@ export interface QuoteDocumentLinesInput {
  * or manual line flat, the prints not multiplying it — named by `o.names` over the project's name,
  * and labor at the quote's labour total, named by `o.names` too when the labour line has one.
  *
+ * With a part printed several times per print (6.6.0 Step 25), each calculated line is at its
+ * part's own per-copy price and carries that part's margin and markup; an uploaded file with its
+ * own line is named from `o.uploads`.
+ *
  * The values around the price (`splitByWeight`, so each adds up exactly):
  * - a calculated line's price above its cost is its failure margin and markup: the quote's margin
  *   split over those lines by that amount, the markup the rest. An overridden or manual line has
@@ -269,30 +325,54 @@ export function quoteDocumentLines(
   o: QuoteDocumentLinesInput,
 ): QuoteDocumentLine[] {
   const details = q.details ?? {};
+  // The print typed in by hand is the quote's only part (6.6.0 Step 25): on its one project's line,
+  // its figures and its typed name are still under `production`.
+  const [only] = q.production;
+  const typedOnly = q.production.length === 1 && !!only && quotePartKind(only) === "production";
   // A typed-in print keeps its figures as `production` even when named after its one project.
   const detailOf = (key: string) =>
-    details[key] ?? (q.production.length ? undefined : details[QUOTE_PRODUCTION_LINE_KEY]);
+    typedOnly
+      ? { ...details[QUOTE_PRODUCTION_LINE_KEY], ...details[key] }
+      : (details[key] ?? (q.production.length ? undefined : details[QUOTE_PRODUCTION_LINE_KEY]));
   const nameOf = (key: string, kind: QuoteDocumentLine["kind"]) => {
-    const typed = o.names?.[key];
+    const typed =
+      (typedOnly && kind === "project" ? o.names?.[QUOTE_PRODUCTION_LINE_KEY] : undefined) ??
+      o.names?.[key];
     if (typed != null) return typed;
     // A typed name wins over the project's; the uploads and labour lines keep theirs unless typed.
     if (kind === "project")
       return detailOf(key)?.project?.name ?? o.projects.find((p) => p.id === key)?.name ?? "";
+    // The print typed in by hand: the quote's one project's name when no part is that project's.
+    if (kind === "production") {
+      const project = o.projects.length === 1 ? o.projects[0] : undefined;
+      return project && !q.production.some((p) => p.projectId === project.id)
+        ? project.name
+        : undefined;
+    }
+    // An uploaded file of its own (6.6.0 Step 25): the name the quote holds for it.
+    if (kind === "uploads") return o.uploads?.find((u) => u.key === key)?.name;
     return undefined;
   };
   const base = baseLines(q, o, nameOf);
 
-  // The failure margin and markup of the calculated lines.
+  // The failure margin and markup of the calculated lines: a line whose part carries its own
+  // per-copy margin (6.6.0 Step 25) keeps it, the markup the rest; the others share the quote's
+  // margin by weight, as today.
   const calc = base.filter((l) => l.calculated && l.unitCost != null);
-  const surplus = calc.map((l) => Math.max(0, l.unitPrice - (l.unitCost ?? 0)));
+  const ownLines = calc.filter((l) => l.ownMargin != null);
+  const rest = calc.filter((l) => l.ownMargin == null);
+  const surplus = rest.map((l) => Math.max(0, l.unitPrice - (l.unitCost ?? 0)));
   const room = surplus.reduce((n, s) => n + s, 0);
   const margins = splitByWeight(Math.min(q.failureMargin, room), surplus);
-  const shares = new Map(
-    calc.map((l, i) => {
-      const margin = margins[i] ?? 0;
-      return [l, { failureMargin: margin, markup: (surplus[i] ?? 0) - margin }] as const;
-    }),
-  );
+  const shares = new Map<Base, { failureMargin: number; markup: number }>();
+  for (const l of ownLines) {
+    const margin = l.ownMargin ?? 0;
+    shares.set(l, { failureMargin: margin, markup: l.unitPrice - (l.unitCost ?? 0) - margin });
+  }
+  for (const [i, l] of rest.entries()) {
+    const margin = margins[i] ?? 0;
+    shares.set(l, { failureMargin: margin, markup: (surplus[i] ?? 0) - margin });
+  }
 
   // Each target's discount and tax, split over its lines.
   const discountOf = new Map<Base, QuoteDocumentLine["discount"]>();
@@ -336,7 +416,7 @@ export function quoteDocumentLines(
   const single = production.length === 1 ? production[0] : undefined;
 
   return base.map((l): QuoteDocumentLine => {
-    const { unitCost, calculated: _, ...line } = l;
+    const { unitCost, ownMargin: _m, calculated: _, ...line } = l;
     const d = l.kind === "labor" || l.kind === "manual" ? undefined : detailOf(l.key);
     const p = l.kind === "project" ? d?.project : undefined;
     const parts =
@@ -403,7 +483,8 @@ export function quoteLineValues(
         ? // An override names the uploads line; without one it stays "Uploaded files".
           (l.name ?? words.uploadedFiles)
         : l.kind === "production"
-          ? words.production
+          ? // A typed name names the print by hand; without one it stays the type's word.
+            (l.name ?? words.production)
           : (l.name ?? "");
   const materials = l.materials ?? [];
   const colors = materials

@@ -113,6 +113,133 @@ describe("quoteDocumentLines", () => {
     expect(lines[3]?.hours).toBe(true);
   });
 
+  it("prices a part printed several times per copy, per copy (6.6.0 Step 25)", () => {
+    const s = {
+      ...base,
+      failureMarginPct: 5,
+      markupPct: 30,
+      laborHours: 1,
+      laborRatePerHour: 1000,
+      quantity: 2,
+    };
+    const production = [
+      { projectId: "a", unitCost: 666, quantity: 2 },
+      { projectId: null, key: "upload:file1", unitCost: 300, quantity: 3 },
+    ];
+    const q = computeQuote(966, s, production);
+    const lines = quoteDocumentLines(q, { projects, labor: { hours: 1, ratePerHour: 1000 } });
+    expect(lines.map((l) => [l.kind, l.quantity, l.unitPrice])).toEqual([
+      ["project", 4, 450],
+      ["uploads", 6, 135],
+      ["labor", 2, 1000],
+    ]);
+    // The lines add up to the price per print times the prints.
+    expect(sum(lines.map((l) => l.amount))).toBe(q.unitPrice * q.quantity);
+    // Each line's cost, margin and markup are of one copy and add up to its price.
+    for (const l of lines.slice(0, 2))
+      expect((l.cost?.total ?? 0) + (l.failureMargin ?? 0) + (l.markup ?? 0)).toBe(l.unitPrice);
+    expect(lines[0]).toMatchObject({ cost: { total: 333 }, failureMargin: 17, markup: 100 });
+    expect(lines[1]).toMatchObject({ cost: { total: 100 }, failureMargin: 5, markup: 30 });
+  });
+
+  it("prices the document's overrides with own quantities (6.6.0 Step 25)", () => {
+    const s = { ...base, failureMarginPct: 5, markupPct: 30, quantity: 2 };
+    const production = [
+      { projectId: "a", unitCost: 666, quantity: 2 },
+      { projectId: null, key: "upload:file1", unitCost: 300, quantity: 3 },
+    ];
+    const q = computeQuote(966, s, production, { prices: { a: 2000 } });
+    const lines = quoteDocumentLines(q, { projects, priced: ["a"] });
+    expect(lines.map((l) => [l.key, l.kind, l.quantity, l.unitPrice])).toEqual([
+      ["a", "project", 1, 2000],
+      ["upload:file1", "uploads", 6, 135],
+    ]);
+    expect(sum(lines.map((l) => l.amount))).toBe(
+      sum(q.lines?.map((l) => l.unitPrice * l.quantity) ?? []) + laborTotalOf(q),
+    );
+    // The file's margin and markup are its part's own, of one copy.
+    expect(lines[1]).toMatchObject({ failureMargin: 5, markup: 30, cost: { total: 100 } });
+  });
+
+  it("names each uploaded file of its own from the form's uploads (6.6.0 Step 25)", () => {
+    const production = [
+      { projectId: null, key: "upload:aaa", unitCost: 100 },
+      { projectId: null, key: "upload:bbb", unitCost: 200 },
+    ];
+    const q = computeQuote(300, base, production);
+    const lines = quoteDocumentLines(q, {
+      projects,
+      uploads: [
+        { key: "upload:aaa", name: "Bracket" },
+        { key: "upload:bbb", name: "Hook" },
+      ],
+    });
+    expect(lines.map((l) => [l.kind, l.name, l.unitPrice])).toEqual([
+      ["uploads", "Bracket", 100],
+      ["uploads", "Hook", 200],
+    ]);
+  });
+
+  it("keeps the typed-in print the project's line when alone, a production line beside one", () => {
+    const alone = computeQuote(100, base, [{ projectId: null, key: "production", unitCost: 100 }]);
+    const lines = quoteDocumentLines(alone, { projects: [{ id: "a", name: "Lamp" }] });
+    expect(lines.map((l) => [l.kind, l.key, l.name])).toEqual([["project", "a", "Lamp"]]);
+
+    const beside = computeQuote(400, base, [
+      { projectId: "a", unitCost: 300 },
+      { projectId: null, key: "production", unitCost: 100 },
+    ]);
+    const two = quoteDocumentLines(beside, { projects });
+    expect(two.map((l) => [l.kind, l.key])).toEqual([
+      ["project", "a"],
+      ["production", "production"],
+    ]);
+    expect(
+      quoteDocumentLines(beside, { projects, names: { production: "Hand print" } })[1]?.name,
+    ).toBe("Hand print");
+  });
+
+  it("keeps the typed-in print's figures and typed name on its one project's line (6.6.0 Step 25)", () => {
+    const q = {
+      ...computeQuote(100, base, [{ projectId: null, key: "production", unitCost: 100 }]),
+      details: {
+        production: { grams: 42, printTimeSeconds: 3600, plates: null },
+        // As the server stamps it on every save.
+        a: { project: { name: "Lamp", number: 1, description: null, tags: [], updatedAt: "" } },
+      },
+    };
+    const one = { projects: [{ id: "a", name: "Lamp" }] };
+    expect(quoteDocumentLines(q, one)[0]).toMatchObject({
+      kind: "project",
+      name: "Lamp",
+      grams: 42,
+      printTimeSeconds: 3600,
+      project: { number: 1 },
+    });
+    expect(quoteDocumentLines(q, { ...one, names: { production: "Hand print" } })[0]).toMatchObject(
+      { key: "a", name: "Hand print", grams: 42 },
+    );
+  });
+
+  it("costs a typed-in print beside a project per copy with overrides too (6.6.0 Step 25)", () => {
+    const s = { ...base, failureMarginPct: 5, markupPct: 30, quantity: 2 };
+    const production = [
+      { projectId: "a", unitCost: 300 },
+      { projectId: null, key: "production", unitCost: 200, quantity: 2 },
+    ];
+    const lines = quoteDocumentLines(computeQuote(500, s, production, { labor: 1000 }), {
+      projects,
+    });
+    expect(lines[1]).toMatchObject({
+      kind: "production",
+      quantity: 4,
+      unitPrice: 135,
+      cost: { total: 100 },
+      failureMargin: 5,
+      markup: 30,
+    });
+  });
+
   it("puts any rounding of hours × rate on the labor line", () => {
     // 1/3 h at 1000: 333.33…, the quote's labor is 333.
     const q = computeQuote(
