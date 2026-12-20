@@ -1,0 +1,42 @@
+import type { CleanEmailAction, SentEmailStats, SentEmailSummary } from "@3d-maker-suite/core";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import type { ListQuery } from "../components/DataTable.tsx";
+import { ApiError, api } from "./api.ts";
+import { useListPage } from "./list.ts";
+
+/** What changes how a list shows, not what it lists (6.6.0 Step 27c). */
+const VIEW_ONLY = ["page", "pageSize", "sort"];
+
+/** The query without page and sort: what the statistics and cleaning share with the table. */
+export const filtersOf = (query: ListQuery): ListQuery =>
+  Object.fromEntries(Object.entries(query).filter(([k]) => !VIEW_ONLY.includes(k)));
+
+/** The email history, a page at a time. */
+export const useSentEmails = (query: ListQuery) =>
+  useListPage<SentEmailSummary>(["emails", "list"], "/api/emails", query);
+
+/** What the filtered emails hold, and how many each clean action would touch. */
+export const useSentEmailStats = (query: ListQuery) => {
+  const filters = filtersOf(query);
+  return useQuery({
+    queryKey: ["emails", "stats", filters],
+    queryFn: () => api<SentEmailStats>("GET", `/api/emails/stats?${new URLSearchParams(filters)}`),
+  });
+};
+
+/** A clean action on every email the filters match, on all pages. `expected` guards against a
+ * change in between: the server refuses when the count moved (409 `emails_changed`). */
+export function useCleanEmails(query: ListQuery) {
+  const qc = useQueryClient();
+  const filters = filtersOf(query);
+  return useMutation({
+    mutationFn: (v: { action: CleanEmailAction; expected: number }) =>
+      api<{ cleaned: number }>("POST", `/api/emails/clean?${new URLSearchParams(filters)}`, v),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["emails"] }),
+    // The count moved in between: refresh so the dialog can show the new one and ask again.
+    onError: (err) => {
+      if (err instanceof ApiError && err.code === "emails_changed")
+        qc.invalidateQueries({ queryKey: ["emails"] });
+    },
+  });
+}

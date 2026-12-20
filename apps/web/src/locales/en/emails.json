@@ -84,6 +84,49 @@
     "useAccent": "Use the accent color",
     "hint": "A button whose text or link is empty when the email is sent is left out."
   },
+  "history": {
+    "title": "Email history",
+    "hint": "Every email the app sent, with its message and attachments.",
+    "empty": "No emails sent yet.",
+    "columns": {
+      "sentAt": "Sent",
+      "type": "Type",
+      "subject": "Subject",
+      "to": "To",
+      "item": "For",
+      "user": "Sent by",
+      "attachments": "Attachments",
+      "size": "Size"
+    },
+    "order": "Order",
+    "removed": "Deleted",
+    "more": "{{to}} +{{count}}",
+    "stats": {
+      "title": "Statistics",
+      "filtered": "Only the emails the filters show.",
+      "emails": "Emails",
+      "attachments": "Attachments",
+      "contentSize": "Messages size",
+      "attachmentSize": "Attachments size",
+      "total": "Total size",
+      "oldest": "Oldest email"
+    },
+    "clean": {
+      "title": "Clean up",
+      "hint": "These act on every email the table's filters show, on all its pages.",
+      "attachments": "Delete attachments ({{count, number}})",
+      "content": "Delete messages ({{count, number}})",
+      "emails": "Delete emails ({{count, number}})",
+      "attachmentsBody_one": "The attachments of {{count, number}} email are deleted. Its message stays. This can't be undone.",
+      "attachmentsBody_other": "The attachments of {{count, number}} emails are deleted. Their messages stay. This can't be undone.",
+      "contentBody_one": "The message of {{count, number}} email is deleted. Its line and attachments stay, but it can't be sent again. This can't be undone.",
+      "contentBody_other": "The messages of {{count, number}} emails are deleted. Their lines and attachments stay, but they can't be sent again. This can't be undone.",
+      "emailsBody_one": "{{count, number}} email is deleted with its message and attachments. This can't be undone.",
+      "emailsBody_other": "{{count, number}} emails are deleted with their messages and attachments. This can't be undone.",
+      "all": "No filter is on: this is the whole history.",
+      "changed": "The list changed. Check the new count and confirm again."
+    }
+  },
   "start": {
     "title": "New email template",
     "submit": "Create",

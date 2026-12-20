@@ -10,6 +10,7 @@ import { Section } from "../../components/Section.tsx";
 import { usePrefsDraft } from "../../lib/preferences.ts";
 import { useEmailTemplateActions, useEmailTemplates } from "../../lib/templates.ts";
 import { ChannelCards } from "../alerts/ChannelsSection.tsx";
+import { EmailHistory } from "../emails/EmailHistory.tsx";
 import { SelectField } from "./documents/fields.tsx";
 import type { EmailStartFrom } from "./emails/EmailTemplatePage.tsx";
 import { EMAIL_TYPE_LABELS } from "./emails/labels.ts";
@@ -138,6 +139,7 @@ export function EmailsPage() {
         />
       </Section>
       <ChannelCards only="email" wide />
+      <EmailHistory />
       {adding && <NewTemplateDialog onCancel={() => setAdding(false)} />}
     </SavePage>
   );

@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { emptyEmailContent } from "../packages/core/src/schemas/emailSections.ts";
 import { expect, test } from "./fixtures.ts";
 import { type Api, png, saveChanges } from "./helpers.ts";
 import { decodeMail, smtpSink } from "./smtpSink.ts";
@@ -394,4 +395,130 @@ test("emails: a quote template holds default To, Cc and Bcc", async ({ page, app
   await expect
     .poll(async () => (await templates(app.api)).find((x) => x.name === "Quote (copy)"))
     .toMatchObject(lists);
+});
+
+test("emails: the history lists what was sent, its statistics follow the filters, and cleaning asks first", async ({
+  page,
+  app,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  const sink = await smtpSink();
+  try {
+    // The mail server, then one test email through it.
+    await page.goto("/settings/emails");
+    const smtp = page.getByRole("region", { name: "Email (SMTP)" });
+    await smtp.getByRole("checkbox", { name: "Send alerts here" }).check();
+    await smtp.getByLabel("SMTP server").fill("127.0.0.1");
+    await smtp.getByLabel("Port").fill(String(sink.port));
+    await smtp.getByLabel("From address").fill("app@example.com");
+    await smtp.getByLabel("To address").fill("me@example.com");
+    await saveChanges(page);
+    await smtp.getByRole("button", { name: "Send test" }).click();
+    await expect.poll(() => sink.messages.length).toBe(1);
+
+    // Two quotes, each with its PDF sent by email.
+    const ana = await app.api<{ id: string }>("POST", "/api/clients", {
+      name: "Ana",
+      mobile: "911",
+      email: "ana@client.test",
+    });
+    const quote = {
+      form: {},
+      cost: { material: 1, energy: 1, wear: 0, maintenance: 0, total: 2, unpricedGrams: 0 },
+      quote: {
+        unitCost: 2,
+        labor: 0,
+        failureMargin: 0,
+        subtotal: 2,
+        markup: 0,
+        unitPrice: 2,
+        quantity: 1,
+        total: 2,
+      },
+    };
+    for (const extra of [{ clientId: ana.id }, {}]) {
+      const q = await app.api<{ id: string }>("POST", "/api/costs/quotes", { ...quote, ...extra });
+      await page.goto(`/quotes/${q.id}`);
+      const made = page.waitForEvent("download");
+      await page
+        .getByRole("region", { name: "Quote document", exact: true })
+        .getByRole("button", { name: "Generate" })
+        .click();
+      await made;
+      await app.api("POST", `/api/costs/quotes/${q.id}/send`, {
+        to: ["ana@client.test"],
+        subject: "Quote attached",
+        content: emptyEmailContent(),
+      });
+    }
+    await expect.poll(() => sink.messages.length).toBe(3);
+
+    // The history sits below the mail server card, with the three emails.
+    await page.goto("/settings/emails");
+    // The section and its table wrapper share the name; the section is the outer one.
+    const history = page.getByRole("region", { name: "Email history", exact: true }).first();
+    await expect(history).toBeVisible();
+    const smtpBox = await smtp.boundingBox();
+    const historyBox = await history.boundingBox();
+    expect(historyBox?.y ?? 0).toBeGreaterThan(smtpBox?.y ?? 0);
+    const table = history.getByRole("table");
+    await expect(table.getByRole("row")).toHaveCount(4); // header + three emails
+    const dl = history.locator("dl");
+    const stat = (label: string) => dl.locator(`dt:text-is("${label}") + dd`);
+    await expect(stat("Emails")).toHaveText("3");
+    await expect(stat("Attachments")).toHaveText("2");
+    // The test email's row, to compare after the cleanings. Body rows only: the header's hidden
+    // filter options name every type.
+    const bodyRows = table.locator("tbody tr");
+    const testRow = await bodyRows.filter({ hasText: "Test email" }).textContent();
+
+    // The Type filter: two quote rows, and the statistics follow it.
+    await history.getByRole("button", { name: "Filter by Type" }).click();
+    await history.getByRole("checkbox", { name: "Quote", exact: true }).check();
+    await history.getByRole("button", { name: "Apply" }).click();
+    await expect(table.getByRole("row")).toHaveCount(3);
+    await expect(stat("Emails")).toHaveText("2");
+    const size = await stat("Messages size").textContent();
+    expect(size).toBeTruthy();
+
+    // Delete attachments: the dialog says what goes and how many; Cancel changes nothing.
+    await history.getByRole("button", { name: "Delete attachments (2)" }).click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog).toContainText("The attachments of 2 emails are deleted.");
+    await dialog.getByRole("button", { name: "Cancel" }).click();
+    await expect(dialog).toHaveCount(0);
+    await expect(table.getByText("Deleted", { exact: true })).toHaveCount(0);
+
+    // Confirmed: both quote rows say Deleted; the test email is as it was.
+    await history.getByRole("button", { name: "Delete attachments (2)" }).click();
+    await dialog.getByRole("button", { name: "Confirm" }).click();
+    await expect(dialog).toHaveCount(0);
+    await expect(table.getByText("Deleted", { exact: true })).toHaveCount(2);
+    await history.getByRole("button", { name: "Clear filters" }).click();
+    await expect(table.getByRole("row")).toHaveCount(4);
+    await expect(bodyRows.filter({ hasText: "Test email" })).toHaveText(testRow ?? "");
+    await expect(table.getByText("Deleted", { exact: true })).toHaveCount(2);
+
+    // Delete emails with the Type filter on: the test email stays.
+    await history.getByRole("button", { name: "Filter by Type" }).click();
+    await history.getByRole("checkbox", { name: "Quote", exact: true }).check();
+    await history.getByRole("button", { name: "Apply" }).click();
+    await history.getByRole("button", { name: "Delete emails (2)" }).click();
+    await dialog.getByRole("button", { name: "Confirm" }).click();
+    await expect(dialog).toHaveCount(0);
+    await expect(table.getByRole("row")).toHaveCount(2); // header and the empty list
+    await expect(stat("Emails")).toHaveText("0");
+    await history.getByRole("button", { name: "Clear filters" }).click();
+    await expect(table.getByRole("row")).toHaveCount(2);
+    await expect(stat("Emails")).toHaveText("1");
+    await expect(bodyRows.filter({ hasText: "Test email" })).toHaveCount(1);
+
+    // No sideways scroll on a phone.
+    await page.setViewportSize({ width: 375, height: 800 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+      375,
+    );
+  } finally {
+    await sink.close().catch(() => {});
+  }
 });

@@ -13,6 +13,7 @@ Open **Settings**, then the **Emails** tab.
 | Open the tab, set up the mail server and edit the templates | **Emails** |
 | Choose to get alerts by email | Any account, in [My account](My-Account.md#my-delivery) |
 | Send a quote with a **Quote** template | **Write** on **Quotes, orders and clients**, see [Send a quote](Quotes.md#send-a-quote) |
+| See the email history, and clean it | **Emails** for alerts and tests; **Quotes** Read to see and Write to clean, for quote and order emails, see [Who sees which emails](#who-sees-which-emails) |
 
 **Emails** is a switch on a role; its (i) icon says **The mail server (SMTP) and the email templates.** Updating to 6.4.0 gives it to every role and user that had **Alert settings**. Everything on the tab is shared by everyone who uses this server. Works the same with or without a hub.
 
@@ -22,7 +23,7 @@ You need the details of a mail server: its address, port, a sender address and, 
 
 ## Emails tab
 
-The tab has two parts: the **Email templates** table, where every change is saved at once, and below it the **Email (SMTP)** card, whose changes wait for **Save** at the bottom (see [Save your changes](Settings-General.md#save-your-changes)).
+The tab has three parts: the **Email templates** table, where every change is saved at once; below it the **Email (SMTP)** card, whose changes wait for **Save** at the bottom (see [Save your changes](Settings-General.md#save-your-changes)); and below that the **Email history**, the list of every email the app sent, with its statistics and cleaning.
 
 ### Email (SMTP)
 
@@ -162,7 +163,42 @@ Since version 6.6, every email the app sends is kept: alerts, tests and quotes, 
 - The same attachment is stored once, however many emails carried it, such as your logo. The files are in the data folder (`email-files`), and [backups](Backups-and-Restore.md#what-a-backup-holds) hold the emails and their files.
 - The mail server's login and password are never part of it.
 
-For now you see a quote's emails on its page, under **History**, see [Send a quote](Quotes.md#send-a-quote).
+You also see a quote's emails on its page, under **History**, see [Send a quote](Quotes.md#send-a-quote).
+
+### The history table
+
+The **Email history** table lists every email, newest first. As in every list, the filters and sorting are in the column headers.
+
+| Column | What it shows |
+|---|---|
+| **Sent** | When it was sent, with its date and time |
+| **Type** | **Alert**, **Test email**, **Quote** or **Order** |
+| **Subject** | The email's subject |
+| **To** | The To addresses, with **+n** when the email also went to Cc or Bcc; all of them when you point at the cell |
+| **For** | The quote or order it was for, a link while it still exists, else the name it had |
+| **Sent by** | Who sent it, as named then; empty for alerts and without accounts |
+| **Attachments** | How many files it carries, or **Deleted** once some of them were removed |
+| **Size** | The message and the files together |
+
+### The statistics
+
+Under the table, **Statistics** counts what the table's filters show: **Emails**, **Attachments**, **Messages size**, **Attachments size**, **Total size** and **Oldest email**. With a filter on, a line says the figures count only the emails the filters show. The figures follow the filters, not the page: paging and sorting don't change them.
+
+### Cleaning
+
+Below the statistics, **Clean up** offers three actions, each with the count it would touch and each asking first with what goes, how many, and that it can't be undone:
+
+| Action | What it deletes | What stays |
+|---|---|---|
+| **Delete attachments** | The files the matched emails carry | Their messages and their lines |
+| **Delete messages** | The matched emails' message | Their lines and their attachments; the email can't be sent again |
+| **Delete emails** | The matched emails, message and files together | Nothing of them |
+
+Each acts on **every** email the table's filters match, on all its pages, and on no other: with a filter on, only those emails are touched. Without a filter, the action says this is the whole history. If the count changed in between, the dialog says the list changed, refreshes the counts and asks again.
+
+### Who sees which emails
+
+Alerts and tests belong to the **Emails** settings: seeing and cleaning them needs **Emails**. A quote's or order's emails need **Quotes, orders and clients**: Read to see them, Write to clean them. Someone without a right sees none of those emails, and the counts leave them out. Without accounts, every email is reached.
 
 ## Common tasks
 
