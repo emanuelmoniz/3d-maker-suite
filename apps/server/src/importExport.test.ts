@@ -254,11 +254,12 @@ it("a spool's filament preset: by name, by source key when two slicers share it,
   );
   const unresolved = [{ column: "preset", code: "unresolved" }];
   expect(p.rows.map((r) => r.errors)).toEqual([[], [], unresolved, unresolved]);
+  // Sorted by the name, not the number: "PLA #00ff00" comes before "PLA #ff0000".
   expect(
     (await get("/api/filament/spools?sort=filament")).items.map(
       (s: { presetId: string }) => s.presetId,
     ),
-  ).toEqual([galaxy, orca]);
+  ).toEqual([orca, galaxy]);
   // The shared name goes out as its source key, so it comes back as the same preset.
   const file = await exported("spools");
   expect(file).toContain("orca-slicer:system/Bambu PLA Basic");

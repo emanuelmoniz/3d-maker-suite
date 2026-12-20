@@ -265,10 +265,16 @@ export const filamentName = (brand: SQLWrapper, material: SQLWrapper, name: SQLW
   sql<string>`trim(${brandModel(brand, brandModel(material, sql`coalesce(nullif(${name}, ''), ${material})`))})`;
 
 /**
+ * A spool's name without its number: "Bambu Lab PLA Matte Scarlet Red"; the Filament column
+ * sorts by it.
+ */
+export const spoolLabel = sql<string>`${filamentName(spoolBrand, spoolMaterial, spools.name)} || ' ' || coalesce(nullif(${spools.colorName}, ''), ${spools.colorHex})`;
+
+/**
  * A spool's display name, "012-Bambu Lab PLA Matte Scarlet Red" (the hex without a colour name),
  * as the web's `spoolName()` builds it in English. Fixed here: import files match spools by it.
  */
-export const spoolName = sql<string>`printf('%03d', ${spools.number}) || '-' || ${filamentName(spoolBrand, spoolMaterial, spools.name)} || ' ' || coalesce(nullif(${spools.colorName}, ''), ${spools.colorHex})`;
+export const spoolName = sql<string>`printf('%03d', ${spools.number}) || '-' || ${spoolLabel}`;
 
 /** The libraries a spool row is linked to, as the API returns them (`Spool.sources`). */
 const spoolLibraries = sql<{ library: string; linkedAt: string | null }[]>`(

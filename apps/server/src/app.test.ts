@@ -188,12 +188,27 @@ describe("listPage filters", () => {
       materialId: petg.materialId,
       initialGrams: 500,
     });
+    // Number 3 comes by name before number 2: its label starts with a lowercase brand.
+    const brandAmber = await post("/api/filament-brands", { name: "amber" });
+    await post("/api/filament/spools", {
+      brandId: brandAmber.id,
+      materialId: matPla.id,
+      initialGrams: 750,
+    });
     expect(await names("/api/filament/spools?filament=basic", "initialGrams")).toEqual([1000]);
-    expect(await names("/api/filament/spools?sort=-filament", "initialGrams")).toEqual([500, 1000]);
+    // Sort by the name as shown, without its number: amber (3) before Zed (2), Acme (1) first.
+    expect(await names("/api/filament/spools?sort=filament", "initialGrams")).toEqual([
+      1000, 750, 500,
+    ]);
+    expect(await names("/api/filament/spools?sort=-filament", "initialGrams")).toEqual([
+      500, 750, 1000,
+    ]);
     // The spool's display name: "002-Zed PETG #808080".
     expect(
       await names("/api/filament/spools?filament=002-zed%20petg%20%23808080", "number"),
     ).toEqual([2]);
+    // The filter keeps the number: "002" still finds spool 2.
+    expect(await names("/api/filament/spools?filament=002", "number")).toEqual([2]);
     expect(await names("/api/filament/presets?filament=petg", "brand")).toEqual(["Zed"]);
 
     db.insert(schema.projects)

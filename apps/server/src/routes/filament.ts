@@ -40,6 +40,7 @@ import {
   presetMaterial,
   presetSource,
   spoolColumns,
+  spoolLabel,
   spoolName,
 } from "../lib/catalog.ts";
 import { deleteItem, presetUsed } from "../lib/dependents.ts";
@@ -179,8 +180,8 @@ export const filamentRoutes =
             createdAt: spools.createdAt,
             remainingGrams: spools.remainingGrams,
             purchasedAt: spools.purchasedAt,
-            // The name starts with the number: sorting by it sorts the name as shown (2 before 10).
-            filament: spools.number,
+            // By the name as shown, without its number; two spools of the same name stay in the order they were added
+            filament: sql`${spoolLabel} COLLATE NOCASE`,
             status: spools.status,
           },
           defaultSort: "remainingGrams",

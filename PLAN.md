@@ -27,7 +27,7 @@ Only the plan in progress lives here. Earlier plans (4.1.0 to 6.5.0) were remove
 | 25 | Quote maths: each project, file and print by hand counts its own number of times, and a line can be removed (price and document) | todo | Qwen | xhigh | Opus | High |
 | 24b | Print setup: a quantity field on each file and each plate | todo | Qwen | high | Sonnet | Medium |
 | 24 | Print setup: how many times each file and each plate is printed (stored, and counted in every cost) | todo | Qwen | high | Opus | High |
-| 23 | Filament table: the Filament column sorts by name, not by number | todo | Qwen | high | Sonnet | Medium |
+| 23 | Filament table: the Filament column sorts by name, not by number | ✅ verified | Qwen | high | Sonnet | Medium |
 | Release 6.6.0-alpha.5 | - | ✅ verified | Claude · Haiku | Low | none | - |
 | 22 | Template editor: a variable as a link's address shows its value and links to it | ✅ verified | Qwen | high | Sonnet | Medium |
 | 21 | Project page: with no prints yet, "Production cost of one print" takes the full width | ✅ verified | Qwen | low | Sonnet | Medium |
@@ -740,7 +740,7 @@ The three existing tests of the file, `DocumentTemplatePage.test.tsx` and `Email
 **Done when:** every step above is `verified`; `dev` and the tag `v6.6.0-alpha.5` are pushed; the workflow is green; the pre-release is published.
 
 ### Step 23 - Filament table: the Filament column sorts by name, not by number
-**Status:** todo
+**Status:** verified
 **Builder:** Qwen · high · **Verifier:** Sonnet · Medium
 **Needs:** none
 **Why:** the column sorts by the spool's number, because the name starts with it; people look for a filament by its name. Its filter must keep finding a spool by number too.
@@ -757,7 +757,8 @@ The three existing tests of the file, `DocumentTemplatePage.test.tsx` and `Email
 **Commit:** `fix(filament): the Filament column sorts by name`
 **Handoff:** -
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · clean · nothing
 
 ### Step 24 - Print setup: how many times each file and each plate is printed (stored, and counted in every cost)
 **Status:** todo
