@@ -18,7 +18,7 @@ Only the plan in progress lives here. Earlier plans (4.1.0 to 6.5.0) were remove
 | 27c | Settings → Emails: the email history table, its statistics and the cleaning actions | todo | Qwen | high | Opus | High |
 | 27b | Sent emails: the API to list, open, count, clean and resend them | todo | Claude · Sonnet | High | Opus | High |
 | 27 | Every email sent is stored, with its attachments | todo | Claude · Opus | Medium | Opus | High |
-| 26e | Quote page: the Quote document section, with Generate, Send and Download in one line and the document shown | todo | Qwen | high | Sonnet | Medium |
+| 26e | Quote page: the Quote document section, with Generate, Send and Download in one line and the document shown | ✅ verified | Qwen | high | Sonnet | Medium |
 | 26d | Quote page, Overview: the quote lines with their type, and calculated lines can be removed and restored | ✅ verified | Qwen | high | Sonnet | Medium |
 | 26c | Quote page, Print by hand: pick a spool or write the material, in rows of three | ✅ verified | Qwen | high | Sonnet | Medium |
 | 26b | Quote page, Print Setup: Project, Upload file, Files and plates and Print by hand as folding sections | built | Qwen | high | Sonnet | Medium |
@@ -1036,7 +1036,7 @@ Nothing about what is saved or priced changes, except the status of a new quote.
 - Round 1 · verified · clean · nothing
 
 ### Step 26e - Quote page: the Quote document section, with Generate, Send and Download in one line and the document shown
-**Status:** todo
+**Status:** verified
 **Builder:** Qwen · high · **Verifier:** Sonnet · Medium
 **Needs:** Step 26
 **Read first:** `apps/web/src/pages/quotes/QuoteDocument.tsx` · `apps/web/src/components/PdfPages.tsx` · `apps/web/src/pages/settings/documents/TemplatePreview.tsx` lines 165-270 (its zoom buttons and scroller) · `apps/web/src/lib/cost.ts`, `quoteDocumentUrl`, `useGenerateQuoteDocument` · `e2e/quotes.e2e.ts` lines 524-640 · `scripts/screenshots.shot.ts` lines 285-310
@@ -1055,9 +1055,11 @@ Nothing about what is saved or priced changes, except the status of a new quote.
 **Checks:** `pnpm check:changed --step 26e --e2e e2e/quotes.e2e.ts e2e/route-access.e2e.ts e2e/document-templates.e2e.ts e2e/responsive.e2e.ts`
 **Done when:** the section shows Generate or Generate again, Send and Download in that order on one line, with the right one highlighted; once made, the document is shown on the page
 **Commit:** `feat(quotes): the quote document shown on its page`
-**Handoff:** -
+**Handoff:**
+-
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · small fixes · ADR 0025 button names
 
 ### Step 27 - Every email sent is stored, with its attachments
 **Status:** todo

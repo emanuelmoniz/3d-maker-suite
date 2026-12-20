@@ -160,9 +160,9 @@ test("document templates: a template built from empty in the editor, and a quote
     },
   });
   await page.goto(`/quotes/${q.id}`);
-  const doc = page.getByRole("region", { name: "Quote document" });
+  const doc = page.getByRole("region", { name: "Quote document", exact: true });
   const made = page.waitForEvent("download");
-  await doc.getByRole("button", { name: "Generate document" }).click();
+  await doc.getByRole("button", { name: "Generate" }).click();
   expect(await pageSize((await (await made).path()) as string)).toEqual([595, 842]);
 
   const picker = page.getByLabel("Document template");

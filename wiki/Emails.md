@@ -57,7 +57,7 @@ Each email is built from a template: a **Subject** and a **Message** made of sec
 |---|---|
 | **Alert** | Every alert sent by email |
 | **Test email** | **Send test**, here and in [My account](My-Account.md#my-delivery) |
-| **Quote** | **Send quote** on a quote's page: the window starts with the default and offers the others. See [Send a quote](Quotes.md#send-a-quote) |
+| **Quote** | **Send** on a quote's page: the window starts with the default and offers the others. See [Send a quote](Quotes.md#send-a-quote) |
 
 Each type has a **Built-in** template. You can edit it, but not remove it: the reset arrow brings back its shipped subject and message.
 

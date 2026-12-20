@@ -313,12 +313,12 @@ The last section of the form, **Quote document**, makes a PDF to hand to the cli
 
 The quote uses the default template. When there is more than one quote template, this section has a **Document template** field: **Default (…)**, or one of the others, with **Edit template** next to it. It is saved with the quote, so picking another one makes the document out of date until you generate it again. A quote whose template was removed uses the default. **Edit template** opens the template the quote uses in [the template editor](Documents.md#the-editor), if your role has **Manage** on **Quotes, orders and clients**; leaving a quote with unsaved changes asks first. A new quote shows the field and the line **Save the quote first, then make its document here.**
 
-- **Generate document** makes it and downloads it. A new quote shows the button once it's saved.
-- **Download document** downloads it again. The line above says when it was made.
-- With changes you haven't saved, the button waits and says **Save first**: the document only shows what is saved.
-- **Save changes** after the document was made makes it out of date: the page says the quote changed since, **Download document** goes, and **Generate again** makes a new one. Archiving the quote doesn't.
-- **Generate again** also shows next to **Download document**, for when you changed your company details, logo or the template.
-- **Send quote** shows after **Generate again** once the document is up to date: see [Send a quote](#send-a-quote).
+- **Generate** makes it and downloads it. A new quote shows the button once it's saved. Once a document exists, the button is **Generate again** — for when you changed your company details, logo or the template too.
+- **Send** opens the send window. Pressable once the document is up to date: see [Send a quote](#send-a-quote).
+- **Download** downloads it again. The line above says when it was made. A link once the document is up to date, greyed out before that.
+- With changes you haven't saved, **Generate** and **Send** wait and say **Save first**: the document only shows what is saved.
+- **Save changes** after the document was made makes it out of date: the page says the quote changed since, **Send** and **Download** wait, and **Generate again** makes a new one. Archiving the quote doesn't.
+- Once a quote has a document, it shows under the buttons on the page, with the template editor's zoom controls. An out-of-date document still shows, with the line above saying it changed since.
 - **Couldn't make the document.** means the server refused it. Try again.
 
 What the built-in template holds (a template can change the paper, layout and colour; one made before version 6.5 also keeps its own title, logo size and texts):
@@ -345,7 +345,7 @@ The PDF is kept with the quote in the data folder (`quote-docs`), so [backups](B
 
 ### Send a quote
 
-**Send quote**, under **Quote document**, emails the document to the client from the app. It shows once the document is up to date, and waits with **Save first** while you have unsaved changes. It opens a window:
+**Send**, under **Quote document**, emails the document to the client from the app. It is pressable once the document is up to date, and waits with **Save first** while you have unsaved changes. It opens a window:
 
 | Field | What it means | Required | Example |
 |---|---|---|---|
@@ -370,7 +370,7 @@ The PDF is kept with the quote in the data folder (`quote-docs`), so [backups](B
 
 Once sent, the quote's page says **Sent on** the date and time **to** the addresses of **To**. A quote sent more than once also has a **History** list: each send with who sent it, its **To**, **Cc** and **Bcc**, the **From** it went out from (sends made before version 6.5 have none), the subject and the template.
 
-A quote you change and save after it was sent says **Changed since it was sent: generate the document again before sending it.** Its document is then out of date, so **Send quote** goes until you press **Generate again**, and the client gets the new one.
+A quote you change and save after it was sent says **Changed since it was sent: generate the document again before sending it.** Its document is then out of date, so **Send** is greyed out until you press **Generate again**, and the client gets the new one.
 
 The sends are kept with the quote, carried by [backups](Backups-and-Restore.md), and go when the quote is deleted. Sending an **Open** quote makes it **Sent** (see [Quote status](#quote-status)). A [quotes export](Import-and-Export.md) has two columns more, **Last sent** and **Last sent to**, which an import leaves out.
 
@@ -448,8 +448,8 @@ With an added line **Shipping** of kind **Other** at `5.00` and a `6` percent **
 ### Hand a quote to a client
 
 1. Open the saved quote. Check **Valid until** and the notes, and press **Save changes** if you changed anything.
-2. Under **Quote document**, press **Generate document**. The PDF downloads.
-3. Press **Send quote**. Check **From** and **To** (the client's email, unless the template says otherwise), add **Cc** or **Bcc** if you want, pick a **Template**, and read the **Preview**.
+2. Under **Quote document**, press **Generate**. The PDF downloads and shows on the page.
+3. Press **Send**. Check **From** and **To** (the client's email, unless the template says otherwise), add **Cc** or **Bcc** if you want, pick a **Template**, and read the **Preview**.
 4. Press **Send**. The page says **Sent on** the date **to** the client.
 5. After any later change, press **Save changes**, then **Generate again**, and send it again.
 
@@ -502,7 +502,7 @@ To go back to the calculated price, press the row's reset button. An emptied pri
 - Money is shown in the currency of the settings. Changing the currency later changes the symbol only, not the amounts.
 - A [template](Documents.md) changes the paper, the layout, the parts and their order, the texts, the lines table's columns and the totals' rows. The table above is the built-in template.
 - Quotes from an [imported file](Import-and-Export.md) use the default template.
-- The document is made in the language and date format of whoever presses **Generate document**. The email's values are in those of whoever presses **Send quote**.
+- The document is made in the language and date format of whoever presses **Generate**. The email's values are in those of whoever presses **Send**.
 - An email to many people goes as one message: everyone in **To** and **Cc** sees the others. Put addresses in **Bcc** to keep them apart.
 - The PDF must get through the mail server's size limit. A quote's document is small, but a large logo makes it bigger.
 
@@ -520,10 +520,10 @@ To go back to the calculated price, press the row's reset button. An emptied pri
 | Wear and maintenance are `0` | The printer has no purchase price or no lifetime ([Printers settings](Printers-Settings.md#general)), **Count in costs** is off (see [Quotes settings](Quotes-Settings.md#printers)), or the plate's [Production cost](Projects.md#production-cost) switches them off |
 | Energy is `0` on some plates | Their **Energy** switch is off, or their printer has no power draw. The cost card says **Left out on some plates: energy.** for the first |
 | A quote can't be deleted | An order uses it. Archive it, or change the order first. See [Archive and delete](Archive-and-Delete.md) |
-| **Generate document** is greyed out with **Save first** | Press **Save changes**, then make the document |
+| **Generate** is greyed out with **Save first** | Press **Save changes**, then make the document |
 | The logo is missing from the document | The template has **Show the company logo** off, or the logo file couldn't be read. Upload it again in [Company branding](Settings-General.md#company-branding), as PNG, JPEG or SVG |
 | No **New quote** button | Your role has no **Write** on **Quotes, orders and clients** |
-| No **Send quote** button | The quote has no up-to-date document: press **Generate document** or **Generate again**. Or your role has no **Write** |
+| **Send** is greyed out | The quote has no up-to-date document: press **Generate** or **Generate again**. Or your role has no **Write** |
 | **Email isn't set up, so the quote can't be sent.** | Set up the mail server and tick **Send alerts here** in [Emails](Emails.md#email-smtp), or ask someone with the **Emails** right |
 | **The email wasn't sent:** and a reason | The mail server refused it. Check the reason (a wrong address, a login, a size limit) and the settings in [Emails](Emails.md#email-smtp), then send again |
 | **Send** is greyed out | An address is red (fix or remove it), there are more than 20 addresses, or the subject is empty |

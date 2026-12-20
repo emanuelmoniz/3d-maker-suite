@@ -451,9 +451,9 @@ test("quotes: the line overrides block — labour, a manual line, reset, saved w
   await expect(lines.getByRole("combobox", { name: "Kind of Assembly" })).toHaveValue("Labor");
   await expect(lines.getByRole("combobox", { name: "Kind of Shipping" })).toHaveValue("Other");
   // The document is made from the saved quote with its overrides.
-  const doc = page.getByRole("region", { name: "Quote document" });
+  const doc = page.getByRole("region", { name: "Quote document", exact: true });
   const made = page.waitForEvent("download");
-  await doc.getByRole("button", { name: "Generate document" }).click();
+  await doc.getByRole("button", { name: "Generate" }).click();
   expect((await made).suggestedFilename()).toBe(`${Y}-001.pdf`);
 });
 
@@ -507,9 +507,9 @@ test("quotes: a calculated line is removed and restored", async ({ page, app }) 
   await expect(price).not.toContainText("Labor");
 
   // The document is made from the saved quote: the removed labour is not on it.
-  const doc = page.getByRole("region", { name: "Quote document" });
+  const doc = page.getByRole("region", { name: "Quote document", exact: true });
   const made = page.waitForEvent("download");
-  await doc.getByRole("button", { name: "Generate document" }).click();
+  await doc.getByRole("button", { name: "Generate" }).click();
   expect((await made).suggestedFilename()).toBe(`${Y}-001.pdf`);
 
   // Restore brings the labour back: the total is what it was.
@@ -613,9 +613,9 @@ test("quotes: labor for the whole quote is added to the labor per print", async 
   await expect(projectRate).toHaveValue("20");
   await expect(price).toContainText("Project labor€30.00");
   await expect(price).toContainText("Total for 2 prints€54.00");
-  const doc = page.getByRole("region", { name: "Quote document" });
+  const doc = page.getByRole("region", { name: "Quote document", exact: true });
   const made = page.waitForEvent("download");
-  await doc.getByRole("button", { name: "Generate document" }).click();
+  await doc.getByRole("button", { name: "Generate" }).click();
   expect((await made).suggestedFilename()).toBe(`${Y}-001.pdf`);
 });
 
@@ -699,38 +699,51 @@ test("quotes: the quote document is made from the saved quote and downloaded", a
   const until = `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, "0")}-${String(day.getDate()).padStart(2, "0")}`;
   await expect(page.getByLabel("Valid until")).toHaveValue(until);
   // Nothing to make before the quote is saved.
-  await expect(page.getByRole("button", { name: "Generate document" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Generate" })).toHaveCount(0);
   await page.getByRole("button", { name: "Save quote" }).click();
   await expect(page.getByRole("heading", { name: `${Y}/001`, level: 1 })).toBeVisible();
   const saved = (await app.api<{ items: { validUntil: string }[] }>("GET", "/api/costs/quotes"))
     .items[0];
   expect(saved?.validUntil).toBe(until);
 
-  const doc = page.getByRole("region", { name: "Quote document" });
+  const doc = page.getByRole("region", { name: "Quote document", exact: true });
   await expect(doc).toContainText("No document yet.");
+  // The three buttons in order; without a document, Send and Download wait, and nothing shows.
+  await expect(doc.getByRole("button", { name: "Generate" })).toBeVisible();
+  await expect(doc.getByRole("button", { name: "Send", exact: true })).toBeDisabled();
+  await expect(doc.getByRole("button", { name: "Download", exact: true })).toBeDisabled();
+  await expect(doc.getByRole("img")).toHaveCount(0);
   const made = page.waitForEvent("download");
-  await doc.getByRole("button", { name: "Generate document" }).click();
+  await doc.getByRole("button", { name: "Generate" }).click();
   expect((await made).suggestedFilename()).toBe(`${Y}-001.pdf`);
   await expect(doc).toContainText("Made on");
+  // Send is pressed now, and the document shows on the page.
+  await expect(doc.getByRole("button", { name: "Send", exact: true })).toBeEnabled();
+  await expect(doc.getByRole("img").first()).toBeVisible();
+  // Download is a link now, and downloads it again.
   const again = page.waitForEvent("download");
-  await doc.getByRole("link", { name: "Download document" }).click();
+  await doc.getByRole("link", { name: "Download", exact: true }).click();
   expect((await again).suggestedFilename()).toBe(`${Y}-001.pdf`);
 
   // Unsaved changes: the document waits for a save.
   await page.getByLabel("Notes").fill("Bowl");
   const generate = doc.getByRole("button", { name: "Generate again" });
   await expect(generate).toBeDisabled();
+  await expect(doc.getByRole("button", { name: "Send", exact: true })).toBeDisabled();
   await expect(doc).toContainText("Save first");
   await page.getByRole("button", { name: "Save changes" }).click();
   await expect(page.getByText("Changes saved.")).toBeVisible();
-  // Saved after the document: it is stale until made again.
+  // Saved after the document: it is stale until made again. The preview stays, with the text above.
   await expect(doc).toContainText("The quote changed since its document was made");
-  await expect(doc.getByRole("link", { name: "Download document" })).toHaveCount(0);
+  await expect(doc.getByRole("link", { name: "Download", exact: true })).toHaveCount(0);
+  await expect(doc.getByRole("button", { name: "Download", exact: true })).toBeDisabled();
+  await expect(doc.getByRole("button", { name: "Send", exact: true })).toBeDisabled();
+  await expect(doc.getByRole("img").first()).toBeVisible();
   await expect(generate).toBeEnabled();
   const third = page.waitForEvent("download");
   await generate.click();
   expect((await third).suggestedFilename()).toBe(`${Y}-001.pdf`);
-  await expect(doc.getByRole("link", { name: "Download document" })).toBeVisible();
+  await expect(doc.getByRole("link", { name: "Download", exact: true })).toBeVisible();
 });
 
 test("quotes: a quote is sent by email with its PDF, and shows when and to whom", async ({
@@ -803,15 +816,15 @@ test("quotes: a quote is sent by email with its PDF, and shows when and to whom"
     });
     const other = await app.api<{ id: string }>("POST", "/api/costs/quotes", quote);
     await page.goto(`/quotes/${q.id}`);
-    const doc = page.getByRole("region", { name: "Quote document" });
+    const doc = page.getByRole("region", { name: "Quote document", exact: true });
     // Nothing to send before the document is made.
-    await expect(doc.getByRole("button", { name: "Send quote" })).toHaveCount(0);
+    await expect(doc.getByRole("button", { name: "Send", exact: true })).toBeDisabled();
     const made = page.waitForEvent("download");
-    await doc.getByRole("button", { name: "Generate document" }).click();
+    await doc.getByRole("button", { name: "Generate" }).click();
     await made;
 
     // No mail server yet: the window says so and can't send.
-    await doc.getByRole("button", { name: "Send quote" }).click();
+    await doc.getByRole("button", { name: "Send", exact: true }).click();
     const dialog = page.getByRole("dialog", { name: "Send quote" });
     await expect(dialog.getByText("Email isn't set up")).toBeVisible();
     await expect(dialog.getByRole("link", { name: "Set it up in Settings, Emails" })).toBeVisible();
@@ -829,7 +842,7 @@ test("quotes: a quote is sent by email with its PDF, and shows when and to whom"
       },
       secrets: {},
     });
-    await doc.getByRole("button", { name: "Send quote" }).click();
+    await doc.getByRole("button", { name: "Send", exact: true }).click();
     // Filled from the client and the default template.
     await expect(dialog.getByText("ana@client.test")).toBeVisible();
     // The sender: the mail server's name (with the company filled in) and its address.
@@ -961,7 +974,7 @@ test("quotes: a quote is sent by email with its PDF, and shows when and to whom"
 
     // A send the server refuses shows why and isn't logged.
     await sink.close();
-    await doc.getByRole("button", { name: "Send quote" }).click();
+    await doc.getByRole("button", { name: "Send", exact: true }).click();
     await dialog.getByRole("button", { name: "Send" }).click();
     await expect(dialog.getByText("The email wasn't sent:")).toBeVisible();
     await dialog.getByRole("button", { name: "Cancel" }).click();
@@ -996,7 +1009,7 @@ test("quotes: a quote is sent by email with its PDF, and shows when and to whom"
     await app.api("PATCH", `/api/costs/quotes/${q.id}`, { notes: "Matte" });
     await page.goto(`/quotes/${q.id}`);
     await expect(doc).toContainText("Changed since it was sent");
-    await expect(doc.getByRole("button", { name: "Send quote" })).toHaveCount(0);
+    await expect(doc.getByRole("button", { name: "Send", exact: true })).toBeDisabled();
 
     // The address Edit template had before 6.5.0 Step 11 opens the template's editor page.
     await page.goto(`/settings/emails?edit=${short.id}`);

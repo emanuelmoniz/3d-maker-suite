@@ -700,9 +700,17 @@ const routes: AnyRoute[] = [
         Promise.all(
           // "projects", "filament", "integrations": the slicing setup's labels, spools, slicers.
           // "emails", "editor": the Send quote window's preview and its message's rich-text editor.
-          ["costs", "clients", "projects", "filament", "integrations", "emails", "editor"].map(
-            loadNamespace,
-          ),
+          // "settings": the document preview's zoom buttons.
+          [
+            "costs",
+            "clients",
+            "projects",
+            "filament",
+            "integrations",
+            "emails",
+            "editor",
+            "settings",
+          ].map(loadNamespace),
         ),
       component: component as () => ReactNode,
     }),

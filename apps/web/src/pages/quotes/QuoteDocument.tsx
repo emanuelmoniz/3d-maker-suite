@@ -3,11 +3,14 @@ import { Download, Send } from "lucide-react";
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "../../components/Button.tsx";
+import { PdfPreview } from "../../components/PdfPreview.tsx";
 import { useCan } from "../../lib/auth.ts";
 import {
   documentLabels,
   quoteDocumentUrl,
+  quoteName,
   useGenerateQuoteDocument,
+  useQuoteDocumentFile,
   useQuoteSends,
 } from "../../lib/cost.ts";
 import { formatDateTime } from "../../lib/format.ts";
@@ -23,8 +26,9 @@ const download = (href: string) => {
 /**
  * The saved quote's PDF (6.4.0 Step 22): made from what is saved, so only without unsaved changes.
  * Downloaded at once when made; a save after it asks to make it again. Once up to date it can be
- * sent by email, and the quote says when and to whom it last went (Step 23). The page gives it its
- * section and heading; this is the content under them.
+ * sent by email, and the quote says when and to whom it last went (Step 23). Since Step 26e the
+ * document itself shows here under the buttons. The page gives it its section and heading; this is
+ * the content under them.
  */
 export function QuoteDocument({ quote, dirty }: { quote: Quote; dirty: boolean }) {
   const { t } = useTranslation();
@@ -33,11 +37,13 @@ export function QuoteDocument({ quote, dirty }: { quote: Quote; dirty: boolean }
   const generate = useGenerateQuoteDocument();
   const [sending, setSending] = useState(false);
   const state = quoteDocumentState(quote);
+  const fresh = state === "fresh";
   const sendState = quoteSendState(quote);
   const sends = useQuoteSends(quote.id, sendState !== "never").data ?? [];
   const last = sends[0];
   const url = quoteDocumentUrl(quote.id);
   const date = quote.documentAt ? formatDateTime(quote.documentAt) : "";
+  const file = useQuoteDocumentFile(quote.id, quote.documentAt);
   return (
     <div className="grid gap-2">
       <p className="text-muted">
@@ -50,19 +56,9 @@ export function QuoteDocument({ quote, dirty }: { quote: Quote; dirty: boolean }
       {last && <p>{t("costs:send.sentOn", { date: formatDateTime(last.sentAt), to: last.to })}</p>}
       {sendState === "changed" && <p className="text-warn">{t("costs:send.changed")}</p>}
       <div className="flex flex-wrap items-center gap-2">
-        {state === "fresh" && (
-          <a
-            href={url}
-            download
-            className="inline-flex h-9 items-center gap-2 whitespace-nowrap rounded-md bg-accent px-3 font-medium text-accent-fg hover:opacity-90"
-          >
-            <Download className="size-4" aria-hidden />
-            {t("costs:document.download")}
-          </a>
-        )}
         {mayWrite && (
           <Button
-            variant={state === "fresh" ? "secondary" : "primary"}
+            variant={fresh ? "secondary" : "primary"}
             disabled={dirty}
             busy={generate.isPending}
             aria-describedby={dirty ? `${id}-save-first` : undefined}
@@ -76,14 +72,30 @@ export function QuoteDocument({ quote, dirty }: { quote: Quote; dirty: boolean }
             {t(state === "none" ? "costs:document.generate" : "costs:document.generateAgain")}
           </Button>
         )}
-        {mayWrite && state === "fresh" && (
+        {mayWrite && (
           <Button
-            disabled={dirty}
+            variant={fresh ? "primary" : "secondary"}
+            disabled={dirty || !fresh}
             aria-describedby={dirty ? `${id}-save-first` : undefined}
             onClick={() => setSending(true)}
           >
             <Send className="size-4" aria-hidden />
             {t("costs:send.open")}
+          </Button>
+        )}
+        {fresh ? (
+          <a
+            href={url}
+            download
+            className="inline-flex h-9 items-center gap-2 whitespace-nowrap rounded-md bg-accent px-3 font-medium text-accent-fg hover:opacity-90"
+          >
+            <Download className="size-4" aria-hidden />
+            {t("costs:document.download")}
+          </a>
+        ) : (
+          <Button disabled>
+            <Download className="size-4" aria-hidden />
+            {t("costs:document.download")}
           </Button>
         )}
         {mayWrite && dirty && (
@@ -96,6 +108,14 @@ export function QuoteDocument({ quote, dirty }: { quote: Quote; dirty: boolean }
         <p role="alert" className="text-bad">
           {t("costs:document.error")}
         </p>
+      )}
+      {quote.documentAt && (
+        <PdfPreview
+          data={file.data}
+          label={quoteName(t, quote)}
+          busy={file.isPending}
+          failed={file.isError}
+        />
       )}
       {sends.length > 1 && (
         <details>

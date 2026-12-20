@@ -293,7 +293,7 @@ test("README screenshots", async ({ page, app }) => {
   });
   await page.goto(`/quotes/${quote.id}`);
   const made = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Generate document" }).click();
+  await page.getByRole("button", { name: "Generate" }).click();
   const pdfPath = await (await made).path();
   const { getDocument } = await import("pdfjs-dist/legacy/build/pdf.mjs");
   const pdf = await getDocument({ data: new Uint8Array(readFileSync(pdfPath)) }).promise;

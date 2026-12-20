@@ -41,7 +41,7 @@ import {
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { TFunction } from "i18next";
 import type { ListQuery } from "../components/DataTable.tsx";
-import { api } from "./api.ts";
+import { ApiError, api } from "./api.ts";
 import { formatCurrency } from "./format.ts";
 import { useListPage } from "./list.ts";
 import { usePreferences } from "./preferences.ts";
@@ -122,6 +122,30 @@ export const useGenerateQuoteDocument = () =>
     api<Quote>("POST", `/api/costs/quotes/${v.id}/document`, { labels: v.labels }),
   );
 export const quoteDocumentUrl = (id: string) => `/api/costs/quotes/${id}/document`;
+
+/**
+ * The document's bytes, for the page's preview (Step 26e). `documentAt` is in the key, so a new
+ * document replaces the preview; without one, nothing is fetched.
+ */
+export const useQuoteDocumentFile = (id: string, documentAt: string | null) =>
+  useQuery({
+    queryKey: ["costs", "quotes", id, "document-file", documentAt],
+    queryFn: async () => {
+      const res = await fetch(quoteDocumentUrl(id));
+      if (!res.ok)
+        throw new ApiError(
+          `GET ${quoteDocumentUrl(id)} failed: ${res.status}`,
+          undefined,
+          undefined,
+          undefined,
+          res.status,
+        );
+      return res.arrayBuffer();
+    },
+    enabled: !!documentAt,
+    retry: false,
+    staleTime: Number.POSITIVE_INFINITY,
+  });
 
 /** What the Send quote window opens with (6.4.0 Step 23); read fresh each time it opens. */
 export const useQuoteSendInfo = (id: string, enabled: boolean) =>
