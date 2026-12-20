@@ -53,7 +53,7 @@ The same table, with its own filter, also shows on a client's page and a [projec
 
 ![A quote](../docs/images/quote.png)
 
-**New quote** opens the form. An opened quote has the same form, filled with what you saved, and its number as the title. It is one full-width column of sections, in this order: **Client**, **Print Setup**, what you type in by hand, **Production cost of one print**, **Pricing**, **Overview**, the buttons, then **Quote document**. The form fits a phone with no sideways scroll.
+**New quote** opens the form. An opened quote has the same form, filled with what you saved, and its number as the title. It is one full-width column of sections, in this order: **Client**, **Print Setup** (its four folding sections: **Project**, **Upload file**, **Files and plates** and **Print by hand**), **Production cost of one print**, **Pricing**, **Overview**, the buttons, then **Quote document**. The form fits a phone with no sideways scroll.
 
 Everything you enter works out the result at once. Nothing is saved until you press **Save quote**.
 
@@ -70,17 +70,14 @@ The card is called **Client**. On a wide screen its fields sit two by two: **Cli
 
 ### Print setup
 
-The card is called **Print Setup**.
+The card is called **Print Setup**. Under its heading sit four folding sections, one under the other: **Project**, **Upload file**, **Files and plates** and **Print by hand**.
 
-| Field | What it means | Required | Example |
-|---|---|---|---|
-| **Project** | Pick a project, then press **Add project** next to it. A quote can have any number of projects, or none. Each one brings its plates, printers, presets, spools and slices. A project already on the quote, or archived, isn't offered | No | `Dragon` |
-
-Under **Files and plates**, the (i) icon beside the heading says **Add one or more projects, or .3mf files from your computer. Then tick the plates one print takes and choose the printer, process preset and filament for each.**
-
-- Each project is a folding card, closed at first: its name in the title row, and on its right the **Number of prints of Dragon** field and the bin button, **Remove Dragon**, which takes the project and its plates off the quote. Open it for its files.
-- **Add .3mf files** uploads files from your computer for this quote only. Each file is its own folding card, titled with its name, and on its right the **Number of prints of Hook.3mf** field and the bin button, **Remove Hook.3mf**, which takes the file and its plates off the quote. A file that isn't a `.3mf` gives **Couldn't read that file. Only .3mf files can be added.**
-- The quote's print setup folds like a project's: each project card has **Add files** (the file picker) and **Defaults** (the defaults for all plates) as folding cards, and **Files** is open from the start. In a project card, a file gets a card in **Files** only once you add it: pick it in the list (**Pick a file**, searchable as every dropdown in the app, lists the files not added yet) and press **Add**, and its card appears with all its plates ticked. Its remove button (trash icon) takes the file's plates off the quote; the picker adds them back. An uploaded file card has no picker: its plates list under **Files**, with a **Use all plates of Hook.3mf** checkbox that ticks them all. The card is folding, closed at first (except a file or plate that changed or is gone). Open it (or press **Expand all**), tick the plates one print takes, and open a plate to set the slicer, printer, printer preset, process preset and filaments for each. The lines work as in [Print setup of a project](Projects.md#print-setup), including [Defaults for all plates](Projects.md#defaults-for-all-plates), which can also match, set or clear the spools of every slot, and each plate's [Production cost](Projects.md#production-cost) (printer wear, accessory wear, maintenance and energy, with the lifetime hours). As in a project, only a checkbox picks plates, a file's checkbox picks all of them, and each slot shows the file's color and the picked spool's. Untick all of a file's plates and its card stays, with no plate ticked, until you remove it. Each project starts with its own setup. Changing it here changes only this quote.
+- **Project** is open from the start. Pick a project in **Select a project** (searchable, `-` when nothing is picked), type how many of it one print of the quote takes in **Nr. of prints** (it starts at 1), and press **Add project**. A quote can have any number of projects, or none. Each one brings its plates, printers, presets, spools and slices. A project already on the quote, or archived, isn't offered. Adding empties the picker and puts the number back to 1.
+- **Upload file** is open from the start, for anyone who can write. **Name** shows the picked file's name, or **No file selected to upload** until one is picked. **Select a 3MF file** opens your file picker (one `.3mf`); picking uploads nothing. **Nr. of prints** says how many of the file one print of the quote takes (it starts at 1), and **Upload file** uploads it: the file joins the quote with all its plates ticked, its number goes on its card, and the row empties. A file that isn't a `.3mf` gives **Couldn't read that file. Only .3mf files can be added.** and the row stays as it is. Uploading a file already on the quote adds no second card; a line says **Hook.3mf is already on this quote. Change its number of prints instead.**
+- **Files and plates** is open from the start, and appears once the quote has a project or a file. The (i) icon beside its heading says **The projects and files of this quote. Tick the plates one print takes and choose the printer, process preset and filament for each. Each project starts with its own print setup. Plates marked “Needs slicing” get their time and weight when you click Slice.**
+  - Each project is a folding card, closed at first: its name in the title row, and on its right the **Number of prints of Dragon** field and the bin button, **Remove Dragon**, which takes the project and its plates off the quote. Open it for its files.
+  - Each uploaded file is a folding card, closed at first, titled with its name, and on its right the **Number of prints of Hook.3mf** field and the bin button, **Remove Hook.3mf**, which takes the file and its plates off the quote.
+  - The quote's print setup folds like a project's: each project card has **Add files** (the file picker) and **Defaults** (the defaults for all plates) as folding cards, and **Files** is open from the start. In a project card, a file gets a card in **Files** only once you add it: pick it in the list (**Pick a file**, searchable as every dropdown in the app, lists the files not added yet) and press **Add**, and its card appears with all its plates ticked. Its remove button (trash icon) takes the file's plates off the quote; the picker adds them back. An uploaded file's card has no **Add files** picker and no **Files** section: its plates' cards stand under **Defaults**, all ticked from the upload. The card is folding, closed at first (except a file or plate that changed or is gone). Open it (or press **Expand all**), tick the plates one print takes, and open a plate to set the slicer, printer, printer preset, process preset and filaments for each. The lines work as in [Print setup of a project](Projects.md#print-setup), including [Defaults for all plates](Projects.md#defaults-for-all-plates), which can also match, set or clear the spools of every slot, and each plate's [Production cost](Projects.md#production-cost) (printer wear, accessory wear, maintenance and energy, with the lifetime hours). As in a project, only a checkbox picks plates, a file's checkbox picks all of them, and each slot shows the file's color and the picked spool's. Untick all of a file's plates and its card stays, with no plate ticked, until you remove it. Each project starts with its own setup. Changing it here changes only this quote.
 - A plate you untick and tick again gets its setup, and its slice, back.
 - **Slice** slices the plates that have no time and weight yet, of every project and file. The line next to it says **Slicing… 2 plates left.**, **Every plate is sliced and up to date.**, or what is wrong, for example **Set up a slicer in Settings → Integrations to slice.** The slicing is the one of the project: see [Slice](Projects.md#slice). A plate marked **Needs slicing** adds nothing to the cost until it is sliced.
 
@@ -88,7 +85,7 @@ One print is every ticked plate once, of all the projects and files together. A 
 
 ### A print typed in by hand
 
-**Print typed in by hand** is always at the bottom of the print setup, under the projects and files. Its title row has a **Number of prints of Print typed in by hand** field, and the (i) icon says **No 3MF file? Enter the printer, print time and filament of one print. It is added to the projects and files above.** A print typed in by hand is added to the projects and files: its cost joins the estimate, and it is a line of its own in the [quote lines](#quote-lines) — named **Print typed in by hand**, or after the quote's one project when that project has no plate ticked.
+**Print by hand** is always at the bottom of the print setup, under the projects and files. Its title row has the **Number of prints of Print by hand** field on the right, and the (i) icon says **No 3MF file? Enter the printer, print time and filament of one print. It is added to the projects and files above.** It starts open when the saved quote has one typed in, and closed otherwise. A print typed in by hand is added to the projects and files: its cost joins the estimate, and it is a line of its own in the [quote lines](#quote-lines) — named **Print by hand**, or after the quote's one project when that project has no plate ticked.
 
 | Field | What it means | Required | Example |
 |---|---|---|---|
@@ -111,7 +108,7 @@ The (i) icon beside the heading says **From the sliced plates, with the chosen s
 
 - **Material usage**: the grams per spool, then the total per material.
 - **Aggregated cost**: **Material**, **Energy**, then **Printer wear** and **Maintenance** when they are on, and **Total cost**. The (i) icon beside the heading says **Material cost calculated from spools or filaments selected in Print setup or an average if no selection made.** When a plate switched an item off in its [Production cost](Projects.md#production-cost), a line names it, for example **Left out on some plates: energy.**
-- **Cost per project and file**: when one print takes more than one part — projects, uploaded files, the print typed in by hand — the cost of one print split by part: a project's name, a file's name, **Print typed in by hand**. A part printed more than once per print says so, for example **Hook.3mf × 3**. The lines add up to **Total cost**.
+- **Cost per project and file**: when one print takes more than one part — projects, uploaded files, the print typed in by hand — the cost of one print split by part: a project's name, a file's name, **Print by hand**. A part printed more than once per print says so, for example **Hook.3mf × 3**. The lines add up to **Total cost**.
 - A warning, for example **40 g of filament has no price, so the material cost is too low. Set a price on the spool or filament preset.**
 
 How each line is worked out:
@@ -422,7 +419,7 @@ With an added line **Shipping** of kind **Other** at `5.00` and a `6` percent **
 ### Price a project
 
 1. Open **Quotes**, then **New quote**.
-2. Pick the **Project** and press **Add project**. Its plates appear with its saved setup.
+2. Pick the project in **Select a project**, type how many of it one print takes in **Nr. of prints** if it isn't one, and press **Add project**. Its plates appear with its saved setup.
 3. Open the file, tick the plates one print takes, and check each plate's printer and spools.
 4. Press **Slice**, and wait for **Every plate is sliced and up to date.**
 5. Set **Prints**, and the **Pricing** fields.
@@ -431,20 +428,20 @@ With an added line **Shipping** of kind **Other** at `5.00` and a `6` percent **
 ### Price several projects together
 
 1. Press **New quote**.
-2. Pick a project and press **Add project**. Do the same for each other project. Add `.3mf` files too if you need them.
+2. Pick a project in **Select a project** and press **Add project**. Do the same for each other project. Upload `.3mf` files too if you need them, with **Select a 3MF file** and **Upload file**.
 3. Tick the plates of each project (a file's checkbox ticks them all), press **Slice**, and set the **Pricing** fields.
 4. Save the quote. **Cost per project and file** shows what each part adds to one print.
 
 ### Price a file you only have on your computer
 
-1. Press **New quote**, then **Add .3mf files**.
-2. Tick the plates, choose the printer and filament, and press **Slice**.
+1. Press **New quote**, then **Select a 3MF file** and **Upload file**. The file joins with all its plates ticked.
+2. Open its card, choose the printer and filament, and press **Slice**.
 3. Fill in **Pricing** and save the quote.
 
 ### Price a print with no file
 
 1. Press **New quote** and add no project.
-2. Under **Print typed in by hand** pick the printer, and enter the time, the grams and the price per kg.
+2. Open **Print by hand**, pick the printer, and enter the time, the grams and the price per kg.
 3. Fill in **Pricing** and save the quote.
 
 ### Hand a quote to a client
@@ -516,6 +513,8 @@ To go back to the calculated price, press the row's reset button. An emptied pri
 | **This doesn't exist, or you can't open it.** | It was deleted. Go back to **Quotes** |
 | **Set up a slicer in Settings → Integrations to slice.** | Connect a slicer, or type the print in by hand |
 | **Could not start slicing.** | Try again. The server log has the reason |
+| **Couldn't read that file. Only .3mf files can be added.** | Pick a `.3mf` file in **Select a 3MF file** and press **Upload file** again |
+| **…is already on this quote. Change its number of prints instead.** | The file is already on the quote: change its **Number of prints** on its card |
 | The material cost is too low | Set a price on the spool, or on the material or filament preset |
 | Wear and maintenance are `0` | The printer has no purchase price or no lifetime ([Printers settings](Printers-Settings.md#general)), **Count in costs** is off (see [Quotes settings](Quotes-Settings.md#printers)), or the plate's [Production cost](Projects.md#production-cost) switches them off |
 | Energy is `0` on some plates | Their **Energy** switch is off, or their printer has no power draw. The cost card says **Left out on some plates: energy.** for the first |

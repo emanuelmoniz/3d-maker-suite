@@ -2,7 +2,13 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { emptyEmailContent, newEmailSection } from "../packages/core/src/schemas/emailSections.ts";
 import { expect, test } from "./fixtures.ts";
-import { hasHorizontalScroll, openSections, pick, seedProject } from "./helpers.ts";
+import {
+  hasHorizontalScroll,
+  openSections,
+  pick,
+  seedProject,
+  uploadQuoteFile,
+} from "./helpers.ts";
 import { decodeMail, smtpSink } from "./smtpSink.ts";
 
 const fixture = join(import.meta.dirname, "../packages/3mf/fixtures/single_color.3mf");
@@ -31,7 +37,7 @@ test("quotes: list, new quote page with a client made in place, edit page, shown
   await expect(page.getByRole("combobox", { name: "Client" })).toHaveValue("Ana Silva");
 
   // Two projects, each with its own group of plates, and an uploaded file (6.4.0 Step 20).
-  const picker = page.getByRole("combobox", { name: "Project", exact: true });
+  const picker = page.getByRole("combobox", { name: "Select a project", exact: true });
   const add = page.getByRole("button", { name: "Add project" });
   await expect(add).toBeDisabled();
   for (const name of ["001-Lamp", "002-Shade"]) {
@@ -47,11 +53,7 @@ test("quotes: list, new quote page with a client made in place, edit page, shown
   await expect(page.getByRole("region", { name: "002-Shade" })).toHaveCount(0);
   await pick(picker, "002-Shade");
   await add.click();
-  await page.getByLabel("Add .3mf files").setInputFiles({
-    name: "Hook.3mf",
-    mimeType: "application/octet-stream",
-    buffer: readFileSync(fixture),
-  });
+  await uploadQuoteFile(page, "Hook.3mf", readFileSync(fixture));
   // One card per uploaded file, named after the file (Step 25b).
   await openSections(page, "Hook.3mf");
   await expect(page.getByRole("region", { name: "Hook.3mf" })).toBeVisible();
@@ -125,6 +127,8 @@ test("quotes: list, new quote page with a client made in place, edit page, shown
 test("quotes: the page's sections, top to bottom", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/quotes/new");
+  // Print by hand is a folding section (Step 26b); open it for the gram below.
+  await openSections(page, "Print by hand");
   const names = ["Client", "Print Setup", "Pricing", "Overview", "Quote document"];
   for (const name of names)
     await expect(page.getByRole("region", { name, exact: true })).toBeVisible();
@@ -175,6 +179,7 @@ test("quotes: tax on production and labour, kept after the tax is edited", async
 
   // A print typed in by hand: 1 kg at 100.00, and an hour of labour at 50.00.
   await page.goto("/quotes/new");
+  await openSections(page, "Print by hand");
   await page.getByLabel("Grams").fill("1000");
   await page.getByLabel("Price per kg").fill("100");
   await page.getByLabel("Labor (hours per print)").fill("1");
@@ -237,6 +242,7 @@ test("quotes: discount on production and labour, saved with the quote", async ({
 
   // A print typed in by hand: 1 kg at 100.00 and an hour of labour at 50.00, printed twice.
   await page.goto("/quotes/new");
+  await openSections(page, "Print by hand");
   await page.getByLabel("Grams").fill("1000");
   await page.getByLabel("Price per kg").fill("100");
   await page.getByLabel("Labor (hours per print)").fill("1");
@@ -366,6 +372,7 @@ test("quotes: the line overrides block — labour, a manual line, reset, saved w
     failureMarginPct: 0,
   });
   await page.goto("/quotes/new");
+  await openSections(page, "Print by hand");
   // A print typed in by hand: 100 g at 20.00 per kg (2.00), an hour of labour at 10.00.
   await page.getByLabel("Grams").fill("100");
   await page.getByLabel("Price per kg").fill("20");
@@ -378,10 +385,10 @@ test("quotes: the line overrides block — labour, a manual line, reset, saved w
   await expect(lines).toBeVisible();
   // The print typed in by hand has its own line, named and priced like the others (Step 25b);
   // labour is prefilled with the calculated total for the whole quote.
-  await expect(lines.getByLabel("Name of Print typed in by hand", { exact: true })).toHaveValue(
-    "Print typed in by hand",
+  await expect(lines.getByLabel("Name of Print by hand", { exact: true })).toHaveValue(
+    "Print by hand",
   );
-  await expect(lines.getByLabel("Price of Print typed in by hand", { exact: true })).toHaveValue(
+  await expect(lines.getByLabel("Price of Print by hand", { exact: true })).toHaveValue(
     /^2([.,]00)?$/,
   );
   await expect(lines.getByRole("button", { name: "Add line" })).toBeVisible();
@@ -455,6 +462,7 @@ test("quotes: labor for the whole quote is added to the labor per print", async 
     failureMarginPct: 0,
   });
   await page.goto("/quotes/new");
+  await openSections(page, "Print by hand");
   // A print typed in by hand: 100 g at 20.00 per kg (2.00), an hour of labour at 10.00 per print.
   await page.getByLabel("Grams").fill("100");
   await page.getByLabel("Price per kg").fill("20");
@@ -508,6 +516,7 @@ test("quotes: number fields can be emptied, and take a comma or a period", async
     failureMarginPct: 0,
   });
   await page.goto("/quotes/new");
+  await openSections(page, "Print by hand");
   const price = page.getByRole("region", { name: "Price", exact: true });
   const rate = page.getByLabel("Labor rate per hour");
   // It can be emptied: the number in it is erased to type a new one, and a period becomes a comma.
@@ -568,6 +577,7 @@ test("quotes: the quote document is made from the saved quote and downloaded", a
 }) => {
   await app.api("PATCH", "/api/preferences", { quoteValidityDays: 10, dateFormat: "YYYY-MM-DD" });
   await page.goto("/quotes/new");
+  await openSections(page, "Print by hand");
   await page.getByLabel("Grams").fill("100");
   await page.getByLabel("Price per kg").fill("20");
   // Valid until starts at today plus the validity days.
@@ -964,19 +974,10 @@ test("quotes: a quote saved before per-file lines opens with its name and price 
     failureMarginPct: 0,
   });
   await page.goto("/quotes/new");
-  // Two files, each with its plate added (Step 25b: a card and a line per file).
-  await page.getByLabel("Add .3mf files").setInputFiles([
-    { name: "Hook.3mf", mimeType: "application/octet-stream", buffer: readFileSync(fixture) },
-    {
-      name: "Second.3mf",
-      mimeType: "application/octet-stream",
-      buffer: readFileSync(multiFixture),
-    },
-  ]);
-  for (const name of ["Hook.3mf", "Second.3mf"]) {
-    await openSections(page, name);
-    await page.getByRole("checkbox", { name: `Use all plates of ${name}` }).check();
-  }
+  // Two files, each with its plate added (Step 25b: a card and a line per file; Step 26b: the
+  // Upload file row, one file at a time, every plate ticked at once).
+  await uploadQuoteFile(page, "Hook.3mf", readFileSync(fixture));
+  await uploadQuoteFile(page, "Second.3mf", readFileSync(multiFixture));
   await page.getByRole("button", { name: "Save quote" }).click();
   await expect(page.getByRole("heading", { name: `${Y}/001`, level: 1 })).toBeVisible();
   const id = page.url().split("/").pop() ?? "";

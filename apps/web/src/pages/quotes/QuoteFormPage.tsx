@@ -40,6 +40,7 @@ import { type ReactNode, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ArchiveActions, ArchivedBadge } from "../../components/ArchiveActions.tsx";
 import { Button } from "../../components/Button.tsx";
+import { Collapsible } from "../../components/Collapsible.tsx";
 import { Combobox } from "../../components/Combobox.tsx";
 import {
   MaterialUsage,
@@ -64,6 +65,7 @@ import {
   plateKey,
   SliceSetup,
   type SliceSetupFile,
+  useNewPlates,
 } from "../../components/SliceSetup.tsx";
 import { Write } from "../../components/Write.tsx";
 import { api } from "../../lib/api.ts";
@@ -324,36 +326,24 @@ function Num({
 
 const panel = "grid gap-4 rounded-lg border border-border bg-surface p-4";
 
-/** One print typed in by hand: always there, added to the projects' and files' plates (Step 25b). */
+/**
+ * The body of the print typed in by hand (Step 26b: its folding section's title row holds the
+ * number of prints); always there, added to the projects' and files' plates (Step 25b).
+ */
 function ByHand({
   ctx,
   f,
   set,
-  quantity,
-  onQuantity,
 }: {
   ctx: CostContext;
   f: Form;
   set: (patch: Partial<Form>) => void;
-  /** How many of it one print of the quote takes. */
-  quantity: number;
-  onQuantity: (n: number) => void;
 }) {
   const { t } = useTranslation();
   const row = (i: number, patch: Partial<Row>) =>
     set({ filaments: f.filaments.map((r, j) => (j === i ? { ...r, ...patch } : r)) });
   return (
     <>
-      <div className="flex items-center justify-between">
-        <h3 className="font-medium">
-          {t("costs:form.byHand")} <HintIcon text={t("costs:form.byHandHint")} />
-        </h3>
-        <PrintsInput
-          label={t("costs:form.quantityOf", { name: t("costs:form.byHand") })}
-          value={quantity}
-          onChange={onQuantity}
-        />
-      </div>
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="grid gap-1.5">
           <span className="font-medium">{t("costs:form.printer")}</span>
@@ -447,7 +437,7 @@ function PlateGroup({
   onRemove,
   removeLabel,
   prints,
-  bare,
+  single,
   files,
   plates,
   saved,
@@ -463,8 +453,8 @@ function PlateGroup({
   removeLabel?: string;
   /** The group's number of prints (Step 25b), in the heading's end, left of the remove button. */
   prints?: { label: string; value: number; onChange: (n: number) => void };
-  /** An uploaded file's own card: its plates show without the file's heading, prints and remove. */
-  bare?: boolean;
+  /** An uploaded file's own card: its plates stand alone, no Add files picker (Step 26b). */
+  single?: boolean;
   files: SliceSetupFile[];
   plates: SlicedPlate[];
   saved: SlicedPlate[];
@@ -520,7 +510,7 @@ function PlateGroup({
             plateInfo={plateInfo}
             headingLevel="h5"
             fold
-            bare={bare}
+            single={single}
           />
         )}
       </div>
@@ -618,8 +608,14 @@ function QuoteForm({ ctx, editing }: { ctx: CostContext; editing?: Quote }) {
     ? documentTemplateId
     : "";
   const [newClient, setNewClient] = useState(false);
-  // The project picked to add (Add project).
+  // The project picked to add (Add project), and the number of prints typed with it (Step 26b).
   const [toAdd, setToAdd] = useState("");
+  const [toAddQty, setToAddQty] = useState(1);
+  // The upload row: the file picked, its number of prints, and the line for a file already on
+  // the quote (Step 26b).
+  const [picked, setPicked] = useState<File | null>(null);
+  const [upQty, setUpQty] = useState(1);
+  const [alreadyAdded, setAlreadyAdded] = useState<string | null>(null);
   // Replaces the page, so Back still leads to the list after a save.
   const open = (id: string) => navigate({ to: "/quotes/$id", params: { id }, replace: true });
   const set = (patch: Partial<Form>) => setF((cur) => ({ ...cur, ...patch }));
@@ -688,12 +684,19 @@ function QuoteForm({ ctx, editing }: { ctx: CostContext; editing?: Quote }) {
     );
   };
 
-  // A project brings its saved setup (plates, printers, presets, filaments) and its slices.
+  // A project brings its saved setup (plates, printers, presets, filaments) and its slices, at
+  // the number of prints typed with it (Step 26b: only when it isn't 1).
   const addProject = () => {
     const id = toAdd;
+    const n = toAddQty;
     setToAdd("");
+    setToAddQty(1);
     if (!id || f.projectIds.includes(id)) return;
-    setF((cur) => ({ ...cur, projectIds: [...cur.projectIds, id] }));
+    setF((cur) => ({
+      ...cur,
+      projectIds: [...cur.projectIds, id],
+      ...(n !== 1 ? { quantities: { ...cur.quantities, [id]: n } } : {}),
+    }));
     void qc
       .fetchQuery({
         queryKey: ["projects", id, "slicing"],
@@ -717,14 +720,41 @@ function QuoteForm({ ctx, editing }: { ctx: CostContext; editing?: Quote }) {
       plates: cur.plates.filter((p) => p.projectId !== id),
       ...(cur.quantities && { quantities: without(cur.quantities, id) }),
     }));
-  const addFiles = async (files: FileList) => {
-    for (const file of Array.from(files)) {
-      const u = await upload.mutateAsync(file).catch(() => null);
-      if (u)
-        setF((cur) =>
-          cur.uploads.some((x) => x.id === u.id) ? cur : { ...cur, uploads: [...cur.uploads, u] },
-        );
+  // The plates a just-uploaded file joins with: every one ticked (Step 26b). Picking a file
+  // uploads nothing; **Upload file** does.
+  const newPlates = useNewPlates(defaultPrinterId);
+  const uploadFile = async () => {
+    const file = picked;
+    if (!file) return;
+    const u = await upload.mutateAsync(file).catch(() => null);
+    if (!u) return; // The row stays as it is; upload.isError shows why.
+    setPicked(null);
+    setUpQty(1);
+    // The server gives the same id for the same content: a file already on the quote is not added
+    // twice; a line says so instead.
+    if (f.uploads.some((x) => x.id === u.id)) {
+      setAlreadyAdded(t("costs:form.alreadyAdded", { name: u.name }));
+      return;
     }
+    setAlreadyAdded(null);
+    const path = `${QUOTE_UPLOAD_PREFIX}${u.id}`;
+    setF((cur) => ({
+      ...cur,
+      uploads: [...cur.uploads, u],
+      ...(upQty !== 1 ? { quantities: { ...cur.quantities, [path]: upQty } } : {}),
+      plates: [
+        ...cur.plates,
+        ...newPlates({
+          path,
+          label: u.name,
+          plates: u.model.plates,
+          printerModel: u.model.printerModel,
+          nozzleDiameter: u.model.nozzleDiameter,
+          processPreset: u.model.processPreset,
+          machinePreset: u.model.machinePreset,
+        }).map((p) => ({ ...p, projectId: null, result: null })),
+      ],
+    }));
   };
   const removeUpload = (u: QuoteUpload) => {
     const file = `${QUOTE_UPLOAD_PREFIX}${u.id}`;
@@ -735,6 +765,10 @@ function QuoteForm({ ctx, editing }: { ctx: CostContext; editing?: Quote }) {
       ...(cur.quantities && { quantities: without(cur.quantities, file) }),
     }));
   };
+  // Print by hand opens when the saved quote has one typed in (Step 26b), else it stays closed.
+  const typedSaved =
+    !!editing &&
+    (editing.quote.production ?? []).some((p) => quotePartKey(p) === QUOTE_PRODUCTION_LINE_KEY);
 
   // One print: every part — each project's plates, each uploaded file's, the print typed in by
   // hand — each at its own number of prints (Step 25b).
@@ -1084,132 +1118,185 @@ function QuoteForm({ ctx, editing }: { ctx: CostContext; editing?: Quote }) {
         <h2 id="c-print" className="text-base font-semibold">
           {t("costs:form.print")}
         </h2>
-        <div className="grid gap-4">
-          <div className="grid gap-1.5">
-            <label htmlFor="c-project" className="font-medium">
-              {t("costs:form.project")}
-            </label>
-            <div className="flex gap-2">
-              <div className="min-w-0 flex-1">
-                <Combobox
-                  id="c-project"
-                  value={toAdd}
-                  onChange={setToAdd}
-                  options={[
-                    { value: "", label: t("costs:form.pickProject") },
-                    ...projects
-                      .filter((p) => !p.archivedAt && !f.projectIds.includes(p.id))
-                      .map((p) => ({ value: p.id, label: projectName(t, p) })),
-                  ]}
-                />
+        {/* Four folding sections (Step 26b), one under the other. */}
+        <Collapsible as="h3" className="" title={t("costs:form.project")} defaultOpen>
+          <div className="grid gap-4 sm:grid-cols-4 sm:items-end">
+            <div className="min-w-0 sm:col-span-2">
+              <FormField label={t("costs:form.selectProject")}>
+                {(p) => (
+                  <Combobox
+                    {...p}
+                    value={toAdd}
+                    onChange={setToAdd}
+                    options={[
+                      { value: "", label: t("costs:form.pickProject") },
+                      ...projects
+                        .filter((p) => !p.archivedAt && !f.projectIds.includes(p.id))
+                        .map((p) => ({ value: p.id, label: projectName(t, p) })),
+                    ]}
+                  />
+                )}
+              </FormField>
+            </div>
+            <Num
+              label={t("costs:form.printsCount")}
+              value={toAddQty}
+              onChange={(n) => setToAddQty(n ?? 1)}
+              whole
+              min={1}
+            />
+            <Button disabled={!toAdd} onClick={addProject}>
+              <Plus className="size-4" aria-hidden />
+              {t("costs:form.addProject")}
+            </Button>
+          </div>
+        </Collapsible>
+        {mayWrite && (
+          <Collapsible as="h3" className="" title={t("costs:form.uploadFile")} defaultOpen>
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 sm:items-end">
+              <div className="grid gap-1.5">
+                <span className="font-medium">{t("costs:form.fileName")}</span>
+                <p className={picked ? "wrap-anywhere" : "text-muted"}>
+                  {picked ? picked.name : t("costs:form.noFile")}
+                </p>
               </div>
-              <Button disabled={!toAdd} onClick={addProject}>
-                <Plus className="size-4" aria-hidden />
-                {t("costs:form.addProject")}
+              <label
+                className={`inline-flex h-9 cursor-pointer items-center gap-2 rounded-md border border-border bg-surface px-3 font-medium hover:bg-surface-2 focus-within:ring-2 focus-within:ring-accent ${upload.isPending ? "opacity-60" : ""}`}
+              >
+                <Upload className="size-4" aria-hidden />
+                {t("costs:form.selectFile")}
+                <input
+                  type="file"
+                  accept=".3mf"
+                  className="sr-only"
+                  disabled={upload.isPending}
+                  onChange={(e) => {
+                    setAlreadyAdded(null);
+                    setPicked(e.target.files?.[0] ?? null);
+                    e.target.value = "";
+                  }}
+                />
+              </label>
+              <Num
+                label={t("costs:form.printsCount")}
+                value={upQty}
+                onChange={(n) => setUpQty(n ?? 1)}
+                whole
+                min={1}
+              />
+              <Button busy={upload.isPending} disabled={!picked} onClick={() => void uploadFile()}>
+                {t("costs:form.uploadFile")}
               </Button>
             </div>
-          </div>
-        </div>
-
-        <h3 className="font-medium">
-          {t("costs:form.plates")} <HintIcon text={t("costs:form.platesHint")} />
-        </h3>
-        {f.projectIds.map((id) => (
-          <ProjectPlates
-            key={id}
-            id={id}
-            plates={plates.filter((p) => p.projectId === id)}
-            onChange={setGroup(id)}
-            onRemove={() => removeProject(id)}
-            prints={{
-              label: t("costs:form.quantityOf", { name: nameOfProject(id) }),
-              value: f.quantities?.[id] ?? 1,
-              onChange: (n) => setQuantity(id, n),
-            }}
-            defaultPrinterId={defaultPrinterId}
-            plateInfo={plateInfo(id)}
-          />
-        ))}
-        {/* One card per uploaded file, titled with its name (Step 25b). */}
-        {f.uploads.map((u) => {
-          const file = `${QUOTE_UPLOAD_PREFIX}${u.id}`;
-          return (
-            <PlateGroup
-              key={u.id}
-              label={u.name}
-              bare
-              onRemove={() => removeUpload(u)}
-              removeLabel={t("costs:form.removeFile", { name: u.name })}
-              prints={{
-                label: t("costs:form.quantityOf", { name: u.name }),
-                value: f.quantities?.[file] ?? 1,
-                onChange: (n) => setQuantity(file, n),
-              }}
-              files={[
-                {
-                  path: u.model.file,
-                  label: u.name,
-                  plates: u.model.plates,
-                  printerModel: u.model.printerModel,
-                  nozzleDiameter: u.model.nozzleDiameter,
-                  processPreset: u.model.processPreset,
-                  machinePreset: u.model.machinePreset,
-                  thumbnailUrl: (entry: string) => quoteFileUrl(u.id, entry),
-                },
-              ]}
-              plates={plates.filter((p) => p.file === file)}
-              saved={[]}
-              onChange={setFileGroup(file)}
-              defaultPrinterId={defaultPrinterId}
-              plateInfo={plateInfo(null)}
-            />
-          );
-        })}
-        {mayWrite && (
-          <div className="flex flex-wrap items-center gap-3">
-            <label
-              className={`inline-flex h-9 cursor-pointer items-center gap-2 rounded-md border border-border bg-surface px-3 font-medium hover:bg-surface-2 focus-within:ring-2 focus-within:ring-accent ${upload.isPending ? "opacity-60" : ""}`}
-            >
-              <Upload className="size-4" aria-hidden />
-              {upload.isPending ? t("costs:form.uploading") : t("costs:form.addFile")}
-              <input
-                type="file"
-                accept=".3mf"
-                multiple
-                className="sr-only"
-                disabled={upload.isPending}
-                onChange={(e) => {
-                  if (e.target.files?.length) void addFiles(e.target.files);
-                  e.target.value = "";
-                }}
-              />
-            </label>
-            <Button
-              disabled={!unsliced || !!left || runSlice.isPending || slice.data?.canSlice === false}
-              onClick={() => runSlice.mutate(toSlice)}
-            >
-              {t("projects:slicing.slice")}
-            </Button>
-            {plates.length > 0 && (
-              <p aria-live="polite" className={runSlice.isError ? "text-bad" : "text-muted"}>
-                {sliceStatus}
+            {alreadyAdded && (
+              <p role="status" className="mt-3 text-muted">
+                {alreadyAdded}
               </p>
             )}
-          </div>
+            {upload.isError && (
+              <p role="alert" className="mt-3 text-bad">
+                {t("costs:form.uploadFailed")}
+              </p>
+            )}
+          </Collapsible>
         )}
-        {upload.isError && (
-          <p role="alert" className="text-bad">
-            {t("costs:form.uploadFailed")}
-          </p>
+        {(f.projectIds.length > 0 || f.uploads.length > 0) && (
+          <Collapsible
+            as="h3"
+            className=""
+            title={t("costs:form.plates")}
+            hint={t("costs:form.platesHint")}
+            defaultOpen
+          >
+            <div className="grid gap-4">
+              {f.projectIds.map((id) => (
+                <ProjectPlates
+                  key={id}
+                  id={id}
+                  plates={plates.filter((p) => p.projectId === id)}
+                  onChange={setGroup(id)}
+                  onRemove={() => removeProject(id)}
+                  prints={{
+                    label: t("costs:form.quantityOf", { name: nameOfProject(id) }),
+                    value: f.quantities?.[id] ?? 1,
+                    onChange: (n) => setQuantity(id, n),
+                  }}
+                  defaultPrinterId={defaultPrinterId}
+                  plateInfo={plateInfo(id)}
+                />
+              ))}
+              {/* One card per uploaded file, titled with its name (Step 25b); its own card, no
+                  Add files picker (Step 26b). */}
+              {f.uploads.map((u) => {
+                const file = `${QUOTE_UPLOAD_PREFIX}${u.id}`;
+                return (
+                  <PlateGroup
+                    key={u.id}
+                    label={u.name}
+                    single
+                    onRemove={() => removeUpload(u)}
+                    removeLabel={t("costs:form.removeFile", { name: u.name })}
+                    prints={{
+                      label: t("costs:form.quantityOf", { name: u.name }),
+                      value: f.quantities?.[file] ?? 1,
+                      onChange: (n) => setQuantity(file, n),
+                    }}
+                    files={[
+                      {
+                        path: u.model.file,
+                        label: u.name,
+                        plates: u.model.plates,
+                        printerModel: u.model.printerModel,
+                        nozzleDiameter: u.model.nozzleDiameter,
+                        processPreset: u.model.processPreset,
+                        machinePreset: u.model.machinePreset,
+                        thumbnailUrl: (entry: string) => quoteFileUrl(u.id, entry),
+                      },
+                    ]}
+                    plates={plates.filter((p) => p.file === file)}
+                    saved={[]}
+                    onChange={setFileGroup(file)}
+                    defaultPrinterId={defaultPrinterId}
+                    plateInfo={plateInfo(null)}
+                  />
+                );
+              })}
+              {mayWrite && (
+                <div className="flex flex-wrap items-center gap-3">
+                  <Button
+                    disabled={
+                      !unsliced || !!left || runSlice.isPending || slice.data?.canSlice === false
+                    }
+                    onClick={() => runSlice.mutate(toSlice)}
+                  >
+                    {t("projects:slicing.slice")}
+                  </Button>
+                  {plates.length > 0 && (
+                    <p aria-live="polite" className={runSlice.isError ? "text-bad" : "text-muted"}>
+                      {sliceStatus}
+                    </p>
+                  )}
+                </div>
+              )}
+            </div>
+          </Collapsible>
         )}
-
-        <ByHand
-          ctx={ctx}
-          f={f}
-          set={set}
-          quantity={f.quantities?.[QUOTE_PRODUCTION_LINE_KEY] ?? 1}
-          onQuantity={(n) => setQuantity(QUOTE_PRODUCTION_LINE_KEY, n)}
-        />
+        <Collapsible
+          as="h3"
+          className=""
+          title={t("costs:form.byHand")}
+          hint={t("costs:form.byHandHint")}
+          defaultOpen={typedSaved}
+          end={
+            <PrintsInput
+              label={t("costs:form.quantityOf", { name: t("costs:form.byHand") })}
+              value={f.quantities?.[QUOTE_PRODUCTION_LINE_KEY] ?? 1}
+              onChange={(n) => setQuantity(QUOTE_PRODUCTION_LINE_KEY, n)}
+            />
+          }
+        >
+          <ByHand ctx={ctx} f={f} set={set} />
+        </Collapsible>
       </section>
 
       {/* Shown when the quote has a part — a project or file with a ticked plate, a print typed

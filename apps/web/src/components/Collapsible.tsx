@@ -11,9 +11,11 @@ export function Collapsible({
   title,
   count,
   hint,
+  end,
   children,
   className = "mt-6",
   defaultOpen = false,
+  as: Heading = "h2",
   ...rest
 }: {
   title: string;
@@ -21,9 +23,13 @@ export function Collapsible({
   count?: string;
   /** Explains the card: an (i) icon in its title row, outside the fold button (docs/design-hints.md). */
   hint?: ReactNode;
+  /** Outside the fold button, left of the (i) icon: fields and buttons that belong to the title row. */
+  end?: ReactNode;
   children: ReactNode;
   className?: string;
   defaultOpen?: boolean;
+  /** Heading level: h2 for a page section, h3 and below for a card inside one. */
+  as?: "h2" | "h3" | "h4" | "h5" | "h6";
 } & Omit<React.HTMLAttributes<HTMLElement>, "title">) {
   const heading = useId();
   const body = useId();
@@ -40,8 +46,16 @@ export function Collapsible({
         open={open}
         onToggle={() => setOpen(!open)}
         title={title}
+        as={Heading}
         meta={count && <span className="text-sm font-normal text-muted">{count}</span>}
-        end={hint && <HintIcon text={hint} />}
+        end={
+          (end || hint) && (
+            <>
+              {end}
+              {hint && <HintIcon text={hint} />}
+            </>
+          )
+        }
       />
       <div id={body} hidden={!open} className="border-t border-border p-4 sm:p-5">
         {children}

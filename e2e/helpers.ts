@@ -279,11 +279,34 @@ export const openSections = async (page: Page, ...names: string[]) => {
   }
 };
 
-/** Opens the Files section (if closed) and every file and plate card of a print setup. */
+/** Opens the Files section (if it has one and it is closed), and every file and plate card. */
 export const expandPlates = async (within: Page | Locator) => {
   const files = within.getByRole("button", { name: "Files", exact: true });
-  if ((await files.getAttribute("aria-expanded")) === "false") await files.click();
+  // An uploaded file's own card has no Files section around it (Step 26b).
+  if ((await files.count()) && (await files.getAttribute("aria-expanded")) === "false")
+    await files.click();
   await within.getByRole("button", { name: "Expand all" }).click();
+};
+
+/** Adds one .3mf with the quote's Upload file row (Step 26b): pick it, set the number of prints, upload. */
+export const uploadQuoteFile = async (
+  page: Page,
+  name: string,
+  buffer: Buffer,
+  prints?: number,
+) => {
+  const id = await page
+    .getByRole("heading", { name: "Upload file", exact: true })
+    .getAttribute("id");
+  // The section's body: its fold button in the heading shares the title.
+  const row = page.locator(`section[aria-labelledby="${id}"] .border-t`);
+  await row.getByLabel("Select a 3MF file").setInputFiles({
+    name,
+    mimeType: "application/octet-stream",
+    buffer,
+  });
+  if (prints != null) await row.getByLabel("Nr. of prints", { exact: true }).fill(String(prints));
+  await row.getByRole("button", { name: "Upload file", exact: true }).click();
 };
 
 /** Adds a file to a print setup with the picker: picks it by label, clicks Add (6.6.0 Step 4). */

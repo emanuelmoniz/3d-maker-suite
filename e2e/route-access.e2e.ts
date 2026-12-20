@@ -199,6 +199,7 @@ test("a viewer reads a saved quote without its save controls", async ({ page, ap
   for (const name of ["Save changes", "Save as new", "Slice"])
     await expect(page.getByRole("button", { name }), name).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Create order" })).toHaveCount(0);
-  await expect(page.getByText("Add .3mf files", { exact: true })).toHaveCount(0);
+  // The Upload file section is hidden for a reader (Step 26b).
+  await expect(page.getByRole("button", { name: "Upload file" })).toHaveCount(0);
   expect(refused).toEqual([]);
 });
