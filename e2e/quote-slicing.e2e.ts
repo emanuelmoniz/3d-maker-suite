@@ -2,7 +2,6 @@ import { copyFileSync, mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "./fixtures.ts";
 import {
-  addFile,
   addRoots,
   expandPlates,
   insertPreset,
@@ -91,8 +90,8 @@ test("quote from a project: filled, preset changed, sliced, file added, saved, r
   await expect(energy).toHaveText(/1[.,]00/);
   await expect(block("Material usage")).toHaveText(projectUsage ?? "");
   await expect(block("Aggregated cost")).toHaveText(projectCost ?? "");
-  // Plates picked: they are the print, so nothing is typed in by hand.
-  await expect(page.getByLabel("Print time (minutes)")).toBeHidden();
+  // The print typed in by hand stays beside the picked plates (Step 25b): it is always there.
+  await expect(page.getByLabel("Print time (minutes)")).toBeVisible();
 
   // Unticked and ticked again, unchanged: the project's setup and slice come back. The card
   // stays while unticked.
@@ -117,9 +116,9 @@ test("quote from a project: filled, preset changed, sliced, file added, saved, r
     mimeType: "application/octet-stream",
     buffer: readFileSync(fixture),
   });
-  await openSections(page, "Uploaded files", "Add files");
-  await addFile(page.getByRole("region", { name: "Uploaded files" }), "Second.3mf");
-  await expandPlates(page.getByRole("region", { name: "Uploaded files" }));
+  await openSections(page, "Second.3mf");
+  await page.getByRole("checkbox", { name: "Use all plates of Second.3mf" }).check();
+  await expandPlates(page.getByRole("region", { name: "Second.3mf" }));
   await page.getByRole("button", { name: "Slice" }).click();
   await expect(page.getByText("Every plate is sliced and up to date.")).toBeVisible();
   await expect(energy).toHaveText(/2[.,]50/);
@@ -148,8 +147,8 @@ test("quote from a project: filled, preset changed, sliced, file added, saved, r
   await expect(page.getByLabel("Prints", { exact: true })).toHaveValue("2");
   await expect(cost).toHaveText(saved.cost ?? "");
   await expect(price).toHaveText(saved.price ?? "");
-  await openSections(page, "Uploaded files");
-  await expandPlates(page.getByRole("region", { name: "Uploaded files" }));
+  await openSections(page, "Second.3mf");
+  await expandPlates(page.getByRole("region", { name: "Second.3mf" }));
   await expect(page.getByRole("checkbox", { name: /Second\.3mf/ })).toBeChecked();
 });
 
@@ -164,8 +163,8 @@ test("a quote's defaults set one spool on every slot, saved with the quote", asy
     mimeType: "application/octet-stream",
     buffer: readFileSync(fixture),
   });
-  await openSections(page, "Uploaded files", "Add files");
-  await addFile(page.getByRole("region", { name: "Uploaded files" }), "Benchy.3mf");
+  await openSections(page, "Benchy.3mf");
+  await page.getByRole("checkbox", { name: "Use all plates of Benchy.3mf" }).check();
   // The quote's print setup folds like a project's: the Defaults card holds Configurations,
   // and the Defaults card's body appears once a plate is on the list.
   await openSections(page, "Defaults", "Configurations");
@@ -179,7 +178,7 @@ test("a quote's defaults set one spool on every slot, saved with the quote", asy
   await page.getByRole("button", { name: "Save quote" }).click();
   await expect(page.getByRole("heading", { name: `${Y}/001`, level: 1 })).toBeVisible();
   await page.reload();
-  await openSections(page, "Uploaded files", "Defaults", "Configurations");
+  await openSections(page, "Benchy.3mf", "Defaults", "Configurations");
   await expandPlates(page);
   await expect(spools.first()).toHaveValue(/#ff0000/);
   for (const spool of await spools.all()) await expect(spool).toHaveValue(/#ff0000/);
@@ -286,4 +285,117 @@ test("a quote saved before plates opens with its numbers", async ({ page, app })
   const price = page.getByRole("region", { name: "Price" });
   await expect(price.getByText("Total for 3 prints")).toBeVisible();
   await expect(price.getByRole("definition").last()).toHaveText(/6[.,]00/);
+});
+
+test("a project, a file and a print by hand count their own number of times", async ({
+  page,
+  app,
+}) => {
+  // 1 kW at 1 per kWh: an hour of printing is 1.00 of energy per copy.
+  await app.api("PATCH", "/api/preferences", {
+    energyCostPerKwh: 1,
+    markupPct: 0,
+    failureMarginPct: 0,
+  });
+  const mock = await app.api<{ id: string }>("POST", "/api/integrations", {
+    adapterId: "mock",
+    secrets: { token: "t" },
+  });
+  await app.api("PATCH", `/api/integrations/${mock.id}`, { slicerPath: process.execPath });
+  const brand = await app.api<{ id: string }>("POST", "/api/brands", { name: "Bambu Lab" });
+  const a1 = await app.api<{ id: string }>("POST", "/api/printer-models", {
+    brandId: brand.id,
+    model: "A1",
+  });
+  await app.api("POST", "/api/printers", {
+    name: "Main",
+    modelId: a1.id,
+    state: "working",
+    powerW: 1000,
+  });
+  const root = join(app.dataDir, "models");
+  mkdirSync(join(root, "Benchy"), { recursive: true });
+  copyFileSync(fixture, join(root, "Benchy", "benchy.3mf"));
+  await addRoots(app.api, root);
+  const project = await app.api<{ id: string }>("POST", "/api/projects", {
+    name: "Benchy",
+    folderPath: join(root, "Benchy"),
+  });
+  // The project's own setup, sliced: plate 1, 1 h (see `fakeSlice`).
+  await app.api("PUT", `/api/projects/${project.id}/slicing`, {
+    plates: [{ file: "benchy.3mf", plate: 1, processPresetId: null, filaments: [] }],
+  });
+  await app.api("POST", `/api/projects/${project.id}/slicing/run`);
+  await expect
+    .poll(async () => {
+      const s = await app.api<{ plates: { result: unknown }[] }>(
+        "GET",
+        `/api/projects/${project.id}/slicing`,
+      );
+      return !!s.plates[0]?.result;
+    })
+    .toBe(true);
+
+  await page.goto("/quotes/new");
+  const cost = page.getByRole("region", { name: "Production cost of one print" });
+  const energy = cost.getByText("Energy", { exact: true }).locator("xpath=following-sibling::dd");
+  const price = page.getByRole("region", { name: "Price", exact: true });
+  const perPrint = price
+    .getByText("Price per print", { exact: true })
+    .locator("xpath=following-sibling::dd");
+  const lines = page.getByRole("group", { name: "Quote lines" });
+  const setup = page.getByRole("region", { name: "Print Setup" });
+  await pick(page.getByRole("combobox", { name: "Project", exact: true }), "001-Benchy");
+  await page.getByRole("button", { name: "Add project" }).click();
+  await openSections(page, "001-Benchy", "Add files");
+  // The project is printed twice per print.
+  await page.getByLabel("Number of prints of 001-Benchy", { exact: true }).fill("2");
+  await expect(energy).toHaveText(/2[.,]00/);
+  // A file outside the project: its plate 1 adds 1 h, printed three times.
+  await page.getByLabel("Add .3mf files").setInputFiles({
+    name: "Second.3mf",
+    mimeType: "application/octet-stream",
+    buffer: readFileSync(fixture),
+  });
+  await openSections(page, "Second.3mf");
+  await page.getByRole("checkbox", { name: "Use all plates of Second.3mf" }).check();
+  await page.getByRole("button", { name: "Slice" }).click();
+  await expect(page.getByText("Every plate is sliced and up to date.")).toBeVisible();
+  await page.getByLabel("Number of prints of Second.3mf", { exact: true }).fill("3");
+  await expect(energy).toHaveText(/5[.,]00/);
+  // The print typed in by hand: an hour on Main, twice.
+  await pick(setup.getByRole("combobox", { name: "Printer", exact: true }), "01-Main");
+  await page.getByLabel("Print time (minutes)").fill("60");
+  await expect(energy).toHaveText(/6[.,]00/);
+  await page.getByLabel("Number of prints of Print typed in by hand", { exact: true }).fill("2");
+  await expect(energy).toHaveText(/7[.,]00/);
+  // Each part is a line at its own price, and they add up to the price per print.
+  await expect(lines.getByLabel("Name of 001-Benchy", { exact: true })).toHaveValue("001-Benchy");
+  await expect(lines.getByLabel("Price of 001-Benchy", { exact: true })).toHaveValue("2");
+  await expect(lines.getByLabel("Name of Second.3mf", { exact: true })).toHaveValue("Second.3mf");
+  await expect(lines.getByLabel("Price of Second.3mf", { exact: true })).toHaveValue("3");
+  await expect(lines.getByLabel("Name of Print typed in by hand", { exact: true })).toHaveValue(
+    "Print typed in by hand",
+  );
+  await expect(lines.getByLabel("Price of Print typed in by hand", { exact: true })).toHaveValue(
+    "2",
+  );
+  await expect(perPrint).toHaveText(/7[.,]00/);
+
+  await page.getByRole("button", { name: "Save quote" }).click();
+  const heading = page.getByRole("heading", { name: `${Y}/001`, level: 1 });
+  await expect(heading).toBeVisible();
+  await page.getByRole("link", { name: "Back" }).click();
+  await page
+    .getByRole("table", { name: "Saved quotes" })
+    .getByRole("link", { name: `${Y}/001` })
+    .click();
+  await expect(heading).toBeVisible();
+  await expect(energy).toHaveText(/7[.,]00/);
+  await expect(perPrint).toHaveText(/7[.,]00/);
+  await expect(page.getByLabel("Number of prints of 001-Benchy", { exact: true })).toHaveValue("2");
+  await expect(page.getByLabel("Number of prints of Second.3mf", { exact: true })).toHaveValue("3");
+  await expect(
+    page.getByLabel("Number of prints of Print typed in by hand", { exact: true }),
+  ).toHaveValue("2");
 });

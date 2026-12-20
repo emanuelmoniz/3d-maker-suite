@@ -93,8 +93,8 @@
     "removeFile": "Remove {{name}}",
     "sliceHint": "Slices the plates that have no time and weight yet, with the slicer on this computer.",
     "byHand": "Print typed in by hand",
-    "byHandHint": "No 3MF file? Enter the printer, print time and filament of one print. This goes away once you tick a plate or add a file.",
-    "byHandHidden": "The ticked plates are the print. To type a print in by hand instead, untick every plate and remove the added files.",
+    "byHandHint": "No 3MF file? Enter the printer, print time and filament of one print. It is added to the projects and files above.",
+    "quantityOf": "Number of prints of {{name}}",
     "printer": "Printer",
     "noPrinter": "No printer (no wear)",
     "power": "Power draw (W)",
@@ -245,7 +245,8 @@
     "printTime": "Print time",
     "onePrintHintPrinters": "According to print setup settings, using multiple printers.",
     "materialTotal": "Total {{material}}",
-    "perProject": "Cost per project"
+    "perProject": "Cost per project and file",
+    "partTimes": "{{name}} × {{count, number}}"
   },
   "document": {
     "heading": "Quote document",

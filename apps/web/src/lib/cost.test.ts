@@ -3,8 +3,6 @@ import { expect, test } from "vitest";
 import {
   changePlates,
   currentPlates,
-  detailsByProject,
-  estimateByProject,
   estimateSlicedPlates,
   filamentMeters,
   keepResults,
@@ -237,27 +235,6 @@ test("a plate of a file that is gone is not part of one print", () => {
   expect(estimateSlicedPlates(kept, ctx, catalog).printTimeSeconds).toBe(3600);
 });
 
-test("keeps one print's cost per project and for the uploaded files, adding up to the whole", () => {
-  const catalog = { spools: [], presets: [], fallbackPrinterId: "cheap" };
-  const plates = [
-    { ...plate({ printerId: "dear" }, [[1, 100, "PLA"]]), projectId: "a" },
-    { ...plate({}, [[1, 50, "PETG"]]), projectId: "a" },
-    { ...plate({}, [[1, 10, "PLA"]]), projectId: "b" },
-    { ...plate({ result: null }, []), projectId: "c" },
-    { ...plate({}, [[1, 20, "PLA"]]), projectId: null },
-  ];
-  const parts = estimateByProject(plates, ["a", "b", "c", null], ctx, catalog);
-  // a: 300 wear + 200 PLA, then 100 wear + 150 PETG; b: 100 + 20; c not sliced; uploads: 100 + 40.
-  expect(parts).toEqual([
-    { projectId: "a", unitCost: 750 },
-    { projectId: "b", unitCost: 120 },
-    { projectId: "c", unitCost: 0 },
-    { projectId: null, unitCost: 140 },
-  ]);
-  const whole = estimateSlicedPlates(plates, ctx, catalog).cost.total;
-  expect(parts.reduce((n, p) => n + p.unitCost, 0)).toBe(whole);
-});
-
 test("keeps each line's figures: plates, grams, length and colours (6.5.0 Step 6)", () => {
   // PLA 1.24 g/cm³ at 1.75 mm: about 335 m a kilogram.
   const pla = { id: "pla", material: "PLA", densityGcm3: 1.24, diameterMm: 1.75 } as FilamentPreset;
@@ -287,7 +264,6 @@ test("keeps each line's figures: plates, grams, length and colours (6.5.0 Step 6
     ]),
     projectId: "a",
   };
-  const b = { ...plate({ file: "a.3mf", plate: 1 }, [[3, 5, "PLA"]]), projectId: "b" };
   const out = estimateSlicedPlates([a], ctx, catalog);
   expect(out).toMatchObject({ plates: 1, grams: 120 });
   // 100 g by the preset, 20 g at the 3MF's 0.4 m a gram.
@@ -297,17 +273,6 @@ test("keeps each line's figures: plates, grams, length and colours (6.5.0 Step 6
     { material: "PLA", colorName: "Black", colorHex: "#000000", grams: 100 },
     { material: "PETG", colorName: null, colorHex: "#2f6fd6", grams: 20 },
   ]);
-  const details = detailsByProject([a, b], ["a", "b", null], ctx, catalog);
-  expect(details.a).toMatchObject({ plates: 1, grams: 120, printTimeSeconds: 3600 });
-  expect(details.a?.cost).toEqual({
-    material: out.cost.material,
-    energy: out.cost.energy,
-    wear: out.cost.wear,
-    maintenance: out.cost.maintenance,
-  });
-  // A slot with no preset and no length in its 3MF: the length isn't known.
-  expect(details.b).toMatchObject({ grams: 5, meters: null });
-  expect(details.uploads).toMatchObject({ plates: 0, grams: 0, materials: [] });
 });
 
 test("each plate costs with its own production cost options, on its own printer (Step 23d)", () => {
@@ -335,10 +300,6 @@ test("each plate costs with its own production cost options, on its own printer 
   const out = estimateSlicedPlates(plates, withEnergy, catalog);
   expect(out.cost).toMatchObject({ wear: 100 + 0 + 100, energy: 30 + 0 + 30, total: 260 });
   expect(out.leftOut).toEqual(["printerWear", "accessoryWear", "energy"]);
-  expect(estimateByProject(plates, ["a", "b"], withEnergy, catalog)).toEqual([
-    { projectId: "a", unitCost: 130 },
-    { projectId: "b", unitCost: 130 },
-  ]);
   // The same plates without options cost as before: 300 + 100 + 100 wear, 90 energy.
   const plain = plates.map(({ cost: _, ...p }) => p);
   expect(estimateSlicedPlates(plain, withEnergy, catalog)).toMatchObject({
@@ -422,15 +383,24 @@ test("a reopened quote's usage adds up its stored lines' materials", () => {
     grams,
   });
   expect(
-    storedUsage({
-      a: { materials: [m("PLA", 10), m("PETG", 5)] },
-      b: { materials: [m("PLA", 2.5)] },
-      c: { materials: null },
-      d: {},
-    }),
+    storedUsage(
+      {
+        a: { materials: [m("PLA", 10), m("PETG", 5)] },
+        b: { materials: [m("PLA", 2.5)] },
+        c: { materials: null },
+        d: {},
+      },
+      [],
+    ),
   ).toEqual([
     { material: "PLA", grams: 12.5 },
     { material: "PETG", grams: 5 },
   ]);
-  expect(storedUsage(undefined)).toEqual([]);
+  // A part printed several times per print counts that many (Step 25).
+  expect(
+    storedUsage({ a: { materials: [m("PLA", 10)] } }, [
+      { projectId: "a", quantity: 2, unitCost: 0 },
+    ]),
+  ).toEqual([{ material: "PLA", grams: 20 }]);
+  expect(storedUsage(undefined, [])).toEqual([]);
 });

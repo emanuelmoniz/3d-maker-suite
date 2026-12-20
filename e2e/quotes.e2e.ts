@@ -6,6 +6,7 @@ import { openSections, pick, seedProject } from "./helpers.ts";
 import { decodeMail, smtpSink } from "./smtpSink.ts";
 
 const fixture = join(import.meta.dirname, "../packages/3mf/fixtures/single_color.3mf");
+const multiFixture = join(import.meta.dirname, "../packages/3mf/fixtures/multi_color.3mf");
 const Y = new Date().getFullYear();
 
 test("quotes: list, new quote page with a client made in place, edit page, shown on project and client", async ({
@@ -51,10 +52,10 @@ test("quotes: list, new quote page with a client made in place, edit page, shown
     mimeType: "application/octet-stream",
     buffer: readFileSync(fixture),
   });
-  const uploads = page.getByRole("region", { name: "Uploaded files" });
-  await openSections(page, "Uploaded files");
-  await expect(uploads.getByText("Hook.3mf").first()).toBeVisible();
-  await page.getByLabel("Prints").fill("3");
+  // One card per uploaded file, named after the file (Step 25b).
+  await openSections(page, "Hook.3mf");
+  await expect(page.getByRole("region", { name: "Hook.3mf" })).toBeVisible();
+  await page.getByLabel("Prints", { exact: true }).fill("3");
   // A quote has no name: it goes by its year and number (6.4.0 Step 22).
   await expect(page.getByLabel("Quote name")).toHaveCount(0);
   await page.getByLabel("Notes").fill("Matte black");
@@ -86,8 +87,8 @@ test("quotes: list, new quote page with a client made in place, edit page, shown
   await expect(page.getByRole("heading", { name: `${Y}/001`, level: 1 })).toBeVisible();
   await expect(page.getByLabel("Notes")).toHaveValue("Matte white");
   await expect(page.getByLabel("Client reference")).toHaveValue("PO-1042");
-  await expect(page.getByLabel("Prints")).toHaveValue("3");
-  for (const name of ["001-Lamp", "002-Shade", "Uploaded files"])
+  await expect(page.getByLabel("Prints", { exact: true })).toHaveValue("3");
+  for (const name of ["001-Lamp", "002-Shade", "Hook.3mf"])
     await expect(page.getByRole("region", { name })).toBeVisible();
 
   // An order from it takes every project.
@@ -206,7 +207,7 @@ test("quotes: discount on production and labour, saved with the quote", async ({
   await page.getByLabel("Price per kg").fill("100");
   await page.getByLabel("Labor (hours per print)").fill("1");
   await page.getByLabel("Labor rate per hour").fill("50");
-  await page.getByLabel("Prints").fill("2");
+  await page.getByLabel("Prints", { exact: true }).fill("2");
   const price = page.getByRole("region", { name: "Price", exact: true });
   await expect(price).toContainText("Total for 2 prints€300.00");
   await expect(price).not.toContainText("before discount");
@@ -341,8 +342,14 @@ test("quotes: the line overrides block — labour, a manual line, reset, saved w
 
   const lines = page.getByRole("group", { name: "Quote lines" });
   await expect(lines).toBeVisible();
-  // No production line to name or price (a by-hand print has none); labour is prefilled with
-  // the calculated total for the whole quote.
+  // The print typed in by hand has its own line, named and priced like the others (Step 25b);
+  // labour is prefilled with the calculated total for the whole quote.
+  await expect(lines.getByLabel("Name of Print typed in by hand", { exact: true })).toHaveValue(
+    "Print typed in by hand",
+  );
+  await expect(lines.getByLabel("Price of Print typed in by hand", { exact: true })).toHaveValue(
+    /^2([.,]00)?$/,
+  );
   await expect(lines.getByRole("button", { name: "Add line" })).toBeVisible();
   const labor = page.getByLabel("Labor (total)", { exact: true });
   await expect(labor).toHaveValue("10");
@@ -419,7 +426,7 @@ test("quotes: labor for the whole quote is added to the labor per print", async 
   await page.getByLabel("Price per kg").fill("20");
   await page.getByLabel("Labor (hours per print)").fill("1");
   await page.getByLabel("Labor rate per hour").fill("10");
-  const prints = page.getByLabel("Prints");
+  const prints = page.getByLabel("Prints", { exact: true });
   await prints.fill("2");
   const projectHours = page.getByLabel("Project labor (hours)");
   const projectRate = page.getByLabel("Project labor rate (per hour)");
@@ -506,7 +513,7 @@ test("quotes: number fields can be emptied, and take a comma or a period", async
   await expect(rate).toHaveValue("12,5");
 
   // Prints: a quote has at least one, so emptied and left it goes back to 1.
-  const prints = page.getByLabel("Prints");
+  const prints = page.getByLabel("Prints", { exact: true });
   await prints.press("Control+A");
   await prints.press("Backspace");
   await prints.press("Tab");
@@ -911,4 +918,68 @@ test("quotes: an opened quote keeps its saved price; a changed project is marked
   await page.goto("/quotes");
   await expect(page.getByRole("row").filter({ hasText: `${Y}/001` })).toContainText("€100.00");
   await expect(page.getByRole("row").filter({ hasText: `${Y}/001` })).not.toContainText("Outdated");
+});
+
+test("quotes: a quote saved before per-file lines opens with its name and price on today's files", async ({
+  page,
+  app,
+}) => {
+  await app.api("PATCH", "/api/preferences", {
+    currency: "EUR",
+    markupPct: 0,
+    failureMarginPct: 0,
+  });
+  await page.goto("/quotes/new");
+  // Two files, each with its plate added (Step 25b: a card and a line per file).
+  await page.getByLabel("Add .3mf files").setInputFiles([
+    { name: "Hook.3mf", mimeType: "application/octet-stream", buffer: readFileSync(fixture) },
+    {
+      name: "Second.3mf",
+      mimeType: "application/octet-stream",
+      buffer: readFileSync(multiFixture),
+    },
+  ]);
+  for (const name of ["Hook.3mf", "Second.3mf"]) {
+    await openSections(page, name);
+    await page.getByRole("checkbox", { name: `Use all plates of ${name}` }).check();
+  }
+  await page.getByRole("button", { name: "Save quote" }).click();
+  await expect(page.getByRole("heading", { name: `${Y}/001`, level: 1 })).toBeVisible();
+  const id = page.url().split("/").pop() ?? "";
+  // As a quote saved before Step 25b: one "Uploaded files" production line, its name and price
+  // typed under `uploads`, the total 50.00.
+  const saved = await app.api<{ form: Record<string, unknown>; quote: Record<string, unknown> }>(
+    "GET",
+    `/api/costs/quotes/${id}`,
+  );
+  await app.api("PATCH", `/api/costs/quotes/${id}`, {
+    form: { ...saved.form, overrides: { names: { uploads: "My files" }, prices: { uploads: 50 } } },
+    quote: {
+      ...saved.quote,
+      production: [{ projectId: null, unitCost: 0 }],
+      lines: [{ key: "uploads", kind: "uploads", unitPrice: 5000, quantity: 1 }],
+      unitPrice: 5000,
+      subtotal: 5000,
+      total: 5000,
+    },
+  });
+  await page.reload();
+  // It opens with what it saved: the one line at its typed price, and the total as typed.
+  const price = page.getByRole("region", { name: "Price", exact: true });
+  await expect(price).toContainText("My files€50.00");
+  await expect(price).toContainText("Total for 1 print€50.00");
+  const lines = page.getByRole("group", { name: "Quote lines" });
+  await expect(lines.getByLabel("Name of Uploaded files", { exact: true })).toHaveValue("My files");
+  await expect(lines.getByLabel("Price of Uploaded files", { exact: true })).toHaveValue("50");
+  // Update works the price out again with today's files: the typed price moves to the first file
+  // and the other is left out, so the total stays 50.00.
+  await page.getByRole("button", { name: "Update" }).click();
+  await expect(price).toContainText("My files€50.00");
+  await expect(price).toContainText("Total for 1 print€50.00");
+  await expect(lines.getByLabel("Name of Hook.3mf", { exact: true })).toHaveValue("My files");
+  await expect(lines.getByLabel("Price of Hook.3mf", { exact: true })).toHaveValue("50");
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await expect(page.getByText("Changes saved.")).toBeVisible();
+  await page.goto("/quotes");
+  await expect(page.getByRole("row").filter({ hasText: `${Y}/001` })).toContainText("€50.00");
 });

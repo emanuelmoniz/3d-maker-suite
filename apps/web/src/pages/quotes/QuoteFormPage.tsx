@@ -2,20 +2,16 @@ import {
   addDays,
   type Client,
   type CostContext,
-  computeCost,
   computeQuote,
   type Discounts,
   discountsForClient,
-  estimateEnergyWh,
   fromClient,
   localDay,
   NO_DISCOUNTS,
   type PlateCost,
   type PlateSetupInput,
   type ProjectSlicing,
-  plateCostLeftOut,
   plateCostOnPrinter,
-  plateRates,
   QUOTE_LABOR_LINE_KEY,
   QUOTE_PRODUCTION_LINE_KEY,
   QUOTE_STATUSES,
@@ -33,6 +29,8 @@ import {
   type QuoteUpload,
   quoteLinePrices,
   quoteOverridesSchema,
+  quotePartKey,
+  quotePartKind,
   toMinor,
 } from "@3d-maker-suite/core";
 import { useQueryClient } from "@tanstack/react-query";
@@ -60,6 +58,7 @@ import { ItemMissing } from "../../components/ItemMissing.tsx";
 import { PageHeader } from "../../components/PageHeader.tsx";
 import { PickerWithAdd } from "../../components/PickerWithAdd.tsx";
 import { PlateCostFields } from "../../components/PlateCostFields.tsx";
+import { PrintsInput } from "../../components/PrintsInput.tsx";
 import {
   PlateSlice,
   plateKey,
@@ -72,10 +71,6 @@ import { useCan } from "../../lib/auth.ts";
 import { useClient, useClients } from "../../lib/clients.ts";
 import {
   changePlates,
-  detailsByProject,
-  estimateByProject,
-  estimateSlicedPlates,
-  filamentMeters,
   type QuotePlate,
   quoteFileUrl,
   quoteName,
@@ -102,25 +97,35 @@ import {
   useProjectSlicing,
   useProjects,
 } from "../../lib/projects.ts";
+import {
+  estimateParts,
+  liveOverrides,
+  quoteParts,
+  type Row,
+  type TypedPrint,
+} from "../../lib/quoteParts.ts";
 import { useDocumentTemplates } from "../../lib/templates.ts";
 import { NewClientDialog } from "../clients/NewClientDialog.tsx";
 import { QuoteDocument } from "./QuoteDocument.tsx";
 import { QUOTE_STATUS_LABELS } from "./QuoteStatusPill.tsx";
 import { QuoteTaxes } from "./QuoteTaxes.tsx";
 
-type Row = { label: string; grams: number; price: number | null };
 /**
  * Calculator state, saved as the quote's `form`. Money is in major units here (what people type),
- * minor units in the maths. One print = every plate once, plus the part typed in by hand.
+ * minor units in the maths. One print = every part once at its own number of prints (Step 25b):
+ * each project's plates, each uploaded file's, and the print typed in by hand.
  */
 type Form = {
   /** The quote's projects, in the order added (6.4.0 Step 20); saved as the quote's own. */
   projectIds: string[];
   /** 3MFs added to this quote; their plates' `file` is `upload:<id>`. */
   uploads: QuoteUpload[];
+  /** How many of each part one print of the quote takes, by line key; absent = 1 (Step 25b). */
+  quantities?: Record<string, number>;
   /** Plates of the projects' or the uploaded 3MFs, each with its project, and its slice once sliced. */
   plates: QuotePlate[];
-  // Typed in by hand and added to the plates (all a quote had before Step 18).
+  // The print typed in by hand, added to the projects' and files' plates (Step 25b; all a quote
+  // had before Step 18).
   printerId: string;
   powerW: number;
   minutes: number;
@@ -155,6 +160,7 @@ const productionOf = (f: Form) =>
     f.projectIds,
     f.uploads,
     f.plates.map(({ result: _, ...p }) => p),
+    f.quantities,
     f.printerId,
     f.powerW,
     f.minutes,
@@ -176,6 +182,12 @@ const pricingOf = (f: Form) =>
     f.overrides,
   ]);
 const isUpload = (file: string) => file.startsWith(QUOTE_UPLOAD_PREFIX);
+/** A key out of a record, leaving the rest (Step 25b: a removed part drops its quantity). */
+const without = (record: Record<string, number>, key: string) => {
+  const next = { ...record };
+  delete next[key];
+  return next;
+};
 /** An added line's kinds (6.5.0 Step 12b). */
 const KIND_LABELS = {
   production: "costs:overrides.kinds.production",
@@ -238,6 +250,11 @@ function restore(ctx: CostContext, saved: Quote | undefined): Form {
   // Typed overrides, as saved; a quote from before them, or one with junk there, has none.
   const overrides = quoteOverridesSchema.safeParse(_savedOverrides);
   const fresh = initial(ctx);
+  // Older quotes ignored the typed-in print when there were plates or files; its fields go back
+  // to the defaults, unless the stored production kept a line for it (Step 25b).
+  const dropTyped =
+    (plates.length > 0 || (rest.uploads ?? []).length > 0) &&
+    !(saved?.quote.production ?? []).some((p) => quotePartKey(p) === QUOTE_PRODUCTION_LINE_KEY);
   // A form saved before the tax on other (6.5.0 Step 12b) starts it as a copy of its production
   // tax, as migration 0175 does; one before taxes takes the defaults.
   const taxes = rest.taxes && {
@@ -248,6 +265,13 @@ function restore(ctx: CostContext, saved: Quote | undefined): Form {
   return {
     ...fresh,
     ...rest,
+    ...(dropTyped && {
+      printerId: fresh.printerId,
+      powerW: fresh.powerW,
+      minutes: fresh.minutes,
+      filaments: fresh.filaments,
+      cost: undefined,
+    }),
     ...(taxes && { taxes }),
     plates,
     projectIds,
@@ -300,24 +324,36 @@ function Num({
 
 const panel = "grid gap-4 rounded-lg border border-border bg-surface p-4";
 
-/** One print typed in by hand: only while the quote has no files. */
+/** One print typed in by hand: always there, added to the projects' and files' plates (Step 25b). */
 function ByHand({
   ctx,
   f,
   set,
+  quantity,
+  onQuantity,
 }: {
   ctx: CostContext;
   f: Form;
   set: (patch: Partial<Form>) => void;
+  /** How many of it one print of the quote takes. */
+  quantity: number;
+  onQuantity: (n: number) => void;
 }) {
   const { t } = useTranslation();
   const row = (i: number, patch: Partial<Row>) =>
     set({ filaments: f.filaments.map((r, j) => (j === i ? { ...r, ...patch } : r)) });
   return (
     <>
-      <h3 className="font-medium">
-        {t("costs:form.byHand")} <HintIcon text={t("costs:form.byHandHint")} />
-      </h3>
+      <div className="flex items-center justify-between">
+        <h3 className="font-medium">
+          {t("costs:form.byHand")} <HintIcon text={t("costs:form.byHandHint")} />
+        </h3>
+        <PrintsInput
+          label={t("costs:form.quantityOf", { name: t("costs:form.byHand") })}
+          value={quantity}
+          onChange={onQuantity}
+        />
+      </div>
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="grid gap-1.5">
           <span className="font-medium">{t("costs:form.printer")}</span>
@@ -410,6 +446,8 @@ function PlateGroup({
   label,
   onRemove,
   removeLabel,
+  prints,
+  bare,
   files,
   plates,
   saved,
@@ -423,6 +461,10 @@ function PlateGroup({
   label: string;
   onRemove?: () => void;
   removeLabel?: string;
+  /** The group's number of prints (Step 25b), in the heading's end, left of the remove button. */
+  prints?: { label: string; value: number; onChange: (n: number) => void };
+  /** An uploaded file's own card: its plates show without the file's heading, prints and remove. */
+  bare?: boolean;
   files: SliceSetupFile[];
   plates: SlicedPlate[];
   saved: SlicedPlate[];
@@ -454,11 +496,16 @@ function PlateGroup({
         onToggle={() => setOpen(!open)}
         title={label}
         end={
-          onRemove && (
-            <Button variant="ghost" aria-label={removeLabel} onClick={onRemove}>
-              <Trash2 className="size-4 text-bad" aria-hidden />
-            </Button>
-          )
+          <>
+            {prints && (
+              <PrintsInput label={prints.label} value={prints.value} onChange={prints.onChange} />
+            )}
+            {onRemove && (
+              <Button variant="ghost" aria-label={removeLabel} onClick={onRemove}>
+                <Trash2 className="size-4 text-bad" aria-hidden />
+              </Button>
+            )}
+          </>
         }
       />
       <div id={body} hidden={!open} className="grid gap-3 border-t border-border p-3 sm:p-4">
@@ -473,6 +520,7 @@ function PlateGroup({
             plateInfo={plateInfo}
             headingLevel="h5"
             fold
+            bare={bare}
           />
         )}
       </div>
@@ -486,7 +534,7 @@ function ProjectPlates({
   ...group
 }: { id: string } & Pick<
   Parameters<typeof PlateGroup>[0],
-  "plates" | "onChange" | "onRemove" | "defaultPrinterId" | "plateInfo"
+  "plates" | "onChange" | "onRemove" | "prints" | "defaultPrinterId" | "plateInfo"
 >) {
   const { t } = useTranslation();
   const project = useProject(id).data;
@@ -575,7 +623,6 @@ function QuoteForm({ ctx, editing }: { ctx: CostContext; editing?: Quote }) {
   // Replaces the page, so Back still leads to the list after a save.
   const open = (id: string) => navigate({ to: "/quotes/$id", params: { id }, replace: true });
   const set = (patch: Partial<Form>) => setF((cur) => ({ ...cur, ...patch }));
-  const printer = ctx.printers.find((p) => p.id === f.printerId);
   // Only a pick moves the discounts: a saved quote opens as it was (6.4.0 Step 21c).
   const pickClient = (id: string, next: Client | undefined = clients.find((c) => c.id === id)) => {
     if (id === clientId) return;
@@ -605,16 +652,25 @@ function QuoteForm({ ctx, editing }: { ctx: CostContext; editing?: Quote }) {
     return job && job !== "waiting";
   }).length;
   const unsliced = plates.filter((p) => !p.result).length;
-  // Files picked (a project's plates, or uploads): they are the print. Else it's typed in.
-  const byHand = !plates.length && !f.uploads.length;
-  /** One group's plates (a project's, or the uploads' with null) after a change there. */
-  const setGroup = (projectId: string | null) => (next: SlicedPlate[]) =>
+  /** One project's plates after a change in its group. */
+  const setGroup = (projectId: string) => (next: SlicedPlate[]) =>
     set({
       plates: [
         ...plates.filter((p) => p.projectId !== projectId),
         ...next.map((p) => ({ ...p, projectId })),
       ],
     });
+  /** One uploaded file's plates after a change in its group (Step 25b: a card per file). */
+  const setFileGroup = (file: string) => (next: SlicedPlate[]) =>
+    set({
+      plates: [
+        ...plates.filter((p) => p.file !== file),
+        ...next.map((p) => ({ ...p, projectId: null })),
+      ],
+    });
+  /** How many of a part one print of the quote takes, by its line key (Step 25b). */
+  const setQuantity = (key: string, n: number) =>
+    set({ quantities: { ...f.quantities, [key]: n } });
   const plateInfo = (projectId: string | null) => (key: string) => {
     const p = plates.find((x) => x.projectId === projectId && plateKey(x) === key);
     const s = p && sliceOf(p);
@@ -655,10 +711,12 @@ function QuoteForm({ ctx, editing }: { ctx: CostContext; editing?: Quote }) {
       );
   };
   const removeProject = (id: string) =>
-    set({
-      projectIds: f.projectIds.filter((x) => x !== id),
-      plates: plates.filter((p) => p.projectId !== id),
-    });
+    setF((cur) => ({
+      ...cur,
+      projectIds: cur.projectIds.filter((x) => x !== id),
+      plates: cur.plates.filter((p) => p.projectId !== id),
+      ...(cur.quantities && { quantities: without(cur.quantities, id) }),
+    }));
   const addFiles = async (files: FileList) => {
     for (const file of Array.from(files)) {
       const u = await upload.mutateAsync(file).catch(() => null);
@@ -668,13 +726,18 @@ function QuoteForm({ ctx, editing }: { ctx: CostContext; editing?: Quote }) {
         );
     }
   };
-  const removeUpload = (u: QuoteUpload) =>
-    set({
-      uploads: f.uploads.filter((x) => x.id !== u.id),
-      plates: plates.filter((p) => p.file !== u.model.file),
-    });
+  const removeUpload = (u: QuoteUpload) => {
+    const file = `${QUOTE_UPLOAD_PREFIX}${u.id}`;
+    setF((cur) => ({
+      ...cur,
+      uploads: cur.uploads.filter((x) => x.id !== u.id),
+      plates: cur.plates.filter((p) => p.file !== file),
+      ...(cur.quantities && { quantities: without(cur.quantities, file) }),
+    }));
+  };
 
-  // One print: every plate on its own printer, or the print typed in when there are no files.
+  // One print: every part — each project's plates, each uploaded file's, the print typed in by
+  // hand — each at its own number of prints (Step 25b).
   const fallback = ctx.printers.find((p) => p.id === defaultPrinterId) ?? ctx.printers[0];
   // A plate as its 3MF describes it: the slots' colours and lengths for the lines (6.5.0 Step 6).
   const plateOf = (p: { projectId?: string | null; file?: string; plate?: number }) => {
@@ -684,68 +747,31 @@ function QuoteForm({ ctx, editing }: { ctx: CostContext; editing?: Quote }) {
     return models?.find((m) => m.file === p.file)?.plates.find((x) => x.index === p.plate);
   };
   const catalog = { spools, presets, fallbackPrinterId: fallback?.id, plateOf };
-  const sliced = estimateSlicedPlates(plates, ctx, catalog);
-  const platesCost = sliced.cost;
-  const typedGrams = new Map<string, number>();
-  for (const r of f.filaments)
-    if (r.label && r.grams > 0)
-      typedGrams.set(r.label.toUpperCase(), (typedGrams.get(r.label.toUpperCase()) ?? 0) + r.grams);
+  const typed: TypedPrint = {
+    printerId: f.printerId,
+    powerW: f.powerW,
+    minutes: f.minutes,
+    filaments: f.filaments,
+    cost: f.cost,
+  };
+  const parts = quoteParts({
+    projectIds: f.projectIds,
+    uploads: f.uploads,
+    plates,
+    quantities: f.quantities,
+    typed,
+  });
+  const {
+    production: liveProduction,
+    details: liveDetails,
+    estimate,
+  } = estimateParts(parts, typed, ctx, catalog);
+  const cost = stored ? stored.cost : estimate.cost;
+  const leftOut = estimate.leftOut;
   const usage = stored?.quote.details
-    ? { spools: [], materials: storedUsage(stored.quote.details) }
-    : byHand
-      ? { spools: [], materials: [...typedGrams].map(([material, grams]) => ({ material, grams })) }
-      : sliced;
-  const durationSec = f.minutes * 60;
-  const typedCost = computeCost(
-    {
-      durationSec,
-      energyWh: estimateEnergyWh(f.powerW, durationSec),
-      filaments: f.filaments.map((r) => ({
-        grams: r.grams,
-        pricePerKg: r.price == null ? null : toMinor(r.price),
-      })),
-    },
-    // Its production cost options apply only with a printer, where they are shown.
-    plateRates(printer, ctx.rates.energyPerKwh, printer && f.cost),
-  );
-  const cost = stored ? stored.cost : byHand ? typedCost : platesCost;
-  const leftOut = byHand ? plateCostLeftOut(printer && f.cost) : sliced.leftOut;
-  // One print's production cost per project, then for the uploaded files (6.4.0 Step 20).
-  const parts = [...f.projectIds, ...(f.uploads.length ? [null] : [])];
-  const production = stored
-    ? stored.quote.production
-    : byHand
-      ? []
-      : estimateByProject(plates, parts, ctx, catalog);
-  // Each line's figures per print, kept with the quote (6.5.0 Step 6); the server adds the
-  // projects' own details. The typed-in print's from what was typed.
-  const typedMeters = f.filaments.reduce<number | null>((n, r) => {
-    if (n == null || !(r.grams > 0)) return n;
-    const preset = presets.find((p) => p.material.toUpperCase() === r.label.trim().toUpperCase());
-    return preset ? n + filamentMeters(r.grams, preset.densityGcm3, preset.diameterMm) : null;
-  }, 0);
-  const liveDetails: Record<string, QuoteLineDetail> = byHand
-    ? {
-        [QUOTE_PRODUCTION_LINE_KEY]: {
-          cost: {
-            material: typedCost.material,
-            energy: typedCost.energy,
-            wear: typedCost.wear,
-            maintenance: typedCost.maintenance,
-          },
-          plates: null,
-          printTimeSeconds: durationSec,
-          grams: f.filaments.reduce((n, r) => n + Math.max(0, r.grams), 0),
-          meters: typedMeters,
-          materials: [...typedGrams].map(([material, grams]) => ({
-            material,
-            colorName: null,
-            colorHex: null,
-            grams,
-          })),
-        },
-      }
-    : detailsByProject(plates, parts, ctx, catalog);
+    ? { spools: [], materials: storedUsage(stored.quote.details, stored.quote.production) }
+    : estimate;
+  const production = stored ? stored.quote.production : liveProduction;
   // Stored: sent back as they are. Live: the server stamps each project line again, but a project
   // changed since that wasn't updated keeps its stored project, so it stays outdated.
   const details: Record<string, QuoteLineDetail> | undefined = stored
@@ -768,22 +794,21 @@ function QuoteForm({ ctx, editing }: { ctx: CostContext; editing?: Quote }) {
     discounts: f.discounts,
     taxes: f.taxes,
   };
-  // Typed overrides, in minor-unit finals for the maths; a name alone changes no price. A stored
-  // quote shows its own breakdown as saved until its pricing changes.
+  // Typed overrides, read through `liveOverrides` once the price is worked out again (Step 25b:
+  // an older quote's "Uploaded files" name and price move over today's files); in minor-unit
+  // finals for the maths, a name alone changes no price. A stored quote shows its own breakdown
+  // as saved until its pricing changes.
+  const ov = stored ? f.overrides : liveOverrides(f.overrides, f.uploads);
   const computed = computeQuote(
     cost.total,
     settings,
     production,
-    f.overrides && {
+    ov && {
       prices:
-        f.overrides.prices &&
-        Object.fromEntries(Object.entries(f.overrides.prices).map(([k, v]) => [k, toMinor(v)])),
-      labor: f.overrides.labor != null ? toMinor(f.overrides.labor) : null,
-      manual: f.overrides.manual?.map((m) => ({
-        id: m.id,
-        price: toMinor(m.price),
-        kind: m.kind,
-      })),
+        ov.prices && Object.fromEntries(Object.entries(ov.prices).map(([k, v]) => [k, toMinor(v)])),
+      labor: ov.labor != null ? toMinor(ov.labor) : null,
+      manual: ov.manual?.map((m) => ({ id: m.id, price: toMinor(m.price), kind: m.kind })),
+      removed: ov.removed,
     },
   );
   const quote = stored && pricingOf(f) === opened.pricing ? stored.quote : computed;
@@ -796,28 +821,43 @@ function QuoteForm({ ctx, editing }: { ctx: CostContext; editing?: Quote }) {
   const laborCalc =
     Math.round(f.laborHours * toMinor(f.laborRate)) * settings.quantity +
     Math.round(f.projectLaborHours * toMinor(f.projectLaborRate));
-  const partName = (projectId: string | null) => {
-    if (!projectId) return t("costs:form.uploadedFiles");
-    const p = allProjects.find((x) => x.id === projectId);
+  const nameOfProject = (id: string) => {
+    const p = allProjects.find((x) => x.id === id);
     return p ? projectName(t, p) : t("projects:hidden");
   };
-  // The lines the block shows: the breakdown's own production lines — a project each, the
-  // uploads as one — then the added ones. A project of a by-hand quote (no plate ticked) has
-  // no production part, so it gets no line: an override there would change no price.
-  const lineRows: { key: string; kind: "project" | "uploads" | "manual"; name: string }[] = [
-    ...production.map((p) => ({
-      key: p.projectId ?? QUOTE_UPLOADS_LINE_KEY,
-      kind: (p.projectId ? "project" : "uploads") as "project" | "uploads",
-      name: partName(p.projectId),
-    })),
-    ...(f.overrides?.manual ?? []).map((m) => ({
-      key: m.id,
-      kind: "manual" as const,
-      name: m.name,
-    })),
+  // The typed-in print: the quote's one project's name when that project has no part of its own.
+  const typedName = () => {
+    const [only] = f.projectIds;
+    return only && !parts.some((p) => p.projectId === only)
+      ? nameOfProject(only)
+      : t("costs:form.byHand");
+  };
+  /** A part's name: its project's, its file's, or the typed print's (Step 25b). */
+  const partName = (p: { projectId: string | null; key?: string }) => {
+    if (p.projectId) return nameOfProject(p.projectId);
+    const key = p.key ?? QUOTE_UPLOADS_LINE_KEY;
+    if (key === QUOTE_PRODUCTION_LINE_KEY) return typedName();
+    const u = key.startsWith(QUOTE_UPLOAD_PREFIX)
+      ? f.uploads.find((x) => `${QUOTE_UPLOAD_PREFIX}${x.id}` === key)
+      : undefined;
+    return u ? u.name : t("costs:form.uploadedFiles");
+  };
+  // The lines the block shows: one per part — a project, a file, the typed print — then the
+  // added ones. A project with no plate ticked has no part, so it gets no line.
+  type LineRow = { key: string; kind: QuoteBreakdownLine["kind"]; name: string };
+  const lineRows: LineRow[] = [
+    ...production.map(
+      (p): LineRow => ({ key: quotePartKey(p), kind: quotePartKind(p), name: partName(p) }),
+    ),
+    ...(ov?.manual ?? []).map((m): LineRow => ({ key: m.id, kind: "manual", name: m.name })),
   ];
   const setOverrides = (patch: (cur: QuoteOverrides) => QuoteOverrides) =>
-    setF((cur) => ({ ...cur, overrides: patch(cur.overrides ?? {}) }));
+    setF((cur) => ({
+      ...cur,
+      overrides: patch(
+        stored ? (cur.overrides ?? {}) : (liveOverrides(cur.overrides, cur.uploads) ?? {}),
+      ),
+    }));
   // A name left empty keeps the default; a price left empty is 0, the calculated one via the row's reset.
   const setName = (key: string, fallback: string, text: string) =>
     setOverrides((cur) => {
@@ -839,10 +879,9 @@ function QuoteForm({ ctx, editing }: { ctx: CostContext; editing?: Quote }) {
       const v = n ?? 0;
       return { ...cur, labor: toMinor(v) === laborCalc ? null : v };
     });
-  const rowOverridden = (key: string) =>
-    f.overrides?.names?.[key] != null || f.overrides?.prices?.[key] != null;
+  const rowOverridden = (key: string) => ov?.names?.[key] != null || ov?.prices?.[key] != null;
   // The labour line's name works like a line's: typed over "Labor", reset with its total.
-  const laborName = f.overrides?.names?.[QUOTE_LABOR_LINE_KEY];
+  const laborName = ov?.names?.[QUOTE_LABOR_LINE_KEY];
   const laborDefault = t("costs:quote.labor");
   const resetLabor = () =>
     setOverrides((cur) => {
@@ -878,14 +917,12 @@ function QuoteForm({ ctx, editing }: { ctx: CostContext; editing?: Quote }) {
       manual: (cur.manual ?? []).filter((m) => m.id !== id),
     }));
   // Every added line needs a name; the save waits for one.
-  const missingNames = (f.overrides?.manual ?? []).some((m) => !m.name.trim());
-  /** A breakdown line's display name: its override, else the project's or the uploads' name. */
-  const lineDisplayName = (l: QuoteBreakdownLine) => {
-    if (l.kind === "manual") return f.overrides?.manual?.find((m) => m.id === l.key)?.name;
-    // The by-hand print has no name of its own; the panel labels it by its kind.
-    if (l.kind === "production") return undefined;
-    return f.overrides?.names?.[l.key] ?? partName(l.kind === "uploads" ? null : l.key);
-  };
+  const missingNames = (ov?.manual ?? []).some((m) => !m.name.trim());
+  /** A breakdown line's display name: its override, else the part's name (Step 25b). */
+  const lineDisplayName = (l: QuoteBreakdownLine) =>
+    ov?.manual?.find((m) => m.id === l.key)?.name ??
+    ov?.names?.[l.key] ??
+    partName({ projectId: l.kind === "project" ? l.key : null, key: l.key });
   const body = {
     notes,
     clientId: clientId || null,
@@ -894,7 +931,7 @@ function QuoteForm({ ctx, editing }: { ctx: CostContext; editing?: Quote }) {
     ...(editing && status !== savedStatus && { status }),
     documentTemplateId: pickedTemplate || null,
     projectIds: f.projectIds,
-    form: { ...f, plates },
+    form: { ...f, plates, ...(ov ? { overrides: ov } : {}) },
     cost,
     quote: { ...quote, details },
   };
@@ -997,45 +1034,50 @@ function QuoteForm({ ctx, editing }: { ctx: CostContext; editing?: Quote }) {
               plates={plates.filter((p) => p.projectId === id)}
               onChange={setGroup(id)}
               onRemove={() => removeProject(id)}
+              prints={{
+                label: t("costs:form.quantityOf", { name: nameOfProject(id) }),
+                value: f.quantities?.[id] ?? 1,
+                onChange: (n) => setQuantity(id, n),
+              }}
               defaultPrinterId={defaultPrinterId}
               plateInfo={plateInfo(id)}
             />
           ))}
-          {f.uploads.length > 0 && (
-            <PlateGroup
-              label={t("costs:form.uploadedFiles")}
-              files={f.uploads.map((u) => ({
-                path: u.model.file,
-                label: u.name,
-                plates: u.model.plates,
-                printerModel: u.model.printerModel,
-                nozzleDiameter: u.model.nozzleDiameter,
-                processPreset: u.model.processPreset,
-                machinePreset: u.model.machinePreset,
-                thumbnailUrl: (entry: string) => quoteFileUrl(u.id, entry),
-              }))}
-              plates={plates.filter((p) => p.projectId === null)}
-              saved={[]}
-              onChange={setGroup(null)}
-              defaultPrinterId={defaultPrinterId}
-              plateInfo={plateInfo(null)}
-            >
-              <ul className="grid gap-1">
-                {f.uploads.map((u) => (
-                  <li key={u.id} className="flex items-center justify-between gap-2">
-                    <span className="min-w-0 break-all">{u.name}</span>
-                    <Button
-                      variant="ghost"
-                      aria-label={t("costs:form.removeFile", { name: u.name })}
-                      onClick={() => removeUpload(u)}
-                    >
-                      <Trash2 className="size-4 text-bad" aria-hidden />
-                    </Button>
-                  </li>
-                ))}
-              </ul>
-            </PlateGroup>
-          )}
+          {/* One card per uploaded file, titled with its name (Step 25b). */}
+          {f.uploads.map((u) => {
+            const file = `${QUOTE_UPLOAD_PREFIX}${u.id}`;
+            return (
+              <PlateGroup
+                key={u.id}
+                label={u.name}
+                bare
+                onRemove={() => removeUpload(u)}
+                removeLabel={t("costs:form.removeFile", { name: u.name })}
+                prints={{
+                  label: t("costs:form.quantityOf", { name: u.name }),
+                  value: f.quantities?.[file] ?? 1,
+                  onChange: (n) => setQuantity(file, n),
+                }}
+                files={[
+                  {
+                    path: u.model.file,
+                    label: u.name,
+                    plates: u.model.plates,
+                    printerModel: u.model.printerModel,
+                    nozzleDiameter: u.model.nozzleDiameter,
+                    processPreset: u.model.processPreset,
+                    machinePreset: u.model.machinePreset,
+                    thumbnailUrl: (entry: string) => quoteFileUrl(u.id, entry),
+                  },
+                ]}
+                plates={plates.filter((p) => p.file === file)}
+                saved={[]}
+                onChange={setFileGroup(file)}
+                defaultPrinterId={defaultPrinterId}
+                plateInfo={plateInfo(null)}
+              />
+            );
+          })}
           {mayWrite && (
             <div className="flex flex-wrap items-center gap-3">
               <label
@@ -1076,11 +1118,13 @@ function QuoteForm({ ctx, editing }: { ctx: CostContext; editing?: Quote }) {
             </p>
           )}
 
-          {byHand ? (
-            <ByHand ctx={ctx} f={f} set={set} />
-          ) : (
-            <p className="text-muted">{t("costs:form.byHandHidden")}</p>
-          )}
+          <ByHand
+            ctx={ctx}
+            f={f}
+            set={set}
+            quantity={f.quantities?.[QUOTE_PRODUCTION_LINE_KEY] ?? 1}
+            onQuantity={(n) => setQuantity(QUOTE_PRODUCTION_LINE_KEY, n)}
+          />
         </section>
 
         <section aria-labelledby="c-price" className={panel}>
@@ -1145,7 +1189,7 @@ function QuoteForm({ ctx, editing }: { ctx: CostContext; editing?: Quote }) {
             <p>
               {t("costs:stored.changed", {
                 count: changed.length,
-                projects: formatList(changed.map((id) => partName(id))),
+                projects: formatList(changed.map((id) => nameOfProject(id))),
               })}
             </p>
             <div className="flex flex-wrap gap-2">
@@ -1176,19 +1220,22 @@ function QuoteForm({ ctx, editing }: { ctx: CostContext; editing?: Quote }) {
           <div className="mb-2">
             <PrinterHint
               printers={ctx.printers}
-              used={
-                byHand
-                  ? [f.printerId || undefined]
-                  : plates.filter((p) => p.result).map((p) => p.printerId ?? fallback?.id)
-              }
+              used={[
+                ...plates.filter((p) => p.result).map((p) => p.printerId ?? fallback?.id),
+                ...(parts.some((p) => p.typed) ? [f.printerId || undefined] : []),
+              ]}
             />
           </div>
           <div className="grid gap-3">
             <MaterialUsage estimate={usage} />
-            <ProductionCost cost={cost} leftOut={leftOut} typed={byHand} />
+            <ProductionCost cost={cost} leftOut={leftOut} typed={parts.some((p) => p.typed)} />
             {production.length > 1 && (
               <ProductionParts
-                parts={production.map((p) => ({ label: partName(p.projectId), value: p.unitCost }))}
+                parts={production.map((p) => ({
+                  label: partName(p),
+                  value: p.unitCost,
+                  count: p.quantity ?? 1,
+                }))}
               />
             )}
           </div>
@@ -1304,7 +1351,7 @@ function QuoteForm({ ctx, editing }: { ctx: CostContext; editing?: Quote }) {
                       value={
                         row.kind === "manual"
                           ? (line?.name ?? "")
-                          : (f.overrides?.names?.[row.key] ?? row.name)
+                          : (ov?.names?.[row.key] ?? row.name)
                       }
                       onChange={(e) =>
                         row.kind === "manual"
@@ -1334,7 +1381,7 @@ function QuoteForm({ ctx, editing }: { ctx: CostContext; editing?: Quote }) {
                       value={
                         row.kind === "manual"
                           ? (line?.price ?? 0)
-                          : (f.overrides?.prices?.[row.key] ?? calcOf(row.key) / 100)
+                          : (ov?.prices?.[row.key] ?? calcOf(row.key) / 100)
                       }
                       onChange={(n) =>
                         row.kind === "manual"
@@ -1374,10 +1421,10 @@ function QuoteForm({ ctx, editing }: { ctx: CostContext; editing?: Quote }) {
                 <span className="hidden sm:block" />
                 <DecimalInput
                   aria-label={t("costs:overrides.labor")}
-                  value={f.overrides?.labor ?? laborCalc / 100}
+                  value={ov?.labor ?? laborCalc / 100}
                   onChange={setLabor}
                 />
-                {f.overrides?.labor != null || laborName != null ? (
+                {ov?.labor != null || laborName != null ? (
                   <Button
                     variant="ghost"
                     aria-label={t("costs:overrides.reset")}

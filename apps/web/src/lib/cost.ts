@@ -18,7 +18,6 @@ import {
   plateCostLeftOut,
   platePrints,
   plateRates,
-  QUOTE_UPLOADS_LINE_KEY,
   type Quote,
   type QuoteBreakdown,
   type QuoteDocumentLabels,
@@ -33,6 +32,7 @@ import {
   type QuoteSlice,
   type QuoteSliceInput,
   type QuoteUpload,
+  quotePartKey,
   type SliceResultInfo,
   type Spool,
   spoolPricePerKg,
@@ -237,7 +237,7 @@ export function estimatePlate(plate: Plate, printerId: string | undefined, ctx: 
 }
 
 /** A plate's breakdown counted `n` times (Step 24): every number times `n`. */
-const timesCost = (cost: CostBreakdown, n: number): CostBreakdown => ({
+export const timesCost = (cost: CostBreakdown, n: number): CostBreakdown => ({
   material: cost.material * n,
   energy: cost.energy * n,
   wear: cost.wear * n,
@@ -419,26 +419,6 @@ export function estimateSlicedPlates(
   };
 }
 
-/**
- * One print's production cost by part (6.4.0 Step 20): each of `parts` is a project id, or null
- * for the uploaded files, in the order given. The parts add up to the whole print's cost.
- */
-export function estimateByProject(
-  plates: (EstimatedPlate & { projectId: string | null })[],
-  parts: (string | null)[],
-  ctx: CostContext,
-  catalog: EstimateCatalog,
-): QuoteBreakdown["production"] {
-  return parts.map((projectId) => ({
-    projectId,
-    unitCost: estimateSlicedPlates(
-      plates.filter((p) => p.projectId === projectId),
-      ctx,
-      catalog,
-    ).cost.total,
-  }));
-}
-
 /** A line's figures as the quote keeps them (6.5.0 Step 6), from one print's estimate. */
 export const lineDetail = (e: SlicedEstimate): QuoteLineDetail => ({
   cost: {
@@ -453,30 +433,6 @@ export const lineDetail = (e: SlicedEstimate): QuoteLineDetail => ({
   meters: e.meters,
   materials: e.filaments,
 });
-
-/**
- * Each part's figures per print (6.5.0 Step 6), by line key: a project's id, or
- * `QUOTE_UPLOADS_LINE_KEY` for the uploaded files. The server adds each project's own details.
- */
-export function detailsByProject(
-  plates: (EstimatedPlate & { projectId: string | null })[],
-  parts: (string | null)[],
-  ctx: CostContext,
-  catalog: EstimateCatalog,
-): Record<string, QuoteLineDetail> {
-  return Object.fromEntries(
-    parts.map((projectId) => [
-      projectId ?? QUOTE_UPLOADS_LINE_KEY,
-      lineDetail(
-        estimateSlicedPlates(
-          plates.filter((p) => p.projectId === projectId),
-          ctx,
-          catalog,
-        ),
-      ),
-    ]),
-  );
-}
 
 /**
  * The quote's plates after Update (6.5.0 Step 6b): a project's plate takes the project's current
@@ -505,11 +461,20 @@ export function withProjectSlices<P extends QuotePlate>(
   });
 }
 
-/** Grams per material over a quote's stored lines (6.5.0 Step 6b), for its usage when reopened. */
-export function storedUsage(details: QuoteBreakdown["details"]): SlicedEstimate["materials"] {
+/**
+ * Grams per material over a quote's stored lines (6.5.0 Step 6b), for its usage when reopened.
+ * A part printed several times per print (6.6.0 Step 25) counts that many.
+ */
+export function storedUsage(
+  details: QuoteBreakdown["details"],
+  production: QuoteBreakdown["production"],
+): SlicedEstimate["materials"] {
+  const quantity = new Map(production.map((p) => [quotePartKey(p), p.quantity ?? 1]));
   const materials = new Map<string, number>();
-  for (const d of Object.values(details ?? {}))
+  for (const [key, d] of Object.entries(details ?? {})) {
+    const n = quantity.get(key) ?? 1;
     for (const m of d.materials ?? [])
-      if (m.material) materials.set(m.material, (materials.get(m.material) ?? 0) + m.grams);
+      if (m.material) materials.set(m.material, (materials.get(m.material) ?? 0) + m.grams * n);
+  }
   return [...materials].map(([material, grams]) => ({ material, grams }));
 }

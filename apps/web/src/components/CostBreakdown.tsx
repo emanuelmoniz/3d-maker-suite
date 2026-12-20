@@ -124,13 +124,28 @@ export function ProductionCost({
   );
 }
 
-/** "Cost per project": one print's production cost by project, and for the uploaded files. */
-export function ProductionParts({ parts }: { parts: { label: string; value: number }[] }) {
+/**
+ * "Cost per project and file": one print's production cost by part; a part printed several times
+ * per print says so in its label (Step 25b).
+ */
+export function ProductionParts({
+  parts,
+}: {
+  parts: { label: string; value: number; count?: number }[];
+}) {
   const { t } = useTranslation();
   return (
     <section className="grid gap-2">
       <h4 className="font-medium">{t("costs:project.perProject")}</h4>
-      <Rows rows={parts} />
+      <Rows
+        rows={parts.map((p) => ({
+          label:
+            (p.count ?? 1) > 1
+              ? t("costs:project.partTimes", { name: p.label, count: p.count })
+              : p.label,
+          value: p.value,
+        }))}
+      />
     </section>
   );
 }

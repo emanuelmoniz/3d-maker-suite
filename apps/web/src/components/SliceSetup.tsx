@@ -74,6 +74,11 @@ export type SliceSetupProps = {
   fold?: boolean;
   /** The project's slicer and auto slice picks, inside the Defaults section when `fold`. */
   projectControls?: ReactNode;
+  /**
+   * The quote's uploaded file cards (Step 25b): each file's plates without the file's own heading,
+   * number of prints and remove — the card around them holds those. No Add files picker.
+   */
+  bare?: boolean;
 };
 
 export const plateKey = (p: { file: string; plate: number }) => `${p.file}#${p.plate}`;
@@ -318,6 +323,7 @@ export function SliceSetup({
   headingLevel: FileHeading = "h3",
   fold,
   projectControls,
+  bare,
 }: SliceSetupProps) {
   const { t } = useTranslation();
   const uid = useId();
@@ -1022,7 +1028,12 @@ export function SliceSetup({
     ) : null;
   return (
     <div className="space-y-4">
-      {fold ? (
+      {bare ? (
+        <Collapsible title={t("projects:slicing.defaults.fold")}>
+          {projectControls}
+          {defaultsSection}
+        </Collapsible>
+      ) : fold ? (
         <>
           <Collapsible title={t("projects:slicing.addFiles")}>{picker}</Collapsible>
           <Collapsible title={t("projects:slicing.defaults.fold")}>
@@ -1036,7 +1047,7 @@ export function SliceSetup({
           {defaultsSection}
         </>
       )}
-      {added.length > 0 && (
+      {(bare ? files : added).length > 0 && (
         <Collapsible title={t("projects:slicing.files")} defaultOpen>
           <div className="space-y-4">
             <div className="flex justify-end">
@@ -1044,7 +1055,7 @@ export function SliceSetup({
                 {t(allOpen ? "projects:slicing.collapseAll" : "projects:slicing.expandAll")}
               </Button>
             </div>
-            {added.map((f) => {
+            {(bare ? files : added).map((f) => {
               const picked = value.filter((v) => v.file === f.path).length;
               const fileId = `${uid}-${f.path}`;
               return (
@@ -1053,69 +1064,86 @@ export function SliceSetup({
                   className="min-w-0 rounded-lg border border-border bg-surface"
                 >
                   <legend className="sr-only">{f.label}</legend>
-                  <FoldHeader
-                    as={FileHeading}
-                    headingId={`${fileId}-title`}
-                    bodyId={`${fileId}-body`}
-                    open={open.has(f.path)}
-                    onToggle={() => toggle(f.path)}
-                    title={f.label}
-                    subtitle={t("projects:slicing.platesPicked", {
-                      picked,
-                      count: f.plates.length,
-                    })}
-                    start={
+                  {bare ? (
+                    <div className="p-3">
                       <PickBox
                         label={t("projects:slicing.useFile", { file: f.label })}
-                        checked={picked > 0 && picked >= f.plates.length}
+                        checked={picked > 0}
                         indeterminate={picked > 0 && picked < f.plates.length}
-                        disabled={disabled || !f.plates.length}
+                        disabled={disabled}
                         onChange={(on) => {
                           keep(f.path, true);
                           setFile(f, on);
                         }}
                       />
-                    }
-                    meta={
-                      keysOf(f).some(attention) && (
-                        <span className="ml-auto flex shrink-0 text-warn">
-                          <TriangleAlert aria-hidden className="size-5" />
-                          <span className="sr-only">{t("projects:slicing.fileAttention")}</span>
-                        </span>
-                      )
-                    }
-                    end={
-                      <>
-                        <PrintsInput
-                          label={t("projects:slicing.fileQuantityOf", { file: f.label })}
-                          value={fileQty(f)}
-                          disabled={disabled}
-                          onChange={(n) => {
-                            setFileQuantities((m) => ({ ...m, [f.path]: n }));
-                            onChange(
-                              value.map((v) => (v.file === f.path ? { ...v, fileQuantity: n } : v)),
-                            );
+                    </div>
+                  ) : (
+                    <FoldHeader
+                      as={FileHeading}
+                      headingId={`${fileId}-title`}
+                      bodyId={`${fileId}-body`}
+                      open={open.has(f.path)}
+                      onToggle={() => toggle(f.path)}
+                      title={f.label}
+                      subtitle={t("projects:slicing.platesPicked", {
+                        picked,
+                        count: f.plates.length,
+                      })}
+                      start={
+                        <PickBox
+                          label={t("projects:slicing.useFile", { file: f.label })}
+                          checked={picked > 0 && picked >= f.plates.length}
+                          indeterminate={picked > 0 && picked < f.plates.length}
+                          disabled={disabled || !f.plates.length}
+                          onChange={(on) => {
+                            keep(f.path, true);
+                            setFile(f, on);
                           }}
                         />
-                        {/* Remove a file added by mistake: it and its plates leave, the picker adds it back. */}
-                        <Button
-                          variant="ghost"
-                          aria-label={t("projects:slicing.removeFile", { file: f.label })}
-                          disabled={disabled}
-                          onClick={() => {
-                            keep(f.path, false);
-                            setFile(f, false);
-                          }}
-                        >
-                          <Trash2 className="size-4 text-bad" aria-hidden />
-                        </Button>
-                      </>
-                    }
-                  />
+                      }
+                      meta={
+                        keysOf(f).some(attention) && (
+                          <span className="ml-auto flex shrink-0 text-warn">
+                            <TriangleAlert aria-hidden className="size-5" />
+                            <span className="sr-only">{t("projects:slicing.fileAttention")}</span>
+                          </span>
+                        )
+                      }
+                      end={
+                        <>
+                          <PrintsInput
+                            label={t("projects:slicing.fileQuantityOf", { file: f.label })}
+                            value={fileQty(f)}
+                            disabled={disabled}
+                            onChange={(n) => {
+                              setFileQuantities((m) => ({ ...m, [f.path]: n }));
+                              onChange(
+                                value.map((v) =>
+                                  v.file === f.path ? { ...v, fileQuantity: n } : v,
+                                ),
+                              );
+                            }}
+                          />
+                          {/* Remove a file added by mistake: it and its plates leave, the picker adds it back. */}
+                          <Button
+                            variant="ghost"
+                            aria-label={t("projects:slicing.removeFile", { file: f.label })}
+                            disabled={disabled}
+                            onClick={() => {
+                              keep(f.path, false);
+                              setFile(f, false);
+                            }}
+                          >
+                            <Trash2 className="size-4 text-bad" aria-hidden />
+                          </Button>
+                        </>
+                      }
+                    />
+                  )}
                   <ul
                     id={`${fileId}-body`}
-                    hidden={!open.has(f.path)}
-                    className="space-y-3 border-t border-border p-2 sm:p-3"
+                    hidden={!bare && !open.has(f.path)}
+                    className={cx("space-y-3 p-2 sm:p-3", !bare && "border-t border-border")}
                   >
                     {f.plates.map((p) => {
                       const key = plateKey({ file: f.path, plate: p.index });
