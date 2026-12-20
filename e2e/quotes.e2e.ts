@@ -157,6 +157,15 @@ test("quotes: the page's sections, top to bottom", async ({ page }) => {
   const saveY = (await page.getByRole("button", { name: "Save changes" }).boundingBox())?.y ?? -1;
   const copyY = (await page.getByRole("button", { name: "Save as new" }).boundingBox())?.y ?? -1;
   expect(Math.abs(saveY - copyY)).toBeLessThan(2);
+  // A short column keeps its rows together next to a longer one: the heading stays one line high.
+  const discounts = page.getByRole("heading", { name: "Discounts", exact: true });
+  expect((await discounts.boundingBox())?.height).toBeLessThan(30);
+  // Where the Price column is narrowest, the two buttons' text still fits on one line.
+  await page.setViewportSize({ width: 1024, height: 900 });
+  for (const name of ["Save changes", "Save as new"]) {
+    const button = page.getByRole("button", { name });
+    expect(await button.evaluate((b) => b.scrollHeight <= b.clientHeight)).toBe(true);
+  }
   // At 375 px nothing scrolls sideways.
   await page.setViewportSize({ width: 375, height: 800 });
   expect(await hasHorizontalScroll(page)).toBe(false);

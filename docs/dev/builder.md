@@ -70,3 +70,4 @@ The verifier adds one line per repeated mistake: what went wrong, and what to do
 - Lint fails and the Handoff names only another step's file → read its whole output; when it lists your own files, run `pnpm format` before the commit.
 - A line that now has its own key (the print typed in by hand, `production`) still had its name, cost or figures looked up the old way → list every lookup by that key (name, cost, `details`), and test one quote of each shape with `details`, a typed name and an override.
 - A total that is `null` when one value is unknown got a partial number back (`(meters ?? 0) + …`, or the unknown one skipped) → once null it stays null: `total == null || x == null ? null : total + x`, and test the unknown value first.
+- Two columns side by side (`lg:grid-cols-2`), each a `grid` → the shorter one stretches its rows apart; give each column `content-start`, and look at the page at 1024 and 1280 px.

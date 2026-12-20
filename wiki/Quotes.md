@@ -53,7 +53,7 @@ The same table, with its own filter, also shows on a client's page and a [projec
 
 ![A quote](../docs/images/quote.png)
 
-**New quote** opens the form. An opened quote has the same form, filled with what you saved, and its number as the title. It is one full-width column of sections, in this order: **Client**, **Print Setup** (its four folding sections: **Project**, **Upload file**, **Files and plates** and **Print by hand**), **Production cost of one print**, **Pricing**, **Overview**, the buttons, then **Quote document**. The form fits a phone with no sideways scroll.
+**New quote** opens the form. An opened quote has the same form, filled with what you saved, and its number as the title. It is one full-width column of sections, in this order: **Client**, **Print Setup** (its four folding sections: **Project**, **Upload file**, **Files and plates** and **Print by hand**), **Production cost of one print**, **Pricing**, **Overview**, then **Quote document**. The form fits a phone with no sideways scroll.
 
 Everything you enter works out the result at once. Nothing is saved until you press **Save quote**.
 
@@ -136,7 +136,7 @@ The **Pricing** card starts with **Prints** and its hint, **How many times the w
 | **Failure margin (%)** | Covers failed prints. Added on production cost only, so a quote with nothing produced has none | No | `5` |
 | **Markup on production cost (%)** | Your profit. Added on production cost only | No | `30` |
 
-#### Discounts
+#### Discount
 
 Under **Discounts** in the **Pricing** card, a discount has two parts, each with its own switch. Both start off. They work with taxes off too.
 

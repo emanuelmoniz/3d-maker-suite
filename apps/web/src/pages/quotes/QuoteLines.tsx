@@ -129,7 +129,7 @@ export function QuoteLines({
   const missingNames = (overrides?.manual ?? []).some((m) => !m.name.trim());
 
   return (
-    <fieldset className="grid gap-2 lg:col-span-2">
+    <fieldset className="grid content-start gap-2">
       <legend className="font-medium">
         {t("costs:overrides.title")} <HintIcon text={t("costs:overrides.hint")} />
       </legend>

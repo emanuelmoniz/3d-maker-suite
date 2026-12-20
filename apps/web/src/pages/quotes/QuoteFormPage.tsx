@@ -1312,7 +1312,7 @@ function QuoteForm({ ctx, editing }: { ctx: CostContext; editing?: Quote }) {
             />
           </div>
           <div className="mt-3 grid gap-3 lg:grid-cols-2">
-            <div className="grid content-start gap-3">
+            <div className="grid content-start gap-3 empty:hidden">
               <MaterialUsage estimate={usage} />
               {production.length > 1 && (
                 <ProductionParts
@@ -1352,7 +1352,7 @@ function QuoteForm({ ctx, editing }: { ctx: CostContext; editing?: Quote }) {
           />
         </div>
         <div className="grid gap-4 lg:grid-cols-2">
-          <div className="grid gap-4">
+          <div className="grid content-start gap-4">
             <h3 className="font-medium">{t("costs:form.labor")}</h3>
             <Num
               label={t("costs:form.laborHours")}
@@ -1387,7 +1387,7 @@ function QuoteForm({ ctx, editing }: { ctx: CostContext; editing?: Quote }) {
               onChange={(n) => set({ markupPct: n ?? 0 })}
             />
           </div>
-          <div className="grid gap-4">
+          <div className="grid content-start gap-4">
             <h3 className="font-medium">{t("costs:form.discount")}</h3>
             <p role="status" className="text-muted empty:hidden">
               {client && fromClient(f.discounts, client.discounts)
@@ -1409,8 +1409,13 @@ function QuoteForm({ ctx, editing }: { ctx: CostContext; editing?: Quote }) {
           </div>
         </div>
       </section>
-      <section aria-labelledby="c-overview" className={`${panel} lg:grid-cols-3`}>
-        <h2 id="c-overview" className="text-base font-semibold lg:col-span-3">
+
+      {/* Two thirds and a third, which is never too narrow for the two save buttons on one line. */}
+      <section
+        aria-labelledby="c-overview"
+        className={`${panel} lg:grid-cols-[minmax(0,2fr)_minmax(15rem,1fr)]`}
+      >
+        <h2 id="c-overview" className="text-base font-semibold lg:col-span-2">
           {t("costs:form.overview")}
         </h2>
         <QuoteLines
