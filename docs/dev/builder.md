@@ -9,8 +9,8 @@ rule from memory. The verifier adds a line under "Mistakes seen" each time a mis
 - **Read only what the step needs:** your step in `PLAN.md` (Grep `### Step N ` and read that section),
   this file, and the files the step names. Never open `plans/`, `BACKLOG.md` or the whole CHANGELOG.
   For a large file, Grep first, then Read with `offset`/`limit`. Keep the session well under 150k tokens.
-- **Edit, don't rewrite.** Use Edit on existing files. Write only new, small files (a reply is capped at
-  16k tokens, and a long Write gets cut off).
+- **Edit, don't rewrite.** Use Edit on existing files. Write only new, small files; a new file over
+  about 200 lines goes in parts (a reply is capped at 32k tokens, thinking included, and a long Write gets cut off).
 - **Copy the pattern the step names.** If it names none, take the row below that fits, or the closest
   existing page. Never make a new component for something the table below already has.
 - **Unsure? Write it in the Handoff under "Doubts".** Don't guess silently, and don't widen the scope.

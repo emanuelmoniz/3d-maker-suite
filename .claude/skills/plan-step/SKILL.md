@@ -74,6 +74,14 @@ For each step, find with Grep/Glob and short reads:
 - **Verifier:** `Sonnet · Medium` by default; `Opus · High` for big or risky steps.
 - **Size:** a step a Qwen builder takes must change at most about 8 files and read at most about
   200 KB in total. Split anything bigger into `N`, `Nb`, `Nc`, each one usable on its own.
+- **Thinking:** a step can be small in files and still too big to think through. Qwen plans a step with many
+  linked rules in one long reply that gets cut off, and starts over. Split it when any of these is true:
+  - the Scope has more than about 6 items;
+  - it changes a calculation or a schema **and** the screens that use it (the maths and its unit tests
+    first, as `N`; the screens after, as `Nb`);
+  - it has more than about 3 rules that depend on each other (rounding, margins, sharing out a total,
+    old saved data). Give each rule a worked example with numbers in the Scope, so that the builder copies
+    the result instead of deriving it.
 
 ## 5. Write the step
 

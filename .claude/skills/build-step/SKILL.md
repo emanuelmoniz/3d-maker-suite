@@ -9,6 +9,16 @@ disable-model-invocation: true
 
 Do these steps in order. Don't skip any, and don't do anything the step doesn't ask for.
 
+**Think briefly, then act.** Thinking counts toward the length limit of a reply, and a reply that hits
+it is cut off and its planning is lost:
+- Plan only the next Scope item, in a few lines, then make its edit. Don't plan the whole step first:
+  the step already holds the design.
+- Never draft code or whole files while thinking. Write them straight into the file with Edit or Write.
+- Don't go back over a decision you already made. If something is unclear, look at the code or write it
+  under Doubts.
+- A new file over about 200 lines: Write its first part so that it is valid on its own, then add the rest
+  with Edit, one part per reply. Don't split code into more files only for this.
+
 1. **Find the step.** Grep `PLAN.md` for `### Step $ARGUMENTS - ` and read only that section, up to
    the next `### `. Never read the rest of `PLAN.md` or anything in `plans/`.
    - Status `todo`: a new build. Status `rework`: do only the items in its **Fix list**.
