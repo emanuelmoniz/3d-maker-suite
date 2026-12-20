@@ -85,15 +85,15 @@ One print is every ticked plate once, of all the projects and files together. A 
 
 ### A print typed in by hand
 
-**Print by hand** is always at the bottom of the print setup, under the projects and files. Its title row has the **Number of prints of Print by hand** field on the right, and the (i) icon says **No 3MF file? Enter the printer, print time and filament of one print. It is added to the projects and files above.** It starts open when the saved quote has one typed in, and closed otherwise. A print typed in by hand is added to the projects and files: its cost joins the estimate, and it is a line of its own in the [quote lines](#quote-lines) — named **Print by hand**, or after the quote's one project when that project has no plate ticked.
+**Print by hand** is always at the bottom of the print setup, under the projects and files. Its title row has the **Number of prints of Print by hand** field on the right, and the (i) icon says **No 3MF file? Enter the printer, print time and filament of one print. It is added to the projects and files above.** It starts open when the saved quote has one typed in, and closed otherwise. **Printer**, **Power draw (W)** and **Print time (minutes)** sit in one row of three columns, then the printer's [production cost](#production-cost-of-one-print) options. A print typed in by hand is added to the projects and files: its cost joins the estimate, and it is a line of its own in the [quote lines](#quote-lines) — named **Print by hand**, or after the quote's one project when that project has no plate ticked.
 
 | Field | What it means | Required | Example |
 |---|---|---|---|
 | **Printer** | Whose wear and maintenance count. **No printer (no wear)** leaves them out. Picking one fills its power | No | `Workshop X1` |
 | **Power draw (W)** | For the energy. `0` means no energy cost | No | `120` |
 | **Print time (minutes)** | The time of one print. It sets energy, wear and maintenance | Yes | `120` |
-| **Filament**, **Material** | A name for the material. Same names add up | No | `PLA` |
-| **Grams** | The weight of one print | Yes | `50` |
+| **Filament**, **Spool or material** | Pick one of your spools, or write a material's name. A spool fills in its price per kg, which you can change. Same names add up; the quote takes nothing from the spool | No | `PLA` |
+| **Grams** | The weight of one print; any number, also more than the spool holds — a hint under the field says so | Yes | `50` |
 | **Price per kg** | In your currency. Empty means unknown and the cost warns about it | No | `20.00` |
 
 **Add filament** adds a line and the bin button, **Remove filament**, removes one. The last line can't be removed.

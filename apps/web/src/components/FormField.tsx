@@ -1,4 +1,5 @@
 import { type ReactNode, useId } from "react";
+import { cx } from "../lib/cx.ts";
 import { HintIcon } from "./HintIcon.tsx";
 
 export const inputClass =
@@ -16,6 +17,7 @@ export function FormField({
   note,
   error,
   wide,
+  className,
   children,
 }: {
   label: string;
@@ -26,11 +28,13 @@ export function FormField({
   error?: string;
   /** Spans both columns of a `formGrid`. */
   wide?: boolean;
+  /** Classes on the field's own wrapper, e.g. a grid cell's span. */
+  className?: string;
   children: (props: ControlProps) => ReactNode;
 }) {
   const id = useId();
   return (
-    <div className={wide ? `flex flex-col gap-1.5 ${fullRow}` : "flex flex-col gap-1.5"}>
+    <div className={cx(wide ? fullRow : "", "flex flex-col gap-1.5", className)}>
       <div className="flex items-center gap-1.5">
         <label htmlFor={id} className="font-medium">
           {label}

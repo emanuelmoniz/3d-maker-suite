@@ -15,6 +15,7 @@ import {
   type QuoteLineMaterial,
   type QuoteOverrides,
   type QuoteUpload,
+  type Spool,
   sumCosts,
   toMinor,
 } from "@3d-maker-suite/core";
@@ -28,8 +29,11 @@ import {
   timesCost,
 } from "./cost.ts";
 
-/** One of the typed-in print's filament rows, as the form holds them. */
-export type Row = { label: string; grams: number; price: number | null };
+/**
+ * One of the typed-in print's filament rows, as the form holds them. `spoolId`: a spool picked for
+ * the estimate's usage (Step 26c); the row still counts as its `label` at its `price`.
+ */
+export type Row = { label: string; grams: number; price: number | null; spoolId?: string | null };
 
 /** The print typed in by hand: what the form holds for it (Step 25b). */
 export type TypedPrint = {
@@ -61,13 +65,26 @@ export function typedEstimate(
     // Its production cost options apply only with a printer, where they are shown.
     plateRates(printer, ctx.rates.energyPerKwh, printer && typed.cost),
   );
+  // A row with a picked spool counts in the spool's usage and its colour, and as its material
+  // (Step 26c); one whose spool is gone counts as its material at its saved price.
+  const spools = new Map<string, { spool: Spool; grams: number }>();
   const materials = new Map<string, number>();
-  for (const r of typed.filaments)
-    if (r.label && r.grams > 0)
-      materials.set(r.label.toUpperCase(), (materials.get(r.label.toUpperCase()) ?? 0) + r.grams);
+  const byColor = new Map<string, QuoteLineMaterial>();
   let meters: number | null = 0;
   for (const r of typed.filaments) {
     if (!(r.grams > 0)) continue;
+    const spool = r.spoolId ? catalog.spools.find((s) => s.id === r.spoolId) : undefined;
+    const material = (spool?.material ?? r.label).trim().toUpperCase();
+    if (spool) {
+      const seen = spools.get(spool.id) ?? { spool, grams: 0 };
+      spools.set(spool.id, { spool, grams: seen.grams + r.grams });
+    }
+    if (material) materials.set(material, (materials.get(material) ?? 0) + r.grams);
+    const colorName = spool?.colorName ?? null;
+    const colorHex = spool?.colorHex ?? null;
+    const key = `${material}|${colorName}|${colorHex}`;
+    const seen = byColor.get(key) ?? { material, colorName, colorHex, grams: 0 };
+    byColor.set(key, { ...seen, grams: seen.grams + r.grams });
     const preset = catalog.presets.find(
       (p) => p.material.toUpperCase() === r.label.trim().toUpperCase(),
     );
@@ -78,20 +95,13 @@ export function typedEstimate(
   return {
     cost,
     printTimeSeconds: durationSec,
-    spools: [],
+    spools: [...spools.values()],
     materials: [...materials].map(([material, grams]) => ({ material, grams })),
     leftOut: plateCostLeftOut(printer && typed.cost),
     plates: 0,
     grams: typed.filaments.reduce((n, r) => n + Math.max(0, r.grams), 0),
     meters,
-    filaments: [...materials].map(
-      ([material, grams]): QuoteLineMaterial => ({
-        material,
-        colorName: null,
-        colorHex: null,
-        grams,
-      }),
-    ),
+    filaments: [...byColor.values()],
   };
 }
 

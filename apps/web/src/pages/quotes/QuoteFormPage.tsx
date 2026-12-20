@@ -31,7 +31,10 @@ import {
   quoteOverridesSchema,
   quotePartKey,
   quotePartKind,
+  type Spool,
+  spoolPricePerKg,
   toMinor,
+  usableSpool,
 } from "@3d-maker-suite/core";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link, type LinkProps, useNavigate, useParams } from "@tanstack/react-router";
@@ -41,7 +44,7 @@ import { useTranslation } from "react-i18next";
 import { ArchiveActions, ArchivedBadge } from "../../components/ArchiveActions.tsx";
 import { Button } from "../../components/Button.tsx";
 import { Collapsible } from "../../components/Collapsible.tsx";
-import { Combobox } from "../../components/Combobox.tsx";
+import { Combobox, type ComboOption } from "../../components/Combobox.tsx";
 import {
   MaterialUsage,
   PrinterHint,
@@ -73,6 +76,7 @@ import { useCan } from "../../lib/auth.ts";
 import { useClient, useClients } from "../../lib/clients.ts";
 import {
   changePlates,
+  materialPrice,
   type QuotePlate,
   quoteFileUrl,
   quoteName,
@@ -87,8 +91,8 @@ import {
   useUploadQuoteFile,
   withProjectSlices,
 } from "../../lib/cost.ts";
-import { useFilamentPresets, useSpools } from "../../lib/filament.ts";
-import { formatDate, formatList } from "../../lib/format.ts";
+import { spoolName, useFilamentPresets, useSpools } from "../../lib/filament.ts";
+import { formatDate, formatList, formatWeight } from "../../lib/format.ts";
 import { withOwn } from "../../lib/list.ts";
 import { usePreferences } from "../../lib/preferences.ts";
 import { printerName } from "../../lib/printers.ts";
@@ -332,19 +336,34 @@ const panel = "grid gap-4 rounded-lg border border-border bg-surface p-4";
  */
 function ByHand({
   ctx,
+  spools,
   f,
   set,
 }: {
   ctx: CostContext;
+  spools: Spool[];
   f: Form;
   set: (patch: Partial<Form>) => void;
 }) {
   const { t } = useTranslation();
   const row = (i: number, patch: Partial<Row>) =>
     set({ filaments: f.filaments.map((r, j) => (j === i ? { ...r, ...patch } : r)) });
+  // As on a plate: the spools you can print from, plus the one this row picked, whatever its state.
+  const spoolOption = (s: Spool): ComboOption => ({
+    value: s.id,
+    label: t("projects:slicing.spoolOption", {
+      name: spoolName(t, s),
+      weight: formatWeight(s.remainingGrams),
+    }),
+    color: s.colorHex,
+  });
+  const spoolOptions = (r: Row): ComboOption[] =>
+    spools.filter((s) => usableSpool(s) || s.id === r.spoolId).map(spoolOption);
+  // A value names a spool by its id or its shown name; anything else is a typed material.
+  const pickOf = (v: string) => spools.find((s) => s.id === v || spoolName(t, s) === v);
   return (
-    <>
-      <div className="grid gap-4 sm:grid-cols-2">
+    <div className="grid gap-4">
+      <div className="grid gap-4 sm:grid-cols-3">
         <label className="grid gap-1.5">
           <span className="font-medium">{t("costs:form.printer")}</span>
           <Combobox
@@ -384,39 +403,69 @@ function ByHand({
 
       <h4 className="font-medium">{t("costs:form.filament")}</h4>
       <ul className="grid gap-3">
-        {f.filaments.map((r, i) => (
-          <li
-            key={i}
-            className="grid grid-cols-2 items-end gap-3 sm:grid-cols-[1fr_7rem_8rem_auto]"
-          >
-            <label className="col-span-2 grid gap-1.5 sm:col-span-1">
-              <span className="font-medium">{t("costs:form.material")}</span>
-              <input
-                className={inputClass}
-                value={r.label}
-                onChange={(e) => row(i, { label: e.target.value })}
-              />
-            </label>
-            <Num
-              label={t("costs:form.grams")}
-              value={r.grams}
-              onChange={(n) => row(i, { grams: n ?? 0 })}
-            />
-            <Num
-              label={t("costs:form.pricePerKg")}
-              value={r.price}
-              onChange={(n) => row(i, { price: n })}
-            />
-            <Button
-              variant="ghost"
-              aria-label={t("costs:form.removeFilament")}
-              disabled={f.filaments.length === 1}
-              onClick={() => set({ filaments: f.filaments.filter((_, j) => j !== i) })}
+        {f.filaments.map((r, i) => {
+          const spool = r.spoolId ? spools.find((s) => s.id === r.spoolId) : undefined;
+          return (
+            <li
+              key={i}
+              className="grid grid-cols-2 items-end gap-3 sm:grid-cols-[minmax(0,1fr)_7rem_8rem_auto]"
             >
-              <Trash2 className="size-4 text-bad" aria-hidden />
-            </Button>
-          </li>
-        ))}
+              <FormField
+                label={t("costs:form.spoolOrMaterial")}
+                hint={t("costs:form.spoolOrMaterialHint")}
+                note={
+                  spool && spool.remainingGrams != null && r.grams > spool.remainingGrams
+                    ? t("costs:form.overSpool", {
+                        name: spoolName(t, spool),
+                        weight: formatWeight(spool.remainingGrams),
+                      })
+                    : undefined
+                }
+                className="col-span-2 sm:col-span-1"
+              >
+                {(p) => (
+                  <Combobox
+                    {...p}
+                    free
+                    value={r.spoolId ?? r.label}
+                    options={spoolOptions(r)}
+                    onChange={(v) => {
+                      const s = pickOf(v);
+                      if (!s) {
+                        row(i, { spoolId: null, label: v });
+                        return;
+                      }
+                      const minor = spoolPricePerKg(s, undefined) ?? materialPrice(ctx, s.material);
+                      row(i, {
+                        spoolId: s.id,
+                        label: s.material,
+                        price: minor == null ? null : minor / 100,
+                      });
+                    }}
+                  />
+                )}
+              </FormField>
+              <Num
+                label={t("costs:form.grams")}
+                value={r.grams}
+                onChange={(n) => row(i, { grams: n ?? 0 })}
+              />
+              <Num
+                label={t("costs:form.pricePerKg")}
+                value={r.price}
+                onChange={(n) => row(i, { price: n })}
+              />
+              <Button
+                variant="ghost"
+                aria-label={t("costs:form.removeFilament")}
+                disabled={f.filaments.length === 1}
+                onClick={() => set({ filaments: f.filaments.filter((_, j) => j !== i) })}
+              >
+                <Trash2 className="size-4 text-bad" aria-hidden />
+              </Button>
+            </li>
+          );
+        })}
       </ul>
       <div>
         <Button onClick={() => set({ filaments: [...f.filaments, emptyRow()] })}>
@@ -424,7 +473,7 @@ function ByHand({
           {t("costs:form.addFilament")}
         </Button>
       </div>
-    </>
+    </div>
   );
 }
 
@@ -1295,7 +1344,7 @@ function QuoteForm({ ctx, editing }: { ctx: CostContext; editing?: Quote }) {
             />
           }
         >
-          <ByHand ctx={ctx} f={f} set={set} />
+          <ByHand ctx={ctx} spools={spools} f={f} set={set} />
         </Collapsible>
       </section>
 

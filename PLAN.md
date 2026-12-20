@@ -20,7 +20,7 @@ Only the plan in progress lives here. Earlier plans (4.1.0 to 6.5.0) were remove
 | 27 | Every email sent is stored, with its attachments | todo | Claude · Opus | Medium | Opus | High |
 | 26e | Quote page: the Quote document section, with Generate, Send and Download in one line and the document shown | todo | Qwen | high | Sonnet | Medium |
 | 26d | Quote page, Overview: the quote lines with their type, and calculated lines can be removed and restored | todo | Qwen | high | Sonnet | Medium |
-| 26c | Quote page, Print by hand: pick a spool or write the material, in rows of three | todo | Qwen | high | Sonnet | Medium |
+| 26c | Quote page, Print by hand: pick a spool or write the material, in rows of three | ✅ verified | Qwen | high | Sonnet | Medium |
 | 26b | Quote page, Print Setup: Project, Upload file, Files and plates and Print by hand as folding sections | built | Qwen | high | Sonnet | Medium |
 | 26 | Quote page: the new order and layout of its sections, top to bottom | built | Qwen | high | Opus | High |
 | 25b | Quote: a number of prints per project, per file and for the print by hand; a line per file; print by hand always there | built | Qwen | xhigh | Opus | High |
@@ -984,7 +984,7 @@ Nothing about what is saved or priced changes, except the status of a new quote.
 **Verify log:** -
 
 ### Step 26c - Quote page, Print by hand: pick a spool or write the material, in rows of three
-**Status:** todo
+**Status:** verified
 **Builder:** Qwen · high · **Verifier:** Sonnet · Medium
 **Needs:** Step 25b, Step 26b
 **Read first:** `apps/web/src/pages/quotes/QuoteFormPage.tsx`: `Row`, `emptyRow`, `ByHand`, `Num` · `apps/web/src/lib/quoteParts.ts`, `typedEstimate` (Step 25b) and its test · `apps/web/src/components/SliceSetup.tsx`, Grep `spoolOption` and `usableSpools` (the spool options with their color) · `apps/web/src/components/Combobox.tsx` lines 36-110 and 210-225 (`free`) · `apps/web/src/lib/cost.ts`, `materialPrice` and how `estimateSlicedPlates` prices a spool
@@ -1006,7 +1006,8 @@ Nothing about what is saved or priced changes, except the status of a new quote.
 **Commit:** `feat(quotes): spools in a print typed in by hand`
 **Handoff:** -
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · small fixes · wrapped ByHand in a `grid gap-4` so the Filament heading and Add filament no longer touch the rows around them
 
 ### Step 26d - Quote page, Overview: the quote lines with their type, and calculated lines can be removed and restored
 **Status:** todo

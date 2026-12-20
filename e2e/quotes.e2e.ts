@@ -3,9 +3,11 @@ import { join } from "node:path";
 import { emptyEmailContent, newEmailSection } from "../packages/core/src/schemas/emailSections.ts";
 import { expect, test } from "./fixtures.ts";
 import {
+  filamentOf,
   hasHorizontalScroll,
   openSections,
   pick,
+  seedFilament,
   seedProject,
   uploadQuoteFile,
 } from "./helpers.ts";
@@ -453,6 +455,55 @@ test("quotes: the line overrides block — labour, a manual line, reset, saved w
   const made = page.waitForEvent("download");
   await doc.getByRole("button", { name: "Generate document" }).click();
   expect((await made).suggestedFilename()).toBe(`${Y}-001.pdf`);
+});
+
+test("quotes: a print by hand takes a spool or a typed material", async ({ page, app }) => {
+  await app.api("PATCH", "/api/preferences", {
+    currency: "EUR",
+    markupPct: 0,
+    failureMarginPct: 0,
+  });
+  // A spool of 1000 g bought at 20.00: its price per kg is 2000 cents = 20.00.
+  const filament = await seedFilament(app.api);
+  await app.api("POST", "/api/filament/spools", {
+    ...filamentOf(filament),
+    colorHex: "#ff0000",
+    initialGrams: 1000,
+    pricePaid: 2000,
+  });
+  await page.goto("/quotes/new");
+  await openSections(page, "Print by hand");
+  const combo = page.getByRole("combobox", { name: "Spool or material" });
+  await pick(combo, 0);
+  // The spool fills in its price per kg: 20.00.
+  await expect(page.getByLabel("Price per kg")).toHaveValue(/^20([.,]00)?$/);
+  // More grams than the spool holds: the hint says so, and the price follows the grams.
+  await page.getByLabel("Grams").fill("1500");
+  await expect(page.getByText(/has 1,000 g left/)).toBeVisible();
+  const price = page.getByRole("region", { name: "Price", exact: true });
+  await expect(price).toContainText("Price per print€30.00");
+  // The price stays editable: 10.00 per kg gives 15.00.
+  await page.getByLabel("Price per kg").fill("10");
+  await expect(price).toContainText("Price per print€15.00");
+  // A second line: a typed material with its own price.
+  await page.getByRole("button", { name: "Add filament" }).click();
+  await combo.nth(1).fill("Resin");
+  await page.getByLabel("Grams").nth(1).fill("100");
+  await page.getByLabel("Price per kg").nth(1).fill("50");
+  await expect(price).toContainText("Price per print€20.00");
+  // The cost card names the spool: 1,500 g of it.
+  const cost = page.getByRole("region", { name: "Production cost of one print" });
+  await expect(cost).toContainText("001-Acme PLA Basic #ff0000");
+  await expect(cost).toContainText("1,500 g");
+  await page.getByRole("button", { name: "Save quote" }).click();
+  await expect(page.getByRole("heading", { name: `${Y}/001`, level: 1 })).toBeVisible();
+  await page.goto("/quotes");
+  const row = page.getByRole("row").filter({ hasText: `${Y}/001` });
+  await row.getByRole("link", { name: `${Y}/001` }).click();
+  // Reopened, the same: the spool's line keeps its spool, the typed one its name.
+  await expect(combo.first()).toHaveValue(/001-Acme PLA Basic/);
+  await expect(combo.nth(1)).toHaveValue("Resin");
+  await expect(price).toContainText("Price per print€20.00");
 });
 
 test("quotes: labor for the whole quote is added to the labor per print", async ({ page, app }) => {

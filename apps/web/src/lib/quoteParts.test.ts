@@ -138,6 +138,82 @@ test("a project, a file and the typed print add up to the whole print", () => {
   });
 });
 
+test("a row with a spool counts in the spool's usage and its colour, and as its material", () => {
+  const black = {
+    ...spool("black", "PLA", 2000),
+    colorName: "Black",
+    colorHex: "#000000",
+  } as Spool;
+  const catalog = { spools: [black], presets: [], fallbackPrinterId: "cheap" };
+  const typed: TypedPrint = {
+    printerId: "",
+    powerW: 0,
+    minutes: 60,
+    filaments: [{ label: "PLA", grams: 100, price: 20, spoolId: "black" }],
+  };
+  const { estimate, details } = estimateParts(
+    [{ key: QUOTE_PRODUCTION_LINE_KEY, projectId: null, quantity: 1, plates: [], typed: true }],
+    typed,
+    ctx,
+    catalog,
+  );
+  expect(estimate.spools).toEqual([{ spool: black, grams: 100 }]);
+  expect(estimate.materials).toEqual([{ material: "PLA", grams: 100 }]);
+  expect(estimate.filaments).toEqual([
+    { material: "PLA", colorName: "Black", colorHex: "#000000", grams: 100 },
+  ]);
+  // The row's own price (20.00 per kg), not the spool's: 100 g is 2.00.
+  expect(estimate.cost.material).toBe(200);
+  expect(details[QUOTE_PRODUCTION_LINE_KEY]?.materials).toEqual(estimate.filaments);
+});
+
+test("a row whose spool is gone counts as its material at its saved price", () => {
+  const catalog = { spools: [], presets: [], fallbackPrinterId: "cheap" };
+  const typed: TypedPrint = {
+    printerId: "",
+    powerW: 0,
+    minutes: 60,
+    filaments: [{ label: "PLA", grams: 100, price: 20, spoolId: "gone" }],
+  };
+  const { estimate } = estimateParts(
+    [{ key: QUOTE_PRODUCTION_LINE_KEY, projectId: null, quantity: 1, plates: [], typed: true }],
+    typed,
+    ctx,
+    catalog,
+  );
+  expect(estimate.spools).toEqual([]);
+  expect(estimate.materials).toEqual([{ material: "PLA", grams: 100 }]);
+  expect(estimate.filaments).toEqual([
+    { material: "PLA", colorName: null, colorHex: null, grams: 100 },
+  ]);
+  expect(estimate.cost.material).toBe(200);
+});
+
+test("two rows of one material add up", () => {
+  const catalog = { spools: [], presets: [], fallbackPrinterId: "cheap" };
+  const typed: TypedPrint = {
+    printerId: "",
+    powerW: 0,
+    minutes: 60,
+    filaments: [
+      { label: "PLA", grams: 30, price: 20 },
+      { label: "PLA", grams: 20, price: 30 },
+    ],
+  };
+  const { estimate } = estimateParts(
+    [{ key: QUOTE_PRODUCTION_LINE_KEY, projectId: null, quantity: 1, plates: [], typed: true }],
+    typed,
+    ctx,
+    catalog,
+  );
+  expect(estimate.materials).toEqual([{ material: "PLA", grams: 50 }]);
+  // 30 g at 20.00 plus 20 g at 30.00: 0.60 + 0.60.
+  expect(estimate.cost.material).toBe(120);
+  expect(estimate.filaments).toEqual([
+    { material: "PLA", colorName: null, colorHex: null, grams: 50 },
+  ]);
+});
+
 test("keeps one print's cost per project and for the uploaded files, adding up to the whole", () => {
   const catalog = { spools: [], presets: [], fallbackPrinterId: "cheap" };
   const plates = [
