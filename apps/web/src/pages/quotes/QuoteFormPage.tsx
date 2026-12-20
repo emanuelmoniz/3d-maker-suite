@@ -1152,9 +1152,9 @@ function QuoteForm({ ctx, editing }: { ctx: CostContext; editing?: Quote }) {
                 </p>
               </div>
               <label
-                className={`inline-flex h-9 cursor-pointer items-center gap-2 rounded-md border border-border bg-surface px-3 font-medium hover:bg-surface-2 focus-within:ring-2 focus-within:ring-accent ${upload.isPending ? "opacity-60" : ""}`}
+                className={`inline-flex min-h-9 cursor-pointer items-center justify-center gap-2 rounded-md border border-border bg-surface px-3 py-1 text-center font-medium hover:bg-surface-2 focus-within:ring-2 focus-within:ring-accent ${upload.isPending ? "opacity-60" : ""}`}
               >
-                <Upload className="size-4" aria-hidden />
+                <Upload className="size-4 shrink-0" aria-hidden />
                 {t("costs:form.selectFile")}
                 <input
                   type="file"
@@ -1163,6 +1163,7 @@ function QuoteForm({ ctx, editing }: { ctx: CostContext; editing?: Quote }) {
                   disabled={upload.isPending}
                   onChange={(e) => {
                     setAlreadyAdded(null);
+                    upload.reset(); // The last file's error is not this one's.
                     setPicked(e.target.files?.[0] ?? null);
                     e.target.value = "";
                   }}

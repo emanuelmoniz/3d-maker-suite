@@ -300,13 +300,18 @@ export const uploadQuoteFile = async (
     .getAttribute("id");
   // The section's body: its fold button in the heading shares the title.
   const row = page.locator(`section[aria-labelledby="${id}"] .border-t`);
-  await row.getByLabel("Select a 3MF file").setInputFiles({
+  // Disabled while the last file still uploads; that upload's end would clear this pick.
+  const input = row.getByLabel("Select a 3MF file");
+  await expect(input).toBeEnabled();
+  await input.setInputFiles({
     name,
     mimeType: "application/octet-stream",
     buffer,
   });
   if (prints != null) await row.getByLabel("Nr. of prints", { exact: true }).fill(String(prints));
   await row.getByRole("button", { name: "Upload file", exact: true }).click();
+  // The row empties once the file is on the quote.
+  await expect(row.getByText("No file selected to upload")).toBeVisible();
 };
 
 /** Adds a file to a print setup with the picker: picks it by label, clicks Add (6.6.0 Step 4). */
