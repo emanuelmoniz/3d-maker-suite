@@ -9,7 +9,7 @@ import { useTranslation } from "react-i18next";
 import { DataTable, type ListQuery } from "../../components/DataTable.tsx";
 import { cx, textLink } from "../../lib/cx.ts";
 import { useSentEmails } from "../../lib/emails.ts";
-import { formatBytes, formatDateTime, formatList } from "../../lib/format.ts";
+import { formatBytes, formatDateTime, formatList, formatNumber } from "../../lib/format.ts";
 
 /** What each type is called, on the table and on an email's page. */
 export const TYPE_LABELS: Record<SentEmailType, string> = {
@@ -139,7 +139,8 @@ export function EmailsTable({
           id: "attachments",
           header: t("emails:history.columns.attachments"),
           numeric: true,
-          cell: (e) => (e.attachmentsRemoved ? t("emails:history.removed") : e.attachmentCount),
+          cell: (e) =>
+            e.attachmentsRemoved ? t("emails:history.removed") : formatNumber(e.attachmentCount),
         },
         {
           id: "size",

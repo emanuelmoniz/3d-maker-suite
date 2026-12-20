@@ -13,7 +13,7 @@ Open **Settings**, then the **Emails** tab.
 | Open the tab, set up the mail server and edit the templates | **Emails** |
 | Choose to get alerts by email | Any account, in [My account](My-Account.md#my-delivery) |
 | Send a quote with a **Quote** template | **Write** on **Quotes, orders and clients**, see [Send a quote](Quotes.md#send-a-quote) |
-| See the email history, open an email, clean it and send one again | **Emails** for alerts and tests; **Quotes** Read to see and Write to clean and send again, for quote and order emails, see [Who sees which emails](#who-sees-which-emails) |
+| See the email history, open an email, clean it and send one again | **Emails** for alerts and tests; **Quotes, orders and clients** Read to see and Write to send again, for quote and order emails; cleaning those needs **Emails** and Write, see [Who sees which emails](#who-sees-which-emails) |
 
 **Emails** is a switch on a role; its (i) icon says **The mail server (SMTP) and the email templates.** Updating to 6.4.0 gives it to every role and user that had **Alert settings**. Everything on the tab is shared by everyone who uses this server. Works the same with or without a hub.
 
@@ -218,7 +218,7 @@ Each acts on **every** email the table's filters match, on all its pages, and on
 
 ### Who sees which emails
 
-Alerts and tests belong to the **Emails** settings: seeing, cleaning and sending one of them again needs **Emails**. A quote's or order's emails need **Quotes, orders and clients**: Read to see them, Write to clean them and to send one again. Someone without a right sees none of those emails, and the counts leave them out. Without accounts, every email is reached.
+Alerts and tests belong to the **Emails** settings: seeing, cleaning and sending one of them again needs **Emails**. A quote's or order's emails need **Quotes, orders and clients**: Read to see them, Write to send one again; cleaning them needs **Emails** and Write. Someone without a right sees none of those emails, and the counts leave them out. Without accounts, every email is reached.
 
 ## Common tasks
 

@@ -15,7 +15,7 @@ Only the plan in progress lives here. Earlier plans (4.1.0 to 6.5.0) were remove
 | 28 | Email templates for orders, one for each order status | todo | Qwen | high | Sonnet | Medium |
 | 27e | Quote page: the table of the emails sent for the quote | ✅ verified | Qwen | high | Sonnet | Medium |
 | 27d | An email's page: what was sent, its attachments, and sending it again | ✅ verified | Qwen | high | Sonnet | Medium |
-| 27c | Settings → Emails: the email history table, its statistics and the cleaning actions | built | Qwen | high | Opus | High |
+| 27c | Settings → Emails: the email history table, its statistics and the cleaning actions | ✅ verified | Qwen | high | Opus | High |
 | 27b | Sent emails: the API to list, open, count, clean and resend them | ✅ verified | Claude · Sonnet | High | Opus | High |
 | 27 | Every email sent is stored, with its attachments | ✅ verified | Claude · Opus | Medium | Opus | High |
 | 26e | Quote page: the Quote document section, with Generate, Send and Download in one line and the document shown | ✅ verified | Qwen | high | Sonnet | Medium |
@@ -1084,7 +1084,7 @@ Nothing about what is saved or priced changes, except the status of a new quote.
 - Round 1 · verified · clean · nothing
 
 ### Step 27c - Settings → Emails: the email history table, its statistics and the cleaning actions
-**Status:** built
+**Status:** verified
 **Builder:** Qwen · high · **Verifier:** Opus · High
 **Needs:** Step 27b
 **Read first:** `apps/web/src/pages/settings/EmailsPage.tsx` · `apps/web/src/pages/quotes/QuotesTable.tsx` (a server table that can be fixed to one client or project) · `apps/web/src/lib/orders.ts` · `packages/core/src/schemas/sentEmails.ts` (Step 27b) · `apps/web/src/components/ConfirmDialog.tsx` · `apps/web/src/lib/format.ts` lines 115-140 (`formatSize`, `formatBytes`) · `e2e/emails.e2e.ts` lines 1-62 · `e2e/smtpSink.ts`
@@ -1102,17 +1102,10 @@ Nothing about what is saved or priced changes, except the status of a new quote.
 **Checks:** `pnpm check:changed --step 27c --e2e e2e/emails.e2e.ts e2e/settings-tabs.e2e.ts e2e/save-bar.e2e.ts e2e/responsive.e2e.ts`
 **Done when:** the Emails tab shows the history under the mail server; the statistics change with the filters; each cleaning action touches only the filtered emails and always asks first
 **Commit:** `feat(emails): email history with statistics and cleaning in the settings`
-**Handoff:**
-- Changed: `apps/web/src/lib/emails.ts` (new) - `useSentEmails`, `useSentEmailStats` (the query without page and sort), `useCleanEmails` (refreshes both on success and on `emails_changed`)
-- Changed: `apps/web/src/pages/emails/EmailsTable.tsx` (new) - the `DataTable` in `server` mode, `fixed` support, `emails.` URL prefix
-- Changed: `apps/web/src/pages/emails/EmailHistory.tsx` (new) - the section: table, statistics `dl`, the three cleaning buttons and their `ConfirmDialog`
-- Changed: `apps/web/src/pages/settings/EmailsPage.tsx` - `EmailHistory` below the mail server card, inside `SavePage`
-- Changed: `apps/web/src/locales/en/emails.json` - the `history` keys
-- Changed: `e2e/emails.e2e.ts` - the new history test; `wiki/Emails.md` - the tab's three parts, the table, statistics, cleaning and who sees which emails; `docs/images` - regenerated screenshots, `wiki-emails-settings.png` among them
-- Checks: `pnpm check:changed --step 27c --e2e e2e/emails.e2e.ts e2e/settings-tabs.e2e.ts e2e/save-bar.e2e.ts e2e/responsive.e2e.ts` → lint PASS, typecheck PASS, i18n:check PASS, wiki:check PASS, vitest related PASS (4 files), web build PASS, e2e PASS (30); default timeouts
-- Doubts: the "Oldest email" figure shows "—" when there are none (the step has no key for it; `common:picker.none` is "No matches"). The dialog's title reuses the button label ("Delete attachments (2)"): the step has no per-action title key. The body keys use `{{count, number}}` (builder.md's plural pattern) where the step wrote `{{count}}`. The pre-existing test at `emails.e2e.ts:63` failed once under the parallel e2e load and passed alone and in the full re-run. `pnpm screenshots` regenerates every image; the ones outside this screen changed slightly because the script's data varies between runs. `wiki-emails-settings.png` shows the history with the script's seeded emails (two rows, their statistics and the three cleaning buttons), not an empty table.
+**Handoff:** -
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · small fixes · the clean dialog shows other errors (new `emails:history.clean.error`); `EmailHistory`'s unused `fixed` prop removed; attachment count through `formatNumber`; wiki rights line: cleaning quote and order emails needs Emails and Write
 
 ### Step 27d - An email's page: what was sent, its attachments, and sending it again
 **Status:** verified
@@ -1262,8 +1255,6 @@ Nothing about what is saved or priced changes, except the status of a new quote.
 **Handoff:** -
 **Fix list:** -
 **Verify log:** -
-
-## Release
 
 ### Release 6.6.0 - Docs, push & stable release
 **Status:** todo

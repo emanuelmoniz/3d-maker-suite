@@ -42,7 +42,7 @@ const ACTIONS = [
  * (the table's filters, without page and sort), and the cleaning actions on every email the
  * filters match, on all pages. Each asks first with what it deletes and how many.
  */
-export function EmailHistory({ fixed }: { fixed?: { quoteId: string } | { orderId: string } }) {
+export function EmailHistory() {
   const { t } = useTranslation();
   const [query, setQuery] = useUrlListQuery("emails.");
   const stats = useSentEmailStats(query);
@@ -68,7 +68,7 @@ export function EmailHistory({ fixed }: { fixed?: { quoteId: string } | { orderI
 
   return (
     <Section title={t("emails:history.title")} hint={t("emails:history.hint")}>
-      <EmailsTable fixed={fixed} query={query} onQueryChange={setQuery} />
+      <EmailsTable query={query} onQueryChange={setQuery} />
       {s && (
         <div className="grid gap-2">
           <h3 className="text-sm font-semibold">{t("emails:history.stats.title")}</h3>
@@ -121,7 +121,13 @@ export function EmailHistory({ fixed }: { fixed?: { quoteId: string } | { orderI
             clean.reset();
             setAction(null);
           }}
-        />
+        >
+          {clean.isError && !changed && (
+            <p role="alert" className="text-bad">
+              {t("emails:history.clean.error")}
+            </p>
+          )}
+        </ConfirmDialog>
       )}
     </Section>
   );

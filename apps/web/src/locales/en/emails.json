@@ -124,7 +124,8 @@
       "emailsBody_one": "{{count, number}} email is deleted with its message and attachments. This can't be undone.",
       "emailsBody_other": "{{count, number}} emails are deleted with their messages and attachments. This can't be undone.",
       "all": "No filter is on: this is the whole history.",
-      "changed": "The list changed. Check the new count and confirm again."
+      "changed": "The list changed. Check the new count and confirm again.",
+      "error": "The emails couldn't be cleaned. Try again."
     }
   },
   "page": {
