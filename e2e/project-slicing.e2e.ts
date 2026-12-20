@@ -250,6 +250,7 @@ test("a plate and a file count several times in the production cost", async ({ p
   await page.setViewportSize({ width: 375, height: 900 });
   await expect(section.getByLabel("Number of prints of benchy.3mf")).toBeVisible();
   await expect(section.getByRole("button", { name: "Remove benchy.3mf" })).toBeVisible();
+  await expect(section.getByText("Plate 1", { exact: true })).toBeVisible();
   expect(await hasHorizontalScroll(page)).toBe(false);
 });
 

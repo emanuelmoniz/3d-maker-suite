@@ -21,6 +21,7 @@ export function FoldHeader({
   start,
   meta,
   end,
+  wrapEnd,
 }: {
   headingId: string;
   bodyId: string;
@@ -41,10 +42,12 @@ export function FoldHeader({
   meta?: ReactNode;
   /** Outside the button, on the right: buttons and menus. */
   end?: ReactNode;
+  /** A wide `end` (a field): it goes under the title when the card is too narrow for both. */
+  wrapEnd?: boolean;
 }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 pr-4 sm:pr-5">
-      <div className="flex min-w-0 flex-1 items-center">
+      <div className={cx("flex flex-1 items-center", wrapEnd ? "min-w-60" : "min-w-0")}>
         {start}
         <Heading
           id={headingId}
@@ -76,7 +79,7 @@ export function FoldHeader({
           </button>
         </Heading>
       </div>
-      {end && <div className="flex items-center gap-2">{end}</div>}
+      {end && <div className={cx("flex items-center gap-2", wrapEnd && "ml-auto py-1")}>{end}</div>}
     </div>
   );
 }

@@ -40,8 +40,8 @@ export function PrintsInput({ label, value, onChange, disabled }: Props) {
           disabled={disabled}
           onChange={(n) => {
             setShown(n);
-            // An emptied field keeps the last number until it loses focus (then `min` takes it back).
-            if (n != null) onChange(n);
+            // Emptied or 0: the parent keeps the last number until blur (then `min` takes it back).
+            if (n != null && n >= 1) onChange(n);
           }}
         />
       </span>

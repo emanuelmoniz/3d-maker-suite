@@ -65,6 +65,7 @@ The verifier adds one line per repeated mistake: what went wrong, and what to do
 - A `SaveBar` inside a `div` of its own → it can't stay in view; put the classes in its `className`.
 - A step asks for one test per page, and one test loops over all of them → put `test()` inside the `for`, so each page gets a fresh browser page and fails by name.
 - A box that "closes on Escape" with a `keydown` listener that closes on any key → check `e.key === "Escape"`, as `HintIcon` does.
+- A failing test called "pre-existing" after a stash that left the built web app as it was → rebuild (`pnpm build`) before comparing, or the old bundle still has your change.
 - An e2e failure called "pre-existing" after stashing the change → e2e runs the built web app, so build it again (`pnpm --filter ./apps/web exec vite build`) before and after the stash, or the result says nothing.
 - Lint fails and the Handoff names only another step's file → read its whole output; when it lists your own files, run `pnpm format` before the commit.
 - A line that now has its own key (the print typed in by hand, `production`) still had its name, cost or figures looked up the old way → list every lookup by that key (name, cost, `details`), and test one quote of each shape with `details`, a typed name and an override.

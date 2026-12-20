@@ -447,20 +447,29 @@ export function SliceSetup({
   const newPlates = useNewPlates(defaultPrinterId, projectSlicerId);
   const add = (f: SliceSetupFile, plates: Plate[]): PlateSetupInput[] =>
     newPlates(f, plates).map((v) => ({ ...v, fileQuantity: fileQty(f) }));
-  const setFile = (f: SliceSetupFile, on: boolean) =>
+  // Before plates leave: a saved file number was never typed, so keep it for the next tick.
+  const rememberQty = (f: SliceSetupFile) => {
+    const n = fileQty(f);
+    setFileQuantities((m) => ({ ...m, [f.path]: n }));
+  };
+  const setFile = (f: SliceSetupFile, on: boolean) => {
+    rememberQty(f);
     onChange(
       order([
         ...value.filter((v) => v.file !== f.path),
         ...(on ? add(f, f.plates).map((v) => byKey.get(plateKey(v)) ?? v) : []),
       ]),
     );
-  const setPlate = (f: SliceSetupFile, p: Plate, on: boolean) =>
+  };
+  const setPlate = (f: SliceSetupFile, p: Plate, on: boolean) => {
+    rememberQty(f);
     onChange(
       order([
         ...value.filter((v) => plateKey(v) !== plateKey({ file: f.path, plate: p.index })),
         ...(on ? add(f, [p]) : []),
       ]),
     );
+  };
   const patch = (key: string, change: Partial<PlateSetupInput>) =>
     onChange(value.map((v) => (plateKey(v) === key ? { ...v, ...change } : v)));
 
@@ -1140,6 +1149,7 @@ export function SliceSetup({
                     </>
                   )
                 }
+                wrapEnd
                 end={
                   setup && (
                     <PrintsInput
@@ -1362,6 +1372,7 @@ export function SliceSetup({
               </span>
             )
           }
+          wrapEnd
           end={
             <>
               <PrintsInput
@@ -1381,6 +1392,8 @@ export function SliceSetup({
                 onClick={() => {
                   keep(f.path, false);
                   setFile(f, false);
+                  // A removed file starts over when it is added again.
+                  setFileQuantities(({ [f.path]: _, ...rest }) => rest);
                 }}
               >
                 <Trash2 className="size-4 text-bad" aria-hidden />
