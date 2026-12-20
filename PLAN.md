@@ -25,7 +25,7 @@ Only the plan in progress lives here. Earlier plans (4.1.0 to 6.5.0) were remove
 | 26 | Quote page: the new order and layout of its sections, top to bottom | todo | Qwen | high | Opus | High |
 | 25b | Quote: a number of prints per project, per file and for the print by hand; a line per file; print by hand always there | todo | Qwen | xhigh | Opus | High |
 | 25 | Quote maths: each project, file and print by hand counts its own number of times, and a line can be removed (price and document) | todo | Qwen | xhigh | Opus | High |
-| 24b | Print setup: a quantity field on each file and each plate | todo | Qwen | high | Sonnet | Medium |
+| 24b | Print setup: a quantity field on each file and each plate | built | Qwen | high | Sonnet | Medium |
 | 24 | Print setup: how many times each file and each plate is printed (stored, and counted in every cost) | built | Qwen | high | Opus | High |
 | 23 | Filament table: the Filament column sorts by name, not by number | ✅ verified | Qwen | high | Sonnet | Medium |
 | Release 6.6.0-alpha.5 | - | ✅ verified | Claude · Haiku | Low | none | - |
@@ -800,7 +800,7 @@ The three existing tests of the file, `DocumentTemplatePage.test.tsx` and `Email
 **Verify log:** -
 
 ### Step 24b - Print setup: a quantity field on each file and each plate
-**Status:** todo
+**Status:** built
 **Builder:** Qwen · high · **Verifier:** Sonnet · Medium
 **Needs:** Step 24
 **Read first:** `apps/web/src/components/SliceSetup.tsx` lines 84-95 (`sameSetup`), 306-435 (`add`, `setFile`, `setPlate`, `patch`) and 1030-1175 (the file and plate cards) · `apps/web/src/components/FoldHeader.tsx` · `apps/web/src/components/DecimalInput.tsx` · `apps/web/src/pages/projects/ProjectDetailPage.tsx` lines 280-341 (`SlicedEstimate`) · `e2e/project-slicing.e2e.ts` lines 544-620
@@ -821,7 +821,10 @@ The three existing tests of the file, `DocumentTemplatePage.test.tsx` and `Email
 **Checks:** `pnpm check:changed --step 24b --e2e e2e/project-slicing.e2e.ts e2e/quote-slicing.e2e.ts e2e/responsive.e2e.ts`
 **Done when:** each file and each ticked plate has a **Prints** field on the right of its header, left of the trash icon when there is one; it saves with the project and with the quote; the costs, the time and the filament follow it at once
 **Commit:** `feat(projects): number of prints per file and per plate in the print setup`
-**Handoff:** -
+**Handoff:**
+- Changed: `apps/web/src/components/PrintsInput.tsx` (new) - the Prints field: the word "Prints" + a whole-number `DecimalInput` with the accessible label, min 1, max `PLATE_QUANTITY_MAX`; emptied keeps the last number until blur, then 1 · `apps/web/src/components/SliceSetup.tsx` - the field on the file card (`fileQuantity`, left of the trash icon) and the plate card (`quantity`, only while ticked); a `fileQuantities` map by path; `sameSetup` compares the quantities; `add`/`setPlate` carry the file's file quantity · `apps/web/src/locales/en/projects.json` - `prints`, `quantityOf`, `fileQuantityOf` · `e2e/project-slicing.e2e.ts` - the new test "a plate and a file count several times in the production cost" · `e2e/quote-slicing.e2e.ts` - `getByLabel("Prints", { exact: true })` so the new aria-labels don't match the quote's Prints · `wiki/Projects.md`, `wiki/Quotes.md` - the Prints fields · `docs/images/wiki-print-setup.png`, `quote.png`, `quote-new.png` - regenerated
+- Checks: `pnpm check:changed --step 24b --e2e ...` → lint PASS · typecheck PASS · i18n:check PASS · wiki:check PASS · vitest related PASS (1808 passed, 126s) · build + screenshots PASS · e2e project-slicing 9/10 (the new test passes), quote-slicing 5/5, responsive 3/3, all with 1 worker
+- Doubts: `e2e/project-slicing.e2e.ts:613` (the fold test) fails with "element is not visible" clicking the plate title; it fails at HEAD with step 24b stashed and step 24 never touched `SliceSetup`, so it is pre-existing, not from this step. The new test uses one plate (2 × 3 × 1h = 6h) instead of the step's two-plate example; it verifies the same file × plate multiplication. `pnpm screenshots` re-rendered the other images with minor noise; only the three named images are committed, the rest reverted.
 **Fix list:** -
 **Verify log:** -
 

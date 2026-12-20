@@ -215,7 +215,7 @@ Under it, a dot, the material and the grams for each filament slot. A model with
 
 Next to the plates, two cards show the cost. Until the project has prints, **Production cost of one print** takes the full width.
 
-**Production cost of one print** adds up one print of the whole project, from its sliced plates, using your default printer. It says which printer it used, or **multiple printers**, and shows the **Print time**, the **Material usage** (grams per spool, then the total per material) and the **Aggregated cost**. When only some plates are sliced, it says **2 of 4 plates are sliced; the estimate only counts those.** The material cost uses the spools or filaments you picked in the print setup, and the average price of the material when you picked none. A line warns when some filament has no price, and the cost is then too low.
+**Production cost of one print** adds up one print of the whole project, from its sliced plates, using your default printer. It says which printer it used, or **multiple printers**, and shows the **Print time**, the **Material usage** (grams per spool, then the total per material) and the **Aggregated cost**. When only some plates are sliced, it says **2 of 4 plates are sliced; the estimate only counts those.** The material cost uses the spools or filaments you picked in the print setup, and the average price of the material when you picked none. A line warns when some filament has no price, and the cost is then too low. The time, material and cost count each plate as many times as its **Prints** in the print setup times the file's **Prints**, so they follow the numbers you set there.
 
 With nothing sliced, the card says **No estimate yet. Set up and slice the print to see it.** with a **Print setup** button that opens the print setup on the edit page. A project in a folder it doesn't have now shows no estimate.
 
@@ -317,6 +317,8 @@ These two save with the project's **Save**, like the rest of the setup. **Slice*
 A file gets a card only once you add it. In **Add files**, pick a file (**Pick a file**, searchable as every dropdown in the app, lists the files not added yet) and press **Add**: its card appears in the **Files** section, with all its plates ticked. Add as many files as you like; a folder with many files stays short because only the added ones are listed. Each file's card has a remove button (a trash icon) on its right, for a file added by mistake: the file and its plates leave the setup, and the picker adds it back.
 
 Each added file is a card with its plates inside, and each plate is a card of its own. Cards start closed, except those of a file or plate that changed or is gone. Press a card's header to open or close it, or use **Expand all** and **Collapse all** above the files.
+
+Each card's header also has a **Prints** field on its right: the file's, left of its trash icon, sets how many times the whole file is printed; a ticked plate's sets how many times that plate is printed. A plate counts as many prints as its own **Prints** times the file's, so a file printed 2 times with each of its 2 plates printed 3 times adds 2 × 3 + 2 × 3 = 12 prints, and the estimate counts each plate that many times.
 
 Only a checkbox picks plates:
 

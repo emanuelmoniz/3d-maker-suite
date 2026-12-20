@@ -131,7 +131,7 @@ test("quote from a project: filled, preset changed, sliced, file added, saved, r
   await expect(energy).toHaveText(/1[.,]50/);
   await expect(cost.getByText("Left out on some plates: energy.")).toBeVisible();
 
-  await page.getByLabel("Prints").fill("2");
+  await page.getByLabel("Prints", { exact: true }).fill("2");
   await page.getByRole("button", { name: "Save quote" }).click();
   const heading = page.getByRole("heading", { name: `${Y}/001`, level: 1 });
   await expect(heading).toBeVisible();
@@ -145,7 +145,7 @@ test("quote from a project: filled, preset changed, sliced, file added, saved, r
     .getByRole("link", { name: `${Y}/001` })
     .click();
   await expect(heading).toBeVisible();
-  await expect(page.getByLabel("Prints")).toHaveValue("2");
+  await expect(page.getByLabel("Prints", { exact: true })).toHaveValue("2");
   await expect(cost).toHaveText(saved.cost ?? "");
   await expect(price).toHaveText(saved.price ?? "");
   await openSections(page, "Uploaded files");
@@ -242,7 +242,7 @@ test("quote with nothing picked: saves and reopens", async ({ page }) => {
     .getByRole("link", { name: `${Y}/001` })
     .click();
   await expect(heading).toBeVisible();
-  await expect(page.getByLabel("Prints")).toHaveValue("1");
+  await expect(page.getByLabel("Prints", { exact: true })).toHaveValue("1");
   await expect(page.getByLabel("Print time (minutes)")).toBeVisible();
 });
 
@@ -281,7 +281,7 @@ test("a quote saved before plates opens with its numbers", async ({ page, app })
   await page.goto(`/costs?quote=${q.id}`);
   await expect(page).toHaveURL(new RegExp(`/quotes/${q.id}$`));
   await expect(page.getByRole("heading", { name: `${Y}/001`, level: 1 })).toBeVisible();
-  await expect(page.getByLabel("Prints")).toHaveValue("3");
+  await expect(page.getByLabel("Prints", { exact: true })).toHaveValue("3");
   await expect(page.getByLabel("Print time (minutes)")).toHaveValue("60");
   const price = page.getByRole("region", { name: "Price" });
   await expect(price.getByText("Total for 3 prints")).toBeVisible();

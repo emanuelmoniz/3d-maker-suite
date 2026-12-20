@@ -74,7 +74,7 @@ Under **Files and plates**, the (i) icon beside the heading says **Add one or mo
 - A plate you untick and tick again gets its setup, and its slice, back.
 - **Slice** slices the plates that have no time and weight yet, of every project and file. The line next to it says **Slicing… 2 plates left.**, **Every plate is sliced and up to date.**, or what is wrong, for example **Set up a slicer in Settings → Integrations to slice.** The slicing is the one of the project: see [Slice](Projects.md#slice). A plate marked **Needs slicing** adds nothing to the cost until it is sliced.
 
-One print is every ticked plate once, of all the projects and files together. A plate's cost uses its own printer and its own **Production cost** switches and hours. A plate with no printer uses your default printer, or else the first one. A project's plates bring the production cost options of its setup, and the quote keeps them as you change them here.
+One print is every ticked plate once, of all the projects and files together. A plate's cost uses its own printer and its own **Production cost** switches and hours. A plate with no printer uses your default printer, or else the first one. A project's plates bring the production cost options of its setup, and the quote keeps them as you change them here. Each file's and each ticked plate's card header also has a **Prints** field, as in a project's print setup: the file's sets how many times the whole file is printed, the plate's how many times that plate is printed.
 
 ### A print typed in by hand
 

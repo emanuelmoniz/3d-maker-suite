@@ -178,6 +178,75 @@ test("slicing a project with the mock slicer: results, estimate, list filter, re
   await expect(section.getByText("Every plate is sliced and up to date.")).toBeVisible();
 });
 
+test("a plate and a file count several times in the production cost", async ({ page, app }) => {
+  const root = join(app.dataDir, "models");
+  mkdirSync(join(root, "Benchy"), { recursive: true });
+  // One plate, sliced to 1 h (fakeSlice).
+  copyFileSync(
+    join(import.meta.dirname, "../packages/3mf/fixtures/multi_color.3mf"),
+    join(root, "Benchy", "benchy.3mf"),
+  );
+  // Auto slicing off: this test slices by hand.
+  await addRoots(app.api, { path: root, autoSlice: false });
+  const project = await app.api<{ id: string }>("POST", "/api/projects", {
+    name: "Benchy",
+    folderPath: join(root, "Benchy"),
+  });
+  // The mock slicer never runs its program, but slicing needs one that exists.
+  const mock = await app.api<{ id: string }>("POST", "/api/integrations", {
+    adapterId: "mock",
+    secrets: { token: "t" },
+  });
+  await app.api("PATCH", `/api/integrations/${mock.id}`, { slicerPath: process.execPath });
+  await seedSpool(app.api);
+
+  await page.goto(`/projects/${project.id}/edit`);
+  await openSections(page, "Print setup", "Add files");
+  const section = page.getByRole("region", { name: "Print setup" });
+  await addFile(section, "benchy.3mf");
+  await expandPlates(section);
+  const slice = section.getByRole("button", { name: "Slice" });
+  await expect(slice).toBeEnabled();
+  await slice.click();
+  await expect(section.getByText("Every plate is sliced and up to date.")).toBeVisible();
+
+  // One print of the file: its one plate slices to 1 h.
+  await page.goto(`/projects/${project.id}`);
+  await expect(page.getByText("Print time: 1h").first()).toBeVisible();
+
+  // The plate printed 3 times, the whole file 2 times: 2 × 3 × 1 h = 6 h.
+  await page.goto(`/projects/${project.id}/edit`);
+  await openSections(page, "Print setup");
+  await expandPlates(section);
+  await section.getByLabel("Number of prints of Plate 1").fill("3");
+  await section.getByLabel("Number of prints of benchy.3mf").fill("2");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page).toHaveURL(new RegExp(`/projects/${project.id}$`));
+  await expect(page.getByText("Print time: 6h").first()).toBeVisible();
+  // Changing a number needs no new slice.
+  await page.goto("/projects?slicing=needed");
+  await expect(page.getByText("No projects match these filters.")).toBeVisible();
+
+  // The edit page opens with the numbers.
+  await page.goto(`/projects/${project.id}/edit`);
+  await openSections(page, "Print setup");
+  await expandPlates(section);
+  await expect(section.getByLabel("Number of prints of benchy.3mf")).toHaveValue("2");
+  await expect(section.getByLabel("Number of prints of Plate 1")).toHaveValue("3");
+
+  // An emptied field goes back to 1 on blur.
+  const plate = section.getByLabel("Number of prints of Plate 1");
+  await plate.fill("");
+  await plate.blur();
+  await expect(plate).toHaveValue("1");
+
+  // On a phone the field and the trash icon stay inside the screen.
+  await page.setViewportSize({ width: 375, height: 900 });
+  await expect(section.getByLabel("Number of prints of benchy.3mf")).toBeVisible();
+  await expect(section.getByRole("button", { name: "Remove benchy.3mf" })).toBeVisible();
+  expect(await hasHorizontalScroll(page)).toBe(false);
+});
+
 test("plate pickers list the slicer's presets, slots default to the file's, misfits warn", async ({
   page,
   app,

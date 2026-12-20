@@ -34,6 +34,7 @@ import { Combobox, type ComboOption } from "./Combobox.tsx";
 import { FoldHeader } from "./FoldHeader.tsx";
 import { HintIcon } from "./HintIcon.tsx";
 import { PlateCostFields } from "./PlateCostFields.tsx";
+import { PrintsInput } from "./PrintsInput.tsx";
 import { Swatch } from "./Swatch.tsx";
 
 type Plate = ProjectModel["plates"][number];
@@ -87,6 +88,8 @@ const sameSetup = (a: PlateSetupInput, b: PlateSetupInput) =>
   a.machinePresetId === b.machinePresetId &&
   a.processPresetId === b.processPresetId &&
   a.useDefaultProcessPreset === b.useDefaultProcessPreset &&
+  (a.quantity ?? 1) === (b.quantity ?? 1) &&
+  (a.fileQuantity ?? 1) === (b.fileQuantity ?? 1) &&
   sameList(a.filaments, b.filaments) &&
   sameList(a.spools, b.spools) &&
   sameList(a.kept, b.kept) &&
@@ -384,13 +387,20 @@ export function SliceSetup({
     useDefaultProcessPreset:
       !v.processPresetId && (v.useDefaultProcessPreset || !resolved(f, v).fromFile),
   });
+  // The last file quantity typed per file path, so unticking every plate doesn't lose it (Step 24b).
+  const [fileQuantities, setFileQuantities] = useState<Record<string, number>>({});
+  /** The file's current number of prints: its first ticked plate's, else the last typed, else 1. */
+  const fileQty = (f: SliceSetupFile) =>
+    value.find((v) => v.file === f.path)?.fileQuantity ?? fileQuantities[f.path] ?? 1;
   // New plates: the printer that fits the file, the file's settings when it does, else its default.
   const add = (f: SliceSetupFile, plates: Plate[]): PlateSetupInput[] => {
     const printer = defaultSlicePrinter(printers, defaultPrinterId, fileInfo(f));
+    const fileQuantity = fileQty(f);
     return plates.map((p) =>
       settle(f, {
         file: f.path,
         plate: p.index,
+        fileQuantity,
         printerId: printer?.id ?? null,
         machinePresetId: null,
         processPresetId: null,
@@ -1075,18 +1085,31 @@ export function SliceSetup({
                       )
                     }
                     end={
-                      // Remove a file added by mistake: it and its plates leave, the picker adds it back.
-                      <Button
-                        variant="ghost"
-                        aria-label={t("projects:slicing.removeFile", { file: f.label })}
-                        disabled={disabled}
-                        onClick={() => {
-                          keep(f.path, false);
-                          setFile(f, false);
-                        }}
-                      >
-                        <Trash2 className="size-4 text-bad" aria-hidden />
-                      </Button>
+                      <>
+                        <PrintsInput
+                          label={t("projects:slicing.fileQuantityOf", { file: f.label })}
+                          value={fileQty(f)}
+                          disabled={disabled}
+                          onChange={(n) => {
+                            setFileQuantities((m) => ({ ...m, [f.path]: n }));
+                            onChange(
+                              value.map((v) => (v.file === f.path ? { ...v, fileQuantity: n } : v)),
+                            );
+                          }}
+                        />
+                        {/* Remove a file added by mistake: it and its plates leave, the picker adds it back. */}
+                        <Button
+                          variant="ghost"
+                          aria-label={t("projects:slicing.removeFile", { file: f.label })}
+                          disabled={disabled}
+                          onClick={() => {
+                            keep(f.path, false);
+                            setFile(f, false);
+                          }}
+                        >
+                          <Trash2 className="size-4 text-bad" aria-hidden />
+                        </Button>
+                      </>
                     }
                   />
                   <ul
@@ -1164,6 +1187,16 @@ export function SliceSetup({
                                     </span>
                                   </span>
                                 </>
+                              )
+                            }
+                            end={
+                              setup && (
+                                <PrintsInput
+                                  label={t("projects:slicing.quantityOf", { plate: name })}
+                                  value={setup.quantity ?? 1}
+                                  disabled={disabled}
+                                  onChange={(n) => patch(key, { quantity: n })}
+                                />
                               )
                             }
                           />
