@@ -186,6 +186,7 @@ export function QuoteBreakdownView({
   quote,
   lineName,
   laborName,
+  laborRemoved,
 }: {
   quote: QuoteBreakdown;
   /**
@@ -195,6 +196,8 @@ export function QuoteBreakdownView({
   lineName?: (line: QuoteBreakdownLine) => string | undefined;
   /** The labour line's typed name; undefined: "Labor". */
   laborName?: string;
+  /** The labour line was removed from the quote: no **Labor** row (Step 26d). */
+  laborRemoved?: boolean;
 }) {
   const { t } = useTranslation();
   const { tax, discounts, quantity, lines } = quote;
@@ -250,7 +253,10 @@ export function QuoteBreakdownView({
                 label: lineName?.(l) ?? (l.kind === "production" ? t("costs:form.byHand") : ""),
                 value: l.unitPrice * l.quantity,
               })),
-              { label: laborName ?? t("costs:quote.labor"), value: laborTotal },
+              // With the labour line removed there is no labour row (Step 26d).
+              ...(laborRemoved
+                ? []
+                : [{ label: laborName ?? t("costs:quote.labor"), value: laborTotal }]),
               ...discountRows,
               ...(tax ? taxRows : [total]),
             ]

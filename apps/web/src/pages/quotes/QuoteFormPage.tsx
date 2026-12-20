@@ -15,13 +15,11 @@ import {
   QUOTE_LABOR_LINE_KEY,
   QUOTE_PRODUCTION_LINE_KEY,
   QUOTE_STATUSES,
-  QUOTE_TAX_TARGETS,
   QUOTE_UPLOAD_PREFIX,
   QUOTE_UPLOADS_LINE_KEY,
   type Quote,
   type QuoteBreakdownLine,
   type QuoteLineDetail,
-  type QuoteManualLine,
   type QuoteOverrides,
   type QuoteStatus,
   type QuoteTaxChoice,
@@ -38,7 +36,7 @@ import {
 } from "@3d-maker-suite/core";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link, type LinkProps, useNavigate, useParams } from "@tanstack/react-router";
-import { ClipboardList, Plus, RotateCcw, Trash2, Upload } from "lucide-react";
+import { ClipboardList, Plus, Trash2, Upload } from "lucide-react";
 import { type ReactNode, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ArchiveActions, ArchivedBadge } from "../../components/ArchiveActions.tsx";
@@ -113,6 +111,7 @@ import {
 import { useDocumentTemplates } from "../../lib/templates.ts";
 import { NewClientDialog } from "../clients/NewClientDialog.tsx";
 import { QuoteDocument } from "./QuoteDocument.tsx";
+import { type LineRow, QuoteLines } from "./QuoteLines.tsx";
 import { QUOTE_STATUS_LABELS } from "./QuoteStatusPill.tsx";
 import { QuoteTaxes } from "./QuoteTaxes.tsx";
 
@@ -194,15 +193,6 @@ const without = (record: Record<string, number>, key: string) => {
   delete next[key];
   return next;
 };
-/** An added line's kinds (6.5.0 Step 12b). */
-const KIND_LABELS = {
-  production: "costs:overrides.kinds.production",
-  labour: "costs:overrides.kinds.labour",
-  other: "costs:overrides.kinds.other",
-} as const satisfies Record<QuoteTaxTarget, string>;
-/** A row of the Quote lines block: name, kind (added lines only, Step 12b), price, action. */
-const lineGrid =
-  "grid grid-cols-[minmax(0,1fr)_7rem_auto] items-center gap-2 sm:grid-cols-[minmax(0,1fr)_9rem_7rem_auto]";
 /** A plate on the quote: its project (none for uploads), file and plate. */
 const sliceKey = (p: { projectId: string | null; file: string; plate: number }) =>
   `${p.projectId ?? ""}|${plateKey(p)}`;
@@ -927,78 +917,14 @@ function QuoteForm({ ctx, editing }: { ctx: CostContext; editing?: Quote }) {
   };
   // The lines the block shows: one per part — a project, a file, the typed print — then the
   // added ones. A project with no plate ticked has no part, so it gets no line.
-  type LineRow = { key: string; kind: QuoteBreakdownLine["kind"]; name: string };
   const lineRows: LineRow[] = [
     ...production.map(
       (p): LineRow => ({ key: quotePartKey(p), kind: quotePartKind(p), name: partName(p) }),
     ),
     ...(ov?.manual ?? []).map((m): LineRow => ({ key: m.id, kind: "manual", name: m.name })),
   ];
-  const setOverrides = (patch: (cur: QuoteOverrides) => QuoteOverrides) =>
-    setF((cur) => ({
-      ...cur,
-      overrides: patch(
-        stored ? (cur.overrides ?? {}) : (liveOverrides(cur.overrides, cur.uploads) ?? {}),
-      ),
-    }));
-  // A name left empty keeps the default; a price left empty is 0, the calculated one via the row's reset.
-  const setName = (key: string, fallback: string, text: string) =>
-    setOverrides((cur) => {
-      const names = { ...cur.names };
-      if (!text || text === fallback) delete names[key];
-      else names[key] = text;
-      return { ...cur, names };
-    });
-  const setPrice = (key: string, calc: number, n: number | null) =>
-    setOverrides((cur) => {
-      const prices = { ...cur.prices };
-      const v = n ?? 0;
-      if (toMinor(v) === calc) delete prices[key];
-      else prices[key] = v;
-      return { ...cur, prices };
-    });
-  const setLabor = (n: number | null) =>
-    setOverrides((cur) => {
-      const v = n ?? 0;
-      return { ...cur, labor: toMinor(v) === laborCalc ? null : v };
-    });
-  const rowOverridden = (key: string) => ov?.names?.[key] != null || ov?.prices?.[key] != null;
   // The labour line's name works like a line's: typed over "Labor", reset with its total.
   const laborName = ov?.names?.[QUOTE_LABOR_LINE_KEY];
-  const laborDefault = t("costs:quote.labor");
-  const resetLabor = () =>
-    setOverrides((cur) => {
-      const names = { ...cur.names };
-      delete names[QUOTE_LABOR_LINE_KEY];
-      return { ...cur, names, labor: null };
-    });
-  const resetRow = (key: string) =>
-    setOverrides((cur) => {
-      const names = { ...cur.names };
-      const prices = { ...cur.prices };
-      delete names[key];
-      delete prices[key];
-      return { ...cur, names, prices };
-    });
-  const addLine = () =>
-    setOverrides((cur) => ({
-      ...cur,
-      // A new line is Production, priced as added lines were before 6.5.0 Step 12b.
-      manual: [
-        ...(cur.manual ?? []),
-        { id: crypto.randomUUID(), name: "", price: 0, kind: "production" },
-      ],
-    }));
-  const setLine = (id: string, patch: Partial<QuoteManualLine>) =>
-    setOverrides((cur) => ({
-      ...cur,
-      manual: (cur.manual ?? []).map((m) => (m.id === id ? { ...m, ...patch } : m)),
-    }));
-  const removeLine = (id: string) =>
-    setOverrides((cur) => ({
-      ...cur,
-      manual: (cur.manual ?? []).filter((m) => m.id !== id),
-    }));
   // Every added line needs a name; the save waits for one.
   const missingNames = (ov?.manual ?? []).some((m) => !m.name.trim());
   /** A breakdown line's display name: its override, else the part's name (Step 25b). */
@@ -1006,6 +932,8 @@ function QuoteForm({ ctx, editing }: { ctx: CostContext; editing?: Quote }) {
     ov?.manual?.find((m) => m.id === l.key)?.name ??
     ov?.names?.[l.key] ??
     partName({ projectId: l.kind === "project" ? l.key : null, key: l.key });
+  // A removed key whose part is gone is dropped when the quote is saved (Step 26d).
+  const liveKeys = new Set([...parts.map((p) => p.key), QUOTE_LABOR_LINE_KEY]);
   const body = {
     notes,
     clientId: clientId || null,
@@ -1016,7 +944,17 @@ function QuoteForm({ ctx, editing }: { ctx: CostContext; editing?: Quote }) {
     ...((editing ? status !== savedStatus : status !== "open") && { status }),
     documentTemplateId: pickedTemplate || null,
     projectIds: f.projectIds,
-    form: { ...f, plates, ...(ov ? { overrides: ov } : {}) },
+    form: {
+      ...f,
+      plates,
+      ...(ov
+        ? {
+            overrides: ov.removed
+              ? { ...ov, removed: ov.removed.filter((k) => liveKeys.has(k)) }
+              : ov,
+          }
+        : {}),
+    },
     cost,
     quote: { ...quote, details },
   };
@@ -1471,123 +1409,25 @@ function QuoteForm({ ctx, editing }: { ctx: CostContext; editing?: Quote }) {
         <h2 id="c-overview" className="text-base font-semibold lg:col-span-3">
           {t("costs:form.overview")}
         </h2>
-        <fieldset className="grid gap-2 lg:col-span-2">
-          <legend className="font-medium">
-            {t("costs:overrides.title")} <HintIcon text={t("costs:overrides.hint")} />
-          </legend>
-          {/* Line names and prices typed over the calculated ones; the PDF shows these. */}
-          {lineRows.map((row) => {
-            const line =
-              row.kind === "manual"
-                ? f.overrides?.manual?.find((m) => m.id === row.key)
-                : undefined;
-            const label = row.name || t("costs:overrides.newLine");
-            return (
-              <div key={row.key} className={lineGrid}>
-                <input
-                  aria-label={t("costs:overrides.nameOf", { name: label })}
-                  className={inputClass}
-                  value={
-                    row.kind === "manual" ? (line?.name ?? "") : (ov?.names?.[row.key] ?? row.name)
-                  }
-                  onChange={(e) =>
-                    row.kind === "manual"
-                      ? setLine(row.key, { name: e.target.value })
-                      : setName(row.key, row.name, e.target.value)
-                  }
-                />
-                {row.kind === "manual" ? (
-                  // Its kind says the discount and tax it takes (6.5.0 Step 12b); on a
-                  // narrow screen it goes under the name and price.
-                  <div className="order-last col-span-3 sm:order-0 sm:col-span-1">
-                    <Combobox
-                      aria-label={t("costs:overrides.kindOf", { name: label })}
-                      value={line?.kind ?? "production"}
-                      onChange={(kind) => setLine(row.key, { kind: kind as QuoteTaxTarget })}
-                      options={QUOTE_TAX_TARGETS.map((k) => ({
-                        value: k,
-                        label: t(KIND_LABELS[k]),
-                      }))}
-                    />
-                  </div>
-                ) : (
-                  <span className="hidden sm:block" />
-                )}
-                <DecimalInput
-                  aria-label={t("costs:overrides.priceOf", { name: label })}
-                  value={
-                    row.kind === "manual"
-                      ? (line?.price ?? 0)
-                      : (ov?.prices?.[row.key] ?? calcOf(row.key) / 100)
-                  }
-                  onChange={(n) =>
-                    row.kind === "manual"
-                      ? setLine(row.key, { price: n ?? 0 })
-                      : setPrice(row.key, calcOf(row.key), n)
-                  }
-                />
-                {row.kind === "manual" ? (
-                  <Button
-                    variant="ghost"
-                    aria-label={t("costs:overrides.removeLine", { name: label })}
-                    onClick={() => removeLine(row.key)}
-                  >
-                    <Trash2 className="size-4 text-bad" aria-hidden />
-                  </Button>
-                ) : rowOverridden(row.key) ? (
-                  <Button
-                    variant="ghost"
-                    aria-label={t("costs:overrides.reset")}
-                    onClick={() => resetRow(row.key)}
-                  >
-                    <RotateCcw className="size-4" aria-hidden />
-                  </Button>
-                ) : (
-                  <span />
-                )}
-              </div>
-            );
-          })}
-          <div className={lineGrid}>
-            <input
-              aria-label={t("costs:overrides.nameOf", { name: laborDefault })}
-              className={inputClass}
-              value={laborName ?? laborDefault}
-              onChange={(e) => setName(QUOTE_LABOR_LINE_KEY, laborDefault, e.target.value)}
-            />
-            <span className="hidden sm:block" />
-            <DecimalInput
-              aria-label={t("costs:overrides.labor")}
-              value={ov?.labor ?? laborCalc / 100}
-              onChange={setLabor}
-            />
-            {ov?.labor != null || laborName != null ? (
-              <Button variant="ghost" aria-label={t("costs:overrides.reset")} onClick={resetLabor}>
-                <RotateCcw className="size-4" aria-hidden />
-              </Button>
-            ) : (
-              <span />
-            )}
-          </div>
-          <div>
-            <Button onClick={addLine} disabled={missingNames}>
-              <Plus className="size-4" aria-hidden />
-              {t("costs:overrides.addLine")}
-            </Button>
-          </div>
-          {missingNames && (
-            <p role="alert" className="text-bad">
-              {t("costs:overrides.nameRequired")}
-            </p>
-          )}
-        </fieldset>
+        <QuoteLines
+          rows={lineRows}
+          overrides={ov}
+          calcOf={calcOf}
+          laborCalc={laborCalc}
+          onChange={(next) => setF((cur) => ({ ...cur, overrides: next }))}
+        />
 
         {/* Overview's last third: the price table, then Notes and the save buttons. */}
         <section aria-labelledby="c-quote" className="grid content-start gap-4">
           <h3 id="c-quote" className="font-medium">
             {t("costs:quote.title")}
           </h3>
-          <QuoteBreakdownView quote={quote} lineName={lineDisplayName} laborName={laborName} />
+          <QuoteBreakdownView
+            quote={quote}
+            lineName={lineDisplayName}
+            laborName={laborName}
+            laborRemoved={(ov?.removed ?? []).includes(QUOTE_LABOR_LINE_KEY)}
+          />
           <form
             className="grid gap-3"
             onSubmit={(e) => {

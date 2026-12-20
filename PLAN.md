@@ -19,7 +19,7 @@ Only the plan in progress lives here. Earlier plans (4.1.0 to 6.5.0) were remove
 | 27b | Sent emails: the API to list, open, count, clean and resend them | todo | Claude · Sonnet | High | Opus | High |
 | 27 | Every email sent is stored, with its attachments | todo | Claude · Opus | Medium | Opus | High |
 | 26e | Quote page: the Quote document section, with Generate, Send and Download in one line and the document shown | todo | Qwen | high | Sonnet | Medium |
-| 26d | Quote page, Overview: the quote lines with their type, and calculated lines can be removed and restored | todo | Qwen | high | Sonnet | Medium |
+| 26d | Quote page, Overview: the quote lines with their type, and calculated lines can be removed and restored | ✅ verified | Qwen | high | Sonnet | Medium |
 | 26c | Quote page, Print by hand: pick a spool or write the material, in rows of three | ✅ verified | Qwen | high | Sonnet | Medium |
 | 26b | Quote page, Print Setup: Project, Upload file, Files and plates and Print by hand as folding sections | built | Qwen | high | Sonnet | Medium |
 | 26 | Quote page: the new order and layout of its sections, top to bottom | built | Qwen | high | Opus | High |
@@ -1010,7 +1010,7 @@ Nothing about what is saved or priced changes, except the status of a new quote.
 - Round 1 · verified · small fixes · wrapped ByHand in a `grid gap-4` so the Filament heading and Add filament no longer touch the rows around them
 
 ### Step 26d - Quote page, Overview: the quote lines with their type, and calculated lines can be removed and restored
-**Status:** todo
+**Status:** verified
 **Builder:** Qwen · high · **Verifier:** Sonnet · Medium
 **Needs:** Step 25, Step 26
 **Read first:** `apps/web/src/pages/quotes/QuoteFormPage.tsx`: `KIND_LABELS`, `lineGrid`, from `const computed = computeQuote(` to `lineDisplayName`, and the **Quote lines** `fieldset` · `apps/web/src/components/CostBreakdown.tsx`, `QuoteBreakdownView` · `packages/core/src/services/cost.ts`, `QuotePriceOverrides.removed` (Step 25) · `e2e/quotes.e2e.ts`, the test "the line overrides block"
@@ -1029,9 +1029,11 @@ Nothing about what is saved or priced changes, except the status of a new quote.
 **Checks:** `pnpm check:changed --step 26d --e2e e2e/quotes.e2e.ts e2e/quote-slicing.e2e.ts e2e/route-access.e2e.ts e2e/responsive.e2e.ts`
 **Done when:** each line shows its name, type and price in the widths above; a calculated line can be removed, stays on the page struck through, and comes back with Restore; the price and the PDF leave it out
 **Commit:** `feat(quotes): remove and restore calculated quote lines`
-**Handoff:** -
+**Handoff:**
+-
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · clean · nothing
 
 ### Step 26e - Quote page: the Quote document section, with Generate, Send and Download in one line and the document shown
 **Status:** todo

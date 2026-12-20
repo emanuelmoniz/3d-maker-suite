@@ -232,7 +232,7 @@ A tax added on top is the price times the percent ÷ 100. An included one is the
 
 Every line is rounded to the smallest coin on its own, so the lines add up to the total you see.
 
-With a typed price or labour in [Quote lines](#quote-lines), the card shows the lines' own amounts instead of the production-cost rows: one row per line, named after it (its typed name, or the project's, an uploaded file's, an added line's), at its final price — the typed total, or its share of the production price of one print — then the labour row, at its typed name or **Labor** and the typed total or hours × rate, then the discount and tax rows and the total as usual.
+With a typed price or labour in [Quote lines](#quote-lines), the card shows the lines' own amounts instead of the production-cost rows: one row per line, named after it (its typed name, or the project's, an uploaded file's, an added line's), at its final price — the typed total, or its share of the production price of one print — then the labour row, at its typed name or **Labor** and the typed total or hours × rate, then the discount and tax rows and the total as usual. A [removed](#quote-lines) line has no row, and with the labour removed there is no **Labor** row.
 
 ### Save the quote
 
@@ -267,7 +267,7 @@ Quotes made before version 6.5 got a status from what had happened to them: **Ac
 
 ### Quote lines
 
-In the **Overview** card, the **Quote lines** block lists the quote's lines: one per part of the print — each project, each uploaded file named after it, the print typed in by hand — and any lines you added. Each row has a **name** and a **production price**, prefilled with the part's name and what the line is calculated to cost. The **labour** row below them has the same two fields: its name works like a project's, and its price is the labour total for the whole quote.
+In the **Overview** card, the **Quote lines** block lists the quote's lines: one per part of the print — each project, each uploaded file named after it, the print typed in by hand — then the **labour** row, whose name works like a project's and whose price is the labour total for the whole quote, then any lines you added. Each row has three columns — **Name**, **Type** and **Price** — prefilled with the part's name and what the line is calculated to cost. The type is text on the calculated lines and the labour row: **Production**, or **Labor** on the labour row; on the added lines it is its kind, picked in the row.
 
 - A field left as it is keeps the calculated value, and so does an emptied name; an emptied price is `0`. A typed one is used instead, on the **Price** card and on the [document](#the-quote-document).
 - A typed price is the line's **final total**: the number of prints does not multiply it, and the line carries no failure margin or markup. The margin and the markup ride on the calculated lines only. The labour price works the same way for the whole quote.
@@ -282,9 +282,10 @@ In the **Overview** card, the **Quote lines** block lists the quote's lines: one
 
   An added line never carries a failure margin or markup, whatever its kind. The [document](#the-quote-document) can show the kind in a **Type** column.
 - A row you typed over shows a **reset** button that puts the calculated value back; on the labour row it clears the typed name too.
+- Every calculated line, the labour row included, has a **remove** button: the line comes off the quote — it is not on the **Price** card or the [document](#the-quote-document) and costs nothing — and the row stays, struck through and disabled. **Restore** puts it back, with the name and price it had.
 - **Add line** adds a free line with a name and a price and no project or file, after the production lines. Every added line needs a name (**Every added line needs a name.**) until you type one or remove the line; its remove button takes it back.
 - The typed names and prices are saved with the quote, and a quote opened later shows them again. A quote made by [importing a file](Import-and-Export.md) has none.
-- A print priced by hand has a row of its own at its calculated price, unless you type over it. Its labour and any added lines can still be typed.
+- A print priced by hand has a row of its own at its calculated price, unless you type over it; it can be removed and restored like any calculated line. Its labour and any added lines can still be typed.
 - Quotes saved before version 6.5 priced an added line as production. Updating made those lines **Other**, and gave the quote a **Tax on other** like its tax on production. The quote keeps the price it was saved with until you change its pricing; then the line is priced as **Other**. Change the kind back to **Production** to price it as before.
 
 ### A saved quote's page
@@ -329,7 +330,7 @@ What the built-in template holds (a template can change the paper, layout and co
 | **Quote** | The template's title, then on one line the **Number** (`2026/001`) on the left, the **Date** it was made in the middle and **Valid until** on the right margin |
 | **Client details** | The client's **VAT number**, **Email** and **Phone** (its mobile), on one line laid out the same way. Not shown with **No client**, or when a template made before version 6.5 turned it off |
 | Text above the lines | The template's text, if it has one |
-| Lines | One per part of the print: each project, named after it as the quote was saved (no project number) or after its [typed name](#quote-lines), each uploaded file named after it, the print typed in by hand, then any [added lines](#quote-lines), then **Labor** — or the labour row's typed name — holding the labor per print and the [project labor](#pricing) in one line. A quote with no part of the print has no production row. The built-in template's columns are **Description**, **Qty** (the prints, or the labor hours), **Unit price**, **Tax** (the line's percent, with **incl.** when the price holds it) and **Amount**; a template can [show others](Documents.md#lines-table) |
+| Lines | One per part of the print: each project, named after it as the quote was saved (no project number) or after its [typed name](#quote-lines), each uploaded file named after it, the print typed in by hand, then any [added lines](#quote-lines), then **Labor** — or the labour row's typed name — holding the labor per print and the [project labor](#pricing) in one line. A quote with no part of the print has no production row, and a [removed](#quote-lines) line is not on the document: a removed labour leaves out the **Labor** row. The built-in template's columns are **Description**, **Qty** (the prints, or the labor hours), **Unit price**, **Tax** (the line's percent, with **incl.** when the price holds it) and **Amount**; a template can [show others](Documents.md#lines-table) |
 | Totals | With a discount: **Subtotal** (the lines) and one row per discount. With taxes: **Net**, one row per tax, then **Total**. The lines stay at full price. A template can [hide, order and rename](Documents.md#totals) these rows |
 | **Notes** | The quote's notes, over as many pages as they need |
 | Footer | The template's footer and the page number, on every page |

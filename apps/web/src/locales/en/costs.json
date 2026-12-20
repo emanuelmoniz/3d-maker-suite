@@ -62,11 +62,18 @@
   },
   "overrides": {
     "title": "Quote lines",
-    "hint": "Each line's name and price as the quote and its PDF show them. Leave a field as it is to keep the calculated value. A typed price is the line's final total: the print count does not multiply it, and it carries no failure margin or markup. An added line's kind says which discount and tax it takes: Production and Labor take theirs, Other no discount and the tax on other.",
+    "hint": "Each line's name and price as the quote and its PDF show them. Leave a field as it is to keep the calculated value. A typed price is the line's final total: the print count does not multiply it, and it carries no failure margin or markup. An added line's kind says which discount and tax it takes: Production and Labor take theirs, Other no discount and the tax on other. A removed line isn't on the quote or its PDF and costs nothing; Restore brings it back.",
+    "columns": {
+      "name": "Name",
+      "type": "Type",
+      "price": "Price"
+    },
     "nameOf": "Name of {{name}}",
     "priceOf": "Price of {{name}}",
     "newLine": "New line",
     "removeLine": "Remove {{name}}",
+    "restoreLine": "Restore {{name}}",
+    "removed": "Removed from the quote",
     "reset": "Reset to the calculated value",
     "labor": "Labor (total)",
     "addLine": "Add line",

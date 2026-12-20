@@ -440,9 +440,16 @@ test("the Print Setup sections: a project and a file with their number of prints
     "Second.3mf is already on this quote. Change its number of prints instead.",
   );
   await expect(page.getByRole("region", { name: "Second.3mf" })).toHaveCount(1);
-  // Removing both parts makes Files and plates go; Print by hand stays.
-  await page.getByRole("button", { name: "Remove Second.3mf", exact: true }).click();
-  await page.getByRole("button", { name: "Remove 001-Benchy", exact: true }).click();
+  // Removing both parts makes Files and plates go; Print by hand stays. The Overview's Quote
+  // lines has its own remove buttons with the same names (Step 26d), so the cards are scoped.
+  await page
+    .getByRole("region", { name: "Second.3mf" })
+    .getByRole("button", { name: "Remove Second.3mf", exact: true })
+    .click();
+  await page
+    .getByRole("region", { name: "001-Benchy" })
+    .getByRole("button", { name: "Remove 001-Benchy", exact: true })
+    .click();
   await expect(page.getByRole("heading", { name: "Files and plates", exact: true })).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "Print by hand", exact: true })).toBeVisible();
 });

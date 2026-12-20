@@ -457,6 +457,68 @@ test("quotes: the line overrides block — labour, a manual line, reset, saved w
   expect((await made).suggestedFilename()).toBe(`${Y}-001.pdf`);
 });
 
+test("quotes: a calculated line is removed and restored", async ({ page, app }) => {
+  await app.api("PATCH", "/api/preferences", {
+    currency: "EUR",
+    markupPct: 0,
+    failureMarginPct: 0,
+  });
+  await page.goto("/quotes/new");
+  await openSections(page, "Print by hand");
+  // A print typed in by hand: 100 g at 20.00 per kg (2.00), an hour of labour at 10.00.
+  await page.getByLabel("Grams").fill("100");
+  await page.getByLabel("Price per kg").fill("20");
+  await page.getByLabel("Labor (hours per print)").fill("1");
+  await page.getByLabel("Labor rate per hour").fill("10");
+  const price = page.getByRole("region", { name: "Price", exact: true });
+  await expect(price).toContainText("Price per print€12.00");
+
+  const lines = page.getByRole("group", { name: "Quote lines" });
+  // Every row shows its type as text, not a field: Production, and Labor on the labour row.
+  await expect(lines.getByText("Production", { exact: true })).toBeVisible();
+  await expect(lines.getByText("Labor", { exact: true })).toBeVisible();
+
+  // A typed price survives the remove and the restore of its line.
+  await page.getByLabel("Price of Print by hand", { exact: true }).fill("3");
+  await expect(price).toContainText("Print by hand€3.00");
+  await page.getByRole("button", { name: "Remove Print by hand" }).click();
+  await expect(lines).toContainText("Removed from the quote");
+  await expect(price).toContainText("Total for 1 print€10.00");
+  await page.getByRole("button", { name: "Restore Print by hand" }).click();
+  await expect(lines.getByLabel("Price of Print by hand", { exact: true })).toHaveValue("3");
+  await expect(price).toContainText("Total for 1 print€13.00");
+
+  // Removing the labour: the row stays, struck through and disabled, and costs nothing.
+  const labor = page.getByLabel("Labor (total)", { exact: true });
+  await page.getByRole("button", { name: "Remove Labor" }).click();
+  await expect(labor).toBeDisabled();
+  await expect(labor).toHaveClass(/line-through/);
+  await expect(price).toContainText("Total for 1 print€3.00");
+  await expect(price).not.toContainText("Labor");
+
+  // Saved, the quote costs what is left; reopened, the labour is still removed.
+  await page.getByRole("button", { name: "Save quote" }).click();
+  await expect(page.getByRole("heading", { name: `${Y}/001`, level: 1 })).toBeVisible();
+  await page.goto("/quotes");
+  const row = page.getByRole("row").filter({ hasText: `${Y}/001` });
+  await expect(row).toContainText("€3.00");
+  await row.getByRole("link", { name: `${Y}/001` }).click();
+  await expect(labor).toBeDisabled();
+  await expect(price).not.toContainText("Labor");
+
+  // The document is made from the saved quote: the removed labour is not on it.
+  const doc = page.getByRole("region", { name: "Quote document" });
+  const made = page.waitForEvent("download");
+  await doc.getByRole("button", { name: "Generate document" }).click();
+  expect((await made).suggestedFilename()).toBe(`${Y}-001.pdf`);
+
+  // Restore brings the labour back: the total is what it was.
+  await page.getByRole("button", { name: "Restore Labor" }).click();
+  await expect(price).toContainText("Total for 1 print€13.00");
+  await expect(labor).toBeEnabled();
+  await expect(labor).toHaveValue("10");
+});
+
 test("quotes: a print by hand takes a spool or a typed material", async ({ page, app }) => {
   await app.api("PATCH", "/api/preferences", {
     currency: "EUR",

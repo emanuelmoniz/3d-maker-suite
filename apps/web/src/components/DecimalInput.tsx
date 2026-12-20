@@ -1,4 +1,5 @@
 import { type ComponentProps, useState } from "react";
+import { cx } from "../lib/cx.ts";
 import { DECIMAL_MARK, decimalText, parseDecimal, typedDecimal } from "../lib/format.ts";
 import { inputClass } from "./FormField.tsx";
 
@@ -23,7 +24,7 @@ type Props = Omit<
  * text is kept in state while the field has focus (as `HoursInput` in PlateCostFields), so clearing
  * it to type anew doesn't refill it; on blur it is dropped and the value shows again (6.6.0 Step 19).
  */
-export function DecimalInput({ value, onChange, min, max, whole, ...rest }: Props) {
+export function DecimalInput({ value, onChange, min, max, whole, className, ...rest }: Props) {
   // What is typed while the field has focus, so clearing it to type anew doesn't refill it.
   const [text, setText] = useState<string | null>(null);
   return (
@@ -32,7 +33,7 @@ export function DecimalInput({ value, onChange, min, max, whole, ...rest }: Prop
       type="text"
       inputMode={whole ? "numeric" : "decimal"}
       autoComplete="off"
-      className={inputClass}
+      className={cx(inputClass, className)}
       value={text ?? (value == null ? "" : decimalText(value))}
       onChange={(e) => {
         const next = typedDecimal(e.target.value);
