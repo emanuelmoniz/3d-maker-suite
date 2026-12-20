@@ -16,7 +16,7 @@ Only the plan in progress lives here. Earlier plans (4.1.0 to 6.5.0) were remove
 | 29 | Template editor: a `mailto:` or `tel:` link from a variable shows only the email or the phone number | todo | Qwen | high | Sonnet | Medium |
 | 28d | Ask to send the order's email when it is made from a quote, and when its status changes | todo | Qwen | high | Sonnet | Medium |
 | 28c | Order page: a button to send each status's email, and the order's sent emails | todo | Qwen | high | Sonnet | Medium |
-| 28b | Sending an order's email: the API | todo | Qwen | high | Opus | High |
+| 28b | Sending an order's email: the API | ✅ verified | Qwen | high | Opus | High |
 | 28 | Email templates for orders, one for each order status | ✅ verified | Qwen | high | Sonnet | Medium |
 | Release 6.6.0-alpha.6 | - | ✅ verified | Claude · Haiku | Low | none | - |
 | 27e | Quote page: the table of the emails sent for the quote | ✅ verified | Qwen | high | Sonnet | Medium |
@@ -1199,7 +1199,7 @@ Nothing about what is saved or priced changes, except the status of a new quote.
 - Round 1 · verified · clean · nothing
 
 ### Step 28b - Sending an order's email: the API
-**Status:** todo
+**Status:** verified
 **Builder:** Qwen · high · **Verifier:** Opus · High
 **Needs:** Step 27b, Step 28
 **Read first:** `apps/server/src/lib/quoteSend.ts` · `apps/server/src/routes/quoteSends.ts` · `packages/core/src/schemas/quoteSend.ts` · `apps/server/src/routes/orders.ts` lines 1-75 · `apps/server/src/lib/sendMail.ts` (Step 27b) · `apps/server/src/app.ts` (Grep `quoteSendRoutes`) · `apps/server/src/quoteSend.test.ts`
@@ -1219,7 +1219,8 @@ Nothing about what is saved or priced changes, except the status of a new quote.
 **Commit:** `feat(orders): API to send an order's email`
 **Handoff:** -
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · small fixes · a generic `order` template sent for a status with its own type lost its name in the history; `order.status` named the order's status, not the one asked for; architecture: Costs right, not Orders, and no heading mid-section; two tests for those
 
 ### Step 28c - Order page: a button to send each status's email, and the order's sent emails
 **Status:** todo

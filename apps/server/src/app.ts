@@ -86,6 +86,7 @@ import { importRoutes } from "./routes/import.ts";
 import { integrationsRoutes, removeWorkersOf } from "./routes/integrations.ts";
 import { logsRoutes } from "./routes/logs.ts";
 import { maintenanceRoutes } from "./routes/maintenance.ts";
+import { orderSendRoutes } from "./routes/orderSends.ts";
 import { ordersRoutes } from "./routes/orders.ts";
 import { preferencesRoutes } from "./routes/preferences.ts";
 import { presetFileRoutes } from "./routes/presetFile.ts";
@@ -577,6 +578,7 @@ export async function buildApp(
     prefix: "/api/costs",
   });
   await app.register(quoteSendRoutes(db, dataDir, key), { prefix: "/api/costs" });
+  await app.register(orderSendRoutes(db, dataDir, key), { prefix: "/api/orders" });
   await app.register(documentTemplatesRoutes(db), { prefix: "/api/document-templates" });
   await app.register(emailTemplatesRoutes(db), { prefix: "/api/email-templates" });
   await app.register(emailsRoutes(db, dataDir, key), { prefix: "/api/emails" });
