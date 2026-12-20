@@ -14,7 +14,7 @@ Only the plan in progress lives here. Earlier plans (4.1.0 to 6.5.0) were remove
 | 28b | Sending an order's email: the API | todo | Qwen | high | Opus | High |
 | 28 | Email templates for orders, one for each order status | todo | Qwen | high | Sonnet | Medium |
 | 27e | Quote page: the table of the emails sent for the quote | todo | Qwen | high | Sonnet | Medium |
-| 27d | An email's page: what was sent, its attachments, and sending it again | todo | Qwen | high | Sonnet | Medium |
+| 27d | An email's page: what was sent, its attachments, and sending it again | ✅ verified | Qwen | high | Sonnet | Medium |
 | 27c | Settings → Emails: the email history table, its statistics and the cleaning actions | built | Qwen | high | Opus | High |
 | 27b | Sent emails: the API to list, open, count, clean and resend them | ✅ verified | Claude · Sonnet | High | Opus | High |
 | 27 | Every email sent is stored, with its attachments | ✅ verified | Claude · Opus | Medium | Opus | High |
@@ -1152,7 +1152,7 @@ Nothing about what is saved or priced changes, except the status of a new quote.
 **Verify log:** -
 
 ### Step 27d - An email's page: what was sent, its attachments, and sending it again
-**Status:** todo
+**Status:** verified
 **Builder:** Qwen · high · **Verifier:** Sonnet · Medium
 **Needs:** Step 27c
 **Read first:** `apps/web/src/router.tsx` lines 154-215, 688-745 and 922-935 · `apps/web/src/pages/orders/OrderDetailPage.tsx` lines 120-225 (the header, the `dl` with `Info`) · `apps/web/src/pages/settings/emails/EmailPreview.tsx` · `apps/web/src/pages/quotes/SendQuoteDialog.tsx` lines 130-330 (recipients and errors) · `packages/core/src/wikiRoutes.ts` lines 150-195 · `docs/wiki-guide.md`
@@ -1171,9 +1171,11 @@ Nothing about what is saved or priced changes, except the status of a new quote.
 **Checks:** `pnpm check:changed --step 27d --e2e e2e/emails.e2e.ts e2e/route-access.e2e.ts e2e/responsive.e2e.ts`
 **Done when:** every row of the history opens a page with the email as it was sent and its data; it can be sent again, to other people too; the page's Help link lands on its wiki section
 **Commit:** `feat(emails): a page for each sent email, with send again`
-**Handoff:** -
+**Handoff:**
+-
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · clean · nothing
 
 ### Step 27e - Quote page: the table of the emails sent for the quote
 **Status:** todo

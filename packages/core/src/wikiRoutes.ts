@@ -187,6 +187,7 @@ export const WIKI_ROUTES = {
   "/settings/emails": { page: "Emails", section: "emails-tab" },
   "/settings/emails/templates/new": { page: "Emails", section: "the-editor" },
   "/settings/emails/templates/$id": { page: "Emails", section: "the-editor" },
+  "/emails/$id": { page: "Emails", section: "an-email" },
   "/account": { page: "My-Account", section: "my-account" },
   "/login": { page: "Sign-In", section: "sign-in" },
   "/setup": { page: "Sign-In", section: "create-the-admin-account" },

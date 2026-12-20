@@ -7,11 +7,12 @@ import {
 import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { DataTable, type ListQuery } from "../../components/DataTable.tsx";
-import { textLink } from "../../lib/cx.ts";
+import { cx, textLink } from "../../lib/cx.ts";
 import { useSentEmails } from "../../lib/emails.ts";
 import { formatBytes, formatDateTime, formatList } from "../../lib/format.ts";
 
-const TYPE_LABELS: Record<SentEmailType, string> = {
+/** What each type is called, on the table and on an email's page. */
+export const TYPE_LABELS: Record<SentEmailType, string> = {
   alert: "emails:types.alert",
   test: "emails:types.test",
   quote: "emails:types.quote",
@@ -74,7 +75,12 @@ export function EmailsTable({
         {
           id: "subject",
           header: t("emails:history.columns.subject"),
-          cell: (e) => <span className="wrap-anywhere">{e.subject}</span>,
+          // Opens the email's page, with what was sent and Send again.
+          cell: (e) => (
+            <Link to="/emails/$id" params={{ id: e.id }} className={cx(textLink, "wrap-anywhere")}>
+              {e.subject}
+            </Link>
+          ),
           sort: "subject",
           filter: "subject",
         },

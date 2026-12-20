@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 import { emptyEmailContent } from "../packages/core/src/schemas/emailSections.ts";
+import { testTimeout } from "../test-timeout.ts";
 import { expect, test } from "./fixtures.ts";
 import { type Api, png, saveChanges } from "./helpers.ts";
 import { decodeMail, smtpSink } from "./smtpSink.ts";
@@ -20,6 +21,67 @@ const addSection = async (page: Page, type: string) => {
   await page.getByLabel("Add section", { exact: true }).click();
   await page.getByRole("button", { name: type, exact: true }).click();
 };
+/** The default template of `type`: its id, its name and its message, as a send starts it. */
+const defaultTemplateOf = async (api: Api, type: string) => {
+  const t = (await templates(api)).find((x) => x.type === type && x.isDefault);
+  const content = (await api<{ content: unknown }>("GET", `/api/email-templates/${t?.id}`)).content;
+  return { id: t?.id ?? "", name: t?.name ?? "", content };
+};
+/** The base64 body of a message's attachment, its line breaks joined. */
+const attachmentBody = (data: string) => {
+  const start = data.indexOf("Content-Transfer-Encoding: base64");
+  if (start < 0) return "";
+  return (data.slice(start).split("\r\n\r\n")[1] ?? "").split("\r\n--")[0].replace(/\s/g, "");
+};
+/** The mail server in Settings → Emails, so the app can send through the sink. */
+const setupMail = async (page: Page, port: number) => {
+  await page.goto("/settings/emails");
+  const smtp = page.getByRole("region", { name: "Email (SMTP)" });
+  await smtp.getByRole("checkbox", { name: "Send alerts here" }).check();
+  await smtp.getByLabel("SMTP server").fill("127.0.0.1");
+  await smtp.getByLabel("Port").fill(String(port));
+  await smtp.getByLabel("From address").fill("app@example.com");
+  await smtp.getByLabel("To address").fill("me@example.com");
+  await saveChanges(page);
+};
+/** A quote with its PDF generated and sent by email. */
+const seedQuoteEmail = async (
+  page: Page,
+  app: Api,
+  clientId: string,
+  template: { id: string; content: unknown },
+) => {
+  const q = await app.api<{ id: string }>("POST", "/api/costs/quotes", {
+    clientId,
+    form: {},
+    cost: { material: 1, energy: 1, wear: 0, maintenance: 0, total: 2, unpricedGrams: 0 },
+    quote: {
+      unitCost: 2,
+      labor: 0,
+      failureMargin: 0,
+      subtotal: 2,
+      markup: 0,
+      unitPrice: 2,
+      quantity: 1,
+      total: 2,
+    },
+  });
+  await page.goto(`/quotes/${q.id}`);
+  const made = page.waitForEvent("download");
+  await page
+    .getByRole("region", { name: "Quote document", exact: true })
+    .getByRole("button", { name: "Generate" })
+    .click();
+  await made;
+  await app.api("POST", `/api/costs/quotes/${q.id}/send`, {
+    to: ["ana@client.test"],
+    subject: "Quote attached",
+    content: template.content,
+    templateId: template.id,
+  });
+  return q;
+};
+
 /** Selects the message's section number `n` (from 0) in the editor's list. */
 const selectSection = (page: Page, n: number) =>
   page
@@ -518,6 +580,118 @@ test("emails: the history lists what was sent, its statistics follow the filters
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
       375,
     );
+  } finally {
+    await sink.close().catch(() => {});
+  }
+});
+
+test("emails: a sent email is opened, downloaded and sent again", async ({ page, app }) => {
+  test.setTimeout(testTimeout(120_000));
+  await page.setViewportSize({ width: 1280, height: 900 });
+  const sink = await smtpSink();
+  try {
+    await setupMail(page, sink.port);
+    const Y = new Date().getFullYear();
+    const pdf = `${Y}-001.pdf`;
+    const client = await app.api<{ id: string }>("POST", "/api/clients", {
+      name: "Ana",
+      mobile: "911",
+      email: "ana@client.test",
+    });
+    const template = await defaultTemplateOf(app.api, "quote");
+    const q = await seedQuoteEmail(page, app, client.id, template);
+    await expect.poll(() => sink.messages.length).toBe(1);
+
+    // From the history, the subject opens the email's page.
+    await page.goto("/settings/emails");
+    const history = page.getByRole("region", { name: "Email history", exact: true }).first();
+    await history.getByRole("link", { name: "Quote attached" }).click();
+    const first = new URL(page.url()).pathname.split("/").pop() ?? "";
+    expect(first).toBeTruthy();
+
+    await expect(page.getByRole("heading", { level: 1, name: "Quote attached" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Back" })).toHaveAttribute(
+      "href",
+      "/settings/emails",
+    );
+    const data = page.locator("dl");
+    await expect(data).toContainText("Quote"); // Type
+    await expect(data).toContainText("ana@client.test"); // To
+    await expect(data.getByRole("link", { name: `${Y}/001` })).toHaveAttribute(
+      "href",
+      `/quotes/${q.id}`,
+    );
+    await expect(page.locator('dt:text-is("Template") + dd')).toHaveText(template.name);
+
+    // The PDF, with its name and a download of its own.
+    const files = page.locator("li").filter({ hasText: pdf });
+    await expect(files).toBeVisible();
+    const made = page.waitForEvent("download");
+    await page.getByRole("link", { name: `Download ${pdf}` }).click();
+    expect((await made).suggestedFilename()).toBe(pdf);
+
+    // The message, as it was sent, in the frame.
+    await expect(page.frameLocator('iframe[title="Message"]').locator("body")).toContainText(
+      "Best regards",
+    );
+
+    // Send again, to another address.
+    await page.getByRole("button", { name: "Send again" }).click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog).toContainText(
+      "The same message and attachments go out again, as they were sent on",
+    );
+    await dialog.getByRole("button", { name: "Remove ana@client.test" }).click();
+    await dialog.getByLabel("To", { exact: true }).fill("bo@client.test");
+    await dialog.getByLabel("To", { exact: true }).press("Enter");
+    await expect(dialog.getByRole("button", { name: "Remove bo@client.test" })).toBeVisible();
+    await dialog.getByRole("button", { name: "Send" }).click();
+
+    await expect.poll(() => sink.messages.length).toBe(2);
+    const again = sink.messages[1] ?? { data: "" };
+    expect(again.data).toContain("Subject: Quote attached");
+    expect(again.to).toContain("bo@client.test");
+    expect(decodeMail(again.data)).toContain("Best regards");
+    expect(attachmentBody(again.data)).toBe(attachmentBody(sink.messages[0]?.data ?? ""));
+    expect(attachmentBody(again.data)).not.toBe("");
+
+    // The page it lands on is the new email's, and links to the first.
+    await expect(page.getByText("Sent again.", { exact: true })).toBeVisible();
+    expect(new URL(page.url()).pathname.split("/").pop()).not.toBe(first);
+    await expect(page.locator('dt:text-is("Sent again from") + dd a')).toHaveAttribute(
+      "href",
+      `/emails/${first}`,
+    );
+    // Sending again changes nothing on the quote.
+    await page.goto("/quotes");
+    const row = page
+      .getByRole("table")
+      .getByRole("row")
+      .filter({ has: page.getByRole("link", { name: `${Y}/001` }) });
+    await expect(row).toContainText("Sent");
+
+    // Delete attachments: the email says Deleted, and Send again goes out without them.
+    await page.goto("/settings/emails");
+    await history.getByRole("button", { name: "Delete attachments (2)" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Confirm" }).click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await page.goto(`/emails/${first}`);
+    await expect(page.locator("li").filter({ hasText: pdf })).toContainText("Deleted");
+    await expect(page.getByRole("link", { name: `Download ${pdf}` })).toHaveCount(0);
+    await page.getByRole("button", { name: "Send again" }).click();
+    await expect(page.getByRole("dialog")).toContainText(`won't be sent: ${pdf}`);
+    await page.getByRole("dialog").getByRole("button", { name: "Send" }).click();
+    await expect.poll(() => sink.messages.length).toBe(3);
+    expect(sink.messages[2]?.data).not.toContain("Content-Type: application/pdf");
+
+    // Delete messages: the email can't be sent again, and the button says why.
+    await page.goto("/settings/emails");
+    await history.getByRole("button", { name: "Delete messages (3)" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Confirm" }).click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await page.goto(`/emails/${first}`);
+    await expect(page.getByRole("button", { name: "Send again" })).toBeDisabled();
+    await expect(page.getByText(/The message was deleted on/).first()).toBeVisible();
   } finally {
     await sink.close().catch(() => {});
   }

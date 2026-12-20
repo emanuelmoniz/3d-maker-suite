@@ -127,6 +127,28 @@
       "changed": "The list changed. Check the new count and confirm again."
     }
   },
+  "page": {
+    "type": "Type",
+    "sentAt": "Sent",
+    "user": "Sent by",
+    "from": "From",
+    "item": "For",
+    "status": "Order status",
+    "template": "Template",
+    "size": "Size",
+    "resentFrom": "Sent again from",
+    "attachments": "Attachments",
+    "download": "Download {{name}}",
+    "message": "Message",
+    "contentRemoved": "The message was deleted on {{date}}.",
+    "contentMissing": "Its message wasn't kept: it was sent before version 6.6.",
+    "resend": "Send again",
+    "resendTitle": "Send this email again",
+    "resendBody": "The same message and attachments go out again, as they were sent on {{date}}.",
+    "resendWithout": "These attachments were deleted and won't be sent: {{names}}",
+    "resent": "Sent again.",
+    "loadError": "Couldn't load the email."
+  },
   "start": {
     "title": "New email template",
     "submit": "Create",

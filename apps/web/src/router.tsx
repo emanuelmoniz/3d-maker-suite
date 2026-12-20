@@ -941,6 +941,16 @@ const routes: AnyRoute[] = [
       component: lazyRouteComponent(() => import("./pages/settings/emails/EmailTemplatePage.tsx")),
     }),
   ),
+  // One sent email, as it was sent (6.6.0 Step 27d): what went where, its files, its message, and
+  // Send again. Alerts and tests are the Emails settings'; a quote's and an order's need costs Read.
+  createRoute({
+    getParentRoute: () => root,
+    path: "/emails/$id",
+    ...access({ need: either(on("settings.emails"), at("costs", "read")) }),
+    // settings: the back link; costs and orders: the links to the quote and the order it was for.
+    loader: () => Promise.all(["emails", "settings", "costs", "orders"].map(loadNamespace)),
+    component: lazyRouteComponent(() => import("./pages/emails/EmailPage.tsx")),
+  }),
   // Their edit pages were under Settings before 5.6.0.
   ...(
     [

@@ -1,4 +1,10 @@
-import type { CleanEmailAction, SentEmailStats, SentEmailSummary } from "@3d-maker-suite/core";
+import type {
+  CleanEmailAction,
+  ResendEmailInput,
+  SentEmailDetail,
+  SentEmailStats,
+  SentEmailSummary,
+} from "@3d-maker-suite/core";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ListQuery } from "../components/DataTable.tsx";
 import { ApiError, api } from "./api.ts";
@@ -14,6 +20,27 @@ export const filtersOf = (query: ListQuery): ListQuery =>
 /** The email history, a page at a time. */
 export const useSentEmails = (query: ListQuery) =>
   useListPage<SentEmailSummary>(["emails", "list"], "/api/emails", query);
+
+/** One sent email as it was sent: its message, its files and what it was for (6.6.0 Step 27d). */
+export const useSentEmail = (id: string) =>
+  useQuery({
+    queryKey: ["emails", "detail", id],
+    queryFn: () => api<SentEmailDetail>("GET", `/api/emails/${id}`),
+  });
+
+/** One of the email's files, which the browser saves under its own name. */
+export const attachmentUrl = (emailId: string, attachmentId: string) =>
+  `/api/emails/${emailId}/attachments/${attachmentId}`;
+
+/** Sends the same message and files again, to the recipients given here (6.6.0 Step 27d). */
+export function useResendEmail(id: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: ResendEmailInput) =>
+      api<SentEmailSummary>("POST", `/api/emails/${id}/resend`, body),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["emails"] }),
+  });
+}
 
 /** What the filtered emails hold, and how many each clean action would touch. */
 export const useSentEmailStats = (query: ListQuery) => {

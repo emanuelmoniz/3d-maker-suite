@@ -13,7 +13,7 @@ Open **Settings**, then the **Emails** tab.
 | Open the tab, set up the mail server and edit the templates | **Emails** |
 | Choose to get alerts by email | Any account, in [My account](My-Account.md#my-delivery) |
 | Send a quote with a **Quote** template | **Write** on **Quotes, orders and clients**, see [Send a quote](Quotes.md#send-a-quote) |
-| See the email history, and clean it | **Emails** for alerts and tests; **Quotes** Read to see and Write to clean, for quote and order emails, see [Who sees which emails](#who-sees-which-emails) |
+| See the email history, open an email, clean it and send one again | **Emails** for alerts and tests; **Quotes** Read to see and Write to clean and send again, for quote and order emails, see [Who sees which emails](#who-sees-which-emails) |
 
 **Emails** is a switch on a role; its (i) icon says **The mail server (SMTP) and the email templates.** Updating to 6.4.0 gives it to every role and user that had **Alert settings**. Everything on the tab is shared by everyone who uses this server. Works the same with or without a hub.
 
@@ -173,12 +173,32 @@ The **Email history** table lists every email, newest first. As in every list, t
 |---|---|
 | **Sent** | When it was sent, with its date and time |
 | **Type** | **Alert**, **Test email**, **Quote** or **Order** |
-| **Subject** | The email's subject |
+| **Subject** | The email's subject; it opens [the email's page](#an-email) |
 | **To** | The To addresses, with **+n** when the email also went to Cc or Bcc; all of them when you point at the cell |
 | **For** | The quote or order it was for, a link while it still exists, else the name it had |
 | **Sent by** | Who sent it, as named then; empty for alerts and without accounts |
 | **Attachments** | How many files it carries, or **Deleted** once some of them were removed |
 | **Size** | The message and the files together |
+
+### An email
+
+Press a **Subject** in the history to open that email's page: what went where, the files it carried, and the message as it was sent. The back link goes to **Settings** → **Emails** when you have that right, and to the quote or the order otherwise.
+
+| What it shows | |
+|---|---|
+| **Type**, **Sent**, **Sent by**, **From** | The email's type, when it went, who sent it as named then, and the address and name it went out from |
+| **To**, **Cc**, **Bcc** | Who it went to. Cc and Bcc show only when they had addresses |
+| **For** | The quote or the order it was for, a link while it still exists, else the name it had |
+| **Order status** | The status an order email was about, only on one |
+| **Template** | The template it was built from |
+| **Size** | The message and the files together |
+| **Sent again from** | On an email that was sent again, a link to the one it was sent from |
+
+Under them, **Attachments** lists each file with its name and size and a **Download** button that saves it under its own name, or says **Deleted** once its file was removed. Below that, the **Preview** shows the message as it was sent, at a computer's and a phone's width.
+
+An email whose message was deleted says **The message was deleted on {date}.** One sent before version 6.6 says **Its message wasn't kept: it was sent before version 6.6.**
+
+**Send again** sends the same message and the same files to other people. It needs **Write** on **Quotes, orders and clients** for a quote's or an order's email, and the **Emails** right for alerts and tests; without the message it is disabled and says why. The window starts with the email's own **To**, **Cc** and **Bcc**, which you can change, and says that the same message and attachments go out again. Attachments already deleted are named and left out, and the email goes without them. Once sent, the page opens on the new email and says **Sent again.** Sending again changes nothing on the quote or the order.
 
 ### The statistics
 
@@ -198,7 +218,7 @@ Each acts on **every** email the table's filters match, on all its pages, and on
 
 ### Who sees which emails
 
-Alerts and tests belong to the **Emails** settings: seeing and cleaning them needs **Emails**. A quote's or order's emails need **Quotes, orders and clients**: Read to see them, Write to clean them. Someone without a right sees none of those emails, and the counts leave them out. Without accounts, every email is reached.
+Alerts and tests belong to the **Emails** settings: seeing, cleaning and sending one of them again needs **Emails**. A quote's or order's emails need **Quotes, orders and clients**: Read to see them, Write to clean them and to send one again. Someone without a right sees none of those emails, and the counts leave them out. Without accounts, every email is reached.
 
 ## Common tasks
 
