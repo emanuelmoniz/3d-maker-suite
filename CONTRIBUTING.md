@@ -80,5 +80,6 @@ Maintainers tag a version after the release checklist below. Do the steps in thi
 
 - **Stable** (`vX.Y.Z`) is tagged on `main`. Fast-forward `main` to `dev` first.
 - **Pre-release** (`vX.Y.Z-alpha.N`) is tagged on `dev`.
+- A release takes the verified plan steps only. The `wip(` commits of steps still being built stay local: `pnpm step --wip-last` moves them above the verified commits, the release is cut from the commit under them, and they move onto the release commit afterwards.
 
 The release workflow runs the checks, builds the app and connector installers and their update zips on every OS (each one installed and started once), attaches them with a source archive, `SHA256SUMS` and GitHub artifact attestations to the GitHub release (a suffixed tag is marked as a pre-release) and publishes the Docker image to `ghcr.io/emanuelmoniz/3d-maker-suite`. A stable release then publishes `wiki/` to the GitHub wiki. The workflow fails if a tag is on the wrong branch. The in-app update check reads these releases: stable users see only stable ones, dev users see pre-releases too (see [ADR-0009](docs/adr/0009-updates.md)).

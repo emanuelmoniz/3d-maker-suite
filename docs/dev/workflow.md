@@ -36,7 +36,7 @@ their Builder and Verifier. The skills update it; after changing a step by hand,
 | Plan | Claude profile | `/model opus`, `/effort high` | `/plan-step <request or list>` | One or more steps in `PLAN.md`, committed |
 | Build | **Qwen local** profile | Qwen server running; `/clear`; `/effort <Builder level>` | `/build-step N` | A `wip(…)` commit and a Handoff in the step |
 | Verify | Claude profile | `/clear`; `/model <Verifier>`; `/effort <Verifier level>` | `/verify-step N` | One conventional commit, or `rework` with a Fix list |
-| Release | Claude profile | All steps `verified` | `/release alpha X.Y.Z-alpha.N` or `/release stable X.Y.Z` | Tag, pushed branches, GitHub release |
+| Release | Claude profile | At least one step `verified` since the last release | `/release alpha X.Y.Z-alpha.N` or `/release stable X.Y.Z` | Tag, pushed branches, GitHub release with the verified steps; the others stay open |
 
 **Effort levels.** A step's Builder and Verifier lines name the level you type in `/effort`. In the
 Qwen profile they become Qwen's thinking levels: `low` → off (no thinking), `medium` → low,
@@ -105,8 +105,11 @@ Same commands, but you build in the Claude profile with the Builder's model and 
 ### A release
 
 - **Alpha:** say "release alpha" (Claude adds the release step), then `/release alpha 6.6.0-alpha.4`.
-- **Stable:** `/release stable 6.6.0`. Afterwards it empties `PLAN.md` for the next version. The
-  finished plan stays in git, with its `git show` line at the top.
+- **Stable:** `/release stable 6.6.0`. Afterwards it starts `PLAN.md` for the next version with the
+  steps still open. The finished plan stays in git, with its `git show` line at the top.
+- A release takes every `verified` step, whatever is still open around it. `pnpm step --wip-last` puts
+  the WIP commits of the `built` steps on top of `dev`, the release is cut and pushed from the commit
+  under them, and afterwards they go back on top of the release commit, still unpushed.
 
 ### A real-world test
 
@@ -117,16 +120,14 @@ Same commands, but you build in the Claude profile with the Builder's model and 
 **Do**
 - `/clear` before every build and every verify. Each one works from the step alone.
 - Build in the order of `pnpm step`, and verify oldest first.
-- Run an open alpha release step before you build the steps after it: `/release` refuses while any WIP
-  commit is on `dev`.
 - Keep steps small. When the planner splits a request into `10`, `10b`, `10c`, build them in order.
 - Give exact label texts in your request when the wording matters to you.
 - Let verify re-run the checks, even when the Handoff says they passed.
 - Plan a fix for a verified step as a new step ("fix for step 10" → `10b`).
 
 **Don't**
-- **Don't push `dev` while a `wip(` commit is on it.** Only `/release` pushes. Check with
-  `git log --oneline origin/dev..dev`.
+- **Don't push `dev` while a `wip(` commit is on it.** Only `/release` pushes, and it leaves the WIP
+  commits out. Check with `git log --oneline origin/dev..dev`.
 - Don't edit files in the repo while Qwen builds. Its `git add -A` would commit your edits as part of
   the step.
 - Don't squash by hand with `git reset` or `git rebase` while several steps are built: it swallows the
@@ -155,7 +156,7 @@ Same commands, but you build in the Claude profile with the Builder's model and 
 | `check:changed` runs unexpected checks | It picks them from the changed files | `pnpm check:changed --step N --dry` shows the plan without running it |
 | `/verify-step` finds no WIP commit | `dev` was pushed mid-step, or the commit isn't named `wip(…): step N - …` | Pushed: don't force-push; ask Claude to finish with a normal commit on top, without squashing. Misnamed: ask Claude to reword it |
 | `--squash` leaves the step in parts (`… (part 1)`) | Another step changed the same lines between this step's commits | Nothing to do: no WIP commit is left and the files are right |
-| `/release` refuses | A WIP commit on `dev`, or a step not `verified` | Verify the step first, or move it out of this plan with `/plan-step` |
+| `/release` stops at `pnpm step --wip-last` | A verified commit changes the same lines as a WIP commit under it, so it can't ship without it | Verify that WIP's step first, then release again |
 
 ### Recovery commands
 

@@ -7,9 +7,12 @@
 //   pnpm step <N>             the step's WIP commits, oldest first
 //   pnpm step <N> --squash    folds them into HEAD, the verifier's final commit, whose message stays.
 //                             Other steps' commits are kept. The files on disk never change.
+//   pnpm step --wip-last      puts the WIP commits on top of the verified ones, onto origin/dev, and
+//                             names the last verified commit: a release is cut from there.
 import { execFileSync, spawnSync } from "node:child_process";
-import { readFileSync, writeFileSync } from "node:fs";
-import { dirname, resolve } from "node:path";
+import { readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const WIP = /^wip\([^)]*\): step (\S+) - /;
@@ -156,11 +159,89 @@ function changePlan(cwd, tree, change) {
   return raw(["mktree"], entries).trim();
 }
 
+/** The changed line ranges from blob `a` to blob `b`: `at` and `n` in a's lines, `add` b's lines. */
+function lineChanges(git, a, b, lines) {
+  const out = git(["diff", "--no-color", "--no-ext-diff", "-U0", a, b]);
+  return [...out.matchAll(/^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@/gm)].map((m) => {
+    const [n, start, count] = [Number(m[2] ?? 1), Number(m[3]), Number(m[4] ?? 1)];
+    return {
+      at: n ? Number(m[1]) - 1 : Number(m[1]),
+      n,
+      add: count ? lines.slice(start - 1, start - 1 + count) : [],
+    };
+  });
+}
+
 /**
- * Replays groups of commits on `base`, one commit per group. Null when they conflict. The Summary
- * table would always conflict (neighbouring rows), so it's left out of the merges and written again.
+ * A three-way merge of one text file that lets both sides change neighbouring lines (git calls
+ * that a conflict) but not the same ones. Null when they do, or when a side is missing or binary.
  */
-function replay(git, cwd, base, groups) {
+function mergeLines(git, cwd, base, ours, theirs) {
+  // Not `git`, which trims: the last newline counts.
+  const text = (blob) =>
+    execFileSync("git", ["cat-file", "blob", blob], { cwd, encoding: "utf8", maxBuffer: 1 << 28 });
+  const [b, o, t] = [base, ours, theirs].map(text);
+  if ([b, o, t].some((s) => s.includes("\0"))) return null;
+  const changes = [
+    ...lineChanges(git, base, ours, o.split("\n")),
+    ...lineChanges(git, base, theirs, t.split("\n")),
+  ].sort((x, y) => x.at - y.at || x.n - y.n);
+  let end = -1;
+  for (const [i, c] of changes.entries()) {
+    const p = changes[i - 1];
+    // Same lines, a line added inside another range, or two adds at the same place.
+    if (c.at < end || (p && c.at === p.at && !c.n && !p.n)) return null;
+    end = Math.max(end, c.at + c.n);
+  }
+  const lines = b.split("\n");
+  const merged = [];
+  let next = 0;
+  for (const c of changes) {
+    merged.push(...lines.slice(next, c.at), ...c.add);
+    next = c.at + c.n;
+  }
+  merged.push(...lines.slice(next));
+  return merged.join("\n");
+}
+
+/**
+ * The merge of `theirs` into `tree` from `base` (all trees), with the files git called conflicts
+ * merged by mergeLines, or null. `conflicted` is merge-tree's tree, with markers in those files.
+ */
+function mergeLoose(git, cwd, { base, tree, theirs, conflicted, files }) {
+  const blob = (t, path) =>
+    spawnSync("git", ["rev-parse", "--verify", "--quiet", `${t}:${path}`], {
+      cwd,
+      encoding: "utf8",
+    }).stdout.trim();
+  const fixes = [];
+  for (const path of files) {
+    const sides = [base, tree, theirs].map((t) => blob(t, path));
+    if (sides.some((s) => !s)) return null;
+    const text = mergeLines(git, cwd, ...sides);
+    if (text === null) return null;
+    const mode = git(["ls-tree", conflicted, "--", path]).split(/\s+/)[0];
+    fixes.push(`${mode},${git(["hash-object", "-w", "--stdin"], { input: text })},${path}`);
+  }
+  const index = join(tmpdir(), `step-index-${process.pid}-${Date.now()}`);
+  const env = { ...process.env, GIT_INDEX_FILE: index };
+  try {
+    git(["read-tree", conflicted], { env });
+    for (const fix of fixes) git(["update-index", "--cacheinfo", fix], { env });
+    return git(["write-tree"], { env });
+  } finally {
+    rmSync(index, { force: true });
+  }
+}
+
+/**
+ * Replays groups of commits on `base`, one commit per group. `tip` is null when they conflict, and
+ * `failed` is the commit that didn't apply, `files` the files it clashed on. The Summary table would
+ * always conflict (neighbouring rows), so it's left out of the merges and written again. With
+ * `loose`, a commit that conflicts is merged line by line (mergeLoose); `loose` lists
+ * those commits and their files.
+ */
+function replay(git, cwd, base, groups, { loose } = {}) {
   const bare = (commit) => changePlan(cwd, git(["rev-parse", `${commit}^{tree}`]), emptyTable);
   let parent = base;
   let tree = bare(base);
@@ -168,15 +249,38 @@ function replay(git, cwd, base, groups) {
     for (const c of commits) {
       const merged = spawnSync(
         "git",
-        ["merge-tree", "--write-tree", `--merge-base=${bare(c.parents[0])}`, tree, bare(c.hash)],
+        [
+          "merge-tree",
+          "--write-tree",
+          "--name-only",
+          `--merge-base=${bare(c.parents[0])}`,
+          tree,
+          bare(c.hash),
+        ],
         { cwd, encoding: "utf8" },
       );
-      if (merged.status !== 0) return null;
-      tree = merged.stdout.split("\n")[0].trim();
+      if (merged.status === 0) {
+        tree = merged.stdout.split("\n")[0].trim();
+        continue;
+      }
+      const [conflicted, ...names] = merged.stdout.split(/\r?\n\r?\n/)[0].split(/\r?\n/);
+      const files = [...new Set(names)];
+      const patched =
+        loose &&
+        mergeLoose(git, cwd, {
+          base: bare(c.parents[0]),
+          tree,
+          theirs: bare(c.hash),
+          conflicted: conflicted.trim(),
+          files,
+        });
+      if (!patched) return { tip: null, failed: c, files };
+      loose.push({ commit: c, files });
+      tree = patched;
     }
     parent = commitLike(git, from.hash, changePlan(cwd, tree, refreshTable), parent);
   }
-  return parent;
+  return { tip: parent, failed: null };
 }
 
 /**
@@ -215,7 +319,7 @@ export function squashStep(id, cwd) {
     [group, ...others],
     [...others, group],
   ]) {
-    tip = replay(git, cwd, base, order);
+    tip = replay(git, cwd, base, order).tip;
     if (tip && git(["rev-parse", `${tip}^{tree}`]) === tree) break;
     tip = null;
   }
@@ -238,6 +342,54 @@ export function squashStep(id, cwd) {
   }
   git(["update-ref", "-m", `step ${id}: squash`, "HEAD", tip, head.hash]);
   return { before: head.hash, parts };
+}
+
+/**
+ * Puts the unpushed WIP commits on top of the other unpushed commits, so a release can be cut from
+ * the verified work alone (`base`, the last commit that isn't WIP). Replayed onto origin/dev: before
+ * a release the files stay the same; after one (origin/dev is then the release commit, which HEAD
+ * doesn't hold) the WIP commits move onto it and the files take in the release's changes. `loose`
+ * lists the commits that only merged line by line (see mergeLoose): check those files.
+ */
+export function wipLast(cwd) {
+  const git = gitIn(cwd);
+  if (git(["status", "--porcelain"])) throw new Error("Uncommitted changes: commit them first.");
+  if (spawnSync("git", ["rev-parse", "--verify", "--quiet", "origin/dev"], { cwd }).status !== 0)
+    throw new Error("No origin/dev: run `git fetch origin dev` first.");
+  const before = git(["rev-parse", "HEAD"]);
+  const onto = git(["rev-parse", "origin/dev"]);
+  const all = unpushedCommits(cwd);
+  if (all.some((c) => c.parents.length !== 1))
+    throw new Error("A merge commit is in the way: move the WIP commits by hand.");
+  const wips = all.filter((c) => c.step);
+  const rest = all.filter((c) => !c.step);
+  const behind =
+    spawnSync("git", ["merge-base", "--is-ancestor", onto, before], { cwd }).status !== 0;
+  const firstWip = all.findIndex((c) => c.step);
+  const loose = [];
+  const steps = [...new Set(wips.map((c) => c.step))];
+  const result = (base, moved) => ({ base, before, moved, steps, loose });
+  if (!behind && (firstWip < 0 || all.slice(firstWip).every((c) => c.step)))
+    return result(firstWip > 0 ? all[firstWip - 1].hash : firstWip < 0 ? before : onto, 0);
+  const text = git(["show", "HEAD:PLAN.md"]);
+  if (refreshTable(text) !== text)
+    throw new Error("PLAN.md's Summary table is old: run `pnpm step --table`, then commit it.");
+
+  const one = (c) => ({ commits: [c], from: c });
+  const stop = ({ failed: c, files }) =>
+    new Error(
+      `${c.hash.slice(0, 10)} ${c.subject} doesn't apply without the WIP commits under it ` +
+        `(it changes the same lines of ${files.join(", ")}).`,
+    );
+  const verified = replay(git, cwd, onto, rest.map(one), { loose });
+  if (!verified.tip) throw stop(verified);
+  const top = replay(git, cwd, verified.tip, wips.map(one), { loose });
+  if (!top.tip) throw stop(top);
+  if (!behind && git(["rev-parse", `${top.tip}^{tree}`]) !== git(["rev-parse", "HEAD^{tree}"]))
+    throw new Error("Moving the WIP commits would change the files: move them by hand.");
+  // Before a release the files don't change; after one, `--keep` brings in the release's files.
+  git(["reset", "--keep", top.tip]);
+  return result(verified.tip, wips.length);
 }
 
 function writeTable(cwd) {
@@ -278,8 +430,22 @@ function main() {
   const cwd = resolve(dirname(fileURLToPath(import.meta.url)), "..");
   const [id, flag, ...rest] = process.argv.slice(2);
   if (id === "--table" && !flag) return writeTable(cwd);
+  if (id === "--wip-last" && !flag) {
+    const { base, before, moved, steps, loose } = wipLast(cwd);
+    const subject = gitIn(cwd)(["log", "-1", "--format=%h %s", base]);
+    console.log(
+      moved
+        ? `Moved ${moved} WIP commits (steps ${steps.join(", ")}) to the top.`
+        : `The WIP commits are already on top${steps.length ? ` (steps ${steps.join(", ")})` : ""}.`,
+    );
+    console.log(`Verified work ends at: ${subject}`);
+    for (const { commit, files } of loose)
+      console.log(`Check: ${commit.subject} was merged line by line, in ${files.join(", ")}`);
+    if (moved) console.log(`Undo: git reset --keep ${before}`);
+    return;
+  }
   if (rest.length || (flag && flag !== "--squash") || id?.startsWith("-"))
-    throw new Error("Usage: pnpm step [--table | <N> [--squash]]");
+    throw new Error("Usage: pnpm step [--table | --wip-last | <N> [--squash]]");
   if (!id) return overview(cwd);
   if (!flag) {
     const commits = stepCommits(id, cwd);

@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { parsePlan, refreshTable, squashStep, stepCommits, stepFiles } from "./step.mjs";
+import { parsePlan, refreshTable, squashStep, stepCommits, stepFiles, wipLast } from "./step.mjs";
 
 const plan = (status) =>
   Object.entries(status)
@@ -173,6 +173,66 @@ describe("a step's commits", { timeout: 30_000 }, () => {
     });
     expect(squash("10").parts).toBe(2);
     expect(subjects()).toEqual(["feat(web): a (part 1)", "wip(web): step 11 - C", "feat(web): a"]);
+  });
+
+  it("puts the WIP commits on top of the verified ones, with the same files", () => {
+    commit("chore(plan): table", { "PLAN.md": withTable({ 10: "todo", 11: "todo" }) });
+    git("update-ref", "refs/remotes/origin/dev", "HEAD");
+    commit("wip(web): step 10 - A", {
+      a: "1\n",
+      "PLAN.md": withTable({ 10: "built", 11: "todo" }),
+    });
+    commit("feat(web): c", { c: "1\n", "PLAN.md": withTable({ 10: "built", 11: "verified" }) });
+    const tree = git("rev-parse", "HEAD^{tree}");
+    const { base, moved, steps } = wipLast(dir);
+    expect({ moved, steps }).toEqual({ moved: 1, steps: ["10"] });
+    expect(git("rev-parse", "HEAD^{tree}")).toBe(tree);
+    expect(subjects()).toEqual(["feat(web): c", "wip(web): step 10 - A"]);
+    expect(git("rev-parse", base)).toBe(git("rev-parse", "HEAD~1"));
+    expect(`${git("show", `${base}:PLAN.md`)}\n`).toBe(withTable({ 10: "todo", 11: "verified" }));
+    expect(() => git("show", `${base}:a`)).toThrow();
+    // Already in order: nothing moves.
+    expect(wipLast(dir)).toMatchObject({ base, moved: 0 });
+  });
+
+  it("moves the WIP commits onto a release pushed from the verified work", () => {
+    commit("wip(web): step 10 - A", { a: "1\n" });
+    commit("feat(web): c", { c: "1\n" });
+    const { base } = wipLast(dir);
+    git("switch", "-q", "-c", "release", base);
+    commit("chore: release 1.0.0", { version: "1\n" });
+    git("update-ref", "refs/remotes/origin/dev", "HEAD");
+    git("switch", "-q", "dev");
+    expect(wipLast(dir).moved).toBe(1);
+    expect(git("log", "--format=%s", "-2").split("\n")).toEqual([
+      "wip(web): step 10 - A",
+      "chore: release 1.0.0",
+    ]);
+    expect(git("show", "HEAD:version")).toBe("1");
+    expect(git("status", "--porcelain")).toBe("");
+  });
+
+  it("moves past a WIP commit that changed the next line, and says so", () => {
+    commit("chore: lines", { f: "a\nb\nc\nd\ne\n" });
+    git("update-ref", "refs/remotes/origin/dev", "HEAD");
+    commit("wip(web): step 10 - A", { f: "a\nb\nc\nW\nd\ne\n" });
+    commit("feat(web): c", { f: "a\nb\nV\nW\nd\ne\n" });
+    const tree = git("rev-parse", "HEAD^{tree}");
+    const { base, loose } = wipLast(dir);
+    expect(git("rev-parse", "HEAD^{tree}")).toBe(tree);
+    expect(git("show", `${base}:f`)).toBe("a\nb\nV\nd\ne");
+    expect(loose.map((l) => [l.commit.subject, l.files])).toEqual([
+      ["feat(web): c", ["f"]],
+      ["wip(web): step 10 - A", ["f"]],
+    ]);
+  });
+
+  it("stops when a verified commit needs a WIP commit's lines", () => {
+    commit("wip(web): step 10 - A", { base: "1\n" });
+    commit("feat(web): c", { base: "2\n" });
+    const head = git("rev-parse", "HEAD");
+    expect(() => wipLast(dir)).toThrow("feat(web): c doesn't apply");
+    expect(git("rev-parse", "HEAD")).toBe(head);
   });
 
   it("refuses a step that isn't verified, is pushed, or has no final commit", () => {
