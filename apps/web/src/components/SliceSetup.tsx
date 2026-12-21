@@ -80,6 +80,8 @@ export type SliceSetupProps = {
    * `added` is then that file. A user can't add a file to a file.
    */
   single?: boolean;
+  /** A quote's file cards have the tint of its uploaded files' cards (Step 34). */
+  tintFiles?: boolean;
 };
 
 export const plateKey = (p: { file: string; plate: number }) => `${p.file}#${p.plate}`;
@@ -365,6 +367,7 @@ export function SliceSetup({
   fold,
   projectControls,
   single,
+  tintFiles,
 }: SliceSetupProps) {
   const { t } = useTranslation();
   const uid = useId();
@@ -1338,7 +1341,13 @@ export function SliceSetup({
         {list}
       </div>
     ) : (
-      <fieldset key={f.path} className="min-w-0 rounded-lg border border-border bg-surface">
+      <fieldset
+        key={f.path}
+        className={cx(
+          "min-w-0 rounded-lg border border-border",
+          tintFiles ? "bg-file-card" : "bg-surface",
+        )}
+      >
         <legend className="sr-only">{f.label}</legend>
         <FoldHeader
           as={FileHeading}

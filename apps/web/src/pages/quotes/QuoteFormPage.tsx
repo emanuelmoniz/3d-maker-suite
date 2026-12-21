@@ -527,7 +527,7 @@ function PlateGroup({
       aria-labelledby={heading}
       className={cx(
         "rounded-lg border border-border",
-        kind === "project" ? "bg-accent/15" : "bg-accent/5",
+        kind === "project" ? "bg-accent/15" : "bg-file-card",
       )}
     >
       <FoldHeader
@@ -568,6 +568,7 @@ function PlateGroup({
             headingLevel="h5"
             fold
             single={single}
+            tintFiles
           />
         )}
       </div>

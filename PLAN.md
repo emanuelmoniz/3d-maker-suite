@@ -9,7 +9,7 @@ Only the plan in progress lives here. Earlier plans (4.1.0 to 6.5.0) were remove
 | Step | Title | Status | Builder | Effort | Verifier | Effort |
 | --- | --- | --- | --- | --- | --- | --- |
 | Release 6.6.0 | Docs, push & stable release | todo | Claude · Haiku | Low | none | - |
-| 34 | Quote: a project's file cards in the same accent color as an uploaded file's card | todo | Qwen | low | Sonnet | Medium |
+| 34 | Quote: a project's file cards in the same accent color as an uploaded file's card | ✅ verified | Qwen | low | Sonnet | Medium |
 | 33 | Quote: Add project, Select a 3MF file and Upload file as primary buttons when they are the next thing to press | ✅ verified | Qwen | low | Sonnet | Medium |
 | 32 | Quote: project and file cards in two shades of the accent color, with (PROJECT) or (FILE) before the name | ✅ verified | Qwen | high | Sonnet | Medium |
 | 31 | Every folding card: the name on its own full-width line when the card is narrow (Integrations, Sources, project, file and plate cards) | ✅ verified | Qwen | high | Opus | High |
@@ -1426,7 +1426,7 @@ Nothing about what is saved or priced changes, except the status of a new quote.
 - Round 1 · verified · clean · nothing
 
 ### Step 34 - Quote: a project's file cards in the same accent color as an uploaded file's card
-**Status:** todo
+**Status:** verified
 **Builder:** Qwen · low · **Verifier:** Sonnet · Medium
 **Needs:** Step 32
 **Why:** after Step 32 an uploaded file's card in **Files and plates** has a faint tint of the accent color, but the file cards inside a project card are still plain white (`bg-surface`), so the same kind of thing has two looks. `bg-accent/5` can't just be copied to them: it is see-through, and on the project card's own tint (`bg-accent/15`) it would come out darker than the uploaded file's card. So both use one new solid color.
@@ -1443,9 +1443,11 @@ Nothing about what is saved or priced changes, except the status of a new quote.
 **Checks:** `pnpm check:changed --step 34 --e2e e2e/quote-slicing.e2e.ts e2e/project-slicing.e2e.ts`
 **Done when:** in a quote, every file card inside a project card has exactly the color of an uploaded file's card, in the light and the dark theme and with every accent color; the project card around them keeps its stronger tint; the file cards on a project's edit page look as before
 **Commit:** `feat(quotes): a project's file cards tinted like an uploaded file's`
-**Handoff:** -
+**Handoff:**
+-
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · clean · nothing
 
 ## Release
 

@@ -125,6 +125,19 @@ test("quote from a project: filled, preset changed, sliced, file added, saved, r
   // A .3mf that isn't in the project: its plate 1 adds 1 h, ticked at once on upload.
   await uploadQuoteFile(page, "Second.3mf", readFileSync(fixture));
   await openSections(page, "(File) Second.3mf");
+  // A project's file card has the tint of an uploaded file's card, not the project's (Step 34).
+  const projectCard = page.getByRole("region", { name: "(Project) 001-Benchy", exact: true });
+  const [projectFileBg, projectBg, uploadedBg] = await Promise.all([
+    projectCard
+      .getByRole("group", { name: "benchy.3mf", exact: true })
+      .evaluate((el) => getComputedStyle(el).backgroundColor),
+    projectCard.evaluate((el) => getComputedStyle(el).backgroundColor),
+    page
+      .getByRole("region", { name: "(File) Second.3mf", exact: true })
+      .evaluate((el) => getComputedStyle(el).backgroundColor),
+  ]);
+  expect(projectFileBg).toBe(uploadedBg);
+  expect(projectFileBg).not.toBe(projectBg);
   await expandPlates(page.getByRole("region", { name: "(File) Second.3mf" }));
   await page.getByRole("button", { name: "Slice" }).click();
   await expect(page.getByText("Every plate is sliced and up to date.")).toBeVisible();
