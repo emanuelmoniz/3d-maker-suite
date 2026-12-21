@@ -205,3 +205,4 @@ Select-String -Path PLAN.md -Pattern "^- Round"
 | `CLAUDE.md` | Golden rules, checks, test timeouts, docs rules | You or Claude |
 | `C:\llama\README.md` | The Qwen server: start, stop, logs, speeds | You |
 | Plan history | Plans 4.1.0 to 6.5.0 | `git show b9acda84:PLAN.md` |
+| Plan history | Plan 6.6.0 | `git show 512acbd9:PLAN.md` |
