@@ -297,7 +297,7 @@ When the project's folder is on another computer, **Files** is a flat list of wh
 
 ## Print setup
 
-Print setup tells the app how to slice the project, so it can show print time, weight and cost. It is on the edit page, in the **Print setup** card, which only shows for a project with `.3mf` files in a working folder. The card's sections collapse: **Add files** (the file picker) and **Defaults** (the project-wide settings and the defaults for all plates) start closed, then the cards of the files you added stand under them, with an **Expand all** button above them. There is no **Files** section to open. On a narrow screen a card's name takes the first line, with its checkbox, picture, buttons and fields under it.
+Print setup tells the app how to slice the project, so it can show print time, weight and cost. It is on the edit page, in the **Print setup** card, which only shows for a project with `.3mf` files in a working folder. The card's sections collapse: **Add files** (the file picker) and **Defaults** (the project-wide settings and the defaults for all plates) start closed, then the cards of the files you added stand under them, with an **Expand all** button above them. There is no **Files** section to open. On a narrow screen a card's name takes the first line, with its buttons and fields, and a plate's checkbox and picture, under it.
 
 ### Project-wide settings
 
@@ -320,10 +320,10 @@ Each added file is a card with its plates inside, and each plate is a card of it
 
 Each card's header also has a **Prints** field on its right: the file's, left of its trash icon, sets how many times the whole file is printed; a ticked plate's sets how many times that plate is printed. A plate counts as many prints as its own **Prints** times the file's, so a file printed 2 times with each of its 2 plates printed 3 times adds 2 × 3 + 2 × 3 = 12 prints, and the estimate counts each plate that many times.
 
-Only a checkbox picks plates:
+Only a plate's checkbox picks it, and it ticks that plate alone:
 
-- A file's checkbox ticks all its plates, or unticks them all. When only some are ticked it shows a dash, and a click ticks all of them. Untick them all and the card stays, saying **0 of 2 plates**, until you remove it; after you save and open the setup again, a file with no plate ticked isn't listed.
-- A plate's checkbox ticks that plate alone.
+- A file has no checkbox. To take a whole file off the print setup, press its remove button; to use it again, add it in **Add files**, and all its plates are ticked.
+- Untick all of a file's plates and its card stays, saying **0 of 2 plates**, until you remove it; after you save and open the setup again, a file with no plate ticked isn't listed.
 
 A file's header says **2 of 4 plates**, and shows a warning mark when one of its plates changed or is gone. A plate's header shows its picture and name. When the plate is ticked, it also shows its printer, the colors of its filament slots and its status:
 

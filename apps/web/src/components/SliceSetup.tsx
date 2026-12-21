@@ -82,6 +82,8 @@ export type SliceSetupProps = {
   single?: boolean;
   /** A quote's file cards have the tint of its uploaded files' cards (Step 34). */
   tintFiles?: boolean;
+  /** A tag before each file card's name: a quote's (FILE), as on its uploaded files' cards. */
+  filePrefix?: ReactNode;
 };
 
 export const plateKey = (p: { file: string; plate: number }) => `${p.file}#${p.plate}`;
@@ -315,17 +317,15 @@ const ReadOnly = ({ children }: { children: ReactNode }) => (
   <p className="py-2 wrap-anywhere">{children}</p>
 );
 
-/** The checkbox of a file or plate card, with its own tap target: only it picks. */
+/** The checkbox of a plate card, with its own tap target: only it picks. */
 function PickBox({
   label,
   checked,
-  indeterminate = false,
   disabled,
   onChange,
 }: {
   label: string;
   checked: boolean;
-  indeterminate?: boolean;
   disabled?: boolean;
   onChange: (on: boolean) => void;
 }) {
@@ -338,9 +338,6 @@ function PickBox({
         aria-label={label}
         className="size-4"
         checked={checked}
-        ref={(el) => {
-          if (el) el.indeterminate = indeterminate;
-        }}
         disabled={disabled}
         onChange={(e) => onChange(e.target.checked)}
       />
@@ -368,6 +365,7 @@ export function SliceSetup({
   projectControls,
   single,
   tintFiles,
+  filePrefix,
 }: SliceSetupProps) {
   const { t } = useTranslation();
   const uid = useId();
@@ -1356,22 +1354,11 @@ export function SliceSetup({
           open={open.has(f.path)}
           onToggle={() => toggle(f.path)}
           title={f.label}
+          prefix={filePrefix}
           subtitle={t("projects:slicing.platesPicked", {
             picked,
             count: f.plates.length,
           })}
-          start={
-            <PickBox
-              label={t("projects:slicing.useFile", { file: f.label })}
-              checked={picked > 0 && picked >= f.plates.length}
-              indeterminate={picked > 0 && picked < f.plates.length}
-              disabled={disabled || !f.plates.length}
-              onChange={(on) => {
-                keep(f.path, true);
-                setFile(f, on);
-              }}
-            />
-          }
           meta={
             keysOf(f).some(attention) && (
               <span className="ml-auto flex shrink-0 text-warn">

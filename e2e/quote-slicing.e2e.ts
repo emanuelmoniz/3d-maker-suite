@@ -3,6 +3,7 @@ import { join } from "node:path";
 import type { Locator } from "@playwright/test";
 import { expect, test } from "./fixtures.ts";
 import {
+  addFile,
   addRoots,
   expandPlates,
   hasHorizontalScroll,
@@ -90,14 +91,14 @@ test("quote from a project: filled, preset changed, sliced, file added, saved, r
   await openSections(page, "Print by hand");
   const cost = page.getByRole("region", { name: "Production cost of one print" });
   const energy = cost.getByText("Energy", { exact: true }).locator("xpath=following-sibling::dd");
-  const file = page.getByRole("checkbox", { name: /benchy\.3mf/ });
+  const plate = page.getByRole("checkbox", { name: /^Use / });
   await expect(page.getByLabel("Print time (minutes)")).toBeVisible();
   await pick(page.getByRole("combobox", { name: "Select a project", exact: true }), "001-Benchy");
   await page.getByRole("button", { name: "Add project" }).click();
   // The project is a folding card, closed at first; open it, then its Add files picker.
   await openSections(page, "(Project) 001-Benchy", "Add files");
   await expandPlates(page);
-  await expect(file).toBeChecked();
+  await expect(plate).toBeChecked();
   await expect(page.getByText(/^1h · \d+ g$/).first()).toBeVisible();
   await expect(energy).toHaveText(/1[.,]00/);
   await expect(block("Material usage")).toHaveText(projectUsage ?? "");
@@ -107,9 +108,15 @@ test("quote from a project: filled, preset changed, sliced, file added, saved, r
 
   // Unticked and ticked again, unchanged: the project's setup and slice come back. The card
   // stays while unticked.
-  await file.click();
+  await plate.click();
   await expect(page.getByLabel("Print time (minutes)")).toBeVisible();
-  await file.click();
+  await plate.click();
+  await expect(page.getByText(/^1h · \d+ g$/).first()).toBeVisible();
+  // So does removing the file and adding it back.
+  await page.getByRole("button", { name: "Remove benchy.3mf", exact: true }).click();
+  await expect(plate).toHaveCount(0);
+  await addFile(page, "benchy.3mf");
+  await expect(plate).toBeChecked();
   await expect(page.getByText(/^1h · \d+ g$/).first()).toBeVisible();
   await expect(page.getByText("Needs slicing", { exact: true })).toHaveCount(0);
   await expect(energy).toHaveText(/1[.,]00/);
@@ -133,11 +140,18 @@ test("quote from a project: filled, preset changed, sliced, file added, saved, r
       .evaluate((el) => getComputedStyle(el).backgroundColor),
     projectCard.evaluate((el) => getComputedStyle(el).backgroundColor),
     page
-      .getByRole("region", { name: "(File) Second.3mf", exact: true })
+      .getByRole("region", { name: "(File) Second.3mf" })
       .evaluate((el) => getComputedStyle(el).backgroundColor),
   ]);
   expect(projectFileBg).toBe(uploadedBg);
   expect(projectFileBg).not.toBe(projectBg);
+  // Both file cards carry the (FILE) tag and count their ticked plates.
+  await expect(
+    projectCard.getByRole("heading", { name: /^\(File\) benchy\.3mf 1 of \d+ plates?$/ }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: /^\(File\) Second\.3mf (\d+) of \1 plates?$/ }),
+  ).toBeVisible();
   await expandPlates(page.getByRole("region", { name: "(File) Second.3mf" }));
   await page.getByRole("button", { name: "Slice" }).click();
   await expect(page.getByText("Every plate is sliced and up to date.")).toBeVisible();
@@ -477,7 +491,7 @@ test("the Print Setup sections: a project and a file with their number of prints
   await expect(page.getByLabel("Number of prints of Second.3mf", { exact: true })).toHaveValue("3");
   // The cards are tinted with the accent color and tagged (Step 32): a project stands out more.
   const projectCard = page.getByRole("region", { name: "(Project) 001-Benchy", exact: true });
-  const fileCard = page.getByRole("region", { name: "(File) Second.3mf", exact: true });
+  const fileCard = page.getByRole("region", { name: "(File) Second.3mf" });
   await expect(projectCard.getByRole("heading").first()).toHaveText(/^\(Project\) 001-Benchy/);
   await expect(fileCard.getByRole("heading").first()).toHaveText(/^\(File\) Second.3mf/);
   const setup = page.getByRole("region", { name: "Print Setup" });
@@ -551,9 +565,7 @@ test("quotes: project, file and plate cards keep their names readable on a phone
     "(Project) 001-Robot arm for the workshop shelf",
     "(File) keychain_holder_large_v2.3mf",
   );
-  await expandPlates(
-    page.getByRole("region", { name: "(File) keychain_holder_large_v2.3mf", exact: true }),
-  );
+  await expandPlates(page.getByRole("region", { name: "(File) keychain_holder_large_v2.3mf" }));
 
   const project = page.getByRole("region", {
     name: "(Project) 001-Robot arm for the workshop shelf",
@@ -561,7 +573,6 @@ test("quotes: project, file and plate cards keep their names readable on a phone
   });
   const file = page.getByRole("region", {
     name: "(File) keychain_holder_large_v2.3mf",
-    exact: true,
   });
   const projectHeader = await box(
     project.getByRole("button", {
@@ -576,7 +587,7 @@ test("quotes: project, file and plate cards keep their names readable on a phone
     }),
   );
   const fileHeader = await box(
-    file.getByRole("button", { name: "(File) keychain_holder_large_v2.3mf", exact: true }),
+    file.getByRole("button", { name: "(File) keychain_holder_large_v2.3mf" }),
   );
   const fileRemove = await box(
     file.getByRole("button", { name: "Remove keychain_holder_large_v2.3mf", exact: true }),

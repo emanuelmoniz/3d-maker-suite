@@ -88,7 +88,7 @@ test("project slicing setup: defaults from the default printer, saves, reloads, 
   // Deep link: the project page opens the edit page at Print setup, already open; the rest is closed.
   await page.goto(`/projects/${project.id}`);
   await page.getByRole("link", { name: "Print setup" }).click();
-  await expect(section.getByRole("checkbox", { name: /benchy\.3mf/ })).toBeVisible();
+  await expect(section.getByRole("button", { name: /^benchy\.3mf/ })).toBeVisible();
   await expect(page.getByRole("textbox", { name: "Name" })).toBeHidden();
 });
 
@@ -619,7 +619,7 @@ test("defaults for all plates set the spools: matched by color, one spool, clear
   await expect(status).toHaveText(/All \d+ plates? and \d+ spool slots? were changed\./);
 });
 
-test("files and plates fold; only a checkbox picks, and a picked spool shows its color", async ({
+test("files and plates fold; only a plate has a checkbox, and a picked spool shows its color", async ({
   page,
   app,
 }) => {
@@ -643,8 +643,7 @@ test("files and plates fold; only a checkbox picks, and a picked spool shows its
   await page.goto(`/projects/${project.id}/edit`);
   await openSections(page, "Print setup", "Add files");
   const section = page.getByRole("region", { name: "Print setup" });
-  const file = section.getByRole("checkbox", { name: "Use all plates of two.3mf" });
-  const plates = section.getByRole("checkbox", { name: /^Use (?!all)/ });
+  const plates = section.getByRole("checkbox", { name: /^Use / });
   const fileHeader = section.getByRole("button", { name: /^two\.3mf/ });
   // No file card before adding: the picker lists the file.
   await expect(fileHeader).toHaveCount(0);
@@ -655,12 +654,13 @@ test("files and plates fold; only a checkbox picks, and a picked spool shows its
   // The card appears closed, with every plate ticked.
   await expect(fileHeader).toHaveAttribute("aria-expanded", "false");
   await expect(fileHeader).toContainText("2 of 2 plates");
-  await expect(file).toBeChecked();
+  // The file itself has no checkbox: its remove button takes it off.
+  await expect(section.getByRole("checkbox", { name: /two\.3mf/ })).toHaveCount(0);
   // A click on its name or count folds and unfolds it, and picks nothing.
   await fileHeader.getByText("two.3mf").click();
   await expect(fileHeader).toHaveAttribute("aria-expanded", "true");
   await expect(plates).toHaveCount(2);
-  await expect(file).toBeChecked();
+  await expect(fileHeader).toContainText("2 of 2 plates");
 
   // A plate's name and info fold it and keep it ticked.
   const first = section
@@ -683,23 +683,16 @@ test("files and plates fold; only a checkbox picks, and a picked spool shows its
   await expect(header).toHaveAttribute("aria-expanded", before ?? "");
   await expect(plates.first()).toBeChecked();
 
-  // From some: a click ticks them all again.
+  // The count follows the plates; the card stays with none ticked.
   await plates.first().uncheck();
-  await expect(file).toBeChecked({ indeterminate: true });
-  await file.click();
-  await expect(plates.first()).toBeChecked();
-  await expect(plates.nth(1)).toBeChecked();
-  // From all: none. The card stays, with no plate ticked, and a click ticks them all again.
-  await file.click();
-  await expect(file).not.toBeChecked();
+  await expect(fileHeader).toContainText("1 of 2 plates");
+  await plates.nth(1).uncheck();
   await expect(fileHeader).toContainText("0 of 2 plates");
-  await file.click();
-  await expect(file).toBeChecked();
-  // Its remove button takes the file off; the picker adds it back.
+  // Its remove button takes the file off; the picker adds it back, every plate ticked.
   await section.getByRole("button", { name: "Remove two.3mf" }).click();
   await expect(fileHeader).toHaveCount(0);
   await addFile(section, "two.3mf");
-  await expect(file).toBeChecked();
+  await expect(fileHeader).toContainText("2 of 2 plates");
 
   await section.getByRole("button", { name: "Expand all" }).click();
   const slot = section.locator("[data-slot-colors]").first();

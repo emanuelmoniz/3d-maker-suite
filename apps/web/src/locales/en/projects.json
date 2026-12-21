@@ -220,7 +220,6 @@
     "reset": "Reset values defaults",
     "expandAll": "Expand all",
     "collapseAll": "Collapse all",
-    "useFile": "Use all plates of {{file}}",
     "usePlate": "Use {{plate}}",
     "fileAttention": "A plate is outdated or missing",
     "tickPlate": "Tick this plate to set it up.",

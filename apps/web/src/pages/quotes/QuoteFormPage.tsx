@@ -470,6 +470,16 @@ function ByHand({
   );
 }
 
+/** (PROJECT) or (FILE) before a card's name (Step 32); a project's file cards have it too. */
+function KindTag({ kind }: { kind: "project" | "file" }) {
+  const { t } = useTranslation();
+  return (
+    <span className="mr-1.5 text-xs font-semibold tracking-wide text-muted uppercase">
+      {t(kind === "project" ? "costs:form.projectTag" : "costs:form.fileTag")}{" "}
+    </span>
+  );
+}
+
 /**
  * The plates of one project, or of the uploaded files: its own `SliceSetup`. A plate ticked again
  * gets back the setup it had here, else the project's saved one (`saved`).
@@ -537,10 +547,14 @@ function PlateGroup({
         open={open}
         onToggle={() => setOpen(!open)}
         title={label}
-        prefix={
-          <span className="mr-1.5 text-xs font-semibold tracking-wide text-muted uppercase">
-            {t(kind === "project" ? "costs:form.projectTag" : "costs:form.fileTag")}{" "}
-          </span>
+        prefix={<KindTag kind={kind} />}
+        subtitle={
+          // As on a project's file cards; a project's own card counts nothing.
+          kind === "file" &&
+          t("projects:slicing.platesPicked", {
+            picked: plates.length,
+            count: files.reduce((n, f) => n + f.plates.length, 0),
+          })
         }
         end={
           <>
@@ -569,6 +583,7 @@ function PlateGroup({
             fold
             single={single}
             tintFiles
+            filePrefix={<KindTag kind="file" />}
           />
         )}
       </div>

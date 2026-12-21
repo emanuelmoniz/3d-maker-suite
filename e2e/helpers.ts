@@ -261,7 +261,8 @@ export const offScreen = (page: Page) =>
 /** Opens the collapsible cards a spec names, if closed (some start open, e.g. the quote's project card). */
 export const openSections = async (page: Page, ...names: string[]) => {
   for (const name of names) {
-    const headings = page.getByRole("heading", { name, exact: true });
+    // An uploaded file's heading ends with its plate count ("1 of 1 plate"), so match its start.
+    const headings = page.getByRole("heading", { name, exact: !name.startsWith("(File) ") });
     // A card's title can change once its data loads (a project's name), so wait for it.
     await expect(headings.first()).toBeAttached();
     await expect
