@@ -29,8 +29,9 @@ Request: $ARGUMENTS
   Never change a step that is already `built`; plan a new one.
 - If the request is ambiguous in a way that changes what gets built, ask the user (AskUserQuestion)
   before researching further. With several requirements, collect the questions and ask them together.
-- "Release alpha" is not a feature step: add `### Release X.Y.Z-alpha.N` before `## Release` with
-  Builder `Claude · Haiku · Low`, Verifier `none`, Scope `/release alpha X.Y.Z-alpha.N`, then go to 6.
+- "Release alpha" is not a feature step: add `### Release X.Y.Z-alpha.N` right after the last
+  `verified` step (before the first step still `todo`, `built` or `rework`), with Builder
+  `Claude · Haiku · Low`, Verifier `none`, Scope `/release alpha X.Y.Z-alpha.N`, then go to 6.
   Inside a longer list it goes after the steps it should ship.
 
 ## 2. Divide into steps
