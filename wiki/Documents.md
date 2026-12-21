@@ -206,7 +206,7 @@ The built-in template shows every row in this order, the net and the total in bo
 
 Texts are written as in a word processor, with a toolbar above them. **Variable** in the toolbar, or typing `{{`, adds a value of the quote as a chip, such as the client's name or the quote's number, filled in when the document is made. A chip with a warning sign names a variable the document doesn't know: remove it and pick one from the list.
 
-**Link** in the toolbar takes a web address, an email (`mailto:`), a phone number (`tel:`) or a variable, such as `{{company.website}}`. With text selected, that text becomes the link; with none selected, the address goes in as its own text, a variable as its chip, filled in when the document is made. An address from a variable without `https://` (`www.example.com`, the example the settings give) gets it, and an email gets `mailto:`.
+**Link** in the toolbar takes a web address, an email (`mailto:`), a phone number (`tel:`) or a variable, such as `{{company.website}}`. With text selected, that text becomes the link; with none selected, the address goes in as its own text, a variable as its chip, filled in when the document is made. An address from a variable without `https://` (`www.example.com`, the example the settings give) gets it, and an email gets `mailto:`. With nothing selected, an email or phone link (`mailto:`, `tel:`) shows only the address or the number, not the scheme; a phone link's spaces are taken out of the link, so it dials, not out of the text it shows.
 
 **Company logo** in the toolbar adds your logo as a block, and **Upload image** a PNG, JPEG or SVG of your own. Select a picture to set its **Alignment** and **Width (mm)**; an empty width is its own size.
 

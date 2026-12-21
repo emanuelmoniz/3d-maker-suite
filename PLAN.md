@@ -13,7 +13,7 @@ Only the plan in progress lives here. Earlier plans (4.1.0 to 6.5.0) were remove
 | 32 | Quote: project and file cards in two shades of the accent color, with (PROJECT) or (FILE) before the name | todo | Qwen | high | Sonnet | Medium |
 | 31 | Every folding card: the name on its own full-width line when the card is narrow (Integrations, Sources, project, file and plate cards) | todo | Qwen | high | Opus | High |
 | 30 | Print setup: no "Files" folding section; the file cards stand under Defaults | todo | Qwen | high | Sonnet | Medium |
-| 29 | Template editor: a `mailto:` or `tel:` link from a variable shows only the email or the phone number | todo | Qwen | high | Sonnet | Medium |
+| 29 | Template editor: a `mailto:` or `tel:` link from a variable shows only the email or the phone number | ✅ verified | Qwen | high | Sonnet | Medium |
 | Release 6.6.0-alpha.7 | - | ✅ verified | Claude · Haiku | Low | none | - |
 | 28d | Ask to send the order's email when it is made from a quote, and when its status changes | ✅ verified | Qwen | high | Sonnet | Medium |
 | 28c | Order page: a button to send each status's email, and the order's sent emails | ✅ verified | Qwen | high | Sonnet | Medium |
@@ -1293,7 +1293,7 @@ Nothing about what is saved or priced changes, except the status of a new quote.
 **Done when:** every step above is `verified`; `dev` and the tag `v6.6.0-alpha.7` are pushed; the workflow is green; the pre-release is published.
 
 ### Step 29 - Template editor: a `mailto:` or `tel:` link from a variable shows only the email or the phone number
-**Status:** todo
+**Status:** verified
 **Builder:** Qwen · high · **Verifier:** Sonnet · Medium
 **Needs:** none
 **Why:** with nothing selected, **Link** with `mailto:{{company.email}}` puts in the text `mailto:` and the chip, both linked (Step 22). Filled, the preview and the sent email show `mailto:info@example.com`; the same with `tel:{{company.phone}}`. The shown text should be only the address or the number; the link keeps its scheme. Documents use the same editor and fill, and get the same fix.
@@ -1310,9 +1310,11 @@ Nothing about what is saved or priced changes, except the status of a new quote.
 **Checks:** `pnpm check:changed --step 29 --e2e e2e/emails.e2e.ts e2e/document-templates.e2e.ts`
 **Done when:** a link `mailto:{{company.email}}` or `tel:{{company.phone}}` shows the email or the phone number without `mailto:`/`tel:` in the editor's preview, the sent email and a document, also for a template saved before this step; the links still open the mail program and dial the number
 **Commit:** `fix(templates): an email or phone link shows the address, not mailto: or tel:`
-**Handoff:** -
+**Handoff:**
+-
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · clean · nothing
 
 ### Step 30 - Print setup: no "Files" folding section; the file cards stand under Defaults
 **Status:** todo

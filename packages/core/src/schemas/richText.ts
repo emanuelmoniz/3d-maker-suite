@@ -9,6 +9,8 @@ import { z } from "zod";
 
 /** Links the documents and emails keep: the web, mail and phone; anything else is refused. */
 export const SAFE_LINK = /^(https?:|mailto:|tel:)/i;
+/** The schemes a link's text doesn't show twice (6.6.0 Step 29): `mailto:a@b` against `a@b`. */
+export const LINK_SCHEME_SHOWN = /^(mailto:|tel:)/i;
 /** An address that starts with a variable, checked once it is filled. */
 export const VARIABLE_FIRST = /^\{\{\s*[\w.]+\s*\}\}/;
 const hex = z.string().regex(/^#[0-9a-f]{6}$/i);
@@ -125,12 +127,13 @@ const BARE_WEB = /^[\p{L}\p{N}-]+(\.[\p{L}\p{N}-]+)+(:\d+)?([/?#]\S*)?$/u;
 /**
  * A filled address as a link the app keeps (6.6.0 Step 22): as it is when `SAFE_LINK` fits it,
  * `mailto:` before an email, `https://` before a bare web address (`www.example.com`, the example
- * the settings give); null when no link can be made (`javascript:…`, `data:…`, empty).
+ * the settings give); null when no link can be made (`javascript:…`, `data:…`, empty). Since
+ * 6.6.0 Step 29 a `tel:` address loses its whitespace, so the link dials (`tel:+351 912 345 678`).
  */
 export function linkHref(address: string): string | null {
   const a = address.trim();
   if (!a) return null;
-  if (SAFE_LINK.test(a)) return a;
+  if (SAFE_LINK.test(a)) return /^tel:/i.test(a) ? a.replace(/\s+/g, "") : a;
   if (EMAIL_ADDRESS.test(a)) return `mailto:${a}`;
   if (BARE_WEB.test(a)) return `https://${a}`;
   return null;

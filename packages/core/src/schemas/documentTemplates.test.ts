@@ -441,6 +441,34 @@ describe("fillRichText (6.5.0 Step 5)", () => {
     ).toEqual(doc(p(txt("VAT {{company.vat}}"))));
   });
 
+  it("shows an email or phone link as the address or the number, not its scheme", () => {
+    const link = (href: string) => [{ type: "link", attrs: { href } }];
+    // Saved before 6.6.0 Step 29: `mailto:` text and the chip, both linked — the value alone.
+    expect(
+      fillRichText(
+        doc(
+          p(txt("mailto:", link("mailto:{{company.email}}")), {
+            type: "variable",
+            attrs: { name: "company.email" },
+            marks: link("mailto:{{company.email}}"),
+          }),
+        ),
+        { "company.email": "info@acme.test" },
+      ).doc,
+    ).toEqual(doc(p(txt("info@acme.test", link("mailto:info@acme.test")))));
+    // Typed with no variable: `fillMarks` leaves its address as it is, the text loses the scheme.
+    expect(fillRichText(doc(p(txt("tel:+351 1", link("tel:+351 1")))), {}).doc).toEqual(
+      doc(p(txt("+351 1", link("tel:+351 1")))),
+    );
+    // Other text is left alone.
+    expect(fillRichText(doc(p(txt("Write to us", link("mailto:info@acme.test")))), {}).doc).toEqual(
+      doc(p(txt("Write to us", link("mailto:info@acme.test")))),
+    );
+    expect(fillRichText(doc(p(txt("mailto:x", link("https://a.io")))), {}).doc).toEqual(
+      doc(p(txt("mailto:x", link("https://a.io")))),
+    );
+  });
+
   it("drops list items and lists left empty, keeps a table's empty cells", () => {
     const li = (...content: object[]) => ({ type: "listItem", content });
     const cell = (...content: object[]) => ({ type: "tableCell", content });

@@ -196,6 +196,58 @@ describe("RichTextEditor", () => {
     expect(changes).toHaveLength(1);
   });
 
+  it("inserts an email or phone link as the address alone, the link keeping the scheme", () => {
+    const { host, editor, changes, byName } = mount();
+    const typeInto = (value: string) =>
+      act(() => {
+        const input = host.querySelector<HTMLInputElement>("form input");
+        if (!input) throw new Error("no address field");
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(
+          input,
+          value,
+        );
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+      });
+    const apply = () =>
+      act(() => host.querySelector<HTMLButtonElement>('form button[type="submit"]')?.click());
+    const chip = {
+      type: "variable",
+      attrs: { name: "company.email" },
+      marks: [{ type: "link", attrs: { href: "mailto:{{company.email}}" } }],
+    };
+
+    act(() => editor.commands.focus("end"));
+    act(() => byName("Link").click());
+    typeInto("mailto:{{company.email}}");
+    apply();
+    // 6.6.0 Step 29: no `mailto:` text, the chip alone with the scheme in its link.
+    expect(changes.at(-1)).toEqual({
+      type: "doc",
+      content: [{ type: "paragraph", content: [{ type: "text", text: "Hello world" }, chip] }],
+    });
+
+    act(() => byName("Link").click());
+    typeInto("tel:+351 1");
+    apply();
+    expect(changes.at(-1)).toEqual({
+      type: "doc",
+      content: [
+        {
+          type: "paragraph",
+          content: [
+            { type: "text", text: "Hello world" },
+            chip,
+            {
+              type: "text",
+              text: "+351 1",
+              marks: [{ type: "link", attrs: { href: "tel:+351 1" } }],
+            },
+          ],
+        },
+      ],
+    });
+  });
+
   it("shows a selected chip's words, and its fallback field", () => {
     const { host, editor } = mount({
       type: "doc",

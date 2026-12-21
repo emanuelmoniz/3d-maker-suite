@@ -258,6 +258,42 @@ test("emails: a link to the company's website shows the address and opens it", a
   );
 });
 
+test("emails: an email and a phone link show the address and the number", async ({ page, app }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await app.api("PATCH", "/api/preferences", {
+    companyEmail: "info@acme.test",
+    companyPhone: "+351 912 345 678",
+  });
+  await page.goto("/settings/emails");
+  await page.getByRole("button", { name: "Edit Alert", exact: true }).click();
+  await expect(page).toHaveURL(/\/settings\/emails\/templates\/builtin-alert$/);
+
+  await selectSection(page, 0);
+  const text = page.getByRole("textbox", { name: "Text of Text" });
+  await text.click();
+  await page.keyboard.press("Control+End");
+
+  // 6.6.0 Step 29: the address goes in without its scheme; the link keeps it.
+  for (const address of ["mailto:{{company.email}}", "tel:{{company.phone}}"]) {
+    await page.getByRole("button", { name: "Link", exact: true }).click();
+    await page.getByLabel("Link address", { exact: true }).fill(address);
+    await page.getByRole("button", { name: "Apply" }).click();
+  }
+
+  // The preview fills the variables: the address and the number as the links, no scheme in sight.
+  const mail = page.frameLocator('iframe[title="Preview of Alert"]');
+  await expect(mail.getByRole("link", { name: "info@acme.test" })).toHaveAttribute(
+    "href",
+    "mailto:info@acme.test",
+  );
+  await expect(mail.getByRole("link", { name: "+351 912 345 678" })).toHaveAttribute(
+    "href",
+    "tel:+351912345678",
+  );
+  await expect(mail.getByText("mailto:")).toHaveCount(0);
+  await expect(mail.getByText("tel:")).toHaveCount(0);
+});
+
 test("emails: edit, preview and send the test email, with the logo inline", async ({
   page,
   app,

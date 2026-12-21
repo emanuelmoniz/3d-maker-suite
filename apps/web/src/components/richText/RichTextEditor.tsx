@@ -1,4 +1,9 @@
-import { type DocumentVariableGroup, type RichDoc, splitVariables } from "@3d-maker-suite/core";
+import {
+  type DocumentVariableGroup,
+  LINK_SCHEME_SHOWN,
+  type RichDoc,
+  splitVariables,
+} from "@3d-maker-suite/core";
 import { EditorContent, useEditor, useEditorState } from "@tiptap/react";
 import {
   type FormEvent,
@@ -328,19 +333,33 @@ function LinkForm({
       setError(t("editor:link.unknown", { name: `{{${unknown[1]}}}` }));
       return;
     }
-    const chain = editor.chain().focus().extendMarkRange("link");
     // Nothing selected: the address goes in as its own text, a variable as its chip, linked.
-    if (editor.state.selection.empty && !editor.isActive("link"))
-      chain
+    // The link is under the cursor only when the cursor is inside linked text; right after an
+    // inserted link the marks at the cursor still say link, but a new Link inserts instead of
+    // rewriting it (6.6.0 Step 29).
+    const selection = editor.state.selection;
+    const onLink = selection.empty
+      ? selection.$from.textOffset > 0 &&
+        selection.$from.marks().some((m) => m.type.name === "link")
+      : editor.isActive("link");
+    if (selection.empty && !onLink) {
+      // A mail or phone link shows only the address or the number (6.6.0 Step 29); the link keeps
+      // the scheme, and alone (`mailto:`) the address goes in as today.
+      const shown = value.replace(LINK_SCHEME_SHOWN, "");
+      editor
+        .chain()
+        .focus()
         .insertContent(
           splitVariables({
             type: "text",
-            text: value,
+            text: shown || value,
             marks: [{ type: "link", attrs: { href: value } }],
           }),
         )
         .run();
-    else chain.setLink({ href: value }).run();
+    } else {
+      editor.chain().focus().extendMarkRange("link").setLink({ href: value }).run();
+    }
     onClose();
   };
   return (

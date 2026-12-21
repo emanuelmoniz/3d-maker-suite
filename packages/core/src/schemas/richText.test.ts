@@ -200,6 +200,9 @@ describe("splitVariables and linkHref (6.6.0 Step 22)", () => {
     expect(linkHref("www.a.io")).toBe("https://www.a.io");
     expect(linkHref("a.io/x?y=1")).toBe("https://a.io/x?y=1");
     expect(linkHref("info@a.io")).toBe("mailto:info@a.io");
+    // 6.6.0 Step 29: a phone link dials, so its spaces leave the address; mailto stays as is.
+    expect(linkHref("tel:+351 912 345 678")).toBe("tel:+351912345678");
+    expect(linkHref("mailto:a@b.io")).toBe("mailto:a@b.io");
     expect(linkHref(" https://a.io ")).toBe("https://a.io");
     expect(linkHref("javascript:alert(1)")).toBeNull();
     expect(linkHref("data:x")).toBeNull();

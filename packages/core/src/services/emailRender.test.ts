@@ -144,6 +144,44 @@ describe("renderEmail (6.5.0 Step 11)", () => {
     expect(r.text).toContain("Open: https://www.acme.test");
   });
 
+  it("shows an email and a phone link as the address and the number, not the scheme", () => {
+    const mail = renderEmail(
+      {
+        subject: "",
+        content: content(
+          text(
+            "m",
+            p(
+              txt("mailto:", "mailto:{{company.email}}"),
+              v("company.email", "mailto:{{company.email}}"),
+            ),
+          ),
+        ),
+      },
+      { "company.email": "info@acme.test" },
+    );
+    expect(mail.html).toContain('<a href="mailto:info@acme.test"');
+    expect(mail.html).toContain(">info@acme.test</a>");
+    expect(mail.html).not.toContain("mailto:info@acme.test</a>");
+    expect(mail.text).toBe("info@acme.test");
+
+    const phone = renderEmail(
+      {
+        subject: "",
+        content: content(
+          text(
+            "n",
+            p(txt("tel:", "tel:{{company.phone}}"), v("company.phone", "tel:{{company.phone}}")),
+          ),
+        ),
+      },
+      { "company.phone": "+351 912 345 678" },
+    );
+    expect(phone.html).toContain('href="tel:+351912345678"');
+    expect(phone.html).toContain(">+351 912 345 678</a>");
+    expect(phone.html).not.toContain("tel:+351912345678</a>");
+  });
+
   it("draws a button that every client shows, its label readable on its colour", () => {
     const r = renderEmail(
       {

@@ -14,7 +14,7 @@ import type {
   RichMark,
   RichTableCell,
 } from "../schemas/richText.ts";
-import { linkHref, SAFE_LINK } from "../schemas/richText.ts";
+import { LINK_SCHEME_SHOWN, linkHref, SAFE_LINK } from "../schemas/richText.ts";
 import { fillTemplate } from "./email.ts";
 import { allVariablesEmpty, fillRichText, richHasContent } from "./richTextFill.ts";
 
@@ -466,7 +466,7 @@ export function renderEmailHtml(content: EmailContent, o: EmailHtmlOptions = {})
 // Plain text
 
 /** Without the scheme a reader doesn't need to see twice: `mailto:a@b` against `a@b`. */
-const bare = (href: string) => href.replace(/^(mailto:|tel:)/i, "");
+const bare = (href: string) => href.replace(LINK_SCHEME_SHOWN, "");
 
 function inlinesText(content: RichInline[] | undefined) {
   let out = "";

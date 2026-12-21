@@ -7,7 +7,7 @@ import type {
   RichNode,
   RichTableCell,
 } from "../schemas/richText.ts";
-import { linkHref, richVariables, splitVariables } from "../schemas/richText.ts";
+import { LINK_SCHEME_SHOWN, linkHref, richVariables, splitVariables } from "../schemas/richText.ts";
 
 /**
  * Variables filled into rich text (6.5.0 Step 5, ADR-0026), with the rules the 6.4 text blocks had:
@@ -17,7 +17,8 @@ import { linkHref, richVariables, splitVariables } from "../schemas/richText.ts"
  * variable's fallback ("—") counts as a value. Since 6.6.0 Step 22 a text node holding `{{name}}`
  * is cut at it first (`splitVariables`), so a template saved with a variable as plain text fills
  * without editing it; filled values are never cut again, so a value holding `{{company.vat}}` stays
- * text.
+ * text. Since 6.6.0 Step 29 a filled link whose text repeats its scheme (a template saved with
+ * `mailto:` before the chip) shows only the address or the number; the link keeps the scheme.
  */
 
 type Vars = Record<string, string>;
@@ -91,7 +92,20 @@ export function fillInlines(
         if (part) filled.push({ type: "text", text: part, ...marks });
       }
     }
-    out.push(filled);
+    // 6.6.0 Step 29: a template saved before it writes the scheme in its text (`mailto:` before
+    // the chip); the filled link shows only the address or the number.
+    out.push(
+      filled.flatMap((n): RichInline[] => {
+        if (n.type !== "text") return [n];
+        const link = n.marks?.find((m) => m.type === "link");
+        if (link?.type !== "link" || !LINK_SCHEME_SHOWN.test(link.attrs.href)) return [n];
+        const scheme = LINK_SCHEME_SHOWN.exec(n.text);
+        const shown = LINK_SCHEME_SHOWN.exec(link.attrs.href);
+        if (!scheme || !shown || shown[0].toLowerCase() !== scheme[0].toLowerCase()) return [n];
+        const rest = n.text.slice(scheme[0].length);
+        return rest ? [{ ...n, text: rest }] : [];
+      }),
+    );
   }
   if (!out.length) return null;
   return out.flatMap((l, i) => (i ? [{ type: "hardBreak" } as RichInline, ...l] : l));
