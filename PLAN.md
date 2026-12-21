@@ -9,6 +9,7 @@ Only the plan in progress lives here. Earlier plans (4.1.0 to 6.5.0) were remove
 | Step | Title | Status | Builder | Effort | Verifier | Effort |
 | --- | --- | --- | --- | --- | --- | --- |
 | Release 6.6.0 | Docs, push & stable release | todo | Claude · Haiku | Low | none | - |
+| 34 | Quote: a project's file cards in the same accent color as an uploaded file's card | todo | Qwen | low | Sonnet | Medium |
 | 33 | Quote: Add project, Select a 3MF file and Upload file as primary buttons when they are the next thing to press | ✅ verified | Qwen | low | Sonnet | Medium |
 | 32 | Quote: project and file cards in two shades of the accent color, with (PROJECT) or (FILE) before the name | ✅ verified | Qwen | high | Sonnet | Medium |
 | 31 | Every folding card: the name on its own full-width line when the card is narrow (Integrations, Sources, project, file and plate cards) | ✅ verified | Qwen | high | Opus | High |
@@ -1423,6 +1424,28 @@ Nothing about what is saved or priced changes, except the status of a new quote.
 **Fix list:** -
 **Verify log:**
 - Round 1 · verified · clean · nothing
+
+### Step 34 - Quote: a project's file cards in the same accent color as an uploaded file's card
+**Status:** todo
+**Builder:** Qwen · low · **Verifier:** Sonnet · Medium
+**Needs:** Step 32
+**Why:** after Step 32 an uploaded file's card in **Files and plates** has a faint tint of the accent color, but the file cards inside a project card are still plain white (`bg-surface`), so the same kind of thing has two looks. `bg-accent/5` can't just be copied to them: it is see-through, and on the project card's own tint (`bg-accent/15`) it would come out darker than the uploaded file's card. So both use one new solid color.
+**Read first:** `apps/web/src/styles.css` lines 1-68 (the tokens) · `apps/web/src/components/SliceSetup.tsx`, `SliceSetupProps` (Grep `single?: boolean`), the start of `SliceSetup` (its destructured props) and the file card (Grep `<fieldset key={f.path}`) · `apps/web/src/pages/quotes/QuoteFormPage.tsx`, `PlateGroup` (Grep `bg-accent/5`)
+**Copy from:** `styles.css`, `--accent-soft` and `--color-accent-soft` (how a token is declared and registered) · `SliceSetupProps.single` (an optional boolean prop with its comment)
+**Scope:**
+1. `apps/web/src/styles.css`: in the first `:root` block, after `--accent-soft`, add `--file-card: color-mix(in srgb, var(--accent) 5%, var(--surface));` with a short comment (a quote's file cards: a faint accent tint, solid, so it looks the same on any background). Only there: the dark theme and the other accent colors change `--accent` and `--surface`, and it follows them. In `@theme inline`, after `--color-accent-soft`, add `--color-file-card: var(--file-card);`. This gives the class `bg-file-card`.
+2. `QuoteFormPage.tsx`, `PlateGroup`: the section's background for `kind === "file"` is `bg-file-card` instead of `bg-accent/5` (it looks the same as before). The project's stays `bg-accent/15`. Pass the new prop `tintFiles` to its `SliceSetup`.
+3. `SliceSetup.tsx`: a new optional prop `tintFiles?: boolean` ("A quote's file cards have the tint of its uploaded files' cards (Step 34)"). The file card's `fieldset` gets `className={cx("min-w-0 rounded-lg border border-border", tintFiles ? "bg-file-card" : "bg-surface")}` (`cx` is already imported). `single` draws no file card, so nothing changes there.
+4. Nothing else changes: the **Add files** and **Defaults** cards and the fields keep their backgrounds, the plate cards inside have none of their own and show the file card's, a project's file gets no (FILE) tag, and the project edit page (`SlicingSetup.tsx`) doesn't pass `tintFiles`, so its file cards stay as they are.
+**i18n:** none
+**Tests:** e2e `e2e/quote-slicing.e2e.ts`, in the test "quote from a project: filled, preset changed, sliced, file added, saved, reopened" (its first test; the project there has a ticked plate, so its file card shows), right after `await openSections(page, "(File) Second.3mf");`: the computed `background-color` of the project's file card, `page.getByRole("region", { name: "(Project) 001-Benchy", exact: true }).getByRole("group", { name: "benchy.3mf", exact: true })`, is the same as that of `page.getByRole("region", { name: "(File) Second.3mf", exact: true })`, and differs from the project card's. Copy the `evaluate((el) => getComputedStyle(el).backgroundColor)` lines from the test "the Print Setup sections: a project and a file with their number of prints", which must still pass unchanged
+**Docs:** `wiki/Quotes.md` "Print setup", the **Files and plates** bullet about a project's card: replace its last sentence "Open it for its files." with "Open it for its files, whose cards have the same fainter shade as an uploaded file's." · screenshots: no (no screenshot shows an open project card)
+**Checks:** `pnpm check:changed --step 34 --e2e e2e/quote-slicing.e2e.ts e2e/project-slicing.e2e.ts`
+**Done when:** in a quote, every file card inside a project card has exactly the color of an uploaded file's card, in the light and the dark theme and with every accent color; the project card around them keeps its stronger tint; the file cards on a project's edit page look as before
+**Commit:** `feat(quotes): a project's file cards tinted like an uploaded file's`
+**Handoff:** -
+**Fix list:** -
+**Verify log:** -
 
 ## Release
 
