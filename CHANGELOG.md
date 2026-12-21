@@ -2,6 +2,27 @@
 
 All notable changes are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [6.6.0-alpha.8] - 2026-12-21
+
+Pre-release, eighth of 6.6.0. Lists everything since 6.6.0-alpha.7. Back up before updating. No migrations. Updating keeps all data. Connectors update to the hub's version. This pre-release does not publish the wiki or the documentation site.
+
+### Changed
+- **The print setup's file cards under Defaults**: a project's print setup has no **Files** section any more; its file cards stand under **Defaults** ([wiki/Projects.md](wiki/Projects.md))
+- **Project and file cards told apart on a quote**: a project is a folding card with a stronger accent tint and a **(PROJECT)** tag, an uploaded file a fainter one with **(FILE)**; a project's file cards have the same fainter tint as an uploaded file's, show a **(FILE)** tag and their plate count, and have no checkbox ([wiki/Quotes.md](wiki/Quotes.md))
+- **A folding card's name on its own line** when the card is narrow, with its checkbox, picture, buttons and fields under it ([wiki/Quotes.md](wiki/Quotes.md))
+- **The print setup's next button stands out** ([wiki/Quotes.md](wiki/Quotes.md))
+
+### Fixed
+- **An email or phone link shows the address or the number**, not `mailto:` or `tel:`, in the editor's preview, the sent email and a document ([wiki/Documents.md](wiki/Documents.md))
+
+### Not tested on real hardware
+- A short spool's split and weight correction, and a slot that ran empty during a real Bambu LAN print (R16)
+- A Bambu LAN print that ended while the app restarted (R11) or while it was down across two prints (R13), and a printer at its connection limit (R12)
+- A cancelled print raising its warning on the A1, grams of a Bambu LAN print from the job file end to end (R10), the A1 in LAN Only mode with a print started over LAN (R2), the A1 through a container connector (R1)
+- The filament preset an AMS slot reports for a spool without a tag (R14), envelope windows on paper and a real spool swap in the AMS (R15)
+- Printers of other brands and a real Spoolman (R3), a connector on ARM64 (R4), a NAS or server with Docker and real shares (R5), Windows Server headless (R6), images with a managed slicer as the PUID user (R7), Uninstall and Undo on macOS and Linux (R9)
+- The humidity of a first AMS (a level) and of an AMS HT
+
 ## [6.6.0-alpha.7] - 2026-12-21
 
 Pre-release, seventh of 6.6.0. Lists everything since 6.6.0-alpha.6. Back up before updating. No migrations. Updating keeps all data. Connectors update to the hub's version. This pre-release does not publish the wiki or the documentation site.
