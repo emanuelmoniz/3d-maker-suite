@@ -20,6 +20,7 @@ export function FoldHeader({
   onToggle,
   title,
   subtitle,
+  prefix,
   icon,
   as: Heading = "h2",
   small,
@@ -35,6 +36,8 @@ export function FoldHeader({
   title: string;
   /** Muted lines under the title (phrasing content only: it is inside the button). */
   subtitle?: ReactNode;
+  /** Inside the button, before the name: a tag that is part of the heading's text (Step 32). */
+  prefix?: ReactNode;
   /** A small icon or avatar inside the button, before the title. */
   icon?: ReactNode;
   /** Heading level: h2 for a page section, h3 and below for a card inside one. */
@@ -86,7 +89,10 @@ export function FoldHeader({
             {icon}
             <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1">
               <span className="grid min-w-0">
-                <span className="wrap-anywhere">{title}</span>
+                <span className="wrap-anywhere">
+                  {prefix}
+                  {title}
+                </span>
                 {subtitle && <span className="text-sm font-normal text-muted">{subtitle}</span>}
               </span>
               {meta}

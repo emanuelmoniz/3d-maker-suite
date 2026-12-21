@@ -103,6 +103,8 @@
     "uploadFailed": "Couldn't read that file. Only .3mf files can be added.",
     "removeFile": "Remove {{name}}",
     "sliceHint": "Slices the plates that have no time and weight yet, with the slicer on this computer.",
+    "projectTag": "(Project)",
+    "fileTag": "(File)",
     "plates": "Files and plates",
     "platesHint": "The projects and files of this quote. Tick the plates one print takes and choose the printer, process preset and filament for each. Each project starts with its own print setup. Plates marked “Needs slicing” get their time and weight when you click Slice.",
     "byHand": "Print by hand",

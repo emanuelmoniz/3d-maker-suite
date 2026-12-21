@@ -10,7 +10,7 @@ Only the plan in progress lives here. Earlier plans (4.1.0 to 6.5.0) were remove
 | --- | --- | --- | --- | --- | --- | --- |
 | Release 6.6.0 | Docs, push & stable release | todo | Claude · Haiku | Low | none | - |
 | 33 | Quote: Add project, Select a 3MF file and Upload file as primary buttons when they are the next thing to press | todo | Qwen | low | Sonnet | Medium |
-| 32 | Quote: project and file cards in two shades of the accent color, with (PROJECT) or (FILE) before the name | todo | Qwen | high | Sonnet | Medium |
+| 32 | Quote: project and file cards in two shades of the accent color, with (PROJECT) or (FILE) before the name | ✅ verified | Qwen | high | Sonnet | Medium |
 | 31 | Every folding card: the name on its own full-width line when the card is narrow (Integrations, Sources, project, file and plate cards) | built | Qwen | high | Opus | High |
 | 30 | Print setup: no "Files" folding section; the file cards stand under Defaults | ✅ verified | Qwen | high | Sonnet | Medium |
 | 29 | Template editor: a `mailto:` or `tel:` link from a variable shows only the email or the phone number | ✅ verified | Qwen | high | Sonnet | Medium |
@@ -1388,7 +1388,7 @@ Nothing about what is saved or priced changes, except the status of a new quote.
 **Verify log:** -
 
 ### Step 32 - Quote: project and file cards in two shades of the accent color, with (PROJECT) or (FILE) before the name
-**Status:** todo
+**Status:** verified
 **Builder:** Qwen · high · **Verifier:** Sonnet · Medium
 **Needs:** Step 31
 **Why:** in **Files and plates** a project card and an uploaded file's card look the same, and a project's file has the same kind of name as an uploaded file. The user chose a tinted background from the accent color (the one the user picks in Settings → Appearance, so it follows that and the dark theme): a stronger tint for a project, a fainter one for a file, and a tag before the name.
@@ -1406,9 +1406,11 @@ Nothing about what is saved or priced changes, except the status of a new quote.
 **Checks:** `pnpm check:changed --step 32 --e2e e2e/quotes.e2e.ts e2e/quote-slicing.e2e.ts e2e/orders.e2e.ts e2e/route-access.e2e.ts`
 **Done when:** in a quote's **Files and plates**, a project card is tinted with the accent color and its name reads "(PROJECT) …", an uploaded file's card is tinted more faintly and reads "(FILE) …", in the light and the dark theme and with another accent color
 **Commit:** `feat(quotes): project and file cards told apart by tint and tag`
-**Handoff:** -
+**Handoff:**
+-
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · clean · nothing
 
 ### Step 33 - Quote: Add project, Select a 3MF file and Upload file as primary buttons when they are the next thing to press
 **Status:** todo

@@ -89,6 +89,7 @@ import {
   useUploadQuoteFile,
   withProjectSlices,
 } from "../../lib/cost.ts";
+import { cx } from "../../lib/cx.ts";
 import { spoolName, useFilamentPresets, useSpools } from "../../lib/filament.ts";
 import { formatDate, formatList, formatWeight } from "../../lib/format.ts";
 import { useUrlListQuery, withOwn } from "../../lib/list.ts";
@@ -475,6 +476,7 @@ function ByHand({
  */
 function PlateGroup({
   label,
+  kind,
   onRemove,
   removeLabel,
   prints,
@@ -490,6 +492,8 @@ function PlateGroup({
 }: {
   /** The group's name: its title and accessible name. */
   label: string;
+  /** A project's or an uploaded file's card: its tint and the tag before its name (Step 32). */
+  kind: "project" | "file";
   onRemove?: () => void;
   removeLabel?: string;
   /** The group's number of prints (Step 25b), in the heading's end, left of the remove button. */
@@ -505,6 +509,7 @@ function PlateGroup({
   plateInfo: (key: string) => ReactNode;
   children?: ReactNode;
 }) {
+  const { t } = useTranslation();
   // Plates unticked here, so ticking one again brings its setup (and slice) back.
   const [unticked, setUnticked] = useState<SlicedPlate[]>([]);
   // A folding card, as the print setup's files: closed at first, the name and remove outside.
@@ -518,7 +523,13 @@ function PlateGroup({
     onChange(changePlates(next, plates, [...gone, ...unticked, ...saved]));
   };
   return (
-    <section aria-labelledby={heading} className="rounded-lg border border-border bg-surface">
+    <section
+      aria-labelledby={heading}
+      className={cx(
+        "rounded-lg border border-border",
+        kind === "project" ? "bg-accent/15" : "bg-accent/5",
+      )}
+    >
       <FoldHeader
         as="h4"
         headingId={heading}
@@ -526,6 +537,11 @@ function PlateGroup({
         open={open}
         onToggle={() => setOpen(!open)}
         title={label}
+        prefix={
+          <span className="mr-1.5 text-xs font-semibold tracking-wide text-muted uppercase">
+            {t(kind === "project" ? "costs:form.projectTag" : "costs:form.fileTag")}{" "}
+          </span>
+        }
         end={
           <>
             {prints && (
@@ -575,6 +591,7 @@ function ProjectPlates({
     <PlateGroup
       {...group}
       label={name}
+      kind="project"
       removeLabel={t("costs:form.removeProject", { name })}
       saved={setup ? fromProject(setup) : []}
       projectSlicerId={project?.slicerIntegrationId}
@@ -1225,6 +1242,7 @@ function QuoteForm({ ctx, editing }: { ctx: CostContext; editing?: Quote }) {
                   <PlateGroup
                     key={u.id}
                     label={u.name}
+                    kind="file"
                     single
                     onRemove={() => removeUpload(u)}
                     removeLabel={t("costs:form.removeFile", { name: u.name })}

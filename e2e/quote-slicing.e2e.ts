@@ -95,7 +95,7 @@ test("quote from a project: filled, preset changed, sliced, file added, saved, r
   await pick(page.getByRole("combobox", { name: "Select a project", exact: true }), "001-Benchy");
   await page.getByRole("button", { name: "Add project" }).click();
   // The project is a folding card, closed at first; open it, then its Add files picker.
-  await openSections(page, "001-Benchy", "Add files");
+  await openSections(page, "(Project) 001-Benchy", "Add files");
   await expandPlates(page);
   await expect(file).toBeChecked();
   await expect(page.getByText(/^1h · \d+ g$/).first()).toBeVisible();
@@ -124,14 +124,14 @@ test("quote from a project: filled, preset changed, sliced, file added, saved, r
 
   // A .3mf that isn't in the project: its plate 1 adds 1 h, ticked at once on upload.
   await uploadQuoteFile(page, "Second.3mf", readFileSync(fixture));
-  await openSections(page, "Second.3mf");
-  await expandPlates(page.getByRole("region", { name: "Second.3mf" }));
+  await openSections(page, "(File) Second.3mf");
+  await expandPlates(page.getByRole("region", { name: "(File) Second.3mf" }));
   await page.getByRole("button", { name: "Slice" }).click();
   await expect(page.getByText("Every plate is sliced and up to date.")).toBeVisible();
   await expect(energy).toHaveText(/2[.,]50/);
 
   // That file's plates leave energy out (Step 23d): back to the project's 1.50, and said so.
-  const second = page.getByRole("region", { name: "Second.3mf" });
+  const second = page.getByRole("region", { name: "(File) Second.3mf" });
   for (const plate of await second.getByRole("region", { name: /^Production cost of / }).all())
     await plate.getByRole("switch", { name: "Energy" }).click({ force: true });
   await expect(energy).toHaveText(/1[.,]50/);
@@ -154,10 +154,10 @@ test("quote from a project: filled, preset changed, sliced, file added, saved, r
   await expect(page.getByLabel("Prints", { exact: true })).toHaveValue("2");
   await expect(cost).toHaveText(saved.cost ?? "");
   await expect(price).toHaveText(saved.price ?? "");
-  await openSections(page, "Second.3mf");
-  await expandPlates(page.getByRole("region", { name: "Second.3mf" }));
+  await openSections(page, "(File) Second.3mf");
+  await expandPlates(page.getByRole("region", { name: "(File) Second.3mf" }));
   // Every plate of the file came ticked on upload (Step 26b).
-  const plates = page.getByRole("region", { name: "Second.3mf" }).getByRole("checkbox");
+  const plates = page.getByRole("region", { name: "(File) Second.3mf" }).getByRole("checkbox");
   expect(await plates.count()).toBeGreaterThan(0);
   for (const plate of await plates.all()) await expect(plate).toBeChecked();
 });
@@ -169,7 +169,7 @@ test("a quote's defaults set one spool on every slot, saved with the quote", asy
   await seedSpool(app.api);
   await page.goto("/quotes/new");
   await uploadQuoteFile(page, "Benchy.3mf", readFileSync(fixture));
-  await openSections(page, "Benchy.3mf");
+  await openSections(page, "(File) Benchy.3mf");
   // The quote's print setup folds like a project's: the Defaults card holds Configurations,
   // and the Defaults card's body appears once a plate is on the list.
   await openSections(page, "Defaults", "Configurations");
@@ -183,7 +183,7 @@ test("a quote's defaults set one spool on every slot, saved with the quote", asy
   await page.getByRole("button", { name: "Save quote" }).click();
   await expect(page.getByRole("heading", { name: `${Y}/001`, level: 1 })).toBeVisible();
   await page.reload();
-  await openSections(page, "Benchy.3mf", "Defaults", "Configurations");
+  await openSections(page, "(File) Benchy.3mf", "Defaults", "Configurations");
   await expandPlates(page);
   await expect(spools.first()).toHaveValue(/#ff0000/);
   for (const spool of await spools.all()) await expect(spool).toHaveValue(/#ff0000/);
@@ -369,11 +369,11 @@ test("a project, a file and a print by hand count their own number of times", as
   await pick(page.getByRole("combobox", { name: "Select a project", exact: true }), "001-Benchy");
   await (await section("Project")).getByLabel("Nr. of prints", { exact: true }).fill("2");
   await page.getByRole("button", { name: "Add project" }).click();
-  await openSections(page, "001-Benchy", "Add files");
+  await openSections(page, "(Project) 001-Benchy", "Add files");
   await expect(energy).toHaveText(/2[.,]00/);
   // A file outside the project: its plate 1 adds 1 h, ticked at once, printed three times.
   await uploadQuoteFile(page, "Second.3mf", readFileSync(fixture), 3);
-  await openSections(page, "Second.3mf");
+  await openSections(page, "(File) Second.3mf");
   await page.getByRole("button", { name: "Slice" }).click();
   await expect(page.getByText("Every plate is sliced and up to date.")).toBeVisible();
   await expect(energy).toHaveText(/5[.,]00/);
@@ -437,25 +437,43 @@ test("the Print Setup sections: a project and a file with their number of prints
   await page.getByRole("button", { name: "Add project" }).click();
   await uploadQuoteFile(page, "Second.3mf", readFileSync(fixture), 3);
   // Both cards show their number of prints, and every plate of the file is ticked at once.
-  await openSections(page, "001-Benchy", "Second.3mf");
+  await openSections(page, "(Project) 001-Benchy", "(File) Second.3mf");
   await expect(page.getByLabel("Number of prints of 001-Benchy", { exact: true })).toHaveValue("2");
   await expect(page.getByLabel("Number of prints of Second.3mf", { exact: true })).toHaveValue("3");
-  const filePlates = page.getByRole("region", { name: "Second.3mf" }).getByRole("checkbox");
+  // The cards are tinted with the accent color and tagged (Step 32): a project stands out more.
+  const projectCard = page.getByRole("region", { name: "(Project) 001-Benchy", exact: true });
+  const fileCard = page.getByRole("region", { name: "(File) Second.3mf", exact: true });
+  await expect(projectCard.getByRole("heading").first()).toHaveText(/^\(Project\) 001-Benchy/);
+  await expect(fileCard.getByRole("heading").first()).toHaveText(/^\(File\) Second.3mf/);
+  const setup = page.getByRole("region", { name: "Print Setup" });
+  const [projectBg, fileBg, surfaceBg] = await Promise.all([
+    projectCard.evaluate((el) => getComputedStyle(el).backgroundColor),
+    fileCard.evaluate((el) => getComputedStyle(el).backgroundColor),
+    setup.evaluate((el) => getComputedStyle(el).backgroundColor),
+  ]);
+  expect(projectBg).not.toBe(fileBg);
+  expect(projectBg).not.toBe(surfaceBg);
+  expect(fileBg).not.toBe(surfaceBg);
+  const filePlates = page.getByRole("region", { name: "(File) Second.3mf" }).getByRole("checkbox");
   expect(await filePlates.count()).toBeGreaterThan(0);
   for (const plate of await filePlates.all()) await expect(plate).toBeChecked();
   // The file's card has no Add files picker; the project's card has one.
   await expect(
-    page.getByRole("region", { name: "Second.3mf" }).getByRole("button", { name: "Add files" }),
+    page
+      .getByRole("region", { name: "(File) Second.3mf" })
+      .getByRole("button", { name: "Add files" }),
   ).toHaveCount(0);
   await expect(
-    page.getByRole("region", { name: "001-Benchy" }).getByRole("button", { name: "Add files" }),
+    page
+      .getByRole("region", { name: "(Project) 001-Benchy" })
+      .getByRole("button", { name: "Add files" }),
   ).toHaveCount(1);
   // The same file again: it is not added twice; a line says so.
   await uploadQuoteFile(page, "Second.3mf", readFileSync(fixture));
   await expect((await section("Upload file")).getByRole("status")).toHaveText(
     "Second.3mf is already on this quote. Change its number of prints instead.",
   );
-  await expect(page.getByRole("region", { name: "Second.3mf" })).toHaveCount(1);
+  await expect(page.getByRole("region", { name: "(File) Second.3mf" })).toHaveCount(1);
   // Removing both parts makes Files and plates go; Print by hand stays. The Overview's Quote
   // lines has its own remove buttons with the same names (Step 26d), so the cards are scoped.
   await page
@@ -493,18 +511,28 @@ test("quotes: project, file and plate cards keep their names readable on a phone
   );
   await page.getByRole("button", { name: "Add project" }).click();
   await uploadQuoteFile(page, "keychain_holder_large_v2.3mf", readFileSync(fixture));
-  await openSections(page, "001-Robot arm for the workshop shelf", "keychain_holder_large_v2.3mf");
+  await openSections(
+    page,
+    "(Project) 001-Robot arm for the workshop shelf",
+    "(File) keychain_holder_large_v2.3mf",
+  );
   await expandPlates(
-    page.getByRole("region", { name: "keychain_holder_large_v2.3mf", exact: true }),
+    page.getByRole("region", { name: "(File) keychain_holder_large_v2.3mf", exact: true }),
   );
 
   const project = page.getByRole("region", {
-    name: "001-Robot arm for the workshop shelf",
+    name: "(Project) 001-Robot arm for the workshop shelf",
     exact: true,
   });
-  const file = page.getByRole("region", { name: "keychain_holder_large_v2.3mf", exact: true });
+  const file = page.getByRole("region", {
+    name: "(File) keychain_holder_large_v2.3mf",
+    exact: true,
+  });
   const projectHeader = await box(
-    project.getByRole("button", { name: "001-Robot arm for the workshop shelf", exact: true }),
+    project.getByRole("button", {
+      name: "(Project) 001-Robot arm for the workshop shelf",
+      exact: true,
+    }),
   );
   const projectRemove = await box(
     project.getByRole("button", {
@@ -513,7 +541,7 @@ test("quotes: project, file and plate cards keep their names readable on a phone
     }),
   );
   const fileHeader = await box(
-    file.getByRole("button", { name: "keychain_holder_large_v2.3mf", exact: true }),
+    file.getByRole("button", { name: "(File) keychain_holder_large_v2.3mf", exact: true }),
   );
   const fileRemove = await box(
     file.getByRole("button", { name: "Remove keychain_holder_large_v2.3mf", exact: true }),
@@ -545,7 +573,10 @@ test("quotes: project, file and plate cards keep their names readable on a phone
   // On a wide screen the remove and the plate's checkbox are back on their names' rows.
   await page.setViewportSize({ width: 1280, height: 900 });
   const wideProjectHeader = await box(
-    project.getByRole("button", { name: "001-Robot arm for the workshop shelf", exact: true }),
+    project.getByRole("button", {
+      name: "(Project) 001-Robot arm for the workshop shelf",
+      exact: true,
+    }),
   );
   const wideProjectRemove = await box(
     project.getByRole("button", {
