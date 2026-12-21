@@ -1,9 +1,11 @@
 import { copyFileSync, mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import type { Locator } from "@playwright/test";
 import { expect, test } from "./fixtures.ts";
 import {
   addRoots,
   expandPlates,
+  hasHorizontalScroll,
   insertPreset,
   openSections,
   pick,
@@ -14,6 +16,13 @@ import {
 
 const fixture = join(import.meta.dirname, "../packages/3mf/fixtures/multi_color.3mf");
 const Y = new Date().getFullYear();
+
+/** An element's box, or a failure: the geometry tests below need one. */
+const box = async (loc: Locator) => {
+  const b = await loc.boundingBox();
+  if (!b) throw new Error("element has no box");
+  return b;
+};
 
 test("quote from a project: filled, preset changed, sliced, file added, saved, reopened the same", async ({
   page,
@@ -459,4 +468,105 @@ test("the Print Setup sections: a project and a file with their number of prints
     .click();
   await expect(page.getByRole("heading", { name: "Files and plates", exact: true })).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "Print by hand", exact: true })).toBeVisible();
+});
+
+// 6.6.0 Step 31: the quote's project, file and plate cards keep their names readable on a phone.
+test("quotes: project, file and plate cards keep their names readable on a phone", async ({
+  page,
+  app,
+}) => {
+  const root = join(app.dataDir, "models");
+  const dir = join(root, "Robot arm for the workshop shelf");
+  mkdirSync(dir, { recursive: true });
+  copyFileSync(fixture, join(dir, "robot-arm.3mf"));
+  await addRoots(app.api, root);
+  await app.api("POST", "/api/projects", {
+    name: "Robot arm for the workshop shelf",
+    folderPath: dir,
+  });
+
+  await page.setViewportSize({ width: 375, height: 900 });
+  await page.goto("/quotes/new");
+  await pick(
+    page.getByRole("combobox", { name: "Select a project", exact: true }),
+    "001-Robot arm for the workshop shelf",
+  );
+  await page.getByRole("button", { name: "Add project" }).click();
+  await uploadQuoteFile(page, "keychain_holder_large_v2.3mf", readFileSync(fixture));
+  await openSections(page, "001-Robot arm for the workshop shelf", "keychain_holder_large_v2.3mf");
+  await expandPlates(
+    page.getByRole("region", { name: "keychain_holder_large_v2.3mf", exact: true }),
+  );
+
+  const project = page.getByRole("region", {
+    name: "001-Robot arm for the workshop shelf",
+    exact: true,
+  });
+  const file = page.getByRole("region", { name: "keychain_holder_large_v2.3mf", exact: true });
+  const projectHeader = await box(
+    project.getByRole("button", { name: "001-Robot arm for the workshop shelf", exact: true }),
+  );
+  const projectRemove = await box(
+    project.getByRole("button", {
+      name: "Remove 001-Robot arm for the workshop shelf",
+      exact: true,
+    }),
+  );
+  const fileHeader = await box(
+    file.getByRole("button", { name: "keychain_holder_large_v2.3mf", exact: true }),
+  );
+  const fileRemove = await box(
+    file.getByRole("button", { name: "Remove keychain_holder_large_v2.3mf", exact: true }),
+  );
+  // The first plate of the file: its checkbox sits under its name on a narrow card.
+  const plate = file
+    .locator("li")
+    .filter({ has: page.getByRole("checkbox") })
+    .first();
+  const plateHeader = await box(plate.locator("button[aria-expanded]").first());
+  const plateCheck = await box(plate.getByRole("checkbox").first());
+  const byHand = page.getByRole("region", { name: "Print by hand", exact: true });
+  const byHandHeader = await box(
+    byHand.getByRole("button", { name: "Print by hand", exact: true }),
+  );
+
+  // Each card's name takes the first line, nearly its whole width; its remove is under it.
+  expect(projectHeader.width).toBeGreaterThanOrEqual((await box(project)).width - 24);
+  expect(projectRemove.y).toBeGreaterThanOrEqual(projectHeader.y + projectHeader.height - 1);
+  expect(fileHeader.width).toBeGreaterThanOrEqual((await box(file)).width - 24);
+  expect(fileRemove.y).toBeGreaterThanOrEqual(fileHeader.y + fileHeader.height - 1);
+  expect(plateCheck.y).toBeGreaterThanOrEqual(plateHeader.y + plateHeader.height - 1);
+  expect(byHandHeader.width).toBeGreaterThanOrEqual((await box(byHand)).width - 72);
+  expect(await hasHorizontalScroll(page)).toBe(false);
+
+  await page.setViewportSize({ width: 320, height: 900 });
+  expect(await hasHorizontalScroll(page)).toBe(false);
+
+  // On a wide screen the remove and the plate's checkbox are back on their names' rows.
+  await page.setViewportSize({ width: 1280, height: 900 });
+  const wideProjectHeader = await box(
+    project.getByRole("button", { name: "001-Robot arm for the workshop shelf", exact: true }),
+  );
+  const wideProjectRemove = await box(
+    project.getByRole("button", {
+      name: "Remove 001-Robot arm for the workshop shelf",
+      exact: true,
+    }),
+  );
+  expect(wideProjectRemove.y + wideProjectRemove.height / 2).toBeGreaterThanOrEqual(
+    wideProjectHeader.y,
+  );
+  expect(wideProjectRemove.y + wideProjectRemove.height / 2).toBeLessThanOrEqual(
+    wideProjectHeader.y + wideProjectHeader.height,
+  );
+  const widePlate = file
+    .locator("li")
+    .filter({ has: page.getByRole("checkbox") })
+    .first();
+  const widePlateHeader = await box(widePlate.locator("button[aria-expanded]").first());
+  const widePlateCheck = await box(widePlate.getByRole("checkbox").first());
+  expect(widePlateCheck.y + widePlateCheck.height / 2).toBeGreaterThanOrEqual(widePlateHeader.y);
+  expect(widePlateCheck.y + widePlateCheck.height / 2).toBeLessThanOrEqual(
+    widePlateHeader.y + widePlateHeader.height,
+  );
 });

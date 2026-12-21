@@ -37,7 +37,7 @@ Under the title, **Add integration** opens the [add form](#add-or-edit-an-integr
 
 There is one card for each account type or slicer, such as **Bambu Cloud**, **Moonraker (Klipper)** or **OrcaSlicer**. Accounts and printers come first, then slicers. A card only exists once something is set up under it.
 
-A card is closed at first. Click its title to open it. The page remembers which cards you opened, in this browser. A card with an error opens by itself.
+A card is closed at first. Click its title to open it. The page remembers which cards you opened, in this browser. A card with an error opens by itself. On a narrow screen a card's name takes the first line, with its buttons and fields under it.
 
 On the closed card you see:
 

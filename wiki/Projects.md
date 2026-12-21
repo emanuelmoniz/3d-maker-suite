@@ -297,7 +297,7 @@ When the project's folder is on another computer, **Files** is a flat list of wh
 
 ## Print setup
 
-Print setup tells the app how to slice the project, so it can show print time, weight and cost. It is on the edit page, in the **Print setup** card, which only shows for a project with `.3mf` files in a working folder. The card's sections collapse: **Add files** (the file picker) and **Defaults** (the project-wide settings and the defaults for all plates) start closed, then the cards of the files you added stand under them, with an **Expand all** button above them. There is no **Files** section to open.
+Print setup tells the app how to slice the project, so it can show print time, weight and cost. It is on the edit page, in the **Print setup** card, which only shows for a project with `.3mf` files in a working folder. The card's sections collapse: **Add files** (the file picker) and **Defaults** (the project-wide settings and the defaults for all plates) start closed, then the cards of the files you added stand under them, with an **Expand all** button above them. There is no **Files** section to open. On a narrow screen a card's name takes the first line, with its checkbox, picture, buttons and fields under it.
 
 ### Project-wide settings
 

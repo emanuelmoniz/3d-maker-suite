@@ -1105,27 +1105,27 @@ export function SliceSetup({
                 onToggle={() => toggle(key)}
                 title={name}
                 start={
-                  <PickBox
-                    label={t("projects:slicing.usePlate", { plate: name })}
-                    checked={!!setup}
-                    disabled={disabled}
-                    onChange={(on) => {
-                      keep(f.path, true);
-                      setPlate(f, p, on);
-                    }}
-                  />
-                }
-                icon={
-                  p.thumbnail && f.thumbnailUrl ? (
-                    <img
-                      src={f.thumbnailUrl(p.thumbnail)}
-                      alt=""
-                      loading="lazy"
-                      className="size-16 shrink-0 rounded bg-surface-2 object-contain"
+                  <>
+                    <PickBox
+                      label={t("projects:slicing.usePlate", { plate: name })}
+                      checked={!!setup}
+                      disabled={disabled}
+                      onChange={(on) => {
+                        keep(f.path, true);
+                        setPlate(f, p, on);
+                      }}
                     />
-                  ) : (
-                    <span className="size-16 shrink-0 rounded bg-surface-2" />
-                  )
+                    {p.thumbnail && f.thumbnailUrl ? (
+                      <img
+                        src={f.thumbnailUrl(p.thumbnail)}
+                        alt=""
+                        loading="lazy"
+                        className="size-16 shrink-0 rounded bg-surface-2 object-contain"
+                      />
+                    ) : (
+                      <span className="size-16 shrink-0 rounded bg-surface-2" />
+                    )}
+                  </>
                 }
                 subtitle={
                   setup && (
@@ -1149,7 +1149,6 @@ export function SliceSetup({
                     </>
                   )
                 }
-                wrapEnd
                 end={
                   setup && (
                     <PrintsInput
@@ -1372,7 +1371,6 @@ export function SliceSetup({
               </span>
             )
           }
-          wrapEnd
           end={
             <>
               <PrintsInput

@@ -48,14 +48,8 @@ export function Collapsible({
         title={title}
         as={Heading}
         meta={count && <span className="text-sm font-normal text-muted">{count}</span>}
-        end={
-          (end || hint) && (
-            <>
-              {end}
-              {hint && <HintIcon text={hint} />}
-            </>
-          )
-        }
+        end={end}
+        corner={hint && <HintIcon text={hint} />}
       />
       <div id={body} hidden={!open} className="border-t border-border p-4 sm:p-5">
         {children}

@@ -662,24 +662,26 @@ test("files and plates fold; only a checkbox picks, and a picked spool shows its
   await expect(plates).toHaveCount(2);
   await expect(file).toBeChecked();
 
-  // A plate's name, thumbnail and info fold it and keep it ticked.
+  // A plate's name and info fold it and keep it ticked.
   const first = section
     .locator("li")
     .filter({ has: page.getByRole("checkbox") })
     .first();
   const header = first.locator("button[aria-expanded]").first();
-  // The thumbnail, the name and the info (its printer).
-  const targets = [
-    header.locator("img, span.size-16").first(),
-    header.getByText("Plate 1", { exact: true }),
-    header.getByText(/Main/),
-  ];
+  // The name and the info (its printer).
+  const targets = [header.getByText("Plate 1", { exact: true }), header.getByText(/Main/)];
   for (const target of targets) {
     const was = await header.getAttribute("aria-expanded");
     await target.click();
     await expect(header).not.toHaveAttribute("aria-expanded", was ?? "");
     await expect(plates.first()).toBeChecked();
   }
+  // The picture stands outside the button now: a click on it folds nothing and picks nothing.
+  const picture = first.locator("img, span.size-16").first();
+  const before = await header.getAttribute("aria-expanded");
+  await picture.click();
+  await expect(header).toHaveAttribute("aria-expanded", before ?? "");
+  await expect(plates.first()).toBeChecked();
 
   // From some: a click ticks them all again.
   await plates.first().uncheck();

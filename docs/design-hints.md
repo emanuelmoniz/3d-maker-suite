@@ -15,7 +15,7 @@ outside closes it.
   after the Help link. `description` stays for content the page is about (an email, an uptime).
 - `Section` (`hint` prop) — renders the hint next to the section title in its heading row.
 - `AddDialog` / `FormDialog` (`hint` prop) — renders the hint next to the dialog's title.
-- `Collapsible` (`hint` prop) — renders the hint in the card's title row, outside the fold button.
+- `Collapsible` (`hint` prop) — renders the hint in the card's title row, outside the fold button. The hint stays at the right of the name's line, also on a narrow card.
 - `SearchPicker` (`hint` prop) — renders the hint next to the picker's label.
 - `HoverText`: a text cut short in a table cell, its whole text in a box on hover or focus. The link
   or button keeps the whole text as its `aria-label`. Used by the Alerts history title; not for hints.

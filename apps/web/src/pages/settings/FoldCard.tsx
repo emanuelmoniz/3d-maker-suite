@@ -122,14 +122,8 @@ export function FoldCard({
             )}
           </>
         }
-        end={
-          ((open && action) || menu) && (
-            <>
-              {open && action}
-              {menu}
-            </>
-          )
-        }
+        end={open && action}
+        corner={menu}
       />
       {open && (
         <div id={body} className="grid gap-4 border-t border-border p-4 sm:p-5">
