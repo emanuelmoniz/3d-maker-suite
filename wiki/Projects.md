@@ -297,7 +297,7 @@ When the project's folder is on another computer, **Files** is a flat list of wh
 
 ## Print setup
 
-Print setup tells the app how to slice the project, so it can show print time, weight and cost. It is on the edit page, in the **Print setup** card, which only shows for a project with `.3mf` files in a working folder. The card's sections collapse: **Add files** (the file picker) and **Defaults** (the project-wide settings and the defaults for all plates) start closed; **Files** (the cards of the files you added) is open from the start.
+Print setup tells the app how to slice the project, so it can show print time, weight and cost. It is on the edit page, in the **Print setup** card, which only shows for a project with `.3mf` files in a working folder. The card's sections collapse: **Add files** (the file picker) and **Defaults** (the project-wide settings and the defaults for all plates) start closed, then the cards of the files you added stand under them, with an **Expand all** button above them. There is no **Files** section to open.
 
 ### Project-wide settings
 
@@ -314,7 +314,7 @@ These two save with the project's **Save**, like the rest of the setup. **Slice*
 
 ### Plates
 
-A file gets a card only once you add it. In **Add files**, pick a file (**Pick a file**, searchable as every dropdown in the app, lists the files not added yet) and press **Add**: its card appears in the **Files** section, with all its plates ticked. Add as many files as you like; a folder with many files stays short because only the added ones are listed. Each file's card has a remove button (a trash icon) on its right, for a file added by mistake: the file and its plates leave the setup, and the picker adds it back.
+A file gets a card only once you add it. In **Add files**, pick a file (**Pick a file**, searchable as every dropdown in the app, lists the files not added yet) and press **Add**: its card appears under **Defaults**, with all its plates ticked. Add as many files as you like; a folder with many files stays short because only the added ones are listed. Each file's card has a remove button (a trash icon) on its right, for a file added by mistake: the file and its plates leave the setup, and the picker adds it back.
 
 Each added file is a card with its plates inside, and each plate is a card of its own. Cards start closed, except those of a file or plate that changed or is gone. Press a card's header to open or close it, or use **Expand all** and **Collapse all** above the files.
 

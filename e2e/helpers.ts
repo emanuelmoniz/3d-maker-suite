@@ -258,7 +258,7 @@ export const offScreen = (page: Page) =>
       );
   });
 
-/** Opens the collapsible cards a spec names, if closed (some start open, e.g. Files). */
+/** Opens the collapsible cards a spec names, if closed (some start open, e.g. the quote's project card). */
 export const openSections = async (page: Page, ...names: string[]) => {
   for (const name of names) {
     const headings = page.getByRole("heading", { name, exact: true });
@@ -279,12 +279,8 @@ export const openSections = async (page: Page, ...names: string[]) => {
   }
 };
 
-/** Opens the Files section (if it has one and it is closed), and every file and plate card. */
+/** Opens every file and plate card; the file cards stand under **Defaults**, with no Files section (6.6.0 Step 30). */
 export const expandPlates = async (within: Page | Locator) => {
-  const files = within.getByRole("button", { name: "Files", exact: true });
-  // An uploaded file's own card has no Files section around it (Step 26b).
-  if ((await files.count()) && (await files.getAttribute("aria-expanded")) === "false")
-    await files.click();
   await within.getByRole("button", { name: "Expand all" }).click();
 };
 

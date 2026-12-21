@@ -1437,12 +1437,10 @@ export function SliceSetup({
             </>
           )}
           {added.length > 0 && (
-            <Collapsible title={t("projects:slicing.files")} defaultOpen>
-              <div className="space-y-4">
-                {expandAll}
-                {fileCards}
-              </div>
-            </Collapsible>
+            <div className="space-y-4">
+              {expandAll}
+              {fileCards}
+            </div>
           )}
         </>
       )}

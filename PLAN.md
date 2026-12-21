@@ -12,7 +12,7 @@ Only the plan in progress lives here. Earlier plans (4.1.0 to 6.5.0) were remove
 | 33 | Quote: Add project, Select a 3MF file and Upload file as primary buttons when they are the next thing to press | todo | Qwen | low | Sonnet | Medium |
 | 32 | Quote: project and file cards in two shades of the accent color, with (PROJECT) or (FILE) before the name | todo | Qwen | high | Sonnet | Medium |
 | 31 | Every folding card: the name on its own full-width line when the card is narrow (Integrations, Sources, project, file and plate cards) | todo | Qwen | high | Opus | High |
-| 30 | Print setup: no "Files" folding section; the file cards stand under Defaults | todo | Qwen | high | Sonnet | Medium |
+| 30 | Print setup: no "Files" folding section; the file cards stand under Defaults | ✅ verified | Qwen | high | Sonnet | Medium |
 | 29 | Template editor: a `mailto:` or `tel:` link from a variable shows only the email or the phone number | ✅ verified | Qwen | high | Sonnet | Medium |
 | Release 6.6.0-alpha.7 | - | ✅ verified | Claude · Haiku | Low | none | - |
 | 28d | Ask to send the order's email when it is made from a quote, and when its status changes | ✅ verified | Qwen | high | Sonnet | Medium |
@@ -1317,7 +1317,7 @@ Nothing about what is saved or priced changes, except the status of a new quote.
 - Round 1 · verified · clean · nothing
 
 ### Step 30 - Print setup: no "Files" folding section; the file cards stand under Defaults
-**Status:** todo
+**Status:** verified
 **Builder:** Qwen · high · **Verifier:** Sonnet · Medium
 **Needs:** none
 **Why:** in a project's print setup and in each project card of a quote, the file cards sit inside a third folding section, **Files**, which is one more click and one more frame for nothing. An uploaded file's card in a quote (`single`) already shows its plates straight under **Defaults**; the other print setups do the same now.
@@ -1336,7 +1336,8 @@ Nothing about what is saved or priced changes, except the status of a new quote.
 **Commit:** `feat(projects): the print setup's file cards under Defaults, no Files section`
 **Handoff:** -
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · clean · nothing
 
 ### Step 31 - Every folding card: the name on its own full-width line when the card is narrow (Integrations, Sources, project, file and plate cards)
 **Status:** todo
