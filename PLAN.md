@@ -9,6 +9,20 @@ Only the plan in progress lives here. Earlier plans: 6.6.0 is in its release com
 | Step | Title | Status | Builder | Effort | Verifier | Effort |
 | --- | --- | --- | --- | --- | --- | --- |
 | Release 6.7.0 | Docs, push & stable release | todo | Claude · Haiku | Low | none | - |
+| 18 | No list scrolls sideways: the test, and new screenshots | todo | Qwen | high | Sonnet | Medium |
+| 17 | Import review as cards | todo | Qwen | xhigh | Opus | High |
+| 16 | Filament review as cards | todo | Qwen | high | Sonnet | Medium |
+| 15 | A file's versions as cards | todo | Qwen | high | Sonnet | Medium |
+| 14b | Cards: users, roles, templates, emails, logs, hub and stats | todo | Qwen | high | Sonnet | Medium |
+| 14 | Cards: sources, integrations and project folders | todo | Qwen | high | Sonnet | Medium |
+| 13 | Cards: titles and labels of the main lists | todo | Qwen | high | Sonnet | Medium |
+| 12 | Lists are cards: one line when they fit, several lines when they don't | todo | Claude · Opus | High | Opus | High |
+| 11 | The filter and sort bar stays in view while scrolling | todo | Qwen | high | Sonnet | Medium |
+| 10 | Type in a filter: "ana" lists every client with "ana" in the name | todo | Qwen | xhigh | Opus | High |
+| 9 | Archived is a filter: Not archived, Archived or All | todo | Qwen | high | Sonnet | Medium |
+| 8 | Projects: one layout, the list | todo | Qwen | high | Sonnet | Medium |
+| 7 | Search, filters and sort in a bar above every list | todo | Claude · Sonnet | High | Opus | High |
+| 6 | Filters by client, project, printer… also take text (the API part) | todo | Claude · Opus | High | Opus | High |
 | 5c | Settings → Data: import emails | todo | Qwen | high | Sonnet | Medium |
 | 5b | Import emails, the server part | todo | Qwen | xhigh | Opus | High |
 | 5 | Settings → Data: export the emails sent | todo | Qwen | high | Opus | High |
@@ -283,6 +297,319 @@ Worked example: a file with `builtin-quote` (changed) and `a1b2` "Christmas", on
 **Checks:** `pnpm check:changed --step 5c --e2e e2e/emails.e2e.ts e2e/settings-tabs.e2e.ts`
 **Done when:** a zip from Step 5 is imported from the Import tab, on the same or another server, and its emails show in the history with their messages and files
 **Commit:** `feat(data): import emails into the history`
+**Handoff:** -
+**Fix list:** -
+**Verify log:** -
+
+<!-- Steps 6 to 18: every list becomes cards. The design all of them share, approved by the user on 2026-12-21:
+- A list is a set of cards. One line per card, with column headers on top, when every card fits on one line without wrapping; else all cards of the page show several lines: the title without a label, every other field under its label. The list measures itself, no screen sizes.
+- Search, filters, sort and Archived sit in one bar above the cards, in both layouts, never in the headers. Pressing a header of a one-line list still sorts.
+- An empty field shows a dash. The bar stays at the top of the window while scrolling.
+- `DataTable` keeps its name, its columns and its query in the URL; pages keep using it. -->
+
+### Step 6 - Filters by client, project, printer… also take text (the API part)
+**Status:** todo
+**Builder:** Claude · Opus · High (what a text may match depends on rights) · **Verifier:** Opus · High
+**Needs:** none
+**Read first:** `packages/core/src/schemas/list.ts` (`ColumnFilter`, `idList`, `filterSchema`) · `apps/server/src/lib/list.ts` · `apps/server/src/lib/catalog.ts` lines 1-20 and 290-312 (the labels) · `apps/server/src/lib/auth.ts` (`Rights`, `projectVisible`) · `apps/server/src/routes/orders.ts` lines 100-150
+**Copy from:** `apps/server/src/lib/list.ts`, `taggedWith` (a small helper for `where`) · `apps/server/src/projectAccess.test.ts` (users with and without See everyone's projects)
+**Scope:**
+1. `list.ts` (core): a new kind `{ kind: "entity" }`, for ids of another table. Its value is ids (`?clientId=a,b`, as today) or, starting with `~`, text (`?clientId=~ana`). `export type EntityFilter = string[] | { contains: string }`; `filterSchema` gives `{ contains }` for `~` plus 1 to 200 characters after trimming, else what `idList` gives. `~` with nothing after it is a 400.
+2. These keys change from `select` to `entity`, no others: `accessoryFilters` printerId, tagId · `printerModelFilters` brandId · `machinePresetFilters` and `processPresetFilters` printerModelId, brandId · `quoteFilters` and `orderFilters` clientId, projectId · `filamentPresetFilters` brandId, materialId · `spoolFilters`, `printerFilters`, `projectFilters` tagId · `printFilters` printerId, projectId, tagId. (`orderId`, `spoolId`, `state`, `source`, `slicer`, `material` stay `select`.)
+3. New `apps/server/src/lib/entityFilter.ts`: `withEntities(db, user, q, { clientId: "client", … })` returns `q` with each named key as `string[] | undefined`: ids as they are, a text as the ids of every row (archived too, no limit of 100) whose shown name contains it, any case. Names: client `clients.name`; project `projectLabel`; printer `printerLabel`; printerModel `printerModelLabel`; brand `brands.name`; filamentBrand, filamentMaterial and tag their `name`. No match = `[]`, which lists nothing.
+4. Rights, in the same function: a text only matches rows the user may read, so a filter can't be used to guess a hidden name. Projects: `projectVisible(user)` too. Without read on the entity's module (client: costs, project: projects, printer: printers, the catalog ones: catalog; a tag needs none) a text matches nothing. No user (accounts off) or an admin: everything.
+5. `routes/accessories.ts`, `catalog.ts` (its `crud` gets an `entities` option), `costs.ts`, `filament.ts`, `orders.ts`, `printers.ts`, `prints.ts`, `projects.ts`: the list handlers call `withEntities` first and use its result everywhere they used `req.query`. `NO_PROJECT` keeps working among the ids of prints; a text never matches it.
+6. `columnFilter` (server) throws on a value with `contains`: a list that forgot `withEntities` must fail a test, not ignore the filter. `DataTable.tsx`: `entity` is drawn like `select` (types only; typing comes in Step 10).
+**i18n:** none
+**Tests:** `packages/core/src/schemas/list.test.ts`: `~ana` → `{ contains: "ana" }`, `a,b` → ids, `~` and `~  ` refused · new `apps/server/src/entityFilter.test.ts`: clients Ana Pereira, Joana, Rui: orders and quotes with `clientId=~ANA` give those of the first two, `~zzz` gives none, ids still work; prints by `projectId=~dragon`, `projectId=~001` and `printerId=~x1`; one case for each other key of item 2; 101 matching clients all count · `apps/server/src/projectAccess.test.ts`: a user without See everyone's projects gets nothing for the name of someone else's project, in prints, quotes and orders; one without costs read gets 403 as today
+**Docs:** `docs/architecture.md`, where list filters are described (or a new line next to "Dates in queries"): the `entity` kind, `~text` and the rights rule · wiki: none (Step 10) · screenshots: no
+**Checks:** `pnpm check:changed --step 6 --e2e e2e/orders.e2e.ts e2e/quotes.e2e.ts`
+**Done when:** `GET /api/orders?clientId=~ana` lists the orders of every client with "ana" in the name; nothing a user can't open can be found by text; lists by id answer as before
+**Commit:** `feat(api): list filters by client, project or printer take text`
+**Handoff:** -
+**Fix list:** -
+**Verify log:** -
+
+### Step 7 - Search, filters and sort in a bar above every list
+**Status:** todo
+**Builder:** Claude · Sonnet · High (one component, but about 20 files with the tests and docs that name the header filters) · **Verifier:** Opus · High
+**Needs:** Step 6
+**Read first:** `apps/web/src/components/DataTable.tsx` · `apps/web/src/components/FilterBar.tsx` (the search box) · `apps/web/src/pages/projects/ProjectsPage.tsx` (`set`, the Sort by Combobox) · `apps/web/src/components/FoldHeader.tsx` (`@container`)
+**Copy from:** `DataTable.tsx`, `ColumnFilterButton` (moves, with its popover and form) · `FilterBar.tsx` (the search input with its icon)
+**Scope:**
+1. New `apps/web/src/components/ListBar.tsx`, drawn by `DataTable` from its columns; a page never uses it. It takes over `ColumnFilterButton`, `filterKey`, `sortKey` and the choice of a column's filter kind. Order: search, filter buttons, **Clear filters**, then at the right Show archived (as it is, until Step 9), **Sort** and its direction. A list with nothing to search, filter, sort or archive has no bar.
+2. **Search:** `Column` gets `title?: boolean`; the title is the column with it, else the first. When the title's filter is text, it is a search box ("Search by Name") that filters while typing, as the Projects page does now (`set` drops a value of only spaces). Otherwise the title gets a filter button like the others.
+3. **Filter buttons:** one per other column with a filter, as tall as a `Button` (`h-9`), with the column's name and a chevron. With a value: `border-accent bg-accent-soft text-accent` and the value: one option → `Client: Ana Pereira`; several → `Client: 3`; text → `Notes: glue`; a range → `Started: from 2026/12/01`, `up to …` or `… to …` (`formatDate`, `formatNumber`, in the units of `filterScale`). The accessible name stays "Filter by {{column}}", with the value when there is one. The popover and its fields don't change.
+4. **Folding:** `DataTable`'s root gets `@container`. Below `@2xl`, or at any width when there are more than 8 filter buttons (import review can have 20), the buttons are behind one **Filters** button (`Filter` icon, `aria-expanded`, `aria-controls`) that shows how many are on: `Filters (2)`. Search, sort and Clear filters stay out. Below `@2xl` the search takes its own line.
+5. **Sort:** a `Combobox` with the sortable columns, and an icon button that turns the direction around. It reads and writes `query.sort` as the headers do; a client list with no sort shows "As listed". **Headers:** they keep the click to sort and `aria-sort`, and lose the filter button. **Clear filters** leaves `Pager` (remove its `onClear`) for the bar; it keeps sort, page size and archived as today.
+6. `e2e/helpers.ts`: `openFilter(scope, column)` presses **Filters** first if it's there and closed, presses the button named `^Filter by <column>` and returns the open popover; `sortBy(scope, column, "ascending" | "descending")` uses the bar. The specs that opened a filter in a header or sorted by one use them.
+**i18n:** `common:table.searchBy` "Search by {{column}}" · `common:table.filters` "Filters" · `common:table.filtersOn` "Filters ({{count, number}})" · `common:table.filterValue` "{{column}}: {{value}}" · `common:table.filterActive` becomes "Filter by {{column}}: {{value}}" · `common:table.from` "from {{value}}" · `common:table.upTo` "up to {{value}}" · `common:table.between` "{{from}} to {{to}}" · `common:table.sort` "Sort" · `common:table.asListed` "As listed" · `common:table.ascending` "Ascending" · `common:table.descending` "Descending"
+**Tests:** new `apps/web/src/components/ListBar.test.tsx` (jsdom, set up like `EmailTemplatePage.test.tsx`): the text of each kind of value; 8 filters stay out, 9 fold; no bar without filters and sorts; Clear filters keeps the sort · e2e: `document-templates`, `emails`, `project-folder`, `quotes`, `review-bulk-edit`, `review-tables`, `v11` use the helpers; new `e2e/list-bar.e2e.ts`: on Clients search by name, filter by email, sort both ways, clear, and a reload keeps them; at 390 px the filters fold and `Filters (1)` counts
+**Docs:** CLAUDE.md, the "Every list is a `DataTable`" rule: search, filters and sort are in the bar `DataTable` draws above the list from the same column settings; a page never adds its own · `docs/dev/builder.md`, the "A list or table" row and the "A search box or filter above a table" mistake · new `docs/adr/0028-card-lists.md`: the design in the comment above Step 6 and why (tables scrolled sideways, on a 1280 px screen too) · `docs/adr/0021-sources-and-data-types.md` line 338 and `docs/architecture.md` line 457 (filters in the headers) · wiki, every "column header" that filters or sorts: `Accessories`, `Alerts` line 134, `Catalog`, `Clients`, `Documents` line 33, `Emails` lines 70 and 177, `Filament`, `Filament-Review` line 45, `Maintenance`, `Orders`, `Printers`, `Prints`, `Projects`, `Projects-Settings`, `Quotes`, `Stats` lines 78 and 111 · screenshots: in Step 18
+**Checks:** `pnpm check:changed --step 7`, then all of `pnpm test:e2e`: every list changes
+**Done when:** every list has its search, filters and sort above it and none in its headers; a saved link with filters shows the same rows as before; at 390 px the filters are behind **Filters**
+**Commit:** `feat(lists): search, filters and sort in a bar above every list`
+**Handoff:** -
+**Fix list:** -
+**Verify log:** -
+
+### Step 8 - Projects: one layout, the list
+**Status:** todo
+**Builder:** Qwen · high · **Verifier:** Sonnet · Medium
+**Needs:** Step 7
+**Read first:** `apps/web/src/pages/projects/ProjectsPage.tsx` · `apps/web/src/pages/DesignPage.tsx` lines 140-165 · `e2e/scroll.e2e.ts` · `wiki/Projects.md` lines 38-80
+**Copy from:** `apps/web/src/pages/clients/ClientsPage.tsx` (a page with only its table)
+**Scope:**
+1. `ProjectsPage.tsx`: the picture grid, the two view buttons, the `FilterBar`, the grid's `Pager` and "No projects match these filters." go away; the page always shows `ProjectsTable`. Remove `View`, `VIEW_KEY`, `storedView`, `tagline`, `pick`, `set` and the imports nothing uses. The empty state stays, shown when `data && !data.total && !Object.keys(query).length && !hasArchived` (as on the Clients page).
+2. **Multicolor**, which only the grid showed, goes to the Materials cell: the materials and then `projects:list.multicolor`, joined with " · " as `tagline` did.
+3. Delete `components/FilterBar.tsx` and `components/TagFilter.tsx`. In `DesignPage.tsx` remove the `FilterBar` demo with its `search` and `range` state, unless something else on the page uses it; keep a `DateRangePicker` demo if it's the only one.
+4. Remove the i18n keys nothing uses any more (`pnpm i18n:check` lists them): `projects:view.*`, `projects:filters.*`, `projects:sort.*`, `tags:filter.*`, `design:filters.*`.
+**i18n:** none new
+**Tests:** e2e `archive.e2e.ts`: no "List view" press and no `listView`; the grid test uses the table row of "Lamp" · `scroll.e2e.ts`: the search box is "Search by Project" · `tags-setting.e2e.ts`: with tags off no button named "Filter by Tags" · `project-slicing.e2e.ts` lines 172 and 233: "No results"
+**Docs:** `wiki/Projects.md`: "Grid and list" becomes "The list" (one layout, the picture beside the name, Multicolor under Materials), "Filters" describes the bar's search and filters; keep the headings the app links to (`packages/core/src/wikiRoutes.ts`) · README if it names the grid · screenshots: in Step 18
+**Checks:** `pnpm check:changed --step 8 --e2e e2e/archive.e2e.ts e2e/scroll.e2e.ts e2e/tags-setting.e2e.ts e2e/project-slicing.e2e.ts e2e/projects-scan-header.e2e.ts e2e/app.e2e.ts`
+**Done when:** Projects shows only the list, also for someone whose browser remembered the grid; the search, tag, material and slicing filters work from the bar
+**Commit:** `feat(projects): one layout, the list`
+**Handoff:** -
+**Fix list:** -
+**Verify log:** -
+
+### Step 9 - Archived is a filter: Not archived, Archived or All
+**Status:** todo
+**Builder:** Qwen · high · **Verifier:** Sonnet · Medium
+**Needs:** Step 8
+**Read first:** `apps/web/src/components/ListBar.tsx` · `apps/web/src/components/DataTable.tsx` (`archivable`, `ShowArchived`) · `packages/core/src/schemas/list.ts` line 34 (`archivedFilter`; the API already knows all three)
+**Copy from:** `ListBar.tsx`, the filter button and its popover of a `select` filter
+**Scope:**
+1. `ListBar.tsx`: on an `archivable` list the last filter button is Archived, among the other filters (so it folds with them). Its popover has three radio buttons and **Apply**: **Not archived** (the default, no `archived` in the query), **Archived** (`archived=true`), **All** (`archived=all`).
+2. The button always says what the list shows: "Not archived" in the plain look, "Archived" and "With archived" in the look of a filter that is on. Its accessible name is "Filter by Archived: {{value}}" with that same text.
+3. It counts as a filter: in `Filters (2)` when it isn't on the default, not among the 8 of Step 7, and **Clear filters** shows for it and sets it back to Not archived.
+4. `DataTable.tsx`: remove `ShowArchived`. The **Archived** pill on a row stays, and so does ending a selection when the filter changes.
+5. `e2e/helpers.ts`: `showArchived(scope, "Not archived" | "Archived" | "All")` opens the filter with `openFilter`'s way of unfolding, picks and applies.
+**i18n:** `common:table.archived.label` "Archived" · `common:table.archived.no` "Not archived" · `common:table.archived.only` "Archived" · `common:table.archived.all` "All" · `common:table.archived.withAll` "With archived" · `common:table.showArchived` goes away
+**Tests:** `ListBar.test.tsx`: the three choices and the query each gives; Clear filters · e2e `archive.e2e.ts` (every "Show archived" uses the helper), with a new case: **Archived** lists only the archived client, **All** both · `real-data.e2e.ts` line 123 · `roles.e2e.ts` line 269 (no checkbox at all now)
+**Docs:** every "**Show archived**" in the wiki becomes the **Archived** filter (**Archived** for only those, **All** for both): `grep -rn "Show archived" wiki docs README.md` lists them (`Accessories`, `Archive-and-Delete`, `Catalog`, `Clients`, `Filament`, `Maintenance`, `Orders`, `Printers`, `Prints`, `Projects`, `Quotes`), one sentence each; the full explanation once, in `Archive-and-Delete` · `docs/adr/0018-archive-delete-bulk.md`: amend, saying this step · screenshots: in Step 18
+**Checks:** `pnpm check:changed --step 9 --e2e e2e/archive.e2e.ts e2e/roles.e2e.ts e2e/real-data.e2e.ts e2e/list-bar.e2e.ts`
+**Done when:** each list with archived rows has an Archived filter that starts at Not archived and can show only the archived ones or all; an old link with `archived=all` still works
+**Commit:** `feat(lists): Archived is a filter with Not archived, Archived and All`
+**Handoff:** -
+**Fix list:** -
+**Verify log:** -
+
+### Step 10 - Type in a filter: "ana" lists every client with "ana" in the name
+**Status:** todo
+**Builder:** Qwen · xhigh · **Verifier:** Opus · High
+**Needs:** Step 9
+**Read first:** `apps/web/src/components/ListBar.tsx` (the filter's form: `q`, `submit`) · `apps/web/src/components/DataTable.tsx` (`viewOf`, `Column`) · `packages/core/src/schemas/list.ts` (the `entity` kind of Step 6)
+**Copy from:** `ListBar.tsx`, the form as it is: typing already narrows the options shown
+**Scope:** the rules of **Apply** in a filter with options, with the clients Ana Pereira (`c1`), Joana (`c2`) and Rui (`c3`) as the example:
+1. Something ticked: the ticked ids, whatever is typed. Type "ana", tick Joana → `clientId=c2`.
+2. Nothing ticked, text typed, a filter by an entity: the text itself. Type "ana" → `clientId=~ana`, which lists the rows of Ana Pereira, of Joana, and of any client with "ana" added later. It works even if no option shows, because the server knows more clients than the options loaded.
+3. Nothing ticked, text typed, a fixed list (a status, an outcome): the values of the options shown. Outcome, type "fail" → `outcome=failed`. With no option shown **Apply** is disabled.
+4. Nothing ticked, nothing typed: no filter, as today.
+5. Opening a filter whose value is `~ana` puts "ana" in the box, ticks nothing, and the button says `Client: ana`. While text is typed and nothing is ticked, a line under the options says what Apply will do (`role="status"`). Enter in the box applies.
+6. Client lists: `Column` gets `filterEntity?: boolean`, and `viewOf` keeps, for a `~text` value, the rows whose option's **label** contains the text, any case (check for `~` before splitting on commas). Set it on the role in `UsersSection.tsx` and the folder in `ChangeProjectsRoot.tsx`; every other client filter with options is a fixed list.
+**i18n:** `common:table.typedAll` "Apply shows everything with \"{{text}}\"." · `common:table.searchOptions` becomes "Type to search {{column}}"
+**Tests:** `ListBar.test.tsx`: rules 1 to 5 with that example · new `apps/web/src/components/DataTable.test.ts`: `viewOf` with `~text`, ids and a label with a comma · e2e `list-bar.e2e.ts`: on Orders type "ana" in Client, only the matching names stay in the list, Apply without ticking → the orders of both clients, the address has `clientId=~ana`, a reload keeps it, select all takes exactly those rows; tick one → only theirs
+**Docs:** `docs/adr/0028-card-lists.md`: the typed filter · `wiki/Orders.md`, `wiki/Quotes.md`, `wiki/Prints.md`: how to filter by part of a name, one sentence each · screenshots: no
+**Checks:** `pnpm check:changed --step 10 --e2e e2e/list-bar.e2e.ts e2e/orders.e2e.ts e2e/users.e2e.ts e2e/project-folder.e2e.ts`
+**Done when:** in any filter by client, project, printer, brand, model, material, tag, role or folder, typing narrows the names, and Apply without a pick lists every row whose name contains the text
+**Commit:** `feat(lists): filter by typed text, not only by picked names`
+**Handoff:** -
+**Fix list:** -
+**Verify log:** -
+
+### Step 11 - The filter and sort bar stays in view while scrolling
+**Status:** todo
+**Builder:** Qwen · high · **Verifier:** Sonnet · Medium
+**Needs:** Step 10
+**Read first:** `apps/web/src/components/SaveBar.tsx` lines 88-100 (how it sticks) · `apps/web/src/components/SelectionBar.tsx` · `apps/web/src/components/DataTable.tsx` (where the bars are drawn) · `apps/web/src/pages/import/ReviewTable.tsx` lines 775-815 · `apps/web/src/pages/settings/ChangeProjectsRoot.tsx` lines 224-265
+**Copy from:** `SaveBar.tsx`, its box (`rounded-lg border border-border bg-surface`) and `sticky`
+**Scope:**
+1. `DataTable.tsx`: one `sticky top-2 z-10 grid gap-2` element, a direct child of the root (a `div` around it would stop it from sticking), holds the `ListBar`, then `notice`, then the selection's bar. So they stack and never cover each other.
+2. `ListBar.tsx`: its box looks like the save bar's: `rounded-lg border border-border bg-surface p-2 shadow-sm`, no transparency.
+3. `DataTable` gets `notice?: ReactNode`. `ReviewTable.tsx` and `ChangeProjectsRoot.tsx` pass their `SelectionResult` and `SelectionBar` in it and lose their own `sticky` element. `SelectionBar.tsx` loses `sticky top-2 z-10`: it is always inside this one now.
+4. On a narrow list, while **Filters** is open the bar scrolls with the page (it can be taller than half a phone): `@2xl:sticky @2xl:top-2` instead of `sticky top-2`.
+5. A control reached with Tab must not end up under the bar: links, buttons and fields in the list get `scroll-mt-36`.
+6. Check on the pages with several lists (Catalog, Stats, Maintenance) that each bar leaves with its own list, and in the dialog of Change folder that it sticks inside the dialog.
+**i18n:** none
+**Tests:** e2e `list-bar.e2e.ts`: 40 clients, 1280 x 600: after scrolling to the last row the search box is in the viewport, a filter opened there shows below its button, and with a row ticked both bars are visible and don't overlap (`boundingBox`); the same at 390 x 800 with Filters closed · `review-bulk-edit.e2e.ts` passes unchanged
+**Docs:** CLAUDE.md, the list rule: the bar stays in view, a page puts its own messages in `notice` · `docs/adr/0028-card-lists.md` · wiki: `Projects.md` "The list" and `Archive-and-Delete.md` (the bar of ticked rows), one sentence each · screenshots: in Step 18
+**Checks:** `pnpm check:changed --step 11 --e2e e2e/list-bar.e2e.ts e2e/review-bulk-edit.e2e.ts e2e/project-folder.e2e.ts e2e/archive.e2e.ts e2e/scroll.e2e.ts`
+**Done when:** on a long list the search, filters and sort stay at the top of the window, as the save bar stays at the bottom; the bar of ticked rows sits right under it
+**Commit:** `feat(lists): the filter bar stays in view while scrolling`
+**Handoff:** -
+**Fix list:** -
+**Verify log:** -
+
+### Step 12 - Lists are cards: one line when they fit, several lines when they don't
+**Status:** todo
+**Builder:** Claude · Opus · High (measuring, focus and screen readers) · **Verifier:** Opus · High
+**Needs:** Step 11
+**Read first:** `apps/web/src/components/DataTable.tsx` · `apps/web/src/styles.css` (the `.grid > * { min-width: 0 }` rule) · `apps/web/src/pages/settings/Sources.tsx` (`LINE_COLUMNS`) · `e2e/helpers.ts`
+**Copy from:** `apps/web/src/pages/presets/AllSettings.tsx`, its rows (a table that stacks with classes on the same elements)
+**Scope:**
+1. **Same elements, two layouts.** `DataTable` keeps `table`, `thead`, `tbody`, `tr`, `th`, `td`, with explicit ARIA roles, because `display: grid` can drop them (spread from one constant: Biome refuses them written out). `data-layout="line"` or `"several"` on the table, and classes, do the rest, so changing layout never re-creates a cell and what is typed in it stays. The `section` with the list's name stays, without `tabIndex` and `overflow-x-auto`.
+2. **line:** the table is a grid of one track per column, header and cards are subgrids; each `tr` is a card (`rounded-lg border bg-surface`, a small gap between them), headers on top, numbers at the right. `className` on `Column` becomes `width?: string` (`"16rem"`), the track `minmax(max-content, <width>)`, else `auto`; `LINE_COLUMNS` and `ProjectRoots.tsx` use it. Cells don't wrap and need `min-w-max`: without it the `min-width: 0` rule lets them shrink and the overflow is never seen (it happened in the mockup).
+3. **several:** a card is a wrapping flex row: checkbox, title (no label, larger), the row's actions in the corner, then a line break and the other fields, each its label over its value. Fields are spread evenly: `max = floor((w + 20) / (min + 20))` with `min` 150, or 130 when the list is under 600 px; `rows = ceil(n / max)`; `per = ceil(n / rows)`. Examples: 8 fields in 964 px → 5 at most, 2 rows, 4 per row; 6 in 332 px → 2 per row; 9 in 964 px → 5 per row. The labels are `aria-hidden`; the header row stays for screen readers (`sr-only`, no buttons in it). **Select all** moves to a line above the cards, with the same accessible name.
+4. **Which one:** new `apps/web/src/lib/cardLayout.ts` with the hook and its pure parts. All cards of the page share the layout: draw `line`; if it is wider than its box, keep that width as `need` and switch to `several`, before the browser paints (`useLayoutEffect`). Measure again when the rows, the columns or the fonts change; when the box changes size (`ResizeObserver`), go back to `line` once it is at least `need` wide. New rows don't switch the layout while the focus is in a field inside a card: it waits until the focus leaves.
+5. `Column` gets `rowActions?: "corner" | "row"`: `corner` for icon buttons (set by `archiveColumn`), `row` for buttons with text, on a line of their own at the bottom of the card. Neither has a label.
+6. An empty field shows a dash in both layouts, also when the cell's component draws nothing: the value sits in an element with `empty:before:content-['–']`; not for the checkbox and the actions. In `line` a bar that would hold only a sort isn't shown, since the headers sort; in `several` it is.
+**i18n:** none
+**Tests:** new `apps/web/src/lib/cardLayout.test.ts`: the examples of 3 and the switch both ways, including a box that grows to exactly `need` · new `apps/web/src/components/DataTable.test.tsx` (jsdom, with `scrollWidth` faked): labels but none on the title, dash, select all, a cell's input keeps its text and focus when the layout changes · e2e new `list-cards.e2e.ts`: Clients at 1280 px is `line` and at 390 px `several`; one client with a very long email turns all cards of that page to `several`; `getByRole("table" | "row" | "columnheader" | "cell")` find the same in both; pressing a header sorts · specs that pressed a header to sort where the list is now `several` use `sortBy`
+**Docs:** CLAUDE.md, the list rule: cards, the title, `rowActions`, `width`; never a list that scrolls sideways · `docs/dev/builder.md`, the "A list or table" row · `docs/adr/0028-card-lists.md`: layouts and measuring · `wiki/Catalog.md` line 33: how a list shows on a narrow screen, once · screenshots: in Step 18
+**Checks:** `pnpm check:changed --step 12`, then all of `pnpm test:e2e`: every list changes
+**Done when:** lists that fitted before are still one line per row, with headers; the others show cards with labels; no `DataTable` scrolls sideways at any width
+**Commit:** `feat(lists): rows are cards, on one line when they fit`
+**Handoff:** -
+**Fix list:** -
+**Verify log:** -
+
+### Step 13 - Cards: titles and labels of the main lists
+**Status:** todo
+**Builder:** Qwen · high · **Verifier:** Sonnet · Medium
+**Needs:** Step 12
+**Read first:** `apps/web/src/components/DataTable.tsx` (`Column`) · the files of the Scope, only their columns
+**Copy from:** `apps/web/src/components/ArchiveActions.tsx`, `archiveColumn` (`rowActions: "corner"`)
+**Scope:** every list below at 1280 and 390 px; the title is the field that opens the row's page.
+1. `ProjectsPage.tsx`: the picture is larger in several lines (`size-8 in-data-[layout=several]:size-14`), and a long name wraps there instead of pushing the card (`wrap-anywhere`, no `shrink-0`).
+2. `PrintsPage.tsx`: the Cost cell is aligned left in several lines (`in-data-[layout=several]:text-left` on its `summary`); its breakdown opens inside the card.
+3. `MaintenancePage.tsx`, due list: the `action` column gets the header `common:table.actions` and `rowActions: "row"` (**Log done**). `MaintenanceHistory.tsx`: `title: true` on `task` (on a task's own page, which has no such column, the date is the title) and `rowActions: "corner"`.
+4. `AlertsPage.tsx`: the `action` column gets `common:table.actions` and `rowActions: "row"`; the title isn't cut in several lines.
+5. Check, and fix only what is wrong (a label missing, a cell with its own minimum width, a long address or link that doesn't wrap in several lines): `PrintersPage.tsx` (printers, accessories), `Catalog.tsx` of printers and filament, `PresetTables.tsx`, `FilamentPage.tsx`, `ClientsPage.tsx`, `QuotesTable.tsx`, `OrdersTable.tsx`. A cell that draws an empty element where it has no value draws nothing, so the dash shows.
+**i18n:** none new
+**Tests:** e2e `list-cards.e2e.ts`: at 390 px, for prints, printers, quotes and alerts: the title has no label, the other fields have theirs, the actions work (archive one print from its card; end a snooze)
+**Docs:** none, unless a wiki page names a column that changed · screenshots: in Step 18
+**Checks:** `pnpm check:changed --step 13 --e2e e2e/list-cards.e2e.ts e2e/prints-project.e2e.ts e2e/maintenance-history.e2e.ts e2e/alert-view.e2e.ts`
+**Done when:** on each of these lists a card reads well at 390 px: a title, labelled fields, nothing cut off or outside the card
+**Commit:** `feat(lists): titles and labels on the cards of the main lists`
+**Handoff:** -
+**Fix list:** -
+**Verify log:** -
+
+### Step 14 - Cards: sources, integrations and project folders
+**Status:** todo
+**Builder:** Qwen · high · **Verifier:** Sonnet · Medium
+**Needs:** Step 12
+**Read first:** `apps/web/src/pages/settings/AccountSources.tsx` lines 55-70 (`COL`), 170-240 and 540-665 · `apps/web/src/pages/settings/Sources.tsx` lines 225-290 · `e2e/sources-table.e2e.ts`
+**Copy from:** `apps/web/src/components/ArchiveActions.tsx`, `archiveColumn` (`rowActions`)
+**Scope:**
+1. `AccountSources.tsx` and `Sources.tsx`: the actions columns get `rowActions: "corner"`. The minimum widths in `COL`, `ROW_TEXT` and the `min-w-44` of the item cell are for one line only (`in-data-[layout=line]:min-w-…`), and the texts that wrap don't in one line: the list itself now decides what fits. Update the two comments that say cells never wrap.
+2. `ProjectRoots.tsx`: the `remove` column gets the header `common:table.actions` and `rowActions: "corner"`.
+3. `IntegrationCard.tsx` (sync runs) and `ReceiveSources.tsx`: check only; the first column is the title.
+4. `ChangeProjectsRoot.tsx`: its own `select` column goes away; the list uses `DataTable`'s `select` (`when: (r) => r.canEdit`, `bar` with its two buttons), so select all sits where the other lists have it. The names `settings:projects.relink.select…` go if nothing uses them. What select all takes stays the same: every row the filters leave that you can edit.
+**i18n:** none new
+**Tests:** e2e `sources-table.e2e.ts` at 375 and 1440 px, `project-folder.e2e.ts` and `integrations-edit.e2e.ts` pass, changed only where they name what moved
+**Docs:** `wiki/Sources-and-Sync.md`, `wiki/Projects-Settings.md`: only what they say about the table's look · screenshots: in Step 18
+**Checks:** `pnpm check:changed --step 14 --e2e e2e/sources-table.e2e.ts e2e/project-folder.e2e.ts e2e/integrations-edit.e2e.ts e2e/consumers.e2e.ts`
+**Done when:** the Sources and Consumers tabs, an integration's runs and the project folders are cards that never scroll sideways; every switch, Edit and `⋯` works in both layouts
+**Commit:** `feat(settings): sources and project folders as cards`
+**Handoff:** -
+**Fix list:** -
+**Verify log:** -
+
+### Step 14b - Cards: users, roles, templates, emails, logs, hub and stats
+**Status:** todo
+**Builder:** Qwen · high · **Verifier:** Sonnet · Medium
+**Needs:** Steps 4c and 12
+**Read first:** the files of the Scope, only their columns
+**Copy from:** `apps/web/src/components/ArchiveActions.tsx`, `archiveColumn` (`rowActions`)
+**Scope:**
+1. `UsersSection.tsx`, `RolesSection.tsx`, `TemplatesTable.tsx`: the actions columns get `rowActions: "corner"`. At 390 px the four icons of a template must leave room for its name: if they don't, `rowActions: "row"` there.
+2. `EmailsTable.tsx`: `title: true` on `subject`, the field that opens the email. The bar's search is then the subject, and Sent is a date filter.
+3. `LogsPage.tsx`: `title: true` on `message`; its details open inside the card and only their own box scrolls (JSON).
+4. `TemplatesImport.tsx` (Step 4c): Name is the title, **What to do** a labelled field as wide as its column.
+5. Check, and fix only what is wrong: `HubPage.tsx` (devices), `StatsPage.tsx` (four lists), `DesignPage.tsx`.
+**i18n:** none new
+**Tests:** e2e `list-cards.e2e.ts`: at 390 px, for users, email templates and logs: title, labels, one action each · `emails.e2e.ts`: the history's search finds a subject
+**Docs:** `wiki/Emails.md` "Email history" and `wiki/Logs.md` line 29: what the search box finds · screenshots: in Step 18
+**Checks:** `pnpm check:changed --step 14b --e2e e2e/list-cards.e2e.ts e2e/users.e2e.ts e2e/roles.e2e.ts e2e/emails.e2e.ts e2e/document-templates.e2e.ts e2e/hub.e2e.ts e2e/import-templates.e2e.ts`
+**Done when:** on each of these lists a card reads well at 390 px, and its actions work
+**Commit:** `feat(lists): titles and labels on the cards of settings, hub and stats`
+**Handoff:** -
+**Fix list:** -
+**Verify log:** -
+
+### Step 15 - A file's versions as cards
+**Status:** todo
+**Builder:** Qwen · high · **Verifier:** Sonnet · Medium
+**Needs:** Step 12
+**Read first:** `apps/web/src/pages/projects/ProjectFiles.tsx` (`VersionsDialog`) · `e2e/upload-conflict.e2e.ts` lines 45-75
+**Copy from:** `apps/web/src/pages/settings/ReceiveSources.tsx`, its `DataTable` (client mode, no filters)
+**Scope:**
+1. `VersionsDialog`: its hand-made `table` becomes a `DataTable` with the same five columns: Version (the title), Saved by, Date, Size, and Download with `rowActions: "corner"`. No filters and no sort, so no bar; the order stays the API's.
+2. The list's name is the dialog's title (`projects:files.versions.title`).
+**i18n:** none new
+**Tests:** e2e `upload-conflict.e2e.ts`: the versions show and Download works, at 1280 and 390 px, with no sideways scroll in the dialog
+**Docs:** none · screenshots: in Step 18 (`file-history.png`)
+**Checks:** `pnpm check:changed --step 15 --e2e e2e/upload-conflict.e2e.ts`
+**Done when:** the versions of a file are cards like every other list
+**Commit:** `feat(projects): a file's versions as cards`
+**Handoff:** -
+**Fix list:** -
+**Verify log:** -
+
+### Step 16 - Filament review as cards
+**Status:** todo
+**Builder:** Qwen · high · **Verifier:** Sonnet · Medium
+**Needs:** Step 12
+**Read first:** `apps/web/src/pages/prints/PrintReviewPage.tsx` lines 250-460 · `e2e/review-tables.e2e.ts` lines 1-85
+**Copy from:** `PrintReviewPage.tsx` itself: the columns and their cells stay
+**Scope:**
+1. The `actions` column gets the header `common:table.actions` and `rowActions: "row"`: Accept or Assign, Add new spool and Don't track on their own line at the bottom of the card, from the left, wrapping on a phone.
+2. The Spool picker fills its field in several lines (`in-data-[layout=several]:w-full!`); in one line it keeps the width of its longest spool.
+3. The weight you type (Used) is aligned left in several lines, with its field and the "about" mark on one line.
+4. Picking a spool can make a card wider: the layout must not change while the picker has the focus (Step 12, item 4). Check it here, and fix it there if it does.
+**i18n:** none new
+**Tests:** e2e `review-tables.e2e.ts`: at 390 px pick a spool and assign from the card, and tick two rows and assign them together; no sideways scroll at 390 and 1280 px
+**Docs:** `wiki/Filament-Review.md` "Review table": cards, where the buttons are · screenshots: in Step 18 (`wiki-print-review.png`)
+**Checks:** `pnpm check:changed --step 16 --e2e e2e/review-tables.e2e.ts e2e/v11.e2e.ts`
+**Done when:** the review is cards with the spool and the weight as labelled fields and the three buttons under them, on every width
+**Commit:** `feat(prints): the filament review as cards`
+**Handoff:** -
+**Fix list:** -
+**Verify log:** -
+
+### Step 17 - Import review as cards
+**Status:** todo
+**Builder:** Qwen · xhigh · **Verifier:** Opus · High
+**Needs:** Step 12
+**Read first:** `apps/web/src/pages/import/ReviewTable.tsx` lines 380-480 and 640-815 · `apps/web/src/pages/import/EditCell.tsx` · `apps/web/src/pages/import/ProjectCells.tsx` · `e2e/review-bulk-edit.e2e.ts` · `packages/core/src/schemas/import.ts` lines 130-700 (the column keys)
+**Copy from:** `ReviewTable.tsx` itself: the cells stay · `ChangeProjectsRoot.tsx` after Step 14 is not a model here: this list keeps its own selection, because its rows are not what the API lists
+**Scope:**
+1. The title is the row's own name: `title: true` on the first shown column whose key is `title`, `name` or `model`, in that order; without one, on Row. It has no link, and stays a cell you can edit.
+2. The `select` column stays the page's own. `DataTable` knows it by its id `select`: in several lines its `headerCell` goes to the line above the cards and its cells to the corner before the title, as for the built-in selection.
+3. In several lines the pickers fill their field instead of `max-w-72` and `max-w-96` (`in-data-[layout=several]:max-w-none`), a message (`import:review.noSpool`, `needsRef`, …) goes under its picker, and an old value struck out stays beside the new one.
+4. The status chips stay above the bar. The filters fold behind **Filters** when there are more than 8 (Step 7), which is the case for most files.
+5. Editing a cell never changes the layout under the user's hands: open one, type a value longer than the card, and the layout may change only after leaving the field, with the value kept.
+**i18n:** none new
+**Tests:** e2e `review-tables.e2e.ts` and `review-bulk-edit.e2e.ts` at 1280 px, using `openFilter` and `sortBy` · in the second, a new case at 390 px: edit a title and a date in a card, pick another record in **Update which**, select all, bulk edit, import · `list-cards.e2e.ts`: an import of 20 columns doesn't scroll sideways at 390, 768 and 1280 px
+**Docs:** `wiki/Import-and-Export.md` "Review rows": cards, the title, where select all and the filters are · screenshots: in Step 18
+**Checks:** `pnpm check:changed --step 17 --e2e e2e/review-tables.e2e.ts e2e/review-bulk-edit.e2e.ts e2e/review-fixes.e2e.ts e2e/list-cards.e2e.ts`
+**Done when:** a file of any kind can be reviewed, edited and imported on a phone without scrolling sideways, and works as before on a wide screen
+**Commit:** `feat(import): the import review as cards`
+**Handoff:** -
+**Fix list:** -
+**Verify log:** -
+
+### Step 18 - No list scrolls sideways: the test, and new screenshots
+**Status:** todo
+**Builder:** Qwen · high · **Verifier:** Sonnet · Medium
+**Needs:** Steps 13, 14, 14b, 15, 16 and 17
+**Read first:** `e2e/list-cards.e2e.ts` · `e2e/app.e2e.ts` lines 255-290 (every route at several widths) · `scripts/screenshots.shot.ts`
+**Copy from:** `e2e/app.e2e.ts`, its loop over the routes
+**Scope:**
+1. `list-cards.e2e.ts`: a test per width (390, 768, 1280, 1440), each `test()` inside the `for`. It seeds one row with long values (a name of 60 characters, a long email, three tags) for each kind the API can add, opens every page with a list (all the pages with a `DataTable`: `grep -rl "<DataTable" apps/web/src`), and fails with the page and the list's name if the page, or a list, is wider than its box (`scrollWidth > clientWidth`).
+2. The same loop checks that a page's lists have their bar, and that every card in several lines has a title that isn't empty.
+3. Fix what the test finds in the page it finds it in. More than a class or a column setting: say so in the Doubts instead.
+4. `pnpm screenshots`: all the lists' pictures in `docs/images` again. In `scripts/screenshots.shot.ts` add one at 390 x 844, `wiki-list-phone.png` (Prints).
+5. Read the texts of Steps 7 to 17 once more against the app: `grep -rniE "column header|Show archived|List view|Grid view|click a heading" wiki docs README.md CLAUDE.md` finds nothing that is no longer true.
+**i18n:** none
+**Tests:** the ones above
+**Docs:** `wiki/Catalog.md` or the page that explains how a list works: `wiki-list-phone.png` with its alt text · README "features": lists fit any screen, one line · `docs/adr/0028-card-lists.md`: accepted, with the widths tested · screenshots: yes, all
+**Checks:** `pnpm check:changed --step 18 --e2e e2e/list-cards.e2e.ts e2e/app.e2e.ts`
+**Done when:** the test passes for every list at the four widths, and the pictures show the new lists
+**Commit:** `test(lists): no list scrolls sideways, and new screenshots`
 **Handoff:** -
 **Fix list:** -
 **Verify log:** -
