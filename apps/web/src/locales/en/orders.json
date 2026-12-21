@@ -38,7 +38,12 @@
     "windowTitle": "Send order email: {{status}}",
     "none": "No emails sent for this order yet.",
     "noValue": "Left out, no value on this order: {{names}}",
-    "noSmtp": "Email isn't set up, so nothing can be sent."
+    "noSmtp": "Email isn't set up, so nothing can be sent.",
+    "askTitle": "Send an email to the client?",
+    "askNew": "{{order}} was created. Do you want to send the client the order confirmation?",
+    "askStatus": "{{order}} is now “{{status}}”. Do you want to send the client an email about it?",
+    "askSend": "Send email…",
+    "askLater": "Not now"
   },
   "form": {
     "addTitle": "New order",

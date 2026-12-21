@@ -72,7 +72,7 @@ The same table, with its own filter, also shows on a [client's page](Clients.md#
 
 ### Start from a quote
 
-Open a quote and press **Create order**. The form opens with the quote picked, its client and its total (tax included) already filled in, and every project of the quote added. Change anything, then press **Save**. See [A saved quote's page](Quotes.md#a-saved-quotes-page).
+Open a quote and press **Create order**. The form opens with the quote picked, its client and its total (tax included) already filled in, and every project of the quote added. Change anything, then press **Save**. The order's page then asks whether to send the client the order confirmation (see [Emails](#emails)). See [A saved quote's page](Quotes.md#a-saved-quotes-page).
 
 ## Order details
 
@@ -82,7 +82,7 @@ Open an order from the list. The title is its name, for example **Order 007**, w
 
 ### Status
 
-The **Status** box at the top of the card changes the status at once, without the form. It lists the statuses of [Orders settings](Orders-Settings.md). If the order has a status you later removed from the list, it still shows and stays pickable.
+The **Status** box at the top of the card changes the status at once, without the form. It lists the statuses of [Orders settings](Orders-Settings.md). If the order has a status you later removed from the list, it still shows and stays pickable. When the status changes, the page asks whether to send the client an email about the new status (see [Emails](#emails)); **Not now** closes the question and changes nothing else.
 
 ### Price, cost and margin
 
@@ -101,6 +101,8 @@ The cost uses what each print saved. It only counts prints you linked, so a marg
 ### Emails
 
 The **Emails** section sends one email per status, from its template in [Settings → Emails](Emails.md#email-templates), and lists the ones sent for the order. Sending one doesn't change the order.
+
+The page also asks whether to send an email when a new order is made from a quote, or when the status changes, with **Send email…** and **Not now**. **Send email…** opens the window for that status; nothing goes out until you press **Send** there. It only asks with email set up and **Write** on orders, and never asks for an import or a bulk change.
 
 With **Write**, there is one **Send “…” email** button per status, in the order of [Orders settings](Orders-Settings.md), plus the order's own status when you later removed it from the list. The button of the order's current status is the filled one. Each opens a window for its status, whatever the order's status is: the subject, message and recipients, filled from the status's template and editable there, as in [Send a quote](Quotes.md#send-a-quote); **Send** sends it. An order's email has no attachment. Without a mail server the buttons are off and the section says **Email isn't set up, so nothing can be sent.**
 

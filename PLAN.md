@@ -14,7 +14,7 @@ Only the plan in progress lives here. Earlier plans (4.1.0 to 6.5.0) were remove
 | 31 | Project, file and plate cards: the name on its own full-width line when the card is narrow | todo | Qwen | high | Opus | High |
 | 30 | Print setup: no "Files" folding section; the file cards stand under Defaults | todo | Qwen | high | Sonnet | Medium |
 | 29 | Template editor: a `mailto:` or `tel:` link from a variable shows only the email or the phone number | todo | Qwen | high | Sonnet | Medium |
-| 28d | Ask to send the order's email when it is made from a quote, and when its status changes | todo | Qwen | high | Sonnet | Medium |
+| 28d | Ask to send the order's email when it is made from a quote, and when its status changes | ✅ verified | Qwen | high | Sonnet | Medium |
 | 28c | Order page: a button to send each status's email, and the order's sent emails | ✅ verified | Qwen | high | Sonnet | Medium |
 | 28b | Sending an order's email: the API | ✅ verified | Qwen | high | Opus | High |
 | 28 | Email templates for orders, one for each order status | ✅ verified | Qwen | high | Sonnet | Medium |
@@ -1262,7 +1262,7 @@ Nothing about what is saved or priced changes, except the status of a new quote.
 - Round 1 · verified · clean · nothing
 
 ### Step 28d - Ask to send the order's email when it is made from a quote, and when its status changes
-**Status:** todo
+**Status:** verified
 **Builder:** Qwen · high · **Verifier:** Sonnet · Medium
 **Needs:** Step 28c
 **Read first:** `apps/web/src/pages/orders/OrderFormPage.tsx`, `OrderForm` and `onSubmit` · `apps/web/src/pages/orders/OrderDetailPage.tsx`, the **Status** field and the **Emails** section (Step 28c) · `apps/web/src/components/ConfirmDialog.tsx` · `apps/web/src/router.tsx` lines 726-742 · `e2e/orders.e2e.ts` lines 1-130
@@ -1282,7 +1282,8 @@ Nothing about what is saved or priced changes, except the status of a new quote.
 **Commit:** `feat(orders): ask to email the client on a new order and a status change`
 **Handoff:** -
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · clean · nothing
 
 ### Step 29 - Template editor: a `mailto:` or `tel:` link from a variable shows only the email or the phone number
 **Status:** todo

@@ -224,3 +224,109 @@ test("orders: an email per status is sent from the order's page and listed there
     await sink.close().catch(() => {});
   }
 });
+
+test("orders: a new order from a quote and a changed status ask to email the client", async ({
+  page,
+  app,
+}) => {
+  const sink = await smtpSink();
+  try {
+    await app.api("PATCH", "/api/preferences", { companyName: "Acme" });
+    await app.api("PUT", "/api/alerts/channels/email", {
+      enabled: true,
+      config: { host: "127.0.0.1", port: String(sink.port), from: "orders@acme.test" },
+      secrets: {},
+    });
+    const ana = await app.api<{ id: string }>("POST", "/api/clients", {
+      name: "Ana",
+      mobile: "911",
+      email: "ana@client.test",
+    });
+    const project = await seedProject(app.api, "Lamp");
+    const q = await app.api<{ id: string }>("POST", "/api/costs/quotes", {
+      projectIds: [project.id],
+      clientId: ana.id,
+      form: { minutes: 60, filaments: [], quantity: 1 },
+      cost: { material: 0, energy: 0, wear: 0, maintenance: 0, total: 0, unpricedGrams: 0 },
+      quote: {
+        unitCost: 0,
+        labor: 0,
+        failureMargin: 0,
+        subtotal: 0,
+        markup: 0,
+        unitPrice: 12345,
+        quantity: 1,
+        total: 12345,
+      },
+    });
+
+    const ask = page.getByRole("dialog", { name: "Send an email to the client?" });
+
+    // From the quote: Create order and save; the order's page asks about the confirmation.
+    await page.goto(`/quotes/${q.id}`);
+    await page.getByRole("link", { name: "Create order" }).click();
+    await expect(page.getByRole("heading", { name: "New order" })).toBeVisible();
+    await page.getByRole("button", { name: "Save" }).click();
+    await expect(page.getByRole("heading", { name: "Order 001" })).toBeVisible();
+    await expect(ask).toBeVisible();
+    await expect(ask).toContainText(
+      "Order 001 was created. Do you want to send the client the order confirmation?",
+    );
+
+    // Send email… opens the window for the order's status; nothing goes out until Send there.
+    await ask.getByRole("button", { name: "Send email…" }).click();
+    const window_ = page.getByRole("dialog", { name: "Send order email: Accepted" });
+    await window_.getByRole("button", { name: "Send" }).click();
+    await expect(window_).toHaveCount(0);
+    expect(sink.messages).toHaveLength(1);
+    expect(sink.messages[0]?.to).toContain("ana@client.test");
+    await expect(page.getByRole("table", { name: "Email history" }).getByRole("row")).toHaveCount(
+      2,
+    ); // header and the one send
+
+    // The keys are off the address, so a reload doesn't ask again.
+    await page.reload();
+    await expect(ask).toHaveCount(0);
+    await expect(page.getByLabel("Status")).toHaveValue("Accepted");
+
+    // A status changed on the page asks about it; Not now sends nothing and changes nothing else.
+    await pick(page.getByLabel("Status"), "Done");
+    await expect(ask).toBeVisible();
+    await expect(ask).toContainText(
+      "Order 001 is now “Done”. Do you want to send the client an email about it?",
+    );
+    await ask.getByRole("button", { name: "Not now" }).click();
+    await expect(ask).toHaveCount(0);
+    await expect(page.getByLabel("Status")).toHaveValue("Done");
+    expect(sink.messages).toHaveLength(1);
+
+    // The edit form asks the same when it saves another status.
+    await page.getByRole("link", { name: "Edit" }).click();
+    await expect(page.getByRole("heading", { name: "Edit order" })).toBeVisible();
+    await pick(page.getByLabel("Status"), "In progress");
+    await page.getByRole("button", { name: "Save" }).click();
+    await expect(ask).toBeVisible();
+    await expect(ask).toContainText("Order 001 is now “In progress”.");
+    await ask.getByRole("button", { name: "Not now" }).click();
+    await expect(ask).toHaveCount(0);
+    expect(sink.messages).toHaveLength(1);
+
+    // Saving the form without a status change doesn't ask.
+    await page.getByRole("link", { name: "Edit" }).click();
+    await page.getByLabel("Notes").fill("checked");
+    await page.getByRole("button", { name: "Save" }).click();
+    await expect(page.getByRole("heading", { name: "Order 001" })).toBeVisible();
+    await expect(ask).toHaveCount(0);
+
+    // An order made without a quote doesn't ask.
+    await page.goto("/orders/new");
+    await pick(page.getByLabel("Client"), "Ana");
+    await pick(page.getByLabel("Projects"), "001-Lamp");
+    await page.getByLabel("Price").fill("10");
+    await page.getByRole("button", { name: "Save" }).click();
+    await expect(page.getByRole("heading", { name: "Order 002" })).toBeVisible();
+    await expect(ask).toHaveCount(0);
+  } finally {
+    await sink.close().catch(() => {});
+  }
+});

@@ -73,9 +73,17 @@ function OrderForm({ order, quote }: { order?: OrderDetail; quote?: Quote }) {
         status: String(f.get("status")),
         notes: String(f.get("notes") ?? ""),
       })
-      .then((saved) =>
-        navigate({ to: "/orders/$id", params: { id: saved.id }, ignoreBlocker: true }),
-      )
+      .then((saved) => {
+        // A new order with a quote (`&new=1`: the order confirmation), or an edited one saved with
+        // another status, asks on its page whether to email the client; the keys go off the address there.
+        const search =
+          !order && saved.quoteId
+            ? ({ ask: saved.status, new: "1" } as never)
+            : order && saved.status !== order.status
+              ? ({ ask: saved.status } as never)
+              : ({} as never);
+        navigate({ to: "/orders/$id", params: { id: saved.id }, search, ignoreBlocker: true });
+      })
       .catch(() => {}); // errors show via save.error
   };
 

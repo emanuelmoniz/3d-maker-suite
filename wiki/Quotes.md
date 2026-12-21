@@ -291,7 +291,7 @@ In the **Overview** card, the **Quote lines** block lists the quote's lines: one
 
 ### A saved quote's page
 
-The header has **Create order**, and **Archive** and **Delete** with **Write**. **Create order** opens the new order with the quote already picked, its client and its total filled in, and every project of the quote added. See the Orders page.
+The header has **Create order**, and **Archive** and **Delete** with **Write**. **Create order** opens the new order with the quote already picked, its client and its total filled in, and every project of the quote added. Saving it asks on the order's page whether to send the client the order confirmation; nothing goes out until you press **Send** in its window. See the Orders page.
 
 Opening a saved quote shows the cost and price it was saved with, the same total as the list. While none of its projects changed, a line at the top of the form says **Prices as saved on** and the date, with an **Update** button.
 
@@ -460,6 +460,7 @@ Without a mail server, download the PDF and send it from your own mail program.
 
 1. Open the quote and press **Create order**.
 2. Check the order, which has the quote's client, projects and total, and save it. The quote becomes **Accepted**, unless it is **Canceled**.
+3. The order's page asks whether to send the client the order confirmation. **Send email…** opens its window; **Not now** sends nothing. See [Orders](Orders.md#emails).
 
 ### Give a client a lower price
 

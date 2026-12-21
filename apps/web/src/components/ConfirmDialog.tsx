@@ -8,6 +8,7 @@ export function ConfirmDialog({
   title,
   description,
   confirmLabel,
+  cancelLabel,
   destructive,
   busy,
   onConfirm,
@@ -18,6 +19,8 @@ export function ConfirmDialog({
   title: string;
   description: string;
   confirmLabel?: string;
+  /** Labels the first button; "Cancel" or "Close" by default. */
+  cancelLabel?: string;
   destructive?: boolean;
   /** Spinner on the confirm button while the action runs. */
   busy?: boolean;
@@ -56,7 +59,7 @@ export function ConfirmDialog({
       {children && <div className="mt-4 grid gap-3">{children}</div>}
       <div className="mt-5 flex justify-end gap-2">
         <Button onClick={onCancel}>
-          {t(onConfirm ? "common:actions.cancel" : "common:actions.close")}
+          {cancelLabel ?? t(onConfirm ? "common:actions.cancel" : "common:actions.close")}
         </Button>
         {onConfirm && (
           <Button variant={destructive ? "danger" : "primary"} busy={busy} onClick={onConfirm}>

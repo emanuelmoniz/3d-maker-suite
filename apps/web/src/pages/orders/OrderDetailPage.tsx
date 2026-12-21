@@ -1,12 +1,13 @@
 import type { OrderDetail, Page, PrintDetail } from "@3d-maker-suite/core";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link, useNavigate, useParams } from "@tanstack/react-router";
+import { Link, useNavigate, useParams, useSearch } from "@tanstack/react-router";
 import { Plus, Send, Unlink } from "lucide-react";
-import { Fragment, useId, useState } from "react";
+import { Fragment, useEffect, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ArchiveActions, ArchivedBadge } from "../../components/ArchiveActions.tsx";
 import { Button } from "../../components/Button.tsx";
 import { Combobox } from "../../components/Combobox.tsx";
+import { ConfirmDialog } from "../../components/ConfirmDialog.tsx";
 import { FormField } from "../../components/FormField.tsx";
 import { HintIcon } from "../../components/HintIcon.tsx";
 import { ItemMissing } from "../../components/ItemMissing.tsx";
@@ -197,12 +198,27 @@ export function OrderDetailPage() {
   const money = useMoney();
   const statusLabel = useOrderStatusLabel();
   const { id } = useParams({ strict: false }) as { id: string };
+  const search = useSearch({ strict: false }) as { ask?: string; new?: string };
   const { data: order, isError } = useOrder(id);
-  const statuses = usePreferences().data?.values.orderStatuses ?? [];
+  const prefs = usePreferences().data;
+  const statuses = prefs?.values.orderStatuses ?? [];
   const client = useClient(order?.clientId ?? "").data;
   const quote = useQuote(order?.quoteId ?? undefined).data;
   const save = useSaveOrder(id);
   const mayEdit = useCan("costs");
+  const [ask, setAsk] = useState<{ status: string; isNew?: boolean }>();
+  const [sending, setSending] = useState<string | null>(null);
+  // The mail server's state of the asked status, so the question never shows without email set up.
+  const smtpAsk = useOrderSendInfo(id, ask?.status ?? "", mayEdit && !!ask).data?.smtp;
+
+  // `?ask=<status>` (`&new=1` for a new order) asks once when the page opens; the keys go off the
+  // address, so a reload or Back doesn't ask again. A value that isn't the order's status is ignored.
+  useEffect(() => {
+    if (!order || !prefs || !search.ask) return;
+    navigate({ to: "/orders/$id", params: { id }, search: {} as never, replace: true });
+    const list = [...new Set([...(prefs.values.orderStatuses ?? []), order.status])];
+    if (list.includes(search.ask)) setAsk({ status: search.ask, isNew: search.new === "1" });
+  }, [order, prefs, search.ask, search.new, navigate]);
 
   if (isError) return <ItemMissing back="/orders" />;
   if (!order) return null;
@@ -237,7 +253,10 @@ export function OrderDetailPage() {
                 <Combobox
                   {...p}
                   value={order.status}
-                  onChange={(status) => status !== order.status && save.mutate({ status })}
+                  onChange={(status) =>
+                    status !== order.status &&
+                    save.mutate({ status }, { onSuccess: () => setAsk({ status }) })
+                  }
                   options={[...new Set([...statuses, order.status])].map((s) => ({
                     value: s,
                     label: statusLabel(s),
@@ -298,6 +317,30 @@ export function OrderDetailPage() {
       </section>
       <OrderEmails order={order} />
       <OrderPrints order={order} />
+      {ask && mayEdit && smtpAsk === true && (
+        <ConfirmDialog
+          open
+          title={t("orders:emails.askTitle")}
+          description={
+            ask.isNew
+              ? t("orders:emails.askNew", { order: name })
+              : t("orders:emails.askStatus", {
+                  order: name,
+                  status: statusLabel(ask.status),
+                })
+          }
+          confirmLabel={t("orders:emails.askSend")}
+          cancelLabel={t("orders:emails.askLater")}
+          onConfirm={() => {
+            setSending(ask.status);
+            setAsk(undefined);
+          }}
+          onCancel={() => setAsk(undefined)}
+        />
+      )}
+      {sending && (
+        <SendOrderDialog order={order} status={sending} onClose={() => setSending(null)} />
+      )}
     </>
   );
 }
