@@ -9,6 +9,7 @@ Only the plan in progress lives here. Earlier plans (4.1.0 to 6.5.0) were remove
 | Step | Title | Status | Builder | Effort | Verifier | Effort |
 | --- | --- | --- | --- | --- | --- | --- |
 | Release 6.6.0 | Docs, push & stable release | todo | Claude · Haiku | Low | none | - |
+| Release 6.6.0-alpha.7 | - | todo | Claude · Haiku | Low | none | - |
 | 33 | Quote: Add project, Select a 3MF file and Upload file as primary buttons when they are the next thing to press | todo | Qwen | low | Sonnet | Medium |
 | 32 | Quote: project and file cards in two shades of the accent color, with (PROJECT) or (FILE) before the name | todo | Qwen | high | Sonnet | Medium |
 | 31 | Project, file and plate cards: the name on its own full-width line when the card is narrow | todo | Qwen | high | Opus | High |
@@ -1399,6 +1400,12 @@ Nothing about what is saved or priced changes, except the status of a new quote.
 **Handoff:** -
 **Fix list:** -
 **Verify log:** -
+
+### Release 6.6.0-alpha.7
+**Status:** todo
+**Builder:** Claude · Haiku · Low · **Verifier:** none (the release checks are its verification)
+**Scope:** `/release alpha 6.6.0-alpha.7`
+**Done when:** every step above is `verified`; `dev` and the tag `v6.6.0-alpha.7` are pushed; the workflow is green; the pre-release is published.
 
 ## Release
 
