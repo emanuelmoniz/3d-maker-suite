@@ -3,15 +3,15 @@ import type { ReactNode } from "react";
 import { cx } from "../lib/cx.ts";
 
 /**
- * The title row of a collapsible card, shared by `Collapsible` and the Integrations `FoldCard`. The
- * name takes the first line, with `start`, `end` and the actions under it when the card is narrow and
- * all on one row when it is wide. The break is on the card's own width (a container query at 32rem),
- * not the screen's, because the same card is nested deeper in a quote than in a project. `start` is
- * what stands before the name (a checkbox, a picture), `icon` a small icon or avatar inside the
- * button, `meta` a count or a badge beside the title, `end` fields, buttons and links, and `corner`
- * one icon button (the (i) hint, the ⋯ menu) at the right of the name's line. The whole row between
- * `start` and `end` is one button (`aria-expanded`), so a click on the title, the count or a badge
- * folds the card; `start` and `end` must not fold it. (6.6.0 Step 31)
+ * The title row of every collapsible card (`Collapsible`, the Integrations `FoldCard`, the Sources
+ * and print setup cards). On a narrow card the name takes the first line, with `start` and `end`
+ * under it; on a wide one they are all on one row. The break is on the card's own width (a
+ * container query at 32rem), not the screen's, because the same card is nested deeper in a quote than
+ * in a project. `start` is what stands before the name (a checkbox, a picture), `icon` a small icon
+ * or avatar inside the button, `meta` a count or a badge beside the title, `end` fields, buttons and
+ * links, and `corner` one icon button (the (i) hint, the ⋯ menu) at the right of the name's line.
+ * The whole row between `start` and `end` is one button (`aria-expanded`), so a click on the title,
+ * the count or a badge folds the card; `start`, `end` and `corner` must not fold it. (6.6.0 Step 31)
  */
 export function FoldHeader({
   headingId,

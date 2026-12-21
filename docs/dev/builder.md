@@ -73,3 +73,4 @@ The verifier adds one line per repeated mistake: what went wrong, and what to do
 - Two columns side by side (`lg:grid-cols-2`), each a `grid` → the shorter one stretches its rows apart; give each column `content-start`, and look at the page at 1024 and 1280 px.
 - A window that offers templates of two types (a status's own and the generic `order`) whose send looks the chosen one up by one type only → the send finds its template among every type the window offered, and a test sends one of each.
 - An e2e helper that returns as soon as it clicks an upload button → the next call races the running upload; wait for the input to be enabled before picking, and for the result on screen before returning.
+- A bullet added to a wiki list, and the bullet above it re-indented on the way → the indent decides what belongs to what (an uploaded file's card is not inside a project's); in `git diff`, only the lines you meant to change may show.
