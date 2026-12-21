@@ -14,7 +14,7 @@ Only the plan in progress lives here. Earlier plans (4.1.0 to 6.5.0) were remove
 | 31 | Project, file and plate cards: the name on its own full-width line when the card is narrow | todo | Qwen | high | Opus | High |
 | 30 | Print setup: no "Files" folding section; the file cards stand under Defaults | todo | Qwen | high | Sonnet | Medium |
 | 29 | Template editor: a `mailto:` or `tel:` link from a variable shows only the email or the phone number | todo | Qwen | high | Sonnet | Medium |
-| Release 6.6.0-alpha.7 | - | todo | Claude · Haiku | Low | none | - |
+| Release 6.6.0-alpha.7 | - | ✅ verified | Claude · Haiku | Low | none | - |
 | 28d | Ask to send the order's email when it is made from a quote, and when its status changes | ✅ verified | Qwen | high | Sonnet | Medium |
 | 28c | Order page: a button to send each status's email, and the order's sent emails | ✅ verified | Qwen | high | Sonnet | Medium |
 | 28b | Sending an order's email: the API | ✅ verified | Qwen | high | Opus | High |
@@ -1287,7 +1287,7 @@ Nothing about what is saved or priced changes, except the status of a new quote.
 - Round 1 · verified · clean · nothing
 
 ### Release 6.6.0-alpha.7
-**Status:** todo
+**Status:** verified
 **Builder:** Claude · Haiku · Low · **Verifier:** none (the release checks are its verification)
 **Scope:** `/release alpha 6.6.0-alpha.7`
 **Done when:** every step above is `verified`; `dev` and the tag `v6.6.0-alpha.7` are pushed; the workflow is green; the pre-release is published.

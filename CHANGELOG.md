@@ -2,6 +2,23 @@
 
 All notable changes are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [6.6.0-alpha.7] - 2026-12-21
+
+Pre-release, seventh of 6.6.0. Lists everything since 6.6.0-alpha.6. Back up before updating. No migrations. Updating keeps all data. Connectors update to the hub's version. This pre-release does not publish the wiki or the documentation site.
+
+### Added
+- **Email templates for each order status**: accepted, in progress, done, canceled and other each have a built-in template, editable in **Settings → Emails**, with the order's variables and the quote's recipients ([wiki/Emails.md](wiki/Emails.md), [wiki/Orders-Settings.md](wiki/Orders-Settings.md))
+- **Send an order's email**: the order page has an **Emails** section with one button per status that opens its email ready to send, and a table of every email sent for the order ([wiki/Orders.md](wiki/Orders.md))
+- **Asked to email the client**: a new order made from a quote, and a status change, ask whether to send that status's email; nothing is sent without **Send** ([wiki/Orders.md](wiki/Orders.md), [wiki/Quotes.md](wiki/Quotes.md))
+
+### Not tested on real hardware
+- A short spool's split and weight correction, and a slot that ran empty during a real Bambu LAN print (R16)
+- A Bambu LAN print that ended while the app restarted (R11) or while it was down across two prints (R13), and a printer at its connection limit (R12)
+- A cancelled print raising its warning on the A1, grams of a Bambu LAN print from the job file end to end (R10), the A1 in LAN Only mode with a print started over LAN (R2), the A1 through a container connector (R1)
+- The filament preset an AMS slot reports for a spool without a tag (R14), envelope windows on paper and a real spool swap in the AMS (R15)
+- Printers of other brands and a real Spoolman (R3), a connector on ARM64 (R4), a NAS or server with Docker and real shares (R5), Windows Server headless (R6), images with a managed slicer as the PUID user (R7), Uninstall and Undo on macOS and Linux (R9)
+- The humidity of a first AMS (a level) and of an AMS HT
+
 ## [6.6.0-alpha.6] - 2026-12-20
 
 Pre-release, sixth of 6.6.0. Lists everything since 6.6.0-alpha.5. Back up before updating. Two migrations (0178 and 0179). Updating keeps all data: every saved plate counts once, so projects and quotes keep their costs and prices, and sent emails are kept from this version on. Connectors update to the hub's version. This pre-release does not publish the wiki or the documentation site.
