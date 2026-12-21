@@ -2,6 +2,18 @@
 
 All notable changes are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [6.6.0] - 2026-12-21
+
+Stable release of 6.6.0. Lists everything since 6.5.0; the notes merge the sections of its eight pre-releases (6.6.0-alpha.1 to alpha.8). Back up before updating. Two migrations (0178 and 0179, from alpha.6). Updating keeps all data: every saved plate counts once, so projects and quotes keep their costs and prices, and sent emails are kept from this version on. Connectors update to the hub's version. This release publishes the wiki and the documentation site.
+
+### Not tested on real hardware
+- A short spool's split and weight correction, and a slot that ran empty during a real Bambu LAN print (R16)
+- A Bambu LAN print that ended while the app restarted (R11) or while it was down across two prints (R13), and a printer at its connection limit (R12)
+- A cancelled print raising its warning on the A1, grams of a Bambu LAN print from the job file end to end (R10), the A1 in LAN Only mode with a print started over LAN (R2), the A1 through a container connector (R1)
+- The filament preset an AMS slot reports for a spool without a tag (R14), envelope windows on paper and a real spool swap in the AMS (R15)
+- Printers of other brands and a real Spoolman (R3), a connector on ARM64 (R4), a NAS or server with Docker and real shares (R5), Windows Server headless (R6), images with a managed slicer as the PUID user (R7), Uninstall and Undo on macOS and Linux (R9)
+- The humidity of a first AMS (a level) and of an AMS HT
+
 ## [6.6.0-alpha.8] - 2026-12-21
 
 Pre-release, eighth of 6.6.0. Lists everything since 6.6.0-alpha.7. Back up before updating. No migrations. Updating keeps all data. Connectors update to the hub's version. This pre-release does not publish the wiki or the documentation site.

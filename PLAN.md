@@ -8,7 +8,7 @@ Only the plan in progress lives here. Earlier plans (4.1.0 to 6.5.0) were remove
 
 | Step | Title | Status | Builder | Effort | Verifier | Effort |
 | --- | --- | --- | --- | --- | --- | --- |
-| Release 6.6.0 | Docs, push & stable release | todo | Claude · Haiku | Low | none | - |
+| Release 6.6.0 | Docs, push & stable release | ✅ verified | Claude · Haiku | Low | none | - |
 | Release 6.6.0-alpha.8 | - | ✅ verified | Claude · Haiku | Low | none | - |
 | 34 | Quote: a project's file cards in the same accent color as an uploaded file's card | ✅ verified | Qwen | low | Sonnet | Medium |
 | 33 | Quote: Add project, Select a 3MF file and Upload file as primary buttons when they are the next thing to press | ✅ verified | Qwen | low | Sonnet | Medium |
@@ -1459,7 +1459,7 @@ Nothing about what is saved or priced changes, except the status of a new quote.
 ## Release
 
 ### Release 6.6.0 - Docs, push & stable release
-**Status:** todo
+**Status:** verified
 **Builder:** Claude · Haiku · Low · **Verifier:** none (the release checks are its verification)
 **Scope:** `/release stable 6.6.0`: CHANGELOG (only what changed since the last 6.6.0 pre-release, on top of its entry), version `6.6.0` in root, `apps/*` and `packages/*`, README Status line, docs naming the version, `pnpm version:check`, the full suite by the timeout rules. Commit on `dev`, fast-forward `main` to `dev`, push both, tag `v6.6.0` on `main`. Check the run, the release and the wiki.
 **Done when:** every step above is `verified`; `main`, `dev` and the tag are pushed; the workflow is green; the release is the latest.

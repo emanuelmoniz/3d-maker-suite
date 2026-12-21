@@ -24,13 +24,16 @@ if (stable) {
 }
 
 // Split a body into its intro (text before the first ###) and bullets per heading.
+// The open hardware tests are the current list, so only the release's own section states them.
+const NOT_TESTED = "Not tested on real hardware";
 const groups = new Map();
-for (const { body } of range) {
+range.forEach(({ body }, k) => {
   for (const part of body.split(/^### /m).slice(1)) {
     const name = part.slice(0, part.indexOf("\n")).trim();
+    if (k > 0 && name === NOT_TESTED) continue;
     groups.set(name, [...(groups.get(name) ?? []), part.slice(part.indexOf("\n") + 1).trim()]);
   }
-}
+});
 const intro = sections[i].body.split(/^### /m)[0].trim();
 const out = [intro];
 for (const [name, blocks] of groups) out.push(`### ${name}\n${blocks.join("\n")}`);
