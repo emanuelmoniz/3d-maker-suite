@@ -27,6 +27,7 @@ How to use this file:
 | [ ] | **R13** A Bambu LAN print that ended while the app was down, with the next one running | The A1 and a Bambu LAN source (here or on a connector) | Open (6.4.0 Step 15d) |
 | [ ] | **R14** The filament preset an AMS slot reports, for a spool without a tag | The A1 with its AMS, Bambu Studio, two spools without a tag | Open (6.5.0 Step 12f) |
 | [ ] | **R15** Envelope windows on paper, and a real spool swap in the AMS | A printer, EU DL and US #10 window envelopes, the A1 with its AMS, a new Bambu spool, a Bambu Cloud source | Open (6.5.0 Step 13) |
+| [ ] | **R16** A short spool's print on the review, and a slot that ran empty mid-print | The A1 with its AMS and a Bambu LAN source, two spools of different colours, one nearly empty | Open (6.6.0 Steps 10, 10b, 11) |
 
 The Phase 67b and Hub scenarios of 6.3.0 Step 9 (backups before migrations, restore on a new install, **Uninstall…**, the first admin from another device, the hub moved to a new address, a connector replaced or removed) stay in Step 9: they depend on steps not built yet, and Step 9 lists them. Two additions to Step 9 from this file: the first-admin check in Docker (R5, step 9) and the `PUID` check on a real NAS (R5).
 
