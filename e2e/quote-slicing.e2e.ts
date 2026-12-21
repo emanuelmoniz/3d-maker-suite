@@ -431,10 +431,32 @@ test("the Print Setup sections: a project and a file with their number of prints
     const id = await page.getByRole("heading", { name, exact: true }).getAttribute("id");
     return page.locator(`section[aria-labelledby="${id}"]`);
   };
+  // The next button stands out (Step 33): Add project is primary, even before a project is picked.
+  await expect(page.getByRole("button", { name: "Add project", exact: true })).toHaveClass(
+    /bg-accent/,
+  );
   // A project with 2 and a file with 3, printed with them (Step 26b).
   await pick(page.getByRole("combobox", { name: "Select a project", exact: true }), "001-Benchy");
   await (await section("Project")).getByLabel("Nr. of prints", { exact: true }).fill("2");
   await page.getByRole("button", { name: "Add project" }).click();
+  // Until a file is picked, Select a 3MF file is the primary one and Upload file is not (Step 33).
+  const uploadRow = (await section("Upload file")).locator(".border-t");
+  await expect(uploadRow.getByText("Select a 3MF file", { exact: true })).toHaveClass(/bg-accent/);
+  await expect(uploadRow.getByRole("button", { name: "Upload file", exact: true })).not.toHaveClass(
+    /bg-accent/,
+  );
+  await uploadRow.getByLabel("Select a 3MF file").setInputFiles({
+    name: "Second.3mf",
+    mimeType: "application/octet-stream",
+    buffer: readFileSync(fixture),
+  });
+  // Picking a file turns it the other way round.
+  await expect(uploadRow.getByText("Select a 3MF file", { exact: true })).not.toHaveClass(
+    /bg-accent/,
+  );
+  await expect(uploadRow.getByRole("button", { name: "Upload file", exact: true })).toHaveClass(
+    /bg-accent/,
+  );
   await uploadQuoteFile(page, "Second.3mf", readFileSync(fixture), 3);
   // Both cards show their number of prints, and every plate of the file is ticked at once.
   await openSections(page, "(Project) 001-Benchy", "(File) Second.3mf");

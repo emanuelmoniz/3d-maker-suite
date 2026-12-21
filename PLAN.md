@@ -9,7 +9,7 @@ Only the plan in progress lives here. Earlier plans (4.1.0 to 6.5.0) were remove
 | Step | Title | Status | Builder | Effort | Verifier | Effort |
 | --- | --- | --- | --- | --- | --- | --- |
 | Release 6.6.0 | Docs, push & stable release | todo | Claude · Haiku | Low | none | - |
-| 33 | Quote: Add project, Select a 3MF file and Upload file as primary buttons when they are the next thing to press | todo | Qwen | low | Sonnet | Medium |
+| 33 | Quote: Add project, Select a 3MF file and Upload file as primary buttons when they are the next thing to press | ✅ verified | Qwen | low | Sonnet | Medium |
 | 32 | Quote: project and file cards in two shades of the accent color, with (PROJECT) or (FILE) before the name | ✅ verified | Qwen | high | Sonnet | Medium |
 | 31 | Every folding card: the name on its own full-width line when the card is narrow (Integrations, Sources, project, file and plate cards) | built | Qwen | high | Opus | High |
 | 30 | Print setup: no "Files" folding section; the file cards stand under Defaults | ✅ verified | Qwen | high | Sonnet | Medium |
@@ -1413,7 +1413,7 @@ Nothing about what is saved or priced changes, except the status of a new quote.
 - Round 1 · verified · clean · nothing
 
 ### Step 33 - Quote: Add project, Select a 3MF file and Upload file as primary buttons when they are the next thing to press
-**Status:** todo
+**Status:** verified
 **Builder:** Qwen · low · **Verifier:** Sonnet · Medium
 **Needs:** none
 **Why:** the Print Setup's three action buttons look like every other secondary button, so the next step isn't obvious.
@@ -1429,9 +1429,11 @@ Nothing about what is saved or priced changes, except the status of a new quote.
 **Checks:** `pnpm check:changed --step 33 --e2e e2e/quote-slicing.e2e.ts e2e/quotes.e2e.ts`
 **Done when:** **Add project** is a primary button; **Select a 3MF file** is primary until a file is picked, then **Upload file** is primary instead
 **Commit:** `feat(quotes): the print setup's next button stands out`
-**Handoff:** -
+**Handoff:**
+-
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · clean · nothing
 
 ## Release
 

@@ -1153,7 +1153,7 @@ function QuoteForm({ ctx, editing }: { ctx: CostContext; editing?: Quote }) {
               whole
               min={1}
             />
-            <Button disabled={!toAdd} onClick={addProject}>
+            <Button variant="primary" disabled={!toAdd} onClick={addProject}>
               <Plus className="size-4" aria-hidden />
               {t("costs:form.addProject")}
             </Button>
@@ -1169,7 +1169,13 @@ function QuoteForm({ ctx, editing }: { ctx: CostContext; editing?: Quote }) {
                 </p>
               </div>
               <label
-                className={`inline-flex min-h-9 cursor-pointer items-center justify-center gap-2 rounded-md border border-border bg-surface px-3 py-1 text-center font-medium hover:bg-surface-2 focus-within:ring-2 focus-within:ring-accent ${upload.isPending ? "opacity-60" : ""}`}
+                className={cx(
+                  "inline-flex min-h-9 cursor-pointer items-center justify-center gap-2 rounded-md px-3 py-1 text-center font-medium focus-within:ring-2 focus-within:ring-accent",
+                  upload.isPending && "opacity-60",
+                  picked
+                    ? "border border-border bg-surface hover:bg-surface-2"
+                    : "border border-transparent bg-accent text-accent-fg hover:opacity-90",
+                )}
               >
                 <Upload className="size-4 shrink-0" aria-hidden />
                 {t("costs:form.selectFile")}
@@ -1193,7 +1199,12 @@ function QuoteForm({ ctx, editing }: { ctx: CostContext; editing?: Quote }) {
                 whole
                 min={1}
               />
-              <Button busy={upload.isPending} disabled={!picked} onClick={() => void uploadFile()}>
+              <Button
+                variant={picked ? "primary" : "secondary"}
+                busy={upload.isPending}
+                disabled={!picked}
+                onClick={() => void uploadFile()}
+              >
                 {t("costs:form.uploadFile")}
               </Button>
             </div>
