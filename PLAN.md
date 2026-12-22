@@ -42,7 +42,7 @@ Only the plan in progress lives here. Earlier plans: 6.6.0 is in its release com
 | 50 | Bare buttons: import, orders and presets | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 49 | The /design page shows every token and component | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 48d | Notice: one box for warnings and errors on a page | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
-| Release 6.7.0-alpha.2 | - | todo | none | - | Haiku | Low | none | - |
+| Release 6.7.0-alpha.2 | - | ✅ verified | none | - | Haiku | Low | none | - |
 | 48c | Badge: the other pills (catalog sources, accounts, archive, filament, quotes list) | ✅ verified | Qwen | low | Haiku | Low | Sonnet | Medium |
 | 48b | Badge: one pill for every state (printers, quotes, maintenance, project folders) | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 48 | Input, Textarea and IconButton | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
@@ -1798,7 +1798,7 @@ As in Steps 40 and 44 the layout is judged on the card's inside **minus `shellBo
 - Round 1 · verified · clean · nothing
 
 ### Release 6.7.0-alpha.2
-**Status:** todo
+**Status:** verified
 **Local builder:** none · **Claude builder:** Haiku · Low · **Verifier:** none (the release checks are its verification)
 **Scope:** `/release alpha 6.7.0-alpha.2`: every verified step above the Step 48d line that alpha.1 doesn't ship (53, 53b, 54, 55, 56, 56b, 57, 57b, 58, 58b, 59, 47, 47b, 47c, 48, 48b, 48c). The steps below (48d to 52, the rest of the design system and its closing step) stay out of it and ship in 6.7.0.
 **Done when:** every step above is `verified`; `dev` and the tag `v6.7.0-alpha.2` are pushed; the workflow is green; the pre-release is published.

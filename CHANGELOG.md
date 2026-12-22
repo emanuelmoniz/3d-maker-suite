@@ -2,6 +2,32 @@
 
 All notable changes are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [6.7.0-alpha.2] - 2026-12-22
+
+Pre-release, second of 6.7.0. Lists everything since 6.7.0-alpha.1. Back up before updating. No migrations. Updating keeps all data. Connectors update to the hub's version. This pre-release does not publish the wiki or the documentation site.
+
+### Changed
+- **The default logo and favicon take your accent color** in the sidebar, on the sign-in page and in the browser tab. An uploaded logo or favicon is kept as it is
+- **The process presets table** names its columns **Nozzle** and **Layer**
+- **Cards**: a card's fields per row follow the window, so a resize never takes them back
+- **Filters & Order**: **Order** moves to the next line first, and the filters wrap only after it
+- **Long names wrap after an underscore**, not mid-word. No word is split mid-letter, and setting names wrap at their underscores
+- **Spools list**: sort by number and by name, filter by brand and by name (the API too). A spool's title is its number and color, with **Brand** and **Name** columns
+- **Buttons, inputs and status pills** share one look: a **Badge** for every status pill, and the **Input**, **Textarea** and **IconButton** components
+- **Dialogs** come in three named widths
+- **Colors**: readable text on a red fill, a darker warning yellow, and stronger input edges
+
+### Fixed
+- **A preset's layer chips and a catalog image row** fit a phone, so those pages no longer scroll sideways
+
+### Not tested on real hardware
+- A short spool's split and weight correction, and a slot that ran empty during a real Bambu LAN print (R16)
+- A Bambu LAN print that ended while the app restarted (R11) or while it was down across two prints (R13), and a printer at its connection limit (R12)
+- A cancelled print raising its warning on the A1, grams of a Bambu LAN print from the job file end to end (R10), the A1 in LAN Only mode with a print started over LAN (R2), the A1 through a container connector (R1)
+- The filament preset an AMS slot reports for a spool without a tag (R14), envelope windows on paper and a real spool swap in the AMS (R15)
+- Printers of other brands and a real Spoolman (R3), a connector on ARM64 (R4), a NAS or server with Docker and real shares (R5), Windows Server headless (R6), images with a managed slicer as the PUID user (R7), Uninstall and Undo on macOS and Linux (R9)
+- The humidity of a first AMS (a level) and of an AMS HT
+
 ## [6.7.0-alpha.1] - 2026-12-22
 
 Pre-release, first of 6.7.0. Lists everything since 6.6.0. Back up before updating. No migrations. Updating keeps all data. Connectors update to the hub's version. This pre-release does not publish the wiki or the documentation site.
