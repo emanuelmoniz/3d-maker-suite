@@ -4,7 +4,10 @@ import { useTranslation } from "react-i18next";
 import { cx } from "../lib/cx.ts";
 import { Button } from "./Button.tsx";
 
-/** The bar above a list with selected rows: how many, Clear, and what can be done with them. */
+/**
+ * The bar above a list with selected rows: how many, Clear, and what can be done with them. It sticks
+ * with the list bar inside `DataTable` (its `select` or `notice`), so it has no `sticky` of its own.
+ */
 export function SelectionBar({
   count,
   onClear,
@@ -17,7 +20,7 @@ export function SelectionBar({
   const { t } = useTranslation();
   if (!count) return null;
   return (
-    <div className="sticky top-2 z-10 flex flex-wrap items-center gap-2 rounded-lg border border-border bg-surface-2 p-2 shadow-lg">
+    <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-surface-2 p-2 shadow-lg">
       <span aria-live="polite" className="font-medium">
         {t("common:bulk.selected", { count })}
       </span>

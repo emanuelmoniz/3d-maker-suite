@@ -65,7 +65,7 @@ A new row you set to **Skip** in a review of a source is remembered the same way
 ## Bulk actions
 
 1. Open a list. If you have **Manage** on the module, each row has a checkbox.
-2. Tick the rows, or tick **Select all matching rows, on every page** to take everything the filters list.
+2. Tick the rows, or tick **Select all matching rows, on every page** to take everything the filters list. The bar of ticked rows (**2 selected**) shows under the list's search and filters and stays in view with them while you scroll.
 3. Choose **Archive**, **Restore** or **Delete**. The number of rows is shown before you confirm.
 4. Confirm.
 

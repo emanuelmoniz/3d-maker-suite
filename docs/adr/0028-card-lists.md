@@ -20,6 +20,9 @@ The bar is `apps/web/src/components/ListBar.tsx`, drawn by `DataTable` from its 
 ### The typed filter (Step 10)
 A filter with options has a box that narrows them while typing. **Apply** takes, in order: the ticked options, whatever is typed; with nothing ticked and text typed, in a filter by an entity (client, project, printer, brand, model, material, tag, role, folder) the text itself, `?clientId=~ana`, which the server (Step 6) and client mode's `viewOf` (a column with `filterEntity`, matching the options' labels) turn into every row whose name holds it, also names added later and names not among the options loaded; in a fixed list (a status, an outcome) the values of the options the text leaves shown, with Apply disabled when none is; with nothing ticked or typed, no filter. A `~text` value opens with its text in the box, nothing ticked, and the button says **Client: ana**; a line under the options says what Apply will do.
 
+### The bar stays in view (Step 11)
+The bar, a page's `notice` (a bulk change's result) and the bar of ticked rows are one `sticky top-2` group, a direct child of `DataTable`'s root, so they stack and never cover each other, and each list's group leaves with its own list on a page with several. The bar gets the save bar's box (`rounded-lg border border-border bg-surface`). On a narrow list with **Filters** open the group scrolls with the page, as it can be half a phone tall. Controls in the list get `scroll-mt-36`, so one reached with Tab doesn't stop under the bar.
+
 ## Consequences
 - Tables stay until the cards replace them, but the bar replaces the header controls now, so a list looks like the others in both shapes.
 - Sorting moves from the headers to the bar's Sort, which reads and writes the same `sort` query key; headers keep click-to-sort only where they exist (a one-line card list).

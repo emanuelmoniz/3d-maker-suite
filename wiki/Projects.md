@@ -40,7 +40,7 @@ A project is named by its number and name, for example `001-Dragon`.
 
 ### The list
 
-The projects show as one table, with each project's picture beside its name. A project with no picture shows a folder icon.
+The projects show as one table, with each project's picture beside its name. A project with no picture shows a folder icon. On a long list the bar with the search, the filters and the sort stays at the top of the window while you scroll.
 
 | Column | What it shows |
 |---|---|

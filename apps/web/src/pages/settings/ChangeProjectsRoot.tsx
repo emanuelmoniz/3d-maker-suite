@@ -19,7 +19,6 @@ import { HintIcon } from "../../components/HintIcon.tsx";
 import { RootStateBadge } from "../../components/RootStateBadge.tsx";
 import { SelectionBar, SelectionResult } from "../../components/SelectionBar.tsx";
 import { ApiError, api } from "../../lib/api.ts";
-import { cx } from "../../lib/cx.ts";
 import { projectName, useProjectFolders, useRelinkProjects } from "../../lib/projects.ts";
 import { useRoots } from "../../lib/roots.ts";
 
@@ -223,35 +222,37 @@ function RelinkForm({ onClose }: { onClose: () => void }) {
 
   return (
     <div className="grid gap-4">
-      {/* Sticks together, so both stay in sight on a long table. */}
-      <div className={cx("sticky top-2 z-10 grid gap-2", !outcome && !selected.size && "hidden")}>
-        <SelectionResult open={!!outcome} onDismiss={dismiss}>
-          {outcome && <RelinkSummary result={outcome} rows={rows} />}
-        </SelectionResult>
-        <SelectionBar count={selected.size} onClear={endSelection}>
-          <Button
-            onClick={() => {
-              dismiss();
-              setRootId("");
-              setMove(false);
-              setEditing(true);
-            }}
-          >
-            {t("settings:projects.relink.action")}
-          </Button>
-          <Button
-            variant="danger"
-            onClick={() => {
-              dismiss();
-              setUnlinking(true);
-            }}
-          >
-            {t("settings:projects.relink.unlink", { count: selected.size })}
-          </Button>
-        </SelectionBar>
-      </div>
       <DataTable
         label={t("settings:projects.relink.table")}
+        // Sticks with the list bar, so both stay in sight on a long table.
+        notice={
+          <>
+            <SelectionResult open={!!outcome} onDismiss={dismiss}>
+              {outcome && <RelinkSummary result={outcome} rows={rows} />}
+            </SelectionResult>
+            <SelectionBar count={selected.size} onClear={endSelection}>
+              <Button
+                onClick={() => {
+                  dismiss();
+                  setRootId("");
+                  setMove(false);
+                  setEditing(true);
+                }}
+              >
+                {t("settings:projects.relink.action")}
+              </Button>
+              <Button
+                variant="danger"
+                onClick={() => {
+                  dismiss();
+                  setUnlinking(true);
+                }}
+              >
+                {t("settings:projects.relink.unlink", { count: selected.size })}
+              </Button>
+            </SelectionBar>
+          </>
+        }
         columns={columns}
         rows={rows}
         rowKey={(r) => r.id}

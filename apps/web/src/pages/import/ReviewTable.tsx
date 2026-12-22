@@ -775,32 +775,33 @@ export function ReviewTable({
         ))}
       </fieldset>
 
-      {/* Sticks together, so both stay in sight on a long table. */}
-      <div className={cx("sticky top-2 z-10 grid gap-2", !result && !selected.size && "hidden")}>
-        <SelectionResult open={!!result} onDismiss={() => setResult(null)}>
-          {RESULTS.map(
-            ([outcome, key, tone]) =>
-              !!result?.[outcome] && (
-                <p key={outcome} className={tone}>
-                  {t(key, { count: result[outcome] })}
-                </p>
-              ),
-          )}
-        </SelectionResult>
-        <SelectionBar count={selected.size} onClear={endSelection}>
-          <Button
-            onClick={() => {
-              setResult(null);
-              setEditing((e) => ({ open: true, run: e.run + 1 }));
-            }}
-          >
-            {t("import:edit.open")}
-          </Button>
-        </SelectionBar>
-      </div>
-
       <DataTable
         label={t("import:review.title")}
+        // Sticks with the list bar, so both stay in sight on a long table.
+        notice={
+          <>
+            <SelectionResult open={!!result} onDismiss={() => setResult(null)}>
+              {RESULTS.map(
+                ([outcome, key, tone]) =>
+                  !!result?.[outcome] && (
+                    <p key={outcome} className={tone}>
+                      {t(key, { count: result[outcome] })}
+                    </p>
+                  ),
+              )}
+            </SelectionResult>
+            <SelectionBar count={selected.size} onClear={endSelection}>
+              <Button
+                onClick={() => {
+                  setResult(null);
+                  setEditing((e) => ({ open: true, run: e.run + 1 }));
+                }}
+              >
+                {t("import:edit.open")}
+              </Button>
+            </SelectionBar>
+          </>
+        }
         columns={table}
         rows={byStatus}
         rowKey={(r) => String(r.row)}

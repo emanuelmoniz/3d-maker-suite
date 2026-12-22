@@ -35,6 +35,8 @@ export function ListBar<T>({
   onChange,
   server,
   archived,
+  open: openProp,
+  onOpenChange,
 }: {
   columns: Column<T>[];
   query: ListQuery;
@@ -44,6 +46,9 @@ export function ListBar<T>({
   server?: { filters?: Record<string, ColumnFilter>; defaultSort?: string };
   /** An `archivable` list's Archived filter: the query's `archived` ("" not archived, "true", "all"). */
   archived?: { value: string; onChange: (v: string) => void };
+  /** Whether the folded Filters are open, when the caller keeps it (DataTable unsticks the bar then). */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
 }) {
   const { t } = useTranslation();
   const isServer = server != null;
@@ -67,7 +72,12 @@ export function ListBar<T>({
   const active = buttons.filter(isOn).length + (archivedOn ? 1 : 0);
   const anyFilter = buttons.length > 0 || !!archived;
   const alwaysFold = buttons.length > MAX_INLINE;
-  const [open, setOpen] = useState(false);
+  const [ownOpen, setOwnOpen] = useState(false);
+  const open = openProp ?? ownOpen;
+  const setOpen = (v: boolean) => {
+    setOwnOpen(v);
+    onOpenChange?.(v);
+  };
   const regionId = useId();
 
   const sortable = columns.filter((c) => sortKey(c, isServer));
@@ -79,7 +89,7 @@ export function ListBar<T>({
   if (!search && !buttons.length && !sortable.length && !archived) return null;
 
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-surface p-2 shadow-sm">
       {search && (
         <div className="relative min-w-48 grow basis-full @2xl:basis-0 @2xl:max-w-xs">
           <Search

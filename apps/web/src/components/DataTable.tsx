@@ -139,6 +139,7 @@ export function DataTable<T>({
   server,
   client,
   select,
+  notice,
 }: {
   label: string;
   columns: Column<T>[];
@@ -150,9 +151,12 @@ export function DataTable<T>({
   client?: { query: ListQuery; onQueryChange: (q: ListQuery) => void };
   /** Tick rows and act on them with the table's own bar, instead of `archiveColumn`'s. */
   select?: Selection<T>;
+  /** A page's own messages and bar for the list (a bulk change's result): they stick with the list bar. */
+  notice?: ReactNode;
 }) {
   const { t } = useTranslation();
   const [ownQuery, setOwnQuery] = useState<ListQuery>({});
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const query = server?.query ?? client?.query ?? ownQuery;
   const setQuery = server?.onQueryChange ?? client?.onQueryChange ?? setOwnQuery;
   const view = server ? rows : viewOf(columns, rows, query);
@@ -292,33 +296,48 @@ export function DataTable<T>({
 
   return (
     <div className="@container flex min-w-0 flex-col gap-3">
-      <ListBar
-        columns={columns}
-        query={query}
-        onChange={update}
-        server={server ? { filters: server.filters, defaultSort: server.defaultSort } : undefined}
-        archived={
-          server?.archivable
-            ? {
-                value: server.query.archived ?? "",
-                onChange: (v) => update({ archived: v }),
-              }
-            : undefined
-        }
-      />
-      {bulk?.bar({
-        rows: bulkRows,
-        clear: clearSelection,
-        done: (blocked) => {
-          const kept = new Set(blocked);
-          setSelection({
-            list,
-            rows: new Map([...selected].filter(([id]) => kept.has(id))),
-          });
-          // The page it was on may be gone.
-          if (query.page) update({});
-        },
-      })}
+      {/*
+       * The list bar, the page's notice and the selection's bar stick together at the top, so they
+       * stack and never cover each other. A direct child of the root: a wrapper would stop it
+       * sticking. With Filters open on a narrow list it scrolls away (it can be half a phone tall).
+       */}
+      <div
+        className={cx(
+          "z-10 grid gap-2 empty:hidden",
+          filtersOpen ? "@2xl:sticky @2xl:top-2" : "sticky top-2",
+        )}
+      >
+        <ListBar
+          columns={columns}
+          query={query}
+          onChange={update}
+          open={filtersOpen}
+          onOpenChange={setFiltersOpen}
+          server={server ? { filters: server.filters, defaultSort: server.defaultSort } : undefined}
+          archived={
+            server?.archivable
+              ? {
+                  value: server.query.archived ?? "",
+                  onChange: (v) => update({ archived: v }),
+                }
+              : undefined
+          }
+        />
+        {notice}
+        {bulk?.bar({
+          rows: bulkRows,
+          clear: clearSelection,
+          done: (blocked) => {
+            const kept = new Set(blocked);
+            setSelection({
+              list,
+              rows: new Map([...selected].filter(([id]) => kept.has(id))),
+            });
+            // The page it was on may be gone.
+            if (query.page) update({});
+          },
+        })}
+      </div>
       {current.status === "busy" && (
         <p role="status" className="text-muted">
           {t("common:bulk.selecting", { count: total })}
@@ -334,7 +353,8 @@ export function DataTable<T>({
         aria-label={label}
         // biome-ignore lint/a11y/noNoninteractiveTabindex: scroll container needs keyboard access
         tabIndex={0}
-        className="relative overflow-x-auto rounded-lg border border-border bg-surface"
+        // A control reached with Tab stops below the sticky bar, not under it.
+        className="relative overflow-x-auto rounded-lg border border-border bg-surface **:scroll-mt-36"
       >
         <table className="w-full border-collapse text-left">
           <caption className="sr-only">{label}</caption>

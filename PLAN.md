@@ -17,7 +17,7 @@ Only the plan in progress lives here. Earlier plans: 6.6.0 is in its release com
 | 14 | Cards: sources, integrations and project folders | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 13 | Cards: titles and labels of the main lists | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 12 | Lists are cards: one line when they fit, several lines when they don't | todo | none | - | Opus | High | Opus | High |
-| 11 | The filter and sort bar stays in view while scrolling | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 11 | The filter and sort bar stays in view while scrolling | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 10 | Type in a filter: "ana" lists every client with "ana" in the name | ✅ verified | Qwen | xhigh | Sonnet | High | Opus | High |
 | 9 | Archived is a filter: Not archived, Archived or All | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 8 | Projects: one layout, the list | built | Qwen | high | Sonnet | Medium | Sonnet | Medium |
@@ -512,7 +512,7 @@ Worked example: a file with `builtin-quote` (changed) and `a1b2` "Christmas", on
 - Round 1 · verified · small fixes · reopening a filter reads "ticked" from its boxes, so a box ticked and closed without Apply no longer gets the "Apply shows everything" line
 
 ### Step 11 - The filter and sort bar stays in view while scrolling
-**Status:** todo
+**Status:** verified
 **Builder:** Qwen · high · **Verifier:** Sonnet · Medium
 **Needs:** Step 10
 **Read first:** `apps/web/src/components/SaveBar.tsx` lines 88-100 (how it sticks) · `apps/web/src/components/SelectionBar.tsx` · `apps/web/src/components/DataTable.tsx` (where the bars are drawn) · `apps/web/src/pages/import/ReviewTable.tsx` lines 775-815 · `apps/web/src/pages/settings/ChangeProjectsRoot.tsx` lines 224-265
@@ -530,9 +530,11 @@ Worked example: a file with `builtin-quote` (changed) and `a1b2` "Christmas", on
 **Checks:** `pnpm check:changed --step 11 --e2e e2e/list-bar.e2e.ts e2e/review-bulk-edit.e2e.ts e2e/project-folder.e2e.ts e2e/archive.e2e.ts e2e/scroll.e2e.ts`
 **Done when:** on a long list the search, filters and sort stay at the top of the window, as the save bar stays at the bottom; the bar of ticked rows sits right under it
 **Commit:** `feat(lists): the filter bar stays in view while scrolling`
-**Handoff:** -
+**Handoff:**
+-
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · clean · nothing
 
 ### Step 12 - Lists are cards: one line when they fit, several lines when they don't
 **Status:** todo

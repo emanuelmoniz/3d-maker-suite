@@ -73,6 +73,70 @@ test("clients: at 390 px the filters fold behind Filters, counting the ones on",
   await expect(page.getByRole("button", { name: /^Filter by Email/ })).toBeVisible();
 });
 
+/** 40 clients, all on one page, so the list is longer than the window. */
+async function longClientList(app: {
+  api: (m: string, p: string, b?: unknown) => Promise<unknown>;
+}) {
+  for (let i = 1; i <= 40; i++)
+    await app.api("POST", "/api/clients", {
+      name: `Client ${String(i).padStart(2, "0")}`,
+      mobile: `9${String(i).padStart(8, "0")}`,
+      email: `c${i}@example.com`,
+    });
+}
+
+test("clients: at 1280 x 600 the bar stays in view, with the selection's bar under it", async ({
+  page,
+  app,
+}) => {
+  await longClientList(app);
+  await page.setViewportSize({ width: 1280, height: 600 });
+  await page.goto("/clients?pageSize=50");
+  const table = page.getByRole("table", { name: "Clients" });
+  const search = page.getByRole("searchbox", { name: "Search by Name" });
+  await expect(table.getByRole("link", { name: "Client 40" })).toBeVisible();
+
+  // Scrolled to the last row, the search is still on screen.
+  await table.getByRole("row").last().scrollIntoViewIfNeeded();
+  await expect(search).toBeInViewport();
+
+  // A filter opened there shows below its button.
+  const button = page.getByRole("button", { name: /^Filter by Email/ });
+  const email = await openFilter(page, "Email");
+  await expect(email).toBeVisible();
+  const b = await button.boundingBox();
+  const p = await email.boundingBox();
+  expect(b && p && p.y >= b.y + b.height - 1).toBe(true);
+  await page.keyboard.press("Escape");
+  await expect(email).toBeHidden();
+
+  // With a row ticked, both bars show and don't overlap.
+  await table.getByRole("checkbox", { name: "Select Client 40" }).check();
+  const selected = page.getByText("1 selected");
+  await expect(selected).toBeInViewport();
+  await expect(search).toBeInViewport();
+  const listBar = await search
+    .locator("xpath=ancestor::div[contains(@class,'rounded-lg')][1]")
+    .boundingBox();
+  const selectionBar = await selected.locator("..").boundingBox();
+  expect(listBar && selectionBar && selectionBar.y >= listBar.y + listBar.height).toBe(true);
+});
+
+test("clients: at 390 x 800 with Filters closed the bar stays in view", async ({ page, app }) => {
+  await longClientList(app);
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.goto("/clients?pageSize=50");
+  const table = page.getByRole("table", { name: "Clients" });
+  const search = page.getByRole("searchbox", { name: "Search by Name" });
+  await expect(page.getByRole("button", { name: /^Filters\b/ })).toHaveAttribute(
+    "aria-expanded",
+    "false",
+  );
+  await expect(table.getByRole("link", { name: "Client 40" })).toBeAttached();
+  await table.getByRole("row").last().scrollIntoViewIfNeeded();
+  await expect(search).toBeInViewport();
+});
+
 test("orders: type in Client, Apply without ticking lists every client with the text", async ({
   page,
   app,
