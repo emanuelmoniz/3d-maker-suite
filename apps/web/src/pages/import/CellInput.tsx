@@ -129,6 +129,7 @@ export function CellInput({
   if (col.type === "datetime")
     return <DateTimeInput {...aria} required={required} value={value} onChange={onChange} />;
   return (
+    // design-ok: the className prop defaults to inputClass (FormField)
     <input
       {...aria}
       required={required}

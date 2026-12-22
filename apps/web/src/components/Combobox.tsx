@@ -36,7 +36,7 @@ const step = (list: ComboOption[], i: number, d: 1 | -1) => {
 
 /**
  * Single select with type-to-filter: the APG editable combobox with list autocomplete. A drop-in
- * for `<select>`: controlled (`value`/`onChange`) or uncontrolled (`name`/`defaultValue`, read with
+ * for `<select>` (design-ok: the comment names the element Combobox replaces): controlled (`value`/`onChange`) or uncontrolled (`name`/`defaultValue`, read with
  * FormData). The list is a manual popover, so tables don't clip it and it sits above modal dialogs.
  * `free`: a name typed that isn't listed is a value too (offered first, kept on blur); controlled only.
  */
@@ -187,6 +187,7 @@ export function Combobox({
 
   return (
     <>
+      {/* design-ok: the className prop defaults to inputClass (FormField) */}
       <input
         {...aria}
         ref={input}

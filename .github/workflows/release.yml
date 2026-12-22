@@ -50,6 +50,7 @@ jobs:
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm i18n:check
+      - run: pnpm design:check
       - run: pnpm version:check
       # Hosted runners are slower than a PC: the polling waits (a file watcher's save) need the longer limit.
       - run: pnpm test

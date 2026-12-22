@@ -8,11 +8,12 @@ import { Button } from "../../components/Button.tsx";
 import { Collapsible } from "../../components/Collapsible.tsx";
 import { ConfirmDialog } from "../../components/ConfirmDialog.tsx";
 import { EmptyState } from "../../components/EmptyState.tsx";
+import { inputClass } from "../../components/FormField.tsx";
 import { HintIcon } from "../../components/HintIcon.tsx";
 import { IconButton } from "../../components/IconButton.tsx";
 import { useCan } from "../../lib/auth.ts";
 import { useMachinePresets, useProcessPresets } from "../../lib/catalog.ts";
-import { textLink } from "../../lib/cx.ts";
+import { cx, textLink } from "../../lib/cx.ts";
 import { useFilamentPresets } from "../../lib/filament.ts";
 import { formatDateTime } from "../../lib/format.ts";
 import {
@@ -424,7 +425,7 @@ export function PresetsTab() {
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder={t("hub:presets.search")}
                 aria-label={t("hub:presets.search")}
-                className="h-9 w-full rounded-md border border-border bg-surface px-3 sm:w-64"
+                className={cx(inputClass, "sm:w-64")}
               />
             </div>
             {shown.length ? (

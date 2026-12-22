@@ -77,6 +77,9 @@ const ACCENT_LABEL = {
   amber: "design:accents.amber",
 };
 
+// design-ok: a swatch's background is the accent hue itself; no token utility takes it.
+const ACCENT_SWATCH = { background: "oklch(0.6 0.12 var(--hue))" };
+
 /** Every colour token, with its full class name written out so Tailwind sees it. */
 const TOKENS = [
   { name: "bg", cls: "bg-bg" },
@@ -174,7 +177,7 @@ export function DesignPage() {
                 title={t(ACCENT_LABEL[a])}
                 onClick={() => setAccent(a)}
                 data-accent={a}
-                style={{ background: "oklch(0.6 0.12 var(--hue))" }}
+                style={ACCENT_SWATCH}
                 className="size-6 rounded-full ring-offset-2 ring-offset-bg aria-pressed:ring-2 aria-pressed:ring-fg"
               />
             ))}

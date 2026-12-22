@@ -6,6 +6,8 @@ import {
 } from "@3d-maker-suite/core";
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { cx } from "../lib/cx.ts";
+import { inputClass } from "./FormField.tsx";
 import { HintIcon } from "./HintIcon.tsx";
 import { Switch } from "./Switch.tsx";
 
@@ -57,7 +59,7 @@ function HoursInput({
         step={1}
         inputMode="numeric"
         aria-label={label}
-        className="h-9 w-28 rounded-md border border-border bg-surface px-3 text-right tabular-nums"
+        className={cx(inputClass, "w-28! text-right tabular-nums")}
         value={text ?? (hours > 0 ? String(hours) : "")}
         placeholder="0"
         disabled={disabled}

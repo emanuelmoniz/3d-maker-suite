@@ -11,15 +11,15 @@ describe("planChecks", () => {
     expect(only(planChecks(["wiki/Projects.md", "docs/projects.md", "PLAN.md"]))).toEqual(["wiki"]);
   });
 
-  it("runs lint, typecheck, i18n and the related tests for app code", () => {
+  it("runs lint, typecheck, i18n, design and the related tests for app code", () => {
     const plan = planChecks(["apps/web/src/pages/clients/ClientsPage.tsx"]);
-    expect(only(plan)).toEqual(["lint", "typecheck", "i18n", "related"]);
+    expect(only(plan)).toEqual(["lint", "typecheck", "i18n", "design", "related"]);
     expect(plan.related).toEqual(["apps/web/src/pages/clients/ClientsPage.tsx"]);
   });
 
   it("checks i18n for a changed locale file, which has no tests of its own", () => {
     const plan = planChecks(["apps/web/src/locales/en/clients.json"]);
-    expect(only(plan)).toEqual(["lint", "typecheck", "i18n"]);
+    expect(only(plan)).toEqual(["lint", "typecheck", "i18n", "design"]);
   });
 
   it("adds wiki:check, lint and typecheck for the route map", () => {

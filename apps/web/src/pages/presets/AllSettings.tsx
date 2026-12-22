@@ -5,6 +5,7 @@ import { Download } from "lucide-react";
 import { useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { Button } from "../../components/Button.tsx";
+import { inputClass } from "../../components/FormField.tsx";
 import { Notice } from "../../components/Notice.tsx";
 import { api } from "../../lib/api.ts";
 import { withBreaks } from "../../lib/breaks.tsx";
@@ -169,7 +170,7 @@ export function AllSettings({ path, name }: { path: string; name: string }) {
           onChange={(e) => setQuery(e.target.value)}
           placeholder={t("catalog:settings.search")}
           aria-label={t("catalog:settings.search")}
-          className="h-9 w-full rounded-md border border-border bg-surface px-3 sm:w-72"
+          className={cx(inputClass, "sm:w-72")}
         />
         <Button className="sm:ml-auto" onClick={() => download(name, data.settings)}>
           <Download className="size-4" aria-hidden />

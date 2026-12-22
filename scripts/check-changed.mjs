@@ -32,6 +32,7 @@ export function planChecks(files) {
     lint: code.length > 0,
     typecheck: code.length > 0,
     i18n: code.some(inApp),
+    design: code.some((f) => f.startsWith("apps/web/src/")),
     wiki: routeMap || wikiTooling || files.some((f) => f.startsWith("wiki/") || f.endsWith(".md")),
     docsBuild: wikiTooling,
     related: files.filter((f) => TESTABLE.test(f) && !/^(e2e|wiki|site|\.claude)\//.test(f)),
@@ -92,6 +93,7 @@ function main() {
     plan.lint && ["lint", ["lint"]],
     plan.typecheck && ["typecheck", ["typecheck"]],
     plan.i18n && ["i18n:check", ["i18n:check"]],
+    plan.design && ["design:check", ["design:check"]],
     plan.wiki && ["wiki:check", ["wiki:check"]],
     related.length > 0 && [
       `vitest related (${related.length} files)`,

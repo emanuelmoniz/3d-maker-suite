@@ -34,7 +34,7 @@ Only the plan in progress lives here. Earlier plans: 6.6.0 is in its release com
 | 19 | Filament codes and the filament catalog format (core) | todo | Qwen | xhigh | Sonnet | High | Opus | High |
 | Release 6.7.0 | Docs, push & stable release | todo | none | - | Haiku | Low | none | - |
 | 52 | Closing: the default logo, the process presets' headers, the resize and wrapping fixes and the design system's screens, the tests again, and new screenshots | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
-| 51 | pnpm design:check: the design system's rules, checked | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 51 | pnpm design:check: the design system's rules, checked | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 50e | Retired shapes: small corners and small shadows | ✅ verified | Qwen | low | Haiku | Low | Sonnet | Medium |
 | 50d | Textareas: every one is a Textarea | ✅ verified | Qwen | low | Haiku | Low | Sonnet | Medium |
 | 50c | Bare buttons: projects, the shell and the design page | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
@@ -1953,7 +1953,7 @@ Keep every behaviour, test id and accessible name: a test that finds a button by
 - Round 1 · verified · small fixes · restored bg-white on the PDF page canvas
 
 ### Step 51 - pnpm design:check: the design system's rules, checked
-**Status:** todo
+**Status:** verified
 **Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
 **Needs:** Step 50e (the tree must pass the check when it lands)
 **Read first:** `scripts/i18n-check.mjs` (a repo check: walk, collect, print, exit code) · `scripts/check-changed.mjs` lines 15-40 and 90-100 (`planChecks` and the list of commands) · `scripts/check-changed.test.mjs` · `scripts/wiki-check.test.mjs` (how a script's rules are unit-tested) · `.github/workflows/ci.yml`, `release.yml` (the `pnpm i18n:check` lines)
@@ -1981,7 +1981,8 @@ Keep every behaviour, test id and accessible name: a test that finds a button by
 **Commit:** `feat(scripts): pnpm design:check guards the design system`
 **Handoff:** -
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · clean · nothing
 
 ### Step 52 - Closing: the default logo, the process presets' headers, the resize and wrapping fixes and the design system's screens, the tests again, and new screenshots
 **Status:** todo

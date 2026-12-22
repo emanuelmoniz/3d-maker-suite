@@ -59,6 +59,7 @@ docs/dev/          builder.md (the builder's cookbook: which code to copy for ea
 - `pnpm lint` / `pnpm format`
 - `pnpm db:generate` / `pnpm db:migrate`
 - `pnpm i18n:check` - missing/unused translation keys
+- `pnpm design:check` - the design system's rules (docs/design/foundations.md)
 - `pnpm wiki:check` - wiki links, anchors, images, sidebar and route map (pending pages are listed, `--strict` fails on them)
 - `pnpm docs:dev` / `pnpm docs:build` - the documentation site from `wiki/`, live or built into `site/dist`
 - `pnpm guide:build` - the copy of that site the app serves at `/guide/` (built into `apps/web/dist/guide`, after the web build; the release build and the Dockerfile run it)
@@ -79,7 +80,7 @@ docs/dev/          builder.md (the builder's cookbook: which code to copy for ea
   - Only `wiki/` or Markdown docs: `pnpm wiki:check`.
   - The route map (`packages/core/src/wikiRoutes.ts`): `pnpm wiki:check`, `pnpm lint` and `pnpm typecheck`.
   - Wiki tooling (its scripts, workflows and the site in `site/`): the tooling's own tests, `pnpm lint`, `pnpm typecheck` and `pnpm docs:build`; `pnpm screenshots` too if the screenshots script changed.
-  - Anything else the app runs (`apps/*`, `packages/*`): the affected tests below, `pnpm lint`, `pnpm typecheck` (vitest does not typecheck; the release workflow fails on it) and `pnpm i18n:check`.
+  - Anything else the app runs (`apps/*`, `packages/*`): the affected tests below, `pnpm lint`, `pnpm typecheck` (vitest does not typecheck; the release workflow fails on it), `pnpm i18n:check` and `pnpm design:check`.
 - **Running tests (standing rule).**
   - Steps between releases: only the affected tests (`vitest related <changed files> --run`), plus the e2e specs that cover the changed screens.
   - A release, pre-release on `dev` or stable on `main`: the full suite (`pnpm test` and `pnpm test:e2e`).

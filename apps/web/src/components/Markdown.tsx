@@ -61,7 +61,7 @@ function components(resolve?: MarkdownResolve): Components {
       <th className="border border-border bg-surface-2 px-2 py-1 text-left font-semibold" {...p} />
     ),
     td: ({ node: _, ...p }) => <td className="border border-border px-2 py-1 align-top" {...p} />,
-    input: ({ node: _, ...p }) => <input {...p} className="mr-1 align-middle" />,
+    input: ({ node: _, ...p }) => <input {...p} className="mr-1 align-middle" />, // design-ok: a markdown bullet or task checkbox; its type comes from the AST
   };
 }
 

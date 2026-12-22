@@ -38,7 +38,7 @@ rule from memory. The verifier adds a line under "Mistakes seen" each time a mis
 | A vendor feature | `packages/adapters/<vendor>` | Core and apps never import an adapter, except the two registries (CLAUDE.md, golden rules). |
 | A component test | `apps/web/src/components/Markdown.test.tsx`, `pages/printers/PrinterStatusCard.test.tsx` | Vitest + Testing Library. |
 | An e2e spec | `e2e/clients.e2e.ts` | `import { expect, test } from "./fixtures.ts"`; helpers in `e2e/helpers.ts` (`pick`, `openSections`, `saveChanges`, `seedProject`, `seedSpool`…). Find elements by role and label, not CSS. Each test gets its own server and data. |
-| Styling | any page above | Theme tokens (`bg-surface`, `border-border`, `text-muted`, `text-bad`, `bg-accent text-accent-fg`); no arbitrary values (`[...]`) when a token exists; no two utilities for the same CSS property. See `docs/design/foundations.md`. |
+| Styling | any page above | Theme tokens (`bg-surface`, `border-border`, `text-muted`, `text-bad`, `bg-accent text-accent-fg`); no arbitrary values (`[...]`) when a token exists; no two utilities for the same CSS property. `pnpm design:check` tells you. See `docs/design/foundations.md`. |
 | Wiki | `wiki/<Page>.md`, `docs/wiki-guide.md` | Update the page the screen belongs to; screenshots with `pnpm screenshots` when the screen visibly changes. |
 
 ## Checks

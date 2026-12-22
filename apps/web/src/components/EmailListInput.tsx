@@ -96,6 +96,7 @@ export function EmailListInput({
           </span>
         );
       })}
+      {/* design-ok: the draft input sits borderless inside the chip row on purpose */}
       <input
         {...control}
         type="text"
