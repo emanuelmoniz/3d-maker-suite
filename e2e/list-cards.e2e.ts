@@ -190,6 +190,29 @@ test("prints: a card has its title, its fields' labels, and archives from it", a
   await expect(prints.getByRole("link", { name: /Card print/ })).toHaveCount(0);
 });
 
+// Step 59: a long file-style name breaks after each `_`, so it never splits mid-word on a phone.
+test("prints: a long underscored name wraps after its underscores, not mid-word", async ({
+  page,
+  app,
+}) => {
+  const printer = await seedPrinter(app.api);
+  const title = "0707-senna_helmet_keychain_thick";
+  await app.api("POST", "/api/prints", {
+    printerId: printer.id,
+    startedAt: new Date().toISOString(),
+    usages: [],
+    title,
+    outcome: "success",
+  });
+  await page.setViewportSize(phone);
+  await page.goto("/prints");
+  const prints = table(page, "Prints");
+  const link = prints.getByRole("link").filter({ hasText: title }).first();
+  await expect(link).toContainText(title);
+  // A break chance after each `_`: senna_, helmet_, keychain_ - three of them.
+  await expect(link.locator("wbr")).toHaveCount(3);
+});
+
 // Step 36: the prints list lost its Duration, Filament and Cost columns, and the printer is a link.
 test("prints: no Duration, Filament or Cost in the filters or the order, and the printer opens its page", async ({
   page,

@@ -1,6 +1,7 @@
 import { wikiTarget } from "@3d-maker-suite/core";
 import { type LinkProps, useRouterState } from "@tanstack/react-router";
 import { createContext, type ReactNode, useContext } from "react";
+import { withBreaks } from "../lib/breaks.tsx";
 import { BackLink } from "./BackLink";
 import { HelpLink } from "./HelpLink.tsx";
 import { HintIcon } from "./HintIcon.tsx";
@@ -46,9 +47,11 @@ export function PageHeader({
       <div>
         <div className="flex flex-wrap items-center gap-2">
           {nested ? (
-            <h2 className="min-w-0 text-lg font-semibold wrap-anywhere">{title}</h2>
+            <h2 className="min-w-0 text-lg font-semibold wrap-anywhere">{withBreaks(title)}</h2>
           ) : (
-            <h1 className="min-w-0 text-xl font-semibold tracking-tight wrap-anywhere">{title}</h1>
+            <h1 className="min-w-0 text-xl font-semibold tracking-tight wrap-anywhere">
+              {withBreaks(title)}
+            </h1>
           )}
           {badge}
           {hint && <HintIcon text={hint} />}

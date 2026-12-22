@@ -19,6 +19,7 @@ import { SettingsLink } from "../../components/SettingsLink.tsx";
 import { SyncButton } from "../../components/SyncButton.tsx";
 import { Write } from "../../components/Write.tsx";
 import { useCan } from "../../lib/auth.ts";
+import { withBreaks } from "../../lib/breaks.tsx";
 import { textLink } from "../../lib/cx.ts";
 import { formatDateTime } from "../../lib/format.ts";
 import { useHasArchived, useUrlListQuery } from "../../lib/list.ts";
@@ -92,7 +93,7 @@ export function PrintsTable({
           archivedMark: true,
           cell: (p) => (
             <Link to="/prints/$id" params={{ id: p.id }} className={textLink}>
-              {printName(t, p)}
+              {withBreaks(printName(t, p))}
             </Link>
           ),
           sort: "title",

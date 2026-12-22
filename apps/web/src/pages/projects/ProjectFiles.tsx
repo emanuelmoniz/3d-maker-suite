@@ -32,6 +32,7 @@ import { HintIcon } from "../../components/HintIcon.tsx";
 import { Write } from "../../components/Write.tsx";
 import { ApiError } from "../../lib/api.ts";
 import { useCan } from "../../lib/auth.ts";
+import { withBreaks } from "../../lib/breaks.tsx";
 import { cx } from "../../lib/cx.ts";
 import { formatDateTime, formatRelative, formatSize } from "../../lib/format.ts";
 import { usePreferences } from "../../lib/preferences.ts";
@@ -290,12 +291,12 @@ function Row({ entry, depth, ctx }: { entry: ProjectFileEntry; depth: number; ct
               <ChevronRight className="size-4 shrink-0" aria-hidden />
             )}
             <Folder className="size-4 shrink-0 text-muted" aria-hidden />
-            <span className="wrap-anywhere font-medium">{entry.name}</span>
+            <span className="wrap-anywhere font-medium">{withBreaks(entry.name)}</span>
           </button>
         ) : (
           <span className="flex min-h-9 min-w-0 grow basis-48 items-center gap-2 pl-6">
             <FileIcon className="size-4 shrink-0 text-muted" aria-hidden />
-            <span className="wrap-anywhere">{entry.name}</span>
+            <span className="wrap-anywhere">{withBreaks(entry.name)}</span>
             <span className="shrink-0 text-muted">{formatSize(entry.size)}</span>
           </span>
         )}
@@ -912,7 +913,7 @@ export function DeviceFileList({ project }: { project: ProjectDetail }) {
                 <div style={indent(dirOf(dir))} className="flex items-center gap-2 py-1 pr-2">
                   <span className="flex min-h-9 min-w-0 grow items-center gap-2">
                     <Folder className="size-4 shrink-0 text-muted" aria-hidden />
-                    <span className="wrap-anywhere font-medium">{name}</span>
+                    <span className="wrap-anywhere font-medium">{withBreaks(name)}</span>
                   </span>
                   {download(dir, name)}
                   {write(
@@ -937,7 +938,7 @@ export function DeviceFileList({ project }: { project: ProjectDetail }) {
                     >
                       <span className="flex min-h-9 min-w-0 grow basis-48 items-center gap-2">
                         <FileIcon className="size-4 shrink-0 text-muted" aria-hidden />
-                        <span className="wrap-anywhere">{file}</span>
+                        <span className="wrap-anywhere">{withBreaks(file)}</span>
                         <span className="shrink-0 text-muted">{formatSize(f.size)}</span>
                       </span>
                       <SavedBy saved={saved.get(f.path)} />

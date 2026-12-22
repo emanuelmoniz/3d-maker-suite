@@ -48,7 +48,7 @@ Only the plan in progress lives here. Earlier plans: 6.6.0 is in its release com
 | 47c | The design system's docs: docs/design/, ADR-0030 | todo | Qwen | medium | Sonnet | Low | Sonnet | Medium |
 | 47b | Dialogs: three named widths | todo | Qwen | low | Haiku | Low | Sonnet | Medium |
 | 47 | Colors: text on a red fill, a darker warning yellow, and stronger input edges | todo | Qwen | low | Haiku | Low | Sonnet | Medium |
-| 59 | Long names wrap after an underscore, not mid-word | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 59 | Long names wrap after an underscore, not mid-word | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 58b | Spools list: the title is the number and the colour, with Brand and Name columns | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 58 | Spools list: sort by number and by name, filter by brand and by name (the API) | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 57b | Two pages that scroll sideways on a phone: a preset's layer chips and a catalog image row | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
@@ -1621,7 +1621,7 @@ As in Steps 40 and 44 the layout is judged on the card's inside **minus `shellBo
 - Round 1 · verified · clean · nothing
 
 ### Step 59 - Long names wrap after an underscore, not mid-word
-**Status:** todo
+**Status:** verified
 **Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
 **Needs:** Steps 57 and 57b (they change `AllSettings.tsx` and `ProjectFiles.tsx`; plan for them as those steps leave them)
 **Read first:** `apps/web/src/pages/presets/AllSettings.tsx` (`atUnderscores`, Step 57, and its use in the key's `th`) · `apps/web/src/components/PageHeader.tsx` lines 45-55 (the `h1` / `h2`) · `apps/web/src/pages/prints/PrintsPage.tsx` lines 88-100 (the title column) · `apps/web/src/pages/projects/ProjectsPage.tsx` lines 108-120 (the name link) · `apps/web/src/pages/projects/ProjectFiles.tsx` the four name `span`s Step 57 left with `wrap-anywhere` (were lines 293, 298, 913, 938)
@@ -1642,7 +1642,8 @@ As in Steps 40 and 44 the layout is judged on the card's inside **minus `shellBo
 **Commit:** `fix(ui): long file-style names wrap after an underscore, not mid-word`
 **Handoff:** -
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · clean · nothing
 
 <!-- The design system, agreed with the user on 2026-12-22 (the draft, with every decision applied, is in plans/design-draft/: README.md, foundations-tokens.json, components.md, patterns.md, decisions.md). Steps 47 to 51 build it; Step 52 is their closing step. ADR-0029 is taken by 6.8.0's Step 20, so the design system's ADR is 0030. -->
 

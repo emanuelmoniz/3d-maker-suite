@@ -10,6 +10,7 @@ import { PageHeader } from "../../components/PageHeader.tsx";
 import { RootStateBadge } from "../../components/RootStateBadge.tsx";
 import { SettingsLink, useCanSettings } from "../../components/SettingsLink.tsx";
 import { Write } from "../../components/Write.tsx";
+import { withBreaks } from "../../lib/breaks.tsx";
 import { useMoney } from "../../lib/cost.ts";
 import { textLink } from "../../lib/cx.ts";
 import { useHasArchived, useListPage, useUrlListQuery } from "../../lib/list.ts";
@@ -115,7 +116,7 @@ export function ProjectsTable({
                 params={{ id: p.id }}
                 className={`min-w-0 wrap-anywhere ${textLink}`}
               >
-                {projectName(t, p)}
+                {withBreaks(projectName(t, p))}
               </Link>
               {p.archivedAt && <ArchivedBadge />}
               {p.offline && <RootStateBadge state="offline" />}
