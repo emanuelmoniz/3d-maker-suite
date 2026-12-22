@@ -2,6 +2,40 @@
 
 All notable changes are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [6.7.0-alpha.1] - 2026-12-22
+
+Pre-release, first of 6.7.0. Lists everything since 6.6.0. Back up before updating. No migrations. Updating keeps all data. Connectors update to the hub's version. This pre-release does not publish the wiki or the documentation site.
+
+### Changed
+- **One search, filter and sort bar above every list**: a slim card, closed at first, with **Filters** and **Order** labels. It stays in view while you scroll, and it follows the window, so a resize never takes it back
+- **Typed filters**: a filter takes text as well as picked names, so "ana" lists every client with "ana" in the name. **Archived** is a filter with **Not archived**, **Archived** and **All**
+- **The sort always shows the order the list is in**; "As listed" goes. A server list names the order the API sends
+- **Every list's rows are cards**: one line when they fit, several lines with the title on top when they don't. The titles and labels of the main lists, of settings, sources, integrations, project folders, users, roles, templates, emails, logs, hub and stats are cards too, and so are the file versions, the filament review and the import review
+- **No pictures in list cards**: thumbnails, logos and model pictures are gone. A spool's color is a bigger tile in the spool list that copies its hex when clicked
+- **A card's checkbox in the middle**, its fields under the name, and the title in the one-line size with the same gap under it as between the lines
+- **One-line lists**: every header sits on the same middle line
+- **The projects list**: one layout, the list. No **Files** and no **Last print** columns
+- **The prints list**: no **Duration**, **Filament** or **Cost** columns; the printer is a link to its page
+- **The alerts history**: no **Last update**; the newest alert is raised first
+- **Quotes settings**: a **Labor rate (per hour)** and a **Project labor rate (per hour)** of their own, and a default project labor rate in Costs
+- **Your accent color**: pick your own accent color in Settings. A company accent is the default for emails and documents, and a template can use it ([wiki/Documents.md](wiki/Documents.md))
+- **The logo opens Home**; on a phone, Quotes takes Home's place in the bottom bar
+- **Settings → Data**: export and import the email and document templates, choosing per template whether to update yours or create a new one; export and import the emails sent. The API imports templates and emails too
+- **The page's content** is up to 1280 px wide on a large screen
+- **The import review's cells**: a cell you can change looks like an input box with a pencil; a row on **Skip** shows its cells as plain text until you pick **Create** or **Update**
+
+### Fixed
+- **Alert titles** are whole in the history, and an alert with no open date says so
+- **Lists and their Filters & Order card** follow the window when it is resized, so a resize never switches a list back
+
+### Not tested on real hardware
+- A short spool's split and weight correction, and a slot that ran empty during a real Bambu LAN print (R16)
+- A Bambu LAN print that ended while the app restarted (R11) or while it was down across two prints (R13), and a printer at its connection limit (R12)
+- A cancelled print raising its warning on the A1, grams of a Bambu LAN print from the job file end to end (R10), the A1 in LAN Only mode with a print started over LAN (R2), the A1 through a container connector (R1)
+- The filament preset an AMS slot reports for a spool without a tag (R14), envelope windows on paper and a real spool swap in the AMS (R15)
+- Printers of other brands and a real Spoolman (R3), a connector on ARM64 (R4), a NAS or server with Docker and real shares (R5), Windows Server headless (R6), images with a managed slicer as the PUID user (R7), Uninstall and Undo on macOS and Linux (R9)
+- The humidity of a first AMS (a level) and of an AMS HT
+
 ## [6.6.0] - 2026-12-21
 
 Stable release of 6.6.0. Lists everything since 6.5.0; the notes merge the sections of its eight pre-releases (6.6.0-alpha.1 to alpha.8). Back up before updating. Two migrations (0178 and 0179, from alpha.6). Updating keeps all data: every saved plate counts once, so projects and quotes keep their costs and prices, and sent emails are kept from this version on. Connectors update to the hub's version. This release publishes the wiki and the documentation site.
