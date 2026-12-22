@@ -2,6 +2,7 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures.ts";
 import {
   filamentOf,
+  hasHorizontalScroll,
   openBulkEdit,
   openFilter,
   pick,
@@ -296,4 +297,80 @@ test("print review: select all, assign one spool and report the rows it can't ta
   await page.getByRole("button", { name: "Don't track", exact: true }).first().click();
   await page.getByRole("dialog").getByRole("button", { name: "Don't track" }).click();
   await expect(page.getByText("Nothing to review")).toBeVisible();
+});
+
+test("print review: on a phone a card is picked and assigned without scrolling sideways", async ({
+  page,
+  app,
+}) => {
+  await page.setViewportSize({ width: 390, height: 800 });
+  const { id } = await app.api<{ id: string }>("POST", "/api/integrations", {
+    adapterId: "mock",
+    secrets: { token: "t" },
+  });
+  await app.api("PATCH", `/api/integrations/${id}`, {
+    policies: [{ type: "prints", mode: "auto", frequency: "1h" }],
+  });
+  await app.api("POST", `/api/integrations/${id}/sync`, { type: "printers" });
+  await app.api("POST", `/api/integrations/${id}/sync`, { type: "prints" });
+  await seedSpool(app.api, 100); // holds the 10 g slot's grams
+
+  await page.goto("/prints/review");
+  const region = page.getByRole("region", { name: /./ });
+  const rows = region.getByRole("row");
+  await expect(rows).toHaveCount(4);
+  expect(await hasHorizontalScroll(page)).toBe(false);
+
+  // Picking a spool can make the card wider: the layout holds while the picker keeps the focus.
+  const before = await region.getAttribute("data-layout");
+  const combo = rows.nth(1).getByRole("combobox");
+  await pick(combo, 1);
+  await expect(combo).toHaveValue(/Acme/);
+  expect(await region.getAttribute("data-layout")).toBe(before);
+  // The picked spool's whole name shows in the card, whole on a phone.
+  // The closed listbox holds the same text; only the card's line is visible.
+  await expect(
+    rows
+      .nth(1)
+      .getByText("001-Acme PLA Basic #ff0000 · 100 g left")
+      .locator("visible=true")
+      .first(),
+  ).toBeVisible();
+
+  await rows.nth(1).getByRole("button", { name: "Assign" }).click();
+  await expect(rows).toHaveCount(3); // the slot is assigned and leaves the queue
+  expect(await hasHorizontalScroll(page)).toBe(false);
+});
+
+test("print review: two rows ticked and assigned together on a wide screen", async ({
+  page,
+  app,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  const { id } = await app.api<{ id: string }>("POST", "/api/integrations", {
+    adapterId: "mock",
+    secrets: { token: "t" },
+  });
+  await app.api("PATCH", `/api/integrations/${id}`, {
+    policies: [{ type: "prints", mode: "auto", frequency: "1h" }],
+  });
+  await app.api("POST", `/api/integrations/${id}/sync`, { type: "printers" });
+  await app.api("POST", `/api/integrations/${id}/sync`, { type: "prints" });
+  await seedSpool(app.api, 100);
+
+  await page.goto("/prints/review");
+  const rows = page.getByRole("region", { name: /./ }).getByRole("row");
+  await expect(rows).toHaveCount(4);
+  await rows.nth(1).getByRole("checkbox").check();
+  await rows.nth(2).getByRole("checkbox").check();
+  await expect(page.getByText("2 selected")).toBeVisible();
+
+  await page.getByRole("button", { name: "Assign a spool…" }).click();
+  const dialog = page.getByRole("dialog");
+  await pick(dialog.getByRole("combobox", { name: "Spool" }), 1);
+  await dialog.getByRole("button", { name: "Assign", exact: true }).click();
+  // Both take from the spool, so no row is blocked and none is reported: the queue keeps one row.
+  await expect(rows).toHaveCount(2);
+  await expect(page.getByText("2 selected")).toHaveCount(0);
+  expect(await hasHorizontalScroll(page)).toBe(false);
 });

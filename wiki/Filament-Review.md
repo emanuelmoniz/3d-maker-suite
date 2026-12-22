@@ -29,7 +29,7 @@ The page is called **Filament to review**. **Back to prints** returns to the lis
 
 ## Review table
 
-Each row is one filament slot of one print. With nothing waiting, the page says **Nothing to review** and **Every imported print is matched to a spool.**
+Each row is one filament slot of one print, drawn as a card: its fields under their labels when the list is narrow, one line when they all fit. With nothing waiting, the page says **Nothing to review** and **Every imported print is matched to a spool.**
 
 ### Columns
 
@@ -39,8 +39,8 @@ Each row is one filament slot of one print. With nothing waiting, the page says 
 | **Started** | When the print began |
 | **Filament** | The colour and material the printer reported, such as `PLA #C12E1F`, with a colour dot. If the spool ran out during the print, it is what the slot held before it ran empty. **Unknown filament** if it reported none |
 | **Used** | The grams. A `~` and an input mean the grams are an estimate: a total scaled by how far the print got. For a print with an [unknown outcome](Prints.md#a-print-with-an-unknown-outcome) they are the file's whole total. Type the real grams there if you know them. An empty input that says **Unknown** means no source gave the grams: not the printer, its job file, the project plate or the print's other source. Type them before you assign the slot |
-| **Spool** | A list of spools to pick from, each with its color |
-| The last column | **Accept** or **Assign**, **Add new spool** and **Don't track** |
+| **Spool** | A list of spools to pick from, each with its color. The field fills the card, and the picked spool's whole name shows under it |
+| **Actions** | **Accept** or **Assign**, **Add new spool** and **Don't track**, on their own line at the bottom of the card |
 
 You can search, sort and filter in the bar above the table; **Print**, **Started**, **Filament** and **Used** can be filtered. A filter that shows no rows leaves the table in place, with **Clear filters** in the bar.
 
@@ -48,7 +48,7 @@ You can search, sort and filter in the bar above the table; **Print**, **Started
 
 The list holds the spools that were opened on or before the print's day. Spools that match the reported material come first, and those that match the colour too come before them. If the app has a suggestion, it is already picked, and it stays on the list even if the print's day would hide it.
 
-### Buttons on a row
+### Buttons on a card
 
 | Button | What it does |
 |---|---|

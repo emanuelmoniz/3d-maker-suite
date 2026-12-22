@@ -35,13 +35,14 @@ for (const { name, width, height } of WIDTHS) {
     await page.getByRole("link", { name: "Review filament" }).click();
     await expect(page).toHaveURL(/\/prints\/review$/);
 
-    // The picked spool's whole name fits in its field.
+    // The picked spool's whole name shows in the card, whole on a phone too.
     const combo = page.getByRole("combobox", { name: /^Spool for / }).first();
     await pick(combo, 1);
     await expect(combo).toHaveValue(/Acme/);
-    expect(await combo.evaluate((el: HTMLInputElement) => el.scrollWidth <= el.clientWidth)).toBe(
-      true,
-    );
+    // The closed listbox holds the same text; only the card's line is visible.
+    await expect(
+      page.getByText("001-Acme PLA Basic #ff8800 · 1,000 g left").locator("visible=true").first(),
+    ).toBeVisible();
 
     // Started: a usable date field next to the time, which has its own name.
     const [print] = (await app.api<{ items: { id: string }[] }>("GET", "/api/prints")).items;

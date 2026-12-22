@@ -38,7 +38,7 @@ Only the plan in progress lives here. Earlier plans: 6.6.0 is in its release com
 | 28 | Sort always shows the order a list is in; "As listed" goes | todo | Qwen | high | Sonnet | Medium | Opus | High |
 | 27 | Alerts: the whole title in the history, and "has no open date" | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 17 | Import review as cards | todo | Qwen | xhigh | Sonnet | High | Opus | High |
-| 16 | Filament review as cards | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 16 | Filament review as cards | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 15 | A file's versions as cards | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 14b | Cards: users, roles, templates, emails, logs, hub and stats | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 14 | Cards: sources, integrations and project folders | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
@@ -604,7 +604,7 @@ Worked example: a file with `builtin-quote` (changed) and `a1b2` "Christmas", on
 - Round 1 · verified · clean · nothing
 
 ### Step 16 - Filament review as cards
-**Status:** todo
+**Status:** verified
 **Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
 **Needs:** Step 12
 **Read first:** `apps/web/src/pages/prints/PrintReviewPage.tsx` lines 250-460 · `e2e/review-tables.e2e.ts` lines 1-85
@@ -623,7 +623,8 @@ Worked example: a file with `builtin-quote` (changed) and `a1b2` "Christmas", on
 **Commit:** `feat(prints): the filament review as cards`
 **Handoff:** -
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · clean · nothing
 
 ### Step 17 - Import review as cards
 **Status:** todo

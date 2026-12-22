@@ -21,7 +21,7 @@ import { FormField, inputClass } from "../../components/FormField.tsx";
 import { PageHeader } from "../../components/PageHeader.tsx";
 import { SelectionBar, SelectionResult } from "../../components/SelectionBar.tsx";
 import { useCan } from "../../lib/auth.ts";
-import { textLink } from "../../lib/cx.ts";
+import { cx, textLink } from "../../lib/cx.ts";
 import { spoolName, useSpools } from "../../lib/filament.ts";
 import { formatDateTime, formatWeight } from "../../lib/format.ts";
 import { useUrlListQuery } from "../../lib/list.ts";
@@ -254,25 +254,41 @@ export function PrintReviewPage() {
     {
       id: "spool",
       header: t("prints:review.columns.spool"),
-      cell: (i) => (
-        <Combobox
-          // Sized by its longest spool (the size attribute): w-full let the column shrink
-          // until the picked spool was cut off.
-          className={`${inputClass} w-auto!`}
-          aria-label={t("prints:review.pick", {
-            title: printName(t, { number: i.printNumber, title: i.printTitle }),
-          })}
-          value={spoolOf(i)}
-          onChange={(v) => setPicked((p) => ({ ...p, [i.usageId]: v }))}
-          options={[{ value: "", label: "" }, ...spoolOptions(i)]}
-        />
-      ),
+      cell: (i) => {
+        const chosen = spools.find((s) => s.id === spoolOf(i));
+        return (
+          <span className="grid gap-1">
+            <Combobox
+              // In `line` its width is its longest spool (the size attribute); in `several`
+              // it fills the field.
+              className={cx(inputClass, "line:w-auto!")}
+              aria-label={t("prints:review.pick", {
+                title: printName(t, { number: i.printNumber, title: i.printTitle }),
+              })}
+              value={spoolOf(i)}
+              onChange={(v) => setPicked((p) => ({ ...p, [i.usageId]: v }))}
+              options={[{ value: "", label: "" }, ...spoolOptions(i)]}
+            />
+            {/* The picked spool's whole name, which a narrow card's input cuts off. */}
+            {chosen && (
+              <span className="hidden wrap-anywhere several:block">
+                {t("prints:form.spoolOption", {
+                  name: spoolName(t, chosen),
+                  weight: formatWeight(chosen.remainingGrams),
+                })}
+              </span>
+            )}
+          </span>
+        );
+      },
     },
     {
       id: "actions",
-      header: "",
+      header: t("common:table.actions"),
+      rowActions: "row",
       cell: (i) => (
-        <span className="flex items-center justify-end gap-2">
+        // Their own line at the bottom of the card, from the left, wrapping on a phone.
+        <span className="flex w-full flex-wrap gap-2">
           <Button
             variant="primary"
             disabled={!spoolOf(i) || (i.grams == null && !gramsOf(i)) || assign.isPending}
@@ -418,7 +434,7 @@ export function PrintReviewPage() {
                         type="number"
                         min={0.1}
                         step={0.1}
-                        className={`${inputClass} w-24 text-right`}
+                        className={`${inputClass} w-24 line:text-right`}
                         title={t("prints:review.gramsUnknownTip")}
                         placeholder={t("prints:review.gramsUnknown")}
                         aria-label={t("prints:review.grams", {
@@ -437,8 +453,9 @@ export function PrintReviewPage() {
                       {t("prints:review.estimatedMark")} {formatWeight(i.grams)}
                     </span>
                   ) : i.gramsEstimated ? (
+                    // The field and the "about" mark on one line, left in `several`.
                     <span
-                      className="inline-flex items-center justify-end gap-1"
+                      className="inline-flex items-center gap-1"
                       title={t("prints:review.estimatedTip")}
                     >
                       <span aria-hidden>{t("prints:review.estimatedMark")}</span>
@@ -446,7 +463,7 @@ export function PrintReviewPage() {
                         type="number"
                         min={0.1}
                         step={0.1}
-                        className={`${inputClass} w-24 text-right`}
+                        className={`${inputClass} w-24 line:text-right`}
                         aria-label={t("prints:review.grams", {
                           title: printName(t, { number: i.printNumber, title: i.printTitle }),
                         })}
