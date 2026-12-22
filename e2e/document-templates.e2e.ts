@@ -125,6 +125,7 @@ test("document templates: a template built from empty in the editor, and a quote
       r.url().endsWith("/api/costs/document-templates/preview") &&
       (r.request().postData() ?? "").includes('"key":"printTime"'),
   );
+  await expect(added.getByLabel("Shows")).toBeVisible();
   await pick(added.getByLabel("Shows"), "Print time");
   await expect(
     linesPanel.getByRole("region", { name: "Column 6: Print time", exact: true }),
