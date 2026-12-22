@@ -35,7 +35,7 @@ Only the plan in progress lives here. Earlier plans: 6.6.0 is in its release com
 | Release 6.7.0 | Docs, push & stable release | todo | none | - | Haiku | Low | none | - |
 | 39 | Closing: the lists after Steps 35 to 46b, the sideways test again, and new screenshots | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 46b | Review screens: a row on Skip shows plain text, until you pick Create or Update | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
-| 46 | Review screens: every editable cell looks like an input box | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 46 | Review screens: every editable cell looks like an input box | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 44 | Lists: one line or cards follows the window, so a resize never takes it back | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 40 | Filters & Order: the card's layout follows the window, so a resize never takes it back | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 42 | The page's content up to 7xl wide (1280 px) | ✅ verified | Qwen | medium | Sonnet | Low | Sonnet | Medium |
@@ -1143,7 +1143,7 @@ Worked example (Clients: search, Mobile, VAT, Email, Not archived; Order 173 px)
 - Round 1 · verified · clean · nothing
 
 ### Step 46 - Review screens: every editable cell looks like an input box
-**Status:** todo
+**Status:** verified
 **Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
 **Needs:** none
 **Read first:** `apps/web/src/pages/import/EditCell.tsx` (all, 150 lines: the idle render is lines 86-113) · `apps/web/src/pages/import/ReviewTable.tsx` lines 618-670 (`edit`, `shown`, `editor`, and its three call sites) · `apps/web/src/components/ColorChip.test.tsx` lines 1-35 (a small component test to copy)
@@ -1169,7 +1169,8 @@ Worked example (Clients: search, Mobile, VAT, Email, Not archived; Order 173 px)
 **Commit:** `feat(import): review cells you can change look like input boxes`
 **Handoff:** -
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · clean · nothing
 
 ### Step 46b - Review screens: a row on Skip shows plain text, until you pick Create or Update
 **Status:** todo

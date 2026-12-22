@@ -618,7 +618,7 @@ export function ReviewTable({
           const edit = edits[r.row]?.[c.key];
           // A cell in error shows what the file (or the edit) says, to fix it.
           const shown = now.error ? String((now.edited ? edit : r.raw[c.key]) ?? "") : value;
-          const editor = (view: ReactNode) =>
+          const editor = (view: ReactNode, empty: boolean) =>
             // The number is the row an update writes to: it can't change.
             c.key === "number" && d.action === "update" ? (
               <span className="inline-flex items-center gap-1">
@@ -638,6 +638,7 @@ export function ReviewTable({
                       : cellText(c, now.value)
                 }
                 edited={now.edited}
+                empty={empty}
                 error={now.error && t(ERRORS[now.error])}
                 names={c.ref ? preview.refNames[c.ref] : undefined}
                 optionLabel={(o) => (OPTIONS[o] ? t(OPTIONS[o] ?? "") : o)}
@@ -648,7 +649,7 @@ export function ReviewTable({
                 {view}
               </EditCell>
             );
-          if (!target || now.error) return editor(shown);
+          if (!target || now.error) return editor(shown, shown === "");
           // What this update writes: the old value struck out, the new one next to it.
           const writes = mergeValues(
             columns,
@@ -658,15 +659,19 @@ export function ReviewTable({
             r.edited,
             d.columnPolicies,
           );
+          const kept = format(c, target.values[c.key]);
           return c.key in writes ? (
             <span className="inline-flex items-center gap-2">
               {target.values[c.key] != null && (
                 <del className="text-muted">{format(c, target.values[c.key])}</del>
               )}
-              {editor(<ins className="font-medium text-accent no-underline">{value}</ins>)}
+              {editor(
+                <ins className="font-medium text-accent no-underline">{value}</ins>,
+                value === "",
+              )}
             </span>
           ) : (
-            editor(<span className="text-muted">{format(c, target.values[c.key])}</span>)
+            editor(<span className="text-muted">{kept}</span>, kept === "")
           );
         },
       }),

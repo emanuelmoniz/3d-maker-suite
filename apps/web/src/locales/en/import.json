@@ -272,6 +272,7 @@
     "resetCell": "Undo the edit of {{column}}, row {{row}}",
     "clearCell": "Clear {{column}}, row {{row}}",
     "edited": "(edited)",
+    "emptyCell": "Empty",
     "fixCells": "Fix the cells marked in red",
     "newName": "new",
     "empty": "Empty"

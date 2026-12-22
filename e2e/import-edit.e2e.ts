@@ -31,6 +31,7 @@ test("export spools as CSV, upload it, edit a cell in the review and import the 
   await page.keyboard.press("Escape");
   await expect(page.getByRole("button", { name: /^Undo the edit/ })).toHaveCount(0);
 
+  await expect(page.getByRole("button", { name: /^Edit Location, row 2/ })).toContainText("Empty");
   await page.getByRole("button", { name: /^Edit Location, row 2/ }).click();
   await page.getByRole("textbox", { name: "Location, row 2" }).fill("Shelf 2");
   await page.keyboard.press("Enter");

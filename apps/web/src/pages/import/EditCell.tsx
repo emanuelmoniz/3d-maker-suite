@@ -4,7 +4,7 @@ import {
   type ImportErrorCode,
   parseCell,
 } from "@3d-maker-suite/core";
-import { RotateCcw } from "lucide-react";
+import { Pencil, RotateCcw } from "lucide-react";
 import {
   type FocusEvent,
   type KeyboardEvent,
@@ -35,6 +35,7 @@ export function EditCell({
   row,
   text,
   edited,
+  empty,
   error,
   names,
   optionLabel,
@@ -48,6 +49,8 @@ export function EditCell({
   row: number;
   text: string;
   edited: boolean;
+  /** Nothing to show: the box says Empty. */
+  empty?: boolean;
   /** The cell's error now (the file's or the edit's). */
   error?: string;
   /** `ref`: the names you have. */
@@ -85,15 +88,23 @@ export function EditCell({
 
   if (!edit)
     return (
-      <span className={cx("inline-flex flex-col", edited && "border-l-2 border-accent pl-1.5")}>
+      <span className="inline-flex flex-col gap-1">
         <span className="inline-flex items-center gap-1">
           <button
             type="button"
             onClick={open}
-            className="-mx-1 min-h-6 min-w-8 rounded px-1 text-left hover:bg-surface-2"
+            className={cx(
+              "inline-flex min-h-8 min-w-28 items-center gap-1.5 rounded-md border bg-surface px-2 text-left hover:bg-surface-2",
+              error ? "border-bad" : edited ? "border-accent" : "border-border hover:border-muted",
+            )}
           >
             <span className="sr-only">{t("import:review.editCell", name)} </span>
-            {children}
+            {empty ? (
+              <span className="text-muted italic">{t("import:review.emptyCell")}</span>
+            ) : (
+              children
+            )}
+            <Pencil aria-hidden="true" className="ml-auto size-3.5 shrink-0 text-muted" />
             {edited && <span className="sr-only"> {t("import:review.edited")}</span>}
           </button>
           {edited && (
