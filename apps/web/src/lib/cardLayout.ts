@@ -139,7 +139,6 @@ export function useCardLayout(
   );
 
   // Rows, columns: `content` and `data` change when what the list shows does.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `content` and `data` are the triggers
   useLayoutEffect(remeasure, [content, data, remeasure]);
 
   // What a cell shows can change with the rows the same (a printer's name loaded later, a
