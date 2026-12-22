@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import type { Page } from "@playwright/test";
 import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
 import { expect, test } from "./fixtures.ts";
-import { type Api, openFilter, pick } from "./helpers.ts";
+import { type Api, clearFilters, openFilter, pick, searchList } from "./helpers.ts";
 
 /** Opens a collapsible block by its title (the settings fold into blocks, 6.6.0 Step 5). */
 const openBlock = (page: Page, title: string) =>
@@ -249,18 +249,18 @@ test("document templates: edit in the page, duplicate, make default, search, res
     ]);
   await expect(table.getByRole("row").filter({ hasText: "Quote (copy)" })).toContainText("Default");
 
-  // The search is the Name column's filter, in the bar above the list like every list's.
-  await page.getByRole("searchbox", { name: "Search by Name" }).fill("copy");
+  // The search is the Name column's filter, in the card above the list like every list's.
+  await searchList(page, "Name", "copy");
   await expect(table.getByRole("button", { name: /^Edit / })).toHaveCount(1);
   await expect(table.getByRole("button", { name: "Edit Quote (copy)" })).toBeVisible();
-  await page.getByRole("button", { name: "Clear filters" }).click();
+  await clearFilters(page);
   await expect(table.getByRole("button", { name: /^Edit / })).toHaveCount(2);
   // The Layout column filters by the layouts ticked.
   const layout = await openFilter(page, "Layout");
   await layout.getByRole("checkbox", { name: "Blank" }).check();
   await layout.getByRole("button", { name: "Apply" }).click();
   await expect(table.getByRole("button", { name: /^Edit / })).toHaveCount(0);
-  await page.getByRole("button", { name: "Clear filters" }).click();
+  await clearFilters(page);
   await expect(table.getByRole("button", { name: /^Edit / })).toHaveCount(2);
 
   // The editor's Default switch: on the built-in it makes it the default again.

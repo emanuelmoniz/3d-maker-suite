@@ -1,4 +1,5 @@
 import { expect, test } from "./fixtures.ts";
+import { searchList } from "./helpers.ts";
 
 test("searching a long list keeps the scroll position; a new page starts at the top", async ({
   page,
@@ -12,7 +13,7 @@ test("searching a long list keeps the scroll position; a new page starts at the 
   // Scrolled a little, with the search box still on screen (as when a user types in it). An
   // offset below the page's max scroll: the layout's height moves, the intent does not.
   await page.evaluate(() => window.scrollTo(0, 50));
-  await page.getByRole("searchbox", { name: "Search by Project" }).fill("Project");
+  await searchList(page, "Project", "Project");
   await expect(page).toHaveURL(/name=Project/);
   await expect(page.getByRole("link", { name: /Project 39/ })).toBeVisible();
   expect(await page.evaluate(() => window.scrollY)).toBe(50);

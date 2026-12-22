@@ -42,7 +42,7 @@ The list starts on the spools in play: the **Status** filter is set to **New** a
 | **Price** | What you paid. A grey price is an estimate from the material's **Default price per kg**, used when you gave no price paid |
 | The last column | **Archive** or **Restore** for the row, and the selection checkbox |
 
-Search, filter and sort in the bar above the list. The list is sorted by **Remaining** at first; **Filament** sorts by the name, without the number in front. **Filament**, **Remaining** and **Status** have filters, and the **Filament** filter finds both, a number such as `012` or a word such as `red`.
+Search, filter and sort in **Filters & Order** above the list. The list is sorted by **Remaining** at first; **Filament** sorts by the name, without the number in front. **Filament**, **Remaining** and **Status** have filters, and the **Filament** filter finds both, a number such as `012` or a word such as `red`.
 
 The **Archived** filter finds archived spools: **Archived** for only those, **All** for both. You can tick rows to archive, restore or delete many at once. How this works, and what blocks a delete, is on [Archive and delete](Archive-and-Delete.md).
 

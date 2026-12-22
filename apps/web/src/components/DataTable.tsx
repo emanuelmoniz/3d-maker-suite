@@ -369,7 +369,8 @@ export function DataTable<T>({
       {/*
        * The list bar, the page's notice and the selection's bar stick together at the top, so they
        * stack and never cover each other. A direct child of the root: a wrapper would stop it
-       * sticking. With Filters open on a narrow list it scrolls away (it can be half a phone tall).
+       * sticking. With the Filters & Order card open on a narrow list it scrolls away (an open card
+       * can be half a phone tall).
        */}
       <div
         className={cx(

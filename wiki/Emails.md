@@ -67,7 +67,7 @@ Each email is built from a template: a **Subject** and a **Message** made of sec
 
 Each type has a **Built-in** template. You can edit it, but not remove it: the reset arrow brings back its shipped subject and message. The order types are sent from the **Emails** section on an order's page: one button per status opens that status's email, see [Orders](Orders.md#emails).
 
-As in every list, the search and the filters are in the bar above the table: the search box finds templates by name, the **Subject** filter finds them by what they contain, and **Type** shows only the types you tick. **Clear filters** shows them all again. Every template exports as one `.json` file with its pictures, see [Import and export](Import-and-Export.md#templates).
+As in every list, the search and the filters are in **Filters & Order** above the table: the search box finds templates by name, the **Subject** filter finds them by what they contain, and **Type** shows only the types you tick. **Clear** shows them all again. Every template exports as one `.json` file with its pictures, see [Import and export](Import-and-Export.md#templates).
 
 | Column | What it shows |
 |---|---|
@@ -78,7 +78,7 @@ As in every list, the search and the filters are in the bar above the table: the
 | **Updated** | When the template last changed |
 | **Actions** | The buttons below |
 
-Sort with **Sort** in the bar above the list, or click a column's header. The buttons at the end of each row:
+Sort with **Order** in **Filters & Order** above the list, or click a column's header. The buttons at the end of each row:
 
 | Button | What it does |
 |---|---|
@@ -175,7 +175,7 @@ You also see a quote's emails on its page, under **History**, see [Send a quote]
 
 ### The history table
 
-The **Email history** table lists every email, newest first. The search box in the bar above the table finds emails by their subject, and the other columns have filters (sent date, type, recipient, quote or order, sender, size).
+The **Email history** table lists every email, newest first. The search box in **Filters & Order** above the table finds emails by their subject, and the other columns have filters (sent date, type, recipient, quote or order, sender, size).
 
 | Column | What it shows |
 |---|---|

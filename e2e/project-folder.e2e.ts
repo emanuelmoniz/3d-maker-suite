@@ -1,7 +1,14 @@
 import { existsSync, mkdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { expect, test } from "./fixtures.ts";
-import { addRoots, hasHorizontalScroll, openFilter, pick, seedPrinter } from "./helpers.ts";
+import {
+  addRoots,
+  clearFilters,
+  hasHorizontalScroll,
+  openFilter,
+  pick,
+  seedPrinter,
+} from "./helpers.ts";
 
 test("project folder: create and unlink on the edit page", async ({ page, app }) => {
   const root = join(app.dataDir, "models");
@@ -173,7 +180,7 @@ test("change projects' root: moves the selection, reports a conflict, touches no
   await expect(dialog.getByText("1 selected")).toBeVisible();
 
   // One now reads OK on the new root; Two stayed. Files are where the user left them.
-  await dialog.getByRole("button", { name: "Clear filters" }).click();
+  await clearFilters(dialog);
   await expect(dialog.getByText("1 selected")).toHaveCount(0);
   await expect(row("001-One")).toContainText(to);
   await expect(row("001-One")).toContainText("OK");

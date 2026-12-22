@@ -18,7 +18,7 @@ Maintenance records can't be archived. They can be deleted one by one from [Main
 **Archive** hides an item from lists and pickers. Nothing else changes.
 
 - Its history stays, and stats, costs and spool weights still count it.
-- The **Archived** filter, the last filter button of a list, finds it again, and **Restore** brings it back. The filter starts at **Not archived**. Pick **Archived** to list only the archived items, or **All** to list them with the others (the button then says **With archived**). **Clear filters** sets it back to **Not archived**.
+- The **Archived** filter, the last filter button of a list, finds it again, and **Restore** brings it back. The filter starts at **Not archived**. Pick **Archived** to list only the archived items, or **All** to list them with the others (the button then says **With archived**). **Clear** sets it back to **Not archived**.
 - It keeps its name or number, so a new item can't take it. The "already taken" message says the other one may be archived.
 - Archiving resolves the item's open alerts.
 - A sync or import leaves an archived item alone.

@@ -4,6 +4,7 @@ import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "./fixtures.ts";
 import {
   addRoots,
+  clearFilters,
   filamentOf,
   hasHorizontalScroll,
   openBulkEdit,
@@ -261,7 +262,7 @@ test("a new filter or status chip ends the selection; sorting and paging don't",
   await weight.getByRole("button", { name: "Apply" }).click();
   await expect(selected).toHaveCount(0);
 
-  await page.getByRole("button", { name: "Clear filters" }).click();
+  await clearFilters(page);
   await page
     .getByRole("checkbox", { name: /^Select row/ })
     .first()

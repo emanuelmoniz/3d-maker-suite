@@ -4,6 +4,7 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures.ts";
 import {
   addRoots,
+  clearFilters,
   editLine,
   filamentOf,
   hasHorizontalScroll,
@@ -313,7 +314,7 @@ test("filament page: new and in-use spools by default, clear shows the rest", as
   await expect(status("New")).toHaveCount(1);
   await expect(status("Empty")).toHaveCount(0);
 
-  await page.getByRole("button", { name: "Clear" }).click();
+  await clearFilters(page);
   await expect(status("Empty")).toHaveCount(1);
 
   // URL params still win over the default.

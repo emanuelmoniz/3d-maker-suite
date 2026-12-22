@@ -75,7 +75,7 @@ Four tables split the same numbers up.
 | **Project** | Project, linked to its page. **No project** for prints with none | **Total cost** |
 | **Filament** | Brand, material and colour. **Unknown filament** when it isn't known | **Material cost** |
 
-Each table has the columns **Prints**, **Print time**, **Filament** and the cost. Sort and filter in the bar above each table. The **Project** and **Filament** tables show 10 rows; use the pager to see more. Rows sort by cost, highest first, until you pick another sort.
+Each table has the columns **Prints**, **Print time**, **Filament** and the cost. Sort and filter in **Filters & Order** above each table. The **Project** and **Filament** tables show 10 rows; use the pager to see more. Rows sort by cost, highest first, until you pick another sort.
 
 A print on several printers or with several spools is split between the rows by their share of the time and the grams, so a table adds up to the cards.
 
@@ -108,7 +108,7 @@ The CSV always uses grams, hours and a dot for decimals, whatever your units and
 ### See which projects cost the most
 
 1. Set the **Period** you care about.
-2. In the **Project** table, sort by **Total cost** in the bar above it. The most expensive is on top.
+2. In the **Project** table, pick **Total cost** under **Order** in **Filters & Order** above it. The most expensive is on top.
 
 ### Take the numbers to a spreadsheet
 

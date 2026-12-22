@@ -1,7 +1,9 @@
 import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "./fixtures.ts";
 import {
+  clearFilters,
   hasHorizontalScroll,
+  openListBar,
   seedModel,
   seedPrinter,
   seedProject,
@@ -200,6 +202,7 @@ test("Archived lists only the archived rows, All both, and the button says which
   });
   await app.api("PATCH", `/api/clients/${ana.id}`, { archived: true });
   await page.goto("/clients");
+  await openListBar(page); // the Archived button lives in the Filters & Order card
   const rui = page.getByRole("link", { name: "Rui" });
   const anaLink = page.getByRole("link", { name: "Ana" });
   const button = page.getByRole("button", { name: /^Filter by Archived/ });
@@ -216,8 +219,8 @@ test("Archived lists only the archived rows, All both, and the button says which
   await expect(rui).toBeVisible();
   await expect(button).toHaveAccessibleName("Filter by Archived: With archived");
 
-  // Clear filters sets it back to Not archived.
-  await page.getByRole("button", { name: "Clear filters" }).click();
+  // Clear sets it back to Not archived.
+  await clearFilters(page);
   await expect(anaLink).toHaveCount(0);
   await expect(button).toHaveAccessibleName("Filter by Archived: Not archived");
 

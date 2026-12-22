@@ -8,9 +8,9 @@ import { formatDate, formatNumber } from "../lib/format.ts";
 import type { Column, ListQuery } from "./DataTable.tsx";
 import { ListBar } from "./ListBar.tsx";
 
-// The bar above every list (Step 7): the text of each kind of value, the fold of more than eight
-// buttons, no bar without filters and sorts, and Clear filters keeping the sort. The fold below
-// `@2xl` is CSS, which jsdom does not lay out; here only the "more than eight" rule is tested.
+// The card above every list (Step 7, the card of Step 29): the text of each kind of value, the
+// closed-at-first card and its toggle's four texts, no card without filters and sorts, and Clear
+// keeping the sort. The layout of the groups is CSS, which jsdom does not lay out.
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -45,6 +45,13 @@ const byLabel = (host: HTMLElement, re: RegExp) =>
   buttonsOf(host).find((b) => re.test(b.getAttribute("aria-label") ?? ""));
 const byText = (host: HTMLElement, text: string) =>
   buttonsOf(host).find((b) => b.textContent?.trim() === text);
+/** The card's toggle and its body (Step 29): the toggle controls it with aria-controls. */
+const card = (host: HTMLElement) => {
+  const toggle = host.querySelector<HTMLButtonElement>("button[aria-expanded]");
+  const body = toggle && document.getElementById(toggle.getAttribute("aria-controls") ?? "");
+  if (!toggle || !body) throw new Error("no card");
+  return { toggle, body };
+};
 
 afterEach(() => {
   for (const root of roots) act(() => root.unmount());
@@ -106,35 +113,94 @@ describe("ListBar", () => {
     expect(byLabel(host, /^Filter by Notes/)?.className).toContain("bg-accent-soft");
   });
 
-  it("folds the buttons behind Filters past eight, and counts the ones on", () => {
-    const many = (n: number) => {
-      const columns = [col("title", "Title")];
-      const filters: Record<string, ColumnFilter> = {};
-      for (let i = 0; i < n; i++) {
-        columns.push(col(`f${i}`, `F${i}`, { filter: `k${i}` }));
-        filters[`k${i}`] = { kind: "text" };
-      }
-      return { columns, server: { filters } };
+  // Step 29: the card, closed at first, with the toggle's four texts.
+  it("starts closed: the body is hidden and the toggle says Filters & Order", () => {
+    const columns = [
+      col("title", "Title", { title: true, filter: "title", sort: "title" }),
+      col("notes", "Notes", { filter: "notes" }),
+    ];
+    const host = render({
+      columns,
+      server: { filters: { title: { kind: "text" }, notes: { kind: "text" } } },
+    });
+    const { toggle, body } = card(host);
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    expect(toggle.textContent?.trim()).toBe("Filters & Order");
+    expect(toggle.getAttribute("title")).toBe("Filters & Order");
+    expect(body.hasAttribute("hidden")).toBe(true);
+    // Closed, the filter buttons and the combobox are not visible: they sit in the hidden body.
+    const notes = byLabel(host, /^Filter by Notes/);
+    expect(notes && body.contains(notes)).toBe(true);
+    expect(body.contains(body.querySelector('input[role="combobox"]'))).toBe(true);
+  });
+
+  it("the toggle's text in its four forms, with a count when something is on", () => {
+    const columns = [
+      col("title", "Title", { title: true, filter: "title", sort: "title" }),
+      col("notes", "Notes", { filter: "notes" }),
+    ];
+    const server = {
+      filters: { title: { kind: "text" as const }, notes: { kind: "text" as const } },
     };
-    const region = (host: HTMLElement) => {
-      const fold = host.querySelector("button[aria-expanded]");
-      const area = fold && document.querySelector(`[id="${fold.getAttribute("aria-controls")}"]`);
-      if (!fold || !area) throw new Error("no fold button");
-      return { fold, region: area };
-    };
-    // Eight stay in the bar at wide widths (CSS folds them below `@2xl`).
-    const eight = render({ ...many(8), query: { k0: "x" } });
-    const r8 = region(eight);
-    expect(r8.region.className).toContain("@2xl:flex");
-    expect(r8.fold.className).toContain("@2xl:hidden");
-    expect(r8.fold.textContent).toBe("Filters (1)");
-    // Nine fold at any width.
-    const nine = render({ ...many(9), query: { k8: "x" } });
-    const r9 = region(nine);
-    expect(r9.region.className).toContain("hidden");
-    expect(r9.region.className).not.toContain("@2xl:flex");
-    expect(r9.fold.className).not.toContain("@2xl:hidden");
-    expect(r9.fold.textContent).toBe("Filters (1)");
+    const toggleText = (host: HTMLElement) =>
+      host.querySelector("button[aria-expanded]")?.textContent?.trim();
+    // Filters and a sort: the plain words, and the count when a filter or the search is on.
+    expect(toggleText(render({ columns, server }))).toBe("Filters & Order");
+    expect(toggleText(render({ columns, server, query: { notes: "x" } }))).toBe(
+      "Filters & Order (1)",
+    );
+    expect(toggleText(render({ columns, server, query: { title: "x" } }))).toBe(
+      "Filters & Order (1)",
+    );
+    // No sort: the toggle says Filters.
+    const noSort = render({
+      columns: [col("title", "Title", { title: true }), col("notes", "Notes", { filter: "notes" })],
+      server,
+    });
+    expect(toggleText(noSort)).toBe("Filters");
+    expect(
+      toggleText(
+        render({
+          columns: [
+            col("title", "Title", { title: true }),
+            col("notes", "Notes", { filter: "notes" }),
+          ],
+          server,
+          query: { notes: "x" },
+        }),
+      ),
+    ).toBe("Filters (1)");
+    // Only a sort: Order.
+    expect(
+      toggleText(
+        render({ columns: [col("name", "Name", { title: true, sortValue: (r) => r.id })] }),
+      ),
+    ).toBe("Order");
+  });
+
+  it("open: the Filters group and the Order combobox; the toggle keeps only its aria-label", () => {
+    const columns = [
+      col("title", "Title", { title: true, filter: "title", sort: "title" }),
+      col("notes", "Notes", { filter: "notes" }),
+    ];
+    const host = render({
+      columns,
+      server: { filters: { title: { kind: "text" }, notes: { kind: "text" } } },
+    });
+    const { toggle, body } = card(host);
+    act(() => toggle.click());
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    expect(body.hasAttribute("hidden")).toBe(false);
+    // Open, the button shows only its icon; the text moves to its aria-label.
+    expect(toggle.textContent?.trim()).toBe("");
+    expect(toggle.getAttribute("aria-label")).toBe("Filters & Order");
+    const group = body.querySelector('[role="group"]');
+    const label = group && document.getElementById(group.getAttribute("aria-labelledby") ?? "");
+    expect(label?.textContent?.trim()).toBe("Filters");
+    const combo = body.querySelector<HTMLInputElement>('input[role="combobox"]');
+    const orderLabel = body.querySelector("label");
+    expect(orderLabel?.textContent?.trim()).toBe("Order");
+    expect(orderLabel?.getAttribute("for")).toBe(combo?.id);
   });
 
   it("has no bar without filters and sorts", () => {
@@ -142,14 +208,14 @@ describe("ListBar", () => {
     expect(host.innerHTML).toBe("");
   });
 
-  it("Clear filters keeps the sort", () => {
+  it("Clear keeps the sort", () => {
     const onChange = vi.fn();
     const host = render({
       columns: [col("name", "Name", { filterValue: (r) => r.id, sortValue: (r) => r.id })],
       query: { sort: "name", name: "x" },
       onChange,
     });
-    act(() => byText(host, "Clear filters")?.click());
+    act(() => byText(host, "Clear")?.click());
     expect(onChange).toHaveBeenCalledWith({ name: "" });
   });
 
@@ -177,7 +243,7 @@ describe("ListBar", () => {
       expect(host.querySelector("button[aria-expanded]")?.textContent).toBe(
         on ? "Filters (1)" : "Filters",
       );
-      expect(!!byText(host, "Clear filters")).toBe(on);
+      expect(!!byText(host, "Clear")).toBe(on);
     }
 
     const choices: [string, string][] = [
@@ -319,19 +385,21 @@ describe("ListBar", () => {
     });
   });
 
-  // Step 28: Sort names the order the list is in; "As listed" is gone, the direction is never off.
-  it("Sort offers only the sortable columns and names the start order", () => {
+  // Step 28: Order names the order the list is in; "As listed" is gone, the direction is never off.
+  it("Order offers only the sortable columns and names the start order", () => {
     const columns = [col("name", "Name", { title: true, sortValue: (r) => r.id })];
     const host = render({ columns, defaultSort: "name" });
     // With no query.sort, the combobox shows the start order's column, not an "As listed" entry.
-    expect(host.querySelector<HTMLInputElement>('input[aria-label="Sort"]')?.value).toBe("Name");
+    const combo = host.querySelector<HTMLInputElement>('input[role="combobox"]');
+    expect(combo?.value).toBe("Name");
+    expect(host.querySelector("label")?.textContent?.trim()).toBe("Order");
     expect([...host.querySelectorAll('[role="option"]')].map((o) => o.textContent?.trim())).toEqual(
       ["Name"],
     );
     expect(byLabel(host, /^(Ascending|Descending)$/)?.disabled).toBe(false);
   });
 
-  it("Clear filters sets Archived back to Not archived", () => {
+  it("Clear sets Archived back to Not archived", () => {
     const onChange = vi.fn();
     const host = render({
       columns: [col("name", "Name", { filter: "name" })],
@@ -340,7 +408,7 @@ describe("ListBar", () => {
       onChange,
       archived: { value: "all", onChange: () => {} },
     });
-    act(() => byText(host, "Clear filters")?.click());
+    act(() => byText(host, "Clear")?.click());
     expect(onChange).toHaveBeenCalledWith({ name: "", archived: "" });
   });
 });

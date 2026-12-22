@@ -42,7 +42,7 @@ Each row is one filament slot of one print, drawn as a card: its fields under th
 | **Spool** | A list of spools to pick from, each with its color. The field fills the card, and the picked spool's whole name shows under it |
 | **Actions** | **Accept** or **Assign**, **Add new spool** and **Don't track**, on their own line at the bottom of the card |
 
-You can search, sort and filter in the bar above the table; **Print**, **Started**, **Filament** and **Used** can be filtered. A filter that shows no rows leaves the table in place, with **Clear filters** in the bar.
+You can search, sort and filter in **Filters & Order** above the table; **Print**, **Started**, **Filament** and **Used** can be filtered. A filter that shows no rows leaves the table in place, with **Clear** in it.
 
 ### The spool list
 

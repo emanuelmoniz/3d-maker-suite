@@ -40,7 +40,7 @@ Open **Printers**, then **Maintenance**. It has two sections: **Due** and **Main
 | **Status** | **OK**, **Upcoming** or **Overdue** |
 | **Actions** | The **Log done** button |
 
-Search, filter and sort in the bar above the list. **Printer or accessory** and **Task** can be filtered by name, and **Status** by **Overdue**, **Upcoming** or **OK**.
+Search, filter and sort in **Filters & Order** above the list. **Printer or accessory** and **Task** can be filtered by name, and **Status** by **Overdue**, **Upcoming** or **OK**.
 
 How the status is worked out:
 
@@ -85,7 +85,7 @@ A record can be corrected or deleted by the person who logged it (**Maintenance*
 
 ### Maintenance tasks
 
-**Maintenance tasks** lists every task. **Add task** opens [the add form](#add-or-edit-a-task). Search, filter and sort in the bar above the list. **Name** and **Applies to** can be filtered, and the **Archived** filter finds archived tasks: **Archived** for only those, **All** for both.
+**Maintenance tasks** lists every task. **Add task** opens [the add form](#add-or-edit-a-task). Search, filter and sort in **Filters & Order** above the list. **Name** and **Applies to** can be filtered, and the **Archived** filter finds archived tasks: **Archived** for only those, **All** for both.
 
 | Column | What it shows |
 |---|---|

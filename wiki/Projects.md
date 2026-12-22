@@ -40,7 +40,7 @@ A project is named by its number and name, for example `001-Dragon`.
 
 ### The list
 
-The projects show as one table, with each project's picture beside its name. A project with no picture shows a folder icon. On a long list the bar with the search, the filters and the sort stays at the top of the window while you scroll.
+The projects show as one table, with each project's picture beside its name. A project with no picture shows a folder icon. On a long list the **Filters & Order** card with the search, the filters and the order stays at the top of the window while you scroll.
 
 | Column | What it shows |
 |---|---|
@@ -57,7 +57,7 @@ How the checkboxes, **Archive**, **Restore** and **Delete** work is on [Archive 
 
 ### Filters
 
-As in every list, the search, the filters and the sort are in the bar above the table:
+As in every list, the search, the filters and the order are in the **Filters & Order** card above the table:
 
 | Control | What it does |
 |---|---|
@@ -66,10 +66,10 @@ As in every list, the search, the filters and the sort are in the bar above the 
 | **Slicing** | **Needs slicing**, **Sliced** or **Not set up** |
 | **Last print** | Only projects last printed in a date range |
 | **Tags** | Only projects with that tag. Shown when tags are on |
-| **Sort** | By **Project**, **Cost** or **Last print**. It starts at **Project**, descending, so the highest number comes first |
+| **Order** | By **Project**, **Cost** or **Last print**. It starts at **Project**, descending, so the highest number comes first |
 | **Archived** | **Not archived** (the default), **Archived** for only the archived projects, or **All** for both |
 
-**Clear filters** resets them. When nothing matches, the table says **No results**.
+**Clear** resets them. When nothing matches, the table says **No results**.
 
 The filters are kept in the address, so you can bookmark a filtered list.
 

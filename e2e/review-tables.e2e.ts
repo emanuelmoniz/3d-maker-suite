@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures.ts";
 import {
+  clearFilters,
   filamentOf,
   hasHorizontalScroll,
   openBulkEdit,
@@ -46,7 +47,7 @@ test("print review: sort and filter the queue, an empty result keeps the table",
   await expect(rows).toHaveCount(3);
   await filterBy(page, "Used", "500");
   await expect(page.getByText("No results")).toBeVisible();
-  await page.getByRole("button", { name: "Clear filters" }).click();
+  await clearFilters(page);
   await expect(rows).toHaveCount(4);
 });
 
@@ -147,7 +148,7 @@ test("import review: sort, filter and page cover every row", async ({ page }) =>
 
   await filterBy(page, "Initial weight (g)", "250");
   await expect(page.getByText("1–6 of 6")).toBeVisible();
-  await page.getByRole("button", { name: "Clear filters" }).click();
+  await clearFilters(page);
   await expect(page.getByText("1–25 of 30")).toBeVisible();
 });
 

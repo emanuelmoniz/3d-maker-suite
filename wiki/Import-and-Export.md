@@ -99,7 +99,7 @@ After an upload, the **Review rows** screen shows the file's columns in the file
 | **Ambiguous** | Matches more than one item. Pick which one in **Update which** |
 | **Invalid** | A value is missing or wrong. The message says which. Fix the cell, or the file |
 
-Chips above the table filter by status, with their counts. The bar above the list holds the search (the title's text), the column filters and the sort; with more than 8 filters they fold behind one **Filters** button. In several lines, **select all** sits above the cards and each row's tick beside its title.
+Chips above the table filter by status, with their counts. **Filters & Order** above the list holds the search (the title's text), the column filters and the order; it starts closed and counts the filters that are on. In several lines, **select all** sits above the cards and each row's tick beside its title.
 
 - **Action.** Per row choose **Create**, **Update** or **Skip**, or **Use suggestion**. For matched rows, each column can overwrite the existing value with the file's, or keep your edits and fill the rest from the file.
 - **Edit a cell.** Click it. The input fits the kind of value: text, number, date, date and time, a list, a name (one you have, or a new one) or a colour. **Enter** or leaving the cell keeps the edit. **Escape** drops it. An edited cell has a bar on its left and an undo button. A value that can't be read shows its error as you type. **Id**, and the **Number** of an updating row, can't be edited.

@@ -38,7 +38,7 @@ Only the plan in progress lives here. Earlier plans: 6.6.0 is in its release com
 | 33 | No pictures in list cards: thumbnails, logos and model pictures go | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 32b | Quotes settings: "Labor rate (per hour)" and "Project labor rate (per hour)" | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 32 | Quote settings: a labor rate and a project labor rate of their own (the setting and the server) | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
-| 29 | Filters & Order: a slim card, closed at first, with Filters and Order labels | todo | Qwen | high | Sonnet | Medium | Opus | High |
+| 29 | Filters & Order: a slim card, closed at first, with Filters and Order labels | ✅ verified | Qwen | high | Sonnet | Medium | Opus | High |
 | 28b | Server lists name the order the API sends | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 28 | Sort always shows the order a list is in; "As listed" goes | ✅ verified | Qwen | high | Sonnet | Medium | Opus | High |
 | 27 | Alerts: the whole title in the history, and "has no open date" | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
@@ -724,7 +724,7 @@ Worked example: a file with `builtin-quote` (changed) and `a1b2` "Christmas", on
 - Round 1 · verified · clean · nothing
 
 ### Step 29 - Filters & Order: a slim card, closed at first, with Filters and Order labels
-**Status:** todo
+**Status:** verified
 **Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Opus · High
 **Needs:** Steps 28 and 28b
 **Read first:** `apps/web/src/components/ListBar.tsx` (the whole bar) · `apps/web/src/components/Collapsible.tsx` (a body that stays mounted while `hidden`) · `apps/web/src/components/DataTable.tsx` (where `ListBar` is drawn, `filtersOpen` and the sticky group) · `e2e/helpers.ts` lines 232-280 (`openFilter`, `sortBy`) · `e2e/list-bar.e2e.ts`
@@ -749,7 +749,8 @@ Worked example: a file with `builtin-quote` (changed) and `a1b2` "Christmas", on
 **Commit:** `feat(lists): filters and order in a slim card, closed at first`
 **Handoff:** -
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · small fixes · stale docs: CLAUDE.md "shown in Sort" → Order, ADR-0018 amended for the card's count and Clear, architecture.md "bar above the list" → the Filters & Order card
 
 <!-- Steps 32 to 34 were added on 2026-12-22 for 6.7.0: they sit here, before Step 18, like 27 to 29. -->
 

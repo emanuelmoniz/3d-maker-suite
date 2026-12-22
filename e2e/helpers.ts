@@ -230,24 +230,39 @@ export const pick = async (combo: Locator, option: string | number) => {
   ).click();
 };
 
+/** Opens a list's **Filters & Order** card (Step 29 draws it above the list): clicks its toggle when closed. */
+export async function openListBar(scope: Page | Locator) {
+  // Waits for the toggle: the bar draws once the list's data has loaded.
+  const toggle = scope
+    .getByRole("button", { name: /^(Filters & Order|Filters|Order)( \(\d+\))?$/ })
+    .first();
+  if ((await toggle.getAttribute("aria-expanded")) === "false") await toggle.click();
+}
+
 /**
- * Opens a list's filter (the bar Step 7 draws above it): unfolds **Filters** when the bar folds the
- * buttons, presses the column's button and returns its open popover.
+ * Opens a list's filter (the **Filters & Order** card Step 29 draws above it): opens the card when
+ * closed, presses the column's button and returns its open popover.
  */
 export async function openFilter(scope: Page | Locator, column: string) {
-  const fold = scope.getByRole("button", { name: /^Filters\b/ });
-  if (
-    (await fold.count()) > 0 &&
-    (await fold.first().isVisible()) &&
-    (await fold.first().getAttribute("aria-expanded")) === "false"
-  )
-    await fold.first().click();
+  await openListBar(scope);
   const name = column.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   await scope
     .getByRole("button", { name: new RegExp(`^Filter by ${name}`) })
     .first()
     .click();
   return scope.locator("[popover]:popover-open").first();
+}
+
+/** Types in a list's search box (the **Filters & Order** card opens it when closed). */
+export async function searchList(scope: Page | Locator, column: string, text: string) {
+  await openListBar(scope);
+  await scope.getByRole("searchbox", { name: `Search by ${column}` }).fill(text);
+}
+
+/** Clears a list's filters (**Filters & Order** opens when closed, then **Clear**). */
+export async function clearFilters(scope: Page | Locator) {
+  await openListBar(scope);
+  await scope.getByRole("button", { name: "Clear", exact: true }).click();
 }
 
 /**
@@ -264,13 +279,14 @@ export async function showArchived(
   await expect(popover).toBeHidden();
 }
 
-/** Sorts a list through the bar's Sort and its direction. */
+/** Sorts a list through the **Filters & Order** card's Order combobox and its direction. */
 export async function sortBy(
   scope: Page | Locator,
   column: string,
   dir: "ascending" | "descending",
 ) {
-  await pick(scope.getByRole("combobox", { name: "Sort" }), column);
+  await openListBar(scope);
+  await pick(scope.getByRole("combobox", { name: "Order" }), column);
   const button = scope.getByRole("button", { name: /^(Ascending|Descending)$/ });
   // The button's label is the direction it is on, in capitals.
   if ((await button.getAttribute("aria-label"))?.toLowerCase() !== dir) await button.click();

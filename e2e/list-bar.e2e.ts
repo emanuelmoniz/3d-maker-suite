@@ -1,7 +1,15 @@
 import { expect, test } from "./fixtures.ts";
-import { openFilter, seedModel, seedProject, sortBy } from "./helpers.ts";
+import {
+  clearFilters,
+  openFilter,
+  openListBar,
+  searchList,
+  seedModel,
+  seedProject,
+  sortBy,
+} from "./helpers.ts";
 
-test("clients: search, filter, sort and clear in the bar, kept on reload", async ({
+test("clients: search, filter, sort and clear in the card, kept on reload", async ({
   page,
   app,
 }) => {
@@ -17,20 +25,20 @@ test("clients: search, filter, sort and clear in the bar, kept on reload", async
   });
   await page.goto("/clients");
   const table = page.getByRole("table", { name: "Clients" });
-  const search = page.getByRole("searchbox", { name: "Search by Name" });
 
-  // Sort names the order the list is in from the first view; "As listed" is gone.
-  await expect(page.getByRole("combobox", { name: "Sort" })).toHaveValue("Name");
+  // Order names the order the list is in from the first view; "As listed" is gone.
+  await openListBar(page);
+  await expect(page.getByRole("combobox", { name: "Order" })).toHaveValue("Name");
   await expect(page.getByRole("option", { name: "As listed" })).toHaveCount(0);
 
   // The search is the Name column's filter, and filters while typing.
-  await search.fill("ana");
+  await searchList(page, "Name", "ana");
   await expect(table.getByRole("link", { name: "Ana Pereira" })).toBeVisible();
   await expect(table.getByRole("link", { name: "Rui Costa" })).toHaveCount(0);
-  await search.fill("");
+  await searchList(page, "Name", "");
   await expect(table.getByRole("link")).toHaveCount(2);
 
-  // Sort both ways through the bar's Sort and its direction.
+  // Sort both ways through the card's Order and its direction.
   await sortBy(page, "Name", "ascending");
   await expect(table.getByRole("row").nth(1).getByRole("link")).toHaveText("Ana Pereira");
   await sortBy(page, "Name", "descending");
@@ -44,16 +52,16 @@ test("clients: search, filter, sort and clear in the bar, kept on reload", async
   await expect(table.getByRole("link", { name: "Ana Pereira" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: /^Filter by Email/ })).toContainText("Email: rui@");
 
-  // A reload keeps them; Clear filters leaves the sort and the page size.
+  // A reload keeps them; Clear leaves the sort and the page size.
   await page.reload();
   await expect(table.getByRole("link", { name: "Rui Costa" })).toBeVisible();
   await expect(table.getByRole("link", { name: "Ana Pereira" })).toHaveCount(0);
-  await page.getByRole("button", { name: "Clear filters" }).click();
+  await clearFilters(page);
   await expect(table.getByRole("link")).toHaveCount(2);
   await expect(page).toHaveURL(/sort=-name/);
 });
 
-test("clients: at 390 px the filters fold behind Filters, counting the ones on", async ({
+test("clients: the Filters & Order card, closed at first, counting the filters on, and placing Order", async ({
   page,
   app,
 }) => {
@@ -64,17 +72,37 @@ test("clients: at 390 px the filters fold behind Filters, counting the ones on",
   });
   await page.setViewportSize({ width: 390, height: 800 });
   await page.goto("/clients");
-  const fold = page.getByRole("button", { name: /^Filters\b/ });
-  await expect(fold).toBeVisible();
-  await expect(fold).toHaveText("Filters");
+  const toggle = page.getByRole("button", { name: /^Filters & Order/ });
+  await expect(toggle).toBeVisible();
+  await expect(toggle).toHaveText("Filters & Order");
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
+  // Closed, the body's controls are hidden.
+  await expect(page.getByRole("searchbox", { name: "Search by Name" })).toBeHidden();
+  await expect(page.getByRole("combobox", { name: "Order" })).toBeHidden();
 
+  // Open, the Filters and Order labels show.
+  await openListBar(page);
+  await expect(page.getByRole("group", { name: "Filters" })).toBeVisible();
+  await expect(page.getByRole("combobox", { name: "Order" })).toBeVisible();
+
+  // An email filter on; closed again, the toggle counts it.
   const email = await openFilter(page, "Email");
   await email.getByLabel("Contains").fill("ana@");
   await email.getByRole("button", { name: "Apply" }).click();
-  await expect(fold).toHaveText("Filters (1)");
+  await toggle.click(); // openFilter left the card open
+  await expect(toggle).toHaveText("Filters & Order (1)");
 
-  // The unfolded region holds the buttons (openFilter left it open).
-  await expect(page.getByRole("button", { name: /^Filter by Email/ })).toBeVisible();
+  // At 390 px the groups do not fit on one line: Order is below Filters, at the same left.
+  await openListBar(page);
+  const filters = await page.getByRole("group", { name: "Filters" }).boundingBox();
+  const order = await page.getByText("Order", { exact: true }).boundingBox();
+  expect(filters && order && order.y > filters.y && Math.abs(order.x - filters.x) <= 1).toBe(true);
+
+  // At 1280 px both fit on one line: the same top.
+  await page.setViewportSize({ width: 1280, height: 800 });
+  const wide = await page.getByRole("group", { name: "Filters" }).boundingBox();
+  const wideOrder = await page.getByText("Order", { exact: true }).boundingBox();
+  expect(wide && wideOrder && Math.abs(wideOrder.y - wide.y) <= 1).toBe(true);
 });
 
 /** 40 clients, all on one page, so the list is longer than the window. */
@@ -98,6 +126,8 @@ test("clients: at 1280 x 600 the bar stays in view, with the selection's bar und
   await page.goto("/clients?pageSize=50");
   const table = page.getByRole("table", { name: "Clients" });
   const search = page.getByRole("searchbox", { name: "Search by Name" });
+  // The sticky tests open the card first (Step 29 draws the controls inside it).
+  await openListBar(page);
   await expect(table.getByRole("link", { name: "Client 40" })).toBeVisible();
 
   // Scrolled to the last row, the search is still on screen.
@@ -126,19 +156,17 @@ test("clients: at 1280 x 600 the bar stays in view, with the selection's bar und
   expect(listBar && selectionBar && selectionBar.y >= listBar.y + listBar.height).toBe(true);
 });
 
-test("clients: at 390 x 800 with Filters closed the bar stays in view", async ({ page, app }) => {
+test("clients: at 390 x 800 the closed card stays in view", async ({ page, app }) => {
   await longClientList(app);
   await page.setViewportSize({ width: 390, height: 800 });
   await page.goto("/clients?pageSize=50");
   const table = page.getByRole("table", { name: "Clients" });
-  const search = page.getByRole("searchbox", { name: "Search by Name" });
-  await expect(page.getByRole("button", { name: /^Filters\b/ })).toHaveAttribute(
-    "aria-expanded",
-    "false",
-  );
+  const toggle = page.getByRole("button", { name: /^Filters & Order/ });
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
   await expect(table.getByRole("link", { name: "Client 40" })).toBeAttached();
   await table.getByRole("row").last().scrollIntoViewIfNeeded();
-  await expect(search).toBeInViewport();
+  // The slim closed card sticks at every width, so its toggle is on screen at the last row.
+  await expect(toggle).toBeInViewport();
 });
 
 test("orders: type in Client, Apply without ticking lists every client with the text", async ({
@@ -192,11 +220,15 @@ test("orders: type in Client, Apply without ticking lists every client with the 
   await expect(table.getByRole("link", { name: "Ana Pereira" })).toHaveCount(0);
 });
 
-test("catalog and printers: Sort names the order the API sends at first", async ({ page, app }) => {
+test("catalog and printers: Order names the order the API sends at first", async ({
+  page,
+  app,
+}) => {
   // The filament presets route starts by its first sort key, brand; the name column is not first.
   await page.goto("/catalog/filament");
+  await openListBar(page.locator("#filament-presets"));
   await expect(
-    page.locator("#filament-presets").getByRole("combobox", { name: "Sort" }),
+    page.locator("#filament-presets").getByRole("combobox", { name: "Order" }),
   ).toHaveValue("Brand");
   // The printers page's empty state has no table, so one printer makes it draw.
   await app.api("POST", "/api/printers", {
@@ -204,7 +236,8 @@ test("catalog and printers: Sort names the order the API sends at first", async 
     modelId: (await seedModel(app.api)).id,
   });
   await page.goto("/printers");
-  await expect(page.getByRole("combobox", { name: "Sort" })).toHaveValue("Name");
+  await openListBar(page);
+  await expect(page.getByRole("combobox", { name: "Order" })).toHaveValue("Name");
 });
 
 test("stats: the Project table keeps its order, costliest first", async ({ page, app }) => {

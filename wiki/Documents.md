@@ -30,7 +30,7 @@ The tab is titled **Documents**. **New template** at the top right asks where to
 
 A template sets a document's paper, layout, title, colour and texts. Each template has a **type** (for now only **Quote**), and one template of each type is the **Default**. A [quote](Quotes.md#the-quote-document) uses the default template, unless it picks another in its **Document template** field.
 
-The table starts with the built-in **Quote** template, on A4. As in every list, the search and the filters are in the bar above the table: the search box finds templates by name, and the filter buttons next to it — **Type**, **Paper** and **Layout** — show only the templates you tick. **Clear filters** shows them all again. Every template exports as one `.json` file with its pictures, see [Import and export](Import-and-Export.md#templates).
+The table starts with the built-in **Quote** template, on A4. As in every list, the search and the filters are in **Filters & Order** above the table: the search box finds templates by name, and the filter buttons next to it — **Type**, **Paper** and **Layout** — show only the templates you tick. **Clear** shows them all again. Every template exports as one `.json` file with its pictures, see [Import and export](Import-and-Export.md#templates).
 
 | Column | What it shows |
 |---|---|
@@ -42,7 +42,7 @@ The table starts with the built-in **Quote** template, on A4. As in every list, 
 | **Updated** | When the template last changed |
 | **Actions** | The buttons below |
 
-Sort with **Sort** in the bar above the list, or click a column's header.
+Sort with **Order** in **Filters & Order** above the list, or click a column's header.
 
 | Button | What it does |
 |---|---|

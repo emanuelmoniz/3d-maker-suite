@@ -12,6 +12,7 @@ import {
   openBulkEdit,
   pick,
   saveChanges,
+  searchList,
   seedPreset,
   seedPrinter,
   seedSpool,
@@ -54,7 +55,7 @@ test("catalog tables page, filter and keep their state in the URL", async ({ pag
   await page.reload();
   await expect(block(page, "Brands").getByText("26–30 of 30")).toBeVisible();
 
-  await block(page, "Brands").getByRole("searchbox", { name: "Search by Name" }).fill("Brand 07");
+  await searchList(block(page, "Brands"), "Name", "Brand 07");
   await expect(block(page, "Brands").getByText("1–1 of 1")).toBeVisible();
   await expect(block(page, "Brands").getByRole("link", { name: "Brand 07" })).toBeVisible();
 });

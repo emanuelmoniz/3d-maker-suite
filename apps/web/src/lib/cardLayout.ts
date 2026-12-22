@@ -69,6 +69,10 @@ export function useCardLayout(
     if (!b || !t) return;
     const els = [b, t];
     const before = els.map((el) => el.getAttribute(LAYOUT));
+    // The momentary `line` shortens the page, and the browser clamps the scroll to what fits;
+    // put it back so measuring never moves the reader (a short list sits at max scroll).
+    const x = window.scrollX;
+    const y = window.scrollY;
     for (const el of els) el.setAttribute(LAYOUT, "line");
     const lineWidth = t.scrollWidth;
     els.forEach((el, i) => {
@@ -76,6 +80,7 @@ export function useCardLayout(
       if (v == null) el.removeAttribute(LAYOUT);
       else el.setAttribute(LAYOUT, v);
     });
+    if (window.scrollY !== y) window.scrollTo(x, y);
     const next = nextLayout(stateRef.current, { box: b.clientWidth, lineWidth });
     setWidth(b.clientWidth);
     if (next.layout !== stateRef.current.layout || next.need !== stateRef.current.need)

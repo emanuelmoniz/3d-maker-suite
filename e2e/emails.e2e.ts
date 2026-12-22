@@ -5,7 +5,15 @@ import type { Page } from "@playwright/test";
 import { emptyEmailContent } from "../packages/core/src/schemas/emailSections.ts";
 import { testTimeout } from "../test-timeout.ts";
 import { expect, test } from "./fixtures.ts";
-import { type Api, openFilter, pick, png, saveChanges } from "./helpers.ts";
+import {
+  type Api,
+  clearFilters,
+  openFilter,
+  pick,
+  png,
+  saveChanges,
+  searchList,
+} from "./helpers.ts";
 import { decodeMail, smtpSink } from "./smtpSink.ts";
 
 // yazl is the server's dependency (it reads the zips); the tests only borrow it to build one.
@@ -411,7 +419,7 @@ test("emails: duplicate, make default, filter by type and remove a template", as
   await page.getByRole("checkbox", { name: "Alert", exact: true }).check();
   await page.getByRole("button", { name: "Apply" }).click();
   await expect(edits).toHaveCount(2);
-  await page.getByRole("button", { name: "Clear filters" }).click();
+  await clearFilters(page);
   await expect(edits).toHaveCount(9);
 
   // A built-in one can't be removed, only reset.
@@ -646,7 +654,7 @@ test("emails: the history lists what was sent, its statistics follow the filters
     await dialog.getByRole("button", { name: "Confirm" }).click();
     await expect(dialog).toHaveCount(0);
     await expect(table.getByText("Deleted", { exact: true })).toHaveCount(2);
-    await history.getByRole("button", { name: "Clear filters" }).click();
+    await clearFilters(history);
     await expect(table.getByRole("row")).toHaveCount(4);
     await expect(bodyRows.filter({ hasText: "Test email" })).toHaveText(testRow ?? "");
     await expect(table.getByText("Deleted", { exact: true })).toHaveCount(2);
@@ -660,7 +668,7 @@ test("emails: the history lists what was sent, its statistics follow the filters
     await expect(dialog).toHaveCount(0);
     await expect(table.getByRole("row")).toHaveCount(2); // header and the empty list
     await expect(stat("Emails")).toHaveText("0");
-    await history.getByRole("button", { name: "Clear filters" }).click();
+    await clearFilters(history);
     await expect(table.getByRole("row")).toHaveCount(2);
     await expect(stat("Emails")).toHaveText("1");
     await expect(bodyRows.filter({ hasText: "Test email" })).toHaveCount(1);
@@ -753,18 +761,17 @@ test("emails: the history's search finds an email by its subject", async ({ page
 
     await page.goto("/settings/emails");
     const history = page.getByRole("region", { name: "Email history", exact: true }).first();
-    const search = page.getByRole("searchbox", { name: "Search by Subject" });
     // The test email's subject is "3D Maker Suite: test email".
     const subject = history.getByRole("link", { name: /test email/ });
     await expect(subject).toBeVisible();
 
     // The subject is the search: a word only in it finds the email.
-    await search.fill("Maker");
+    await searchList(history, "Subject", "Maker");
     await expect(subject).toBeVisible();
     // The To address isn't searched: "example" is in it, not in the subject.
-    await search.fill("example");
+    await searchList(history, "Subject", "example");
     await expect(subject).toHaveCount(0);
-    await search.fill("");
+    await searchList(history, "Subject", "");
     await expect(subject).toBeVisible();
   } finally {
     await sink.close().catch(() => {});
