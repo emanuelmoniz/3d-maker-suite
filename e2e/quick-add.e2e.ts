@@ -72,5 +72,6 @@ test("spool form: add a new brand and material, no preset needed", async ({ page
   await page.getByLabel("Name", { exact: true }).fill("Tough");
   await page.getByRole("button", { name: "Save spool" }).click();
   await expect(page).toHaveURL(/\/filament(\?|$)/);
-  await expect(page.getByText(/Zeta PETG Tough/).first()).toBeVisible();
+  await expect(page.getByRole("cell", { name: "Zeta", exact: true })).toBeVisible();
+  await expect(page.getByRole("cell", { name: "PETG Tough", exact: true })).toBeVisible();
 });
