@@ -217,6 +217,19 @@ describe("listPage filters", () => {
     ).toEqual([2]);
     // The filter keeps the number: "002" still finds spool 2.
     expect(await names("/api/filament/spools?filament=002", "number")).toEqual([2]);
+    // The number column sorts by the spool's number; the name column by its filament and colour,
+    // without the brand ("PETG #808080" sorts before "PLA Basic #808080").
+    expect(await names("/api/filament/spools?sort=number", "initialGrams")).toEqual([
+      1000, 500, 750,
+    ]);
+    expect(await names("/api/filament/spools?sort=-number", "initialGrams")).toEqual([
+      750, 500, 1000,
+    ]);
+    expect(await names("/api/filament/spools?sort=name", "initialGrams")).toEqual([500, 750, 1000]);
+    expect(await names("/api/filament/spools?name=basic", "initialGrams")).toEqual([1000]);
+    expect(await names("/api/filament/spools?name=pla", "initialGrams")).toEqual([750, 1000]);
+    expect(await names(`/api/filament/spools?brandId=${brandZ.id}`, "initialGrams")).toEqual([500]);
+    expect(await names("/api/filament/spools?brandId=~acm", "initialGrams")).toEqual([1000]);
     expect(await names("/api/filament/presets?filament=petg", "brand")).toEqual(["Zed"]);
 
     db.insert(schema.projects)

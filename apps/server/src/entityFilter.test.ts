@@ -140,6 +140,7 @@ describe("entity filters", () => {
       ["/api/process-presets", "brandId=~acme", [process.id]],
       ["/api/filament/presets", "brandId=~acme", [preset.id]],
       ["/api/filament/presets", "materialId=~pla", [preset.id]],
+      ["/api/filament/spools", "brandId=~acme", [spool.id]],
       ["/api/filament/spools", "tagId=~gif", [spool.id]],
       ["/api/printers", "tagId=~gif", [printer.id]],
       ["/api/projects", "tagId=~gif", [project.id]],

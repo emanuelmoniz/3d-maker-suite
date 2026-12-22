@@ -41,6 +41,7 @@ import {
   presetSource,
   spoolColumns,
   spoolLabel,
+  spoolLine,
   spoolName,
 } from "../lib/catalog.ts";
 import { deleteItem, presetUsed } from "../lib/dependents.ts";
@@ -180,7 +181,10 @@ export const filamentRoutes =
         },
       },
       async (req) => {
-        const q = withEntities(db, req.user, req.query, { tagId: "tag" });
+        const q = withEntities(db, req.user, req.query, {
+          tagId: "tag",
+          brandId: "filamentBrand",
+        });
         return listPage(db, spools, q, {
           select: spoolColumns,
           sort: {
@@ -189,12 +193,16 @@ export const filamentRoutes =
             purchasedAt: spools.purchasedAt,
             // By the name as shown, without its number; two spools of the same name stay in the order they were added
             filament: sql`${spoolLabel} COLLATE NOCASE`,
+            number: spools.number,
+            name: sql`${spoolLine} COLLATE NOCASE`,
             status: spools.status,
           },
           defaultSort: "remainingGrams",
           dateColumn: spools.createdAt,
           filters: {
             filament: spoolName,
+            brandId: spools.brandId,
+            name: spoolLine,
             remainingGrams: spools.remainingGrams,
             status: spools.status,
           },

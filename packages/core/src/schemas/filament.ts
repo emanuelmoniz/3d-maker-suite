@@ -119,6 +119,8 @@ export const spoolSortFields = [
   "remainingGrams",
   "purchasedAt",
   "filament",
+  "number",
+  "name",
   "status",
 ] as const;
 
@@ -133,6 +135,8 @@ export const filamentPresetFilters = {
 
 export const spoolFilters = {
   filament: { kind: "text" },
+  brandId: { kind: "entity" },
+  name: { kind: "text" },
   remainingGrams: { kind: "number" },
   status: { kind: "select", options: SPOOL_STATUSES },
   tagId: { kind: "entity" },

@@ -50,7 +50,7 @@ Only the plan in progress lives here. Earlier plans: 6.6.0 is in its release com
 | 47 | Colors: text on a red fill, a darker warning yellow, and stronger input edges | todo | Qwen | low | Haiku | Low | Sonnet | Medium |
 | 59 | Long names wrap after an underscore, not mid-word | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 58b | Spools list: the title is the number and the colour, with Brand and Name columns | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
-| 58 | Spools list: sort by number and by name, filter by brand and by name (the API) | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 58 | Spools list: sort by number and by name, filter by brand and by name (the API) | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 57b | Two pages that scroll sideways on a phone: a preset's layer chips and a catalog image row | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 57 | No word split mid-letter: `break-all` goes, setting names wrap at their `_` | ✅ verified | Qwen | medium | Sonnet | Low | Sonnet | Medium |
 | 56b | Filters & Order: Order moves to the next line first, the filters wrap only after | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
@@ -1558,7 +1558,7 @@ As in Steps 40 and 44 the layout is judged on the card's inside **minus `shellBo
 - Round 1 · verified · clean · nothing
 
 ### Step 58 - Spools list: sort by number and by name, filter by brand and by name (the API)
-**Status:** todo
+**Status:** verified
 **Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
 **Needs:** none
 **Read first:** `packages/core/src/schemas/filament.ts` lines 110-140 (`spoolSortFields`, `spoolFilters`) · `apps/server/src/routes/filament.ts` lines 100-135 (the presets list: its `brandId` filter and `withEntities`) and 172-205 (the spools list) · `apps/server/src/lib/catalog.ts` lines 250-280 (`spoolBrand`, `spoolMaterial`, `filamentName`, `spoolLabel`, `spoolName`) · `apps/server/src/app.test.ts` lines 172-218 (the spools' sort and filter test) · `apps/server/src/entityFilter.test.ts` lines 130-145
@@ -1583,7 +1583,8 @@ As in Steps 40 and 44 the layout is judged on the card's inside **minus `shellBo
 **Commit:** `feat(filament): the spools list sorts by number and name, filters by brand and name`
 **Handoff:** -
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · clean · nothing
 
 ### Step 58b - Spools list: the title is the number and the colour, with Brand and Name columns
 **Status:** todo

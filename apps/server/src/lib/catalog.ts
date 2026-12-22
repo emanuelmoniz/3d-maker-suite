@@ -271,6 +271,12 @@ export const filamentName = (brand: SQLWrapper, material: SQLWrapper, name: SQLW
 export const spoolLabel = sql<string>`${filamentName(spoolBrand, spoolMaterial, spools.name)} || ' ' || coalesce(nullif(${spools.colorName}, ''), ${spools.colorHex})`;
 
 /**
+ * A spool's filament without its brand, then its colour: "PLA Matte Scarlet Red" (the material
+ * alone when it has no name). The Name column sorts and filters by it (6.7.0 Step 58).
+ */
+export const spoolLine = sql<string>`${filamentName(sql`''`, spoolMaterial, spools.name)} || ' ' || coalesce(nullif(${spools.colorName}, ''), ${spools.colorHex})`;
+
+/**
  * A spool's display name, "012-Bambu Lab PLA Matte Scarlet Red" (the hex without a colour name),
  * as the web's `spoolName()` builds it in English. Fixed here: import files match spools by it.
  */
