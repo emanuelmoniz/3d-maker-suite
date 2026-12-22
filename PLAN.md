@@ -53,7 +53,7 @@ Only the plan in progress lives here. Earlier plans: 6.6.0 is in its release com
 | 5 | Settings → Data: export the emails sent | built | Qwen | high | Sonnet | Medium | Opus | High |
 | 4c | Settings → Data: import templates, choosing per template | built | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 4b | Import templates, the server part: update a template you have, or create a new one | built | Qwen | xhigh | Sonnet | High | Opus | High |
-| 4 | Settings → Data: export the email and document templates | built | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 4 | Settings → Data: export the email and document templates | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 3c | Document templates: "Use the default accent color" | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 3b | Email templates: "Use the default accent color" | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 3 | The default accent for emails and documents: the app's, or the company's with user accounts | ✅ verified | Qwen | high | Sonnet | Medium | Opus | High |
@@ -203,7 +203,7 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 - Round 1 · verified · clean · nothing
 
 ### Step 4 - Settings → Data: export the email and document templates
-**Status:** built
+**Status:** verified
 **Builder:** Qwen · high · **Verifier:** Sonnet · Medium
 **Needs:** Step 3c
 **Read first:** `apps/server/src/routes/templates.ts` · `apps/server/src/lib/templateImages.ts` · `apps/web/src/pages/import/ExportSection.tsx` · `apps/web/src/lib/import.ts` (`useTemplate`) · `packages/core/src/schemas/richText.ts` lines 235-245 (`uploadedImagesIn`)
@@ -220,12 +220,10 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 **Checks:** `pnpm check:changed --step 4 --e2e e2e/settings-tabs.e2e.ts`
 **Done when:** Settings → Data → Export offers Email templates and Document templates to who may see them, and each downloads one `.json` file with all of them and their pictures; the spreadsheets work as before
 **Commit:** `feat(data): export the email and document templates`
-**Handoff:**
-- Changed: `packages/core/src/schemas/templateFiles.ts` + `index.ts` - the two file schemas, made by one function, with the built-in id refine · `apps/server/src/lib/templateFiles.ts` - `templatesFile`: rows without `builtIn` and the dates, named pictures as base64, a gone file left out · `apps/server/src/routes/templates.ts` - `GET /export` before `/:id`, content-disposition, takes `dataDir`, kind and schema · `apps/server/src/app.ts` - passes `dataDir` · `apps/web/src/pages/import/fileKinds.ts` - `FILE_KINDS`, `isFileKind`, `useFileKinds` · `apps/web/src/lib/import.ts` - `useFileExport` · `apps/web/src/pages/import/ExportSection.tsx` - picker lists the kinds after `IMPORT_ENTITIES`, a file kind shows the note in place of Format and downloads the file · `apps/web/src/locales/en/import.json` - the five keys · `apps/server/src/templateFiles.test.ts` - schema and contents, pictures, rights · `e2e/settings-tabs.e2e.ts` - the Export tab file-kind test · `wiki/Import-and-Export.md` (Spreadsheet and Templates sections), `wiki/Emails.md`, `wiki/Documents.md` - one line each · `docs/architecture.md` Templates · README feature line
-- Checks: `pnpm check:changed --step 4 --e2e e2e/settings-tabs.e2e.ts` → lint PASS, typecheck PASS, i18n PASS, wiki PASS, vitest related PASS, web build PASS, e2e PASS (8 tests)
-- Doubts: none
+**Handoff:** -
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · clean · nothing
 
 ### Step 4b - Import templates, the server part: update a template you have, or create a new one
 **Status:** built
