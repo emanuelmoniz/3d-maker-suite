@@ -37,6 +37,7 @@ export function ListBar<T>({
   archived,
   open: openProp,
   onOpenChange,
+  sortInHeaders,
 }: {
   columns: Column<T>[];
   query: ListQuery;
@@ -49,6 +50,8 @@ export function ListBar<T>({
   /** Whether the folded Filters are open, when the caller keeps it (DataTable unsticks the bar then). */
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
+  /** The list's headers sort (a `line` DataTable), so a bar that would hold only the sort isn't shown. */
+  sortInHeaders?: boolean;
 }) {
   const { t } = useTranslation();
   const isServer = server != null;
@@ -86,7 +89,7 @@ export function ListBar<T>({
   const activeSort = sortColumn ? (sortKey(sortColumn, isServer) ?? "") : "";
   const dir = currentSort.startsWith("-") ? -1 : 1;
 
-  if (!search && !buttons.length && !sortable.length && !archived) return null;
+  if (!search && !buttons.length && (!sortable.length || sortInHeaders) && !archived) return null;
 
   return (
     <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-surface p-2 shadow-sm">

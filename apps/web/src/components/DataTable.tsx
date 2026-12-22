@@ -1,9 +1,10 @@
 import { BULK_ITEMS, type BulkKind, type ColumnFilter } from "@3d-maker-suite/core";
 import { useQueryClient } from "@tanstack/react-query";
 import { ArrowDown, ArrowUp } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import { type CSSProperties, type ReactNode, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useCan } from "../lib/auth.ts";
+import { fieldsPerRow, useCardLayout } from "../lib/cardLayout.ts";
 import { cx } from "../lib/cx.ts";
 import { allRows } from "../lib/list.ts";
 import { ArchivedBadge, BulkBar, type BulkRow } from "./ArchiveActions.tsx";
@@ -22,8 +23,16 @@ export type Column<T> = {
   cell: (row: T) => ReactNode;
   /** Right-aligned for numbers. */
   numeric?: boolean;
-  /** On its header and cells, e.g. a width shared by tables that line up. */
-  className?: string;
+  /**
+   * The most a `line` list gives the column (`"16rem"`), e.g. one shared by lists that line up; it
+   * still grows to its content. Without it the column takes what is left.
+   */
+  width?: string;
+  /**
+   * The row's actions, without a label: `corner` (icon buttons, set by `archiveColumn`) beside a
+   * card's title, `row` (buttons with text) on a line of their own at the bottom of the card.
+   */
+  rowActions?: "corner" | "row";
   /** Client mode: provide to make the column sortable. */
   sortValue?: (row: T) => string | number;
   /**
@@ -82,6 +91,17 @@ export type Selection<T> = {
 };
 
 const PAGE_SIZES = [10, 25, 50, 100];
+/**
+ * A `line` list is a CSS grid and a `several` one flex boxes, which can drop a table's roles, so
+ * they are set on every element. Spread from here: Biome refuses them written out.
+ */
+const ROLE = {
+  table: { role: "table" },
+  rowgroup: { role: "rowgroup" },
+  row: { role: "row" },
+  columnheader: { role: "columnheader" },
+  cell: { role: "cell" },
+} as const;
 /** These change how a list shows, not what it lists, so a selection outlives them. */
 const VIEW_ONLY = ["page", "pageSize", "sort"];
 const NOTHING: ReadonlyMap<string, BulkRow> = new Map();
@@ -256,24 +276,27 @@ export function DataTable<T>({
     !!selected.size &&
     (selected.size === current.full ||
       (sorted.length === total && onPage.every((r) => selected.has(rowKey(r)))));
+  const selectAllId = useId();
+  const selectAllBox = (id?: string) => (
+    <input
+      id={id}
+      type="checkbox"
+      aria-label={t("common:bulk.selectAll")}
+      title={t("common:bulk.selectAll")}
+      disabled={!total}
+      checked={allSelected}
+      ref={(el) => {
+        if (el) el.indeterminate = !!selected.size && !allSelected;
+      }}
+      onChange={(e) => (e.target.checked ? void selectAll() : clearSelection())}
+    />
+  );
   const shown: Column<T>[] = bulk
     ? [
         {
           id: "select",
           header: t("common:bulk.selectAll"),
-          headerCell: (
-            <input
-              type="checkbox"
-              aria-label={t("common:bulk.selectAll")}
-              title={t("common:bulk.selectAll")}
-              disabled={!total}
-              checked={allSelected}
-              ref={(el) => {
-                if (el) el.indeterminate = !!selected.size && !allSelected;
-              }}
-              onChange={(e) => (e.target.checked ? void selectAll() : clearSelection())}
-            />
-          ),
+          headerCell: selectAllBox(),
           cell: (r) => (
             <input
               type="checkbox"
@@ -294,6 +317,42 @@ export function DataTable<T>({
     return row ? toRow(row) : s;
   });
 
+  // ADR-0028: one line per row while that fits the box, else cards with their fields on several lines.
+  const boxRef = useRef<HTMLElement>(null);
+  const tableRef = useRef<HTMLTableElement>(null);
+  const { layout, width } = useCardLayout(
+    boxRef,
+    tableRef,
+    `${shown.map((c) => c.id).join()}|${sorted.map(rowKey).join()}`,
+    rows,
+  );
+  const titleColumn = columns.find((c) => c.title) ?? columns[0];
+  // A page's own `select` column (import review) is a checkbox column too.
+  const roleOf = (c: Column<T>) =>
+    c.id === "select"
+      ? "select"
+      : c.rowActions
+        ? c.rowActions
+        : c === titleColumn
+          ? "title"
+          : "field";
+  const fields = shown.filter((c) => roleOf(c) === "field").length;
+  const ownSelectAll = shown.find((c) => c.id === "select")?.headerCell;
+  // The card's border and padding (p-3) come off the list's width.
+  const per = fieldsPerRow(fields, Math.max(0, width - 26));
+  const gridStyle = {
+    gridTemplateColumns: shown
+      .map((c) =>
+        c.width
+          ? `minmax(max-content, ${c.width})`
+          : roleOf(c) === "field" || roleOf(c) === "title"
+            ? "auto"
+            : "max-content",
+      )
+      .join(" "),
+    "--per": per,
+  } as CSSProperties;
+
   return (
     <div className="@container flex min-w-0 flex-col gap-3">
       {/*
@@ -313,6 +372,7 @@ export function DataTable<T>({
           onChange={update}
           open={filtersOpen}
           onOpenChange={setFiltersOpen}
+          sortInHeaders={layout === "line"}
           server={server ? { filters: server.filters, defaultSort: server.defaultSort } : undefined}
           archived={
             server?.archivable
@@ -348,35 +408,62 @@ export function DataTable<T>({
           {t("common:bulk.selectFailed")}
         </p>
       )}
-      {/* Scrollable on narrow screens, so it must be keyboard-focusable (and named) to be reachable. */}
+      {/* Named for screen readers; never scrolls sideways: a list that doesn't fit shows cards. */}
       <section
+        ref={boxRef}
         aria-label={label}
-        // biome-ignore lint/a11y/noNoninteractiveTabindex: scroll container needs keyboard access
-        tabIndex={0}
+        data-layout={layout}
         // A control reached with Tab stops below the sticky bar, not under it.
-        className="relative overflow-x-auto rounded-lg border border-border bg-surface **:scroll-mt-36"
+        className="relative min-w-0 **:scroll-mt-36"
       >
-        <table className="w-full border-collapse text-left">
+        {/* A select column's header control, on a line above the cards. */}
+        {bulk ? (
+          <div className="mb-2 hidden items-center gap-2 px-3 several:flex">
+            {selectAllBox(selectAllId)}
+            <label htmlFor={selectAllId} aria-hidden>
+              {t("common:bulk.selectAll")}
+            </label>
+          </div>
+        ) : (
+          ownSelectAll && (
+            <div className="mb-2 hidden items-center gap-2 px-3 several:flex">{ownSelectAll}</div>
+          )
+        )}
+        <table
+          {...ROLE.table}
+          ref={tableRef}
+          data-layout={layout}
+          style={gridStyle}
+          className="w-full text-left line:grid line:gap-y-1.5 several:block"
+        >
           <caption className="sr-only">{label}</caption>
-          <thead>
-            <tr className="border-b border-border bg-surface-2 text-muted">
+          <thead
+            {...ROLE.rowgroup}
+            className="line:col-span-full line:grid line:grid-cols-subgrid several:sr-only"
+          >
+            <tr
+              {...ROLE.row}
+              className="text-muted line:col-span-full line:grid line:grid-cols-subgrid line:items-center line:border line:border-transparent"
+            >
               {shown.map((c) => {
                 const s = sortOf(c);
                 const Arrow = s?.dir === -1 ? ArrowDown : ArrowUp;
                 return (
                   <th
+                    {...ROLE.columnheader}
                     key={c.id}
                     scope="col"
                     aria-sort={s?.active ? (s.dir === 1 ? "ascending" : "descending") : undefined}
                     className={cx(
-                      "h-9 whitespace-nowrap px-3 font-medium",
+                      "h-9 px-3 font-medium line:min-w-max line:whitespace-nowrap",
                       c.numeric && "text-right",
-                      c.className,
                     )}
                   >
+                    {/* In `several` the headers are only read out: no buttons in them. */}
+                    <span className="hidden several:inline">{c.header}</span>
                     <span
                       className={cx(
-                        "inline-flex items-center gap-1",
+                        "inline-flex items-center gap-1 several:hidden",
                         c.numeric && "flex-row-reverse",
                       )}
                     >
@@ -402,35 +489,85 @@ export function DataTable<T>({
               })}
             </tr>
           </thead>
-          <tbody>
+          <tbody
+            {...ROLE.rowgroup}
+            className="line:col-span-full line:grid line:grid-cols-subgrid line:gap-y-1.5 several:flex several:flex-col several:gap-2"
+          >
             {sorted.map((row) => (
-              <tr key={rowKey(row)} className="h-9 border-b border-border last:border-0">
-                {shown.map((c) => (
-                  <td
-                    key={c.id}
-                    className={cx(
-                      "whitespace-nowrap px-3 [&_a]:inline-flex [&_a]:min-h-6 [&_a]:items-center",
-                      c.numeric && "text-right",
-                      c.className,
-                    )}
-                  >
-                    {c === markColumn &&
+              <tr
+                {...ROLE.row}
+                key={rowKey(row)}
+                className={cx(
+                  "rounded-lg border border-border bg-surface",
+                  "line:col-span-full line:grid line:min-h-11 line:grid-cols-subgrid line:items-center",
+                  // The `after` box breaks the line under the title, before the fields.
+                  "several:flex several:flex-wrap several:items-start several:gap-x-5 several:gap-y-2 several:p-3",
+                  "several:after:order-4 several:after:-mb-2 several:after:basis-full several:after:content-['']",
+                )}
+              >
+                {shown.map((c) => {
+                  const role = roleOf(c);
+                  const archived =
+                    c === markColumn &&
                     c.archivedMark !== "own" &&
-                    (row as { archivedAt?: string | null }).archivedAt ? (
-                      <span className="inline-flex items-center gap-2">
-                        {c.cell(row)}
-                        <ArchivedBadge />
-                      </span>
-                    ) : (
-                      c.cell(row)
-                    )}
-                  </td>
-                ))}
+                    !!(row as { archivedAt?: string | null }).archivedAt;
+                  const value = archived ? (
+                    <span className="inline-flex items-center gap-2">
+                      {c.cell(row)}
+                      <ArchivedBadge />
+                    </span>
+                  ) : (
+                    c.cell(row)
+                  );
+                  return (
+                    <td
+                      {...ROLE.cell}
+                      key={c.id}
+                      className={cx(
+                        "px-3 [&_a]:inline-flex [&_a]:min-h-6 [&_a]:items-center",
+                        "line:min-w-max line:whitespace-nowrap line:py-1",
+                        c.numeric && "line:text-right",
+                        "several:px-0",
+                        role === "select" && "several:order-1 several:pt-0.5",
+                        role === "title" &&
+                          "several:order-2 several:min-w-0 several:grow several:basis-0 several:text-lg several:font-medium several:wrap-anywhere",
+                        role === "corner" && "several:order-3 several:ml-auto",
+                        role === "row" &&
+                          "several:order-6 several:flex several:basis-full several:justify-end",
+                        role === "field" &&
+                          // As wide as its content, at least its even share of the row, at most the card.
+                          "several:order-5 several:min-w-[calc((100%-(var(--per)-1)*1.25rem)/var(--per))] several:max-w-full several:wrap-anywhere",
+                      )}
+                    >
+                      {/* Only in `several`, so a cell's text is its value in `line`. */}
+                      {role === "field" && layout === "several" && (
+                        <span aria-hidden className="block text-sm text-muted">
+                          {c.header}
+                        </span>
+                      )}
+                      {role === "field" || role === "title" ? (
+                        // In `several` what the page draws takes the field's width, whatever its own minimum.
+                        <span className="several:block several:*:min-w-0 several:*:max-w-full empty:before:content-['–']">
+                          {value}
+                        </span>
+                      ) : (
+                        value
+                      )}
+                    </td>
+                  );
+                })}
               </tr>
             ))}
             {!sorted.length && (
-              <tr>
-                <td colSpan={shown.length} className="h-16 text-center text-muted">
+              <tr
+                {...ROLE.row}
+                className="rounded-lg border border-border bg-surface line:col-span-full line:grid line:grid-cols-subgrid several:block"
+              >
+                <td
+                  {...ROLE.cell}
+                  colSpan={shown.length}
+                  className="flex h-16 items-center justify-center text-muted line:col-span-full"
+                >
                   {t("common:table.noRows")}
                 </td>
               </tr>

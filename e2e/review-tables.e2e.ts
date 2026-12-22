@@ -203,7 +203,8 @@ test("print review: a short spool splits the print over spools, or its weight is
   // The mock prints are 10, 20 and 30 g; sort by grams so the 10 g slot is first.
   await page.goto("/prints/review");
   const rows = page.getByRole("region", { name: /./ }).getByRole("row");
-  await page.getByRole("button", { name: "Used", exact: true }).click();
+  // The review list is too wide for one line, so it shows cards: sort with the bar.
+  await sortBy(page, "Used", "ascending");
   await expect(rows.nth(1)).toContainText("10");
 
   // Row 1: the 5 g spool is too short; the dialog offers to split over the 100 g spool.

@@ -182,13 +182,13 @@ export function AccountSources({ type }: { type: AccountType }) {
         {
           id: "source",
           header: t("settings:sources.columns.source"),
-          className: LINE_COLUMNS.item,
+          width: LINE_COLUMNS.item,
           cell: (r) => <SourceCell row={r} />,
         },
         {
           id: "on",
           header: t("settings:sources.columns.on"),
-          className: LINE_COLUMNS.on,
+          width: LINE_COLUMNS.on,
           cell: (r) => <SourceSwitch row={r} />,
         },
         {
@@ -222,7 +222,7 @@ export function AccountSources({ type }: { type: AccountType }) {
           id: "actions",
           header: t("settings:sources.columns.actions"),
           headerCell: <span className="sr-only">{t("settings:sources.columns.actions")}</span>,
-          className: LINE_COLUMNS.actions,
+          width: LINE_COLUMNS.actions,
           cell: (r) => <SourceActions row={r} />,
         },
       ]}
@@ -251,9 +251,12 @@ function SourceCell({
   const anchor = `source-${i.id}-${page}`;
   const paused = records ? !p.recordPrints : p.mode === "off";
   const root = useRef<HTMLDivElement>(null);
-  // An alert's link: the row only exists once the list is in.
+  // An alert's link: the row only exists once the list is in. A frame later, once the list has
+  // picked its layout (ADR-0028), so the row isn't moved after the scroll.
   useEffect(() => {
-    if (location.hash === `#${anchor}`) root.current?.scrollIntoView({ block: "center" });
+    if (location.hash !== `#${anchor}`) return;
+    const frame = requestAnimationFrame(() => root.current?.scrollIntoView({ block: "center" }));
+    return () => cancelAnimationFrame(frame);
   }, [anchor]);
   const type = adapterName(i.adapterId);
   const error = !signedOut && i.status === "error";
@@ -551,7 +554,7 @@ export function PolicyLines({
           {
             id: "item",
             header: t("settings:sources.columns.item"),
-            className: LINE_COLUMNS.item,
+            width: LINE_COLUMNS.item,
             cell: (r) => (
               <span
                 className={cx(COL.item, "inline-flex flex-wrap items-center gap-x-2 font-medium")}
@@ -569,7 +572,7 @@ export function PolicyLines({
           {
             id: "on",
             header: t("settings:sources.columns.on"),
-            className: LINE_COLUMNS.on,
+            width: LINE_COLUMNS.on,
             cell: (r) => {
               const s = send?.(r.type);
               return s ? (
@@ -619,7 +622,7 @@ export function PolicyLines({
                 {
                   id: "what",
                   header: t("settings:sources.columns.what"),
-                  className: LINE_COLUMNS.what,
+                  width: LINE_COLUMNS.what,
                   cell: (r: SyncPolicy) => (
                     <span className={COL.what}>{r.mode !== "off" && t(scopeLabel(r.scope))}</span>
                   ),
@@ -641,7 +644,7 @@ export function PolicyLines({
             id: "actions",
             header: t("settings:sources.columns.actions"),
             headerCell: <span className="sr-only">{t("settings:sources.columns.actions")}</span>,
-            className: LINE_COLUMNS.actions,
+            width: LINE_COLUMNS.actions,
             cell: (r) => (
               <span className="flex items-center justify-end gap-1">
                 {admin && (

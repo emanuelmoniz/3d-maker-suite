@@ -14,11 +14,16 @@ export type TabItem = {
  */
 export function Tabs({ label, items }: { label: string; items: TabItem[] }) {
   const nav = useRef<HTMLElement>(null);
-  // Every render: the active tab changes with the route.
+  // Every render: the active tab changes with the route. Only the row scrolls: `scrollIntoView`
+  // would scroll the page back up to the tabs too, undoing a link to a row further down.
   useEffect(() => {
-    nav.current
-      ?.querySelector('[aria-current="page"]')
-      ?.scrollIntoView({ inline: "nearest", block: "nearest" });
+    const row = nav.current;
+    const tab = row?.querySelector('[aria-current="page"]');
+    if (!row || !tab) return;
+    const r = row.getBoundingClientRect();
+    const a = tab.getBoundingClientRect();
+    if (a.left < r.left) row.scrollLeft -= r.left - a.left;
+    else if (a.right > r.right) row.scrollLeft += a.right - r.right;
   });
   return (
     <nav

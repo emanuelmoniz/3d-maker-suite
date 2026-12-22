@@ -137,7 +137,11 @@ export function ProjectsTable({
           cell: (p) => (
             <span className="flex items-center gap-2">
               <Thumb p={p} className="size-8 shrink-0 rounded" />
-              <Link to="/projects/$id" params={{ id: p.id }} className={`shrink-0 ${textLink}`}>
+              <Link
+                to="/projects/$id"
+                params={{ id: p.id }}
+                className={`min-w-0 wrap-anywhere ${textLink}`}
+              >
                 {projectName(t, p)}
               </Link>
               {p.archivedAt && <ArchivedBadge />}

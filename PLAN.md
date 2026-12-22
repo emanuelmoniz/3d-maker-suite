@@ -37,7 +37,7 @@ Only the plan in progress lives here. Earlier plans: 6.6.0 is in its release com
 | 14b | Cards: users, roles, templates, emails, logs, hub and stats | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 14 | Cards: sources, integrations and project folders | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 13 | Cards: titles and labels of the main lists | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
-| 12 | Lists are cards: one line when they fit, several lines when they don't | todo | none | - | Opus | High | Opus | High |
+| 12 | Lists are cards: one line when they fit, several lines when they don't | ✅ verified | none | - | Opus | High | Opus | High |
 | 11 | The filter and sort bar stays in view while scrolling | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 10 | Type in a filter: "ana" lists every client with "ana" in the name | ✅ verified | Qwen | xhigh | Sonnet | High | Opus | High |
 | 9 | Archived is a filter: Not archived, Archived or All | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
@@ -558,7 +558,7 @@ Worked example: a file with `builtin-quote` (changed) and `a1b2` "Christmas", on
 - Round 1 · verified · clean · nothing
 
 ### Step 12 - Lists are cards: one line when they fit, several lines when they don't
-**Status:** todo
+**Status:** verified
 **Builder:** Claude · Opus · High (measuring, focus and screen readers) · **Verifier:** Opus · High
 **Needs:** Step 11
 **Read first:** `apps/web/src/components/DataTable.tsx` · `apps/web/src/styles.css` (the `.grid > * { min-width: 0 }` rule) · `apps/web/src/pages/settings/Sources.tsx` (`LINE_COLUMNS`) · `e2e/helpers.ts`
@@ -578,7 +578,8 @@ Worked example: a file with `builtin-quote` (changed) and `a1b2` "Christmas", on
 **Commit:** `feat(lists): rows are cards, on one line when they fit`
 **Handoff:** -
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · clean · nothing (the review-fixes phone-width failure, a spool name wider than a 375 px card, moved to Step 16 item 5)
 
 ### Step 13 - Cards: titles and labels of the main lists
 **Status:** todo
@@ -675,10 +676,11 @@ Worked example: a file with `builtin-quote` (changed) and `a1b2` "Christmas", on
 2. The Spool picker fills its field in several lines (`in-data-[layout=several]:w-full!`); in one line it keeps the width of its longest spool.
 3. The weight you type (Used) is aligned left in several lines, with its field and the "about" mark on one line.
 4. Picking a spool can make a card wider: the layout must not change while the picker has the focus (Step 12, item 4). Check it here, and fix it there if it does.
+5. (From Step 12's verify) A picked spool's whole name must be readable on a phone. `e2e/review-fixes.e2e.ts` "…at phone width" fails since Step 12: `001-Acme PLA Basic #ff8800 · 1,000 g left` needs 335 px in the Spool combobox, and a card at 375 px has 317 (the old table only fitted it by scrolling sideways, which lists no longer do). With item 2 the field fills the card; if the name still doesn't fit, show the picked spool's whole name in the card (e.g. a line under the field that wraps) and make the test check that instead of the input's `scrollWidth`. Don't skip that test, or check less than that the whole name shows.
 **i18n:** none new
-**Tests:** e2e `review-tables.e2e.ts`: at 390 px pick a spool and assign from the card, and tick two rows and assign them together; no sideways scroll at 390 and 1280 px
+**Tests:** e2e `review-tables.e2e.ts`: at 390 px pick a spool and assign from the card, and tick two rows and assign them together; no sideways scroll at 390 and 1280 px · `review-fixes.e2e.ts` at both widths passes (item 5)
 **Docs:** `wiki/Filament-Review.md` "Review table": cards, where the buttons are · screenshots: in Step 18 (`wiki-print-review.png`)
-**Checks:** `pnpm check:changed --step 16 --e2e e2e/review-tables.e2e.ts e2e/v11.e2e.ts`
+**Checks:** `pnpm check:changed --step 16 --e2e e2e/review-tables.e2e.ts e2e/v11.e2e.ts e2e/review-fixes.e2e.ts`
 **Done when:** the review is cards with the spool and the weight as labelled fields and the three buttons under them, on every width
 **Commit:** `feat(prints): the filament review as cards`
 **Handoff:** -

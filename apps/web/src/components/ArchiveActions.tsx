@@ -429,6 +429,7 @@ export const archiveColumn = <T extends { id: string; archivedAt: string | null 
 ): Column<T> => ({
   id: "actions",
   header: t("common:table.actions"),
+  rowActions: "corner",
   bulk: { kind: o.kind, name: o.name, when: o.when },
   cell: (r) => (
     <Write can={o.can} level={o.level} when={o.when?.(r)}>

@@ -226,7 +226,7 @@ export type StateLine = {
  * Column widths every Sources table shares, so Item, On and the `⋯` line up from table to table
  * and State or When takes the rest.
  */
-export const LINE_COLUMNS = { item: "w-64", on: "w-20", what: "w-64", actions: "w-32" };
+export const LINE_COLUMNS = { item: "16rem", on: "5rem", what: "16rem", actions: "8rem" };
 
 /**
  * A block's state lines in one table, Item | On | State, in line with the schedule lines. The
@@ -251,13 +251,13 @@ export function StateLines({
         {
           id: "item",
           header: t("settings:sources.columns.item"),
-          className: LINE_COLUMNS.item,
+          width: LINE_COLUMNS.item,
           cell: (r) => <span className="inline-block min-w-44 font-medium">{r.item}</span>,
         },
         {
           id: "on",
           header: t("settings:sources.columns.on"),
-          className: LINE_COLUMNS.on,
+          width: LINE_COLUMNS.on,
           cell: (r) =>
             r.on && (
               <Switch
@@ -282,7 +282,7 @@ export function StateLines({
           id: "actions",
           header: t("settings:sources.columns.actions"),
           headerCell: <span className="sr-only">{t("settings:sources.columns.actions")}</span>,
-          className: LINE_COLUMNS.actions,
+          width: LINE_COLUMNS.actions,
           cell: (r: StateLine) => <span className="flex justify-end">{r.menu}</span>,
         },
       ]}

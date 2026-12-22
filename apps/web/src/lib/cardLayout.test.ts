@@ -1,0 +1,51 @@
+import { describe, expect, it } from "vitest";
+import { fieldsPerRow, nextLayout } from "./cardLayout.ts";
+
+describe("fieldsPerRow", () => {
+  it("spreads the fields evenly over the rows they need", () => {
+    // 8 fields in 964 px: 5 fit, so 2 rows of 4.
+    expect(fieldsPerRow(8, 964)).toBe(4);
+    // 6 in 332 px: under 600 px a field needs 130 px, so 2 per row.
+    expect(fieldsPerRow(6, 332)).toBe(2);
+    // 9 in 964 px: 5 fit, 2 rows of 5 and 4.
+    expect(fieldsPerRow(9, 964)).toBe(5);
+  });
+
+  it("puts at least one field on a row", () => {
+    expect(fieldsPerRow(3, 50)).toBe(1);
+    expect(fieldsPerRow(0, 964)).toBe(1);
+  });
+});
+
+describe("nextLayout", () => {
+  const line = { layout: "line" as const, need: 0 };
+
+  it("turns several when line is wider than its box, and keeps that width", () => {
+    expect(nextLayout(line, { box: 800, lineWidth: 1100 })).toEqual({
+      layout: "several",
+      need: 1100,
+    });
+  });
+
+  it("stays line when it fits, a pixel of rounding included", () => {
+    expect(nextLayout(line, { box: 800, lineWidth: 800 })).toEqual(line);
+    expect(nextLayout(line, { box: 800, lineWidth: 801 })).toEqual(line);
+  });
+
+  it("goes back to line once the box holds what line needed", () => {
+    const several = { layout: "several" as const, need: 1100 };
+    expect(nextLayout(several, { box: 1000 })).toEqual(several);
+    // A box that grows to exactly `need`.
+    expect(nextLayout(several, { box: 1100 })).toEqual(line);
+    expect(nextLayout(several, { box: 1300 })).toEqual(line);
+  });
+
+  it("measures line again when the content changes", () => {
+    const several = { layout: "several" as const, need: 1100 };
+    expect(nextLayout(several, { box: 800, lineWidth: 700 })).toEqual(line);
+    expect(nextLayout(several, { box: 800, lineWidth: 900 })).toEqual({
+      layout: "several",
+      need: 900,
+    });
+  });
+});

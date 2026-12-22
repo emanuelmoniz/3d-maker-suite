@@ -19,7 +19,7 @@ rule from memory. The verifier adds a line under "Mistakes seen" each time a mis
 
 | To do | Copy from | Notes |
 |---|---|---|
-| A list or table | `apps/web/src/pages/clients/ClientsPage.tsx` | `DataTable`; search, filters and sort in the bar it draws above the list from the column settings (`filter`, `sort` with `server`; `filterValue`, `filterOptions`, `sortValue` in client mode); row actions last. Never a bar of a page's own. |
+| A list or table | `apps/web/src/pages/clients/ClientsPage.tsx` | `DataTable`; search, filters and sort in the bar it draws above the list from the column settings (`filter`, `sort` with `server`; `filterValue`, `filterOptions`, `sortValue` in client mode); row actions last, with `rowActions` (`corner` for icon buttons, `row` for buttons with text); `title: true` on the column that names the row (a card's title). A shared width is `width: "16rem"`, never `className`. The rows are cards, one line or several, picked by `DataTable` (ADR-0028). Never a bar of a page's own. |
 | Data hooks for a page | `apps/web/src/lib/clients.ts` | `useQuery`/`useMutation` with `api()`; invalidate the entity's query key on save. |
 | A form page | `apps/web/src/pages/clients/ClientFormPage.tsx` | `grid gap-4 sm:grid-cols-2`, `FormField`, the save bar (`SaveBar` straight in the form or page, never in a `div` of its own). |
 | A dropdown | `ProjectFormPage.tsx`, the **Preview file** field | `<FormField label hint>{(p) => <Combobox {...p} … />}</FormField>`. Never a bare `<select>`. |

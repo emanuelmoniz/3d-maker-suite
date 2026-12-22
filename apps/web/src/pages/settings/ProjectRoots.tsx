@@ -33,7 +33,7 @@ export function ProjectRoots() {
     {
       id: "path",
       header: t("settings:projects.col.folder"),
-      className: "min-w-40 whitespace-normal!",
+      width: "20rem",
       sortValue: (r) => baseName(r.path),
       cell: (r) => (
         <span className="flex flex-wrap items-center gap-x-2">

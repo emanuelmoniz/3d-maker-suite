@@ -1,6 +1,10 @@
 @import "tailwindcss";
 @import "@fontsource-variable/inter";
 
+/* A DataTable's two layouts (ADR-0028): `line:` and `several:` style the list by its `data-layout`. */
+@custom-variant line (&:where([data-layout="line"], [data-layout="line"] *));
+@custom-variant several (&:where([data-layout="several"], [data-layout="several"] *));
+
 /* Workbench tokens. Light is the default; dark is set via <html data-theme="dark">. */
 :root {
   --hue: 185; /* accent hue, overridden by [data-accent] */
