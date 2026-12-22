@@ -118,6 +118,7 @@ export function TemplatesTable<T extends TemplateRow>({
           {
             id: "actions",
             header: t("settings:templateTable.columns.actions"),
+            rowActions: "corner",
             cell: (x) => (
               <span className="inline-flex items-center gap-1">
                 <Button

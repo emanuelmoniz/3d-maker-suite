@@ -195,6 +195,7 @@ export function UsersSection() {
             {
               id: "actions",
               header: t("users:list.columns.actions"),
+              rowActions: "corner",
               cell: (u) =>
                 mayChange(u) && (
                   <span className="flex gap-1">

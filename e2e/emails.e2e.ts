@@ -740,6 +740,37 @@ test("emails: the history lists what was sent, its statistics follow the filters
   }
 });
 
+test("emails: the history's search finds an email by its subject", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  const sink = await smtpSink();
+  try {
+    await setupMail(page, sink.port);
+    await page
+      .getByRole("region", { name: "Email (SMTP)" })
+      .getByRole("button", { name: "Send test" })
+      .click();
+    await expect.poll(() => sink.messages.length).toBe(1);
+
+    await page.goto("/settings/emails");
+    const history = page.getByRole("region", { name: "Email history", exact: true }).first();
+    const search = page.getByRole("searchbox", { name: "Search by Subject" });
+    // The test email's subject is "3D Maker Suite: test email".
+    const subject = history.getByRole("link", { name: /test email/ });
+    await expect(subject).toBeVisible();
+
+    // The subject is the search: a word only in it finds the email.
+    await search.fill("Maker");
+    await expect(subject).toBeVisible();
+    // The To address isn't searched: "example" is in it, not in the subject.
+    await search.fill("example");
+    await expect(subject).toHaveCount(0);
+    await search.fill("");
+    await expect(subject).toBeVisible();
+  } finally {
+    await sink.close().catch(() => {});
+  }
+});
+
 test("emails: a sent email is opened, downloaded and sent again", async ({ page, app }) => {
   test.setTimeout(testTimeout(120_000));
   await page.setViewportSize({ width: 1280, height: 900 });

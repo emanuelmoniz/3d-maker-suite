@@ -91,7 +91,8 @@ export function EmailsTable({
         {
           id: "subject",
           header: t("emails:history.columns.subject"),
-          // Opens the email's page, with what was sent and Send again.
+          // The card's title and the bar's search: it opens the email's page, with what was sent and Send again.
+          title: true,
           cell: (e) => (
             <Link to="/emails/$id" params={{ id: e.id }} className={cx(textLink, "wrap-anywhere")}>
               {e.subject}

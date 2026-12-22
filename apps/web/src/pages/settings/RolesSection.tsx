@@ -109,6 +109,7 @@ export function RolesSection() {
             {
               id: "actions",
               header: t("users:roles.columns.actions"),
+              rowActions: "corner",
               cell: (r) =>
                 r.builtIn !== "admin" && (
                   <Button

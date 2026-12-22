@@ -175,7 +175,7 @@ You also see a quote's emails on its page, under **History**, see [Send a quote]
 
 ### The history table
 
-The **Email history** table lists every email, newest first. As in every list, the search, the filters and the sorting are in the bar above the table.
+The **Email history** table lists every email, newest first. The search box in the bar above the table finds emails by their subject, and the other columns have filters (sent date, type, recipient, quote or order, sender, size).
 
 | Column | What it shows |
 |---|---|

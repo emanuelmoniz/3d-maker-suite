@@ -1,6 +1,7 @@
 import type { Locator, Page } from "@playwright/test";
+import { emptyEmailContent } from "../packages/core/src/schemas/emailSections.ts";
 import { expect, test } from "./fixtures.ts";
-import { hasHorizontalScroll, seedPrinter } from "./helpers.ts";
+import { asAdmin, hasHorizontalScroll, seedPrinter } from "./helpers.ts";
 
 // Step 12 (ADR-0028): a list is one line per row while that fits, else cards with labelled
 // fields; the table's roles are the same in both, and it never scrolls sideways.
@@ -191,4 +192,75 @@ test("alerts: a card shows its whole title, and ends a snooze from it", async ({
   await card.getByRole("button", { name: "Remove snooze" }).click();
   await expect(page.getByRole("heading", { name: "Needs attention" })).toBeVisible();
   await expect(history.getByRole("row").filter({ hasText: "Clean nozzle" })).toHaveCount(0);
+});
+
+// Step 14b: the settings, hub and stats lists read well as cards at 390 px - the title with no
+// label, the other fields with theirs, and the row's actions working from the card.
+
+test("users: a card has its title, its fields' labels, and resets from it", async ({ page }) => {
+  await asAdmin(page);
+  await page.setViewportSize(phone);
+  await page.goto("/users");
+  const users = table(page, "Users");
+  await expect(users.getByRole("link", { name: "Ana Admin" })).toBeVisible();
+  await expect.poll(() => layout(users)).toBe("several");
+  const card = users.getByRole("row").filter({ hasText: "Ana Admin" });
+  await expect(titleCell(card, titleLink(card)).locator("[aria-hidden]")).toHaveCount(0);
+  await expect(labels(card, "Email")).toBeVisible();
+  await expect(labels(card, "Role")).toBeVisible();
+  await expect(labels(card, "State")).toBeVisible();
+  expect(await hasHorizontalScroll(page)).toBe(false);
+
+  // Its one action: reset the password, from the card.
+  await card.getByRole("button", { name: "Reset the password of Ana Admin" }).click();
+  await expect(page.getByRole("dialog").first()).toContainText("New password");
+});
+
+test("email templates: a card has its title, its fields' labels, and removes from it", async ({
+  page,
+}) => {
+  await asAdmin(page);
+  // A template that is not the default and not built-in: its four icons leave room for its name.
+  await page.request.post("/api/email-templates", {
+    data: { name: "Card template", type: "alert", subject: "Hi", content: emptyEmailContent() },
+  });
+  await page.setViewportSize(phone);
+  await page.goto("/settings/emails");
+  const templates = table(page, "Email templates");
+  await expect(
+    templates.getByRole("button", { name: "Edit Card template", exact: true }),
+  ).toBeVisible();
+  await expect.poll(() => layout(templates)).toBe("several");
+  const card = templates.getByRole("row").filter({ hasText: "Card template" });
+  // The title is the name, with no label of its own.
+  await expect(
+    card.getByRole("cell").filter({ hasText: "Card template" }).locator("[aria-hidden]"),
+  ).toHaveCount(0);
+  await expect(labels(card, "Type")).toBeVisible();
+  await expect(labels(card, "Subject")).toBeVisible();
+  expect(await hasHorizontalScroll(page)).toBe(false);
+
+  await card.getByRole("button", { name: "Remove Card template" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Remove" }).click();
+  await expect(templates.getByRole("row").filter({ hasText: "Card template" })).toHaveCount(0);
+});
+
+test("logs: a card has its title and its fields' labels", async ({ page }) => {
+  await asAdmin(page);
+  await page.request.post("/api/clients", { data: { name: "Ana", mobile: "911" } });
+  await page.setViewportSize(phone);
+  await page.goto("/settings/logs");
+  const logs = table(page, "Logs");
+  await expect(logs.getByText("POST /api/clients 201")).toBeVisible();
+  await expect.poll(() => layout(logs)).toBe("several");
+  const card = logs.getByRole("row").filter({ hasText: "POST /api/clients" });
+  // The title is the message, with no label of its own.
+  await expect(
+    card.getByRole("cell").filter({ hasText: "POST /api/clients" }).locator("[aria-hidden]"),
+  ).toHaveCount(0);
+  await expect(labels(card, "Time")).toBeVisible();
+  await expect(labels(card, "Level")).toBeVisible();
+  await expect(labels(card, "Module")).toBeVisible();
+  await expect(labels(card, "User")).toBeVisible();
+  expect(await hasHorizontalScroll(page)).toBe(false);
 });

@@ -40,7 +40,7 @@ Only the plan in progress lives here. Earlier plans: 6.6.0 is in its release com
 | 17 | Import review as cards | todo | Qwen | xhigh | Sonnet | High | Opus | High |
 | 16 | Filament review as cards | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 15 | A file's versions as cards | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
-| 14b | Cards: users, roles, templates, emails, logs, hub and stats | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 14b | Cards: users, roles, templates, emails, logs, hub and stats | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 14 | Cards: sources, integrations and project folders | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 13 | Cards: titles and labels of the main lists | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 12 | Lists are cards: one line when they fit, several lines when they don't | ✅ verified | none | - | Opus | High | Opus | High |
@@ -561,7 +561,7 @@ Worked example: a file with `builtin-quote` (changed) and `a1b2` "Christmas", on
 - Round 1 · verified · clean · nothing
 
 ### Step 14b - Cards: users, roles, templates, emails, logs, hub and stats
-**Status:** todo
+**Status:** verified
 **Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
 **Needs:** Steps 4c and 12
 **Read first:** the files of the Scope, only their columns
@@ -580,7 +580,8 @@ Worked example: a file with `builtin-quote` (changed) and `a1b2` "Christmas", on
 **Commit:** `feat(lists): titles and labels on the cards of settings, hub and stats`
 **Handoff:** -
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · clean · nothing
 
 ### Step 15 - A file's versions as cards
 **Status:** todo

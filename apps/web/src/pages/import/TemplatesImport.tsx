@@ -157,6 +157,7 @@ export function TemplatesImport({ kind, picker }: { kind: FileKind; picker?: Rea
     {
       id: "name",
       header: t("settings:templateTable.columns.name"),
+      title: true,
       cell: (r) => (
         <span className="inline-flex flex-wrap items-center gap-2">
           <span className="wrap-anywhere">{r.template.name}</span>
@@ -179,11 +180,12 @@ export function TemplatesImport({ kind, picker }: { kind: FileKind; picker?: Rea
     {
       id: "action",
       header: t("import:files.templates.action"),
+      // A labelled field as wide as its column: the picker fills the field, not a fixed width.
       cell: (r) => (
-        <span className="inline-flex flex-col items-start gap-1">
+        <span className="grid gap-1">
           <Combobox
             aria-label={t("import:files.templates.actionOf", { name: r.template.name })}
-            className="w-44"
+            className="w-full"
             value={actionOf(r)}
             onChange={(v) => setAction(r.index, v as Action)}
             options={[

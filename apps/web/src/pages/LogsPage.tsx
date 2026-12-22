@@ -118,11 +118,14 @@ export function LogsPage() {
               {
                 id: "message",
                 header: t("logs:columns.message"),
+                // The card's title and the bar's search. Its details open inside the card; the JSON
+                // scrolls in its own box, so a long one never widens the card or the page.
+                title: true,
                 cell: (r) =>
                   r.detail ? (
                     <details>
                       <summary className="cursor-pointer break-all">{r.message}</summary>
-                      <pre className="mt-1 max-w-full overflow-x-auto rounded-md bg-surface-2 p-2 text-xs">
+                      <pre className="mt-1 max-h-72 max-w-full overflow-auto rounded-md bg-surface-2 p-2 text-xs">
                         {JSON.stringify(r.detail, null, 2)}
                       </pre>
                     </details>

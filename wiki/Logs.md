@@ -26,7 +26,7 @@ The tab shows a table called **Logs**, newest first. It refreshes by itself ever
 | **User** | Who did it. Empty for background jobs, such as an automatic sync |
 | **Message** | What happened. A message with a small arrow opens to show its details |
 
-Every column sorts, and every column has a filter, so you can narrow the list by time, level, module, user or words in the message. The filters stay in the address, so a filtered list can be bookmarked.
+The search box in the bar above the table finds entries by words in the message. The other columns have filters, so you can narrow the list by time, level, module or user. The filters stay in the address, so a filtered list can be bookmarked.
 
 Credentials, tokens and passwords are never written to the log.
 
