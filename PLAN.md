@@ -36,7 +36,7 @@ Only the plan in progress lives here. Earlier plans: 6.6.0 is in its release com
 | 39 | Closing: the lists after Steps 35 to 46b, the sideways test again, and new screenshots | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 46b | Review screens: a row on Skip shows plain text, until you pick Create or Update | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 46 | Review screens: every editable cell looks like an input box | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
-| 44 | Lists: one line or cards follows the window, so a resize never takes it back | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 44 | Lists: one line or cards follows the window, so a resize never takes it back | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 40 | Filters & Order: the card's layout follows the window, so a resize never takes it back | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 42 | The page's content up to 7xl wide (1280 px) | ✅ verified | Qwen | medium | Sonnet | Low | Sonnet | Medium |
 | 41 | One-line lists: every header on the same middle line | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
@@ -1106,7 +1106,7 @@ Worked example (Clients: search, Mobile, VAT, Email, Not archived; Order 173 px)
 - Round 1 · verified · clean · nothing
 
 ### Step 44 - Lists: one line or cards follows the window, so a resize never takes it back
-**Status:** todo
+**Status:** verified
 **Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
 **Needs:** none (Step 40 fixes the same flip for the Filters & Order card and also amends `docs/adr/0028-card-lists.md`, other lines; plan for the ADR as Step 40 leaves it)
 **Read first:** `apps/web/src/lib/cardLayout.ts` (all: `nextLayout`, `useCardLayout`, its `measure` and its `ResizeObserver`) · `apps/web/src/lib/cardLayout.test.ts` (the `nextLayout` tests) · `apps/web/src/shell/AppShell.tsx` line 374 (`w-14 … md:flex lg:w-56`, the sidebar) and line 505 (`px-4 … md:px-8`, the padding) · `docs/adr/0028-card-lists.md` line 32 (**Measuring**) · Step 40's Scope above (the same cause, for the card)
@@ -1136,9 +1136,11 @@ Worked example (Clients: search, Mobile, VAT, Email, Not archived; Order 173 px)
 **Checks:** `pnpm check:changed --step 44 --e2e e2e/list-cards.e2e.ts e2e/list-bar.e2e.ts`
 **Done when:** resizing the window slowly from 1400 to 360 px on Printers and Clients, each list goes from one line to cards once and never back, and the same backwards; at 1280 and 390 px nothing changed; the tests pass
 **Commit:** `fix(lists): one line or cards follows the window, so a resize never takes it back`
-**Handoff:** -
+**Handoff:**
+-
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · clean · nothing
 
 ### Step 46 - Review screens: every editable cell looks like an input box
 **Status:** todo

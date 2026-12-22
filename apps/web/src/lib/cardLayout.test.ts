@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fieldsPerRow, nextLayout } from "./cardLayout.ts";
+import { fieldsPerRow, nextLayout, shellBonus } from "./cardLayout.ts";
 
 describe("fieldsPerRow", () => {
   it("spreads the fields evenly over the rows they need", () => {
@@ -14,6 +14,30 @@ describe("fieldsPerRow", () => {
   it("puts at least one field on a row", () => {
     expect(fieldsPerRow(3, 50)).toBe(1);
     expect(fieldsPerRow(0, 964)).toBe(1);
+  });
+});
+
+describe("shellBonus", () => {
+  it("gives back the sidebar's px in each window range", () => {
+    expect(shellBonus(1400)).toBe(0);
+    expect(shellBonus(1024)).toBe(0);
+    expect(shellBonus(1023)).toBe(167);
+    expect(shellBonus(900)).toBe(44);
+    expect(shellBonus(856)).toBe(0);
+    expect(shellBonus(800)).toBe(0);
+    expect(shellBonus(768)).toBe(0);
+    expect(shellBonus(767)).toBe(87);
+    expect(shellBonus(700)).toBe(20);
+    expect(shellBonus(680)).toBe(0);
+    expect(shellBonus(390)).toBe(0);
+  });
+
+  it("the list's judged width never grows as the window narrows", () => {
+    const listWidth = (w: number) => (w >= 1024 ? w - 288 : w >= 768 ? w - 120 : w - 32);
+    for (let w = 1600; w > 320; w -= 1)
+      expect(listWidth(w) - shellBonus(w)).toBeLessThanOrEqual(
+        listWidth(w + 1) - shellBonus(w + 1),
+      );
   });
 });
 

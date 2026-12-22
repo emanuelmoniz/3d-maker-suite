@@ -10,6 +10,7 @@ import {
   seedModel,
   seedPrinter,
   seedProject,
+  seedSpool,
 } from "./helpers.ts";
 
 // Step 12 (ADR-0028): a list is one line per row while that fits, else cards with labelled
@@ -702,5 +703,39 @@ test("lists show no pictures", async ({ page, app }) => {
     await expect(table(page, "Filament brands")).toBeVisible();
     for (const t of await page.getByRole("table").all())
       await expect(t.locator("img")).toHaveCount(0);
+  }
+});
+
+// Step 44: resizing the window, the list goes from one line to cards once, never back. The layout
+// is judged minus `shellBonus`, so the sidebar's shrinking never gives the list more room back.
+test("resizing the window, a list goes from one line to cards once, never back", async ({
+  page,
+  app,
+}) => {
+  await seedPrinter(app.api, "P1");
+  await seed(app.api);
+  await seedSpool(app.api);
+  await asAdmin(page);
+
+  const widths: number[] = [];
+  for (let w = 1400; w >= 360; w -= 16) widths.push(w);
+  widths.push(1030, 1024, 1023, 1018, 774, 768, 767, 762);
+  widths.sort((a, b) => b - a);
+
+  for (const route of ["/printers", "/clients", "/filament", "/catalog/printers"]) {
+    await page.goto(route);
+    const first = page.locator("table[data-layout]").first();
+    await expect(first.locator("tbody tr").first()).toBeVisible();
+    let cardsSeen = false;
+    for (const width of widths) {
+      await page.setViewportSize({ width, height: 800 });
+      await page.evaluate(
+        () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))),
+      );
+      const current = await first.getAttribute("data-layout");
+      if (cardsSeen)
+        expect(current, `${route} at ${width} px went back to "line" after cards`).not.toBe("line");
+      if (current === "several") cardsSeen = true;
+    }
   }
 });

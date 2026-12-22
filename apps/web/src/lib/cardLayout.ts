@@ -24,6 +24,18 @@ export function fieldsPerRow(n: number, width: number): number {
 export type LayoutState = { layout: CardLayout; need: number };
 
 /**
+ * The px a list gains in this window's width range over its width at the next wider range's
+ * narrowest window, because the shell's sidebar shrinks (AppShell: 224 px `lg:w-56` from 1024 px,
+ * a 56 px rail `w-14` from 768, none below, with 2 × 32 px padding from 768 and 2 × 16 below).
+ * The layout is judged on the box minus this, so a narrower window never gets a wider list.
+ */
+export function shellBonus(windowWidth: number): number {
+  if (windowWidth >= 1024) return 0;
+  if (windowWidth >= 768) return Math.max(0, windowWidth - 120 - (1024 - 288));
+  return Math.max(0, windowWidth - 32 - (768 - 120));
+}
+
+/**
  * The layout after a measure. `lineWidth` is how wide the list is drawn as `line` (only measured
  * when asked to try `line`), `box` how wide its box is now.
  */
@@ -50,6 +62,8 @@ const LAYOUT = "data-layout";
  * rows themselves) change when what the list shows does.
  * Measures `line` by setting the attribute for a moment, so the cells are never re-created.
  * While the focus is in a field inside a card, a change of content waits until it leaves.
+ * The box is judged minus `shellBonus`, so the layout follows the window: narrowing it never
+ * brings `line` back (6.7.0 Step 44).
  */
 export function useCardLayout(
   box: RefObject<HTMLElement | null>,
@@ -61,6 +75,9 @@ export function useCardLayout(
   const [width, setWidth] = useState(0);
   const stateRef = useRef(state);
   stateRef.current = state;
+  // The layout is judged on the box minus the room the shell's sidebar gives back (6.7.0 Step 44);
+  // the fields per row still use the real width (`setWidth`).
+  const room = useCallback((b: HTMLElement) => b.clientWidth - shellBonus(window.innerWidth), []);
 
   /** Draws the list as `line` for a moment and keeps the layout that fits. */
   const measure = useCallback(() => {
@@ -74,18 +91,23 @@ export function useCardLayout(
     const x = window.scrollX;
     const y = window.scrollY;
     for (const el of els) el.setAttribute(LAYOUT, "line");
+    // `line` fills its box (`w-full`), so `scrollWidth` alone cannot tell content narrower than
+    // the box; measure the content's own width, the width judged against `room` (Step 44).
+    const own = t.style.width;
+    t.style.width = "max-content";
     const lineWidth = t.scrollWidth;
+    t.style.width = own;
     els.forEach((el, i) => {
       const v = before[i];
       if (v == null) el.removeAttribute(LAYOUT);
       else el.setAttribute(LAYOUT, v);
     });
     if (window.scrollY !== y) window.scrollTo(x, y);
-    const next = nextLayout(stateRef.current, { box: b.clientWidth, lineWidth });
+    const next = nextLayout(stateRef.current, { box: room(b), lineWidth });
     setWidth(b.clientWidth);
     if (next.layout !== stateRef.current.layout || next.need !== stateRef.current.need)
       setState(next);
-  }, [box, table]);
+  }, [box, room, table]);
 
   /** Measures now, or once the focus leaves the cards when someone is typing in one. */
   const waiting = useRef<(() => void) | null>(null);
@@ -155,16 +177,18 @@ export function useCardLayout(
     if (!b || !t || typeof ResizeObserver === "undefined") return;
     const ro = new ResizeObserver(() => {
       const s = stateRef.current;
+      if (s.layout === "line") {
+        // `line` fills its box, so the content's own width is measured against `room` (Step 44).
+        measure();
+        return;
+      }
       setWidth(b.clientWidth);
-      const next =
-        s.layout === "line"
-          ? nextLayout(s, { box: b.clientWidth, lineWidth: t.scrollWidth })
-          : nextLayout(s, { box: b.clientWidth });
+      const next = nextLayout(s, { box: room(b) });
       if (next.layout !== s.layout || next.need !== s.need) setState(next);
     });
     ro.observe(b);
     return () => ro.disconnect();
-  }, [box, table]);
+  }, [box, measure, room, table]);
 
   return { layout: state.layout, width };
 }
