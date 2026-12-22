@@ -1,6 +1,6 @@
 # 3D Maker Suite - Plan 6.7.0 (open plan), then 6.8.0
 
-Steps 1 to 18, 27 to 29, 32 to 44, 46, 46b, 53, 53b, 54, 55 to 57b and 47 to 52 are 6.7.0 (27 to 29 and 32 to 34 sit before Step 18, 35 to 46b after it; 6.7.0-alpha.1 shipped up to Step 39, its closing step; then 53 to 57b, the design system 47 to 51, and Step 52 last: the closing step) and end with its release step; steps 19 to 26b are 6.8.0 (scan codes to add spools, the Open Filament Database) and end with the 6.8.0 release step. A 6.8.0 step is built only after 6.7.0 is released, so no 6.8.0 work lands in 6.7.0.
+Steps 1 to 18, 27 to 29, 32 to 44, 46, 46b, 53, 53b, 54, 55 to 59 and 47 to 52 are 6.7.0 (27 to 29 and 32 to 34 sit before Step 18, 35 to 46b after it; 6.7.0-alpha.1 shipped up to Step 39, its closing step; then 53 to 59, the design system 47 to 51, and Step 52 last: the closing step) and end with its release step; steps 19 to 26b are 6.8.0 (scan codes to add spools, the Open Filament Database) and end with the 6.8.0 release step. A 6.8.0 step is built only after 6.7.0 is released, so no 6.8.0 work lands in 6.7.0.
 
 Only the plan in progress lives here. Earlier plans: 6.6.0 is in its release commit, `git show 512acbd99bd3e7ae8ada7acb3c16fcfadc0124d0:PLAN.md`; 4.1.0 to 6.5.0 were removed on 2026-12-16, `git show b9acda840c26a709211436fe2c0b3498bfb273f0:PLAN.md`. Hardware tests still to run are in `plans/real-world-tests.md` (R1 to R16).
 
@@ -48,6 +48,9 @@ Only the plan in progress lives here. Earlier plans: 6.6.0 is in its release com
 | 47c | The design system's docs: docs/design/, ADR-0030 | todo | Qwen | medium | Sonnet | Low | Sonnet | Medium |
 | 47b | Dialogs: three named widths | todo | Qwen | low | Haiku | Low | Sonnet | Medium |
 | 47 | Colors: text on a red fill, a darker warning yellow, and stronger input edges | todo | Qwen | low | Haiku | Low | Sonnet | Medium |
+| 59 | Long names wrap after an underscore, not mid-word | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 58b | Spools list: the title is the number and the colour, with Brand and Name columns | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 58 | Spools list: sort by number and by name, filter by brand and by name (the API) | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 57b | Two pages that scroll sideways on a phone: a preset's layer chips and a catalog image row | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 57 | No word split mid-letter: `break-all` goes, setting names wrap at their `_` | todo | Qwen | medium | Sonnet | Low | Sonnet | Medium |
 | 56b | Filters & Order: Order moves to the next line first, the filters wrap only after | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
@@ -1356,7 +1359,7 @@ Worked example (Clients: search, Mobile, VAT, Email, Not archived; Order 173 px)
 **Fix list:** -
 **Verify log:** -
 
-<!-- Resizing and wrapping, asked on 2026-12-22 and measured that day on a copy of the user's data (every page reached by a link, 1440 to 360 px and back, real 15 px scrollbars): Steps 55 to 57b ship in 6.7.0 after the 6.7.0-alpha.1 cut and before the design system; Step 52 closes them too. -->
+<!-- Resizing and wrapping, asked on 2026-12-22 and measured that day on a copy of the user's data (every page reached by a link, 1440 to 360 px and back, real 15 px scrollbars): Steps 55 to 57b ship in 6.7.0 after the 6.7.0-alpha.1 cut and before the design system; Step 52 closes them too. Steps 58 to 59 are the user's decisions on what the sweep reported (2026-12-22): spool titles become `NNN-Colour` with Brand and Name columns; file-style names wrap after `_`. Left as it is, agreed: a page's sections change height when the sidebar shrinks at 1024 and 768 px (the text uses the room). -->
 
 ### Step 55 - Cards: a card's fields per row follow the window, so a resize never takes them back
 **Status:** todo
@@ -1537,6 +1540,91 @@ As in Steps 40 and 44 the layout is judged on the card's inside **minus `shellBo
 **Checks:** `pnpm check:changed --step 57b --e2e e2e/preset-settings.e2e.ts e2e/catalog.e2e.ts`
 **Done when:** a preset page with a long parent name and a model's edit form with an image don't scroll sideways at 360 px; at 1280 px both look as before; the tests pass
 **Commit:** `fix(catalog): a preset's layer chips and a catalog image row fit a phone`
+**Handoff:** -
+**Fix list:** -
+**Verify log:** -
+
+### Step 58 - Spools list: sort by number and by name, filter by brand and by name (the API)
+**Status:** todo
+**Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
+**Needs:** none
+**Read first:** `packages/core/src/schemas/filament.ts` lines 110-140 (`spoolSortFields`, `spoolFilters`) · `apps/server/src/routes/filament.ts` lines 100-135 (the presets list: its `brandId` filter and `withEntities`) and 172-205 (the spools list) · `apps/server/src/lib/catalog.ts` lines 250-280 (`spoolBrand`, `spoolMaterial`, `filamentName`, `spoolLabel`, `spoolName`) · `apps/server/src/app.test.ts` lines 172-218 (the spools' sort and filter test) · `apps/server/src/entityFilter.test.ts` lines 130-145
+**Copy from:** the presets list's `brandId` (`filamentPresetFilters.brandId`, `withEntities(… { brandId: "filamentBrand" })`, `filters.brandId`) for the spools' · the spools test in `app.test.ts` (its three spools) for the new checks
+**Scope:** The user's decision (2026-12-22) on spool cards whose titles take 4 lines on a phone ("032-Bambu Lab PLA Matte Mandarin Orange" gets 103 px at 360 px beside the card's buttons): the title becomes the number and the colour, with **Brand** and **Name** as columns of their own (Step 58b). This step gives the API the sorts and filters those columns need; nothing changes on screen.
+1. `packages/core/src/schemas/filament.ts`: `spoolSortFields` gets `"number"` and `"name"` (after `"filament"`); `spoolFilters` gets `brandId: { kind: "entity" }` and `name: { kind: "text" }` (after `filament`). Update the comment above `spoolFilters` if it lists them.
+2. `apps/server/src/lib/catalog.ts`, below `spoolLabel`: 
+   ```ts
+   /**
+    * A spool's filament without its brand, then its colour: "PLA Matte Scarlet Red" (the material
+    * alone when it has no name). The Name column sorts and filters by it (6.7.0 Step 58).
+    */
+   export const spoolLine = sql<string>`${filamentName(sql`''`, spoolMaterial, spools.name)} || ' ' || coalesce(nullif(${spools.colorName}, ''), ${spools.colorHex})`;
+   ```
+3. `apps/server/src/routes/filament.ts`, the spools list: `withEntities(db, req.user, req.query, { tagId: "tag", brandId: "filamentBrand" })`; `sort` gets `number: spools.number` and `name: sql\`${spoolLine} COLLATE NOCASE\`` (import `spoolLine`); `filters` gets `brandId: spools.brandId` and `name: spoolLine`. `filament` (sort and filter) stays as it is: the Brand column sorts by it (the brand, then the filament, then the colour) and the search still matches the whole name.
+4. Worked example, the three spools of the `app.test.ts` test (1: Acme PLA Basic, 1000 g; 2: Zed PETG, 500 g; 3: amber PLA, 750 g; all `#808080`): `sort=number` → 1000, 500, 750; `sort=-number` → 750, 500, 1000; `sort=name` → `PETG #808080` (500), `PLA #808080` (750), `PLA Basic #808080` (1000): 500, 750, 1000 (`' #'` sorts before `' B'`); `name=basic` → [1000]; `name=pla` → 750, 1000 (the default order, by Remaining); `brandId=<Zed's id>` → [500]; `brandId=~acm` → [1000].
+**i18n:** none
+**Tests:** `apps/server/src/app.test.ts`, in the spools test after the `filament=002` check: the 7 results of Scope 4 with its `names(…, "initialGrams")` helper · `apps/server/src/entityFilter.test.ts` line 141's list: add `["/api/filament/spools", "brandId=~acme", [<the test's spool id>]]` if that test has a spool of brand Acme, else leave it (Scope 4's `~acm` covers it) and say so in the Handoff
+**Docs:** `docs/architecture.md`: if it lists the spools list's sorts or filters (`grep -n "spools" docs/architecture.md`), add `number`, `name` and `brandId`; else none · wiki: none (Step 58b) · screenshots: no
+**Checks:** `pnpm check:changed --step 58`
+**Done when:** `GET /api/filament/spools` sorts by `number` and `name` and filters by `brandId` (an id or `~text`) and `name`, as Scope 4; the OpenAPI document lists them; the tests pass
+**Commit:** `feat(filament): the spools list sorts by number and name, filters by brand and name`
+**Handoff:** -
+**Fix list:** -
+**Verify log:** -
+
+### Step 58b - Spools list: the title is the number and the colour, with Brand and Name columns
+**Status:** todo
+**Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
+**Needs:** Step 58
+**Read first:** `apps/web/src/pages/filament/FilamentPage.tsx` (all, 190 lines: the columns) · `apps/web/src/lib/filament.ts` lines 100-116 (`spoolName`) · `apps/web/src/pages/presets/PresetTables.tsx` lines 46-54 (a Brand column with `filter: "brandId"` and `filterOptions`) · `wiki/Filament.md` lines 34-46 (the Columns table and the paragraph under it) · `e2e/list-cards.e2e.ts` the `"filament: a spool's color tile…"` test
+**Copy from:** the Brand column in `PresetTables.tsx` (`filter`, `filterOptions`) · `useCatalogWithArchived("filament-materials")` in `FilamentPage.tsx` (for the brands: `"filament-brands"`) · `spoolName` in `lib/filament.ts` (for `spoolTitle`)
+**Scope:** Step 58's Scope says why. Only the **Spools list** changes: everywhere else (a printer's slots, a print's filament, the archive dialog, imports) a spool keeps its whole name, "012-Bambu Lab PLA Matte Scarlet Red".
+1. `apps/web/src/lib/filament.ts`, below `spoolName`: 
+   ```ts
+   /** A spool's title in the Spools list: "012-Scarlet Red", its number and colour (6.7.0 Step 58b). */
+   export const spoolTitle = (t: TFunction, s: Spool) =>
+     t("filament:spools.shortName", {
+       number: String(s.number).padStart(3, "0"),
+       color: s.colorName || s.colorHex,
+     });
+   ```
+2. `FilamentPage.tsx`, the first column (`id: "filament"`, keep the id): `header: t("filament:spools.spool")`; the link's text `spoolTitle(t, s)` (the `ColorChip` stays); `sort: "number"`; `filter: "filament"` stays (the search finds the number, brand, name or colour, as today).
+3. Two new columns right after it:
+   - `{ id: "brand", header: t("filament:spools.brand"), cell: (s) => s.brand, sort: "filament", filter: "brandId", filterOptions: (brands ?? []).map((b) => ({ value: b.id, label: b.name })) }` with `const brands = useCatalogWithArchived("filament-brands").data;` next to `materials`. An empty brand shows the table's `–`.
+   - `{ id: "name", header: t("filament:spools.filamentName"), cell: (s) => spoolFilament({ material: s.material, name: s.name }), sort: "name", filter: "name" }` (`spoolFilament` from `@3d-maker-suite/core`: "PLA Matte", the material alone when the spool has no name).
+   The rest (Remaining, Status, Tags, Price, the archive column with `spoolName`) stays, in that order.
+4. `PresetTables.tsx` line 197 also uses `filament:spools.filament`: leave it (the key stays in use).
+5. What the user sees, a spool 32 of Bambu Lab, PLA Matte, Mandarin Orange: one line `[tile] 032-Mandarin Orange · Bambu Lab · PLA Matte · 800 g · In use …`; a card's title `032-Mandarin Orange` with **Brand** and **Name** as labelled fields under it.
+**i18n:** `filament:spools.spool` "Spool" · `filament:spools.shortName` "{{number}}-{{color}}" (both in `spools`, next to `name`)
+**Tests:** e2e `e2e/list-cards.e2e.ts`, new test `"filament: a spool's title is its number and colour, with Brand and Name"`: `const preset = await seedFilament(app.api);` and a spool `{ ...filamentOf(preset), name: "Basic", colorHex: "#950051", colorName: "Plum", initialGrams: 1000 }` (as the color tile test); at 1280 px `/filament`: the table "Spools" has a link named exactly `001-Plum`, column headers `Spool`, `Brand` and `Name`, and the row contains `Acme` and `PLA Basic`; `searchList(page, "Spool", "acme")` still lists it; at 390 px (`phone`) the card's title is `001-Plum` and it has the `Brand` and `Name` labels (`labels(card, "Brand")`). The specs that open `/filament` must still pass: `e2e/list-cards.e2e.ts`, `e2e/printer-status.e2e.ts`, `e2e/v13.e2e.ts`, `e2e/list-bar.e2e.ts`
+**Docs:** `wiki/Filament.md`, **Columns**: the **Filament** row becomes **Spool**: "A colour tile and the spool's number and colour, for example `012-Scarlet Red`. It opens the spool's page. Point at the tile …" (the tile's text as it is); new rows after it: **Brand** "The filament's brand" and **Name** "The filament's name, for example `PLA Matte`, or its material when it has none". The paragraph under the table: "**Filament** sorts by the name, without the number in front. **Filament**, **Remaining** and **Status** have filters, and the **Filament** filter finds both, a number such as `012` or a word such as `red`." → "**Spool** sorts by the number, **Brand** by the brand, then the name and the colour, **Name** by the name and the colour. **Spool**, **Brand**, **Name**, **Remaining** and **Status** have filters; the **Spool** search finds a number such as `012` or a word of the whole name, such as `red` or `matte`." Elsewhere a spool keeps its whole name: leave the other pages' `012-Bambu Lab …` examples. · screenshots: no (Step 52 retakes them all) · README: none
+**Checks:** `pnpm check:changed --step 58b --e2e e2e/list-cards.e2e.ts e2e/printer-status.e2e.ts e2e/v13.e2e.ts e2e/list-bar.e2e.ts`, then `pnpm wiki:check`
+**Done when:** the Spools list's title is `NNN-Colour` and opens the spool; Brand and Name are columns that sort and filter; the search still finds any word of the whole name; on a phone a spool card's title is one short line; other pages still show the whole name; the tests pass
+**Commit:** `feat(filament): a spool's title is its number and colour, with Brand and Name columns`
+**Handoff:** -
+**Fix list:** -
+**Verify log:** -
+
+### Step 59 - Long names wrap after an underscore, not mid-word
+**Status:** todo
+**Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
+**Needs:** Steps 57 and 57b (they change `AllSettings.tsx` and `ProjectFiles.tsx`; plan for them as those steps leave them)
+**Read first:** `apps/web/src/pages/presets/AllSettings.tsx` (`atUnderscores`, Step 57, and its use in the key's `th`) · `apps/web/src/components/PageHeader.tsx` lines 45-55 (the `h1` / `h2`) · `apps/web/src/pages/prints/PrintsPage.tsx` lines 88-100 (the title column) · `apps/web/src/pages/projects/ProjectsPage.tsx` lines 108-120 (the name link) · `apps/web/src/pages/projects/ProjectFiles.tsx` the four name `span`s Step 57 left with `wrap-anywhere` (were lines 293, 298, 913, 938)
+**Copy from:** `atUnderscores` in `AllSettings.tsx` (Step 57): it moves to a shared file and becomes `withBreaks`
+**Scope:** The user agreed (2026-12-22) to break long names after `_` as Step 57 does for setting names. File-style names, one long word (`0707-senna-helmet-keychain_thick-visor-line_inlays`, `0729-171_mm-coasters_coasters 4`), break at a `-` but nowhere at a `_`, so on a phone `wrap-anywhere` splits them mid-word (`…keychain_thi` / `ck-visor…`). A `<wbr>` after each `_` gives the browser a word's end there.
+1. New `apps/web/src/lib/breaks.tsx`: move `atUnderscores` from `AllSettings.tsx` here as `export function withBreaks(text: string): ReactNode[]`, same body, doc comment: "`text` with a break chance (`<wbr>`) after each `_`, so a long file-style name wraps at its parts, not mid-word. Adds no text: searching, copying and tests see the same string (6.7.0 Steps 57 and 59)." `AllSettings.tsx` imports it instead of its own (remove the local function and the `Fragment` import if unused).
+2. Use it on the long names that show whole:
+   - `PrintsPage.tsx`, the title column's link: `{withBreaks(printName(t, p))}` (every prints list: the page, a spool's, an order's, a project's).
+   - `ProjectsPage.tsx`, the name link: `{withBreaks(projectName(t, p))}`.
+   - `PageHeader.tsx`: the `h1` and the `h2` show `{withBreaks(title)}` (`title` is a `string`): a print's, project's or spool's page title.
+   - `ProjectFiles.tsx`: the four file and folder name `span`s: `{withBreaks(entry.name)}`, `{withBreaks(entry.name)}`, `{withBreaks(name)}`, `{withBreaks(file)}` (use the variable each one shows today).
+3. Not here: alert titles (translated sentences with the name inside: `wrap-anywhere` stays the fallback), log messages and paths.
+**i18n:** none
+**Tests:** new `apps/web/src/lib/breaks.test.tsx` (copy `components/Markdown.test.tsx`'s `renderToStaticMarkup`): `withBreaks("a_b_c")` renders `a_<wbr/>b_<wbr/>c`; `withBreaks("abc")` renders `abc`; `withBreaks("_x")` renders `_<wbr/>x`; `withBreaks("")` renders nothing · e2e `e2e/list-cards.e2e.ts`, in the `"prints: a card has its title…"` test or a new one: a print titled `0707-senna_helmet_keychain_thick` shows a title link that `toContainText("0707-senna_helmet_keychain_thick")` and has 3 `wbr` in it (after `senna_`, `helmet_`, `keychain_`) (`link.locator("wbr")`) · the specs Step 57 named, and `e2e/prints-project.e2e.ts`, `e2e/project-files.e2e.ts`, `e2e/preset-settings.e2e.ts`, pass (names found by text stay the same)
+**Docs:** none (no page says where names wrap) · screenshots: no · `docs/adr/0028-card-lists.md` line 29, after Step 57's "never `break-all`…": add "; file-style names (prints, projects, files, page titles) also get a break chance after each `_` (`withBreaks`, 6.7.0 Step 59)"
+**Checks:** `pnpm check:changed --step 59 --e2e e2e/list-cards.e2e.ts e2e/prints-project.e2e.ts e2e/project-files.e2e.ts e2e/preset-settings.e2e.ts`
+**Done when:** at 390 px a print, project or file named with underscores wraps after a `_` or a `-`, not mid-word, in the lists and in the page title; its text, search and copy are unchanged; the tests pass
+**Commit:** `fix(ui): long file-style names wrap after an underscore, not mid-word`
 **Handoff:** -
 **Fix list:** -
 **Verify log:** -
@@ -1855,13 +1943,13 @@ Keep every behaviour, test id and accessible name: a test that finds a button by
 **Status:** todo
 **Closing step:** yes (6.7.0's last step, after the 6.7.0-alpha.1 cut: every new 6.7.0 step goes above it, into its Needs and its Scope)
 **Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
-**Needs:** Steps 53, 53b, 54, 55 to 57b and 47 to 51 (53, 53b, 54, 55, 56, 56b, 57, 57b, 47, 47b, 47c, 48, 48b, 48c, 48d, 49, 50, 50b, 50c, 50d, 50e and 51)
-**Read first:** Step 39 (the form of a closing step) · `scripts/screenshots.shot.ts` lines 27-60 and 459-610 · the Docs lines of Steps 53, 53b, 54, 55 to 57b and 47 to 51
+**Needs:** Steps 53, 53b, 54, 55 to 59 and 47 to 51 (53, 53b, 54, 55, 56, 56b, 57, 57b, 58, 58b, 59, 47, 47b, 47c, 48, 48b, 48c, 48d, 49, 50, 50b, 50c, 50d, 50e and 51)
+**Read first:** Step 39 (the form of a closing step) · `scripts/screenshots.shot.ts` lines 27-60 and 459-610 · the Docs lines of Steps 53, 53b, 54, 55 to 59 and 47 to 51
 **Copy from:** Step 39 (Scope 1, 3 and 4)
-**Scope:** Steps 53 and 53b draw the app's own logo and favicon in the accent (with Teal, the sidebar icon is `#007d71` in light, darker than the old `#4ba09d`; in every picture with the sidebar or the sign-in card). Step 54 renames two headers of the Process presets table (**Nozzle**, **Layer**; e2e `e2e/catalog.e2e.ts`). Step 55 keeps a card's fields per row from jumping back when the window narrows (e2e in `e2e/list-cards.e2e.ts`); Steps 56 and 56b move Order under Filters before the filters wrap (`useBarLayout`, the sweep in `e2e/list-bar.e2e.ts`); Step 57 replaces every `break-all` with `wrap-anywhere` and wraps a preset's setting names at their `_` (`e2e/preset-settings.e2e.ts`); Step 57b keeps a preset's layer chips and a catalog image row on a phone's width (`e2e/preset-settings.e2e.ts`, `e2e/catalog.e2e.ts`). Steps 47 to 51 change colors (the danger button and unread count in dark, light warn, input edges), dialog widths, every status pill (Badge), every warning box (Notice), the buttons and textareas of many pages, small corners and shadows, and add `pnpm design:check`. Step 47c and 51 change docs and tooling only. This step runs the tests over all of it once and photographs the result, so 6.7.0 ships pictures of the final look. No app change is planned: a fix is only what the tests find.
+**Scope:** Steps 53 and 53b draw the app's own logo and favicon in the accent (with Teal, the sidebar icon is `#007d71` in light, darker than the old `#4ba09d`; in every picture with the sidebar or the sign-in card). Step 54 renames two headers of the Process presets table (**Nozzle**, **Layer**; e2e `e2e/catalog.e2e.ts`). Step 55 keeps a card's fields per row from jumping back when the window narrows (e2e in `e2e/list-cards.e2e.ts`); Steps 56 and 56b move Order under Filters before the filters wrap (`useBarLayout`, the sweep in `e2e/list-bar.e2e.ts`); Step 57 replaces every `break-all` with `wrap-anywhere` and wraps a preset's setting names at their `_` (`e2e/preset-settings.e2e.ts`); Step 57b keeps a preset's layer chips and a catalog image row on a phone's width (`e2e/preset-settings.e2e.ts`, `e2e/catalog.e2e.ts`); Steps 58 and 58b make a spool's title in the Spools list `NNN-Colour` with **Brand** and **Name** columns (`e2e/list-cards.e2e.ts`; the Filament page's pictures change); Step 59 lets file-style names wrap after `_` (`e2e/list-cards.e2e.ts`). Steps 47 to 51 change colors (the danger button and unread count in dark, light warn, input edges), dialog widths, every status pill (Badge), every warning box (Notice), the buttons and textareas of many pages, small corners and shadows, and add `pnpm design:check`. Step 47c and 51 change docs and tooling only. This step runs the tests over all of it once and photographs the result, so 6.7.0 ships pictures of the final look. No app change is planned: a fix is only what the tests find.
 1. Run `e2e/app.e2e.ts` (every route at several widths), `e2e/responsive.e2e.ts`, `e2e/list-cards.e2e.ts`, `e2e/list-bar.e2e.ts`, `e2e/accent.e2e.ts`, `e2e/archive.e2e.ts`, `e2e/catalog.e2e.ts` (Steps 54 and 57b) and `e2e/preset-settings.e2e.ts` (Steps 57 and 57b). A failure: fix it in the page when it is a class; anything bigger goes in the Doubts.
 2. `pnpm design:check` and `pnpm i18n:check` pass.
-3. `pnpm screenshots`: every picture in `docs/images` again. Look at a page with badges (`printers.png`), a confirm dialog and one dark-theme picture if there is one: badges as before, the danger button readable, input edges visible, the sidebar's logo in the accent (not blank, not a grey box). Commit only the images that changed (`git status docs/images`).
+3. `pnpm screenshots`: every picture in `docs/images` again. Look at a page with badges (`printers.png`), the Spools list (Spool, Brand and Name columns; a card's title `NNN-Colour`), a confirm dialog and one dark-theme picture if there is one: badges as before, the danger button readable, input edges visible, the sidebar's logo in the accent (not blank, not a grey box). Commit only the images that changed (`git status docs/images`).
 4. Stale text: `grep -rniE "design-busy|design-hints|92vw|text-white" wiki docs README.md` finds only the two pointer pages and CHANGELOG; fix a stale line where it is.
 **i18n:** none
 **Tests:** e2e of Scope 1, all passing
@@ -1877,7 +1965,7 @@ Keep every behaviour, test id and accessible name: a test that finds a button by
 **Status:** todo
 **Local builder:** none · **Claude builder:** Haiku · Low · **Verifier:** none (the release checks are its verification)
 **Scope:** `/release stable 6.7.0`: CHANGELOG (only what changed since the last 6.7.0 pre-release, on top of its entry), version `6.7.0` in root, `apps/*` and `packages/*`, README Status line, docs naming the version, `pnpm version:check`, the full suite by the timeout rules. Commit on `dev`, fast-forward `main` to `dev`, push both, tag `v6.7.0` on `main`. Check the run, the release and the wiki.
-**Done when:** steps 1 to 18, 27 to 29, 32 to 44, 46, 46b, 53, 53b, 54, 55 to 57b, 47 to 47c, 48 to 48d, 49, 50 to 50e, 51 and 52 are `verified` (steps 19 to 26b are the 6.8.0 plan: they stay out of this release, verified or not); `main`, `dev` and the tag are pushed; the workflow is green; the release is the latest.
+**Done when:** steps 1 to 18, 27 to 29, 32 to 44, 46, 46b, 53, 53b, 54, 55 to 59, 47 to 47c, 48 to 48d, 49, 50 to 50e, 51 and 52 are `verified` (steps 19 to 26b are the 6.8.0 plan: they stay out of this release, verified or not); `main`, `dev` and the tag are pushed; the workflow is green; the release is the latest.
 
 <!-- 6.8.0 plan, steps 19 to 26b, built after Release 6.7.0 above: add spools by scanning the code on the box, with the Open Filament Database (OFD, https://openfilamentdatabase.org, MIT) as an integration. Design agreed with the user on 2026-12-22; the decisions are written into docs/adr/0029-filament-codes-and-ofd.md by Step 20. Facts checked that day against OFD 2026.12.21: all.json.gz is 3.7 MB, served as application/gzip with no content-encoding (unzip in code); tables brands, materials, filaments, variants, sizes linked by id (sizes.variant_id > variants.filament_id > filaments.brand_id, filaments.material_id); sizes.gtin (the old `ean` is gone), sizes.article_number, filament_weight, spool_refill; variants.name, color_hex, color_hexes, slug; 97 barcodes and 46 brand + filament code pairs point to more than one color; 784 barcodes are 12 digits; 16 have a wrong check digit; the OFD site's pages are /brands/<brand slug>/<material slug>/<filament slug>/<color slug> (Bambu Lab PLA Matte Plum = /brands/bambu_lab/PLA/matte/plum; names can't be turned into slugs); test case: GTIN 6977252427500 is not in OFD, Bambu Lab filament code 11204 = PLA / PLA Matte / Plum / #950051 / 1000 g. -->
 
