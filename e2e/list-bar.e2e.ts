@@ -105,6 +105,69 @@ test("clients: the Filters & Order card, closed at first, counting the filters o
   expect(wide && wideOrder && Math.abs(wideOrder.y - wide.y) <= 1).toBe(true);
 });
 
+test("clients: resizing the window, the card's layout changes once, at 1024 px", async ({
+  page,
+  app,
+}) => {
+  for (const [name, mobile, email] of [
+    ["Ana Pereira", "911111111", "ana@example.com"],
+    ["Rui Costa", "922222222", "rui@example.com"],
+    ["Joana Silva", "933333333", "joana@example.com"],
+  ])
+    await app.api("POST", "/api/clients", { name, mobile, email });
+  await page.setViewportSize({ width: 1400, height: 800 });
+  await page.goto("/clients");
+  await openListBar(page);
+
+  const widths: number[] = [];
+  for (let w = 1400; w >= 360; w -= 16) widths.push(w);
+  widths.push(1030, 1024, 1023, 1018, 774, 768, 767, 762);
+  widths.sort((a, b) => b - a);
+
+  let prevLines = 0;
+  for (const width of widths) {
+    await page.setViewportSize({ width, height: 800 });
+    const group = await page.getByRole("group", { name: "Filters" }).elementHandle();
+    const order = await page.getByText("Order", { exact: true }).elementHandle();
+    const search = await page.getByRole("searchbox", { name: "Search by Name" }).elementHandle();
+    expect(group && order && search).toBeTruthy();
+    const m = await page.evaluate(
+      ({ group, order, search }: { group: Element; order: Element; search: Element }) => {
+        const body = group.parentElement;
+        const r = (el: Element) => el.getBoundingClientRect();
+        // The card body's visible controls; the hidden popovers have height 0 or are fixed.
+        const controls = [...body.querySelectorAll("button, input")].filter(
+          (el) => r(el).height > 0 && getComputedStyle(el).position !== "fixed",
+        );
+        return {
+          filtersTop: r(group).top,
+          orderTop: r(order).top,
+          filtersWidth: r(group).width,
+          searchWidth: r(search.parentElement).width,
+          lines: new Set(controls.map((el) => Math.round(r(el).top))).size,
+        };
+      },
+      { group: group as Element, order: order as Element, search: search as Element },
+    );
+    if (width >= 1024) {
+      expect(
+        Math.abs(m.orderTop - m.filtersTop) <= 1 && m.searchWidth < m.filtersWidth,
+        `at ${width} px, from 1024 px Order sits at Filters' top and the search is narrower than the Filters group`,
+      ).toBe(true);
+    } else {
+      expect(
+        m.orderTop > m.filtersTop && Math.abs(m.searchWidth - m.filtersWidth) <= 1,
+        `at ${width} px, below 1024 px Order is under Filters and the search takes the Filters group's width`,
+      ).toBe(true);
+    }
+    expect(
+      m.lines >= prevLines,
+      `at ${width} px, the line count went down (${prevLines} → ${m.lines})`,
+    ).toBe(true);
+    prevLines = m.lines;
+  }
+});
+
 /** 40 clients, all on one page, so the list is longer than the window. */
 async function longClientList(app: {
   api: (m: string, p: string, b?: unknown) => Promise<unknown>;

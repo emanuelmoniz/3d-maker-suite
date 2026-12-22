@@ -37,7 +37,7 @@ Only the plan in progress lives here. Earlier plans: 6.6.0 is in its release com
 | 46b | Review screens: a row on Skip shows plain text, until you pick Create or Update | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 46 | Review screens: every editable cell looks like an input box | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 44 | Lists: one line or cards follows the window, so a resize never takes it back | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
-| 40 | Filters & Order: the card's layout follows the window, so a resize never takes it back | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 40 | Filters & Order: the card's layout follows the window, so a resize never takes it back | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 42 | The page's content up to 7xl wide (1280 px) | ✅ verified | Qwen | medium | Sonnet | Low | Sonnet | Medium |
 | 41 | One-line lists: every header on the same middle line | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 43 | `pnpm step run` runs a step's Needs first, and keeps the closing step last | ✅ verified | none | - | Sonnet | High | Sonnet | Medium |
@@ -1080,7 +1080,7 @@ Worked example: a file with `builtin-quote` (changed) and `a1b2` "Christmas", on
 - Round 1 · verified · clean · nothing
 
 ### Step 40 - Filters & Order: the card's layout follows the window, so a resize never takes it back
-**Status:** todo
+**Status:** verified
 **Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
 **Needs:** none (Step 38 may also touch `DataTable.tsx`; this step changes one line of it, plan for the file as Step 38 leaves it)
 **Read first:** `apps/web/src/components/ListBar.tsx` lines 127-245 (the card's body: the Filters group, the search box, the Order group) · `apps/web/src/components/DataTable.tsx` lines 369-381 (the `@container` root and the sticky group) · `apps/web/src/shell/AppShell.tsx` lines 374 and 505 (the sidebar's widths and the page padding: why) · `e2e/list-bar.e2e.ts` lines 60-105 (the 390 / 1280 px layout checks) · `docs/adr/0028-card-lists.md` lines 18 and 24
@@ -1099,9 +1099,11 @@ Worked example (Clients: search, Mobile, VAT, Email, Not archived; Order 173 px)
 **Checks:** `pnpm check:changed --step 40 --e2e e2e/list-bar.e2e.ts e2e/list-cards.e2e.ts`
 **Done when:** resizing the window slowly from 1400 to 360 px with the card open on Clients, it goes from one line to more lines and never back; Order is at the right of Filters from 1024 px and under it below; the search has its own line below 1024 px and sits before the buttons from it; the open card sticks from 768 px; the new sweep test passes
 **Commit:** `fix(lists): the Filters & Order card follows the window, so a resize never takes it back`
-**Handoff:** -
+**Handoff:**
+-
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · clean · nothing
 
 ### Step 44 - Lists: one line or cards follows the window, so a resize never takes it back
 **Status:** todo

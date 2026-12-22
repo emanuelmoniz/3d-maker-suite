@@ -370,13 +370,13 @@ export function DataTable<T>({
       {/*
        * The list bar, the page's notice and the selection's bar stick together at the top, so they
        * stack and never cover each other. A direct child of the root: a wrapper would stop it
-       * sticking. With the Filters & Order card open on a narrow list it scrolls away (an open card
+       * sticking. In the phone layout (window below 768 px) with the Filters & Order card open it
        * can be half a phone tall).
        */}
       <div
         className={cx(
           "z-10 grid gap-2 empty:hidden",
-          filtersOpen ? "@2xl:sticky @2xl:top-2" : "sticky top-2",
+          filtersOpen ? "md:sticky md:top-2" : "sticky top-2",
         )}
       >
         <ListBar

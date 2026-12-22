@@ -40,8 +40,11 @@ export const startSort = <T,>(columns: Column<T>[], server: boolean, given?: str
  * slim toggle, closed at first, that counts the filters on. Open, it shows only its icon and the
  * body holds the **Filters** group (the title column's search, one filter button per other column
  * with a filter, an `archivable` list's **Archived**, **Clear**) and the **Order** group (the order
- * combobox and its direction); the Filters group grows, so Order sits at its right when both fit on
- * one line and wraps below it, left-aligned, when they don't. A list with nothing to search, filter,
+ * combobox and its direction); from a 1024 px window Order sits at the right of the Filters group and
+ * the search before the filter buttons; below it the search has a line of its own and Order is under
+ * Filters, left-aligned. The window decides, not the list's width: the sidebar gives the list more
+ * room when the window narrows past 1024 and 768 px, so a width rule would flip back (6.7.0 Step 40).
+ * A list with nothing to search, filter,
  * sort or archive has no card.
  */
 export function ListBar<T>({
@@ -155,14 +158,14 @@ export function ListBar<T>({
           <div
             role="group"
             aria-labelledby={filtersLabelId}
-            className="flex min-w-0 grow flex-col gap-1"
+            className="flex min-w-48 grow basis-full flex-col gap-1 lg:basis-0"
           >
             <span id={filtersLabelId} className="text-sm font-medium text-muted">
               {t("common:table.filters")}
             </span>
             <div className="flex flex-wrap items-center gap-2">
               {search && (
-                <div className="relative min-w-48 grow basis-full @2xl:basis-0 @2xl:max-w-xs">
+                <div className="relative min-w-48 grow basis-full lg:max-w-xs lg:basis-0">
                   <Search
                     className="pointer-events-none absolute left-2.5 top-2.5 size-4 text-muted"
                     aria-hidden
