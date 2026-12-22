@@ -1,7 +1,9 @@
 import {
   type Brand,
   type FilamentBrand,
+  type FilamentColor,
   type FilamentMaterial,
+  type FilamentName,
   type MachinePreset,
   modelLabel,
   type Page,
@@ -19,7 +21,9 @@ export type CatalogKind =
   | "machine-presets"
   | "process-presets"
   | "filament-brands"
-  | "filament-materials";
+  | "filament-materials"
+  | "filament-names"
+  | "filament-colors";
 type Row = {
   brands: Brand;
   "printer-models": PrinterModel;
@@ -27,6 +31,8 @@ type Row = {
   "process-presets": ProcessPreset;
   "filament-brands": FilamentBrand;
   "filament-materials": FilamentMaterial;
+  "filament-names": FilamentName;
+  "filament-colors": FilamentColor;
 };
 export type CatalogRow<K extends CatalogKind> = Row[K];
 
@@ -59,6 +65,8 @@ export const useMachinePresets = () => useAll("machine-presets");
 export const useProcessPresets = () => useAll("process-presets");
 export const useFilamentBrands = () => useAll("filament-brands");
 export const useFilamentMaterials = () => useAll("filament-materials");
+export const useFilamentNames = () => useAll("filament-names");
+export const useFilamentColors = () => useAll("filament-colors");
 export const useCatalogWithArchived = <K extends CatalogKind>(kind: K) => useAll(kind, true);
 
 /** One row; idle without `id` (create forms). */

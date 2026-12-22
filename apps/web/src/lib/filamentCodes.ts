@@ -1,0 +1,29 @@
+import type { FilamentCode, FilamentCodeInput } from "@3d-maker-suite/core";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { api } from "./api.ts";
+
+/** A color's codes, one list (the API has no paging for them). */
+export const useFilamentCodes = (colorId: string) =>
+  useQuery({
+    queryKey: ["filament-codes", colorId],
+    queryFn: () => api<FilamentCode[]>("GET", `/api/filament-codes?colorId=${colorId}`),
+    enabled: !!colorId,
+  });
+
+/** Add a code to a color, then refresh its list. */
+export function useAddFilamentCode(colorId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: FilamentCodeInput) => api<FilamentCode>("POST", "/api/filament-codes", v),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["filament-codes", colorId] }),
+  });
+}
+
+/** Remove a code, then refresh its list. */
+export function useDeleteFilamentCode(colorId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => api("DELETE", `/api/filament-codes/${id}`),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["filament-codes", colorId] }),
+  });
+}

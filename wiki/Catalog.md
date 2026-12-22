@@ -1,17 +1,18 @@
 # Catalog
 
-The lists the rest of the app picks from: printer brands and models, filament brands and materials, and the slicer presets that belong to them.
+The lists the rest of the app picks from: printer brands and models, filament brands, materials, names and colors, and the slicer presets that belong to them.
 
 ![The Catalog, Printers view](../docs/images/wiki-catalog-printers.png)
 
-You open the **Catalog** from the sidebar. It has two views, **Printers** and **Filament**. Each view is one long page with a few tables. Brands and models (or materials) are yours to add by hand, or a slicer can bring them. Presets only come from a slicer. See [Presets](Presets.md).
+You open the **Catalog** from the sidebar. It has two views, **Printers** and **Filament**. Each view is one long page with a few tables. Brands, models and materials are yours to add by hand, or a slicer can bring them. Filament names and colors are yours to add by hand. Presets only come from a slicer. See [Presets](Presets.md).
 
 ## Who can use it
 
 | You can | You need |
 |---|---|
 | See the Catalog and open a preset | **Catalog** with **Read** |
-| Add, edit, archive, restore or delete a brand, model or material, and archive or delete a preset | **Catalog** with **Manage** |
+| Add, edit, archive, restore or delete a brand, model, material, filament name or filament color, and archive or delete a preset | **Catalog** with **Manage** |
+| Add or remove a color's codes, by hand or from a scan | **Filament** with **Write** |
 | Change the Catalog settings | **Catalog** with **Manage**, or the **Run syncs** or **Review imports** right on a source that feeds the catalog |
 
 Without **Read** on **Catalog**, its address says **You can't open this**, with a link to the dashboard. Works the same with or without a hub.
@@ -89,7 +90,7 @@ At the end of the page, **How presets arrive** says where presets come from and 
 
 ![The Catalog, Filament view](../docs/images/wiki-catalog-filament.png)
 
-Choose **Filament**. It has three tables.
+Choose **Filament**. It has five tables.
 
 ### Filament brands
 
@@ -107,6 +108,34 @@ Works like the printer brands. **Add brand** opens [the filament brand form](#fi
 | **Slicer** | The slicers whose presets use this material |
 | **Source** | Where the row came from |
 | The last column | **Archive** or **Restore**, and the selection checkbox |
+
+### Filament names
+
+A product line of a brand and a material, for example `PLA Matte`. The (i) icon next to the title says **A product line of a brand, like PLA Matte. Its colors are in Filament colors.** **Add filament name** opens the name's form: the **Brand** (optional), the **Material** and the **Name**.
+
+| Column | What it shows |
+|---|---|
+| **Name** | The name, for example `PLA Matte`. It opens the edit form |
+| **Brand** | The name's brand, when it has one |
+| **Material** | The name's material |
+| **Colors** | How many colors hang under the name |
+| **Source** | Where the row came from |
+| The last column | **Archive** or **Restore**, and the selection checkbox |
+
+### Filament colors
+
+One color of a filament name, for example `Plum`: what a spool is made from, and what a scan finds. **Add color** opens the color's form: the **Filament name** it belongs to (you can add one from the list), the **Color name** and the **Color** swatch.
+
+| Column | What it shows |
+|---|---|
+| **Color** | The color's swatch and its name, for example `Plum`. It opens the edit form |
+| **Name** | The filament name it belongs to |
+| **Brand** | The name's brand |
+| **Codes** | How many codes the color has |
+| **Source** | Where the row came from |
+| The last column | **Archive** or **Restore**, and the selection checkbox |
+
+On a color's page, the **Codes** card lists the codes you entered: the barcode on the box (**Barcode**), the code printed on the label (**Filament code**), or anything else (**Other**). A code can carry the weight it came with, and say whether it is a **Refill**. **Add code** adds one below the list, and the trash icon on a row removes it. A scan finds the color by its codes.
 
 ### Filament presets
 
@@ -187,6 +216,7 @@ The same fields as the printer brand form: **Name**, **Website** and **Logo**.
 
 - A row a slicer brought has a locked name. To rename it, rename it in the slicer. Archive it if you don't want it.
 - An archived brand, model or material stays on the things that use it. It just isn't offered for new ones.
+- Deleting a filament color takes its codes with it. A spool made from it keeps its brand, material, name and color; it only loses the link to the color.
 - A delete is blocked while something uses the row. Archive it instead. See [Archive and delete](Archive-and-Delete.md).
 
 ## Problems and fixes

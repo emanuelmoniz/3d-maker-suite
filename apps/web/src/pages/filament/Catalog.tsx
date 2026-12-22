@@ -1,13 +1,23 @@
 import {
   type FilamentBrand,
+  type FilamentColor,
   type FilamentMaterial,
+  type FilamentName,
   filamentCatalogFilters,
+  filamentColorFilters,
+  filamentNameFilters,
 } from "@3d-maker-suite/core";
 import { useTranslation } from "react-i18next";
+import { ColorChip } from "../../components/ColorChip.tsx";
 import type { Column } from "../../components/DataTable.tsx";
-import { useFilamentBrands, useFilamentMaterials } from "../../lib/catalog.ts";
+import {
+  useFilamentBrands,
+  useFilamentColors,
+  useFilamentMaterials,
+  useFilamentNames,
+} from "../../lib/catalog.ts";
 import { textLink } from "../../lib/cx.ts";
-import { useFilamentPresets } from "../../lib/filament.ts";
+import { nameLabel, useFilamentPresets } from "../../lib/filament.ts";
 import { formatCurrency, formatList } from "../../lib/format.ts";
 import { usePreferences } from "../../lib/preferences.ts";
 import { sourceColumn } from "../catalog/sources.tsx";
@@ -41,7 +51,7 @@ function useSlicerColumns() {
   };
 }
 
-/** Filament brands and materials. */
+/** Filament brands, materials, names and colors. */
 export function FilamentCatalog() {
   const { t } = useTranslation();
   const currency = usePreferences().data?.values.currency;
@@ -49,6 +59,11 @@ export function FilamentCatalog() {
   const slicer = useSlicerColumns();
   const brands = useFilamentBrands().data ?? [];
   const materials = useFilamentMaterials().data ?? [];
+  const names = useFilamentNames().data ?? [];
+  const colors = useFilamentColors().data ?? [];
+  const brandOptions = brands.map((b) => ({ value: b.id, label: b.name }));
+  const materialOptions = materials.map((m) => ({ value: m.id, label: m.name }));
+  const nameOptions = names.map((n) => ({ value: n.id, label: nameLabel(t, n) }));
   return (
     <>
       <Section<FilamentBrand>
@@ -119,6 +134,93 @@ export function FilamentCatalog() {
           },
           slicer.material,
           sourceColumn<FilamentMaterial>(t, materials),
+        ]}
+      />
+      {/* Names and colors (ADR-0029), entered by hand; a source syncs them from Step 22b on. */}
+      <Section<FilamentName>
+        kind="filament-names"
+        defaultSort="name"
+        title={t("filament:catalog.names.title")}
+        intro={t("filament:catalog.names.hint")}
+        name={(n) => n.name}
+        add={{ to: "/filament/names/new", label: t("filament:catalog.names.add") }}
+        filters={filamentNameFilters}
+        columns={[
+          {
+            id: "name",
+            header: t("filament:catalog.names.name"),
+            cell: (n) => editLink("/filament/names/$id/edit", n.id, n.name),
+            sort: "name",
+            filter: "name",
+          },
+          {
+            id: "brand",
+            header: t("filament:spools.brand"),
+            cell: (n) => n.brand || none,
+            sort: "brand",
+            filter: "brandId",
+            filterOptions: brandOptions,
+          },
+          {
+            id: "material",
+            header: t("filament:spools.material"),
+            cell: (n) => n.material,
+            sort: "material",
+            filter: "materialId",
+            filterOptions: materialOptions,
+          },
+          {
+            id: "colors",
+            header: t("filament:catalog.names.colors"),
+            numeric: true,
+            cell: (n) => n.colors,
+          },
+          sourceColumn<FilamentName>(t, names),
+        ]}
+      />
+      <Section<FilamentColor>
+        kind="filament-colors"
+        defaultSort="name"
+        title={t("filament:catalog.colors.title")}
+        name={(c) => c.colorName}
+        add={{ to: "/filament/colors/new", label: t("filament:catalog.colors.add") }}
+        filters={filamentColorFilters}
+        columns={[
+          {
+            id: "color",
+            header: t("filament:catalog.colors.color"),
+            // The color's chip and its name, as the spool list draws them (6.7.0 Step 33b).
+            cell: (c) => (
+              <span className="flex items-center gap-2">
+                <ColorChip hex={c.colorHex} name={c.colorName} />
+                {editLink("/filament/colors/$id/edit", c.id, c.colorName)}
+              </span>
+            ),
+            sort: "colorName",
+          },
+          {
+            id: "name",
+            header: t("filament:spools.filamentName"),
+            cell: (c) => c.name,
+            sort: "name",
+            filter: "nameId",
+            filterOptions: nameOptions,
+          },
+          {
+            id: "brand",
+            header: t("filament:spools.brand"),
+            cell: (c) => c.brand || none,
+            sort: "brand",
+            filter: "brandId",
+            filterOptions: brandOptions,
+          },
+          {
+            id: "codes",
+            header: t("filament:catalog.colors.codes"),
+            numeric: true,
+            cell: (c) => c.codes,
+          },
+          sourceColumn<FilamentColor>(t, colors),
         ]}
       />
     </>

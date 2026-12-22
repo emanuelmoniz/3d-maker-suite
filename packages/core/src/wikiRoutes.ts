@@ -126,6 +126,11 @@ export const WIKI_ROUTES = {
   "/filament/brands/$id/edit": { page: "Catalog", section: "filament-brand-form" },
   "/filament/materials/new": { page: "Catalog", section: "filament-material-form" },
   "/filament/materials/$id/edit": { page: "Catalog", section: "filament-material-form" },
+  // Names and colors (ADR-0029): their forms open from their table's Add button.
+  "/filament/names/new": { page: "Catalog", section: "filament-names" },
+  "/filament/names/$id/edit": { page: "Catalog", section: "filament-names" },
+  "/filament/colors/new": { page: "Catalog", section: "filament-colors" },
+  "/filament/colors/$id/edit": { page: "Catalog", section: "filament-colors" },
 
   "/catalog/filament-presets/$id": { page: "Presets", section: "filament-presets" },
   "/catalog/printer-presets/$id": { page: "Presets", section: "printer-presets" },

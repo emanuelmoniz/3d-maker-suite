@@ -220,6 +220,10 @@ export function CatalogForm<K extends CatalogKind>(props: {
   imageLabel?: string;
   toBody: (f: FormData) => object;
   children: (row: ReturnType<typeof useCatalogItem<K>>["data"]) => ReactNode;
+  /** What deleting the row does beyond the usual, in the Delete confirmation. */
+  deleteBody?: string;
+  /** Below the form, outside it: the row's own lists (a color's codes), with its id once saved. */
+  below?: (row: ReturnType<typeof useCatalogItem<K>>["data"]) => ReactNode;
 }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -265,6 +269,7 @@ export function CatalogForm<K extends CatalogKind>(props: {
                 path={`/api/${props.kind}/${row.id}`}
                 name={"name" in row ? row.name : row.model}
                 archived={row.archivedAt !== null}
+                deleteBody={props.deleteBody}
                 onDeleted={back}
               />
             </Write>
@@ -321,6 +326,7 @@ export function CatalogForm<K extends CatalogKind>(props: {
           onCancel={cancel}
         />
       </form>
+      {props.below?.(row)}
     </>
   );
 }

@@ -29,7 +29,7 @@ Only the plan in progress lives here. Earlier plans: 6.6.0 is in its release com
 | 21b | The Open Filament Database copy shipped with the app, refreshed at every release | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 21 | The Open Filament Database integration (adapter) | todo | Qwen | xhigh | Sonnet | High | Opus | High |
 | 20c | Spool form: pick the filament from the Catalog's colors | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
-| 20b | Catalog → Filament: the Filament names and Filament colors tables, entered by hand | todo | Qwen | xhigh | Sonnet | High | Sonnet | Medium |
+| 20b | Catalog → Filament: the Filament names and Filament colors tables, entered by hand | ✅ verified | Qwen | xhigh | Sonnet | High | Sonnet | Medium |
 | 20 | Catalog: filament names, filament colors and their codes (tables, API, rights) | ✅ verified | none | - | Sonnet | High | Opus | High |
 | 19 | Filament codes and the filament catalog format (core) | ✅ verified | Qwen | xhigh | Sonnet | High | Opus | High |
 
@@ -123,7 +123,7 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 
 
 ### Step 20b - Catalog → Filament: the Filament names and Filament colors tables, entered by hand
-**Status:** todo
+**Status:** verified
 **Local builder:** Qwen · xhigh · **Claude builder:** Sonnet · High · **Verifier:** Sonnet · Medium
 **Needs:** Step 12, Step 20
 **Read first:** `apps/web/src/pages/filament/Catalog.tsx` (`FilamentCatalog`, two `Section`s) · `apps/web/src/pages/filament/CatalogForms.tsx` (`FilamentMaterialFormPage`, `MaterialFields`) · `apps/web/src/pages/printers/CatalogForms.tsx` lines 215-300 (`CatalogForm`) · `apps/web/src/lib/catalog.ts` lines 1-80 (`CatalogKind`, `useAll`) · `apps/web/src/router.tsx` lines 550-566 (the filament catalog form routes)
@@ -144,7 +144,8 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 **Commit:** `feat(catalog): filament names and colors on the Catalog's Filament tab`
 **Handoff:** -
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · clean · nothing
 
 
 ### Step 20c - Spool form: pick the filament from the Catalog's colors

@@ -63,6 +63,15 @@ const maintenanceType = (fields: object = {}) =>
   made("/api/maintenance/types", { name: unique("Oil"), ...fields });
 const filamentBrand = () => made("/api/filament-brands", { name: unique("FB") });
 const material = () => made("/api/filament-materials", { name: unique("PLA") });
+const filamentName = async (fields: object = {}) =>
+  made("/api/filament-names", { materialId: await material(), name: unique("Matte"), ...fields });
+const filamentColor = async (fields: object = {}) =>
+  made("/api/filament-colors", {
+    nameId: await filamentName(),
+    colorName: unique("Plum"),
+    colorHex: "#950051",
+    ...fields,
+  });
 const preset = async (fields: object = {}) =>
   insertPreset(db, "filamentPresets", {
     materialId: await material(),
@@ -121,6 +130,8 @@ const urls = {
   maintenanceTypes: "/api/maintenance/types",
   filamentBrands: "/api/filament-brands",
   filamentMaterials: "/api/filament-materials",
+  filamentNames: "/api/filament-names",
+  filamentColors: "/api/filament-colors",
   filamentPresets: "/api/filament/presets",
   spools: "/api/filament/spools",
   projects: "/api/projects",
@@ -139,6 +150,8 @@ const fresh: Record<keyof typeof urls, () => Promise<string>> = {
   maintenanceTypes: () => maintenanceType(),
   filamentBrands: filamentBrand,
   filamentMaterials: material,
+  filamentNames: filamentName,
+  filamentColors: filamentColor,
   filamentPresets: () => preset(),
   spools: () => spool(),
   projects: project,

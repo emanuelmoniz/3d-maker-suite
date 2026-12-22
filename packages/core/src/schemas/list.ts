@@ -181,7 +181,7 @@ export const inUseDetailsSchema = z.object({
   ),
 });
 
-/** The 16 entities of ADR-0018: where a row's `PATCH` and `DELETE` live, and who may bulk them. */
+/** The entities of ADR-0018: where a row's `PATCH` and `DELETE` live, and who may bulk them. */
 export const BULK_ITEMS = {
   printers: { path: "/api/printers", module: "printers" },
   accessories: { path: "/api/accessories", module: "printers" },
@@ -193,6 +193,9 @@ export const BULK_ITEMS = {
   spools: { path: "/api/filament/spools", module: "filament" },
   "filament-brands": { path: "/api/filament-brands", module: "catalog" },
   "filament-materials": { path: "/api/filament-materials", module: "catalog" },
+  // A name and a color (ADR-0029): the Catalog tables select their rows like the others.
+  "filament-names": { path: "/api/filament-names", module: "catalog" },
+  "filament-colors": { path: "/api/filament-colors", module: "catalog" },
   "filament-presets": { path: "/api/filament/presets", module: "catalog" },
   projects: { path: "/api/projects", module: "projects" },
   prints: { path: "/api/prints", module: "prints" },

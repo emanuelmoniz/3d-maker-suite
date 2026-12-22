@@ -114,7 +114,13 @@ test("old catalog and Presets addresses land on their Catalog tab and table", as
   );
   await expect(
     page.getByRole("navigation", { name: "Tables on this tab" }).getByRole("link"),
-  ).toHaveText(["Filament brands", "Filament materials", "Filament presets"]);
+  ).toHaveText([
+    "Filament brands",
+    "Filament materials",
+    "Filament names",
+    "Filament colors",
+    "Filament presets",
+  ]);
   // Printers → Settings itself stays, for the default printer and the states.
   await page.goto("/printers/settings");
   await expect(page).toHaveURL(/\/printers\/settings$/);

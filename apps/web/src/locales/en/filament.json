@@ -140,6 +140,46 @@
       "defaultsHint": "Optional defaults, applied when you pick this material on a new preset.",
       "pricePerKg": "Default price per kg",
       "pricePerKgHint": "What a spool of this material costs when it has no price paid."
+    },
+    "names": {
+      "title": "Filament names",
+      "add": "Add filament name",
+      "addTitle": "Add filament name",
+      "editTitle": "Edit filament name",
+      "name": "Name",
+      "hint": "A product line of a brand, like PLA Matte. Its colors are in Filament colors.",
+      "colors": "Colors"
+    },
+    "colors": {
+      "title": "Filament colors",
+      "add": "Add color",
+      "addTitle": "Add filament color",
+      "editTitle": "Edit filament color",
+      "filamentName": "Filament name",
+      "option": "{{brand}} · {{name}}",
+      "colorName": "Color name",
+      "color": "Color",
+      "codes": "Codes",
+      "deleteBody": "Its codes are deleted with it. A spool made from it keeps its brand, material, name and color; it only loses the link to this color."
+    },
+    "codes": {
+      "title": "Codes",
+      "hint": "The barcode on the box, the filament code printed on the label, or any other code. A scan finds this color by them.",
+      "code": "Code",
+      "kind": "Kind",
+      "kinds": {
+        "gtin": "Barcode",
+        "article": "Filament code",
+        "other": "Other"
+      },
+      "weight": "Weight",
+      "refill": "Refill",
+      "yes": "Yes",
+      "no": "No",
+      "add": "Add code",
+      "saveFirst": "Save the color first to add its codes.",
+      "invalid": "This barcode's check digit is wrong: check the digits.",
+      "duplicate": "This color already has this code."
     }
   }
 }

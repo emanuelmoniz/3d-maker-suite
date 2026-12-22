@@ -211,7 +211,7 @@ describe.each(KINDS)("%s", (kind) => {
     expect((await patch(false, admin)).json().archivedAt).toBeNull();
 
     const needsManage =
-      /^(printers|accessories|brands|printer-models|machine-presets|process-presets|maintenance-types|filament-brands|filament-materials|filament-presets)$/;
+      /^(printers|accessories|brands|printer-models|machine-presets|process-presets|maintenance-types|filament-brands|filament-materials|filament-names|filament-colors|filament-presets)$/;
     const asWriter = await patch(true, writer);
     expect(asWriter.statusCode, asWriter.body).toBe(needsManage.test(kind) ? 403 : 200);
 

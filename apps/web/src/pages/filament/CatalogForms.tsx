@@ -1,8 +1,43 @@
+import {
+  FILAMENT_CODE_KINDS,
+  type FilamentCode,
+  type FilamentCodeKind,
+  type FilamentColor,
+  type FilamentName,
+} from "@3d-maker-suite/core";
+import { useNavigate } from "@tanstack/react-router";
+import { Trash2 } from "lucide-react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Button } from "../../components/Button.tsx";
+import { Combobox } from "../../components/Combobox.tsx";
+import { ConfirmDialog } from "../../components/ConfirmDialog.tsx";
+import { DataTable } from "../../components/DataTable.tsx";
 import { FormField, inputClass } from "../../components/FormField.tsx";
 import { HintIcon } from "../../components/HintIcon.tsx";
+import { IconButton } from "../../components/IconButton.tsx";
+import { PickerWithAdd } from "../../components/PickerWithAdd.tsx";
+import { Section } from "../../components/Section.tsx";
+import { Write } from "../../components/Write.tsx";
+import { ApiError } from "../../lib/api.ts";
+import { useFilamentNames } from "../../lib/catalog.ts";
+import { nameLabel } from "../../lib/filament.ts";
+import {
+  useAddFilamentCode,
+  useDeleteFilamentCode,
+  useFilamentCodes,
+} from "../../lib/filamentCodes.ts";
+import { formatWeight } from "../../lib/format.ts";
 import { usePreferences } from "../../lib/preferences.ts";
 import { CatalogForm, useLockHint } from "../printers/CatalogForms.tsx";
+import { CatalogSelect } from "./CatalogSelect.tsx";
+
+// Static keys so `pnpm i18n:check` sees them.
+const KIND_TEXT = {
+  gtin: "filament:catalog.codes.kinds.gtin",
+  article: "filament:catalog.codes.kinds.article",
+  other: "filament:catalog.codes.kinds.other",
+} as const;
 
 const text = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 const orNull = (v: string) => v || null;
@@ -169,5 +204,332 @@ export function FilamentMaterialFormPage() {
     >
       {(m) => <MaterialFields m={m} />}
     </CatalogForm>
+  );
+}
+
+/** A product line of a brand and material, "PLA Matte" (ADR-0029): its colors hang under it. */
+export function FilamentNameFormPage() {
+  return (
+    <CatalogForm
+      kind="filament-names"
+      backTo="/catalog/filament"
+      titles={["filament:catalog.names.addTitle", "filament:catalog.names.editTitle"]}
+      toBody={(f) => ({
+        brandId: orNull(text(f, "brandId")),
+        materialId: text(f, "materialId"),
+        name: text(f, "name"),
+      })}
+    >
+      {(n) => <FilamentNameFields n={n} />}
+    </CatalogForm>
+  );
+}
+
+function FilamentNameFields({
+  n,
+}: {
+  n?: Pick<FilamentName, "brandId" | "materialId" | "name"> & { source?: string };
+}) {
+  const { t } = useTranslation();
+  const locked = useLockHint(n);
+  return (
+    <>
+      <CatalogSelect
+        kind="filament-brands"
+        name="brandId"
+        label={t("filament:spools.brand")}
+        addLabel={t("filament:catalog.brands.add")}
+        defaultValue={n?.brandId ?? ""}
+      />
+      <CatalogSelect
+        kind="filament-materials"
+        name="materialId"
+        label={t("filament:spools.material")}
+        addLabel={t("filament:catalog.materials.add")}
+        required
+        defaultValue={n?.materialId ?? ""}
+      />
+      <FormField label={t("filament:catalog.names.name")} hint={locked}>
+        {(p) => (
+          <input
+            {...p}
+            name="name"
+            required
+            readOnly={!!locked}
+            className={inputClass}
+            defaultValue={n?.name}
+          />
+        )}
+      </FormField>
+    </>
+  );
+}
+
+/** One color of a filament name, "Plum" (ADR-0029): what a spool is made from, and what a scan finds. */
+export function FilamentColorFormPage() {
+  const { t } = useTranslation();
+  return (
+    <CatalogForm
+      kind="filament-colors"
+      backTo="/catalog/filament"
+      titles={["filament:catalog.colors.addTitle", "filament:catalog.colors.editTitle"]}
+      deleteBody={t("filament:catalog.colors.deleteBody")}
+      toBody={(f) => {
+        const hex = text(f, "colorHex");
+        return {
+          nameId: text(f, "nameId"),
+          colorName: text(f, "colorName"),
+          ...(hex ? { colorHex: hex } : {}),
+        };
+      }}
+      below={(row) => <ColorCodes colorId={row?.id} />}
+    >
+      {(c) => <FilamentColorFields c={c} />}
+    </CatalogForm>
+  );
+}
+
+function FilamentColorFields({
+  c,
+}: {
+  c?: Pick<FilamentColor, "nameId" | "colorName" | "colorHex"> & { source?: string };
+}) {
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+  const locked = useLockHint(c);
+  const names = useFilamentNames().data ?? [];
+  return (
+    <>
+      <FormField label={t("filament:catalog.colors.filamentName")}>
+        {(p) => (
+          <PickerWithAdd
+            label={t("filament:catalog.names.add")}
+            onAdd={() => navigate({ to: "/filament/names/new" })}
+          >
+            <Combobox
+              {...p}
+              name="nameId"
+              required
+              defaultValue={c?.nameId ?? ""}
+              options={[
+                { value: "", label: t("filament:catalog.choose") },
+                ...names.map((n) => ({ value: n.id, label: nameLabel(t, n) })),
+              ]}
+            />
+          </PickerWithAdd>
+        )}
+      </FormField>
+      <FormField label={t("filament:catalog.colors.colorName")} hint={locked}>
+        {(p) => (
+          <input
+            {...p}
+            name="colorName"
+            required
+            readOnly={!!locked}
+            className={inputClass}
+            defaultValue={c?.colorName}
+          />
+        )}
+      </FormField>
+      <FormField label={t("filament:catalog.colors.color")}>
+        {(p) => (
+          <input
+            {...p}
+            name="colorHex"
+            type="color"
+            defaultValue={c?.colorHex ?? "#808080"}
+            className={inputClass}
+          />
+        )}
+      </FormField>
+    </>
+  );
+}
+
+/**
+ * The codes of one color, below its form (ADR-0029). A color that is not saved yet has no codes
+ * to show: it says to save it first.
+ */
+function ColorCodes({ colorId }: { colorId?: string }) {
+  const { t } = useTranslation();
+  if (!colorId)
+    return (
+      <Section title={t("filament:catalog.codes.title")}>
+        <p className="text-muted">{t("filament:catalog.codes.saveFirst")}</p>
+      </Section>
+    );
+  return <ColorCodeList colorId={colorId} />;
+}
+
+function ColorCodeList({ colorId }: { colorId: string }) {
+  const { t } = useTranslation();
+  const { data: codes, isError } = useFilamentCodes(colorId);
+  const [deleting, setDeleting] = useState<FilamentCode | null>(null);
+  const remove = useDeleteFilamentCode(colorId);
+  return (
+    <Section title={t("filament:catalog.codes.title")} hint={t("filament:catalog.codes.hint")}>
+      {isError && (
+        <p role="alert" className="text-bad">
+          {t("filament:loadError")}
+        </p>
+      )}
+      {codes && (
+        <DataTable
+          label={t("filament:catalog.codes.title")}
+          rows={codes}
+          rowKey={(c) => c.id}
+          columns={[
+            {
+              id: "code",
+              header: t("filament:catalog.codes.code"),
+              title: true,
+              // A barcode is stored with 14 digits and shown without its first when that is 0, so
+              // EAN-13 and UPC codes read as printed (ADR-0029).
+              cell: (c) => (c.kind === "gtin" && c.code.startsWith("0") ? c.code.slice(1) : c.code),
+              sortValue: (c) => c.code,
+              filterValue: (c) => c.code,
+            },
+            {
+              id: "kind",
+              header: t("filament:catalog.codes.kind"),
+              cell: (c) => t(KIND_TEXT[c.kind]),
+              sortValue: (c) => c.kind,
+              filterValue: (c) => c.kind,
+              filterOptions: FILAMENT_CODE_KINDS.map((k) => ({
+                value: k,
+                label: t(KIND_TEXT[k]),
+              })),
+            },
+            {
+              id: "grams",
+              header: t("filament:catalog.codes.weight"),
+              numeric: true,
+              cell: (c) => formatWeight(c.grams),
+            },
+            {
+              id: "refill",
+              header: t("filament:catalog.codes.refill"),
+              cell: (c) =>
+                c.refill ? t("filament:catalog.codes.yes") : t("filament:catalog.codes.no"),
+              filterValue: (c) => (c.refill ? "yes" : "no"),
+              filterOptions: [
+                { value: "yes", label: t("filament:catalog.codes.yes") },
+                { value: "no", label: t("filament:catalog.codes.no") },
+              ],
+            },
+            {
+              id: "actions",
+              header: t("common:table.actions"),
+              rowActions: "corner",
+              cell: (c) => (
+                <Write can="filament" level="write">
+                  <IconButton
+                    label={t("common:archive.named.delete", { name: c.code })}
+                    onClick={() => {
+                      remove.reset();
+                      setDeleting(c);
+                    }}
+                  >
+                    <Trash2 className="size-4 text-bad" aria-hidden />
+                  </IconButton>
+                </Write>
+              ),
+            },
+          ]}
+        />
+      )}
+      <Write can="filament" level="write">
+        <AddCode colorId={colorId} />
+      </Write>
+      <ConfirmDialog
+        open={!!deleting}
+        destructive
+        title={t("common:archive.deleteTitle", { name: deleting?.code ?? "" })}
+        description={
+          remove.isError ? t("common:archive.errors.generic") : t("common:archive.deleteBody")
+        }
+        confirmLabel={t("common:archive.actions.delete")}
+        onCancel={() => setDeleting(null)}
+        onConfirm={() =>
+          deleting && remove.mutate(deleting.id, { onSuccess: () => setDeleting(null) })
+        }
+      />
+    </Section>
+  );
+}
+
+/** The row under a color's codes: kind, code, weight and refill, and the Add button. */
+function AddCode({ colorId }: { colorId: string }) {
+  const { t } = useTranslation();
+  const [kind, setKind] = useState<FilamentCodeKind>("gtin");
+  const [code, setCode] = useState("");
+  const [grams, setGrams] = useState("");
+  const [refill, setRefill] = useState(false);
+  const add = useAddFilamentCode(colorId);
+  const error = add.error instanceof ApiError ? add.error : undefined;
+  const errorText =
+    error?.code === "invalid_code"
+      ? t("filament:catalog.codes.invalid")
+      : error?.code === "duplicate"
+        ? t("filament:catalog.codes.duplicate")
+        : error
+          ? t("common:archive.errors.generic")
+          : undefined;
+  const submit = () =>
+    add.mutate(
+      { colorId, kind, code, grams: grams ? Number(grams) : null, refill },
+      {
+        onSuccess: () => {
+          setCode("");
+          setGrams("");
+          setRefill(false);
+        },
+      },
+    );
+  return (
+    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 lg:items-end">
+      <FormField label={t("filament:catalog.codes.kind")}>
+        {(p) => (
+          <Combobox
+            {...p}
+            value={kind}
+            onChange={(v) => setKind(v as FilamentCodeKind)}
+            options={FILAMENT_CODE_KINDS.map((k) => ({ value: k, label: t(KIND_TEXT[k]) }))}
+          />
+        )}
+      </FormField>
+      <FormField label={t("filament:catalog.codes.code")} error={errorText}>
+        {(p) => (
+          <input
+            {...p}
+            value={code}
+            onChange={(e) => setCode(e.target.value)}
+            className={inputClass}
+          />
+        )}
+      </FormField>
+      <FormField label={`${t("filament:catalog.codes.weight")} (g)`}>
+        {(p) => (
+          <input
+            {...p}
+            type="number"
+            min={0}
+            step={0.01}
+            value={grams}
+            onChange={(e) => setGrams(e.target.value)}
+            className={inputClass}
+          />
+        )}
+      </FormField>
+      <div className="flex items-center gap-3">
+        <label className="flex items-center gap-2">
+          <input type="checkbox" checked={refill} onChange={(e) => setRefill(e.target.checked)} />
+          {t("filament:catalog.codes.refill")}
+        </label>
+        <Button busy={add.isPending} disabled={!code.trim()} onClick={submit}>
+          {t("filament:catalog.codes.add")}
+        </Button>
+      </div>
+    </div>
   );
 }

@@ -36,6 +36,8 @@ export const TABLES: Record<CatalogTab, Record<string, string>> = {
   filament: {
     "filament-brands": "filament:catalog.brands.title",
     "filament-materials": "filament:catalog.materials.title",
+    "filament-names": "filament:catalog.names.title",
+    "filament-colors": "filament:catalog.colors.title",
     "filament-presets": "filament:presets.title",
   },
 };

@@ -83,9 +83,11 @@ const DEPENDENTS: Record<DependentType, { key: string; to?: string }> = {
     key: "common:archive.dependents.filamentPreset",
     to: "/catalog/filament-presets/$id",
   },
-  // Their pages come with the Catalog's Filament tables (Step 20b).
-  filamentName: { key: "common:archive.dependents.filamentName" },
-  filamentColor: { key: "common:archive.dependents.filamentColor" },
+  filamentName: { key: "common:archive.dependents.filamentName", to: "/filament/names/$id/edit" },
+  filamentColor: {
+    key: "common:archive.dependents.filamentColor",
+    to: "/filament/colors/$id/edit",
+  },
   spool: { key: "common:archive.dependents.spool", to: "/filament/spools/$id" },
   print: { key: "common:archive.dependents.print", to: "/prints/$id" },
   order: { key: "common:archive.dependents.order", to: "/orders/$id" },

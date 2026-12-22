@@ -1,4 +1,5 @@
 import {
+  type FilamentName,
   type FilamentPreset,
   type Page,
   type Spool,
@@ -120,6 +121,10 @@ export const spoolTitle = (t: TFunction, s: Spool) =>
     number: String(s.number).padStart(3, "0"),
     color: s.colorName || s.colorHex,
   });
+
+/** A filament name's label in pickers and filters: its brand when it has one, else the name. */
+export const nameLabel = (t: TFunction, n: FilamentName) =>
+  n.brand ? t("filament:catalog.colors.option", { brand: n.brand, name: n.name }) : n.name;
 
 /**
  * The spools by id, with their names and what is left: a printer's live status shows the spool

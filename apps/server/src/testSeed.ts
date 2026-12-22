@@ -44,7 +44,7 @@ export function insertPreset<K extends PresetKind>(
     .get() as never;
 }
 
-/** One row of each of the 16 (ADR-0018), wired together the way real data is. */
+/** One row of each entity: ADR-0018's 16, plus the Catalog's names and colors (ADR-0029). */
 export async function seedOneOfEach(app: App, db: ReturnType<typeof openDb>) {
   const made = async (url: string, payload: object) => {
     const res = await app.inject({ method: "POST", url, payload });
@@ -70,6 +70,16 @@ export async function seedOneOfEach(app: App, db: ReturnType<typeof openDb>) {
     materialId: material.id,
     densityGcm3: 1.24,
     name: "Basic",
+  });
+  const filamentName = await made("/api/filament-names", {
+    brandId: filamentBrand.id,
+    materialId: material.id,
+    name: "PLA Matte",
+  });
+  const filamentColor = await made("/api/filament-colors", {
+    nameId: filamentName.id,
+    colorName: "Plum",
+    colorHex: "#950051",
   });
   const spool = await made("/api/filament/spools", {
     brandId: filamentBrand.id,
@@ -103,6 +113,8 @@ export async function seedOneOfEach(app: App, db: ReturnType<typeof openDb>) {
     filamentBrand,
     material,
     preset,
+    filamentName,
+    filamentColor,
     spool,
     project,
     client,

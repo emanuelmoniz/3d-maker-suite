@@ -32,7 +32,12 @@ import { CATALOG_TABS, CatalogPage, tabOf } from "./pages/catalog/CatalogPage.ts
 import { ClientDetailPage } from "./pages/clients/ClientDetailPage.tsx";
 import { ClientCreatePage, ClientEditPage } from "./pages/clients/ClientFormPage.tsx";
 import { ClientsPage } from "./pages/clients/ClientsPage.tsx";
-import { FilamentBrandFormPage, FilamentMaterialFormPage } from "./pages/filament/CatalogForms.tsx";
+import {
+  FilamentBrandFormPage,
+  FilamentColorFormPage,
+  FilamentMaterialFormPage,
+  FilamentNameFormPage,
+} from "./pages/filament/CatalogForms.tsx";
 import { FilamentPage } from "./pages/filament/FilamentPage.tsx";
 import { SpoolDetailPage } from "./pages/filament/SpoolDetailPage.tsx";
 import { SpoolCreatePage, SpoolEditPage } from "./pages/filament/SpoolFormPage.tsx";
@@ -552,6 +557,8 @@ const routes: AnyRoute[] = [
     [
       ["brands", FilamentBrandFormPage],
       ["materials", FilamentMaterialFormPage],
+      ["names", FilamentNameFormPage],
+      ["colors", FilamentColorFormPage],
     ] as const
   ).flatMap(([kind, page]) =>
     [`/filament/${kind}/new`, `/filament/${kind}/$id/edit`].map((path) =>
