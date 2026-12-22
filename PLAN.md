@@ -20,7 +20,7 @@ Only the plan in progress lives here. Earlier plans: 6.6.0 is in its release com
 | 11 | The filter and sort bar stays in view while scrolling | todo | Qwen | high | Sonnet | Medium |
 | 10 | Type in a filter: "ana" lists every client with "ana" in the name | todo | Qwen | xhigh | Opus | High |
 | 9 | Archived is a filter: Not archived, Archived or All | todo | Qwen | high | Sonnet | Medium |
-| 8 | Projects: one layout, the list | todo | Qwen | high | Sonnet | Medium |
+| 8 | Projects: one layout, the list | built | Qwen | high | Sonnet | Medium |
 | 7 | Search, filters and sort in a bar above every list | built | Claude · Sonnet | High | Opus | High |
 | 6 | Filters by client, project, printer… also take text (the API part) | built | Claude · Opus | High | Opus | High |
 | 5c | Settings → Data: import emails | built | Qwen | high | Sonnet | Medium |
@@ -434,7 +434,7 @@ Worked example: a file with `builtin-quote` (changed) and `a1b2` "Christmas", on
 **Verify log:** -
 
 ### Step 8 - Projects: one layout, the list
-**Status:** todo
+**Status:** built
 **Builder:** Qwen · high · **Verifier:** Sonnet · Medium
 **Needs:** Step 7
 **Read first:** `apps/web/src/pages/projects/ProjectsPage.tsx` · `apps/web/src/pages/DesignPage.tsx` lines 140-165 · `e2e/scroll.e2e.ts` · `wiki/Projects.md` lines 38-80
@@ -450,7 +450,16 @@ Worked example: a file with `builtin-quote` (changed) and `a1b2` "Christmas", on
 **Checks:** `pnpm check:changed --step 8 --e2e e2e/archive.e2e.ts e2e/scroll.e2e.ts e2e/tags-setting.e2e.ts e2e/project-slicing.e2e.ts e2e/projects-scan-header.e2e.ts e2e/app.e2e.ts`
 **Done when:** Projects shows only the list, also for someone whose browser remembered the grid; the search, tag, material and slicing filters work from the bar
 **Commit:** `feat(projects): one layout, the list`
-**Handoff:** -
+**Handoff:**
+- Changed: `apps/web/src/pages/projects/ProjectsPage.tsx` - only `ProjectsTable`; grid, view buttons, `FilterBar`, `Pager`, "no match" text, `View`/`VIEW_KEY`/`storedView`/`tagline`/`pick`/`set` and unused imports removed; empty state as on Clients; Materials cell adds Multicolor
+- Changed: `apps/web/src/components/FilterBar.tsx`, `apps/web/src/components/TagFilter.tsx` - deleted
+- Changed: `apps/web/src/pages/DesignPage.tsx` - FilterBar demo and `search` state removed; the table shows all sample rows
+- Changed: `apps/web/src/locales/en/{design,projects,tags}.json` - removed `design:filters.*`, `projects:filters.*`, `projects:sort.*`, `projects:view.*`, `tags:filter.*`
+- Changed: `e2e/archive.e2e.ts` - no `listView`/"List view"; the archived-mark test uses the "Lamp" table row (renamed "the projects list and the other tables mark archived rows")
+- Changed: `e2e/scroll.e2e.ts` - "Search by Project" · `e2e/tags-setting.e2e.ts` - no "Filter by Tags" button · `e2e/project-slicing.e2e.ts` - "No results" (both lines)
+- Changed: `wiki/Projects.md` - "Grid and list" → "The list" (picture beside the name, Multicolor under Materials); "Filters" describes the bar; anchors `projects-list` and the others the route map names kept. README names no grid: unchanged
+- Checks: `pnpm check:changed --step 8 --e2e e2e/archive.e2e.ts e2e/scroll.e2e.ts e2e/tags-setting.e2e.ts e2e/project-slicing.e2e.ts e2e/projects-scan-header.e2e.ts e2e/app.e2e.ts` → lint FAIL first (format of archive.e2e.ts), fixed with `biome format --write`, `pnpm lint` PASS; typecheck PASS, i18n:check PASS, wiki:check PASS, vitest related PASS, web build PASS, e2e PASS (60 passed, default limits). Tailwind diagnostics on both .tsx files: none
+- Doubts: DesignPage keeps its `DateRangePicker` demo, the only one on the page, so its `range` state stays (Scope 3 named `range` among the removed state but also says to keep that demo)
 **Fix list:** -
 **Verify log:** -
 

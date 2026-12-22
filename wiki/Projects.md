@@ -38,18 +38,14 @@ With no projects yet, the page says **No projects yet** and **Add the folders th
 
 A project is named by its number and name, for example `001-Dragon`.
 
-### Grid and list
+### The list
 
-Two buttons at the right switch between **Grid view** and **List view**. The app remembers your choice on this device.
-
-The grid shows one card per project: its picture, its name, and under it the materials, with **Multicolor** when it uses more than one color. A card with no picture shows a folder icon. An **Archived** label shows on archived projects. Press a card to open the project.
-
-The list shows the same projects as a table.
+The projects show as one table, with each project's picture beside its name. A project with no picture shows a folder icon.
 
 | Column | What it shows |
 |---|---|
 | **Project** | The picture, the name, which opens the project, and a link icon (**Open design page**) when the project has a design page. **Archived** and **Offline** labels show here too |
-| **Materials** | The materials of the project's models. A filter lists the materials found |
+| **Materials** | The materials of the project's models, then **Multicolor** when it uses more than one color. A filter lists the materials found |
 | **Cost** | The estimated production cost of its print setup, as the slice results add up. **No print setup yet** when the project has no setup. Sorting by it puts those first going up, and last going down |
 | **Slicing** | **Needs slicing** (in orange) or **Sliced**. Empty when no print setup exists. The filter also has **Not set up** |
 | **Last print** | When the project was last printed |
@@ -57,22 +53,23 @@ The list shows the same projects as a table.
 | **Files** | How many files the project has, or **No folder** |
 | The last column | **Archive** or **Restore**, and the selection checkbox for people with **Manage** |
 
-Search, filter and sort in the bar above the list. How the checkboxes, **Archive**, **Restore** and **Delete** work is on [Archive and delete](Archive-and-Delete.md).
+How the checkboxes, **Archive**, **Restore** and **Delete** work is on [Archive and delete](Archive-and-Delete.md).
 
 ### Filters
 
-Above the grid:
+As in every list, the search, the filters and the sort are in the bar above the table:
 
-| Filter | What it does |
+| Control | What it does |
 |---|---|
-| **Search projects** | Finds projects by name |
-| **Filter by tag** | Only projects with that tag. Shown when tags are on |
-| **Filter by material** | Only projects that use that material. Shown when any project has a material |
-| **Filter by slicing** | **Sliced or not**, **Needs slicing** or **Sliced** |
-| **Sort by** | **Name (A–Z)**, **Name (Z–A)**, **Last printed (newest)** or **Last printed (oldest)**. It starts at **Name (Z–A)**, so the highest number comes first |
+| **Search by Project** | Finds projects by name |
+| **Materials** | Only projects that use the materials you tick |
+| **Slicing** | **Needs slicing**, **Sliced** or **Not set up** |
+| **Last print** | Only projects last printed in a date range |
+| **Tags** | Only projects with that tag. Shown when tags are on |
+| **Sort** | By **Project**, **Cost** or **Last print**. It starts at **Project**, descending, so the highest number comes first |
 | **Show archived** | Adds archived projects to the list |
 
-**Clear filters** resets them. When nothing matches, the page says **No projects match these filters.** In the list view, the search, the filters and the sort sit in the bar above the list.
+**Clear filters** resets them. When nothing matches, the table says **No results**.
 
 The filters are kept in the address, so you can bookmark a filtered list.
 

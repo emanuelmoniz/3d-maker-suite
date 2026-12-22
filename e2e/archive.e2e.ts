@@ -98,7 +98,6 @@ const MODULES: {
   list: string;
   name: RegExp;
   seed: (api: Api) => Promise<unknown>;
-  listView?: boolean;
 }[] = [
   { module: "printers", list: "/printers", name: /Test Printer/, seed: (api) => seedPrinter(api) },
   {
@@ -118,7 +117,6 @@ const MODULES: {
     list: "/projects",
     name: /Lamp/,
     seed: (api) => seedProject(api, "Lamp"),
-    listView: true,
   },
   {
     module: "prints",
@@ -143,11 +141,10 @@ const MODULES: {
 
 const named = (verb: string, name: RegExp) => new RegExp(`^${verb} .*${name.source}`);
 
-for (const { module, list, name, seed, listView } of MODULES)
+for (const { module, list, name, seed } of MODULES)
   test(`${module}: archive, restore and delete from the list`, async ({ page, app }) => {
     await seed(app.api);
     await page.goto(list);
-    if (listView) await page.getByRole("button", { name: "List view" }).click();
 
     await page.getByRole("button", { name: named("Archive", name) }).click();
     await page.getByRole("dialog").getByRole("button", { name: "Archive" }).click();
@@ -186,10 +183,7 @@ test("Show archived adds archived rows to the active ones, marked", async ({ pag
   await expect(active).toBeVisible();
 });
 
-test("the projects grid and the tables without the switch mark archived rows", async ({
-  page,
-  app,
-}) => {
+test("the projects list and the other tables mark archived rows", async ({ page, app }) => {
   const printer = await seedPrinter(app.api);
   const project = await seedProject(app.api, "Lamp");
   await app.api("POST", "/api/prints", {
@@ -205,8 +199,8 @@ test("the projects grid and the tables without the switch mark archived rows", a
 
   await page.goto("/projects");
   await page.getByLabel("Show archived").check();
-  const card = page.getByRole("listitem").filter({ hasText: "Lamp" });
-  await expect(card.getByText("Archived", { exact: true })).toBeVisible();
+  const row = page.getByRole("row", { name: /Lamp/ });
+  await expect(row.getByText("Archived", { exact: true })).toBeVisible();
 
   await page.goto("/stats");
   for (const [table, name] of [

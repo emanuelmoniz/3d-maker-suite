@@ -42,7 +42,7 @@ test("tags setting: off hides column, picker and filters; on restores them", asy
   // A saved ?tagId= link shows every row while tags are off.
   await page.goto(`/projects?tagId=${tag.id}`);
   await expect(page.getByRole("link", { name: /Plain Two/ })).toBeVisible();
-  await expect(page.getByLabel("Filter by tag")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Filter by Tags" })).toHaveCount(0);
   await page.goto("/printers");
   await expect(page.getByRole("link", { name: /Test Printer/ })).toBeVisible();
   await expect(page.getByRole("columnheader", { name: "Tags" })).toHaveCount(0);

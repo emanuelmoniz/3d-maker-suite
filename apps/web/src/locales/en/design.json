@@ -24,7 +24,6 @@
     "filament": "Filament"
   },
   "states": { "working": "Working", "maintenance": "Maintenance", "inoperative": "Inoperative" },
-  "filters": { "search": "Search printers" },
   "form": {
     "name": "Printer name",
     "nameHint": "Shown across the app.",

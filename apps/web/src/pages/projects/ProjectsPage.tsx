@@ -5,20 +5,15 @@ import {
   projectFilters,
 } from "@3d-maker-suite/core";
 import { Link } from "@tanstack/react-router";
-import { ExternalLink, FolderKanban, LayoutGrid, List, Plus, ScanSearch } from "lucide-react";
-import { useState } from "react";
+import { ExternalLink, FolderKanban, Plus, ScanSearch } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { ArchivedBadge, archiveColumn } from "../../components/ArchiveActions.tsx";
 import { Button } from "../../components/Button.tsx";
-import { Combobox } from "../../components/Combobox.tsx";
-import { DataTable, type ListQuery, Pager, ShowArchived } from "../../components/DataTable.tsx";
+import { DataTable, type ListQuery } from "../../components/DataTable.tsx";
 import { EmptyState } from "../../components/EmptyState.tsx";
-import { FilterBar } from "../../components/FilterBar.tsx";
-import { inputClass } from "../../components/FormField.tsx";
 import { PageHeader } from "../../components/PageHeader.tsx";
 import { RootStateBadge } from "../../components/RootStateBadge.tsx";
 import { SettingsLink, useCanSettings } from "../../components/SettingsLink.tsx";
-import { TagFilter } from "../../components/TagFilter.tsx";
 import { Write } from "../../components/Write.tsx";
 import { useMoney } from "../../lib/cost.ts";
 import { cx, textLink } from "../../lib/cx.ts";
@@ -31,19 +26,6 @@ import {
   useScan,
 } from "../../lib/projects.ts";
 import { useTagColumn } from "../../lib/tags.ts";
-
-type View = "grid" | "list";
-const VIEW_KEY = "projects.view";
-const storedView = (): View => {
-  try {
-    return localStorage.getItem(VIEW_KEY) === "list" ? "list" : "grid";
-  } catch {
-    return "grid";
-  }
-};
-
-const tagline = (p: Project, multicolor: string) =>
-  [...p.meta.materials, ...(p.meta.multicolor ? [multicolor] : [])].join(" · ");
 
 function Thumb({ p, className }: { p: Project; className: string }) {
   return p.thumbnailPath ? (
@@ -179,7 +161,11 @@ export function ProjectsTable({
         {
           id: "materials",
           header: t("projects:list.columns.materials"),
-          cell: (p) => p.meta.materials.join(" · "),
+          cell: (p) =>
+            [
+              ...p.meta.materials,
+              ...(p.meta.multicolor ? [t("projects:list.multicolor")] : []),
+            ].join(" · "),
           filter: "material",
           filterOptions: materials.map((m) => ({ value: m, label: m })),
         },
@@ -238,8 +224,6 @@ export function ProjectsTable({
 
 export function ProjectsPage() {
   const { t } = useTranslation();
-  const [view, setView] = useState(storedView);
-  // One list query for both views: the filter bar sets filters, the table or pager the rest.
   const [query, setQuery] = useUrlListQuery();
   const { status: scanStatus, start: scanStart } = useScan();
   const scanning = scanStatus?.state === "running" || scanStart.isPending;
@@ -250,22 +234,6 @@ export function ProjectsPage() {
   );
   const hasArchived = useHasArchived(["projects", "list"], "/api/projects");
   const maySetUp = useCanSettings("projects");
-  const materials = useProjectMaterials().data ?? [];
-  const set = (patch: ListQuery, keepPage = false) => {
-    const next: ListQuery = { ...query, ...patch };
-    if (!keepPage) delete next.page;
-    for (const k of Object.keys(next)) if (!next[k]?.trim()) delete next[k];
-    setQuery(next);
-  };
-  const { name = "", tagId = "", material = "", slicing = "" } = query;
-  const filtered = !!(name || tagId || material || slicing);
-  const rows = data?.items ?? [];
-  const pick = (v: View) => {
-    setView(v);
-    try {
-      localStorage.setItem(VIEW_KEY, v);
-    } catch {}
-  };
   const add = (
     <Link to="/projects/new" className={`${linkButton} bg-accent text-accent-fg`}>
       <Plus className="size-4" aria-hidden />
@@ -296,7 +264,7 @@ export function ProjectsPage() {
         </p>
       )}
       <ScanPanel status={scanStatus} start={scanStart} />
-      {data && !data.total && !filtered && !query.archived && !hasArchived ? (
+      {data && !data.total && !Object.keys(query).length && !hasArchived ? (
         <EmptyState
           icon={FolderKanban}
           title={t("projects:list.emptyTitle")}
@@ -315,125 +283,12 @@ export function ProjectsPage() {
         />
       ) : (
         data && (
-          <>
-            <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-              {view === "grid" && (
-                <FilterBar
-                  className="flex-1"
-                  search={name}
-                  onSearchChange={(v) => set({ name: v })}
-                  searchLabel={t("projects:filters.search")}
-                  onReset={
-                    filtered
-                      ? () => set({ name: "", tagId: "", material: "", slicing: "" })
-                      : undefined
-                  }
-                >
-                  <TagFilter value={tagId} onChange={(v) => set({ tagId: v })} />
-                  {materials.length > 0 && (
-                    <Combobox
-                      aria-label={t("projects:filters.material")}
-                      className={`${inputClass} w-auto!`}
-                      value={material}
-                      onChange={(v) => set({ material: v })}
-                      options={[
-                        { value: "", label: t("projects:filters.allMaterials") },
-                        ...materials.map((m) => ({ value: m, label: m })),
-                      ]}
-                    />
-                  )}
-                  <Combobox
-                    aria-label={t("projects:filters.slicing")}
-                    className={`${inputClass} w-auto!`}
-                    value={slicing}
-                    onChange={(v) => set({ slicing: v })}
-                    options={[
-                      { value: "", label: t("projects:filters.allSlicing") },
-                      { value: "needed", label: t("projects:list.slicing.needed") },
-                      { value: "done", label: t("projects:list.slicing.done") },
-                    ]}
-                  />
-                  <Combobox
-                    aria-label={t("projects:sort.label")}
-                    className={`${inputClass} w-auto!`}
-                    value={query.sort ?? "-name"}
-                    onChange={(v) => set({ sort: v })}
-                    options={(
-                      [
-                        ["name", "projects:sort.nameAsc"],
-                        ["-name", "projects:sort.nameDesc"],
-                        ["-lastPrintAt", "projects:sort.lastPrintDesc"],
-                        ["lastPrintAt", "projects:sort.lastPrintAsc"],
-                      ] as const
-                    ).map(([v, key]) => ({ value: v, label: t(key) }))}
-                  />
-                  <ShowArchived
-                    checked={query.archived === "all"}
-                    onChange={(on) => set({ archived: on ? "all" : "" })}
-                  />
-                </FilterBar>
-              )}
-              <fieldset className="m-0 flex gap-1 border-0 p-0">
-                <legend className="sr-only">{t("projects:view.label")}</legend>
-                {(
-                  [
-                    ["grid", LayoutGrid, "projects:view.grid"],
-                    ["list", List, "projects:view.list"],
-                  ] as const
-                ).map(([v, Icon, key]) => (
-                  <Button
-                    key={v}
-                    variant={view === v ? "primary" : "secondary"}
-                    aria-pressed={view === v}
-                    aria-label={t(key)}
-                    onClick={() => pick(v)}
-                  >
-                    <Icon className="size-4" aria-hidden />
-                  </Button>
-                ))}
-              </fieldset>
-            </div>
-            {view === "grid" && !rows.length ? (
-              <p className="text-muted">{t("projects:filters.none")}</p>
-            ) : view === "grid" ? (
-              <div className="flex flex-col gap-3">
-                <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
-                  {rows.map((p) => (
-                    <li key={p.id}>
-                      <Link
-                        to="/projects/$id"
-                        params={{ id: p.id }}
-                        className="relative block overflow-hidden rounded-lg border border-border bg-surface hover:border-accent"
-                      >
-                        <Thumb p={p} className="aspect-square w-full" />
-                        {p.archivedAt && (
-                          <span className="absolute left-2 top-2 rounded-full bg-surface">
-                            <ArchivedBadge />
-                          </span>
-                        )}
-                        <span className="block p-2">
-                          <span className="line-clamp-2 min-h-[2lh] font-medium">
-                            {projectName(t, p)}
-                          </span>
-                          <span className="block truncate text-muted">
-                            {tagline(p, t("projects:list.multicolor")) || "\u00a0"}
-                          </span>
-                        </span>
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-                <Pager query={query} total={data.total} onChange={set} />
-              </div>
-            ) : (
-              <ProjectsTable
-                rows={rows}
-                total={data.total}
-                query={query}
-                onQueryChange={setQuery}
-              />
-            )}
-          </>
+          <ProjectsTable
+            rows={data.items}
+            total={data.total}
+            query={query}
+            onQueryChange={setQuery}
+          />
         )
       )}
     </>

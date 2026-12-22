@@ -144,26 +144,6 @@
     "bodyFolder": "The project is deleted, and its folder too if no file is left in it. This can't be undone.",
     "bodyKept": "The project is deleted, once its kept folder {{path}} has no files left. This can't be undone."
   },
-  "filters": {
-    "search": "Search projects",
-    "material": "Filter by material",
-    "allMaterials": "All materials",
-    "none": "No projects match these filters.",
-    "slicing": "Filter by slicing",
-    "allSlicing": "Sliced or not"
-  },
-  "sort": {
-    "label": "Sort by",
-    "nameAsc": "Name (A–Z)",
-    "nameDesc": "Name (Z–A)",
-    "lastPrintDesc": "Last printed (newest)",
-    "lastPrintAsc": "Last printed (oldest)"
-  },
-  "view": {
-    "label": "View",
-    "grid": "Grid view",
-    "list": "List view"
-  },
   "viewer": {
     "loading": "Loading 3D preview…",
     "label": "3D preview of {{name}}",

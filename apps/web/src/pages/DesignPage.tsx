@@ -7,7 +7,6 @@ import { ConfirmDialog } from "../components/ConfirmDialog.tsx";
 import { DataTable } from "../components/DataTable.tsx";
 import { type DateRange, DateRangePicker } from "../components/DateRangePicker.tsx";
 import { EmptyState } from "../components/EmptyState.tsx";
-import { FilterBar } from "../components/FilterBar.tsx";
 import { FormField, inputClass } from "../components/FormField.tsx";
 import { PageHeader } from "../components/PageHeader.tsx";
 import { LazyRichTextEditor } from "../components/richText/index.tsx";
@@ -101,12 +100,10 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 export function DesignPage() {
   const { t } = useTranslation();
   const { accent, setAccent } = useTheme();
-  const [search, setSearch] = useState("");
   const [range, setRange] = useState<DateRange>({});
   const [confirm, setConfirm] = useState(false);
   const [name, setName] = useState("");
   const [rich, setRich] = useState<RichDoc>(SAMPLE_RICH);
-  const rows = ROWS.filter((r) => r.name.toLowerCase().includes(search.toLowerCase()));
 
   return (
     <>
@@ -144,25 +141,11 @@ export function DesignPage() {
 
       <Section title={t("design:sections.table")}>
         <div className="mb-3 flex flex-wrap items-center gap-2">
-          <FilterBar
-            search={search}
-            onSearchChange={setSearch}
-            searchLabel={t("design:filters.search")}
-            onReset={
-              search || range.from || range.to
-                ? () => {
-                    setSearch("");
-                    setRange({});
-                  }
-                : undefined
-            }
-          >
-            <DateRangePicker value={range} onChange={setRange} />
-          </FilterBar>
+          <DateRangePicker value={range} onChange={setRange} />
         </div>
         <DataTable
           label={t("design:table.label")}
-          rows={rows}
+          rows={ROWS}
           rowKey={(r) => r.id}
           columns={[
             {

@@ -169,7 +169,7 @@ test("slicing a project with the mock slicer: results, estimate, list filter, re
   await page.goto("/projects?slicing=done");
   await expect(page.getByRole("link", { name: /Benchy/ }).first()).toBeVisible();
   await page.goto("/projects?slicing=needed");
-  await expect(page.getByText("No projects match these filters.")).toBeVisible();
+  await expect(page.getByText("No results")).toBeVisible();
 
   // The file changes on disk: that plate needs slicing again.
   appendFileSync(file, "changed");
@@ -230,7 +230,7 @@ test("a plate and a file count several times in the production cost", async ({ p
   await expect(page.getByText("Print time: 6h").first()).toBeVisible();
   // Changing a number needs no new slice.
   await page.goto("/projects?slicing=needed");
-  await expect(page.getByText("No projects match these filters.")).toBeVisible();
+  await expect(page.getByText("No results")).toBeVisible();
 
   // The edit page opens with the numbers.
   await page.goto(`/projects/${project.id}/edit`);
