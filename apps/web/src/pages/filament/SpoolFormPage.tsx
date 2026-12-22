@@ -1,6 +1,6 @@
-import { SPOOL_STATUSES, type Spool, spoolPresets } from "@3d-maker-suite/core";
+import { type FilamentColor, SPOOL_STATUSES, type Spool, spoolPresets } from "@3d-maker-suite/core";
 import { useNavigate, useParams } from "@tanstack/react-router";
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "../../components/Button.tsx";
 import { Combobox } from "../../components/Combobox.tsx";
@@ -10,7 +10,7 @@ import { ItemMissing } from "../../components/ItemMissing.tsx";
 import { PageHeader } from "../../components/PageHeader.tsx";
 import { SaveBar, useBack, useFormDirty } from "../../components/SaveBar.tsx";
 import { TagPicker } from "../../components/TagPicker.tsx";
-import { isConflict, useCatalogWithArchived } from "../../lib/catalog.ts";
+import { isConflict, useCatalogWithArchived, useFilamentColors } from "../../lib/catalog.ts";
 import {
   useCreateSpool,
   useFilamentPreset,
@@ -67,6 +67,18 @@ export function SpoolForm({
   const tags = useTagEditor("spool", spool?.id);
   const prefs = usePreferences().data?.values;
   const preset = usePresetPick(spool, { brandId, materialId, presetId });
+  const colors = useFilamentColors().data ?? [];
+  // The Catalog color the five fields were filled from; it fills the block's defaults and its key,
+  // so a pick remounts them with the color's values. None keeps it: only colorId goes away.
+  const [picked, setPicked] = useState<FilamentColor | undefined>(undefined);
+  const pickFilament = (id: string) => {
+    const color = colors.find((c) => c.id === id);
+    if (!color) return;
+    setPicked(color);
+    preset.setBrandId(color.brandId ?? "");
+    preset.setMaterialId(color.materialId);
+    preset.setName(color.name);
+  };
   const onSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const form = e.currentTarget;
@@ -90,6 +102,7 @@ export function SpoolForm({
       openedAt: date("openedAt"),
       location: text(f, "location") || null,
       presetId: text(f, "presetId") || null,
+      colorId: text(f, "colorId") || null,
     };
     const done = async (saved: Spool) => {
       await tags.persist(saved.id);
@@ -146,52 +159,87 @@ export function SpoolForm({
         { type: "number", min: 1, step: 1, defaultValue: spool?.number },
         spool ? undefined : t("filament:spools.numberHint"),
       )}
-      <CatalogSelect
-        kind="filament-brands"
-        name="brandId"
-        label={t("filament:spools.brand")}
-        addLabel={t("filament:catalog.brands.add")}
-        defaultValue={spool?.brandId ?? brandId}
-        onPick={(r) => preset.setBrandId(r?.id ?? "")}
-      />
-      <CatalogSelect
-        kind="filament-materials"
-        name="materialId"
-        label={t("filament:spools.material")}
-        addLabel={t("filament:catalog.materials.add")}
-        required
-        defaultValue={spool?.materialId ?? materialId}
-        onPick={(r) => preset.setMaterialId(r?.id ?? "")}
-      />
-      {field(
-        "filamentName",
-        "filament:spools.filamentName",
-        { defaultValue: spool?.name ?? "", onChange: (e) => preset.setName(e.target.value) },
-        t("filament:spools.filamentNameHint"),
-      )}
-      <FormField label={t("filament:spools.preset")} hint={preset.hint}>
+      <FormField label={t("filament:spools.filament")} hint={t("filament:spools.filamentHint")}>
         {(p) => (
           <Combobox
             {...p}
-            name="presetId"
-            value={preset.value}
-            onChange={preset.setPresetId}
-            options={preset.options}
+            name="colorId"
+            defaultValue={spool?.colorId ?? ""}
+            onChange={pickFilament}
+            options={[
+              { value: "", label: t("filament:spools.filamentNone") },
+              ...colors.map((c) => ({
+                value: c.id,
+                label: c.brand
+                  ? t("filament:spools.filamentOption", {
+                      brand: c.brand,
+                      name: c.name,
+                      color: c.colorName,
+                    })
+                  : t("filament:spools.filamentOptionNoBrand", {
+                      name: c.name,
+                      color: c.colorName,
+                    }),
+                color: c.colorHex,
+              })),
+            ]}
           />
         )}
       </FormField>
-      <FormField label={t("filament:spools.color")}>
-        {(p) => (
-          <input
-            {...p}
-            name="color"
-            type="color"
-            defaultValue={spool?.colorHex ?? colorHex ?? "#808080"}
-            className={inputClass}
-          />
+      {/* key: the fields are uncontrolled, so a pick remounts them with the color's values. */}
+      <Fragment key={picked?.id ?? "none"}>
+        <CatalogSelect
+          kind="filament-brands"
+          name="brandId"
+          label={t("filament:spools.brand")}
+          addLabel={t("filament:catalog.brands.add")}
+          defaultValue={picked?.brandId ?? spool?.brandId ?? brandId}
+          onPick={(r) => preset.setBrandId(r?.id ?? "")}
+        />
+        <CatalogSelect
+          kind="filament-materials"
+          name="materialId"
+          label={t("filament:spools.material")}
+          addLabel={t("filament:catalog.materials.add")}
+          required
+          defaultValue={picked?.materialId ?? spool?.materialId ?? materialId}
+          onPick={(r) => preset.setMaterialId(r?.id ?? "")}
+        />
+        {field(
+          "filamentName",
+          "filament:spools.filamentName",
+          {
+            defaultValue: picked?.name ?? spool?.name ?? "",
+            onChange: (e) => preset.setName(e.target.value),
+          },
+          t("filament:spools.filamentNameHint"),
         )}
-      </FormField>
-      {field("colorName", "filament:spools.colorName", { defaultValue: spool?.colorName ?? "" })}
+        <FormField label={t("filament:spools.preset")} hint={preset.hint}>
+          {(p) => (
+            <Combobox
+              {...p}
+              name="presetId"
+              value={preset.value}
+              onChange={preset.setPresetId}
+              options={preset.options}
+            />
+          )}
+        </FormField>
+        <FormField label={t("filament:spools.color")}>
+          {(p) => (
+            <input
+              {...p}
+              name="color"
+              type="color"
+              defaultValue={picked?.colorHex ?? spool?.colorHex ?? colorHex ?? "#808080"}
+              className={inputClass}
+            />
+          )}
+        </FormField>
+        {field("colorName", "filament:spools.colorName", {
+          defaultValue: picked?.colorName ?? spool?.colorName ?? "",
+        })}
+      </Fragment>
       {field(
         "initial",
         "filament:spools.initial",

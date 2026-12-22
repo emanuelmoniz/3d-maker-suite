@@ -28,7 +28,7 @@ Only the plan in progress lives here. Earlier plans: 6.6.0 is in its release com
 | 22 | The server keeps the filament database's latest copy, and checks for a newer one | todo | Qwen | xhigh | Sonnet | High | Opus | High |
 | 21b | The Open Filament Database copy shipped with the app, refreshed at every release | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 21 | The Open Filament Database integration (adapter) | todo | Qwen | xhigh | Sonnet | High | Opus | High |
-| 20c | Spool form: pick the filament from the Catalog's colors | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 20c | Spool form: pick the filament from the Catalog's colors | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 20b | Catalog → Filament: the Filament names and Filament colors tables, entered by hand | ✅ verified | Qwen | xhigh | Sonnet | High | Sonnet | Medium |
 | 20 | Catalog: filament names, filament colors and their codes (tables, API, rights) | ✅ verified | none | - | Sonnet | High | Opus | High |
 | 19 | Filament codes and the filament catalog format (core) | ✅ verified | Qwen | xhigh | Sonnet | High | Opus | High |
@@ -149,7 +149,7 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 
 
 ### Step 20c - Spool form: pick the filament from the Catalog's colors
-**Status:** todo
+**Status:** verified
 **Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
 **Needs:** Step 20b
 **Read first:** `apps/web/src/pages/filament/SpoolFormPage.tsx` lines 30-200 (`SpoolForm`: the fields are uncontrolled, read from `FormData` on submit) · `apps/web/src/pages/filament/CatalogSelect.tsx`
@@ -168,7 +168,8 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 **Commit:** `feat(filament): pick a spool's filament from the Catalog's colors`
 **Handoff:** -
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · clean · nothing
 
 
 ### Step 21 - The Open Filament Database integration (adapter)

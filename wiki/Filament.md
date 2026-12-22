@@ -59,6 +59,7 @@ The **Archived** filter finds archived spools: **Archived** for only those, **Al
 | Field | What it means | Required | Example |
 |---|---|---|---|
 | **Number** | The spool's number, shown before its name. Leave it empty for the next free number. Each number is used once, archived spools too | No | `12` |
+| **Filament** | A color from the [Catalog's Filament tab](Catalog.md#filament-colors). Picking one fills Brand, Material, Name, Color and Color name with its values; the fields stay editable, and the spool keeps its own values with a link saying where it came from. **None** clears only the link | No | `Bambu Lab · PLA Matte · Plum` |
 | **Brand** | The filament brand. **Add brand** next to it adds one | No | `Bambu Lab` |
 | **Material** | The material. **Add material** next to it adds one | Yes | `PLA` |
 | **Name** | The filament line. Leave it empty for the material alone | No | `PLA Basic` |
@@ -134,10 +135,9 @@ The **History** list under the form has a line for each change with its date, th
 
 1. Open **Filament**.
 2. Press **Add spool**.
-3. Pick the **Material**, and the **Brand** if you know it.
-4. Pick the **Color**.
-5. Fill in the weights and the price if you want costs and a low warning.
-6. Press **Save spool**.
+3. Pick a **Filament** color from the Catalog: it fills the Brand, Material, Name and Color fields, which stay editable. Or pick the **Material**, the **Brand** and the **Color** by hand.
+4. Fill in the weights and the price if you want costs and a low warning.
+5. Press **Save spool**.
 
 ### Use up a spool
 
