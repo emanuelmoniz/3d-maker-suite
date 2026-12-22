@@ -1,6 +1,6 @@
 # 3D Maker Suite - Plan 6.7.0 (open plan), then 6.8.0
 
-Steps 1 to 18, 27 to 29, 32 to 44, 46 and 46b are 6.7.0 (27 to 29 and 32 to 34 sit before Step 18, 35 to 46b after it, Step 39 last: the closing step) and end with its release step; steps 19 to 26b are 6.8.0 (scan codes to add spools, the Open Filament Database) and end with the 6.8.0 release step. A 6.8.0 step is built only after 6.7.0 is released, so no 6.8.0 work lands in 6.7.0.
+Steps 1 to 18, 27 to 29, 32 to 44, 46, 46b, 53, 53b, 54, 55 to 57b and 47 to 52 are 6.7.0 (27 to 29 and 32 to 34 sit before Step 18, 35 to 46b after it; 6.7.0-alpha.1 shipped up to Step 39, its closing step; then 53 to 57b, the design system 47 to 51, and Step 52 last: the closing step) and end with its release step; steps 19 to 26b are 6.8.0 (scan codes to add spools, the Open Filament Database) and end with the 6.8.0 release step. A 6.8.0 step is built only after 6.7.0 is released, so no 6.8.0 work lands in 6.7.0.
 
 Only the plan in progress lives here. Earlier plans: 6.6.0 is in its release commit, `git show 512acbd99bd3e7ae8ada7acb3c16fcfadc0124d0:PLAN.md`; 4.1.0 to 6.5.0 were removed on 2026-12-16, `git show b9acda840c26a709211436fe2c0b3498bfb273f0:PLAN.md`. Hardware tests still to run are in `plans/real-world-tests.md` (R1 to R16).
 
@@ -33,7 +33,7 @@ Only the plan in progress lives here. Earlier plans: 6.6.0 is in its release com
 | 20 | Catalog: filament names, filament colors and their codes (tables, API, rights) | todo | none | - | Sonnet | High | Opus | High |
 | 19 | Filament codes and the filament catalog format (core) | todo | Qwen | xhigh | Sonnet | High | Opus | High |
 | Release 6.7.0 | Docs, push & stable release | todo | none | - | Haiku | Low | none | - |
-| 52 | Closing: the default logo, the process presets' headers and the design system's screens, the tests again, and new screenshots | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 52 | Closing: the default logo, the process presets' headers, the resize and wrapping fixes and the design system's screens, the tests again, and new screenshots | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 51 | pnpm design:check: the design system's rules, checked | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 50e | Retired shapes: small corners and small shadows | todo | Qwen | low | Haiku | Low | Sonnet | Medium |
 | 50d | Textareas: every one is a Textarea | todo | Qwen | low | Haiku | Low | Sonnet | Medium |
@@ -48,6 +48,11 @@ Only the plan in progress lives here. Earlier plans: 6.6.0 is in its release com
 | 47c | The design system's docs: docs/design/, ADR-0030 | todo | Qwen | medium | Sonnet | Low | Sonnet | Medium |
 | 47b | Dialogs: three named widths | todo | Qwen | low | Haiku | Low | Sonnet | Medium |
 | 47 | Colors: text on a red fill, a darker warning yellow, and stronger input edges | todo | Qwen | low | Haiku | Low | Sonnet | Medium |
+| 57b | Two pages that scroll sideways on a phone: a preset's layer chips and a catalog image row | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 57 | No word split mid-letter: `break-all` goes, setting names wrap at their `_` | todo | Qwen | medium | Sonnet | Low | Sonnet | Medium |
+| 56b | Filters & Order: Order moves to the next line first, the filters wrap only after | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 56 | Filters & Order: the rule that moves Order first, and its measure (the maths) | todo | Qwen | xhigh | Sonnet | High | Sonnet | Medium |
+| 55 | Cards: a card's fields per row follow the window, so a resize never takes them back | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 54 | Process presets table: "Nozzle" and "Layer" as column names | todo | Qwen | low | Haiku | Low | Sonnet | Medium |
 | 53b | The default favicon takes the accent color | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 53 | The default logo takes the accent color (sidebar and sign-in page) | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
@@ -1351,6 +1356,191 @@ Worked example (Clients: search, Mobile, VAT, Email, Not archived; Order 173 px)
 **Fix list:** -
 **Verify log:** -
 
+<!-- Resizing and wrapping, asked on 2026-12-22 and measured that day on a copy of the user's data (every page reached by a link, 1440 to 360 px and back, real 15 px scrollbars): Steps 55 to 57b ship in 6.7.0 after the 6.7.0-alpha.1 cut and before the design system; Step 52 closes them too. -->
+
+### Step 55 - Cards: a card's fields per row follow the window, so a resize never takes them back
+**Status:** todo
+**Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
+**Needs:** none
+**Read first:** `apps/web/src/lib/cardLayout.ts` (`fieldsPerRow`, `shellBonus`, `useCardLayout`: `room` and the two `setWidth` calls, lines 75-107 and 180-190) · `apps/web/src/lib/cardLayout.test.ts` (the `fieldsPerRow` and `shellBonus` tests) · `apps/web/src/components/DataTable.tsx` lines 331-366 (`useCardLayout`'s `width` → `per` → `--per`) · Step 44's Scope above (the same cause, for one line or cards)
+**Copy from:** Step 44's `shellBonus` monotone test in `cardLayout.test.ts` (for the `fieldsPerRow` one) · Step 44's e2e test `"resizing the window, a list goes from one line to cards once, never back"` in `e2e/list-cards.e2e.ts` (its widths, the two-frame wait, the failure message) for the new e2e test
+**Scope:** The user's words: "the card item for tables still have problems going back and forward, in particular in prints page." Measured on 2026-12-22 on a copy of the user's data (window narrowed in 4 px steps, real 15 px scrollbars): Step 44 fixed when a list turns into cards, but **inside** the cards the fields still jump. A print card (4 fields and a checkbox) goes 1 line of fields → 2 → **1** → 2 → **1** → 2 → **1** while the window narrows, at 1024, 800 and 712 px; Printers' card 3 lines → 2 at 784 and 696 px; the Users card at 1024; the Alerts history card at 767 and 680. Two causes, both in `cardLayout.ts`:
+- `fieldsPerRow` gets the list's **real** width (`setWidth(b.clientWidth)`), which grows by up to 167 px when the window narrows past 1024 and 768 px (the sidebar shrinks; Step 44's `shellBonus`).
+- `fieldsPerRow`'s least field width is 150 px, but 130 px **under 600 px**, so a card 599 px wide fits 4 fields per row and one 600 px wide only 3: narrowing past 600 px gives **more** fields per row.
+The fix: judge the fields per row on the same width as the layout (the box minus `shellBonus`), and move the 130 px rule to under 680 px, where both rules give 4, so a wider card never gets fewer fields per row. The card itself still takes its real width (its fields share it); only how many fields share a row changes.
+1. `apps/web/src/lib/cardLayout.ts`, `fieldsPerRow`: `const min = width < 600 ? 130 : 150;` → `const min = width < 680 ? 130 : 150;`. Doc comment: "(150 px, 130 under 600 px)" → "(150 px, 130 under 680 px: at 679 and 680 px both give 4, so a wider card never gets fewer fields per row, 6.7.0 Step 55)". Values: `fieldsPerRow(4, 599)` 4 (today 4); `fieldsPerRow(4, 600)` **4** (today 2: 3 fit, so 2 rows of 2); `fieldsPerRow(4, 679)` 4; `fieldsPerRow(4, 680)` 4; `fieldsPerRow(5, 679)` 3; `fieldsPerRow(5, 680)` 3; `fieldsPerRow(4, 579)` 2; `fieldsPerRow(4, 580)` 4.
+2. `useCardLayout`: both `setWidth(b.clientWidth)` (in `measure`, line 107, and in the `ResizeObserver` callback, line 185) → `setWidth(Math.max(0, room(b)))`. The comment above `room` (lines 78-79): "the fields per row still use the real width (`setWidth`)" → "the fields per row use the same width (`setWidth`), so they don't jump back either (6.7.0 Step 55)". The hook's return type stays `{ layout, width }`; add to its doc comment: "`width` is the box minus `shellBonus`: what the fields per row are judged on, not the card's drawn width."
+3. `DataTable.tsx` line 353, the comment only: "The card's border and padding (p-3, and pl-12 beside a checkbox) come off the list's width." → "The card's border and padding (p-3, and pl-12 beside a checkbox) come off the width the layout is judged on (the list's, minus `shellBonus`: 6.7.0 Step 55)." No code change in `DataTable.tsx`.
+4. Worked example, the Prints list (4 fields, a checkbox: the card's inside is the judged width − 62; window → list box with a 15 px scrollbar → judged → inside → fields per row → lines of fields). 1259 → 956 → 956 → 894 → 4 → 1 line (the list just turned into cards); 1024 → 721 → 721 → 659 → 4 → 1 (today 2); 1023 → 888 → 721 → 659 → 4 → 1; 800 → 665 → 665 → 603 → 4 → 1 (today 2); 778 → 643 → 643 → 581 → 4 → 1; 776 → 641 → 641 → 579 → 2 → 2 lines; 767 → 720 → 633 (`shellBonus(767)` 87) → 571 → 2 → 2 (today 1); 704 → 657 → 633 (`shellBonus(704)` 24) → 571 → 2 → 2 (today 1); 390 → 343 → 343 → 281 → 2 → 2; 360 → 313 → 313 → 251 → 1 → 4 lines. Narrowing, the print card goes 1 → 2 → 4 lines of fields and never back.
+5. A list in a closed section (a project's Prints, Catalog settings' "What Bambu Studio syncs": its box is 0 px wide) is measured against nothing today: the sweep saw it turn `several` at 1023 px (0 − 167 < 0) and `line` again at 624. Nobody sees it, but when the section opens its first frame can be the wrong layout. In `measure` and in the `ResizeObserver` callback, return at once when `b.clientWidth === 0` (after the `if (!b || !t) return;` in `measure`; first thing in the callback): a hidden list keeps its layout, and opening it (0 → its width) fires the `ResizeObserver`, which measures. jsdom's boxes are 0 wide too: the layout there stays `line`, as today.
+6. Accepted: between 768 and 1023 px and between 680 and 767 px a card is up to 167 px wider than the width its fields per row are judged on, so its fields are wider than at the next wider window (they share the card's real width). A long title or a field whose content is wider than its share may take one line fewer there: that is the text using the room, not the fields changing rows. No JavaScript beyond this, no hysteresis.
+**i18n:** none
+**Tests:** `apps/web/src/lib/cardLayout.test.ts`, in `describe("fieldsPerRow")`: the 8 values of Scope 1 in a new `it("…at 600 and 680 px…")`, and `it("never gives fewer fields per row to a wider card")`: for `n` from 1 to 12 and `w` from 1 to 1600, `fieldsPerRow(n, w) >= fieldsPerRow(n, w - 1)` (collect the failures as `"n=… w=…"` strings and `expect(bad).toEqual([])`); the existing three cases stay (they don't change) · e2e `e2e/list-cards.e2e.ts`, new test after Step 44's, `"resizing the window, a card's fields never go back to fewer lines"`: `const printer = await seedPrinter(app.api);` then 3 prints with `app.api("POST", "/api/prints", { printerId: printer.id, startedAt: new Date().toISOString(), usages: [], title: \`Print ${i}\`, outcome: "success" })` (as the `"prints: a card has its title…"` test), and `seed(app.api)`, then `asAdmin(page)` (as Step 44's test); for `"/prints"` and `"/printers"`: Step 44's widths (1400 to 360 in steps of 16, plus 1030, 1024, 1023, 1018, 790, 782, 781, 774, 768, 767, 762, 700, 690, 680, sorted wide to narrow), the two-frame wait, then in one `page.evaluate` on the first `table[data-layout]`: when its `data-layout` is `several`, the number of distinct rounded tops of `tbody tr:first-child > td[data-role='field']`, else 0; expect each width's count ≥ the one before (failure message: route, width, before → now). Run it once without the change (`git stash`) and see it fail on `/prints` (today 600 px inside is crossed at a 782 px window); say in the Handoff if it didn't
+**Docs:** `docs/adr/0028-card-lists.md` line 29 (**several**): "with `min` 150 px, or 130 px when the list is under 600 px" → "with `min` 150 px, or 130 px under 680 px (both give 4 there, so a wider card never gets fewer per row), and `w` the list's width minus `shellBonus`, the width the layout is judged on (6.7.0 Step 55)" · line 32 (**Measuring**), after Step 44's sentence: "The fields per row are judged on the same width, so they don't jump back either (6.7.0 Step 55)." · `wiki/`: none (no page says how many fields a card puts on a row) · screenshots: no (1280 and 390 px change nothing: at 390 the list is 358 px, under 600 before and after)
+**Checks:** `pnpm check:changed --step 55 --e2e e2e/list-cards.e2e.ts`
+**Done when:** a list in a closed section isn't measured until it opens; narrowing the window slowly from 1400 to 360 px on Prints, Printers, Users and Alerts, a card's fields only ever take more lines, never fewer, and the same backwards; `fieldsPerRow` never gives a wider card fewer fields per row; the tests pass
+**Commit:** `fix(lists): a card's fields per row follow the window, so a resize never takes them back`
+**Handoff:** -
+**Fix list:** -
+**Verify log:** -
+
+### Step 56 - Filters & Order: the rule that moves Order first, and its measure (the maths)
+**Status:** todo
+**Local builder:** Qwen · xhigh · **Claude builder:** Sonnet · High · **Verifier:** Sonnet · Medium
+**Needs:** none
+**Read first:** `apps/web/src/lib/cardLayout.ts` (all: `shellBonus`, and `useCardLayout`'s `measure`, which draws a moment in another layout and puts it back, its `ResizeObserver`, `MutationObserver` and `document.fonts` effects: the hook below is built the same way) · `apps/web/src/lib/cardLayout.test.ts` (the test style) · `apps/web/src/components/ListBar.tsx` lines 150-260 (the card's body: the Filters group, its row, the search's wrapper, the Order group; Step 56b gives them the `data-bar-*` attributes this hook reads)
+**Copy from:** `useCardLayout` in `cardLayout.ts` (its `measure` with a momentary style and the restore, its effects) · `cardLayout.test.ts`'s `shellBonus` tests (for `barLayout`'s)
+**Scope:** The user's words: "regarding the filters card. the first thing to break is the order to be in the second line, not the break of filters in 2 lines. Only after the order already is in 2nd line and if no space is left for filters they can break to 2 lines." Measured on 2026-12-22 on a copy of the user's data with the card open: from a 1024 px window Order always sits at the right of Filters (Step 40), so the filters wrap first. Printers' card has its filters on **2** lines with Order still beside them at 1440 px, 3 lines from 1135 px; Prints' filters wrap to 2 lines beside Order from 1279 down to 1024 px, Clients' from 1119, Quotes' from 1263, Filament's from 1183, Projects' from 1071, every list with filters the same way (Catalog, Stats, Logs, Hub, the import review…). The Alerts card's filters go 2 lines → back to **1** when the window narrows past 1024 px (Order moves down there). The new rule, in three layouts, narrowing:
+- `one`: the Filters group's controls (the search at its least, 192 px, and the buttons) on one line, and Order at their right;
+- `below`: Order no longer fits at their right: it moves to the next line, left-aligned; the controls stay on one line;
+- `wrap`: the controls don't fit on one line even alone: the search takes a line of its own and the buttons wrap under it, Order on the line after.
+As in Steps 40 and 44 the layout is judged on the card's inside **minus `shellBonus`**, so a narrower window never brings a layout back; in `wrap` the Filters group is also kept to that width, so its buttons wrap at the same points whatever the sidebar does. This step writes the rule and the hook; Step 56b uses them in `ListBar`.
+1. New `apps/web/src/lib/barLayout.ts`, with:
+   ```ts
+   import { type RefObject, useCallback, useEffect, useLayoutEffect, useState } from "react";
+   import { shellBonus } from "./cardLayout.ts";
+
+   /** The Filters & Order card's layout (6.7.0 Step 56), widest first: `one`, `below`, `wrap`. */
+   export type BarLayout = "one" | "below" | "wrap";
+
+   /** The gap between the Filters and the Order groups, in px (`gap-x-6`). */
+   export const GROUP_GAP = 24;
+
+   /**
+    * Which layout fits `room` px (the card's inside minus `shellBonus`): `filters` is the Filters
+    * group's controls on one line with the search at its least (0 without the group), `order` the
+    * Order group's width (0 without it). Order moves to the next line before the filters wrap.
+    * A pixel of rounding is not an overflow.
+    */
+   export function barLayout(m: { room: number; filters: number; order: number }): BarLayout {
+     if (m.filters === 0 || m.order === 0) return m.filters <= m.room + 1 ? "one" : "wrap";
+     if (m.filters + GROUP_GAP + m.order <= m.room + 1) return "one";
+     if (m.filters <= m.room + 1) return "below";
+     return "wrap";
+   }
+   ```
+   Values: `{ room: 900, filters: 600, order: 180 }` → `one` (804 ≤ 901); `{ room: 804, filters: 600, order: 180 }` → `one`; `{ room: 803, filters: 600, order: 180 }` → `one` (the pixel of rounding); `{ room: 802, … }` → `below`; `{ room: 600, … }` → `below`; `{ room: 598, … }` → `wrap`; `{ room: 300, filters: 0, order: 180 }` → `one` (Order alone); `{ room: 500, filters: 600, order: 0 }` → `wrap`; `{ room: 700, filters: 600, order: 0 }` → `one`.
+2. Same file, the hook, below `barLayout`:
+   ```ts
+   /**
+    * Picks the Filters & Order card's layout before the browser paints, while it is open. Reads
+    * `[data-bar-filters]` (the Filters group's row of controls), `[data-bar-search]` (the search's
+    * wrapper, inside it) and `[data-bar-order]` (the Order group) inside `body`, each drawn for a
+    * moment on one line with the search at its least (inline styles, put back at once), so what it
+    * measures never depends on the layout it picks. `content` changes when the controls do (a
+    * filter's value, the order). Sets `--bar-room` on `body` (px), the width `wrap` keeps the
+    * Filters group to. Judged minus `shellBonus`, so narrowing the window never brings a wider
+    * layout back (6.7.0 Step 56).
+    */
+   export function useBarLayout(
+     body: RefObject<HTMLElement | null>,
+     open: boolean,
+     content: string,
+   ): BarLayout
+   ```
+   Body of the hook:
+   - `const [layout, setLayout] = useState<BarLayout>("one");`
+   - `const measure = useCallback(() => { … }, [body]);`: `const b = body.current; if (!b || b.hidden || b.clientWidth === 0) return;` (0: not laid out, as in jsdom: keep `one`) then `row = b.querySelector<HTMLElement>("[data-bar-filters]")`, `search = row?.querySelector<HTMLElement>("[data-bar-search]") ?? null`, `order = b.querySelector<HTMLElement>("[data-bar-order]")`. Keep `row.style.cssText` and `search.style.cssText`; set `row.style.flexWrap = "nowrap"`, `row.style.width = "max-content"`, and on `search` `flexBasis = "12rem"`, `flexGrow = "0"`, `maxWidth = "none"`; read `filters = row ? Math.ceil(row.getBoundingClientRect().width) : 0` and `orderWidth = order ? Math.ceil(order.getBoundingClientRect().width) : 0`; put both `cssText` back. Then `const room = b.clientWidth - 24 - shellBonus(window.innerWidth);` (24: the body's `px-3`, both sides), `b.style.setProperty("--bar-room", \`${Math.max(0, room)}px\`)`, and `setLayout(barLayout({ room, filters, order: orderWidth }))` (React skips the render when it's the same string).
+   - `useLayoutEffect(measure, [open, content, measure])` with the `biome-ignore lint/correctness/useExhaustiveDependencies` comment `useCardLayout` uses ("`open` and `content` are the triggers").
+   - One `useEffect` on `[open, measure, body]`: when `open` and `body.current`: a `ResizeObserver` on the body calling `measure`; a `MutationObserver` on the body (`{ childList: true, subtree: true, characterData: true }`, not attributes: `measure` writes styles) calling `measure`; `document.fonts?.ready.then(…)` with a `live` flag, as `useCardLayout`'s fonts effect; disconnect all in the cleanup. Guard `typeof ResizeObserver === "undefined"` / `MutationObserver` as `useCardLayout` does (jsdom).
+   - `return layout;`
+3. Why it can't flip back: the three widths it compares (`filters`, `order`, `room`) don't depend on the layout it picks (the measure draws its own one-line state), the first two don't change with the window, and `room` only ever goes down as the window narrows (`shellBonus`, Step 44). So narrowing goes `one` → `below` → `wrap` at one window width each, and widening the same back. No hysteresis, no `matchMedia`, no timers.
+**i18n:** none
+**Tests:** new `apps/web/src/lib/barLayout.test.ts` (copy `cardLayout.test.ts`'s imports): `describe("barLayout")` with the 9 values of Scope 1; `it("never goes back to a wider layout as the room shrinks")`: for `filters` in `[0, 300, 600, 900]`, `order` in `[0, 180, 285]`, `room` from 1200 down to 100, the index of the result in `["one", "below", "wrap"]` never goes down (collect failures as strings, `expect(bad).toEqual([])`); `it("moves Order before the filters wrap")`: with `filters: 600, order: 180`, every `room` that gives `wrap` is < 599, and every room from 599 to 802 gives `below`. No hook test (jsdom doesn't lay out; Step 56b's e2e covers it)
+**Docs:** none in this step (Step 56b changes the ADR when the card uses it) · screenshots: no
+**Checks:** `pnpm check:changed --step 56`
+**Done when:** `barLayout` gives the 9 values of Scope 1; its result never goes back to a wider layout as the room shrinks; `useBarLayout` measures as Scope 2 says; nothing uses it yet; the tests pass
+**Commit:** `feat(lists): the Filters & Order card's layout rule, Order moving first`
+**Handoff:** -
+**Fix list:** -
+**Verify log:** -
+
+### Step 56b - Filters & Order: Order moves to the next line first, the filters wrap only after
+**Status:** todo
+**Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
+**Needs:** Step 56
+**Read first:** `apps/web/src/lib/barLayout.ts` (Step 56: `BarLayout`, `useBarLayout`, the `data-bar-*` attributes it reads, `--bar-room`) · `apps/web/src/components/ListBar.tsx` lines 38-50 (the doc comment) and 150-260 (the body, the Filters group, its row, the search's wrapper, the Order group) · `e2e/list-bar.e2e.ts` lines 64-181 (the "placing Order" test and Step 40's sweep test, which this step rewrites) · `docs/adr/0028-card-lists.md` line 18
+**Copy from:** Step 40's sweep test in `e2e/list-bar.e2e.ts` (`"clients: resizing the window, the card's layout changes once, at 1024 px"`: its widths, its one `page.evaluate`, its failure messages) for the new one · the prints seed of `"prints: a card has its title…"` in `e2e/list-cards.e2e.ts` lines 113-120
+**Scope:** Step 56's rule in the card (its Scope says why). Today, from a 1024 px window, Order always sits at the right of Filters and the filters wrap first (Step 40's `lg:` classes); after this step the layout is `one`, `below` or `wrap` by what fits, judged minus `shellBonus`. 
+1. `ListBar.tsx`: `import { useBarLayout } from "../lib/barLayout.ts";`, add `useRef` to the React import. After `const orderInputId = useId();`: `const bodyRef = useRef<HTMLDivElement>(null);` and `const layout = useBarLayout(bodyRef, open, JSON.stringify(query));`. Hooks before the `if (… ) return null;` line, as the others.
+2. The body `<div id={bodyId} …>`: add `ref={bodyRef}` and `data-bar={layout}`; its `className` stays.
+3. The Filters group (`role="group"`): `className="flex min-w-48 grow basis-full flex-col gap-1 lg:basis-0"` → `className={cx("flex min-w-0 flex-col gap-1", layout === "one" ? "grow basis-0" : "basis-full", layout === "wrap" && "max-w-(--bar-room)")}`. In `one` it grows beside Order (it fits: Step 56 measured it); in `below` and `wrap` it fills the line, so Order goes to the next; in `wrap` it is kept to the width the layout is judged on, so its buttons wrap at the same points whatever the sidebar does.
+4. Its row of controls, `<div className="flex flex-wrap items-center gap-2">`: add `data-bar-filters`.
+5. The search's wrapper: `className="relative min-w-48 grow basis-full lg:max-w-xs lg:basis-0"` → `className={cx("relative min-w-48 grow", layout === "wrap" ? "basis-full" : "max-w-xs basis-0")}` and add `data-bar-search`. In `wrap` the search has a line of its own (as on a phone today); else it sits before the buttons, 192 to 320 px.
+6. The Order group, `<div className="flex flex-col gap-1">` (the one holding the `Order` label): add `data-bar-order`.
+7. The doc comment above `export function ListBar`: replace "from a 1024 px window Order sits at the right of the Filters group and the search before the filter buttons; below it the search has a line of its own and Order is under Filters, left-aligned. The window decides, not the list's width: the sidebar gives the list more room when the window narrows past 1024 and 768 px, so a width rule would flip back (6.7.0 Step 40)." with "Order sits at the right of the Filters group while both fit on one line; when they don't, Order moves to the next line first, and only when the filters don't fit on one line even alone does the search take a line of its own and the buttons wrap (`useBarLayout`, 6.7.0 Step 56). It is judged minus `shellBonus`, so narrowing the window never brings a wider layout back."
+8. Nothing else: `DataTable.tsx`'s `md:sticky` (Step 40) stays; no `lg:` or `@2xl:` class is left in the body (`grep -n "lg:\|@2xl" apps/web/src/components/ListBar.tsx` finds none).
+9. Worked examples, measured on the user's data (`filters`: the Filters controls on one line with the search at 192 px; `order`: the Order group; the list is the window − 288 px from 1024, the card's inside is the list − 26 px (border and `px-3`), minus `shellBonus`; no scrollbar, as in the e2e browser):
+   - Prints (`filters` 759, `order` 181; `one` needs 964): window 1440 → list 1152 → room 1126: `one`. 1277 → 989 → 963: `one`. 1276 → 962: `below`. 1072 → 784 → 758: `below`. 1071 → 757: `wrap`. 1023 → list 903 → room 877 − 167 = 710: `wrap`. Today it is one line down to 1280, then the filters on 2 lines beside Order to 1024.
+   - Clients (`filters` 609, `order` 173; `one` needs 806): `one` from 1119 px; `below` from 1118 down to 666 (from 856 to 1023 the room stays 710, from 680 to 767 it stays 622); `wrap` below 666 (at 390: the search on its own line, the buttons under it, Order after: as today).
+   - Printers (`filters` 1106, `order` 221; `one` needs 1351): never `one` (the list is at most 1280 px wide since Step 42); `below` from a 1419 px window (room ≥ 1105); `wrap` under it. At 1440: its filters on one line and Order under them, where today they take 2 lines beside Order.
+**i18n:** none
+**Tests:** e2e `e2e/list-bar.e2e.ts`: the `"placing Order"` test stays as it is (390 px: `wrap`, Order below Filters at the same left; 1280 px: `one`, the same top); add after its 1280 check `await expect(page.locator("[data-bar]")).toHaveAttribute("data-bar", "one");`. Replace Step 40's sweep test with `"resizing the window, Order moves under Filters before the filters wrap, and never back"`: seed the 3 clients as it does, plus `const printer = await seedPrinter(app.api, "P1");` and one print (`app.api("POST", "/api/prints", { printerId: printer.id, startedAt: new Date().toISOString(), usages: [], title: "Bar print", outcome: "success" })`); for `"/clients"`, `"/prints"` and `"/printers"`: `page.setViewportSize({ width: 1400, height: 800 })`, `page.goto(route)`, `openListBar(page)`; then the same widths (1400 to 360 in steps of 16 plus 1030, 1024, 1023, 1018, 774, 768, 767, 762) narrowing, and again widening (reversed). At each width, after the two-frame wait (`requestAnimationFrame` twice), one `page.evaluate` on `[data-bar]` reads: `bar` (its `data-bar`), the tops of `[role=group]` (Filters) and `[data-bar-order]`, `controlLines` (the distinct rounded vertical middles, `top + height / 2`, of `[data-bar-filters] > *`: the search box and the buttons differ by a pixel in height, so tops would count one line as two), and `lines` (Step 40's count of the body's visible `button` and `input`, by their middles too). Expect at each width (message: route, width, direction): `controlLines > 1` → Order's top > Filters' top (Order moved first); `bar === "one"` → Order's top within 1 px of Filters' top and `controlLines === 1`; narrowing, the index of `bar` in `["one", "below", "wrap"]` and `lines` never go down from one width to the next; widening, never up. Unit: `apps/web/src/components/ListBar.test.tsx` must still pass unchanged (jsdom: `useBarLayout` keeps `one`)
+**Docs:** `docs/adr/0028-card-lists.md` line 18: replace "From a 1024 px window Order sits at the right of the Filters group and the search before the filter buttons; below it the search has a line of its own and Order is under Filters, left-aligned (6.7.0 Step 40). The window decides, not the list’s width: … flipped the card back and forth." with "Order sits at the right of the Filters group while both fit on one line; narrowing, Order moves to the next line first (left-aligned), and only when the Filters group's controls don't fit on one line even alone does the search take a line of its own and the buttons wrap (`one`, `below`, `wrap`: `useBarLayout` in `apps/web/src/lib/barLayout.ts`, 6.7.0 Step 56, which replaced Step 40's fixed switch at 1024 px). The layout is judged on the card's inside minus `shellBonus`, as the cards are (Step 44): the list is the window − 288 px from 1024 px (the sidebar), − 120 px from 768 to 1023 (the rail), − 32 px below, so it gets wider when the window narrows past 1024 and 768, and a rule on its real width would flip the card back and forth." · `wiki/`: none (no page says where Order sits: `grep -rniE "order.{0,40}(right|below|beside|next line)" wiki` finds nothing about the card) · screenshots: no (every shot has the card closed)
+**Checks:** `pnpm check:changed --step 56b --e2e e2e/list-bar.e2e.ts e2e/list-cards.e2e.ts`
+**Done when:** with the card open, narrowing the window slowly from 1400 to 360 px on Clients, Prints and Printers, Order moves under Filters before any filter wraps, the filters wrap only after, and no step comes back; Printers at 1440 px shows its filters on one line and Order under them, not 2 lines with Order beside; the tests pass
+**Commit:** `fix(lists): Order moves to the next line before the filters wrap`
+**Handoff:** -
+**Fix list:** -
+**Verify log:** -
+
+### Step 57 - No word split mid-letter: `break-all` goes, setting names wrap at their `_`
+**Status:** todo
+**Local builder:** Qwen · medium · **Claude builder:** Sonnet · Low · **Verifier:** Sonnet · Medium
+**Needs:** none
+**Read first:** the lines of Scope 1 (each one class) · `apps/web/src/pages/presets/AllSettings.tsx` lines 1-12 (imports) and 222-252 (the settings table: the key's `th`) · `e2e/preset-settings.e2e.ts` lines 47-75 (the preset page test this step extends)
+**Copy from:** `wrap-anywhere`, as `EmailsTable.tsx` line 112 and the card titles in `DataTable.tsx` line 554 use it
+**Scope:** The user's words: "no text breaking in multiple lines by single word or even letters, as they were in the case of the plate and files cards before the fix." Measured on 2026-12-22 on a copy of the user's data: the Logs cards break ordinary words in the middle ("Set", "404", "app", "accepted." split over two lines, at every width from 360 to 1280 px), and a preset's settings table breaks every long key mid-letter ("machine_max_acceleration_extru" / "ding") even at 1440 px. The cause is `break-all` (CSS `word-break: break-all`): it splits **any** word at the line's end, even one that would fit whole on the next line. `wrap-anywhere` (`overflow-wrap: anywhere`) splits a word only when it can't fit on a line of its own (a 60-letter file name on a phone). Every other place in the app already uses `wrap-anywhere`; these are the last `break-all`s.
+1. Replace the class `break-all` with `wrap-anywhere`, nothing else on the line, in: `apps/web/src/pages/LogsPage.tsx` lines 127 (the `summary`) and 133 (the `span`); `apps/web/src/components/PathPicker.tsx` lines 262, 333 and 359; `apps/web/src/pages/projects/ProjectFiles.tsx` lines 293, 298, 478, 913 and 938; `apps/web/src/pages/projects/GalleryPicker.tsx` line 119; `apps/web/src/pages/projects/ProjectDetailPage.tsx` line 434; `apps/web/src/pages/import/ProjectCells.tsx` line 117. Keep each class list's other classes and their order (Biome's `useSortedClasses` may reorder: run `pnpm format`).
+2. `apps/web/src/pages/presets/AllSettings.tsx`: the key's `<th scope="row">` (line 234): `break-all` → `wrap-anywhere`, and its content `{s.key}` → `{atUnderscores(s.key)}`, a new function above `Value` (add `Fragment` to the `react` import):
+   ```tsx
+   /** A setting's key with a break chance after each `_`, so a long one wraps at its words. */
+   function atUnderscores(text: string) {
+     let at = 0;
+     return text.split(/(?<=_)/).map((part) => {
+       const start = at;
+       at += part.length;
+       return (
+         <Fragment key={start}>
+           {start > 0 && <wbr />}
+           {part}
+         </Fragment>
+       );
+     });
+   }
+   ```
+   `machine_max_acceleration_extruding` then wraps as `machine_max_acceleration_` / `extruding`; `<wbr>` adds no text, so the row's text, the search and copy-paste stay the same. A key with no `_` is one part, as today.
+3. After the change `grep -rn "break-all" apps/web/src` finds nothing.
+**i18n:** none
+**Tests:** new `apps/web/src/noBreakAll.test.ts` (node, no DOM; copy the `readFileSync` / `join(import.meta.dirname, …)` use of `components/Markdown.test.tsx`): list every `.tsx` and `.ts` file under `apps/web/src` with `readdirSync(dir, { recursive: true })`, skip `*.test.*` files, and `expect(files.filter((f) => /\bbreak-all\b/.test(readFileSync(f, "utf8")))).toEqual([])` with a comment "`break-all` splits words that would fit on the next line: use `wrap-anywhere` (6.7.0 Step 57)" · e2e `e2e/preset-settings.e2e.ts`, in the first test after the `cool_plate_temp` check: `await expect(row("cool_plate_temp").locator("th wbr")).toHaveCount(2);` (`cool_` and `plate_`), and `await expect(row("cool_plate_temp").locator("th")).toHaveText("cool_plate_temp");` · the specs that cover the other changed screens must still pass: `e2e/logs.e2e.ts`, `e2e/project-files.e2e.ts`, `e2e/project-gallery.e2e.ts`, `e2e/import-projects.e2e.ts`
+**Docs:** none: no wiki page describes how text wraps (`grep -rniE "break|wrap" wiki/Logs.md wiki/Catalog.md` has no such line) · screenshots: no (the shots' text is short enough to fit) · `docs/adr/0028-card-lists.md` line 29, after "what a page draws in it may not be wider (`*:min-w-0`, `*:max-w-full`)": add "; long text wraps with `wrap-anywhere`, never `break-all`, which splits words that would fit on the next line (6.7.0 Step 57)"
+**Checks:** `pnpm check:changed --step 57 --e2e e2e/preset-settings.e2e.ts e2e/logs.e2e.ts e2e/project-files.e2e.ts e2e/project-gallery.e2e.ts e2e/import-projects.e2e.ts`
+**Done when:** no `break-all` is left in `apps/web/src`; on Logs at 390 px a message's words are whole on their lines; a preset's long setting names wrap after a `_`, not mid-word; the tests pass
+**Commit:** `fix(ui): words never split mid-letter; setting names wrap at their underscores`
+**Handoff:** -
+**Fix list:** -
+**Verify log:** -
+
+### Step 57b - Two pages that scroll sideways on a phone: a preset's layer chips and a catalog image row
+**Status:** todo
+**Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
+**Needs:** Step 57 (it changes `AllSettings.tsx` too; plan for the file as Step 57 leaves it)
+**Read first:** `apps/web/src/pages/presets/AllSettings.tsx` lines 120-200 (`chip`, the layers `fieldset`) · `apps/web/src/pages/printers/CatalogForms.tsx` lines 278-310 (the image field: picture, file input, **Remove image**) · `e2e/preset-settings.e2e.ts` lines 19-45 (`studioFolder`) · `e2e/helpers.ts` `png`, `seedModel`, `hasHorizontalScroll`
+**Copy from:** `studioFolder` in `e2e/preset-settings.e2e.ts` (a slicer folder with a parent preset) · the `hasHorizontalScroll` checks of `e2e/app.e2e.ts` lines 285-298
+**Scope:** Found by the 2026-12-22 sweep of every page (a copy of the user's data, 1440 to 360 px): two pages scroll sideways below about 480 px. (a) A printer preset's page (`/catalog/printer-presets/<id>`, and the filament and process ones, same component): the layer chips above **All settings** (`This preset`, then each parent: `fdm_bbl_3dp_001_common`, `Bambu Lab A1 0.4 nozzle template`, …) are `whitespace-nowrap`, so a chip with a long parent name is wider than a phone: +75 px at 390 px, +120 at 360. (b) A printer model's or a brand's edit form (`/printers/models/<id>/edit`, `CatalogForms.tsx`, the image or logo field): the picture (64 px), the file input (about 310 px) and **Remove image** sit in a `flex` row that can't wrap: +101 px at 390 px.
+1. `AllSettings.tsx`, `chip`: add `max-w-full` to the base classes (so a chip is never wider than the list), and in the layers' `map` wrap the parent's name in `<span className="min-w-0 truncate" title={l ?? undefined}>…</span>` (only the name; the count `<span className="text-muted">` after it stays whole). `This preset` and `All (n)` are short and need nothing. A long name shows its start and `…`; the full name is in the tooltip and in each row's **From** column. Keep `whitespace-nowrap` (a chip is one line).
+2. `CatalogForms.tsx` line 284, the image field's row: `className="flex items-center gap-3"` → `className="flex flex-wrap items-center gap-3"`, and the file `<input>` gets `className="min-w-0 max-w-full"` (it has none today). On a phone the **Remove image** button goes under the input; at 1280 px nothing moves.
+3. Nothing else: the other `type="file"` inputs were not found sticking out by the sweep.
+**i18n:** none
+**Tests:** e2e `e2e/preset-settings.e2e.ts`, new test `"a long parent's chip doesn't widen the page on a phone"`: a copy of `studioFolder` whose `Mine.json` inherits a parent named `"Bambu PLA Basic @BBL X1C 0.4 nozzle with a long template name for phones"` (write that parent file in `system/BBL/filament/` with `inherits: "fdm_filament_common"`, `instantiation: "true"`), set up as the first test does (integration, `slicerConfigDir`, `filament(app, "Mine", "bambu-studio:user/Mine")`); `page.setViewportSize({ width: 360, height: 800 })`, open the user preset, wait for the `All settings` heading, `expect(await hasHorizontalScroll(page)).toBe(false)`, and the chip `page.getByRole("button", { name: /^Bambu PLA Basic @BBL X1C 0\.4 nozzle/ })` is visible with that `title`. Run it once without Scope 1 and see it fail · e2e `e2e/catalog.e2e.ts`, new test `"a model's image row wraps on a phone"`: `const model = await seedModel(app.api);`, `page.goto(\`/printers/models/${model.id}/edit\`)`, set the image input (`page.getByLabel("Image")`) to `{ name: "x.png", mimeType: "image/png", buffer: png(0) }`, save (`saveChanges(page)`), reload the edit page so **Remove image** shows, then `page.setViewportSize({ width: 360, height: 800 })` and `expect(await hasHorizontalScroll(page)).toBe(false)`; if the label isn't "Image" use the one `CatalogForms` gives the model form (`imageLabel`), and say which in the Handoff
+**Docs:** none (nothing a user does changes; no wiki page describes the chips' width or the image row) · screenshots: no
+**Checks:** `pnpm check:changed --step 57b --e2e e2e/preset-settings.e2e.ts e2e/catalog.e2e.ts`
+**Done when:** a preset page with a long parent name and a model's edit form with an image don't scroll sideways at 360 px; at 1280 px both look as before; the tests pass
+**Commit:** `fix(catalog): a preset's layer chips and a catalog image row fit a phone`
+**Handoff:** -
+**Fix list:** -
+**Verify log:** -
+
 <!-- The design system, agreed with the user on 2026-12-22 (the draft, with every decision applied, is in plans/design-draft/: README.md, foundations-tokens.json, components.md, patterns.md, decisions.md). Steps 47 to 51 build it; Step 52 is their closing step. ADR-0029 is taken by 6.8.0's Step 20, so the design system's ADR is 0030. -->
 
 ### Step 47 - Colors: text on a red fill, a darker warning yellow, and stronger input edges
@@ -1661,23 +1851,23 @@ Keep every behaviour, test id and accessible name: a test that finds a button by
 **Fix list:** -
 **Verify log:** -
 
-### Step 52 - Closing: the default logo, the process presets' headers and the design system's screens, the tests again, and new screenshots
+### Step 52 - Closing: the default logo, the process presets' headers, the resize and wrapping fixes and the design system's screens, the tests again, and new screenshots
 **Status:** todo
 **Closing step:** yes (6.7.0's last step, after the 6.7.0-alpha.1 cut: every new 6.7.0 step goes above it, into its Needs and its Scope)
 **Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
-**Needs:** Steps 53, 53b, 54 and 47 to 51 (53, 53b, 54, 47, 47b, 47c, 48, 48b, 48c, 48d, 49, 50, 50b, 50c, 50d, 50e and 51)
-**Read first:** Step 39 (the form of a closing step) · `scripts/screenshots.shot.ts` lines 27-60 and 459-610 · the Docs lines of Steps 53, 53b, 54 and 47 to 51
+**Needs:** Steps 53, 53b, 54, 55 to 57b and 47 to 51 (53, 53b, 54, 55, 56, 56b, 57, 57b, 47, 47b, 47c, 48, 48b, 48c, 48d, 49, 50, 50b, 50c, 50d, 50e and 51)
+**Read first:** Step 39 (the form of a closing step) · `scripts/screenshots.shot.ts` lines 27-60 and 459-610 · the Docs lines of Steps 53, 53b, 54, 55 to 57b and 47 to 51
 **Copy from:** Step 39 (Scope 1, 3 and 4)
-**Scope:** Steps 53 and 53b draw the app's own logo and favicon in the accent (with Teal, the sidebar icon is `#007d71` in light, darker than the old `#4ba09d`; in every picture with the sidebar or the sign-in card). Step 54 renames two headers of the Process presets table (**Nozzle**, **Layer**; e2e `e2e/catalog.e2e.ts`). Steps 47 to 51 change colors (the danger button and unread count in dark, light warn, input edges), dialog widths, every status pill (Badge), every warning box (Notice), the buttons and textareas of many pages, small corners and shadows, and add `pnpm design:check`. Step 47c and 51 change docs and tooling only. This step runs the tests over all of it once and photographs the result, so 6.7.0 ships pictures of the final look. No app change is planned: a fix is only what the tests find.
-1. Run `e2e/app.e2e.ts` (every route at several widths), `e2e/responsive.e2e.ts`, `e2e/list-cards.e2e.ts`, `e2e/list-bar.e2e.ts`, `e2e/accent.e2e.ts`, `e2e/archive.e2e.ts` and `e2e/catalog.e2e.ts` (Step 54). A failure: fix it in the page when it is a class; anything bigger goes in the Doubts.
+**Scope:** Steps 53 and 53b draw the app's own logo and favicon in the accent (with Teal, the sidebar icon is `#007d71` in light, darker than the old `#4ba09d`; in every picture with the sidebar or the sign-in card). Step 54 renames two headers of the Process presets table (**Nozzle**, **Layer**; e2e `e2e/catalog.e2e.ts`). Step 55 keeps a card's fields per row from jumping back when the window narrows (e2e in `e2e/list-cards.e2e.ts`); Steps 56 and 56b move Order under Filters before the filters wrap (`useBarLayout`, the sweep in `e2e/list-bar.e2e.ts`); Step 57 replaces every `break-all` with `wrap-anywhere` and wraps a preset's setting names at their `_` (`e2e/preset-settings.e2e.ts`); Step 57b keeps a preset's layer chips and a catalog image row on a phone's width (`e2e/preset-settings.e2e.ts`, `e2e/catalog.e2e.ts`). Steps 47 to 51 change colors (the danger button and unread count in dark, light warn, input edges), dialog widths, every status pill (Badge), every warning box (Notice), the buttons and textareas of many pages, small corners and shadows, and add `pnpm design:check`. Step 47c and 51 change docs and tooling only. This step runs the tests over all of it once and photographs the result, so 6.7.0 ships pictures of the final look. No app change is planned: a fix is only what the tests find.
+1. Run `e2e/app.e2e.ts` (every route at several widths), `e2e/responsive.e2e.ts`, `e2e/list-cards.e2e.ts`, `e2e/list-bar.e2e.ts`, `e2e/accent.e2e.ts`, `e2e/archive.e2e.ts`, `e2e/catalog.e2e.ts` (Steps 54 and 57b) and `e2e/preset-settings.e2e.ts` (Steps 57 and 57b). A failure: fix it in the page when it is a class; anything bigger goes in the Doubts.
 2. `pnpm design:check` and `pnpm i18n:check` pass.
 3. `pnpm screenshots`: every picture in `docs/images` again. Look at a page with badges (`printers.png`), a confirm dialog and one dark-theme picture if there is one: badges as before, the danger button readable, input edges visible, the sidebar's logo in the accent (not blank, not a grey box). Commit only the images that changed (`git status docs/images`).
 4. Stale text: `grep -rniE "design-busy|design-hints|92vw|text-white" wiki docs README.md` finds only the two pointer pages and CHANGELOG; fix a stale line where it is.
 **i18n:** none
 **Tests:** e2e of Scope 1, all passing
 **Docs:** what Scope 4 finds · screenshots: yes, all (`pnpm screenshots`)
-**Checks:** `pnpm check:changed --step 52 --e2e e2e/app.e2e.ts e2e/responsive.e2e.ts e2e/list-cards.e2e.ts e2e/list-bar.e2e.ts e2e/accent.e2e.ts e2e/archive.e2e.ts e2e/catalog.e2e.ts`, then `pnpm design:check` and `pnpm wiki:check`
-**Done when:** the e2e of Scope 1 pass; `pnpm design:check` passes; `docs/images` shows the final look of 6.7.0, the logo in the accent and the Process presets table's **Nozzle** and **Layer** headers included
+**Checks:** `pnpm check:changed --step 52 --e2e e2e/app.e2e.ts e2e/responsive.e2e.ts e2e/list-cards.e2e.ts e2e/list-bar.e2e.ts e2e/accent.e2e.ts e2e/archive.e2e.ts e2e/catalog.e2e.ts e2e/preset-settings.e2e.ts`, then `pnpm design:check` and `pnpm wiki:check`
+**Done when:** the e2e of Scope 1 pass, Steps 55 and 56b's resize sweeps included; `pnpm design:check` passes; `docs/images` shows the final look of 6.7.0, the logo in the accent and the Process presets table's **Nozzle** and **Layer** headers included
 **Commit:** `test(design): the app after the accent logo and the design system, and new screenshots`
 **Handoff:** -
 **Fix list:** -
@@ -1687,7 +1877,7 @@ Keep every behaviour, test id and accessible name: a test that finds a button by
 **Status:** todo
 **Local builder:** none · **Claude builder:** Haiku · Low · **Verifier:** none (the release checks are its verification)
 **Scope:** `/release stable 6.7.0`: CHANGELOG (only what changed since the last 6.7.0 pre-release, on top of its entry), version `6.7.0` in root, `apps/*` and `packages/*`, README Status line, docs naming the version, `pnpm version:check`, the full suite by the timeout rules. Commit on `dev`, fast-forward `main` to `dev`, push both, tag `v6.7.0` on `main`. Check the run, the release and the wiki.
-**Done when:** steps 1 to 18, 27 to 29, 32 to 44, 46, 46b, 53, 53b, 54, 47 to 47c, 48 to 48d, 49, 50 to 50e, 51 and 52 are `verified` (steps 19 to 26b are the 6.8.0 plan: they stay out of this release, verified or not); `main`, `dev` and the tag are pushed; the workflow is green; the release is the latest.
+**Done when:** steps 1 to 18, 27 to 29, 32 to 44, 46, 46b, 53, 53b, 54, 55 to 57b, 47 to 47c, 48 to 48d, 49, 50 to 50e, 51 and 52 are `verified` (steps 19 to 26b are the 6.8.0 plan: they stay out of this release, verified or not); `main`, `dev` and the tag are pushed; the workflow is green; the release is the latest.
 
 <!-- 6.8.0 plan, steps 19 to 26b, built after Release 6.7.0 above: add spools by scanning the code on the box, with the Open Filament Database (OFD, https://openfilamentdatabase.org, MIT) as an integration. Design agreed with the user on 2026-12-22; the decisions are written into docs/adr/0029-filament-codes-and-ofd.md by Step 20. Facts checked that day against OFD 2026.12.21: all.json.gz is 3.7 MB, served as application/gzip with no content-encoding (unzip in code); tables brands, materials, filaments, variants, sizes linked by id (sizes.variant_id > variants.filament_id > filaments.brand_id, filaments.material_id); sizes.gtin (the old `ean` is gone), sizes.article_number, filament_weight, spool_refill; variants.name, color_hex, color_hexes, slug; 97 barcodes and 46 brand + filament code pairs point to more than one color; 784 barcodes are 12 digits; 16 have a wrong check digit; the OFD site's pages are /brands/<brand slug>/<material slug>/<filament slug>/<color slug> (Bambu Lab PLA Matte Plum = /brands/bambu_lab/PLA/matte/plum; names can't be turned into slugs); test case: GTIN 6977252427500 is not in OFD, Bambu Lab filament code 11204 = PLA / PLA Matte / Plum / #950051 / 1000 g. -->
 
