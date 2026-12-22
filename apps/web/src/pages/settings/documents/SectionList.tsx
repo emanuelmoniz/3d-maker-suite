@@ -120,18 +120,20 @@ function SectionRow<S extends Item>({
         sortable.isDragging && "opacity-60 shadow-lg",
       )}
     >
+      {/* design-ok: the drag handle that reorders the row */}
       <button
         ref={sortable.handleRef}
         type="button"
-        className="grid size-10 shrink-0 cursor-grab touch-none place-items-center rounded-sm text-muted hover:bg-surface-2"
+        className="grid size-10 shrink-0 cursor-grab touch-none place-items-center rounded-md text-muted hover:bg-surface-2"
         aria-label={t("settings:documents.editor.list.drag", { name })}
         title={t("settings:documents.editor.list.dragHint")}
       >
         <GripVertical className="size-5" aria-hidden />
       </button>
+      {/* design-ok: a toggle that selects the section its settings open */}
       <button
         type="button"
-        className="grid min-h-10 min-w-0 flex-1 rounded-sm px-1 text-left"
+        className="grid min-h-10 min-w-0 flex-1 rounded-md px-1 text-left"
         aria-pressed={selected}
         onClick={() => list.onSelect(section.id)}
       >
@@ -235,10 +237,11 @@ export function SortableSections<S extends Item>({
             }
           >
             {addable.map((x) => (
+              /* design-ok: a row of the Add menu */
               <button
                 key={x}
                 type="button"
-                className="rounded-sm px-3 py-2 text-left hover:bg-surface-2"
+                className="rounded-md px-3 py-2 text-left hover:bg-surface-2"
                 onClick={() => list.actions.add(x)}
               >
                 {typeName(x)}
@@ -365,6 +368,7 @@ export function SectionList({
       aria-label={t("settings:documents.editor.list.title")}
       className="grid content-start gap-4"
     >
+      {/* design-ok: the nav item that opens the page's own settings */}
       <button
         type="button"
         aria-pressed={selected === "page"}

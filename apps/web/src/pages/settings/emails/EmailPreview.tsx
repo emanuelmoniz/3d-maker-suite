@@ -45,6 +45,7 @@ export function EmailPreview({
         <h2 className="text-base font-semibold">{t("emails:preview")}</h2>
         <div className="flex gap-1">
           {(["desktop", "phone"] as const).map((w) => (
+            /* design-ok: a tab-like toggle between the desktop and phone widths */
             <button
               key={w}
               type="button"
@@ -86,7 +87,7 @@ export function EmailPreview({
           srcDoc={html}
           title={label}
           data-width={width}
-          className="mx-auto block h-144 max-w-full rounded-sm border-0 bg-white"
+          className="mx-auto block h-144 max-w-full rounded-md border-0 bg-white"
           style={{ width: WIDTHS[width] }}
         />
       </div>

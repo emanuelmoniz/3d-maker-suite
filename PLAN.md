@@ -38,7 +38,7 @@ Only the plan in progress lives here. Earlier plans: 6.6.0 is in its release com
 | 50e | Retired shapes: small corners and small shadows | todo | Qwen | low | Haiku | Low | Sonnet | Medium |
 | 50d | Textareas: every one is a Textarea | todo | Qwen | low | Haiku | Low | Sonnet | Medium |
 | 50c | Bare buttons: projects, the shell and the design page | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
-| 50b | Bare buttons: settings, documents and emails | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 50b | Bare buttons: settings, documents and emails | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 50 | Bare buttons: import, orders and presets | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 49 | The /design page shows every token and component | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 48d | Notice: one box for warnings and errors on a page | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
@@ -1875,7 +1875,7 @@ Keep every behaviour, test id and accessible name: a test that finds a button by
 - Round 1 · verified · clean · nothing
 
 ### Step 50b - Bare buttons: settings, documents and emails
-**Status:** todo
+**Status:** verified
 **Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
 **Needs:** Step 50 (the same rule), Step 48d (DocumentTemplatePage)
 **Read first:** Step 50's Scope (the rule) · each `<button` in the files below with ten lines around it
@@ -1889,7 +1889,8 @@ Keep every behaviour, test id and accessible name: a test that finds a button by
 **Commit:** `refactor(ui): Button and IconButton in settings, documents and emails`
 **Handoff:** -
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · clean · nothing
 
 ### Step 50c - Bare buttons: projects, the shell and the design page
 **Status:** todo

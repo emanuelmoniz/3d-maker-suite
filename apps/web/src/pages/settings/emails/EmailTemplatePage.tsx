@@ -205,6 +205,7 @@ function Editor({ row, start }: { row: EmailTemplateRow | null; start: EmailStar
         backTo={{ to: "/settings/emails" }}
       />
       <div className="mb-3 flex gap-1 lg:hidden">
+        {/* design-ok: a tab-like toggle that switches the phone view */}
         <button
           type="button"
           className={switchClass}
@@ -213,6 +214,7 @@ function Editor({ row, start }: { row: EmailTemplateRow | null; start: EmailStar
         >
           {t("settings:documents.editor.edit")}
         </button>
+        {/* design-ok: a tab-like toggle that switches the phone view */}
         <button
           type="button"
           className={switchClass}
@@ -230,6 +232,7 @@ function Editor({ row, start }: { row: EmailTemplateRow | null; start: EmailStar
           )}
         >
           <nav aria-label={t("emails:editor.list")} className="grid content-start gap-4">
+            {/* design-ok: the nav item that opens the email's own settings */}
             <button
               type="button"
               aria-pressed={current === "page"}

@@ -376,6 +376,7 @@ export function IntegrationCard({
       <div className="min-w-0">
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
           <H className="flex min-w-0 flex-wrap items-center gap-x-2 text-base font-semibold">
+            {/* design-ok: the row that folds the integration's details open */}
             <button
               type="button"
               aria-expanded={open}

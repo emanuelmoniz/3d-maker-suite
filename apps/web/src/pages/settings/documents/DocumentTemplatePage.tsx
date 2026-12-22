@@ -288,6 +288,7 @@ function Editor({ row, start }: { row: DocumentTemplateRow | null; start: StartF
         backTo={{ to: "/settings/documents" }}
       />
       <div className="mb-3 flex gap-1 lg:hidden">
+        {/* design-ok: a tab-like toggle that switches the phone view */}
         <button
           type="button"
           className={switchClass}
@@ -296,6 +297,7 @@ function Editor({ row, start }: { row: DocumentTemplateRow | null; start: StartF
         >
           {t("settings:documents.editor.edit")}
         </button>
+        {/* design-ok: a tab-like toggle that switches the phone view */}
         <button
           type="button"
           className={switchClass}
@@ -376,6 +378,7 @@ function Editor({ row, start }: { row: DocumentTemplateRow | null; start: StartF
                     const id = w.kind === "overlap" ? w.sections[0] : w.section;
                     return (
                       <li key={`${w.kind}:${w.kind === "overlap" ? w.sections.join("|") : id}`}>
+                        {/* design-ok: a text-link toggle, not a button shape */}
                         <button
                           type="button"
                           className="text-left hover:underline"
