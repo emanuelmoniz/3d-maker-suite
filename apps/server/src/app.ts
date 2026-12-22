@@ -579,8 +579,8 @@ export async function buildApp(
   });
   await app.register(quoteSendRoutes(db, dataDir, key), { prefix: "/api/costs" });
   await app.register(orderSendRoutes(db, dataDir, key), { prefix: "/api/orders" });
-  await app.register(documentTemplatesRoutes(db), { prefix: "/api/document-templates" });
-  await app.register(emailTemplatesRoutes(db), { prefix: "/api/email-templates" });
+  await app.register(documentTemplatesRoutes(db, dataDir), { prefix: "/api/document-templates" });
+  await app.register(emailTemplatesRoutes(db, dataDir), { prefix: "/api/email-templates" });
   await app.register(emailsRoutes(db, dataDir, key), { prefix: "/api/emails" });
   await app.register(statsRoutes(db), { prefix: "/api/stats" });
   // Devices pull the changes when told; one nudge for a burst of them.

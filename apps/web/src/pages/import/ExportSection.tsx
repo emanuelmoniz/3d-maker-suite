@@ -10,8 +10,9 @@ import { Button } from "../../components/Button.tsx";
 import { Combobox } from "../../components/Combobox.tsx";
 import { FormField } from "../../components/FormField.tsx";
 import { HintIcon } from "../../components/HintIcon.tsx";
-import { useTemplate } from "../../lib/import.ts";
+import { useFileExport, useTemplate } from "../../lib/import.ts";
 import { ENTITIES, templateBody } from "./entities.ts";
+import { FILE_KINDS, type FileKind, isFileKind, useFileKinds } from "./fileKinds.ts";
 
 // i18n keys are written out in full so `pnpm i18n:check` can see them.
 const FORMATS: Record<SheetFormat, string> = {
@@ -45,44 +46,62 @@ export function FormatField({
 
 export function ExportSection() {
   const { t } = useTranslation();
-  const [entity, setEntity] = useState<ImportEntity>("spools");
+  const [choice, setChoice] = useState<ImportEntity | FileKind>("spools");
   const [format, setFormat] = useState<SheetFormat>("xlsx");
-  const exportFile = useTemplate(entity, "export");
-  const name = t(ENTITIES[entity].label);
+  const fileKinds = useFileKinds();
+  // A spreadsheet export and a file export; only the picked one ever runs.
+  const sheet = useTemplate(choice as ImportEntity, "export");
+  const file = useFileExport(isFileKind(choice) ? FILE_KINDS[choice].path : "");
+  const name = t(isFileKind(choice) ? FILE_KINDS[choice].label : ENTITIES[choice].label);
 
   return (
     <section aria-label={t("import:exportAll.title")} className="grid gap-4">
       <div className="grid gap-2 rounded-lg border border-border bg-surface p-4">
         <div className="flex items-center gap-1.5">
-          <h3 className="font-medium">{t("import:exportAll.sheetTitle")}</h3>
-          <HintIcon text={t("import:exportAll.sheetHint")} />
+          <h3 className="font-medium">
+            {t(isFileKind(choice) ? "import:files.title" : "import:exportAll.sheetTitle")}
+          </h3>
+          <HintIcon
+            text={t(isFileKind(choice) ? "import:files.exportHint" : "import:exportAll.sheetHint")}
+          />
         </div>
         <div className="flex flex-wrap items-end gap-3">
           <FormField label={t("import:exportAll.sheetWhat")}>
             {(p) => (
               <Combobox
                 {...p}
-                value={entity}
-                onChange={(v) => setEntity(v as ImportEntity)}
-                options={IMPORT_ENTITIES.map((e) => ({ value: e, label: t(ENTITIES[e].label) }))}
+                value={choice}
+                onChange={(v) => setChoice(v as ImportEntity | FileKind)}
+                options={[
+                  ...IMPORT_ENTITIES.map((e) => ({ value: e, label: t(ENTITIES[e].label) })),
+                  ...fileKinds.map((k) => ({ value: k, label: t(FILE_KINDS[k].label) })),
+                ]}
               />
             )}
           </FormField>
-          <FormatField value={format} onChange={setFormat} />
+          {isFileKind(choice) ? (
+            <p className="text-sm text-muted">{t("import:files.jsonNote")}</p>
+          ) : (
+            <FormatField value={format} onChange={setFormat} />
+          )}
           <Button
-            busy={exportFile.isPending}
-            onClick={() =>
-              exportFile.mutate({
-                filename: t("import:export.filename", { name, ext: format }),
-                body: templateBody(entity, t),
-                format,
-              })
-            }
+            busy={isFileKind(choice) ? file.isPending : sheet.isPending}
+            onClick={() => {
+              if (isFileKind(choice)) {
+                file.mutate({ filename: t("import:export.filename", { name, ext: "json" }) });
+              } else {
+                sheet.mutate({
+                  filename: t("import:export.filename", { name, ext: format }),
+                  body: templateBody(choice, t),
+                  format,
+                });
+              }
+            }}
           >
             {t("import:export.download")}
           </Button>
         </div>
-        {exportFile.isError && (
+        {(isFileKind(choice) ? file.isError : sheet.isError) && (
           <p role="alert" className="text-bad">
             {t("import:template.error")}
           </p>

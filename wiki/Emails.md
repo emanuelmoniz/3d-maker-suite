@@ -67,7 +67,7 @@ Each email is built from a template: a **Subject** and a **Message** made of sec
 
 Each type has a **Built-in** template. You can edit it, but not remove it: the reset arrow brings back its shipped subject and message. The order types are sent from the **Emails** section on an order's page: one button per status opens that status's email, see [Orders](Orders.md#emails).
 
-As in every list, the search and filters are in the column headers: the filter button next to **Name** or **Subject** finds templates by what they contain, and the one next to **Type** shows only the types you tick. **Clear filters** under the table shows them all again.
+As in every list, the search and filters are in the column headers: the filter button next to **Name** or **Subject** finds templates by what they contain, and the one next to **Type** shows only the types you tick. **Clear filters** under the table shows them all again. Every template exports as one `.json` file with its pictures, see [Import and export](Import-and-Export.md#templates).
 
 | Column | What it shows |
 |---|---|

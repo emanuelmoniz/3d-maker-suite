@@ -108,15 +108,30 @@ To fix many at once, tick the rows, open **Bulk edit…** and set **Folder** to 
 
 ## Export
 
-The **Export** tab's **Spreadsheet** card has the same columns as the import template, plus an `id` column.
+**What to export** on the **Export** tab lists the 16 kinds as spreadsheets, and the email and document templates as one file each, see [Templates](#templates) below.
 
-1. Pick **What to export**.
+### Spreadsheet
+
+The **Spreadsheet** card has the same columns as the import template, plus an `id` column.
+
+1. Pick **What to export** (one of the 16 kinds).
 2. Pick a **Format**.
 3. Press **Export**.
 
 The file is named like `Spools export.xlsx`. Edit it and upload it again on the **Import** tab: a row with an `id` updates that item. For a full copy of everything, take a [backup](Backups-and-Restore.md) instead.
 
 The brands, models, filament brands and materials tables in [Catalog](Catalog.md) have their own **Import** and **Export** buttons. They use the same flow. Export needs **Catalog** at **Read**, and Import **Catalog** at **Manage**.
+
+### Templates
+
+**Email templates** and **Document templates** are in the same **What to export** picker, but not in the table of kinds above: a template's sections and pictures don't fit a spreadsheet. Picking one turns the card into **File** — **Upload it on the Import tab, here or on another server. Your company logo isn't in the file.** — with no **Format**. **Export** then downloads one `.json` file with every template of that kind, the built-ins included, and the pictures the templates uploaded, in base64. The file is named like `Email templates export.json`.
+
+Your company logo isn't in the file: it belongs to the company, not to the templates, and each server keeps its own.
+
+| Kind | Who may export |
+|---|---|
+| **Email templates** | the role with the **Emails** switch |
+| **Document templates** | **Quotes** at **Manage** |
 
 ## Source review
 

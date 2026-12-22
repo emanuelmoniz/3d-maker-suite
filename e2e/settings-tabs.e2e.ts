@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures.ts";
-import { asAdmin } from "./helpers.ts";
+import { asAdmin, pick } from "./helpers.ts";
 
 const PASSWORD = "correct horse";
 // The seeded Viewer role (migration 0086).
@@ -226,4 +226,22 @@ test("settings tabs: Data has an Import and an Export tab, with no page title or
   await expect(page).toHaveURL(/\/settings\/data\/export$/);
   await expect(page.getByRole("region", { name: "Export" })).toBeVisible();
   await expect(page.getByRole("region", { name: "Import" })).toHaveCount(0);
+});
+
+test("settings tabs: the Export tab offers Email templates as one file, without a Format", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await asAdmin(page);
+  await page.goto("/settings/data/export");
+  await pick(page.getByRole("combobox", { name: "What to export" }), "Email templates");
+  await expect(page.getByRole("combobox", { name: "Format" })).toHaveCount(0);
+  await expect(
+    page.getByText("One .json file with every template and its pictures."),
+  ).toBeVisible();
+  const [exported] = await Promise.all([
+    page.waitForEvent("download"),
+    page.getByRole("button", { name: "Export", exact: true }).click(),
+  ]);
+  expect(exported.suggestedFilename()).toBe("Email templates export.json");
 });

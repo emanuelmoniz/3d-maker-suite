@@ -38,7 +38,9 @@
     "brands": "Printer brands",
     "printerModels": "Printer models",
     "filamentBrands": "Filament brands",
-    "filamentMaterials": "Filament materials"
+    "filamentMaterials": "Filament materials",
+    "emailTemplates": "Email templates",
+    "documentTemplates": "Document templates"
   },
   "spools": {
     "columns": {
@@ -86,6 +88,11 @@
   "export": {
     "download": "Export",
     "filename": "{{name}} export.{{ext}}"
+  },
+  "files": {
+    "title": "File",
+    "jsonNote": "One .json file with every template and its pictures.",
+    "exportHint": "Upload it on the Import tab, here or on another server. Your company logo isn't in the file."
   },
   "hints": {
     "text": "Any text.",

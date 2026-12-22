@@ -31,6 +31,20 @@ export const useTemplate = (entity: ImportEntity, kind: "template" | "export" = 
     },
   });
 
+/** Downloads a file the server builds whole, as it is (a templates export, 6.7.0 Step 4). */
+export const useFileExport = (path: string) =>
+  useMutation({
+    mutationFn: async (v: { filename: string }) => {
+      const res = await fetch(`${path}/export`);
+      if (!res.ok) throw new Error(`export failed: ${res.status}`);
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(await res.blob());
+      a.download = v.filename;
+      a.click();
+      URL.revokeObjectURL(a.href);
+    },
+  });
+
 /** Uploads a file for review. `labels` are the translated headers, so they map back to columns. */
 export const usePreview = (entity: ImportEntity) =>
   useMutation({
