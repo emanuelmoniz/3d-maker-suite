@@ -71,6 +71,7 @@ export function ProjectGallery({ project }: { project: ProjectDetail }) {
           else if (e.key === "ArrowLeft") go(-1);
         }}
       >
+        {/* design-ok: the photo itself, opening the full-screen viewer */}
         <button
           type="button"
           onClick={() => {
@@ -98,6 +99,7 @@ export function ProjectGallery({ project }: { project: ProjectDetail }) {
         </button>
         {count > 1 && (
           <>
+            {/* design-ok: over a photo */}
             <button
               type="button"
               onClick={() => go(-1)}
@@ -106,6 +108,7 @@ export function ProjectGallery({ project }: { project: ProjectDetail }) {
             >
               <ChevronLeft className="size-5" aria-hidden />
             </button>
+            {/* design-ok: over a photo */}
             <button
               type="button"
               onClick={() => go(1)}
@@ -131,6 +134,7 @@ export function ProjectGallery({ project }: { project: ProjectDetail }) {
           >
             {images.map((img, i) => (
               <li key={img.label} className="snap-start">
+                {/* design-ok: a thumbnail that picks its picture */}
                 <button
                   type="button"
                   onClick={() => setIndex(i)}
@@ -153,6 +157,7 @@ export function ProjectGallery({ project }: { project: ProjectDetail }) {
           </ul>
           {overflow && (
             <>
+              {/* design-ok: over a photo */}
               <button
                 type="button"
                 onClick={() => strip.current?.scrollBy({ left: -240, behavior: "smooth" })}
@@ -161,6 +166,7 @@ export function ProjectGallery({ project }: { project: ProjectDetail }) {
               >
                 <ChevronLeft className="size-4" aria-hidden />
               </button>
+              {/* design-ok: over a photo */}
               <button
                 type="button"
                 onClick={() => strip.current?.scrollBy({ left: 240, behavior: "smooth" })}

@@ -165,6 +165,7 @@ export function DesignPage() {
           <fieldset className="flex items-center gap-2">
             <legend className="sr-only">{t("design:accent")}</legend>
             {ACCENTS.map((a) => (
+              /* design-ok: a swatch that picks the accent color */
               <button
                 key={a}
                 type="button"

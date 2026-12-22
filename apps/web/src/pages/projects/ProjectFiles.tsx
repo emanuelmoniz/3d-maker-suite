@@ -279,6 +279,7 @@ function Row({ entry, depth, ctx }: { entry: ProjectFileEntry; depth: number; ct
           />
         </Write>
         {dir ? (
+          /* design-ok: a row of the file tree that folds the folder open */
           <button
             type="button"
             aria-expanded={open}

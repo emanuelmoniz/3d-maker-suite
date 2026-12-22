@@ -14,6 +14,7 @@ import {
 import { useEffect, useRef, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { Button } from "../components/Button.tsx";
+import { IconButton } from "../components/IconButton.tsx";
 import { Menu } from "../components/Menu.tsx";
 import { Notice } from "../components/Notice.tsx";
 import { unreadCount, useAlertAction, useAlerts } from "../lib/alerts.ts";
@@ -42,7 +43,7 @@ function Badge({ to }: { to: string }) {
     <span
       role="status"
       aria-label={t("nav:unreadAlerts", { count })}
-      className="ml-auto min-w-5 rounded-full bg-bad px-1.5 text-center text-xs font-medium text-bad-fg max-lg:absolute max-lg:right-0.5 max-lg:top-0.5 max-lg:ml-0 max-lg:min-w-4 max-lg:px-1 max-lg:text-[10px]"
+      className="ml-auto min-w-5 rounded-full bg-bad px-1.5 text-center text-xs font-medium text-bad-fg max-lg:absolute max-lg:right-0.5 max-lg:top-0.5 max-lg:ml-0 max-lg:min-w-4 max-lg:px-1"
     >
       {count}
     </span>
@@ -150,14 +151,12 @@ function UpdateBanner() {
       <Link to="/settings" hash="updates" className={textLink}>
         {t("common:updateBanner.see")}
       </Link>
-      <button
-        type="button"
-        className="rounded-md p-1 text-muted hover:bg-surface-2 hover:text-fg"
-        aria-label={t("common:updateBanner.dismiss")}
+      <IconButton
+        label={t("common:updateBanner.dismiss")}
         onClick={() => act.mutate({ id: a.id, action: "dismiss" })}
       >
         <X className="size-4" aria-hidden />
-      </button>
+      </IconButton>
     </div>
   );
 }
@@ -201,14 +200,9 @@ function ForbiddenBanner() {
     <Notice tone="bad" role="alert" className="mb-5 flex items-center gap-x-4">
       <ShieldAlert className="size-4 shrink-0 text-bad" aria-hidden />
       <span className="min-w-0 flex-1 font-medium">{t(message)}</span>
-      <button
-        type="button"
-        className="rounded-md p-1 text-muted hover:bg-surface-2 hover:text-fg"
-        aria-label={t("common:updateBanner.dismiss")}
-        onClick={() => setMessage(null)}
-      >
+      <IconButton label={t("common:updateBanner.dismiss")} onClick={() => setMessage(null)}>
         <X className="size-4" aria-hidden />
-      </button>
+      </IconButton>
     </Notice>
   );
 }
@@ -333,6 +327,7 @@ function UserMenu() {
       <Link to="/account" className={menuItem}>
         {t("common:userMenu.account")}
       </Link>
+      {/* design-ok: a row of the menu */}
       <button type="button" className={cx(menuItem, "text-left")} onClick={() => out.mutate()}>
         {t("common:userMenu.signOut")}
       </button>
@@ -355,6 +350,7 @@ function SheetUser({ onNavigate }: { onNavigate: () => void }) {
       <Link to="/account" className={linkClass} onClick={onNavigate}>
         {t("common:userMenu.account")}
       </Link>
+      {/* design-ok: a row of the menu */}
       <button type="button" className={cx(linkClass, "text-left")} onClick={() => out.mutate()}>
         {t("common:userMenu.signOut")}
       </button>
@@ -447,6 +443,7 @@ function BottomNav() {
             {t(i.label)}
           </Link>
         ))}
+        {/* design-ok: the tab that opens the More sheet */}
         <button type="button" className={tab} onClick={() => sheet.current?.showModal()}>
           <Ellipsis className="size-5" aria-hidden />
           {t("common:actions.more")}

@@ -126,6 +126,7 @@ export function DescriptionEditor({
       <div className="grid gap-1">
         {/* Side by side from lg up; tabs below that. */}
         <div className="flex gap-1 lg:hidden">
+          {/* design-ok: a tab-like toggle between the editor and the preview */}
           <button
             type="button"
             className={tab}
@@ -134,6 +135,7 @@ export function DescriptionEditor({
           >
             {t("projects:form.descriptionWrite")}
           </button>
+          {/* design-ok: a tab-like toggle between the editor and the preview */}
           <button
             type="button"
             className={tab}

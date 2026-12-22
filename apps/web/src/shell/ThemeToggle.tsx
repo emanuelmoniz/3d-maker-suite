@@ -18,6 +18,7 @@ export function ThemeToggle({ className }: { className?: string }) {
     >
       <legend className="sr-only">{t("common:theme.label")}</legend>
       {OPTIONS.map(({ mode: m, icon: Icon, label }) => (
+        /* design-ok: a segment of the theme toggle */
         <button
           key={m}
           type="button"
@@ -26,8 +27,8 @@ export function ThemeToggle({ className }: { className?: string }) {
           title={t(label)}
           onClick={() => setMode(m)}
           className={cx(
-            "grid h-7 flex-1 place-items-center rounded-[5px] text-muted hover:text-fg",
-            mode === m && "bg-surface text-fg shadow-sm",
+            "grid h-7 flex-1 place-items-center rounded-md text-muted hover:text-fg",
+            mode === m && "bg-surface text-fg ring-1 ring-border",
           )}
         >
           <Icon className="size-4" aria-hidden />

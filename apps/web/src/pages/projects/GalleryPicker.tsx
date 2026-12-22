@@ -71,6 +71,7 @@ export function GalleryPicker({
         <li key={f.path} className="overflow-hidden rounded-lg border border-border bg-surface">
           <div className="relative aspect-square bg-surface-2">
             <img src={url(f.path)} alt="" loading="lazy" className="size-full object-contain" />
+            {/* design-ok: over a photo */}
             <button
               type="button"
               onClick={() => setViewing({ list, i })}
@@ -81,6 +82,7 @@ export function GalleryPicker({
             </button>
             {list === "selected" ? (
               <>
+                {/* design-ok: over a photo */}
                 <button
                   type="button"
                   aria-pressed={cover === f.path}
@@ -89,10 +91,11 @@ export function GalleryPicker({
                   className={cx(tileButton, "absolute left-1.5 top-1.5")}
                 >
                   <Star
-                    className={cx("size-4", cover === f.path && "fill-yellow-400 text-yellow-400")}
+                    className={cx("size-4", cover === f.path && "fill-warn text-warn")}
                     aria-hidden
                   />
                 </button>
+                {/* design-ok: over a photo */}
                 <button
                   type="button"
                   onClick={() => {
@@ -106,6 +109,7 @@ export function GalleryPicker({
                 </button>
               </>
             ) : (
+              /* design-ok: over a photo */
               <button
                 type="button"
                 onClick={() => onChange([...value, f.path])}
@@ -138,6 +142,7 @@ export function GalleryPicker({
           {cover && (
             <>
               {" "}
+              {/* design-ok: a text link in the sentence, not a button shape */}
               <button type="button" className={mutedLink} onClick={() => onCover("")}>
                 {t("projects:form.coverClear")}
               </button>

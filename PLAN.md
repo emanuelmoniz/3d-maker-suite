@@ -37,7 +37,7 @@ Only the plan in progress lives here. Earlier plans: 6.6.0 is in its release com
 | 51 | pnpm design:check: the design system's rules, checked | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 50e | Retired shapes: small corners and small shadows | todo | Qwen | low | Haiku | Low | Sonnet | Medium |
 | 50d | Textareas: every one is a Textarea | todo | Qwen | low | Haiku | Low | Sonnet | Medium |
-| 50c | Bare buttons: projects, the shell and the design page | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 50c | Bare buttons: projects, the shell and the design page | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 50b | Bare buttons: settings, documents and emails | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 50 | Bare buttons: import, orders and presets | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 49 | The /design page shows every token and component | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
@@ -1893,7 +1893,7 @@ Keep every behaviour, test id and accessible name: a test that finds a button by
 - Round 1 · verified · clean · nothing
 
 ### Step 50c - Bare buttons: projects, the shell and the design page
-**Status:** todo
+**Status:** verified
 **Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
 **Needs:** Step 50b (the same rule), Step 49 (DesignPage), Step 48d (AppShell)
 **Read first:** Step 50's Scope (the rule) · each `<button` in the files below with ten lines around it
@@ -1905,9 +1905,11 @@ Keep every behaviour, test id and accessible name: a test that finds a button by
 **Checks:** `pnpm check:changed --step 50c --e2e e2e/project-gallery.e2e.ts e2e/project-files.e2e.ts e2e/mobile-detail.e2e.ts e2e/responsive.e2e.ts e2e/app.e2e.ts`
 **Done when:** `grep -rn "<button" apps/web/src/pages apps/web/src/shell --include=*.tsx` lists only lines under a `design-ok:` comment; the unread-alerts count is `text-xs`; the cover star is the warn color
 **Commit:** `refactor(ui): Button and IconButton in projects and the shell`
-**Handoff:** -
+**Handoff:**
+-
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · small fixes · ThemeToggle `rounded-[5px]` → `rounded-md`
 
 ### Step 50d - Textareas: every one is a Textarea
 **Status:** todo

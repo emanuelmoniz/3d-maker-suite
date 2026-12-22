@@ -109,6 +109,7 @@ function Plates({
       <ul className="grid gap-2 sm:grid-cols-2">
         {model.plates.length > 1 && (
           <li>
+            {/* design-ok: a tile that picks a plate to view */}
             <button
               type="button"
               aria-pressed={plate === null}
@@ -121,7 +122,7 @@ function Plates({
               {/* A mosaic of the plate previews (up to 9). */}
               <span
                 className={cx(
-                  "grid size-20 shrink-0 gap-px overflow-hidden rounded bg-surface-2",
+                  "grid size-20 shrink-0 gap-px overflow-hidden rounded-md bg-surface-2",
                   model.plates.length > 4 ? "grid-cols-3" : "grid-cols-2",
                 )}
               >
@@ -159,6 +160,7 @@ function Plates({
             null;
           return (
             <li key={p.index}>
+              {/* design-ok: a tile that picks a plate to view */}
               <button
                 type="button"
                 aria-pressed={plate === p.index}
@@ -173,10 +175,10 @@ function Plates({
                     src={projectFileUrl(project.id, file, p.thumbnail)}
                     alt=""
                     loading="lazy"
-                    className="size-20 shrink-0 rounded bg-surface-2 object-contain"
+                    className="size-20 shrink-0 rounded-md bg-surface-2 object-contain"
                   />
                 ) : (
-                  <span className="size-20 shrink-0 rounded bg-surface-2" />
+                  <span className="size-20 shrink-0 rounded-md bg-surface-2" />
                 )}
                 <span className="min-w-0">
                   <span className="block font-medium">
