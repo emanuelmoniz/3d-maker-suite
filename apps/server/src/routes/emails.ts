@@ -1,9 +1,13 @@
 import { createReadStream, existsSync, readFileSync, rmSync } from "node:fs";
+import { mkdir, rm } from "node:fs/promises";
+import { join } from "node:path";
+import { Readable } from "node:stream";
 import {
   apiErrorSchema,
   type CleanEmailAction,
   cleanEmailsResultSchema,
   cleanEmailsSchema,
+  emailsImportResultSchema,
   hasLevel,
   listQuery,
   type PermissionLevel,
@@ -34,18 +38,26 @@ import {
 } from "drizzle-orm";
 import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { z } from "zod";
+import { createBackup } from "../backup/backup.ts";
 import { HttpError } from "../errors.ts";
 import type { Rights } from "../lib/auth.ts";
 import { emailFilePath } from "../lib/emailLog.ts";
-import { emailsZip } from "../lib/emailsFile.ts";
+import { emailsZip, importEmails } from "../lib/emailsFile.ts";
 import { listPage, listWhere } from "../lib/list.ts";
 import { assertEmailReady, deliverEmail } from "../lib/sendMail.ts";
+import { writeHashed } from "../projects/hubFiles.ts";
 
 const { emails, emailAttachments } = schema;
 const params = z.object({ id: z.uuid() });
 const notFound = { 404: apiErrorSchema };
 const query = listQuery(sentEmailSortFields, {}, sentEmailFilters);
 type Query = z.infer<typeof query>;
+
+// The import of an exported zip (6.7.0 Step 5b): a raw body, capped like the slicer's upload.
+const ZIP_TYPE = "application/zip";
+const MAX_IMPORT = 2 * 1024 ** 3;
+const IMPORTS = "email-imports";
+const tooLarge = () => new HttpError(413, "file_too_large", "The zip is larger than 2 GB");
 
 /**
  * Who reaches which emails (ADR-0027): alerts and tests are the Emails settings', a quote's and an
@@ -297,6 +309,40 @@ export const emailsRoutes =
         .type("application/zip")
         .send(emailsZip(db, dataDir, readable));
     });
+
+    // The export as one file, added to another server's history (6.7.0 Step 5b): what isn't here goes
+    // in, nothing is sent. The zip is written to disk as it arrives (like the slicer's upload), a
+    // backup comes first, and the file is removed whatever the answer.
+    app.addContentTypeParser(ZIP_TYPE, (_r, payload, done) => done(null, payload));
+
+    app.post(
+      "/import",
+      {
+        schema: {
+          response: {
+            200: emailsImportResultSchema,
+            400: apiErrorSchema,
+            413: apiErrorSchema,
+            415: apiErrorSchema,
+          },
+        },
+      },
+      async (req) => {
+        if (!(req.body instanceof Readable))
+          throw new HttpError(415, "unsupported_media_type", "Send a .zip file");
+        if (Number(req.headers["content-length"] ?? 0) > MAX_IMPORT) throw tooLarge();
+        const base = join(dataDir, IMPORTS);
+        await mkdir(base, { recursive: true });
+        const tmp = join(base, `${crypto.randomUUID()}.zip`);
+        try {
+          await writeHashed(req.body, tmp, MAX_IMPORT, tooLarge());
+          await createBackup(db, dataDir, "auto");
+          return await importEmails(db, dataDir, tmp, req.log);
+        } finally {
+          await rm(tmp, { force: true });
+        }
+      },
+    );
 
     app.get(
       "/:id",

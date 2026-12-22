@@ -24,7 +24,7 @@ Only the plan in progress lives here. Earlier plans: 6.6.0 is in its release com
 | 7 | Search, filters and sort in a bar above every list | todo | Claude · Sonnet | High | Opus | High |
 | 6 | Filters by client, project, printer… also take text (the API part) | todo | Claude · Opus | High | Opus | High |
 | 5c | Settings → Data: import emails | todo | Qwen | high | Sonnet | Medium |
-| 5b | Import emails, the server part | todo | Qwen | xhigh | Opus | High |
+| 5b | Import emails, the server part | built | Qwen | xhigh | Opus | High |
 | 5 | Settings → Data: export the emails sent | built | Qwen | high | Opus | High |
 | 4c | Settings → Data: import templates, choosing per template | built | Qwen | high | Sonnet | Medium |
 | 4b | Import templates, the server part: update a template you have, or create a new one | built | Qwen | xhigh | Opus | High |
@@ -313,7 +313,7 @@ Worked example: a file with `builtin-quote` (changed) and `a1b2` "Christmas", on
 **Verify log:** -
 
 ### Step 5b - Import emails, the server part
-**Status:** todo
+**Status:** built
 **Builder:** Qwen · xhigh · **Verifier:** Opus · High
 **Needs:** Step 5
 **Read first:** `apps/server/src/lib/emailsFile.ts` and `exportedEmailSchema` (Step 5) · `apps/server/src/lib/emailLog.ts` (`storeFile`, `recordEmail`) · `apps/server/src/routes/slicerZip.ts` lines 40-105 (the upload) · `apps/server/src/integrations/slicerZip.ts` lines 30-80 (reading a zip with limits) · `apps/server/src/lib/auth.ts` (`LOAD_SPOOLS` and the `emails` rules)
@@ -329,7 +329,18 @@ Worked example: a file with `builtin-quote` (changed) and `a1b2` "Christmas", on
 **Checks:** `pnpm check:changed --step 5b`
 **Done when:** the API imports a zip from Step 5 on the same server and on another one; nothing is sent, no email already here changes, and a second import adds nothing; a bad zip changes nothing
 **Commit:** `feat(emails): import sent emails through the API`
-**Handoff:** -
+**Handoff:**
+- Changed: `packages/core/src/schemas/sentEmails.ts` - `emailsImportResultSchema` (`{ added, skipped }`) and its type
+- Changed: `apps/server/src/lib/emailLog.ts` - `storeFile` exported for the import
+- Changed: `apps/server/src/lib/emailsFile.ts` - `importEmails`: reads only `manifest.json`, `emails/<uuid>.json` and `files/<64 hex>` (limits 25 MB per email, 500 MB of JSON, 100 MB per file, also while reading), sha256 checked against the name, one transaction, `resentFromId` set after the inserts; `userId` null, quote/order links null when not here, missing files get `removedAt`
+- Changed: `apps/server/src/routes/emails.ts` - `POST /import`: raw `application/zip` stream to `<dataDir>/email-imports/<uuid>.zip` (cap 2 GB, 413 `file_too_large`), auto backup, import, file removed in `finally`
+- Changed: `apps/server/src/lib/auth.ts` - `IMPORT_EMAILS` rule before the other `emails` rules: `settings.emails` and costs Write
+- Changed: `apps/server/src/backup/backup.ts` - `email-imports` in `NOT_BACKED_UP` (temporary, removed after the import); the backup guard test needs it
+- Changed: `apps/server/src/emails.test.ts` - five import tests (empty server, clean-deleted email back, resent link, four bad zips, the two rights); the traversal zip is written by hand
+- Changed: `docs/architecture.md` - the `routes/emails.ts` paragraph and `email-imports/` in the Runtime layout
+- Changed: `docs/adr/0027-sent-email-history.md` - the Step 5 section: rights, backup, `userId` null, resent link
+- Checks: `pnpm check:changed --step 5b` → lint PASS, typecheck PASS, i18n:check PASS, wiki:check PASS, vitest related PASS (120 files, 1764 tests)
+- Doubts: yauzl refuses the entry name `files/../../x` when reading the zip, so that zip answers 400 `invalid_file` (fail closed, nothing written, no row) — the step's sentence holds for all four bad zips; the zip is written by hand because yazl refuses the name. `apps/connector/src/presets.test.ts` failed once in the first parallel run (cleanup, line 426) and passed alone and in the second full run — a load flake, unrelated to this step.
 **Fix list:** -
 **Verify log:** -
 

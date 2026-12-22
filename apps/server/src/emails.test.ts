@@ -10,6 +10,7 @@ import {
 import { openDb, schema } from "@3d-maker-suite/db";
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import yazl from "yazl";
 import { buildApp } from "./app.ts";
 import { EMAIL_FILES, emailFilePath, recordEmail, type SentEmail } from "./lib/emailLog.ts";
 import { signedIn } from "./testRealDb.ts";
@@ -598,5 +599,269 @@ describe("the export as one file (6.7.0 Step 5)", () => {
     expect(log).toContain('"count":4');
     for (const kept of ["me@acme.test", "zoe@client.test", "hidden@client.test", "Your quote"])
       expect(log, kept).not.toContain(kept);
+  });
+});
+
+describe("the import as one file (6.7.0 Step 5b)", () => {
+  const zipOf = (files: Record<string, string | Buffer>) =>
+    new Promise<Buffer>((resolve) => {
+      const z = new yazl.ZipFile();
+      for (const [name, data] of Object.entries(files)) z.addBuffer(Buffer.from(data), name);
+      const chunks: Buffer[] = [];
+      z.outputStream.on("data", (c) => chunks.push(c));
+      z.outputStream.on("end", () => resolve(Buffer.concat(chunks)));
+      z.end();
+    });
+  const crc32 = (data: Buffer) => {
+    let crc = -1;
+    for (const b of data) {
+      crc ^= b;
+      for (let i = 0; i < 8; i++) crc = (crc >>> 1) ^ (0xedb88320 & -(crc & 1));
+    }
+    return (crc ^ -1) >>> 0;
+  };
+  /** A zip written by hand (stored entries), so a name yazl refuses can be in it. */
+  const rawZip = (files: Record<string, Buffer>) => {
+    const parts: Buffer[] = [];
+    const central: Buffer[] = [];
+    let offset = 0;
+    for (const [name, data] of Object.entries(files)) {
+      const nameBytes = Buffer.from(name, "utf8");
+      const crc = crc32(data);
+      const head = Buffer.alloc(30);
+      head.writeUInt32LE(0x04034b50, 0);
+      head.writeUInt16LE(20, 4);
+      head.writeUInt16LE(0, 8);
+      head.writeUInt16LE(0x21, 12);
+      head.writeUInt32LE(crc, 14);
+      head.writeUInt32LE(data.length, 18);
+      head.writeUInt32LE(data.length, 22);
+      head.writeUInt16LE(nameBytes.length, 26);
+      parts.push(head, nameBytes, data);
+      const dir = Buffer.alloc(46);
+      dir.writeUInt32LE(0x02014b50, 0);
+      dir.writeUInt16LE(20, 4);
+      dir.writeUInt16LE(20, 6);
+      dir.writeUInt16LE(0x21, 14);
+      dir.writeUInt32LE(crc, 16);
+      dir.writeUInt32LE(data.length, 20);
+      dir.writeUInt32LE(data.length, 24);
+      dir.writeUInt16LE(nameBytes.length, 28);
+      dir.writeUInt32LE(offset, 42);
+      central.push(dir, nameBytes);
+      offset += head.length + nameBytes.length + data.length;
+    }
+    const cd = Buffer.concat(central);
+    const end = Buffer.alloc(22);
+    end.writeUInt32LE(0x06054b50, 0);
+    end.writeUInt16LE(Object.keys(files).length, 8);
+    end.writeUInt16LE(Object.keys(files).length, 10);
+    end.writeUInt32LE(cd.length, 12);
+    end.writeUInt32LE(offset, 16);
+    return Buffer.concat([...parts, cd, end]);
+  };
+  const exportZip = async () => {
+    const res = await call("GET", "/api/emails/export");
+    expect(res.statusCode, res.body).toBe(200);
+    return res.rawPayload;
+  };
+  const importZip = (body: Buffer, cookie?: string) =>
+    app.inject({
+      method: "POST",
+      url: "/api/emails/import",
+      headers: { "content-type": "application/zip", ...(cookie && { cookie }) },
+      payload: body,
+    });
+  const storedIn = (d: string) =>
+    existsSync(join(d, EMAIL_FILES)) ? readdirSync(join(d, EMAIL_FILES)).length : 0;
+  const uploads = (d: string) =>
+    existsSync(join(d, "email-imports")) ? readdirSync(join(d, "email-imports")) : [];
+  /** A second, empty server: the import adds its history there. */
+  const second = async () => {
+    const db2 = openDb(":memory:");
+    const dir2 = mkdtempSync(join(tmpdir(), "emails-in-"));
+    const app2 = await buildApp(db2, false, dir2);
+    return {
+      db2,
+      dir2,
+      app2,
+      import: (body: Buffer) =>
+        app2.inject({
+          method: "POST",
+          url: "/api/emails/import",
+          headers: { "content-type": "application/zip" },
+          payload: body,
+        }),
+      close: async () => {
+        await app2.close();
+        rmSync(dir2, { recursive: true, force: true });
+      },
+    };
+  };
+
+  it("adds the exported emails to an empty server, with their messages and files", async () => {
+    const ids = await seed();
+    const zip = await exportZip();
+    const s = await second();
+    try {
+      const res = await s.import(zip);
+      expect(res.statusCode, res.body).toBe(200);
+      expect(res.json()).toEqual({ added: 4, skipped: 0 });
+      const items = (
+        (await s.app2.inject({ method: "GET", url: "/api/emails" })).json() as {
+          items: SentEmailSummary[];
+        }
+      ).items.map((e) => nameOf(ids, e.id));
+      expect(items).toEqual(["order", "quote", "test", "alert"]);
+      expect((await s.app2.inject({ method: "GET", url: "/api/emails/stats" })).json()).toEqual(
+        await stats(),
+      );
+      // The same detail and message; no quote or order link, the labels kept.
+      const a = await detail(ids.quote);
+      const b = (
+        await s.app2.inject({ method: "GET", url: `/api/emails/${ids.quote}` })
+      ).json() as SentEmailDetail;
+      expect(b).toMatchObject({
+        text: "hello",
+        html: a.html,
+        contentRemovedAt: null,
+        itemLabel: "2026/001",
+        userName: "Ana",
+        quoteId: null,
+        orderId: null,
+      });
+      expect(b.attachments.map((x) => ({ ...x, id: "" }))).toEqual(
+        a.attachments.map((x) => ({ ...x, id: "" })),
+      );
+      const o = (
+        await s.app2.inject({ method: "GET", url: `/api/emails/${ids.order}` })
+      ).json() as SentEmailDetail;
+      expect(o).toMatchObject({ itemLabel: "007", quoteId: null, orderId: null });
+      // The PDF downloads with the same bytes.
+      const [att] = b.attachments;
+      expect(att).toBeDefined();
+      const d = await s.app2.inject({
+        method: "GET",
+        url: `/api/emails/${ids.quote}/attachments/${att?.id}`,
+      });
+      expect(d.statusCode).toBe(200);
+      expect(d.rawPayload.equals(PDF)).toBe(true);
+      expect(storedIn(s.dir2)).toBe(3);
+      // Nothing is sent, and a second import adds nothing.
+      expect(sendMail).not.toHaveBeenCalled();
+      expect((await s.import(zip)).json()).toEqual({ added: 0, skipped: 4 });
+      expect(uploads(s.dir2)).toEqual([]);
+    } finally {
+      await s.close();
+    }
+  });
+
+  it("adds the email a clean deleted back to the server it came from", async () => {
+    const ids = await seed();
+    const zip = await exportZip();
+    expect((await clean("emails", 1, "type=quote")).statusCode).toBe(200);
+    const res = await importZip(zip);
+    expect(res.statusCode, res.body).toBe(200);
+    expect(res.json()).toEqual({ added: 1, skipped: 3 });
+    expect(row(ids.quote)).toMatchObject({
+      quoteId: ids.quoteId,
+      itemLabel: "2026/001",
+      contentSize: BYTES,
+      userName: "Ana",
+      userId: null,
+      resentFromId: null,
+    });
+    expect(gone(ids.quote, pdf.filename)).toBe(false);
+    expect(stored()).toBe(3);
+    expect(uploads(dir)).toEqual([]);
+  });
+
+  it("a resent email points to its original, in the file or here", async () => {
+    await smtpOn();
+    const ids = await seed();
+    const resent = (await resend(ids.test)).json() as { id: string; resentFromId: string | null };
+    expect(resent.resentFromId).toBe(ids.test);
+    const zip = await exportZip();
+    const s = await second();
+    try {
+      expect((await s.import(zip)).json()).toEqual({ added: 5, skipped: 0 });
+      expect(
+        (await s.app2.inject({ method: "GET", url: `/api/emails/${resent.id}` })).json(),
+      ).toMatchObject({ resentFromId: ids.test });
+      expect(
+        (await s.app2.inject({ method: "GET", url: `/api/emails/${ids.test}` })).json(),
+      ).toMatchObject({ resentFromId: null });
+    } finally {
+      await s.close();
+    }
+  });
+
+  it("a bad zip changes nothing", async () => {
+    const ids = await seed();
+    const entries = await unzip(await exportZip());
+    const manifest = entries["manifest.json"];
+    const alert = entries[`emails/${ids.alert}.json`];
+    if (!manifest || !alert) throw new Error("the export lost its manifest or an email");
+    const logoSha = fileOf(ids.alert, logo.filename).sha256;
+    const s = await second();
+    try {
+      const nothing = async (body: Buffer) => {
+        const res = await s.import(body);
+        expect(res.statusCode, res.body).toBe(400);
+        expect(res.json().error.code).toBe("invalid_file");
+        expect(s.db2.select().from(schema.emails).all()).toEqual([]);
+        expect(storedIn(s.dir2)).toBe(0);
+        expect(uploads(s.dir2)).toEqual([]);
+      };
+      // The file's content isn't the one its name says.
+      await nothing(
+        await zipOf({
+          "manifest.json": manifest,
+          [`emails/${ids.alert}.json`]: alert,
+          [`files/${logoSha}`]: Buffer.alloc(10, 7),
+        }),
+      );
+      // No manifest.
+      await nothing(
+        await zipOf({
+          [`emails/${ids.alert}.json`]: alert,
+          [`files/${logoSha}`]: LOGO,
+        }),
+      );
+      // An email that doesn't parse.
+      await nothing(
+        await zipOf({ "manifest.json": manifest, [`emails/${ids.alert}.json`]: "{ broken" }),
+      );
+      // An entry whose name is no path of the file: the zip is refused, nothing is added and
+      // nothing lands outside `email-files`. Written by hand, because yazl refuses that name.
+      const stray = await s.import(
+        rawZip({ "manifest.json": Buffer.from(manifest), "files/../../x": Buffer.alloc(4, 9) }),
+      );
+      expect(stray.statusCode, stray.body).toBe(400);
+      expect(stray.json().error.code).toBe("invalid_file");
+      expect(s.db2.select().from(schema.emails).all()).toEqual([]);
+      expect(storedIn(s.dir2)).toBe(0);
+      expect(readdirSync(s.dir2)).not.toContain("x");
+      expect(uploads(s.dir2)).toEqual([]);
+    } finally {
+      await s.close();
+    }
+  });
+
+  it("imports only with the Emails settings and costs Write", async () => {
+    await seed();
+    const zip = await exportZip();
+    const sign = (name: string, settings: boolean, costs: string) =>
+      signedIn(db, app, name, { "settings.emails": settings, costs } as never);
+    const settings = await sign("settings", true, "none");
+    const writer = await sign("writer", false, "write");
+    const both = await sign("both", true, "write");
+    expect((await importZip(zip, settings.cookie)).statusCode).toBe(403);
+    expect((await importZip(zip, writer.cookie)).statusCode).toBe(403);
+    const res = await importZip(zip, both.cookie);
+    expect(res.statusCode, res.body).toBe(200);
+    expect(res.json()).toEqual({ added: 0, skipped: 4 });
+    expect(sendMail).not.toHaveBeenCalled();
+    expect(uploads(dir)).toEqual([]);
   });
 });

@@ -103,6 +103,9 @@ export const cleanEmailsSchema = z.object({
 });
 export const cleanEmailsResultSchema = z.object({ cleaned: count });
 
+/** What an import of the exported file added and left out (6.7.0 Step 5b). */
+export const emailsImportResultSchema = z.object({ added: count, skipped: count });
+
 /**
  * The history as one `.zip` file (6.7.0 Step 5): `manifest.json`, one `emails/<id>.json` per email
  * of the types the person may see, oldest first, then `files/<sha256>` once per stored file those
@@ -177,4 +180,5 @@ export type SentEmailDetail = z.infer<typeof sentEmailDetailSchema>;
 export type SentEmailStats = z.infer<typeof sentEmailStatsSchema>;
 export type CleanEmailsInput = z.infer<typeof cleanEmailsSchema>;
 export type CleanEmailsResult = z.infer<typeof cleanEmailsResultSchema>;
+export type EmailsImportResult = z.infer<typeof emailsImportResultSchema>;
 export type ResendEmailInput = z.input<typeof resendEmailSchema>;

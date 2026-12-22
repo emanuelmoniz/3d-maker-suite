@@ -57,6 +57,7 @@ export const NOT_BACKED_UP: Record<string, "rebuilt" | "machine"> = {
   avatars: "rebuilt", // fetched again when shown
   "slicer-zips": "rebuilt", // temporary, a day
   imports: "rebuilt", // temporary, a day
+  "email-imports": "rebuilt", // temporary, removed after the import
   cache: "rebuilt", // size-capped copies of connector files
   // Installed again at start; only real `config/user` folders and a worker's zip `config/system` are backed up.
   slicers: "machine",

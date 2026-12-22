@@ -34,7 +34,7 @@ export type SentEmail = Pick<
 type Log = { warn: (o: object, m: string) => void };
 
 /** Writes the bytes unless their file is there already; by a rename, so a file is never half one. */
-function storeFile(dataDir: string, sha256: string, content: Uint8Array) {
+export function storeFile(dataDir: string, sha256: string, content: Uint8Array) {
   if (!dataDir) throw new Error("no data folder");
   const file = emailFilePath(dataDir, sha256);
   if (statSync(file, { throwIfNoEntry: false })?.size === content.byteLength) return;

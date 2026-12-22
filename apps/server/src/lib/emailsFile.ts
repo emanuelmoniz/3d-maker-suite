@@ -1,12 +1,21 @@
+import { createHash } from "node:crypto";
 import { createReadStream, existsSync } from "node:fs";
 import { Readable } from "node:stream";
-import type { EmailsManifest, SentEmailType } from "@3d-maker-suite/core";
+import {
+  type EmailsManifest,
+  type ExportedEmail,
+  emailsManifestSchema,
+  exportedEmailSchema,
+  type SentEmailType,
+} from "@3d-maker-suite/core";
 import { type Db, schema } from "@3d-maker-suite/db";
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
+import yauzl from "yauzl";
 import yazl from "yazl";
-import { emailFilePath } from "./emailLog.ts";
+import { HttpError } from "../errors.ts";
+import { emailFilePath, storeFile } from "./emailLog.ts";
 
-const { emailAttachments, emails } = schema;
+const { emailAttachments, emails, orders, quotes } = schema;
 
 type EmailRow = typeof emails.$inferSelect;
 type AttachmentRow = typeof emailAttachments.$inferSelect;
@@ -102,4 +111,192 @@ export function emailsZip(db: Db, dataDir: string, types: readonly SentEmailType
   }
   zip.end();
   return out;
+}
+
+// Limits of an untrusted zip (6.7.0 Step 5b), by `uncompressedSize`; past one, 400.
+const MAX_EMAIL_JSON = 25 * 1024 ** 2;
+const MAX_ALL_JSON = 500 * 1024 ** 2;
+const MAX_FILE = 100 * 1024 ** 2;
+const EMAIL_NAME = /^emails\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.json$/;
+const FILE_NAME = /^files\/[0-9a-f]{64}$/;
+
+const invalid = () => new HttpError(400, "invalid_file", "The zip isn't a file of sent emails");
+const tooLarge = () =>
+  new HttpError(400, "zip_too_large", "The zip holds files that are too large");
+
+/** One entry's bytes, capped as they are read (a lying zip can hold more than it says). */
+function entryBytes(zip: yauzl.ZipFile, e: yauzl.Entry, cap: number) {
+  return new Promise<Buffer>((resolve, reject) => {
+    zip.openReadStream(e, (err, stream) => {
+      if (err || !stream) return reject(invalid());
+      const parts: Buffer[] = [];
+      let size = 0;
+      stream.on("data", (c: Buffer) => {
+        size += c.length;
+        if (size > cap) {
+          stream.destroy();
+          reject(tooLarge());
+        } else parts.push(c);
+      });
+      stream.on("error", () => reject(invalid()));
+      stream.on("end", () => resolve(Buffer.concat(parts)));
+    });
+  });
+}
+
+type EmailsZip = { manifest: EmailsManifest; emails: ExportedEmail[]; files: Map<string, Buffer> };
+
+/**
+ * The zip's usable entries: the manifest, the emails' JSON and the files by their sha256. Only those
+ * three names are read; every other one is ignored, and no name of the zip is used as a path.
+ */
+function readZip(zipPath: string) {
+  return new Promise<EmailsZip>((resolve, reject) => {
+    yauzl.open(zipPath, { lazyEntries: true }, (err, zip) => {
+      if (err || !zip) return reject(invalid());
+      let manifest: EmailsManifest | null = null;
+      const emails: ExportedEmail[] = [];
+      const files = new Map<string, Buffer>();
+      let jsonBytes = 0;
+      const fail = (e: HttpError) => {
+        zip.close();
+        reject(e);
+      };
+      const next = () => zip.readEntry();
+      zip.on("error", () => fail(invalid()));
+      zip.on("end", () => (manifest ? resolve({ manifest, emails, files }) : reject(invalid())));
+      zip.on("entry", (e: yauzl.Entry) => {
+        void (async () => {
+          try {
+            const name = e.fileName;
+            if (name === "manifest.json") {
+              if (e.uncompressedSize > MAX_EMAIL_JSON) throw tooLarge();
+              const parsed = emailsManifestSchema.safeParse(
+                JSON.parse((await entryBytes(zip, e, MAX_EMAIL_JSON)).toString("utf8")),
+              );
+              if (!parsed.success) throw invalid();
+              manifest = parsed.data;
+            } else if (EMAIL_NAME.test(name)) {
+              jsonBytes += e.uncompressedSize;
+              if (e.uncompressedSize > MAX_EMAIL_JSON || jsonBytes > MAX_ALL_JSON) throw tooLarge();
+              const parsed = exportedEmailSchema.safeParse(
+                JSON.parse((await entryBytes(zip, e, MAX_EMAIL_JSON)).toString("utf8")),
+              );
+              if (!parsed.success) throw invalid();
+              emails.push(parsed.data);
+            } else if (FILE_NAME.test(name)) {
+              if (e.uncompressedSize > MAX_FILE) throw tooLarge();
+              files.set(name.slice(6), await entryBytes(zip, e, MAX_FILE));
+            }
+            next();
+          } catch (err) {
+            fail(err instanceof HttpError ? err : invalid());
+          }
+        })();
+      });
+      next();
+    });
+  });
+}
+
+/**
+ * Adds the emails of an exported zip (6.7.0 Step 5b) to the database and the data folder it is
+ * given: the emails already here stay as they are, the rest go in with their files, and nothing is
+ * sent. A file stored for an import that then fails is harmless: it's named by its content. The bad
+ * ones throw `invalid_file` or `zip_too_large` before anything changes.
+ */
+export async function importEmails(
+  db: Db,
+  dataDir: string,
+  zipPath: string,
+  log?: { info: (o: object, m: string) => void },
+) {
+  const { emails: fromFile, files } = await readZip(zipPath);
+  const here = new Set(
+    db
+      .select({ id: emails.id })
+      .from(emails)
+      .all()
+      .map((e) => e.id),
+  );
+  const fresh = fromFile.filter((e) => !here.has(e.id));
+  // The files the new emails name, stored under their sha256 and checked against their name.
+  for (const sha of new Set(fresh.flatMap((e) => e.attachments.map((a) => a.sha256)))) {
+    const content = files.get(sha);
+    if (!content) continue;
+    if (createHash("sha256").update(content).digest("hex") !== sha) throw invalid();
+    storeFile(dataDir, sha, content);
+  }
+  const quotesHere = new Set(
+    db
+      .select({ id: quotes.id })
+      .from(quotes)
+      .all()
+      .map((q) => q.id),
+  );
+  const ordersHere = new Set(
+    db
+      .select({ id: orders.id })
+      .from(orders)
+      .all()
+      .map((o) => o.id),
+  );
+  // The originals a resent email may point to: the ones here and the ones in the file itself.
+  const known = new Set([...here, ...fresh.map((e) => e.id)]);
+  const now = new Date().toISOString();
+  const rows: (typeof emails.$inferInsert)[] = [];
+  const attachments: (typeof emailAttachments.$inferInsert)[] = [];
+  const resends: { id: string; from: string }[] = [];
+  for (const e of fresh) {
+    rows.push({
+      id: e.id,
+      type: e.type,
+      sentAt: e.sentAt,
+      // A quote or order that isn't here leaves its link null; its `itemLabel` keeps its name.
+      quoteId: e.quoteId && quotesHere.has(e.quoteId) ? e.quoteId : null,
+      orderId: e.orderId && ordersHere.has(e.orderId) ? e.orderId : null,
+      itemLabel: e.itemLabel,
+      orderStatus: e.orderStatus,
+      userId: null,
+      userName: e.userName,
+      to: e.to,
+      cc: e.cc,
+      bcc: e.bcc,
+      subject: e.subject,
+      html: e.html,
+      text: e.text,
+      contentSize: Buffer.byteLength(e.text ?? "") + Buffer.byteLength(e.html ?? ""),
+      contentRemovedAt: e.contentRemovedAt,
+      templateName: e.templateName,
+      fromName: e.fromName,
+      fromAddress: e.fromAddress,
+      resentFromId: null,
+    });
+    for (const a of e.attachments) {
+      const has = files.has(a.sha256) || existsSync(emailFilePath(dataDir, a.sha256));
+      attachments.push({
+        emailId: e.id,
+        filename: a.filename,
+        contentType: a.contentType,
+        cid: a.cid,
+        size: a.size,
+        sha256: a.sha256,
+        // Neither in the file nor here: marked as removed, as cleaning marks them.
+        removedAt: a.removedAt ?? (has ? null : now),
+      });
+    }
+    if (e.resentFromId && known.has(e.resentFromId))
+      resends.push({ id: e.id, from: e.resentFromId });
+  }
+  db.transaction((tx) => {
+    for (const row of rows) tx.insert(emails).values(row).run();
+    if (attachments.length) tx.insert(emailAttachments).values(attachments).run();
+    // The link goes in once the emails are: its original may be here or in the file itself.
+    for (const { id, from } of resends)
+      tx.update(emails).set({ resentFromId: from }).where(eq(emails.id, id)).run();
+  });
+  const added = fresh.length;
+  const skipped = fromFile.length - added;
+  log?.info({ added, skipped }, "sent emails imported");
+  return { added, skipped };
 }

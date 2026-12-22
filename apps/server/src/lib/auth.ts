@@ -102,6 +102,10 @@ const ROOTS_OR_SLICERS = either(at("projects", "write"), on("integrations.manage
 const LOAD_SPOOLS: Need = (r) =>
   r.permissions["printers.loadSpools"] && hasLevel(r.permissions, "printers", "read");
 
+/** The import of an emails zip (6.7.0 Step 5b): the file can carry every type, so both rights. */
+const IMPORT_EMAILS: Need = (r) =>
+  r.permissions["settings.emails"] && hasLevel(r.permissions, "costs", "write");
+
 // ADR-0016 permission table: [path, methods (R = GET/HEAD, W = the rest, * = all, or one method),
 // need]. First match wins; a path no rule matches is Admin role only, so a new route fails closed.
 const RULES: [RegExp, string, Need][] = [
@@ -165,6 +169,8 @@ const RULES: [RegExp, string, Need][] = [
   [p("document-templates"), "R", at("costs", "read")],
   [p("document-templates"), "W", at("costs", "manage")],
   [p("email-templates"), "*", on("settings.emails")],
+  // The import of an exported zip (6.7.0 Step 5b): the file can carry every type, so both rights.
+  [/^\/api\/emails\/import$/, "POST", IMPORT_EMAILS],
   // The email history (6.6.0 Step 27b): `alert` and `test` emails are the Emails settings', a
   // quote's and an order's need `costs`. The route narrows both to the emails each may reach.
   [/^\/api\/emails\/clean$/, "POST", on("settings.emails")],
