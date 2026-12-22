@@ -33,6 +33,22 @@ Only the plan in progress lives here. Earlier plans: 6.6.0 is in its release com
 | 20 | Catalog: filament names, filament colors and their codes (tables, API, rights) | todo | none | - | Sonnet | High | Opus | High |
 | 19 | Filament codes and the filament catalog format (core) | todo | Qwen | xhigh | Sonnet | High | Opus | High |
 | Release 6.7.0 | Docs, push & stable release | todo | none | - | Haiku | Low | none | - |
+| 52 | Closing: the design system's screens, the tests again, and new screenshots | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 51 | pnpm design:check: the design system's rules, checked | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 50e | Retired shapes: small corners and small shadows | todo | Qwen | low | Haiku | Low | Sonnet | Medium |
+| 50d | Textareas: every one is a Textarea | todo | Qwen | low | Haiku | Low | Sonnet | Medium |
+| 50c | Bare buttons: projects, the shell and the design page | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 50b | Bare buttons: settings, documents and emails | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 50 | Bare buttons: import, orders and presets | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 49 | The /design page shows every token and component | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 48d | Notice: one box for warnings and errors on a page | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 48c | Badge: the other pills (catalog sources, accounts, archive, filament, quotes list) | todo | Qwen | low | Haiku | Low | Sonnet | Medium |
+| 48b | Badge: one pill for every state (printers, quotes, maintenance, project folders) | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 48 | Input, Textarea and IconButton | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 47c | The design system's docs: docs/design/, ADR-0030 | todo | Qwen | medium | Sonnet | Low | Sonnet | Medium |
+| 47b | Dialogs: three named widths | todo | Qwen | low | Haiku | Low | Sonnet | Medium |
+| 47 | Colors: text on a red fill, a darker warning yellow, and stronger input edges | todo | Qwen | low | Haiku | Low | Sonnet | Medium |
+| Release 6.7.0-alpha.1 | - | todo | none | - | Haiku | Low | none | - |
 | 39 | Closing: the lists after Steps 35 to 46b, the sideways test again, and new screenshots | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 46b | Review screens: a row on Skip shows plain text, until you pick Create or Update | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 46 | Review screens: every editable cell looks like an input box | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
@@ -1205,7 +1221,7 @@ Worked example (Clients: search, Mobile, VAT, Email, Not archived; Order 173 px)
 
 ### Step 39 - Closing: the lists after Steps 35 to 46b, the sideways test again, and new screenshots
 **Status:** todo
-**Closing step:** yes (6.7.0's last step: every new 6.7.0 step goes above it, into its Needs and its Scope)
+**Closing step:** yes (6.7.0-alpha.1's last step: a new step for the alpha goes above it, into its Needs and its Scope; later 6.7.0 steps go above Step 52)
 **Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
 **Needs:** Steps 18, 35, 36, 37, 38, 40, 41, 42, 43, 44, 46 and 46b (this re-runs Step 18's test on the lists they change, and photographs them)
 **Read first:** `e2e/list-cards.e2e.ts` lines 380-515 (`LIST_ROUTES`, `seedLong`, the `for (const width of WIDTHS)` test Step 18 added) · `scripts/screenshots.shot.ts` lines 27-60 (README shots) and 459-610 (wiki shots, `wiki-list-phone.png`) · the Docs lines of Steps 35 to 44 above
@@ -1226,11 +1242,349 @@ Worked example (Clients: search, Mobile, VAT, Email, Not archived; Order 173 px)
 **Fix list:** -
 **Verify log:** -
 
+### Release 6.7.0-alpha.1
+**Status:** todo
+**Local builder:** none · **Claude builder:** Haiku · Low · **Verifier:** none (the release checks are its verification)
+**Scope:** `/release alpha 6.7.0-alpha.1`: the steps above it (1 to 18, 27 to 29, 32 to 44, 46, 46b and their closing Step 39). The design system steps below (47 to 52) stay out of it and ship in 6.7.0.
+**Done when:** every step above is `verified`; `dev` and the tag `v6.7.0-alpha.1` are pushed; the workflow is green; the pre-release is published.
+
+<!-- The design system, agreed with the user on 2026-12-22 (the draft, with every decision applied, is in plans/design-draft/: README.md, foundations-tokens.json, components.md, patterns.md, decisions.md). Steps 47 to 51 build it; Step 52 is their closing step. ADR-0029 is taken by 6.8.0's Step 20, so the design system's ADR is 0030. -->
+
+### Step 47 - Colors: text on a red fill, a darker warning yellow, and stronger input edges
+**Status:** todo
+**Local builder:** Qwen · low · **Claude builder:** Haiku · Low · **Verifier:** Sonnet · Medium
+**Needs:** Step 39 (6.7.0-alpha.1 is cut before the design system starts)
+**Read first:** `apps/web/src/styles.css` lines 1-90 (the tokens: `:root`, `[data-theme="dark"]`, `@theme inline`) · `plans/design-draft/foundations-tokens.json` (`bad-fg`, `border-strong`, `warn`: the agreed values and why)
+**Copy from:** `--accent-fg` / `--color-accent-fg` in `styles.css` (a text-on-fill token, light and dark, exposed to Tailwind)
+**Scope:** Three contrast fixes found in the design review: white on the dark theme's `bad` fill is 2.9:1 (the danger button, the unread-alerts count), light `warn` text is 4.4:1 on white and 3.9:1 on `surface-2`, and inputs' only edge is `border` at 1.3:1 (controls need 3:1).
+1. `apps/web/src/styles.css`: in `:root` add `--bad-fg: #ffffff;` after `--bad`, and `--border-strong: #8a93a0;` after `--border`; change `--warn: #a96a12;` to `--warn: #9a600f;`. In `:root[data-theme="dark"]` add `--bad-fg: #0b1014;` after `--bad` and `--border-strong: #626c7a;` after `--border` (dark `--warn` stays). In `@theme inline` add `--color-bad-fg: var(--bad-fg);` and `--color-border-strong: var(--border-strong);` next to `--color-bad` / `--color-border`.
+2. `apps/web/src/components/Button.tsx`: `danger: "bg-bad text-white hover:opacity-90"` → `danger: "bg-bad text-bad-fg hover:opacity-90"`.
+3. `apps/web/src/shell/AppShell.tsx` line ~44 (the unread-alerts count, `bg-bad … text-white`): `text-white` → `text-bad-fg`. Leave its `text-[10px]` for Step 50c.
+4. `apps/web/src/components/FormField.tsx`: in `inputClass`, `border-border` → `border-border-strong` (the Combobox, DataTable's search and DateInput use `inputClass` too, so they follow).
+5. Don't touch `text-white` on photos and the image viewer (`ImageViewer.tsx`, `GalleryPicker.tsx`, `ProjectGallery.tsx`): white on a dark photo overlay is right.
+**i18n:** none
+**Tests:** e2e `e2e/accent.e2e.ts`, `e2e/combobox.e2e.ts` and `e2e/archive.e2e.ts` (a confirm with the danger button) still pass; no test pins the old colors (`grep -rn "a96a12\|text-white" e2e apps/web/src --include=*.test.*` finds none to change)
+**Docs:** none here (Step 47c writes `docs/design/` with these values) · screenshots: no (Step 52 takes them)
+**Checks:** `pnpm check:changed --step 47 --e2e e2e/accent.e2e.ts e2e/combobox.e2e.ts e2e/archive.e2e.ts`
+**Done when:** in the dark theme the danger button's label and the unread-alerts count are near-black on the red; light `warn` text is `#9a600f`; input and Combobox edges are `#8a93a0` light and `#626c7a` dark; nothing else changes color
+**Commit:** `fix(theme): readable text on red, a darker warning color and stronger input edges`
+**Handoff:** -
+**Fix list:** -
+**Verify log:** -
+
+### Step 47b - Dialogs: three named widths
+**Status:** todo
+**Local builder:** Qwen · low · **Claude builder:** Haiku · Low · **Verifier:** Sonnet · Medium
+**Needs:** Step 47 (both edit `styles.css`)
+**Read first:** the `className` of the `<dialog>` in each file of Scope 2 · `apps/web/src/styles.css` `@theme inline`
+**Copy from:** `--radius-md` in `@theme inline` (a theme token Tailwind turns into utilities; Tailwind v4's `--container-*` namespace makes `max-w-*` utilities)
+**Scope:** Six dialogs set their width by hand: `w-[min(92vw,26rem)]`, 28, 30, 32 and 60rem. They get three names.
+1. `apps/web/src/styles.css`, `@theme inline`: add `--container-dialog-sm: 26rem;`, `--container-dialog-md: 30rem;`, `--container-dialog-lg: 60rem;` (this makes `max-w-dialog-sm`, `max-w-dialog-md`, `max-w-dialog-lg`).
+2. Replace each hand width with `w-11/12` plus a named max width, keeping every other class:
+   - `components/ConfirmDialog.tsx` line ~53 `w-[min(92vw,26rem)]` → `w-11/12 max-w-dialog-sm`
+   - `pages/maintenance/MaintenancePage.tsx` line ~111 `w-[min(92vw,26rem)]` → `w-11/12 max-w-dialog-sm`
+   - `pages/filament/AdjustDialog.tsx` line ~62 `w-[min(92vw,28rem)]` → `w-11/12 max-w-dialog-md`
+   - `pages/printers/UsageDialog.tsx` line ~55 `w-[min(92vw,30rem)]` → `w-11/12 max-w-dialog-md`
+   - `components/PathPicker.tsx` line ~210 `w-[min(92vw,32rem)]` → `w-11/12 max-w-dialog-md`
+   - `components/AddDialog.tsx` line ~51: `${wide ? "w-[min(92vw,60rem)]" : "w-[min(92vw,30rem)]"}` → `w-11/12 ${wide ? "max-w-dialog-lg" : "max-w-dialog-md"}`
+3. `grep -rn "92vw" apps/web/src --include=*.tsx` finds nothing after.
+**i18n:** none
+**Tests:** e2e `e2e/archive.e2e.ts` (ConfirmDialog), `e2e/accessories.e2e.ts` (the usage dialog) and `e2e/app.e2e.ts` pass
+**Docs:** none here (Step 47c) · screenshots: no
+**Checks:** `pnpm check:changed --step 47b --e2e e2e/archive.e2e.ts e2e/accessories.e2e.ts e2e/app.e2e.ts`
+**Done when:** the six dialogs use `max-w-dialog-sm|md|lg`; the PathPicker and Adjust dialogs are 30rem wide (were 32 and 28), the others keep their width; on a 390 px phone each is 11/12 of the screen
+**Commit:** `refactor(dialogs): three named dialog widths`
+**Handoff:** -
+**Fix list:** -
+**Verify log:** -
+
+### Step 47c - The design system's docs: docs/design/, ADR-0030
+**Status:** todo
+**Local builder:** Qwen · medium · **Claude builder:** Sonnet · Low · **Verifier:** Sonnet · Medium
+**Needs:** Step 47b (the docs give the values Steps 47 and 47b set)
+**Read first:** `plans/design-draft/` (all of it: the agreed draft, about 40 KB) · `docs/design-busy.md`, `docs/design-hints.md` · `docs/adr/0028-card-lists.md` (the ADR form) · CLAUDE.md "Golden rules" · `docs/dev/builder.md` "Where to copy from"
+**Copy from:** `docs/adr/0028-card-lists.md` (Status, Date, Context, Decision, Consequences)
+**Scope:** The rules of how the app looks live in five places. They move into one folder, from the draft the user agreed (plans/design-draft/). Write in the docs' plain style; no links to claude.ai.
+1. `docs/design/README.md`: from `plans/design-draft/README.md`. Keep Principles, Visual foundations, Iconography, Logos, Accessibility, Using this system in code; drop the "Agreed on" box, the "static renditions" sentence and "Not synced"; move "Content fundamentals" to `content.md` and link it. Add at the top a contents list linking the files below, and a line: "The live components are on the `/design` page of a dev build (`pnpm dev`)."
+2. `docs/design/foundations.md`: every token of `plans/design-draft/foundations-tokens.json` as tables, one per family (Colors: name, Tailwind utility, light, dark, use; Type: style, size/line height, weight, utility classes, use; Spacing; Radius; Shadow; Sizes), the `usage` notes as the last column. Drop the `meta` block. Under the tables: "Retired: `rounded`, `rounded-sm`, `rounded-xs`, `shadow-sm`, `shadow-md`, `text-[10px]`" (Steps 50 to 50e remove them).
+3. `docs/design/components.md`: from `plans/design-draft/components.md`, one `##` section per component, the "Static rendition of …" lines turned into "Source: `path`". Mark `Input`, `Textarea`, `IconButton` (Step 48), `Badge` (Steps 48b, 48c) and `Notice` (Step 48d) as "(coming in 6.7.0)" with one line each from the draft; the steps that build them replace that line.
+4. `docs/design/patterns.md`: from `plans/design-draft/patterns.md`. `docs/design/content.md`: the draft README's "Content fundamentals", plus CLAUDE.md's i18n rule in two lines (one key per sentence with variables, plurals as `_one`/`_other`).
+5. `git mv docs/design-busy.md docs/design/busy.md` and `git mv docs/design-hints.md docs/design/hints.md`; then a new `docs/design-busy.md` and `docs/design-hints.md` of two lines each: `# Moved` and "This page is now [docs/design/busy.md](design/busy.md)." (hints likewise). Update the paths in the code comments that name them: `grep -rln "design-busy.md\|design-hints.md" apps docs/dev CLAUDE.md` (Button, Collapsible, HintIcon, PageHeader, Section, builder.md). Leave CHANGELOG.md as it is.
+6. `docs/adr/0030-design-system.md`: Status Accepted (2026-12-22, Plan 6.7.0 Steps 47 to 52). Decision: tokens stay CSS variables in `styles.css` exposed through `@theme inline`; `docs/design/` is the reference, the `/design` page (dev builds) the live catalog, no Storybook (a dependency set for what the app shows itself); new building blocks only for a repeated pattern (`Input`, `Textarea`, `IconButton`, `Badge`, `Notice`); `pnpm design:check` (Step 51) guards it, with a `design-ok: <reason>` comment for a real exception. Context: the findings table of `plans/design-draft/decisions.md`. Consequences: inputs keep `inputClass` (already one shared style), `role="alert"` errors stay text, `/design` isn't in `pnpm screenshots` (it runs the built app). Say why 0030: 0029 is reserved by 6.8.0's Step 20.
+7. `docs/architecture.md`: a row for 0030 at the end of the ADR table. CLAUDE.md "Golden rules": one new bullet after "Canonical Tailwind classes": "**The design system is `docs/design/`.** Tokens, components and patterns are there; use a token and an existing component before writing classes of your own." `docs/dev/builder.md`: in the Styling row, "see `docs/design/foundations.md`"; the hint and busy rows point to `docs/design/hints.md` and `docs/design/busy.md`.
+8. `git rm -r plans/design-draft` at the end: the folder was only this step's source.
+**i18n:** none
+**Tests:** none (docs; the comment edits change no code)
+**Docs:** this step is the docs · screenshots: no · `pnpm wiki:check` (the wiki doesn't link the moved files: `grep -rn "design-busy\|design-hints" wiki` finds none)
+**Checks:** `pnpm check:changed --step 47c`, then `pnpm wiki:check`
+**Done when:** `docs/design/` holds README, foundations, components, patterns, content, busy and hints; the two old paths are pointer pages; ADR-0030 exists and is in architecture.md's table; CLAUDE.md and builder.md point to `docs/design/`; no file names `design-busy.md` or `design-hints.md` but the pointers and CHANGELOG; `plans/design-draft` is gone
+**Commit:** `docs(design): the design system in docs/design, and ADR-0030`
+**Handoff:** -
+**Fix list:** -
+**Verify log:** -
+
+### Step 48 - Input, Textarea and IconButton
+**Status:** todo
+**Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
+**Needs:** Step 47c (it documents them in `docs/design/components.md`)
+**Read first:** `apps/web/src/components/Button.tsx` (variants, `busy`) · `apps/web/src/components/FormField.tsx` (`inputClass`, `ControlProps`) · `apps/web/src/styles.css` the `.busy-spinner` rules at the end · `apps/web/src/components/SelectionBar.tsx` (the dismiss button, lines ~60-70)
+**Copy from:** `Button.tsx` (props spread, `cx`, `busy` → `disabled` + `aria-busy`)
+**Scope:** Three small building blocks. React 19: `ref` is a plain prop, no `forwardRef`.
+1. `apps/web/src/components/Input.tsx`: `export function Input({ className, ...props }: InputHTMLAttributes<HTMLInputElement> & { ref?: Ref<HTMLInputElement> })` renders `<input className={cx(inputClass, className)} {...props} />`. Works in a FormField render prop: `{(p) => <Input {...p} value… />}`.
+2. `apps/web/src/components/Textarea.tsx`: `export const textareaClass = "w-full rounded-md border border-border-strong bg-surface px-3 py-2 aria-[invalid=true]:border-bad";` and `export function Textarea({ size = "md", className, ...props })` with `size: "md" | "lg"` → `h-20` / `h-24` added to `textareaClass` (today's textareas are `${inputClass} h-20 py-2` or `h-24 py-2`, which stacks `h-9` with `h-20`: this ends that). Same `ref` prop as Input.
+3. `apps/web/src/components/IconButton.tsx`: props `label: string` (required: `aria-label` and `title`), `variant?: "ghost" | "secondary"` (default ghost), `busy?: boolean`, `children` (one lucide icon), the rest of `ButtonHTMLAttributes` without `aria-label`. Classes: `"inline-flex size-9 shrink-0 items-center justify-center rounded-md transition-colors disabled:opacity-50"` + ghost `"text-muted hover:bg-surface-2 hover:text-fg"` / secondary `"border border-border bg-surface hover:bg-surface-2"`. `type="button"`, `disabled={disabled || busy}`, `aria-busy={busy || undefined}`. Busy keeps the icon for the first second, then shows the spinner in its place: render `<span className="busy-swap">{busy && <LoaderCircle aria-hidden className="busy-spinner size-4" />}{children}</span>`.
+4. `apps/web/src/styles.css`, after the `.busy-spinner` rules: `/* An icon button keeps its icon for the first second, then the spinner takes its place. */ .busy-swap { display: grid; } .busy-swap > * { grid-area: 1 / 1; } .busy-swap > .busy-spinner + * { animation: busy-hide 0s 1s forwards; } @keyframes busy-hide { to { opacity: 0; } }` (one rule per line, as the file does).
+5. `apps/web/src/components/SelectionBar.tsx`: the dismiss `<button>` → `<IconButton label={t("common:bulk.dismiss")} onClick={onDismiss}><X className="size-4" aria-hidden /></IconButton>`.
+6. `docs/design/components.md`: replace the "(coming in 6.7.0)" lines of Input, Textarea and IconButton with their sections (when to use, props, the busy behaviour); `docs/dev/builder.md`: a row "An icon-only button | `IconButton` | `label` is required (the accessible name and the tooltip); `busy` like Button".
+**i18n:** none
+**Tests:** `apps/web/src/components/primitives.test.tsx` (copy the setup of `ListBar.test.tsx`: `createRoot`, `act`, `import "../i18n.ts"`): Input merges `className` after `inputClass`; Textarea `size="lg"` has `h-24` and not `h-20`; IconButton has `aria-label` and `title` = label, `type="button"`, and with `busy` is disabled with `aria-busy="true"` and a `.busy-spinner`. e2e `e2e/import-edit.e2e.ts` (the selection bar's dismiss) passes. Run vitest from an uppercase `C:` path in PowerShell.
+**Docs:** `docs/design/components.md`, `docs/dev/builder.md` (Scope 6) · screenshots: no
+**Checks:** `pnpm check:changed --step 48 --e2e e2e/import-edit.e2e.ts`
+**Done when:** the three components exist with their tests; the selection bar's dismiss is an IconButton that looks as before; the docs describe them
+**Commit:** `feat(ui): Input, Textarea and IconButton`
+**Handoff:** -
+**Fix list:** -
+**Verify log:** -
+
+### Step 48b - Badge: one pill for every state (printers, quotes, maintenance, project folders)
+**Status:** todo
+**Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
+**Needs:** Step 48 (the same docs file), Step 47b (MaintenancePage)
+**Read first:** `apps/web/src/components/RootStateBadge.tsx` · `apps/web/src/pages/printers/StateBadge.tsx` · `apps/web/src/pages/quotes/QuoteStatusPill.tsx` · `apps/web/src/pages/maintenance/MaintenancePage.tsx` lines 25-35 and ~250-260
+**Copy from:** `StateBadge.tsx` (a tone map and one pill)
+**Scope:** Ten places draw the same pill with copied classes (`inline-block rounded-full px-2 py-0.5 text-xs font-medium` + a tone). One component draws it; this step moves the first four.
+1. `apps/web/src/components/Badge.tsx`: `export type BadgeTone = "neutral" | "accent" | "ok" | "warn" | "bad" | "outline";` `export function Badge({ tone = "neutral", className, children })` → `<span className={cx("inline-block shrink-0 whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium", TONES[tone], className)}>`. `TONES`: neutral `"bg-surface-2 text-muted"`, accent `"bg-accent-soft text-accent"`, ok `"bg-ok/15 text-ok"`, warn `"bg-warn/15 text-warn"`, bad `"bg-bad/15 text-bad"`, outline `"border border-border text-muted"`. Pass other span props through (`role`, `title`, `aria-label`).
+2. `RootStateBadge.tsx`: both pills (the `badge` const and line ~40) → `<Badge tone="warn">` / `<Badge tone={state === "missing" ? "bad" : "warn"}>`; drop the `badge` const.
+3. `pages/printers/StateBadge.tsx`: `TONE` becomes `Record<string, BadgeTone>` (`working: "ok"`, `maintenance: "warn"`, `inop: "bad"`), fallback `"neutral"`; render `<Badge tone=…>`.
+4. `pages/quotes/QuoteStatusPill.tsx`: `TONES` → `BadgeTone` (open `neutral`, sent `accent`, accepted `ok`, canceled `bad`, expired `warn`). Open turns from `text-fg` to `text-muted`: agreed, a not-yet-sent quote is the quiet one.
+5. `pages/maintenance/MaintenancePage.tsx`: `TONE` (ok `ok`, upcoming `warn`, overdue `bad`) and line ~254 → `<Badge tone={TONE[i.status]}>`.
+6. `docs/design/components.md`: the Badge section from the draft (tones, when to use), replacing its "(coming in 6.7.0)" line.
+**i18n:** none
+**Tests:** `apps/web/src/components/Badge.test.tsx` (copy `primitives.test.tsx`'s setup): each tone's classes, `className` appended, default neutral. e2e `e2e/printer-status.e2e.ts`, `e2e/quotes.e2e.ts`, `e2e/maintenance-history.e2e.ts`, `e2e/project-folder-page.e2e.ts` pass
+**Docs:** `docs/design/components.md` · screenshots: no (Step 52)
+**Checks:** `pnpm check:changed --step 48b --e2e e2e/printer-status.e2e.ts e2e/quotes.e2e.ts e2e/maintenance-history.e2e.ts e2e/project-folder-page.e2e.ts`
+**Done when:** the four files draw their pills with `Badge` and look as before (an open quote's pill is muted); `Badge` has its test and docs
+**Commit:** `refactor(ui): one Badge for printer, quote, maintenance and folder states`
+**Handoff:** -
+**Fix list:** -
+**Verify log:** -
+
+### Step 48c - Badge: the other pills (catalog sources, accounts, archive, filament, quotes list)
+**Status:** todo
+**Local builder:** Qwen · low · **Claude builder:** Haiku · Low · **Verifier:** Sonnet · Medium
+**Needs:** Step 48b (Badge)
+**Read first:** `apps/web/src/components/Badge.tsx` · each line of Scope 1
+**Copy from:** Step 48b's `StateBadge.tsx` (a pill as `<Badge tone>`)
+**Scope:** The six pills left. The rule for each: `bg-X/15 text-X` → `tone="X"`; `bg-accent-soft text-accent` → `"accent"`; `bg-surface-2 text-muted` or `text-fg` → `"neutral"`; `border border-border text-muted` → `"outline"`; spacing classes (`mr-2`, `ml-2`) go in `className`; the pill classes (`inline-block`, `inline-flex items-center`, `whitespace-nowrap`, `shrink-0`, `rounded-full`, `px-2`, `py-0.5`, `text-xs`, `font-medium`) go.
+1. `pages/catalog/sources.tsx` line ~31 (accent / outline / warn by `hand` and `preset`) · `pages/settings/AccountCard.tsx` (`badgeClass` and its uses) · `pages/settings/AccountSources.tsx` (`BADGE` and its uses) · `components/ArchiveActions.tsx` line ~98 · `pages/filament/FilamentPage.tsx` line ~127 · `pages/quotes/QuotesTable.tsx` line ~67. Drop the class consts that are left unused.
+2. `grep -rn "rounded-full px-2 py-0.5 text-xs" apps/web/src --include=*.tsx` finds only `Badge.tsx`.
+**i18n:** none
+**Tests:** e2e `e2e/sources-table.e2e.ts`, `e2e/accounts.e2e.ts`, `e2e/archive.e2e.ts`, `e2e/quotes.e2e.ts` pass
+**Docs:** none (Step 48b documented Badge) · screenshots: no
+**Checks:** `pnpm check:changed --step 48c --e2e e2e/sources-table.e2e.ts e2e/accounts.e2e.ts e2e/archive.e2e.ts e2e/quotes.e2e.ts`
+**Done when:** every status pill in the app is a `Badge` and looks as before
+**Commit:** `refactor(ui): Badge for every other status pill`
+**Handoff:** -
+**Fix list:** -
+**Verify log:** -
+
+### Step 48d - Notice: one box for warnings and errors on a page
+**Status:** todo
+**Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
+**Needs:** Step 48c (the same docs file), Step 47 (AppShell)
+**Read first:** each line of Scope 2 and the element it opens (to keep its content and layout) · `apps/web/src/components/Badge.tsx` (the tone-map form)
+**Copy from:** `Badge.tsx` (tones in a map, `className` appended)
+**Scope:** Thirteen warning and error boxes in nine files, each drawn differently (`rounded-md border border-warn p-3`, `rounded-lg border border-warn/40 bg-warn/10 p-4`, `bg-surface-2` banners…). One component draws them.
+1. `apps/web/src/components/Notice.tsx`: `export function Notice({ tone = "info", className, children, ...rest }: HTMLAttributes<HTMLDivElement> & { tone?: "info" | "warn" | "bad" })` → `<div className={cx("rounded-lg border px-4 py-3", TONES[tone], className)} {...rest}>`. `TONES`: info `"border-border bg-surface-2"`, warn `"border-warn/40 bg-warn/10"`, bad `"border-bad/40 bg-bad/10"`. No role of its own: a caller passes `role="alert"` or `role="status"` when it had one.
+2. Replace each box's border, background, radius and padding classes with `<Notice tone=…>`, keeping its layout classes (`grid gap-3`, `flex flex-wrap items-center gap-x-4 gap-y-2`, `mb-4`, `mb-5`) in `className` and its content as it is: `components/SendEmailDialog.tsx` lines ~262 and ~334 (warn) · `pages/presets/AllSettings.tsx` ~135 and ~157 (warn) · `pages/projects/ProjectFolder.tsx` ~269 (warn) · `pages/quotes/QuoteFormPage.tsx` ~1049 (warn) · `pages/settings/BackupSection.tsx` ~80 (warn) · `pages/settings/documents/DocumentTemplatePage.tsx` ~373 (warn) · `shell/AppShell.tsx` ~173 (warn) and ~205 (bad). The two `bg-surface-2` banners (BackupSection, AppShell) get the warn and bad tints: agreed.
+3. `docs/design/components.md`: the Notice section (tones, when to use: a message about the page, not a list's bulk result, which stays `SelectionResult` in DataTable's `notice`), replacing its "(coming in 6.7.0)" line.
+**i18n:** none
+**Tests:** `apps/web/src/components/Notice.test.tsx` (copy `Badge.test.tsx`): tones, `className`, `role` passed through. e2e `e2e/emails.e2e.ts` (SendEmailDialog), `e2e/presets.e2e.ts`, `e2e/project-folder.e2e.ts`, `e2e/quotes.e2e.ts`, `e2e/restore.e2e.ts` (backups), `e2e/document-templates.e2e.ts`, `e2e/updates.e2e.ts` (the shell's banners) pass
+**Docs:** `docs/design/components.md` · screenshots: no (Step 52)
+**Checks:** `pnpm check:changed --step 48d --e2e e2e/emails.e2e.ts e2e/presets.e2e.ts e2e/project-folder.e2e.ts e2e/quotes.e2e.ts e2e/restore.e2e.ts e2e/document-templates.e2e.ts e2e/updates.e2e.ts`
+**Done when:** the thirteen boxes are `Notice`s with the same content and layout; `grep -rnE "bg-(warn|bad)/10" apps/web/src --include=*.tsx` finds only Notice.tsx
+**Commit:** `refactor(ui): one Notice for every warning and error box`
+**Handoff:** -
+**Fix list:** -
+**Verify log:** -
+
+### Step 49 - The /design page shows every token and component
+**Status:** todo
+**Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
+**Needs:** Step 48d (it shows Input, Textarea, IconButton, Badge and Notice)
+**Read first:** `apps/web/src/pages/DesignPage.tsx` (the dev-only page at `/design`, `router.tsx` `import.meta.env.DEV`) · `apps/web/src/locales/en/design.json` · `docs/design/foundations.md` (the token list)
+**Copy from:** `DesignPage.tsx`'s own `Section` helper and its accent picker
+**Scope:** The page already shows the accent picker, stats, a table, a form, a dialog, an empty state and rich text. It becomes the live catalog the docs point to. Keep the existing sections; add, in this order after the accent picker:
+1. **Colors:** a grid of swatches, one per token: `bg`, `surface`, `surface-2`, `border`, `border-strong`, `fg`, `muted`, `accent`, `accent-fg`, `accent-soft`, `ok`, `warn`, `bad`, `bad-fg`. Each is a `size-10 rounded-md border border-border` square with the token's own `bg-*` class (write the full class names in a const array, so Tailwind sees them), its name under it in `text-xs`. The theme toggle in the shell switches them.
+2. **Type:** one line per style (page title `text-xl font-semibold tracking-tight`, stat value `text-2xl font-semibold tracking-tight`, sub-page title `text-lg font-semibold`, section title `text-base font-semibold`, body, label `font-medium`, small `text-xs`), each a sample text from `design.json`.
+3. **Buttons:** `Button` primary, secondary, ghost, danger, one `busy`, one `disabled`; `IconButton` ghost and secondary (a `Pencil` icon), one busy.
+4. **Fields:** `Input` with a hint, an `Input` with an error, `Textarea` md and lg, a `Combobox`, a `Switch` (copy the existing form section's FormField use).
+5. **Badges** (the six tones) and **Notices** (info, warn, bad, each one sentence).
+6. **Shapes:** three boxes `rounded-md`, `rounded-lg`, `rounded-full` and one `shadow-lg` card, each named.
+7. Every new text is a key in `locales/en/design.json` under `sections.*` and `samples.*` (names of tokens and class names are code, shown as they are, not keys).
+**i18n:** `design:sections.colors` "Colors" · `design:sections.type` "Type" · `design:sections.buttons` "Buttons" · `design:sections.fields` "Fields" · `design:sections.badges` "Badges and notices" · `design:sections.shapes` "Shapes" · `design:samples.pageTitle` "Printers" · `design:samples.statValue` "1,284.5 g" · `design:samples.subpageTitle` "Edit spool" · `design:samples.sectionTitle` "Maintenance" · `design:samples.body` "Last printed 3 hours ago on the A1." · `design:samples.label` "Filament type" · `design:samples.small` "Updated 2 min ago" · `design:samples.primary` "Add printer" · `design:samples.secondary` "Export" · `design:samples.ghost` "Cancel" · `design:samples.danger` "Delete" · `design:samples.busy` "Saving" · `design:samples.disabled` "Not possible now" · `design:samples.edit` "Edit" · `design:samples.fieldName` "Name" · `design:samples.fieldHint` "Shown in lists and on labels." · `design:samples.fieldWeight` "Spool weight (g)" · `design:samples.fieldError` "Enter a weight above 0." · `design:samples.notes` "Notes" · `design:samples.badgeNeutral` "Archived" · `design:samples.badgeAccent` "New" · `design:samples.badgeOk` "Online" · `design:samples.badgeWarn` "Read-only" · `design:samples.badgeBad` "Missing" · `design:samples.badgeOutline` "By hand" · `design:samples.noticeInfo` "A newer version is ready to install." · `design:samples.noticeWarn` "The last backup is 9 days old." · `design:samples.noticeBad` "The server can't reach the printers' folder." (reuse keys the page already has where they fit)
+**Tests:** `apps/web/src/pages/DesignPage.test.tsx` (copy `ListBar.test.tsx`'s `createRoot` + `act` setup and `loadNamespace("design")` from `PrinterStatusCard.test.tsx`): the page renders every section's heading and one swatch per token name, in light and with `document.documentElement.dataset.theme = "dark"`. Mock `LazyRichTextEditor` if it suspends. Not in e2e or `pnpm screenshots`: they run the built app, where `/design` doesn't exist.
+**Docs:** `docs/design/README.md`: the `/design` line lists what the page shows · screenshots: no
+**Checks:** `pnpm check:changed --step 49`
+**Done when:** `pnpm dev` → `/design` shows colors, type, buttons, fields, badges, notices and shapes, in both themes and every accent; the test passes; `pnpm i18n:check` finds no missing or unused key
+**Commit:** `feat(design): the /design page shows every token and component`
+**Handoff:** -
+**Fix list:** -
+**Verify log:** -
+
+### Step 50 - Bare buttons: import, orders and presets
+**Status:** todo
+**Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
+**Needs:** Step 49, Steps 46 and 46b (they change `EditCell.tsx` and `ReviewTable.tsx`)
+**Read first:** each `<button` in the Scope's files with ten lines around it · `apps/web/src/components/Button.tsx`, `IconButton.tsx`
+**Copy from:** `SelectionBar.tsx`'s dismiss (Step 48: an icon button as `IconButton`)
+**Scope:** The rule for every bare `<button>` (`grep -n "<button" <file>`):
+- a button with a text label that looks like a button (border and surface, or a plain hover) → `Button` (`variant="secondary"` for bordered, `"ghost"` for a plain hover, `"primary"` for an accent fill), keeping `onClick`, `disabled`, `aria-*`, `data-*` and `type`;
+- an icon-only button → `IconButton` with `label` = the text its `aria-label` (or `title`) gives now, the icon as its child;
+- anything else (a cell you click to edit, a tile, a swatch, a menu row, a tab-like toggle, a button over a photo) stays a `<button>`, with `{/* design-ok: <what it is, in a few words> */}` on the line above (`// design-ok: …` outside JSX). Step 51's check reads that comment.
+Keep every behaviour, test id and accessible name: a test that finds a button by role and name must still find it. In the same files, `rounded` / `rounded-sm` / `rounded-xs` → `rounded-md`.
+1. `pages/import/CellInput.tsx` · `pages/import/EditCell.tsx` · `pages/import/ReviewTable.tsx` · `pages/orders/OrderFormPage.tsx` · `pages/presets/AllSettings.tsx` · `pages/presets/LibraryTab.tsx`.
+**i18n:** none (labels already exist)
+**Tests:** `apps/web/src/pages/import/EditCell.test.tsx` (it asserts classes: update the expected classes only where a button became `Button`/`IconButton`, never the behaviour); e2e `e2e/import-edit.e2e.ts`, `e2e/review-tables.e2e.ts`, `e2e/orders.e2e.ts`, `e2e/presets.e2e.ts`, `e2e/preset-settings.e2e.ts` pass
+**Docs:** none · screenshots: no
+**Checks:** `pnpm check:changed --step 50 --e2e e2e/import-edit.e2e.ts e2e/review-tables.e2e.ts e2e/orders.e2e.ts e2e/presets.e2e.ts e2e/preset-settings.e2e.ts`
+**Done when:** every `<button` left in the six files has a `design-ok:` comment above it; the screens look and behave as before
+**Commit:** `refactor(ui): Button and IconButton in import, orders and presets`
+**Handoff:** -
+**Fix list:** -
+**Verify log:** -
+
+### Step 50b - Bare buttons: settings, documents and emails
+**Status:** todo
+**Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
+**Needs:** Step 50 (the same rule), Step 48d (DocumentTemplatePage)
+**Read first:** Step 50's Scope (the rule) · each `<button` in the files below with ten lines around it
+**Copy from:** Step 50's result (`git show` of its commit)
+**Scope:** Step 50's rule, in: `pages/settings/documents/DocumentTemplatePage.tsx` · `pages/settings/documents/SectionList.tsx` · `pages/settings/emails/EmailPreview.tsx` · `pages/settings/emails/EmailTemplatePage.tsx` · `pages/settings/IntegrationCard.tsx`. In the same files `rounded` / `rounded-sm` / `rounded-xs` → `rounded-md`.
+**i18n:** none
+**Tests:** e2e `e2e/document-templates.e2e.ts`, `e2e/emails.e2e.ts`, `e2e/integrations-edit.e2e.ts` pass
+**Docs:** none · screenshots: no
+**Checks:** `pnpm check:changed --step 50b --e2e e2e/document-templates.e2e.ts e2e/emails.e2e.ts e2e/integrations-edit.e2e.ts`
+**Done when:** every `<button` left in the five files has a `design-ok:` comment above it; the screens behave as before
+**Commit:** `refactor(ui): Button and IconButton in settings, documents and emails`
+**Handoff:** -
+**Fix list:** -
+**Verify log:** -
+
+### Step 50c - Bare buttons: projects, the shell and the design page
+**Status:** todo
+**Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
+**Needs:** Step 50b (the same rule), Step 49 (DesignPage), Step 48d (AppShell)
+**Read first:** Step 50's Scope (the rule) · each `<button` in the files below with ten lines around it
+**Copy from:** Step 50's result
+**Scope:** Step 50's rule, in: `pages/projects/DescriptionEditor.tsx` · `pages/projects/GalleryPicker.tsx` · `pages/projects/ProjectDetailPage.tsx` · `pages/projects/ProjectFiles.tsx` · `pages/projects/ProjectGallery.tsx` · `shell/AppShell.tsx` · `shell/ThemeToggle.tsx` · `pages/DesignPage.tsx`. The round buttons over photos (`bg-black/60 text-white rounded-full`) in GalleryPicker and ProjectGallery stay, with `design-ok: over a photo`. In the same files `rounded` / `rounded-sm` / `rounded-xs` → `rounded-md`; in `GalleryPicker.tsx` line ~92 the cover star's `fill-yellow-400 text-yellow-400` → `fill-warn text-warn`; in `ThemeToggle.tsx` the active segment's `shadow-sm` → `ring-1 ring-border`; in `AppShell.tsx` line ~44 `text-[10px]` → `text-xs` (and the `max-lg:` size classes around it stay).
+**i18n:** none
+**Tests:** e2e `e2e/project-gallery.e2e.ts`, `e2e/project-files.e2e.ts`, `e2e/mobile-detail.e2e.ts`, `e2e/responsive.e2e.ts`, `e2e/app.e2e.ts` pass; `DesignPage.test.tsx` passes
+**Docs:** none · screenshots: no
+**Checks:** `pnpm check:changed --step 50c --e2e e2e/project-gallery.e2e.ts e2e/project-files.e2e.ts e2e/mobile-detail.e2e.ts e2e/responsive.e2e.ts e2e/app.e2e.ts`
+**Done when:** `grep -rn "<button" apps/web/src/pages apps/web/src/shell --include=*.tsx` lists only lines under a `design-ok:` comment; the unread-alerts count is `text-xs`; the cover star is the warn color
+**Commit:** `refactor(ui): Button and IconButton in projects and the shell`
+**Handoff:** -
+**Fix list:** -
+**Verify log:** -
+
+### Step 50d - Textareas: every one is a Textarea
+**Status:** todo
+**Local builder:** Qwen · low · **Claude builder:** Haiku · Low · **Verifier:** Sonnet · Medium
+**Needs:** Step 50c (the same files: OrderFormPage, DescriptionEditor, EmailPreview), Step 48d (QuoteFormPage)
+**Read first:** `apps/web/src/components/Textarea.tsx` · each `<textarea` below with five lines around it
+**Copy from:** Step 48's `Textarea` (`size`)
+**Scope:** Twelve textareas are `<textarea className={`${inputClass} h-20 py-2`}>` (or `h-24`). Each becomes `<Textarea …>` with the same props, `size="lg"` where it was `h-24`; a FormField render prop `{(p) => <textarea {...p} …/>}` becomes `{(p) => <Textarea {...p} …/>}`. Drop the `inputClass` import where it is left unused.
+1. `pages/clients/ClientFormPage.tsx` · `pages/maintenance/MaintenanceHistory.tsx` · `pages/maintenance/MaintenancePage.tsx` · `pages/orders/OrderFormPage.tsx` · `pages/printers/AccessoryFormPage.tsx` · `pages/printers/Comments.tsx` · `pages/printers/PrinterFormPage.tsx` · `pages/prints/PrintFormPage.tsx` · `pages/projects/DescriptionEditor.tsx` · `pages/quotes/QuoteFormPage.tsx` · `pages/settings/ConfigPages.tsx` · `pages/settings/emails/EmailPreview.tsx`.
+2. `grep -rn "<textarea" apps/web/src --include=*.tsx` finds only `Textarea.tsx`.
+**i18n:** none
+**Tests:** e2e `e2e/clients.e2e.ts`, `e2e/maintenance-history.e2e.ts`, `e2e/orders.e2e.ts`, `e2e/accessories.e2e.ts`, `e2e/record-prints.e2e.ts`, `e2e/quotes.e2e.ts` pass
+**Docs:** none · screenshots: no
+**Checks:** `pnpm check:changed --step 50d --e2e e2e/clients.e2e.ts e2e/maintenance-history.e2e.ts e2e/orders.e2e.ts e2e/accessories.e2e.ts e2e/record-prints.e2e.ts e2e/quotes.e2e.ts`
+**Done when:** no bare `<textarea>` is left; the fields look as before, with the stronger edge of Step 47
+**Commit:** `refactor(ui): every textarea is a Textarea`
+**Handoff:** -
+**Fix list:** -
+**Verify log:** -
+
+### Step 50e - Retired shapes: small corners and small shadows
+**Status:** todo
+**Local builder:** Qwen · low · **Claude builder:** Haiku · Low · **Verifier:** Sonnet · Medium
+**Needs:** Step 50d (Steps 50 to 50c already fixed their own files)
+**Read first:** each line below
+**Copy from:** none (one class each)
+**Scope:** The design system keeps `rounded-md` (controls), `rounded-lg` (containers), `rounded-full` (pills) and `shadow-lg` (what floats). Replace, keeping every other class:
+1. `rounded` (alone), `rounded-sm`, `rounded-xs` → `rounded-md` in: `components/Markdown.tsx` (~38, ~43) · `components/PdfPages.tsx` (~66) · `components/SliceSetup.tsx` (~1124, ~1127) · `components/Tabs.tsx` (~39, `focus-visible:rounded-sm` → `focus-visible:rounded-md`) · `components/TimeInput.tsx` (~171) · `pages/settings/RightsEditor.tsx` (~195) · `pages/settings/RolesSection.tsx` (~70) · `pages/settings/documents/ImageSourceField.tsx` (~44) · `pages/settings/documents/PageSettings.tsx` (~222) · `pages/settings/documents/TemplatePreview.tsx` (~95, ~114).
+2. Shadows: `components/BarSeries.tsx` ~80 (a chart tooltip) `shadow-md` → `shadow-lg` · `components/ListBar.tsx` ~131 (the Filters & Order card, which sticks over the list like the selection bar under it) `shadow-sm` → `shadow-lg` · `components/PdfPages.tsx` ~66 (a page sheet) `shadow-sm` → `border border-border` · `components/TimeInput.tsx` ~172 (the active segment) `shadow-sm` → `ring-1 ring-border`.
+3. After: `grep -rnE "\brounded(-sm|-xs)?[\"\` ]|\bshadow-(xs|sm|md)\b|text-\[[0-9]+px\]" apps/web/src --include=*.tsx` finds nothing.
+**i18n:** none
+**Tests:** `ListBar.test.tsx` and `DataTable.test.tsx` pass; e2e `e2e/list-bar.e2e.ts`, `e2e/settings-tabs.e2e.ts`, `e2e/document-templates.e2e.ts`, `e2e/roles.e2e.ts` pass
+**Docs:** none · screenshots: no (Step 52)
+**Checks:** `pnpm check:changed --step 50e --e2e e2e/list-bar.e2e.ts e2e/settings-tabs.e2e.ts e2e/document-templates.e2e.ts e2e/roles.e2e.ts`
+**Done when:** the grep of Scope 3 finds nothing; the Filters & Order card has the same shadow as the selection bar
+**Commit:** `style(ui): the design system's corners and shadows only`
+**Handoff:** -
+**Fix list:** -
+**Verify log:** -
+
+### Step 51 - pnpm design:check: the design system's rules, checked
+**Status:** todo
+**Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
+**Needs:** Step 50e (the tree must pass the check when it lands)
+**Read first:** `scripts/i18n-check.mjs` (a repo check: walk, collect, print, exit code) · `scripts/check-changed.mjs` lines 15-40 and 90-100 (`planChecks` and the list of commands) · `scripts/check-changed.test.mjs` · `scripts/wiki-check.test.mjs` (how a script's rules are unit-tested) · `.github/workflows/ci.yml`, `release.yml` (the `pnpm i18n:check` lines)
+**Copy from:** `scripts/i18n-check.mjs` and the `i18n` entry of `planChecks`
+**Scope:**
+1. `scripts/design-check.mjs`: exports `checkFile(path, text)` → a list of `{ line, rule, text }`, and when run, walks `apps/web/src` for `*.tsx` (skipping `*.test.tsx`), prints `path:line  rule  text` per finding and exits 1 if any. A line is exempt when it, or the line above it, contains `design-ok:`. Rules:
+   - `raw-color`: a Tailwind arbitrary colour (`-[#`, `-[rgb(`, `-[rgba(`, `-[hsl(`, `-[oklch(`) anywhere, or a colour literal (`#rgb`, `#rrggbb`, `#rrggbbaa`, `rgb(`, `rgba(`, `hsl(`, `oklch(`) on a line with `style=` (colours as data, such as a picker's default or a 3D light, are fine);
+   - `palette`: `(bg|text|border|ring|fill|stroke|outline|divide|from|via|to)-(slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-\d{2,3}`;
+   - `select`: `<select` (every pick list is a Combobox);
+   - `button`: `<button` in a file under `pages/` or `shell/` (use `Button` or `IconButton`);
+   - `textarea`: `<textarea` anywhere but `components/Textarea.tsx`;
+   - `input-style`: an `<input` tag (its text from `<input` to the `/>` or `>` that closes it, over several lines) with a `className` that doesn't contain `inputClass`, and a `type` of `text`, `number`, `email`, `password`, `search`, `url`, `tel` or none (use `Input`; checkboxes, radios, files, colors, ranges and hidden inputs are fine); the finding's line is the `<input` line;
+   - `dialog-width`: `w-[min(92vw`;
+   - `retired`: `\brounded(-sm|-xs)?(?=["\` ])`, `\bshadow-(xs|sm|md)\b`, `text-\[\d+px\]`;
+   - `var-class`: `[var(--` inside a class (a token utility exists).
+2. `scripts/design-check.test.mjs`: one passing and one failing line per rule, the `design-ok:` exemption on the same and on the line above, and that `rounded-md`, `rounded-t-lg`, `shadow-lg`, `bg-black/60` and a `type="checkbox"` input pass.
+3. `package.json`: `"design:check": "node scripts/design-check.mjs"` next to `i18n:check`. `scripts/check-changed.mjs`: `design: code.some((f) => f.startsWith("apps/web/src/"))` in `planChecks`, and `plan.design && ["design:check", ["design:check"]]` after i18n; `check-changed.test.mjs`: the expected lists for app code gain `"design"`. `.github/workflows/ci.yml` and `release.yml`: `- run: pnpm design:check` after `pnpm i18n:check`.
+4. Run it on the tree: it must pass. A finding is fixed in its file (or gets a `design-ok:` with the reason when it is a real exception, such as `DesignPage.tsx`'s accent swatch `style={{ background: "oklch(0.6 0.12 var(--hue))" }}`); list each one in the Handoff.
+5. Docs: CLAUDE.md "Commands": `- \`pnpm design:check\` - the design system's rules (docs/design/foundations.md)`; CLAUDE.md "What to check" (app code): add `pnpm design:check`; `docs/design/README.md` "Using this system in code": the rules and the `design-ok:` comment; `docs/dev/builder.md` Styling row: "`pnpm design:check` tells you".
+**i18n:** none
+**Tests:** `scripts/design-check.test.mjs`, `scripts/check-changed.test.mjs`
+**Docs:** CLAUDE.md, `docs/design/README.md`, `docs/dev/builder.md` (Scope 5) · screenshots: no
+**Checks:** `pnpm check:changed --step 51`, then `pnpm design:check`
+**Done when:** `pnpm design:check` passes on the tree and fails on a test line for each rule; `pnpm check:changed` runs it for app code; CI and the release workflow run it
+**Commit:** `feat(scripts): pnpm design:check guards the design system`
+**Handoff:** -
+**Fix list:** -
+**Verify log:** -
+
+### Step 52 - Closing: the design system's screens, the tests again, and new screenshots
+**Status:** todo
+**Closing step:** yes (6.7.0's last step, after the 6.7.0-alpha.1 cut: every new 6.7.0 step goes above it, into its Needs and its Scope)
+**Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
+**Needs:** Steps 47 to 51 (47, 47b, 47c, 48, 48b, 48c, 48d, 49, 50, 50b, 50c, 50d, 50e and 51)
+**Read first:** Step 39 (the form of a closing step) · `scripts/screenshots.shot.ts` lines 27-60 and 459-610 · the Docs lines of Steps 47 to 51
+**Copy from:** Step 39 (Scope 1, 3 and 4)
+**Scope:** Steps 47 to 51 change colors (the danger button and unread count in dark, light warn, input edges), dialog widths, every status pill (Badge), every warning box (Notice), the buttons and textareas of many pages, small corners and shadows, and add `pnpm design:check`. Step 47c and 51 change docs and tooling only. This step runs the tests over all of it once and photographs the result, so 6.7.0 ships pictures of the final look. No app change is planned: a fix is only what the tests find.
+1. Run `e2e/app.e2e.ts` (every route at several widths), `e2e/responsive.e2e.ts`, `e2e/list-cards.e2e.ts`, `e2e/list-bar.e2e.ts`, `e2e/accent.e2e.ts` and `e2e/archive.e2e.ts`. A failure: fix it in the page when it is a class; anything bigger goes in the Doubts.
+2. `pnpm design:check` and `pnpm i18n:check` pass.
+3. `pnpm screenshots`: every picture in `docs/images` again. Look at a page with badges (`printers.png`), a confirm dialog and one dark-theme picture if there is one: badges as before, the danger button readable, input edges visible. Commit only the images that changed (`git status docs/images`).
+4. Stale text: `grep -rniE "design-busy|design-hints|92vw|text-white" wiki docs README.md` finds only the two pointer pages and CHANGELOG; fix a stale line where it is.
+**i18n:** none
+**Tests:** e2e of Scope 1, all passing
+**Docs:** what Scope 4 finds · screenshots: yes, all (`pnpm screenshots`)
+**Checks:** `pnpm check:changed --step 52 --e2e e2e/app.e2e.ts e2e/responsive.e2e.ts e2e/list-cards.e2e.ts e2e/list-bar.e2e.ts e2e/accent.e2e.ts e2e/archive.e2e.ts`, then `pnpm design:check` and `pnpm wiki:check`
+**Done when:** the e2e of Scope 1 pass; `pnpm design:check` passes; `docs/images` shows the final look of 6.7.0
+**Commit:** `test(design): the app after the design system, and new screenshots`
+**Handoff:** -
+**Fix list:** -
+**Verify log:** -
+
 ### Release 6.7.0 - Docs, push & stable release
 **Status:** todo
 **Local builder:** none · **Claude builder:** Haiku · Low · **Verifier:** none (the release checks are its verification)
 **Scope:** `/release stable 6.7.0`: CHANGELOG (only what changed since the last 6.7.0 pre-release, on top of its entry), version `6.7.0` in root, `apps/*` and `packages/*`, README Status line, docs naming the version, `pnpm version:check`, the full suite by the timeout rules. Commit on `dev`, fast-forward `main` to `dev`, push both, tag `v6.7.0` on `main`. Check the run, the release and the wiki.
-**Done when:** steps 1 to 18, 27 to 29, 32 to 44, 46 and 46b are `verified` (steps 19 to 26b are the 6.8.0 plan: they stay out of this release, verified or not); `main`, `dev` and the tag are pushed; the workflow is green; the release is the latest.
+**Done when:** steps 1 to 18, 27 to 29, 32 to 44, 46, 46b, 47 to 47c, 48 to 48d, 49, 50 to 50e, 51 and 52 are `verified` (steps 19 to 26b are the 6.8.0 plan: they stay out of this release, verified or not); `main`, `dev` and the tag are pushed; the workflow is green; the release is the latest.
 
 <!-- 6.8.0 plan, steps 19 to 26b, built after Release 6.7.0 above: add spools by scanning the code on the box, with the Open Filament Database (OFD, https://openfilamentdatabase.org, MIT) as an integration. Design agreed with the user on 2026-12-22; the decisions are written into docs/adr/0029-filament-codes-and-ofd.md by Step 20. Facts checked that day against OFD 2026.12.21: all.json.gz is 3.7 MB, served as application/gzip with no content-encoding (unzip in code); tables brands, materials, filaments, variants, sizes linked by id (sizes.variant_id > variants.filament_id > filaments.brand_id, filaments.material_id); sizes.gtin (the old `ean` is gone), sizes.article_number, filament_weight, spool_refill; variants.name, color_hex, color_hexes, slug; 97 barcodes and 46 brand + filament code pairs point to more than one color; 784 barcodes are 12 digits; 16 have a wrong check digit; the OFD site's pages are /brands/<brand slug>/<material slug>/<filament slug>/<color slug> (Bambu Lab PLA Matte Plum = /brands/bambu_lab/PLA/matte/plum; names can't be turned into slugs); test case: GTIN 6977252427500 is not in OFD, Bambu Lab filament code 11204 = PLA / PLA Matte / Plum / #950051 / 1000 g. -->
 
