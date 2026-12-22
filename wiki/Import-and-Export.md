@@ -89,7 +89,7 @@ An unknown reference is an invalid row, and the message says which one is missin
 
 ## Review rows
 
-After an upload, the **Review rows** screen shows the file's columns in the file's order. Each row has a status.
+After an upload, the **Review rows** screen shows the file's columns in the file's order. Each row has a status. The rows are cards: one line under the headers while they all fit, else several lines with the row's title on top and each other field under its label. The title is the row's own name — the file's **Title**, **Name** or **Model** column, in that order — or, without one, the row's number. It has no link and stays a cell you can edit.
 
 | Status | Meaning |
 |---|---|
@@ -99,7 +99,7 @@ After an upload, the **Review rows** screen shows the file's columns in the file
 | **Ambiguous** | Matches more than one item. Pick which one in **Update which** |
 | **Invalid** | A value is missing or wrong. The message says which. Fix the cell, or the file |
 
-Chips above the table filter by status, with their counts.
+Chips above the table filter by status, with their counts. The bar above the list holds the search (the title's text), the column filters and the sort; with more than 8 filters they fold behind one **Filters** button. In several lines, **select all** sits above the cards and each row's tick beside its title.
 
 - **Action.** Per row choose **Create**, **Update** or **Skip**, or **Use suggestion**. For matched rows, each column can overwrite the existing value with the file's, or keep your edits and fill the rest from the file.
 - **Edit a cell.** Click it. The input fits the kind of value: text, number, date, date and time, a list, a name (one you have, or a new one) or a colour. **Enter** or leaving the cell keeps the edit. **Escape** drops it. An edited cell has a bar on its left and an undo button. A value that can't be read shows its error as you type. **Id**, and the **Number** of an updating row, can't be edited.

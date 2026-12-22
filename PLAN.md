@@ -33,11 +33,14 @@ Only the plan in progress lives here. Earlier plans: 6.6.0 is in its release com
 | 19 | Filament codes and the filament catalog format (core) | todo | Qwen | xhigh | Sonnet | High | Opus | High |
 | Release 6.7.0 | Docs, push & stable release | todo | none | - | Haiku | Low | none | - |
 | 18 | No list scrolls sideways: the test, and new screenshots | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 34 | Cards with a checkbox: the box in the middle, the second line under the name | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 32b | Quotes settings: "Labor rate (per hour)" and "Project labor rate (per hour)" | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 32 | Quote settings: a labor rate and a project labor rate of their own (the setting and the server) | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 29 | Filters & Order: a slim card, closed at first, with Filters and Order labels | todo | Qwen | high | Sonnet | Medium | Opus | High |
 | 28b | Server lists name the order the API sends | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 28 | Sort always shows the order a list is in; "As listed" goes | todo | Qwen | high | Sonnet | Medium | Opus | High |
 | 27 | Alerts: the whole title in the history, and "has no open date" | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
-| 17 | Import review as cards | todo | Qwen | xhigh | Sonnet | High | Opus | High |
+| 17 | Import review as cards | ✅ verified | Qwen | xhigh | Sonnet | High | Opus | High |
 | 16 | Filament review as cards | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 15 | A file's versions as cards | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 14b | Cards: users, roles, templates, emails, logs, hub and stats | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
@@ -627,7 +630,7 @@ Worked example: a file with `builtin-quote` (changed) and `a1b2` "Christmas", on
 - Round 1 · verified · clean · nothing
 
 ### Step 17 - Import review as cards
-**Status:** todo
+**Status:** verified
 **Local builder:** Qwen · xhigh · **Claude builder:** Sonnet · High · **Verifier:** Opus · High
 **Needs:** Step 12
 **Read first:** `apps/web/src/pages/import/ReviewTable.tsx` lines 380-480 and 640-815 · `apps/web/src/pages/import/EditCell.tsx` · `apps/web/src/pages/import/ProjectCells.tsx` · `e2e/review-bulk-edit.e2e.ts` · `packages/core/src/schemas/import.ts` lines 130-700 (the column keys)
@@ -646,7 +649,8 @@ Worked example: a file with `builtin-quote` (changed) and `a1b2` "Christmas", on
 **Commit:** `feat(import): the import review as cards`
 **Handoff:** -
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · small fixes · the pickers use the `several:` variant; the wiki names the title columns in their order (Title, Name, Model); the phone e2e checks the record picked is the one updated; the Move to root e2e uses an empty root (the scan on a new root raced the import under load)
 
 <!-- Steps 27 to 29 were added on 2026-12-22 for 6.7.0: they sit here, before Step 18 (its screenshots and its no-sideways test come after them), although their numbers follow 26b. -->
 
@@ -738,6 +742,73 @@ Worked example: a file with `builtin-quote` (changed) and `a1b2` "Christmas", on
 **Checks:** `pnpm check:changed --step 29`, then all of `pnpm test:e2e`: every list's bar changes
 **Done when:** every list shows a slim **Filters & Order** card, closed, with the count of the filters on; open, it shows only the icon, **Filters** over the search and filters, **Order** over the order; when Order doesn't fit beside the filters it is on the second line at the left
 **Commit:** `feat(lists): filters and order in a slim card, closed at first`
+**Handoff:** -
+**Fix list:** -
+**Verify log:** -
+
+<!-- Steps 32 to 34 were added on 2026-12-22 for 6.7.0: they sit here, before Step 18, like 27 to 29. -->
+
+### Step 32 - Quote settings: a labor rate and a project labor rate of their own (the setting and the server)
+**Status:** todo
+**Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
+**Needs:** none
+**Read first:** `packages/core/src/schemas/preferences.ts` lines 80-90 and 185-200 (`laborRatePerHour`, `PREFERENCE_DEFAULTS`) · `packages/core/src/schemas/cost.ts` lines 388-400 (`costContextSchema.quoteDefaults`) · `apps/server/src/lib/cost.ts` lines 210-222 · `apps/server/src/import/commerce.ts` lines 249-262 (`settingsOf`) · `apps/server/src/lib/preferences.ts` (stored rows over the defaults)
+**Copy from:** `laborRatePerHour` everywhere it appears in these files (the new key is its twin)
+**Scope:** Today one preference, `laborRatePerHour` (default `0`), starts both of a new quote's labor rates. After this step each has its own: `laborRatePerHour` default `10`, new `projectLaborRatePerHour` default `35`, both money in major units.
+1. `packages/core/src/schemas/preferences.ts`: after `laborRatePerHour`, `projectLaborRatePerHour: z.number().nonnegative(),` with the comment "Where a new quote's project labor rate starts (6.7.0 Step 32); `laborRatePerHour` starts the rate per print." In `PREFERENCE_DEFAULTS`: `laborRatePerHour: 10,` and `projectLaborRatePerHour: 35,`.
+2. No migration: `readPreferences` lays the stored rows over the defaults. An install that never saved a labor rate gets 10 and 35; one that saved `laborRatePerHour` keeps its value, and gets 35 for the project rate. Don't copy the saved rate into the new key.
+3. `packages/core/src/schemas/cost.ts`, `costContextSchema.quoteDefaults`: `projectLaborRatePerHour: z.number().int(),` after `laborRatePerHour`. `apps/server/src/lib/cost.ts`: `projectLaborRatePerHour: toMinor(prefs.projectLaborRatePerHour),` after `laborRatePerHour` (35 → `3500`).
+4. `apps/server/src/import/commerce.ts`, `settingsOf`: an empty `projectLaborRate` cell takes `minor(prefs.projectLaborRatePerHour)` instead of `prefs.laborRatePerHour`; the comment above says "empty = the Quotes settings defaults".
+5. `apps/server/src/lib/auth.ts`: `"projectLaborRatePerHour"` after `"laborRatePerHour"` in the `at("costs", "manage")` list (only Manage on Quotes, orders and clients changes it).
+6. The web's test fixtures of a cost context (`apps/web/src/lib/cost.test.ts` line 17, `apps/web/src/lib/quoteParts.test.ts` line 24): add `projectLaborRatePerHour: 0,` beside `laborRatePerHour: 0,` so they still typecheck. Nothing in `apps/web/src` outside tests changes here (Step 32b).
+**i18n:** none
+**Tests:** `apps/server/src/costs.test.ts`: new test "the labor rates start at 10 and 35, each from its own setting": `GET /api/costs/context` → `quoteDefaults` has `laborRatePerHour: 1000` and `projectLaborRatePerHour: 3500`; `PATCH /api/preferences` `{ laborRatePerHour: 12, projectLaborRatePerHour: 40 }` → `1200` and `4000` · `apps/server/src/auth.test.ts`: if it lists the keys of `costs` manage, add the new one; a user without Manage on costs gets 403 patching `projectLaborRatePerHour` (copy the nearest such case) · `apps/server/src/importExport.test.ts` line 371: a file without the labor columns now gives `{ projectLaborHours: 0, projectLaborRate: 35 }` and `laborRate: 10`; the total stays `2000` (no hours, so the rates add nothing)
+**Docs:** `docs/adr/0016-roles-permissions-alerts.md` line 36, the `costs` M keys: add `projectLaborRatePerHour` · `docs/adr/0025-accounting-taxes-documents.md`, after the "Two new quote settings" bullet (line 127): "A new quote's project labor rate starts from its own preference, `projectLaborRatePerHour` (default 35), and the rate per print from `laborRatePerHour` (default 10, was 0) (6.7.0 Step 32)." · the wiki changes with the page in Step 32b · screenshots: no
+**Checks:** `pnpm check:changed --step 32`
+**Done when:** `GET /api/costs/context` gives both rates, 10 and 35 by default; each can be set apart through `PATCH /api/preferences`; an imported quote without the rate columns takes them
+**Commit:** `feat(costs): a default project labor rate of its own`
+**Handoff:** -
+**Fix list:** -
+**Verify log:** -
+
+### Step 32b - Quotes settings: "Labor rate (per hour)" and "Project labor rate (per hour)"
+**Status:** todo
+**Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
+**Needs:** Step 32
+**Read first:** `apps/web/src/pages/settings/ConfigPages.tsx` lines 35-65 (`CostsConfigPage`, the Costs `Section`) · `apps/web/src/pages/settings/ConfigPage.tsx` lines 20-40 (the number keys) and 115-150 (`num`) · `apps/web/src/pages/quotes/QuoteFormPage.tsx` lines 205-225 (the new quote's start values) · `e2e/accounting-settings.e2e.ts` line 62
+**Copy from:** `ConfigPages.tsx`, the **Labor rate** `FormField` (`num("laborRatePerHour", p)`); the `hint` of the Pace field in `PrintsConfigPage`
+**Scope:**
+1. `ConfigPage.tsx`: add `"projectLaborRatePerHour"` to the union of number keys (next to `"laborRatePerHour"`, line 29) and to the `step` 0.01 case (`key === "energyCostPerKwh" || key === "laborRatePerHour" || key === "projectLaborRatePerHour"`).
+2. `ConfigPages.tsx`, the Costs section: the first field becomes `<FormField label={t("settings:costs.laborRate")} hint={t("settings:costs.laborRateHint")}>` (same `num("laborRatePerHour", p)`); right after it a second one, `label={t("settings:costs.projectLaborRate")} hint={t("settings:costs.projectLaborRateHint")}`, `num("projectLaborRatePerHour", p)`. Failure margin and Markup follow, unchanged. The page saves with its `SavePage` as today: nothing else to add.
+3. `QuoteFormPage.tsx` line 215: `projectLaborRate: ctx.quoteDefaults.projectLaborRatePerHour / 100,` (line 213 keeps `laborRatePerHour`). A saved quote keeps its own rates: only a new quote starts from these.
+**i18n:** `settings:costs.laborRate` "Labor rate (per hour)" (was "Labor rate per hour (pricing calculator)") · new `settings:costs.laborRateHint` "Where a new quote's labor rate per print starts." · new `settings:costs.projectLaborRate` "Project labor rate (per hour)" · new `settings:costs.projectLaborRateHint` "Where a new quote's project labor rate starts: work done once for the whole quote, such as design or setup."
+**Tests:** e2e `e2e/accounting-settings.e2e.ts` line 62: `getByLabel("Labor rate (per hour)", { exact: true })` (without `exact` it also finds "Project labor rate (per hour)") · e2e `e2e/quotes.e2e.ts`, new test "Quotes settings: both labor rates start a new quote": open `/quotes/settings`; `getByLabel("Labor rate (per hour)", { exact: true })` has `10` and `getByLabel("Project labor rate (per hour)")` has `35`; fill `12` and `40`, `saveChanges(page)`, reload, they show `12` and `40`; open `/quotes/new`: `getByLabel("Labor rate per hour")` has `12` and `getByLabel("Project labor rate (per hour)")` has `40` (open the section that holds them first, as the test at line 592 does)
+**Docs:** `wiki/Quotes-Settings.md` "Costs": the table's first row becomes **Labor rate (per hour)**, "The rate a new quote's labor per print starts with", example `10.00`; a new second row **Project labor rate (per hour)**, "The rate a new quote's [project labor](Quotes.md#pricing) starts with: work done once, such as design or setup", example `35.00`; a sentence under the table: "Out of the box they are `10` and `35`." "The last three are only starting values" → "All four are only starting values" · same page, "How each value reaches a price": **Labor rate**, **Project labor rate**, **Failure margin**, **Markup** · "Change what a new quote starts with", step 2: **Labor rate (per hour)**, **Project labor rate (per hour)**, **Failure margin %** and **Markup %** · `wiki/Quotes.md` lines 134 and 136: "Starts at **Labor rate (per hour)** in [Quotes settings](Quotes-Settings.md#costs)" and "Starts at **Project labor rate (per hour)** in [Quotes settings](Quotes-Settings.md#costs)" · screenshots: `wiki-quotes-settings.png`, in Step 18
+**Checks:** `pnpm check:changed --step 32b --e2e e2e/quotes.e2e.ts e2e/accounting-settings.e2e.ts`
+**Done when:** Quotes settings shows **Labor rate (per hour)** (10) and **Project labor rate (per hour)** (35) in Costs; a new quote's **Labor rate per hour** and **Project labor rate (per hour)** start from them, each from its own
+**Commit:** `feat(quotes): a project labor rate in Quotes settings`
+**Handoff:** -
+**Fix list:** -
+**Verify log:** -
+
+### Step 34 - Cards with a checkbox: the box in the middle, the second line under the name
+**Status:** todo
+**Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
+**Needs:** Steps 17, 28, 29 and 33 (they change `DataTable.tsx` or the cards before this)
+**Read first:** `apps/web/src/components/DataTable.tsx` lines 320-345 (`roleOf`, `fieldsPerRow`) and 490-560 (the card's `tr` and its cells' classes) · `e2e/list-cards.e2e.ts` lines 95-127 (the prints card test) · `docs/adr/0028-card-lists.md` line 29
+**Copy from:** `DataTable.tsx` itself: the `several:` classes of the `tr` and of the `select` cell
+**Scope:** In `several`, a card is a wrapping flex row today: the checkbox first, then the title, then (after a line break) the fields, which start at the card's left edge, under the checkbox. After this step the checkbox sits at the card's left, in the middle of its height, and everything else (title, fields, the `row` actions) starts at the same left, the title's. `line` doesn't change: its rows are one line and already `items-center`.
+1. `DataTable.tsx`, after `roleOf`: `const hasSelect = shown.some((c) => roleOf(c) === "select");` (the built-in selection and a page's own `select` column, as in the import review).
+2. The card's `tr`: add `hasSelect && "several:relative several:pl-12"`. `pl-12` (48 px) = the card's `p-3` (12 px) + the checkbox (about 16 px) + the `gap-x-5` (20 px) that was between them, so the title stays where it was and the fields move under it.
+3. The `select` cell: replace `"several:order-1 several:pt-0.5"` with `"several:absolute several:top-1/2 several:left-3 several:flex several:-translate-y-1/2"` (out of the flow, centered on the card's height; `flex` so the line height doesn't push the box down). Its `px-3` / `several:px-0` stay.
+4. The fields' even share counts the narrower box: `fieldsPerRow(fields, Math.max(0, width - 26 - (hasSelect ? 36 : 0)))`, the comment "The card's border and padding (p-3, and pl-12 beside a checkbox) come off the list's width." Example: Prints at 390 px, list 366 px wide → 304 px for the fields, `max = floor((304 + 20) / 150) = 2`.
+5. A card that can't be ticked (`disabled` box) keeps the same layout. The empty-list row ("No rows") has no checkbox and doesn't change. The **Select all** line above the cards stays as it is.
+**i18n:** none
+**Tests:** e2e `e2e/list-cards.e2e.ts`, "prints: a card has its title…": before archiving, with `boundingBox()`: the checkbox (`card.getByRole("checkbox")`)'s vertical center is within 2 px of the card's; the Outcome field's cell (`labels(card, "Outcome")`'s cell) starts within 1 px of the title cell's left; the checkbox ends left of the title · a new test "users: a card without checkboxes keeps its fields at the card's left": the Users list at 390 px (no selection there): the first field's left equals the title's left, within 1 px, and both are 13 px (border + `p-3`) from the card's left, within 1 px · `apps/web/src/components/DataTable.test.tsx`: none (jsdom can't measure)
+**Docs:** `docs/adr/0028-card-lists.md` line 29, **several:** "a card is a wrapping flex row: the checkbox, the title…" → "a card is a wrapping flex row: the title…; with a checkbox the card gets `pl-12` and the box sits out of the flow at its left, centered on its height, so the fields start under the title (6.7.0 Step 34)" · `wiki/Catalog.md` line 33, after "…each other value under its label.": "A row you can tick has its box at the left of the card, and the values line up under the name." · screenshots: in Step 18
+**Checks:** `pnpm check:changed --step 34 --e2e e2e/list-cards.e2e.ts e2e/review-tables.e2e.ts e2e/review-bulk-edit.e2e.ts`
+**Done when:** at 390 px every card with a checkbox has the box at its left, in the middle of the card's height, and its second and later lines start under the name; cards without a checkbox and every one-line list look as before
+**Commit:** `feat(lists): a card's checkbox in the middle, its fields under the name`
 **Handoff:** -
 **Fix list:** -
 **Verify log:** -

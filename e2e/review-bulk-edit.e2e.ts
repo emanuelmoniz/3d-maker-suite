@@ -1,12 +1,15 @@
+import { mkdirSync } from "node:fs";
 import { basename, join } from "node:path";
 import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "./fixtures.ts";
 import {
   addRoots,
+  filamentOf,
   hasHorizontalScroll,
   openBulkEdit,
   openFilter,
   pick,
+  seedFilament,
   seedSpool,
   sortBy,
 } from "./helpers.ts";
@@ -324,11 +327,63 @@ test("the bar and the form work at phone width", async ({ page }) => {
   expect(await hasHorizontalScroll(page)).toBe(false);
 });
 
+test("on a phone: edit a title and a date in a card, pick another record, bulk edit and import", async ({
+  page,
+  app,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const filament = await seedFilament(app.api);
+  const spool = (name: string) =>
+    app.api<{ id: string }>("POST", "/api/filament/spools", {
+      ...filamentOf(filament),
+      name,
+      colorHex: "#ff0000",
+      initialGrams: 1000,
+    });
+  await spool("PLA Basic"); // spool 1: the file's row fits it alone
+  const other = await spool("PLA Basic red"); // spool 2: the other record to pick
+  await page.goto("/import");
+  await page.getByLabel("Upload a file").setInputFiles({
+    name: "spools.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from("Brand;Material;Name;Purchased\nAcme;PLA;PLA Basic;2020-01-01\n"),
+  });
+  const card = page.getByRole("row").filter({ hasText: "Acme" });
+  // The title (the name) and the date, edited in the card.
+  await card.getByRole("button", { name: /^Edit Name, row 2/ }).click();
+  await page.getByRole("textbox", { name: "Name, row 2" }).fill("Basic red");
+  await page.keyboard.press("Enter");
+  await expect(card).toContainText("Basic red");
+  await card.getByRole("button", { name: /^Edit Purchased, row 2/ }).click();
+  await page.getByRole("textbox", { name: "Purchased, row 2" }).fill("2021/05/05");
+  await page.keyboard.press("Enter");
+  await expect(card).toContainText("2021/05/05");
+  // Another record in Update which: the row suggests spool 1, "Other…" widens to every one.
+  const target = page.getByRole("combobox", { name: "Row to update for row 2" });
+  await pick(target, "Other…");
+  await target.click();
+  await page.getByRole("listbox").getByText(/002-/).click();
+  const form = await openBulkEdit(page);
+  await pick(field(form, "Action"), "Update");
+  await apply(form);
+  await expect(page.getByText("1 row changed.")).toBeVisible();
+  await importRows(page, 1);
+  const spools = await app.api<{
+    items: { id: string; name: string; purchasedAt: string | null }[];
+  }>("GET", "/api/filament/spools");
+  const updated = spools.items.find((s) => s.name === "Basic red");
+  expect(updated?.id).toBe(other.id);
+  expect(updated?.purchasedAt?.slice(0, 10)).toBe("2021-05-05");
+});
+
 test("projects: Move to root keeps each row's last folder, and fixes a row outside the roots", async ({
   page,
   app,
 }) => {
-  const root = app.makeProjectDir("cup");
+  // An empty root: a project folder in it would be found by the scan that adding a root starts,
+  // and under load that scan could claim "cup" between the review and the import (folder_in_use).
+  const root = join(app.dataDir, "models");
+  mkdirSync(root, { recursive: true });
   await addRoots(app.api, root);
   await page.goto("/import");
   await pick(page.getByRole("combobox", { name: "What to import" }), "Projects");

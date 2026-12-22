@@ -98,7 +98,7 @@ export function FolderCell({
   const hasFiles = !!files.data?.entries.length;
 
   return (
-    <span className="flex max-w-96 flex-col gap-2">
+    <span className="flex max-w-96 flex-col gap-2 several:max-w-none">
       {folder && !create && (
         <input
           key={folder}

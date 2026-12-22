@@ -245,6 +245,23 @@ test("email templates: a card has its title, its fields' labels, and removes fro
   await expect(templates.getByRole("row").filter({ hasText: "Card template" })).toHaveCount(0);
 });
 
+test("import: 20 columns don't scroll sideways at any width", async ({ page }) => {
+  await page.goto("/import");
+  await page.getByLabel("Upload a file").setInputFiles({
+    name: "spools.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from(
+      "Number;Brand;Material;Name;Colour;Colour name;Initial weight (g);Remaining weight (g);Empty spool weight (g);Price paid;Purchased;Opened;Location;Status;Filament preset\n" +
+        "1;Acme;PLA;Basic;#ff0000;Red;1000;900;200;25.5;2020-01-01;;Shelf A;;",
+    ),
+  });
+  await expect(page.getByRole("heading", { name: "Review rows" })).toBeVisible();
+  for (const width of [390, 768, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    await expect.poll(() => hasHorizontalScroll(page)).toBe(false);
+  }
+});
+
 test("logs: a card has its title and its fields' labels", async ({ page }) => {
   await asAdmin(page);
   await page.request.post("/api/clients", { data: { name: "Ana", mobile: "911" } });

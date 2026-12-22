@@ -365,6 +365,9 @@ export function ReviewTable({
         ...columns.filter((c) => !fileKeys.includes(c.key) && needed(c)),
       ]
     : columns.filter(inUse);
+  // The title is the row's own name: the first column with the key title, name or model, in that
+  // order; without one, the row's number. It has no link and stays a cell you can edit.
+  const titleKey = ["title", "name", "model"].find((k) => shownColumns.some((c) => c.key === k));
   // A project's folder is not a cell: the bulk form has its own field for it.
   const formColumns = shownColumns.filter((c) => c.key !== "folder");
   const targetLabel = (x: ImportTarget) =>
@@ -385,6 +388,7 @@ export function ReviewTable({
       id: "row",
       header: t("import:review.row"),
       numeric: true,
+      title: !titleKey,
       cell: (r) => r.row,
       sortValue: (r) => r.row,
       filterValue: (r) => r.row,
@@ -437,11 +441,11 @@ export function ReviewTable({
         );
         const issue = problem(r);
         return (
-          <span className="flex items-center gap-2">
+          <span className="flex items-center gap-2 several:flex-col several:items-start">
             <Combobox
               aria-label={t("import:review.targetFor", { row: r.row })}
               aria-invalid={issue ? true : undefined}
-              className={`${selectClass} max-w-72`}
+              className={`${selectClass} max-w-72 several:max-w-none`}
               value={d.targetId ?? ""}
               onChange={(v) =>
                 v === ALL_TARGETS
@@ -481,6 +485,7 @@ export function ReviewTable({
       (c): Column<ImportPreviewRow> => ({
         id: c.key,
         header: t(c.label, c.labelArgs),
+        title: c.key === titleKey,
         numeric: c.type === "number" || c.type === "integer" || c.type === "money",
         sortValue: (r) => cellOf(r, c, edits[r.row]).value ?? "",
         filterValue: (r) => cellOf(r, c, edits[r.row]).value ?? "",
@@ -527,14 +532,14 @@ export function ReviewTable({
             const label = String(valueNow(r, c.key, target) ?? "");
             const names = optionsFor(r, c.key, null).map((o) => o.label);
             return (
-              <span className="flex items-center gap-2">
+              <span className="flex items-center gap-2 several:flex-col several:items-start">
                 <Combobox
                   aria-label={t("import:review.refFor", {
                     column: t(c.label, c.labelArgs),
                     row: r.row,
                   })}
                   className={cx(
-                    `${selectClass} max-w-72`,
+                    `${selectClass} max-w-72 several:max-w-none`,
                     !label && "border-warn ring-1 ring-warn",
                   )}
                   value={label}
@@ -565,7 +570,7 @@ export function ReviewTable({
           }
           if (options && d.action === "create" && picks(r).includes(c.key))
             return (
-              <span className="flex items-center gap-2">
+              <span className="flex items-center gap-2 several:flex-col several:items-start">
                 {/* An optional pick names the row's own value, so the picker replaces it. */}
                 {!optional.has(c.key) && value}
                 <Combobox
@@ -575,7 +580,7 @@ export function ReviewTable({
                   })}
                   aria-invalid={missingPick(r, c.key) || undefined}
                   className={cx(
-                    `${selectClass} max-w-72`,
+                    `${selectClass} max-w-72 several:max-w-none`,
                     (unsure || (optional.has(c.key) && !d.refs?.[c.key])) &&
                       "border-warn ring-1 ring-warn",
                   )}
