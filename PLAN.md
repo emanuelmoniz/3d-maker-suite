@@ -47,7 +47,7 @@ Only the plan in progress lives here. Earlier plans: 6.6.0 is in its release com
 | 48 | Input, Textarea and IconButton | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 47c | The design system's docs: docs/design/, ADR-0030 | todo | Qwen | medium | Sonnet | Low | Sonnet | Medium |
 | 47b | Dialogs: three named widths | todo | Qwen | low | Haiku | Low | Sonnet | Medium |
-| 47 | Colors: text on a red fill, a darker warning yellow, and stronger input edges | todo | Qwen | low | Haiku | Low | Sonnet | Medium |
+| 47 | Colors: text on a red fill, a darker warning yellow, and stronger input edges | ✅ verified | Qwen | low | Haiku | Low | Sonnet | Medium |
 | 59 | Long names wrap after an underscore, not mid-word | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 58b | Spools list: the title is the number and the colour, with Brand and Name columns | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 58 | Spools list: sort by number and by name, filter by brand and by name (the API) | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
@@ -1648,7 +1648,7 @@ As in Steps 40 and 44 the layout is judged on the card's inside **minus `shellBo
 <!-- The design system, agreed with the user on 2026-12-22 (the draft, with every decision applied, is in plans/design-draft/: README.md, foundations-tokens.json, components.md, patterns.md, decisions.md). Steps 47 to 51 build it; Step 52 is their closing step. ADR-0029 is taken by 6.8.0's Step 20, so the design system's ADR is 0030. -->
 
 ### Step 47 - Colors: text on a red fill, a darker warning yellow, and stronger input edges
-**Status:** todo
+**Status:** verified
 **Local builder:** Qwen · low · **Claude builder:** Haiku · Low · **Verifier:** Sonnet · Medium
 **Needs:** Step 39 (6.7.0-alpha.1 is cut before the design system starts)
 **Read first:** `apps/web/src/styles.css` lines 1-90 (the tokens: `:root`, `[data-theme="dark"]`, `@theme inline`) · `plans/design-draft/foundations-tokens.json` (`bad-fg`, `border-strong`, `warn`: the agreed values and why)
@@ -1665,9 +1665,11 @@ As in Steps 40 and 44 the layout is judged on the card's inside **minus `shellBo
 **Checks:** `pnpm check:changed --step 47 --e2e e2e/accent.e2e.ts e2e/combobox.e2e.ts e2e/archive.e2e.ts`
 **Done when:** in the dark theme the danger button's label and the unread-alerts count are near-black on the red; light `warn` text is `#9a600f`; input and Combobox edges are `#8a93a0` light and `#626c7a` dark; nothing else changes color
 **Commit:** `fix(theme): readable text on red, a darker warning color and stronger input edges`
-**Handoff:** -
+**Handoff:**
+-
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · clean · nothing
 
 ### Step 47b - Dialogs: three named widths
 **Status:** todo

@@ -3,7 +3,7 @@ import { cx } from "../lib/cx.ts";
 import { HintIcon } from "./HintIcon.tsx";
 
 export const inputClass =
-  "h-9 w-full rounded-md border border-border bg-surface px-3 aria-[invalid=true]:border-bad";
+  "h-9 w-full rounded-md border border-border-strong bg-surface px-3 aria-[invalid=true]:border-bad";
 
 /** A long form: fields two by two on a desktop. A `wide` field, or `fullRow`, spans the row. */
 export const formGrid = "grid items-start gap-4 lg:grid-cols-2";

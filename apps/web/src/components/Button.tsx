@@ -6,7 +6,7 @@ const variants = {
   primary: "bg-accent text-accent-fg hover:opacity-90",
   secondary: "border border-border bg-surface hover:bg-surface-2",
   ghost: "hover:bg-surface-2",
-  danger: "bg-bad text-white hover:opacity-90",
+  danger: "bg-bad text-bad-fg hover:opacity-90",
 };
 
 export function Button({

@@ -41,7 +41,7 @@ function Badge({ to }: { to: string }) {
     <span
       role="status"
       aria-label={t("nav:unreadAlerts", { count })}
-      className="ml-auto min-w-5 rounded-full bg-bad px-1.5 text-center text-xs font-medium text-white max-lg:absolute max-lg:right-0.5 max-lg:top-0.5 max-lg:ml-0 max-lg:min-w-4 max-lg:px-1 max-lg:text-[10px]"
+      className="ml-auto min-w-5 rounded-full bg-bad px-1.5 text-center text-xs font-medium text-bad-fg max-lg:absolute max-lg:right-0.5 max-lg:top-0.5 max-lg:ml-0 max-lg:min-w-4 max-lg:px-1 max-lg:text-[10px]"
     >
       {count}
     </span>

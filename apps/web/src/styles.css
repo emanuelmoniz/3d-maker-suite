@@ -12,6 +12,7 @@
   --surface: #ffffff;
   --surface-2: #eef0f4;
   --border: #dfe3e9;
+  --border-strong: #8a93a0;
   --text: #161a20;
   --muted: #566070;
   --accent: oklch(0.52 0.11 var(--hue));
@@ -20,8 +21,9 @@
   /* A quote's file cards: a faint accent tint in a solid color, so it looks the same on any background. */
   --file-card: color-mix(in srgb, var(--accent) 5%, var(--surface));
   --ok: #3b7a57;
-  --warn: #a96a12;
+  --warn: #9a600f;
   --bad: #b3413a;
+  --bad-fg: #ffffff;
   color-scheme: light;
 }
 :root[data-theme="dark"] {
@@ -29,6 +31,7 @@
   --surface: #161b22;
   --surface-2: #1d232c;
   --border: #272e39;
+  --border-strong: #626c7a;
   --text: #e6e9ee;
   --muted: #97a1af;
   --accent: oklch(0.76 0.11 var(--hue));
@@ -37,6 +40,7 @@
   --ok: #6fb58a;
   --warn: #d9a04a;
   --bad: #e07a70;
+  --bad-fg: #0b1014;
   color-scheme: dark;
 }
 [data-accent="teal"] {
@@ -70,6 +74,7 @@
   --color-surface: var(--surface);
   --color-surface-2: var(--surface-2);
   --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
   --color-fg: var(--text);
   --color-muted: var(--muted);
   --color-accent: var(--accent);
@@ -79,6 +84,7 @@
   --color-ok: var(--ok);
   --color-warn: var(--warn);
   --color-bad: var(--bad);
+  --color-bad-fg: var(--bad-fg);
   --radius-md: 6px;
   --radius-lg: 8px;
 }
