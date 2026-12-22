@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { Combobox } from "../../components/Combobox.tsx";
 import { FormField } from "../../components/FormField.tsx";
 import { Tabs } from "../../components/Tabs.tsx";
+import { EmailsImport } from "./EmailsImport.tsx";
 import { ExportSection } from "./ExportSection.tsx";
 import { ENTITIES } from "./entities.ts";
 import { FILE_KINDS, type FileKind, isFileKind, useFileKinds } from "./fileKinds.ts";
@@ -37,7 +38,11 @@ function ImportSection() {
     <section aria-label={t("import:import.title")} className="grid gap-4">
       <p className="text-muted">{t("import:import.hint")}</p>
       {isFileKind(entity) ? (
-        <TemplatesImport key={entity} kind={entity} picker={picker} />
+        entity === "emails" ? (
+          <EmailsImport key={entity} picker={picker} />
+        ) : (
+          <TemplatesImport key={entity} kind={entity} picker={picker} />
+        )
       ) : (
         <ImportFlow key={entity} entity={entity} picker={picker} />
       )}

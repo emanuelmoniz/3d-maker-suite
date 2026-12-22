@@ -1,5 +1,6 @@
 import type {
   CleanEmailAction,
+  EmailsImportResult,
   ResendEmailInput,
   SentEmailDetail,
   SentEmailStats,
@@ -7,7 +8,7 @@ import type {
 } from "@3d-maker-suite/core";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ListQuery } from "../components/DataTable.tsx";
-import { ApiError, api } from "./api.ts";
+import { ApiError, api, uploadWithProgress } from "./api.ts";
 import { useListPage } from "./list.ts";
 
 /** What changes how a list shows, not what it lists (6.6.0 Step 27c). */
@@ -38,6 +39,22 @@ export function useResendEmail(id: string) {
   return useMutation({
     mutationFn: (body: ResendEmailInput) =>
       api<SentEmailSummary>("POST", `/api/emails/${id}/resend`, body),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["emails"] }),
+  });
+}
+
+/** The exported `.zip` as it arrives: what isn't here is added, nothing is sent (6.7.0 Step 5c). */
+export function useImportEmails(onProgress: (fraction: number) => void) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (file: File) =>
+      uploadWithProgress<EmailsImportResult>(
+        "POST",
+        "/api/emails/import",
+        file,
+        "application/zip",
+        onProgress,
+      ),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["emails"] }),
   });
 }

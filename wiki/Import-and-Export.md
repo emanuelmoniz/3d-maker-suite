@@ -22,7 +22,7 @@ It works the same with or without a hub, and with or without user accounts. With
 
 The **Import** tab says **Data in another app or file? Download the template for what you want to import, copy your data into it, then upload it. Files you exported here earlier can be uploaded as they are.** Its (i) icons: next to **Download template** — **The template lists the columns and what to enter in each.**; next to **Upload a file** — **An .xlsx (the template), a .csv whose first row holds the column names, or a .json list of objects named like the columns. Nothing is saved until you confirm.**
 
-You can import 18 kinds of data. Pick one in **What to import**:
+You can import 19 kinds of data. Pick one in **What to import**:
 
 | Group | Kinds |
 |---|---|
@@ -31,6 +31,7 @@ You can import 18 kinds of data. Pick one in **What to import**:
 | Maintenance | **Maintenance types**, **Maintenance** |
 | Catalog | **Printer brands**, **Printer models**, **Filament brands**, **Filament materials** |
 | Templates | **Email templates**, **Document templates**, see [Templates from a file](#templates-from-a-file) |
+| History | **Emails**, see [Emails from a file](#emails-from-a-file) |
 
 ### Steps on the tab
 
@@ -76,6 +77,15 @@ An unknown reference is an invalid row, and the message says which one is missin
 - **Update mine** writes the file's values over the template here; its place as the default for its type stays. A created template whose name one you have already has is imported as `<name> (imported)`.
 - The pictures a template uploaded come with it in the file. Your company logo isn't in the file: each server keeps its own.
 - The file works on another server too, to bring your templates over.
+
+### Emails from a file
+
+**Emails** is in the same **What to import** picker, as the file you export on the **Export** tab, see [Emails](#emails) below. Pick it, press **Upload a file** and pick the `.zip`. The (i) icon next to it: **The .zip file you exported from this list. Nothing is saved until you confirm.** The dialog names the file and says it adds the emails that aren't in your history yet, that nothing is sent, that the emails you have stay as they are, and that a backup is taken first.
+
+- Only what the history doesn't have is added; an email already here is left as it is. An import never sends anything.
+- The kind needs the **Emails** switch and **Quotes, orders and clients** at **Write**, because the file can carry every type of email. With only one of them it isn't in the Import tab's picker, though the [Export](#emails) tab may still offer it.
+- A link to a quote or an order is kept when that quote or order is here. On another server it usually isn't, and the email then keeps the name it was sent with, without a link.
+- The file has your clients' addresses and the messages you sent, so keep it where you keep your mail. It works on another server too, to bring your history over.
 
 ## Review rows
 
@@ -242,6 +252,8 @@ Only `.json` and `.png` files are read. The zip must be under 100 MB. **Upload a
 |---|---|
 | **Couldn't read that file.** | Use the template, a CSV with a header row, or a JSON list |
 | **This isn't a file with these templates.** | Export one on the **Export** tab, then upload it |
+| **This isn't a file with emails.** | Export one on the **Export** tab, then upload it |
+| **The file is too large to import.** | The history is too big for one file: [clean](Emails.md#cleaning) older emails, then export and import again |
 | **Couldn't build the template. Is the server running?** | Check that the server is up, then try again |
 | **Not found, or matches more than one** | Give the number or the exact name of a thing that exists once |
 | **This spool was opened after the print started** | Pick another spool, or none |

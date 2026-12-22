@@ -1,9 +1,28 @@
+import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { join } from "node:path";
 import type { Page } from "@playwright/test";
 import { emptyEmailContent } from "../packages/core/src/schemas/emailSections.ts";
 import { testTimeout } from "../test-timeout.ts";
 import { expect, test } from "./fixtures.ts";
-import { type Api, png, saveChanges } from "./helpers.ts";
+import { type Api, pick, png, saveChanges } from "./helpers.ts";
 import { decodeMail, smtpSink } from "./smtpSink.ts";
+
+// yazl is the server's dependency (it reads the zips); the tests only borrow it to build one.
+const yazl = createRequire(join(import.meta.dirname, "..", "apps", "server", "package.json"))(
+  "yazl",
+) as typeof import("yazl");
+
+/** A zip that isn't an email export: a file and no manifest (Step 5c). */
+const notAnExport = () =>
+  new Promise<Buffer>((resolve) => {
+    const z = new yazl.ZipFile();
+    z.addBuffer(Buffer.from("hello"), "notes.txt");
+    const chunks: Buffer[] = [];
+    z.outputStream.on("data", (c: Buffer) => chunks.push(c));
+    z.outputStream.on("end", () => resolve(Buffer.concat(chunks)));
+    z.end();
+  });
 
 type Template = { id: string; name: string; type: string; subject: string; isDefault: boolean };
 /** The stored templates (6.5.0 Step 2: their own API; every change in the table saves at once). */
@@ -646,6 +665,71 @@ test("emails: the history lists what was sent, its statistics follow the filters
     await expect(table.getByRole("row")).toHaveCount(2);
     await expect(stat("Emails")).toHaveText("1");
     await expect(bodyRows.filter({ hasText: "Test email" })).toHaveCount(1);
+
+    // The export as one zip on the Export tab, then Clean takes the last email, and the Import tab
+    // adds it back (6.7.0 Step 5c): the history shows it again and the sink got nothing new.
+    await page.goto("/settings/data/export");
+    await pick(page.getByRole("combobox", { name: "What to export" }), "Emails");
+    const [exported] = await Promise.all([
+      page.waitForEvent("download"),
+      page.getByRole("button", { name: "Export", exact: true }).click(),
+    ]);
+    expect(exported.suggestedFilename()).toBe("Emails export.zip");
+    const zip = readFileSync(await exported.path());
+
+    await page.goto("/settings/emails");
+    await history.getByRole("button", { name: "Delete emails (1)" }).click();
+    await dialog.getByRole("button", { name: "Confirm" }).click();
+    await expect(dialog).toHaveCount(0);
+    await expect(stat("Emails")).toHaveText("0");
+
+    await page.goto("/settings/data/import");
+    await pick(page.getByRole("combobox", { name: "What to import" }), "Emails");
+    await page.locator('input[type="file"]').setInputFiles({
+      name: "Emails export.zip",
+      mimeType: "application/zip",
+      buffer: zip,
+    });
+    await expect(page.getByRole("dialog")).toContainText("Emails export.zip");
+    await page.getByRole("button", { name: "Import", exact: true }).click();
+    await expect(
+      page.getByText("Import finished: 1 email added, 0 were already there."),
+    ).toBeVisible();
+    expect(sink.messages.length).toBe(3); // nothing new reached the mail server
+
+    // The link on the done line opens the history, which shows the email again.
+    await page.getByRole("link", { name: "View emails" }).click();
+    await expect(history.locator("tbody tr").filter({ hasText: "Test email" })).toHaveCount(1);
+    await expect(stat("Emails")).toHaveText("1");
+
+    // Imported again: the email is here, so it is left as it is.
+    await page.goto("/settings/data/import");
+    await pick(page.getByRole("combobox", { name: "What to import" }), "Emails");
+    await page.locator('input[type="file"]').setInputFiles({
+      name: "Emails export.zip",
+      mimeType: "application/zip",
+      buffer: zip,
+    });
+    await page.getByRole("button", { name: "Import", exact: true }).click();
+    await expect(
+      page.getByText("Import finished: 0 emails added, 1 was already there."),
+    ).toBeVisible();
+
+    // A zip that isn't an export shows its message in the dialog, and nothing changes.
+    await page.locator('input[type="file"]').setInputFiles({
+      name: "other.zip",
+      mimeType: "application/zip",
+      buffer: await notAnExport(),
+    });
+    await page.getByRole("button", { name: "Import", exact: true }).click();
+    await expect(page.getByRole("dialog")).toContainText(
+      "This isn't a file with emails. Use the .zip file from the Export tab.",
+    );
+    await page.getByRole("button", { name: "Cancel" }).click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+
+    await page.goto("/settings/emails");
+    await expect(stat("Emails")).toHaveText("1");
 
     // No sideways scroll on a phone.
     await page.setViewportSize({ width: 375, height: 800 });

@@ -95,6 +95,21 @@
     "jsonNote": "One .json file with every template and its pictures.",
     "zipNote": "One .zip file with every email you may see, its message and its attachments.",
     "exportHint": "Upload it on the Import tab, here or on another server. Your company logo isn't in the file.",
+    "emails": {
+      "uploadHint": "The .zip file you exported from this list. Nothing is saved until you confirm.",
+      "confirmTitle": "Import emails?",
+      "confirmBody": "Adds the emails in {{name}} that aren't in your history yet. Nothing is sent, and the emails you have stay as they are. A backup is taken first.",
+      "confirm": "Import",
+      "added_one": "{{count, number}} email added",
+      "added_other": "{{count, number}} emails added",
+      "skipped_one": "{{count, number}} was already there",
+      "skipped_other": "{{count, number}} were already there",
+      "done": "Import finished: {{added}}, {{skipped}}.",
+      "view": "View emails",
+      "invalid": "This isn't a file with emails. Use the .zip file from the Export tab.",
+      "tooLarge": "The file is too large to import.",
+      "failed": "Couldn't import, so nothing was changed."
+    },
     "templates": {
       "uploadHint": "The .json file you exported from this list. Nothing is saved until you confirm.",
       "invalid": "This isn't a file with these templates. Use the .json file from the Export tab.",
