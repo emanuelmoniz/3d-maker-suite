@@ -476,6 +476,68 @@ test("filament: a spool's color tile opens its card and copies the HEX", async (
   expect(Math.abs((narrow?.width ?? 0) - 40)).toBeLessThanOrEqual(1);
 });
 
+// Step 41: in the one-line layout every header sits on the header row's middle - a plain
+// header, a sort button and the Select all box, all in an h-9 box, centered.
+test("line: every header sits on the header row's middle", async ({ page, app }) => {
+  await seedPrinter(app.api, "P1");
+  const preset = await seedFilament(app.api);
+  await app.api("POST", "/api/filament/spools", {
+    ...filamentOf(preset),
+    colorHex: "#950051",
+    colorName: "Plum",
+    initialGrams: 1000,
+  });
+  await asAdmin(page);
+  await page.setViewportSize({ width: 1600, height: 900 });
+  for (const route of ["/printers", "/filament"]) {
+    await page.goto(route);
+    const firstTable = page.locator("table[data-layout]").first();
+    await expect.poll(() => firstTable.getAttribute("data-layout")).toBe("line");
+    const headers = await page.evaluate(() => {
+      const row = document.querySelector("table[data-layout='line'] thead tr");
+      if (!row) throw new Error("no header row");
+      const rowBox = row.getBoundingClientRect();
+      const rowMiddle = (rowBox.top + rowBox.bottom) / 2;
+      const out: { header: string; off: number }[] = [];
+      for (const th of row.querySelectorAll("th")) {
+        // The middle of the th's first visible content: text, or the box when the
+        // header is a control with none (the Select all checkbox).
+        let box: DOMRect | undefined;
+        const walker = document.createTreeWalker(th, NodeFilter.SHOW_TEXT);
+        for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+          if (!node.textContent?.trim()) continue;
+          const range = document.createRange();
+          range.selectNodeContents(node);
+          const r = range.getBoundingClientRect();
+          if (r.height > 0) {
+            box = r;
+            break;
+          }
+        }
+        if (!box) {
+          for (const input of th.querySelectorAll("input")) {
+            const r = input.getBoundingClientRect();
+            if (r.height > 0) {
+              box = r;
+              break;
+            }
+          }
+        }
+        if (box)
+          out.push({ header: th.textContent ?? "", off: (box.top + box.bottom) / 2 - rowMiddle });
+      }
+      return out;
+    });
+    expect(headers.length).toBeGreaterThan(0);
+    for (const { header, off } of headers) {
+      expect(
+        Math.abs(off),
+        `${route}: header "${header.trim()}" is ${off.toFixed(1)} px off the row's middle`,
+      ).toBeLessThanOrEqual(1);
+    }
+  }
+});
+
 // Step 18: no list scrolls sideways at any width, with long values in every list. The page and
 // each list are checked against their box (`scrollWidth > clientWidth`), named on failure.
 

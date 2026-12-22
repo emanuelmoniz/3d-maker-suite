@@ -475,9 +475,10 @@ export function DataTable<T>({
                   >
                     {/* In `several` the headers are only read out: no buttons in them. */}
                     <span className="hidden several:inline">{c.header}</span>
+                    {/* `h-9`, as a sort button: a plain header and a header control sit on the row's middle, not at its top. */}
                     <span
                       className={cx(
-                        "inline-flex items-center gap-1 several:hidden",
+                        "inline-flex h-9 items-center gap-1 several:hidden",
                         c.numeric && "flex-row-reverse",
                       )}
                     >

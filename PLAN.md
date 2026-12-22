@@ -37,7 +37,7 @@ Only the plan in progress lives here. Earlier plans: 6.6.0 is in its release com
 | 44 | Lists: one line or cards follows the window, so a resize never takes it back | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 40 | Filters & Order: the card's layout follows the window, so a resize never takes it back | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 42 | The page's content up to 7xl wide (1280 px) | todo | Qwen | medium | Sonnet | Low | Sonnet | Medium |
-| 41 | One-line lists: every header on the same middle line | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 41 | One-line lists: every header on the same middle line | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 43 | `pnpm step run` runs a step's Needs first, and keeps the closing step last | ✅ verified | none | - | Sonnet | High | Sonnet | Medium |
 | 38 | Cards: the title in the one-line size, and the same gap under it as between the lines | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 37 | Alerts history: no Last update; newest raised first | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
@@ -1032,7 +1032,7 @@ Worked example: a file with `builtin-quote` (changed) and `a1b2` "Christmas", on
 - Round 1 · verified · clean · nothing
 
 ### Step 41 - One-line lists: every header on the same middle line
-**Status:** todo
+**Status:** verified
 **Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
 **Needs:** none (Step 38 also changes `DataTable.tsx`, in the cards' `tbody`; this step changes one class in the `thead`: plan for the file as Step 38 leaves it)
 **Read first:** `apps/web/src/components/DataTable.tsx` lines 454-505 (the `thead`, its `th` and the span inside it) · `e2e/list-cards.e2e.ts` lines 1-45 (imports, `table`, `layout`) and 423-454 (the color tile test: how it seeds a spool) · `docs/adr/0028-card-lists.md` line 28
@@ -1048,9 +1048,11 @@ Worked example: a file with `builtin-quote` (changed) and `a1b2` "Christmas", on
 **Checks:** `pnpm check:changed --step 41 --e2e e2e/list-cards.e2e.ts e2e/review-tables.e2e.ts`
 **Done when:** on every list in the one-line layout the plain headers (Actions, Tags, Price…), the sort headers and the **Select all** box sit on one middle line (the Printers page's Actions level with Name); the new test passes
 **Commit:** `fix(lists): every header of a one-line list on the same middle line`
-**Handoff:** -
+**Handoff:**
+-
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · clean · nothing
 
 ### Step 42 - The page's content up to 7xl wide (1280 px)
 **Status:** todo
