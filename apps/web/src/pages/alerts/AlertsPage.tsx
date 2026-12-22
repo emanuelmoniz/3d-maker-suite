@@ -529,7 +529,7 @@ function Row({ a }: { a: Alert }) {
           role="img"
           aria-label={t(s.label)}
         />
-        <div className="min-w-0">
+        <div className="min-w-0 wrap-anywhere">
           <Title a={a} inList />
           <p className="text-muted">
             {t("alerts:meta", { module: t(MODULE[a.module]), date: formatDateTime(a.createdAt) })}

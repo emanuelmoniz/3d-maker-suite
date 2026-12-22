@@ -32,7 +32,7 @@ Only the plan in progress lives here. Earlier plans: 6.6.0 is in its release com
 | 20 | Catalog: filament names, filament colors and their codes (tables, API, rights) | todo | none | - | Sonnet | High | Opus | High |
 | 19 | Filament codes and the filament catalog format (core) | todo | Qwen | xhigh | Sonnet | High | Opus | High |
 | Release 6.7.0 | Docs, push & stable release | todo | none | - | Haiku | Low | none | - |
-| 18 | No list scrolls sideways: the test, and new screenshots | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 18 | No list scrolls sideways: the test, and new screenshots | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 34 | Cards with a checkbox: the box in the middle, the second line under the name | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 33b | Spool color: a bigger tile with a color card, a click copies the HEX | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 33 | No pictures in list cards: thumbnails, logos and model pictures go | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
@@ -875,7 +875,7 @@ Worked example: a file with `builtin-quote` (changed) and `a1b2` "Christmas", on
 - Round 1 · verified · clean · nothing
 
 ### Step 18 - No list scrolls sideways: the test, and new screenshots
-**Status:** todo
+**Status:** verified
 **Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
 **Needs:** Steps 13, 14, 14b, 15, 16, 17, 27, 28, 28b, 29, 32b, 33, 33b and 34
 **Read first:** `e2e/list-cards.e2e.ts` · `e2e/app.e2e.ts` lines 255-290 (every route at several widths) · `scripts/screenshots.shot.ts`
@@ -894,7 +894,8 @@ Worked example: a file with `builtin-quote` (changed) and `a1b2` "Christmas", on
 **Commit:** `test(lists): no list scrolls sideways, and new screenshots`
 **Handoff:** -
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · small fixes · the test also opens the settings, sources, documents, import and catalog library pages and a printer's and a project's page; DataTable cells carry `data-role`, so the title check looks at the title cell
 
 ### Release 6.7.0 - Docs, push & stable release
 **Status:** todo

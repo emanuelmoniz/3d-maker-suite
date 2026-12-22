@@ -598,6 +598,13 @@ test("wiki screenshots", async ({ page, app }) => {
     ["hub-off", "/settings/hub"],
     ["hub-settings-off", "/hub/settings"],
   ]);
+  // The list on a phone (Step 18): the Prints list at 390 x 844, its cards in several lines.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/prints");
+  await page.waitForLoadState("networkidle");
+  await expect(page.locator("main")).toBeVisible();
+  await page.screenshot({ path: `${IMAGES}/wiki-list-phone.png` });
+  await page.setViewportSize({ width: 1280, height: 800 });
   await shoot([["settings", "/settings"]], true);
   // The document template's editor (6.5.0 Step 8): its sections, the title text's settings and
   // the preview drawn by pdf.js with that section outlined, with company details for it to show.

@@ -373,6 +373,145 @@ test("filament: a spool's color tile opens its card and copies the HEX", async (
   expect(Math.abs((narrow?.width ?? 0) - 40)).toBeLessThanOrEqual(1);
 });
 
+// Step 18: no list scrolls sideways at any width, with long values in every list. The page and
+// each list are checked against their box (`scrollWidth > clientWidth`), named on failure.
+
+const WIDTHS = [390, 768, 1280, 1440] as const;
+const LONG = "a".repeat(60);
+const LONG_MAIL = `${"b".repeat(40)}@${"c".repeat(30)}.example.com`;
+
+// Every page with a list (a `<DataTable`), by route. Seeded with long values below.
+const LIST_ROUTES = [
+  "/clients",
+  "/printers",
+  "/printers/accessories",
+  "/printers/maintenance",
+  "/filament",
+  "/prints",
+  "/projects",
+  "/quotes",
+  "/orders",
+  "/stats",
+  "/alerts",
+  "/catalog/printers",
+  "/catalog/filament",
+  "/users",
+  "/settings/users/roles",
+  "/settings/logs",
+  "/settings/emails",
+  "/settings/hub",
+  "/settings/integrations",
+  "/settings/documents",
+  "/settings/data/import",
+  "/catalog/settings/library",
+  "/catalog/settings/sources",
+  "/printers/settings/sources",
+  "/filament/settings/sources",
+  "/prints/settings/sources",
+  "/projects/settings",
+  "/projects/settings/sources",
+];
+
+/** Long rows for the lists the API can add without an admin, so each list has wide content. */
+const seedLong = async (api: (m: string, p: string, b?: unknown) => Promise<unknown>) => {
+  await api("POST", "/api/clients", { name: LONG, mobile: "911111111", email: LONG_MAIL });
+  const printer = await seedPrinter(api, LONG);
+  const project = await seedProject(api, LONG);
+  const preset = await seedFilament(api);
+  await api("POST", "/api/filament/spools", {
+    ...filamentOf(preset),
+    colorHex: "#ff0000",
+    colorName: LONG,
+    initialGrams: 1000,
+  });
+  await api("POST", "/api/prints", {
+    printerId: printer.id,
+    projectId: project.id,
+    startedAt: new Date().toISOString(),
+    title: LONG,
+    outcome: "success",
+    usages: [],
+  });
+  await api("POST", "/api/costs/quotes", {
+    form: { grams: 120 },
+    cost: { material: 1, energy: 1, wear: 0, maintenance: 0, total: 2, unpricedGrams: 0 },
+    quote: {
+      unitCost: 2,
+      labor: 0,
+      failureMargin: 0,
+      subtotal: 2,
+      markup: 0,
+      unitPrice: 2,
+      quantity: 3,
+      total: 6,
+    },
+  });
+  await api("POST", "/api/orders", { projectIds: [project.id], price: 1500 });
+  await api("POST", "/api/brands", { name: LONG });
+  await api("POST", "/api/maintenance/types", { name: LONG, intervalDays: 10, warnLeadDays: 10 });
+  // An item's own page has lists too: a printer's maintenance history, a project's files.
+  return [`/printers/${printer.id}`, `/projects/${project.id}`];
+};
+
+/** The lists that need an admin: a user and an email template with long values. */
+const seedLongAdmin = async (page: Page) => {
+  const post = async (path: string, body: unknown) => {
+    const r = await page.request.post(`/api${path}`, { data: body });
+    if (!r.ok()) throw new Error(`POST ${path}: ${r.status()} ${await r.text()}`);
+  };
+  const roles = await page.request
+    .get("/api/roles")
+    .then((r) => r.json() as Promise<{ id: string }[] | { items: { id: string }[] }>);
+  const roleId = (Array.isArray(roles) ? roles : roles.items)[0]?.id;
+  await post("/users", {
+    email: LONG_MAIL,
+    displayName: LONG,
+    password: "correct horse",
+    roleId,
+  });
+  await post("/email-templates", {
+    name: LONG,
+    type: "alert",
+    subject: "Hi",
+    content: emptyEmailContent(),
+  });
+};
+
+for (const width of WIDTHS) {
+  test(`no list scrolls sideways at ${width} px, with long values`, async ({ page, app }) => {
+    test.slow();
+    const itemPages = await seedLong(app.api);
+    await asAdmin(page);
+    await seedLongAdmin(page);
+    await page.setViewportSize({ width, height: 900 });
+    const bad: string[] = [];
+    for (const route of [...LIST_ROUTES, ...itemPages]) {
+      await page.goto(route);
+      await page.waitForLoadState("networkidle");
+      if (await hasHorizontalScroll(page)) bad.push(`${route}: the page`);
+      for (const section of await page.locator("section[data-layout]").all()) {
+        const name = (await section.getAttribute("aria-label")) ?? "?";
+        if (await section.evaluate((el) => el.scrollWidth > el.clientWidth))
+          bad.push(`${route}: ${name}`);
+        // In `several` the list keeps its bar, and every card keeps a title.
+        if ((await section.getAttribute("data-layout")) === "several") {
+          const root = section.locator("xpath=..");
+          if ((await root.getByRole("button", { name: /^(Filters|Order)/ }).count()) === 0)
+            bad.push(`${route}: ${name} has no bar`);
+          // A card is a row with its cells' roles (the "no rows" line has none).
+          const cards = section.locator("tbody tr:has(> td[data-role])");
+          for (let i = 0; i < (await cards.count()); i++) {
+            const title = cards.nth(i).locator("> td[data-role='title']");
+            if (!(await title.count()) || !(await title.innerText()).trim())
+              bad.push(`${route}: ${name} card ${i + 1} has no title`);
+          }
+        }
+      }
+    }
+    expect(bad).toEqual([]);
+  });
+}
+
 // Step 33: no pictures in any list's cards - no thumbnail, logo or model picture at any width.
 test("lists show no pictures", async ({ page, app }) => {
   await seedProject(app.api, "Card project");

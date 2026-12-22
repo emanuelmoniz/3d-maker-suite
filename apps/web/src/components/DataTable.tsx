@@ -538,6 +538,7 @@ export function DataTable<T>({
                     <td
                       {...ROLE.cell}
                       key={c.id}
+                      data-role={role}
                       className={cx(
                         "px-3 [&_a]:inline-flex [&_a]:min-h-6 [&_a]:items-center",
                         "line:min-w-max line:whitespace-nowrap line:py-1",
