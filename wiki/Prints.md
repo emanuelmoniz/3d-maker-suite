@@ -139,7 +139,7 @@ A slot with no spool says **Waiting for review** or, if you chose not to track i
 
 ### Cost card
 
-The breakdown of what the print cost: **Material**, **Energy**, **Printer wear** and **Maintenance** (the last two when they count in costs), then **Total cost**. When some filament has no price, a line says how much, because the material cost is then too low. A slot with unknown grams counts for nothing, and a line says how many there are. The same breakdown opens from the **Cost** column of the list. The figures come from [Quotes settings](Quotes-Settings.md).
+The breakdown of what the print cost: **Material**, **Energy**, **Printer wear** and **Maintenance** (the last two when they count in costs), then **Total cost**. When some filament has no price, a line says how much, because the material cost is then too low. A slot with unknown grams counts for nothing, and a line says how many there are. The figures come from [Quotes settings](Quotes-Settings.md).
 
 ## Common tasks
 

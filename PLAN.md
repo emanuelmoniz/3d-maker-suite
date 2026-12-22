@@ -49,7 +49,7 @@ Only the plan in progress lives here. Earlier plans: 6.6.0 is in its release com
 | 47b | Dialogs: three named widths | todo | Qwen | low | Haiku | Low | Sonnet | Medium |
 | 47 | Colors: text on a red fill, a darker warning yellow, and stronger input edges | todo | Qwen | low | Haiku | Low | Sonnet | Medium |
 | Release 6.7.0-alpha.1 | - | todo | none | - | Haiku | Low | none | - |
-| 39 | Closing: the lists after Steps 35 to 46b, the sideways test again, and new screenshots | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 39 | Closing: the lists after Steps 35 to 46b, the sideways test again, and new screenshots | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 46b | Review screens: a row on Skip shows plain text, until you pick Create or Update | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 46 | Review screens: every editable cell looks like an input box | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 44 | Lists: one line or cards follows the window, so a resize never takes it back | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
@@ -1220,7 +1220,7 @@ Worked example (Clients: search, Mobile, VAT, Email, Not archived; Order 173 px)
 - Round 1 · verified · clean · nothing
 
 ### Step 39 - Closing: the lists after Steps 35 to 46b, the sideways test again, and new screenshots
-**Status:** todo
+**Status:** verified
 **Closing step:** yes (6.7.0-alpha.1's last step: a new step for the alpha goes above it, into its Needs and its Scope; later 6.7.0 steps go above Step 52)
 **Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
 **Needs:** Steps 18, 35, 36, 37, 38, 40, 41, 42, 43, 44, 46 and 46b (this re-runs Step 18's test on the lists they change, and photographs them)
@@ -1238,9 +1238,11 @@ Worked example (Clients: search, Mobile, VAT, Email, Not archived; Order 173 px)
 **Checks:** `pnpm check:changed --step 39 --e2e e2e/list-cards.e2e.ts e2e/list-bar.e2e.ts e2e/app.e2e.ts e2e/import-edit.e2e.ts`, then `pnpm wiki:check`
 **Done when:** the sideways test passes for every list at 390, 768, 1280 and 1440 px after Steps 35 to 46b; the import review's tests pass with its boxed cells; `docs/images` shows the Projects, Prints and Alerts lists without their removed columns, cards with the one-line title size and one-line headers on one middle line; no doc describes a removed column or a larger card title
 **Commit:** `test(lists): the lists after 6.7.0's last changes, and new screenshots`
-**Handoff:** -
+**Handoff:**
+-
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · clean · nothing
 
 ### Release 6.7.0-alpha.1
 **Status:** todo

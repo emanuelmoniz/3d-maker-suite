@@ -35,7 +35,7 @@ export function Info({ label, children }: { label: string; children: ReactNode }
   return (
     <div>
       <dt className="text-muted">{label}</dt>
-      <dd>{children}</dd>
+      <dd className="wrap-anywhere">{children}</dd>
     </div>
   );
 }

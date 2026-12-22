@@ -579,12 +579,12 @@ const LIST_ROUTES = [
 ];
 
 /** Long rows for the lists the API can add without an admin, so each list has wide content. */
-const seedLong = async (api: (m: string, p: string, b?: unknown) => Promise<unknown>) => {
+const seedLong = async <T = unknown>(api: (m: string, p: string, b?: unknown) => Promise<T>) => {
   await api("POST", "/api/clients", { name: LONG, mobile: "911111111", email: LONG_MAIL });
   const printer = await seedPrinter(api, LONG);
   const project = await seedProject(api, LONG);
   const preset = await seedFilament(api);
-  await api("POST", "/api/filament/spools", {
+  const spool = await api<{ id: string }>("POST", "/api/filament/spools", {
     ...filamentOf(preset),
     colorHex: "#ff0000",
     colorName: LONG,
@@ -612,11 +612,20 @@ const seedLong = async (api: (m: string, p: string, b?: unknown) => Promise<unkn
       total: 6,
     },
   });
-  await api("POST", "/api/orders", { projectIds: [project.id], price: 1500 });
+  const order = await api<{ id: string }>("POST", "/api/orders", {
+    projectIds: [project.id],
+    price: 1500,
+  });
   await api("POST", "/api/brands", { name: LONG });
   await api("POST", "/api/maintenance/types", { name: LONG, intervalDays: 10, warnLeadDays: 10 });
-  // An item's own page has lists too: a printer's maintenance history, a project's files.
-  return [`/printers/${printer.id}`, `/projects/${project.id}`];
+  // An item's own page has lists too: a printer's maintenance history, a project's files, a
+  // spool's prints, an order's prints.
+  return [
+    `/printers/${printer.id}`,
+    `/projects/${project.id}`,
+    `/filament/spools/${spool.id}`,
+    `/orders/${order.id}`,
+  ];
 };
 
 /** The lists that need an admin: a user and an email template with long values. */

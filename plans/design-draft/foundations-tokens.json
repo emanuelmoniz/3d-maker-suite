@@ -6,15 +6,11 @@
     "repo": "3d-maker-suite (local checkout)",
     "ref": "dev@a1ac48a",
     "paths": {
-      "tokens": [
-        "apps/web/src/styles.css"
-      ],
+      "tokens": ["apps/web/src/styles.css"],
       "fonts": [
         "Inter (hosted Google face here; the app bundles @fontsource-variable/inter 5.3.0)"
       ],
-      "assets": [
-        "docs/brand/"
-      ],
+      "assets": ["docs/brand/"],
       "docs": [
         "CLAUDE.md (golden rules)",
         "docs/design-busy.md",
