@@ -38,7 +38,7 @@ Only the plan in progress lives here. Earlier plans: 6.6.0 is in its release com
 | 40 | Filters & Order: the card's layout follows the window, so a resize never takes it back | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 42 | The page's content up to 7xl wide (1280 px) | todo | Qwen | medium | Sonnet | Low | Sonnet | Medium |
 | 41 | One-line lists: every header on the same middle line | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
-| 43 | `pnpm step run` runs a step's Needs first, and keeps the closing step last | todo | none | - | Sonnet | High | Sonnet | Medium |
+| 43 | `pnpm step run` runs a step's Needs first, and keeps the closing step last | ✅ verified | none | - | Sonnet | High | Sonnet | Medium |
 | 38 | Cards: the title in the one-line size, and the same gap under it as between the lines | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 37 | Alerts history: no Last update; newest raised first | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 36 | Prints list: no Duration, Filament or Cost, and the printer is a link | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
@@ -1007,7 +1007,7 @@ Worked example: a file with `builtin-quote` (changed) and `a1b2` "Christmas", on
 **Verify log:** Round 1 · verified · clean · nothing
 
 ### Step 43 - `pnpm step run` runs a step's Needs first, and keeps the closing step last
-**Status:** todo
+**Status:** verified
 **Local builder:** none (the runner that starts Qwen's sessions: changed through Claude, docs/dev/workflow.md) · **Claude builder:** Sonnet · High · **Verifier:** Sonnet · Medium
 **Needs:** none
 **Read first:** `scripts/step-run.mjs` lines 25-100 (`STAGES`, `MODES`, `expandIds`, `stepsToRun`) and 400-550 (`runCommand`: the dry run, the loop over `picked`, `stopped`, `finish`) · `scripts/step.mjs` lines 53-90 (`parsePlan`) and 461-494 (`overview`, what `pnpm step` prints) · `scripts/step-run.test.mjs` (the `plan()` helper, "picking the steps", "a run" with its fake `claude` and `setStatus`) · `scripts/step.test.mjs` lines 1-50 · `docs/dev/workflow.md` sections "Run a batch by itself" and "Troubleshooting"
@@ -1025,9 +1025,11 @@ Worked example: a file with `builtin-quote` (changed) and `a1b2` "Christmas", on
 **Checks:** `pnpm check:changed --step 43`, and `pnpm vitest run scripts/step.test.mjs scripts/step-run.test.mjs` passing
 **Done when:** `pnpm step run pipeline 39 --dry-run` lists 43, 41, 42, 40, 44 before 39 with `Added to the run`; a plan edited during a run gets its new Needs run first instead of a stopped run; `pnpm step` warns about a step placed after a closing step; the tests pass
 **Commit:** `feat(scripts): pnpm step run runs a step's Needs first and keeps the closing step last`
-**Handoff:** -
+**Handoff:**
+-
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · clean · nothing
 
 ### Step 41 - One-line lists: every header on the same middle line
 **Status:** todo

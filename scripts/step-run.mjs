@@ -99,6 +99,72 @@ export function stepsToRun(mode, ids, steps) {
   return picked;
 }
 
+/**
+ * The ids of the Steps `step` stands on, in PLAN.md's order, from its **Needs** line ("Steps 18, 35 to 38
+ * and 41"; "none" → none; an id PLAN.md has no step for is an earlier plan's and is skipped). A closing
+ * step also stands on every Step above it up to the previous `### Release`.
+ */
+export function needsOf(step, steps) {
+  const order = steps.filter((s) => s.kind === "Step").map((s) => s.id);
+  const wanted = new Set();
+  const text = step.needs ?? "";
+  if (text && !/^none\b/i.test(text)) {
+    for (const m of text.matchAll(/(\d+[a-z]?)(?:\s+to\s+(\d+[a-z]?))?/g)) {
+      const [a, b] = [order.indexOf(m[1]), m[2] ? order.indexOf(m[2]) : -1];
+      if (m[2] && a >= 0 && b >= a) for (const id of order.slice(a, b + 1)) wanted.add(id);
+      else {
+        if (a >= 0) wanted.add(m[1]);
+        if (b >= 0) wanted.add(m[2]);
+      }
+    }
+  }
+  if (step.closing) {
+    const at = steps.findIndex((s) => s.kind === "Step" && s.id === step.id);
+    for (let i = at - 1; i >= 0 && steps[i].kind !== "Release"; i--)
+      if (steps[i].kind === "Step") wanted.add(steps[i].id);
+  }
+  wanted.delete(step.id);
+  return order.filter((id) => wanted.has(id));
+}
+
+/**
+ * The run for `ids`: each step's open Needs go in right before it, their own first. A need is met when
+ * it is verified, built (in a `build` run) or in `done` (finished earlier in this run). One a mode
+ * can't take, or a cycle, throws before anything starts. → { picked, added } (ids).
+ */
+export function planRun(mode, ids, steps, done = []) {
+  if (!MODES[mode]) throw new Error(`Unknown stage "${mode}": build, verify or pipeline.`);
+  const byId = new Map(steps.filter((s) => s.kind === "Step").map((s) => [s.id, s]));
+  const picked = [];
+  const added = [];
+  const visiting = [];
+  const met = (s) =>
+    s.status === "verified" || (mode === "build" && s.status === "built") || done.includes(s.id);
+  const visit = (step) => {
+    visiting.push(step.id);
+    for (const id of needsOf(step, steps)) {
+      const need = byId.get(id);
+      if (picked.includes(id) || done.includes(id)) continue;
+      if (visiting.includes(id)) throw new Error(`Steps ${step.id} and ${id} need each other.`);
+      if (met(need)) continue;
+      if (!MODES[mode].includes(need.status))
+        throw new Error(
+          `Step ${step.id} needs step ${id}, which is ${need.status || "without a Status"}: run \`pnpm step run pipeline ${id},${step.id}\`.`,
+        );
+      if (!ids.includes(id)) added.push(id);
+      visit(need);
+    }
+    visiting.pop();
+    if (!picked.includes(step.id)) picked.push(step.id);
+  };
+  for (const id of ids) {
+    const step = byId.get(id);
+    if (!step) throw new Error(`PLAN.md has no step ${id}.`);
+    if (!picked.includes(id)) visit(step);
+  }
+  return { picked, added };
+}
+
 /** The engine, model and effort of one session. `local` false means Claude. */
 export function sessionFor(stage, step, { claude = false } = {}) {
   if (stage === "verify") return { local: false, ...claudeSpec(step.verifier) };
@@ -406,8 +472,17 @@ export async function runCommand(argv, cwd) {
   if (opts.status) return showStatus(cwd);
   const [mode, ...tokens] = opts.rest;
   const steps = parsePlan(readFileSync(join(cwd, "PLAN.md"), "utf8"));
-  const picked = stepsToRun(mode, expandIds(tokens, steps), steps);
+  const plan = planRun(mode, expandIds(tokens, steps), steps);
+  const picked = stepsToRun(mode, plan.picked, steps);
   const local = localEnv();
+  // One line per step that pulled others in (a need pulled in by an added step is said by that one).
+  const told = new Set();
+  for (const s of picked) {
+    const pulled = plan.added.filter((id) => !told.has(id) && needsOf(s, steps).includes(id));
+    if (!pulled.length) continue;
+    for (const id of pulled) told.add(id);
+    console.log(`Added to the run: ${pulled.join(", ")} (step ${s.id} needs them).`);
+  }
   const usesLocal = picked.some(
     (s) => mode !== "verify" && !opts.claude && sessionFor("build", s).local,
   );
@@ -485,13 +560,33 @@ export async function runCommand(argv, cwd) {
   process.once("SIGINT", onCtrlC);
 
   let alwaysClaude = opts.claude;
-  for (const [n, step] of picked.entries()) {
-    const left = picked.slice(n + 1).map((s) => s.id);
+  // The queue is read again from PLAN.md before each step: a step's Needs added during the run go first.
+  let queue = picked.map((s) => s.id);
+  const finished = [];
+  while (queue.length) {
+    const id = queue[0];
     const stopped = (why) =>
       finish(
         "failed",
-        `Stopped at step ${step.id}: ${why}.${left.length ? ` Not started: ${left.join(", ")}.` : ""}`,
+        `Stopped at step ${id}: ${why}.${queue.length > 1 ? ` Not started: ${queue.slice(1).join(", ")}.` : ""}`,
       );
+    const fresh = parsePlan(readFileSync(join(cwd, "PLAN.md"), "utf8"));
+    let again;
+    try {
+      again = planRun(mode, [id], fresh, finished);
+    } catch (e) {
+      return stopped(e.message.replace(/\.$/, ""));
+    }
+    if (again.picked.length > 1) {
+      console.log(
+        `\nStep ${id} now needs ${again.added.join(", ")} (PLAN.md changed): running them first.`,
+      );
+      queue = [...again.picked, ...queue.slice(1).filter((q) => !again.picked.includes(q))];
+      status.ids = [...finished, ...queue];
+      state.write(status);
+      continue;
+    }
+    const step = fresh.find((s) => s.kind === "Step" && s.id === id);
     let rounds = 0;
     let stage = firstStages(mode, step)[0];
     while (stage) {
@@ -545,6 +640,8 @@ export async function runCommand(argv, cwd) {
     }
     status.done.at(-1).final = true;
     state.write(status);
+    finished.push(id);
+    queue = queue.slice(1);
   }
-  return finish("done", `Done: ${picked.map((s) => s.id).join(", ")}.`);
+  return finish("done", `Done: ${finished.join(", ")}.`);
 }

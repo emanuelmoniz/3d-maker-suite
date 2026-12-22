@@ -67,6 +67,8 @@ export function parsePlan(text) {
         local: "",
         claude: "",
         verifier: "",
+        needs: "",
+        closing: false,
       });
       continue;
     }
@@ -74,6 +76,9 @@ export function parsePlan(text) {
     if (!step) continue;
     const status = /^\*\*Status:\*\* (\S+)/.exec(line);
     if (status) step.status = status[1];
+    const needs = /^\*\*Needs:\*\* ?(.*)$/.exec(line);
+    if (needs) step.needs = needs[1].split(" (")[0].trim();
+    if (/^\*\*Closing step:\*\* yes/.test(line)) step.closing = true;
     const both =
       /^\*\*Local builder:\*\* (.*?) · \*\*Claude builder:\*\* (.*?) · \*\*Verifier:\*\* (.*)$/.exec(
         line,
@@ -467,6 +472,19 @@ function overview(cwd) {
     console.log(
       `${s.status.padEnd(7)} ${s.kind} ${s.id}${s.title && ` - ${s.title}`}\n        Local ${shortWho(s.local)} · Claude ${shortWho(s.claude)} · Verifier ${shortWho(s.verifier)}`,
     );
+  const all = parsePlan(text);
+  const warnings = [];
+  for (const [at, closing] of all.entries()) {
+    if (closing.kind !== "Step" || !closing.closing || closing.status === "verified") continue;
+    for (const s of all.slice(at + 1)) {
+      if (s.kind === "Release") break;
+      if (s.kind === "Step" && s.status !== "verified")
+        warnings.push(
+          `⚠ Step ${s.id} comes after the closing step ${closing.id}: move it above, and add it to ${closing.id}'s Needs.`,
+        );
+    }
+  }
+  if (warnings.length) console.log(`\n${warnings.join("\n")}`);
   const steps = open.filter((s) => s.kind === "Step");
   const builders = (s) =>
     shortWho(s.local) === "none"

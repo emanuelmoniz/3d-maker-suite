@@ -11,6 +11,8 @@ import {
   describeTool,
   expandIds,
   localSpec,
+  needsOf,
+  planRun,
   rightModel,
   runCommand,
   sessionEnv,
@@ -20,11 +22,20 @@ import {
 
 const line = (local, claude, verifier) =>
   `**Local builder:** ${local} · **Claude builder:** ${claude} · **Verifier:** ${verifier}`;
+// [id, status, who, needs, closing]; an id starting with "Release" is a release heading.
 const plan = (steps) =>
   steps
     .map(
-      ([id, status, who = line("Qwen · high", "Sonnet · Medium", "Opus · High")]) =>
-        `### Step ${id} - Title ${id}\n**Status:** ${status}\n${who}\n**Scope:** x\n`,
+      ([
+        id,
+        status = "todo",
+        who = line("Qwen · high", "Sonnet · Medium", "Opus · High"),
+        needs,
+        closing,
+      ]) =>
+        id.startsWith("Release")
+          ? `### ${id} - Docs\n**Status:** todo\n`
+          : `### Step ${id} - Title ${id}\n**Status:** ${status}\n${who}\n${needs ? `**Needs:** ${needs}\n` : ""}${closing ? "**Closing step:** yes\n" : ""}**Scope:** x\n`,
     )
     .join("\n");
 
@@ -93,6 +104,126 @@ describe("picking the steps", () => {
       model: "opus",
       effort: "high",
     });
+  });
+});
+
+describe("following a step's Needs", () => {
+  const release = (extra = []) =>
+    parsePlan(
+      plan([
+        ["18", "verified"],
+        ["35", "verified"],
+        ["36", "verified"],
+        ["37", "verified"],
+        ["38", "verified"],
+        ["43", "todo"],
+        ["41", "todo", undefined, "none (Step 38 also changes x)"],
+        ["42", "todo"],
+        ["40", "todo"],
+        ["44", "todo"],
+        [
+          "39",
+          "todo",
+          undefined,
+          "Steps 18, 35, 36, 37, 38, 40, 41, 42, 43 and 44 (the lists)",
+          true,
+        ],
+        ["Release 6.7.0"],
+        ...extra,
+      ]),
+    );
+  const find = (steps, id) => steps.find((s) => s.kind === "Step" && s.id === id);
+
+  it("reads the ids and ranges of a Needs line, skips an earlier plan's, and adds a closing step's", () => {
+    const steps = release();
+    const needs = (text) => needsOf({ id: "x", needs: text }, steps);
+    expect(needs("Steps 18, 35, 36, 37, 38, 41 and 42")).toEqual([
+      "18",
+      "35",
+      "36",
+      "37",
+      "38",
+      "41",
+      "42",
+    ]);
+    expect(needs("Step 36")).toEqual(["36"]);
+    expect(needs("none")).toEqual([]);
+    expect(needs("")).toEqual([]);
+    expect(needs("Steps 35 to 38 and 41")).toEqual(["35", "36", "37", "38", "41"]);
+    expect(needs("Step 7")).toEqual([]);
+    // The closing step: its Needs line, and every step above it up to the previous release.
+    expect(needsOf(find(steps, "39"), steps)).toEqual([
+      "18",
+      "35",
+      "36",
+      "37",
+      "38",
+      "43",
+      "41",
+      "42",
+      "40",
+      "44",
+    ]);
+    const two = parsePlan(
+      plan([
+        ["20", "todo"],
+        ["Release 6.6.0"],
+        ["21", "todo"],
+        ["22", "todo", undefined, "none", true],
+      ]),
+    );
+    expect(needsOf(find(two, "22"), two)).toEqual(["21"]);
+  });
+
+  it("puts each open need right before the step, its own needs first", () => {
+    const steps = release();
+    expect(planRun("pipeline", ["39"], steps)).toEqual({
+      picked: ["43", "41", "42", "40", "44", "39"],
+      added: ["43", "41", "42", "40", "44"],
+    });
+    expect(planRun("build", ["41", "39"], steps).picked).toEqual([
+      "41",
+      "43",
+      "42",
+      "40",
+      "44",
+      "39",
+    ]);
+    // A built need is met in a build run, not in a pipeline or a verify run.
+    const built = parsePlan(
+      plan([
+        ["10", "built"],
+        ["11", "todo", undefined, "Step 10"],
+      ]),
+    );
+    expect(planRun("build", ["11"], built)).toEqual({ picked: ["11"], added: [] });
+    expect(planRun("pipeline", ["11"], built)).toEqual({ picked: ["10", "11"], added: ["10"] });
+    // What this run already finished is met.
+    expect(planRun("pipeline", ["11"], built, ["10"]).picked).toEqual(["11"]);
+  });
+
+  it("throws before anything starts for a need the stage can't take, and for a cycle", () => {
+    const verify = parsePlan(
+      plan([
+        ["42", "todo"],
+        ["39", "built", undefined, "Step 42"],
+      ]),
+    );
+    expect(() => planRun("verify", ["39"], verify)).toThrow(
+      "Step 39 needs step 42, which is todo: run `pnpm step run pipeline 42,39`.",
+    );
+    const cycle = parsePlan(
+      plan([
+        ["41", "todo", undefined, "Step 39"],
+        ["39", "todo", undefined, "Step 41"],
+      ]),
+    );
+    expect(() => planRun("pipeline", ["39"], cycle)).toThrow("Steps 41 and 39 need each other.");
+  });
+
+  it("ignores an id in Needs that PLAN.md has no step for", () => {
+    const steps = parsePlan(plan([["8", "todo", undefined, "Step 7"]]));
+    expect(planRun("build", ["8"], steps)).toEqual({ picked: ["8"], added: [] });
   });
 });
 
@@ -170,6 +301,12 @@ const git = (...a) => execFileSync("git", a, { encoding: "utf8" });
 const setStatus = (s) => writeFileSync("PLAN.md", readFileSync("PLAN.md", "utf8").replace(new RegExp("(### Step " + id + " - [^\\\\n]*\\\\n\\\\*\\\\*Status:\\\\*\\\\* )\\\\S+"), "$1" + s));
 if (outcome !== "nothing") {
   setStatus(outcome);
+  // FAKE_NEEDS = { after, into, needs }: the build of step "after" writes a Needs line into step "into".
+  const edit = process.env.FAKE_NEEDS ? JSON.parse(process.env.FAKE_NEEDS) : null;
+  if (edit && stage === "build" && edit.after === id) {
+    const head = "### Step " + edit.into + " - Title " + edit.into + "\\n**Status:** todo\\n";
+    writeFileSync("PLAN.md", readFileSync("PLAN.md", "utf8").replace(head, head + "**Needs:** " + edit.needs + "\\n"));
+  }
   writeFileSync("work-" + id, String(n));
   git("add", "-A");
   const subject = outcome === "verified" ? "feat(x): step " + id : outcome === "rework" ? "wip(plan): step " + id + " - fix list round 1" : "wip(x): step " + id + " - t";
@@ -301,6 +438,59 @@ describe("a run", { timeout: 30_000 }, () => {
     expect(out).toContain("else Claude Sonnet · Medium");
     expect(out).toContain("--model opus --effort high");
     expect(out).toContain('"/verify-step 12"');
+    expect(readFileSync(join(dir, ".counter"), "utf8")).toBe("0");
+  });
+
+  const writePlan = (steps) => {
+    writeFileSync(join(dir, "PLAN.md"), plan(steps));
+    git("add", "-A");
+    git("commit", "-q", "-m", "plan");
+  };
+
+  it("builds a step's open Needs first", async () => {
+    writePlan([
+      ["10", "todo"],
+      ["11", "todo", undefined, "Step 10"],
+    ]);
+    const result = await run(["build", "11", "--claude"], ["built", "built"]);
+    expect(result.state).toBe("done");
+    expect(result.done.map((d) => d.id)).toEqual(["10", "11"]);
+    expect(printed()).toContain("Added to the run: 10 (step 11 needs them).");
+  });
+
+  it("runs the Needs a step gained while the run was going, before that step", async () => {
+    writePlan([
+      ["10", "todo"],
+      ["10b", "todo"],
+      ["11", "todo"],
+    ]);
+    const result = await run(["build", "10,11", "--claude"], ["built", "built", "built"], {
+      FAKE_NEEDS: JSON.stringify({ after: "10", into: "11", needs: "Step 10b" }),
+    });
+    expect(result.state).toBe("done");
+    expect(result.done.map((d) => d.id)).toEqual(["10", "10b", "11"]);
+    expect(printed()).toContain("Step 11 now needs 10b (PLAN.md changed): running them first.");
+    const state = JSON.parse(readFileSync(join(dir, "logs", "steps", "run.json"), "utf8"));
+    expect(state.ids).toEqual(["10", "10b", "11"]);
+  });
+
+  it("stops before a verify run starts when a need is still todo", async () => {
+    writePlan([
+      ["10", "todo"],
+      ["11", "built", undefined, "Step 10"],
+    ]);
+    await expect(run(["verify", "11"], [])).rejects.toThrow("Step 11 needs step 10, which is todo");
+  });
+
+  it("lists the added needs on a dry run", async () => {
+    writePlan([
+      ["10", "todo"],
+      ["11", "todo", undefined, "Step 10"],
+    ]);
+    await run(["pipeline", "11", "--dry-run"], []);
+    const out = printed();
+    expect(out).toContain("Added to the run: 10 (step 11 needs them).");
+    expect(out).toContain("Step 10 · build");
     expect(readFileSync(join(dir, ".counter"), "utf8")).toBe("0");
   });
 

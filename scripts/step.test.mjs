@@ -29,6 +29,24 @@ describe("parsePlan", () => {
     ]);
   });
 
+  it("reads Needs (the text before ' (') and whether the step is a closing one", () => {
+    const text = `### Step 1 - A
+**Status:** todo
+**Needs:** Steps 18, 35 to 38 and 41 (Step 38 also changes x)
+### Step 2 - B
+**Status:** todo
+**Needs:** none
+**Closing step:** yes (6.7.0's last step)
+### Step 3 - C
+**Status:** todo
+`;
+    expect(parsePlan(text).map(({ needs, closing }) => ({ needs, closing }))).toEqual([
+      { needs: "Steps 18, 35 to 38 and 41", closing: false },
+      { needs: "none", closing: true },
+      { needs: "", closing: false },
+    ]);
+  });
+
   it("reads the older Builder line: Qwen with its default Claude builder, or Claude alone", () => {
     const text = `### Step 1 - A
 **Builder:** Qwen · xhigh · **Verifier:** Opus · High

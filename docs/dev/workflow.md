@@ -123,6 +123,8 @@ costs no tokens of its own. Each step gets a new headless session (`claude -p "/
 is the same as `/clear` before it: no step sees another's conversation. The sessions run the same skills
 you type, with the same rules.
 
+A run reads each step's **Needs** and runs the open ones first, in PLAN.md's order, also those added while it runs; a release's closing step (`**Closing step:** yes`: the sideways test and the screenshots) stands on every step above it, so `pnpm step run pipeline 39` builds and verifies the whole release. A need the stage can't take (a `verify` run and a `todo` need) stops it before it starts.
+
 **Which model, which effort.** From the step's line in `PLAN.md`:
 
 | The step says | The session |
@@ -246,7 +248,8 @@ the one that wrote the code.
 | Qwen doesn't answer, or "server is not running" | citron isn't started | Start the Qwen shortcut; check `C:\llama\citron.log` |
 | `pnpm step run`: "Qwen isn't answering … with Claude instead?" | Qwen isn't started, or the run can't read the Qwen local profile's settings file | `n`, start Qwen, run again; or `y`/`a` to spend Claude tokens on it. Another settings file: `$env:STEP_LOCAL_SETTINGS` |
 | `pnpm step run`: "To build, a step must be todo or rework …" | A step's Status doesn't fit the stage | Leave it out, or use `pipeline` (it builds and verifies) |
-| `pnpm step run`: "Stopped at step N: step N is todo, not built" | The session stopped early: a guard in the skill (Needs, tree), a refused permission, or a give-up | Read its last lines in the terminal, or its log in `logs/steps/`. Fix the cause, run the rest again |
+| `pnpm step run`: "Stopped at step N: step N is todo, not built" | The session stopped early: a guard in the skill (tree, a refused permission) or a give-up; Needs are run first since Step 43 | Read its last lines in the terminal, or its log in `logs/steps/`. Fix the cause, run the rest again |
+| `pnpm step run`: "Step N needs step M, which is todo" | The stage can't take step M (a `verify` run and a `todo` need), or M is `rework` in a `verify` run | Run a pipeline (`pnpm step run pipeline M,N`), or build M first |
 | `pnpm step run`: "it started on …, not …" | The session's model isn't the step's (a Qwen variable left in the terminal, or Qwen named a model the check doesn't know) | Open a new terminal and run again; `--dry-run` shows the command |
 | `pnpm step run --status`: "stopped (its process is gone)" | The terminal running it was closed | `git status`, then run the steps that aren't done again |
 | Qwen's first answer takes a while | It reads the prompt first (about 3,000 tokens/s); naming the ISTA model swaps models (15 to 27 s) | Normal. Stay on the default Swift model |
@@ -302,7 +305,7 @@ Select-String -Path PLAN.md -Pattern "^- Round"
 | `docs/dev/workflow.md` | This page | You or Claude |
 | `.claude/skills/{plan,build,verify}-step`, `release` | What each command does | Change them through Claude |
 | `scripts/step.mjs` | `pnpm step`: the open steps, a step's commits, the squash, the Summary table | Change it through Claude |
-| `scripts/step-run.mjs` | `pnpm step run`: batches of builds and verifies, one headless session per step | Change it through Claude |
+| `scripts/step-run.mjs` | `pnpm step run`: batches of builds and verifies, one headless session per step; it also follows each step's Needs | Change it through Claude |
 | `logs/steps/` | One log per `pnpm step run` session, and `run.json`, the run's state (gitignored) | `pnpm step run` |
 | `plans/real-world-tests.md` | Hardware tests still to run (R1…) | Steps that can't run on real hardware |
 | `plans/backlog-map.md` | Backlog item → step (local only) | `/plan-step` |
