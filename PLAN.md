@@ -33,7 +33,7 @@ Only the plan in progress lives here. Earlier plans: 6.6.0 is in its release com
 | 20 | Catalog: filament names, filament colors and their codes (tables, API, rights) | todo | none | - | Sonnet | High | Opus | High |
 | 19 | Filament codes and the filament catalog format (core) | todo | Qwen | xhigh | Sonnet | High | Opus | High |
 | Release 6.7.0 | Docs, push & stable release | todo | none | - | Haiku | Low | none | - |
-| 52 | Closing: the default logo, the process presets' headers, the resize and wrapping fixes and the design system's screens, the tests again, and new screenshots | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 52 | Closing: the default logo, the process presets' headers, the resize and wrapping fixes and the design system's screens, the tests again, and new screenshots | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 51 | pnpm design:check: the design system's rules, checked | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 50e | Retired shapes: small corners and small shadows | ✅ verified | Qwen | low | Haiku | Low | Sonnet | Medium |
 | 50d | Textareas: every one is a Textarea | ✅ verified | Qwen | low | Haiku | Low | Sonnet | Medium |
@@ -1985,7 +1985,7 @@ Keep every behaviour, test id and accessible name: a test that finds a button by
 - Round 1 · verified · clean · nothing
 
 ### Step 52 - Closing: the default logo, the process presets' headers, the resize and wrapping fixes and the design system's screens, the tests again, and new screenshots
-**Status:** todo
+**Status:** verified
 **Closing step:** yes (6.7.0's last step, after the 6.7.0-alpha.1 cut: every new 6.7.0 step goes above it, into its Needs and its Scope)
 **Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
 **Needs:** Steps 53, 53b, 54, 55 to 59 and 47 to 51 (53, 53b, 54, 55, 56, 56b, 57, 57b, 58, 58b, 59, 47, 47b, 47c, 48, 48b, 48c, 48d, 49, 50, 50b, 50c, 50d, 50e and 51)
@@ -2002,9 +2002,11 @@ Keep every behaviour, test id and accessible name: a test that finds a button by
 **Checks:** `pnpm check:changed --step 52 --e2e e2e/app.e2e.ts e2e/responsive.e2e.ts e2e/list-cards.e2e.ts e2e/list-bar.e2e.ts e2e/accent.e2e.ts e2e/archive.e2e.ts e2e/catalog.e2e.ts e2e/preset-settings.e2e.ts`, then `pnpm design:check` and `pnpm wiki:check`
 **Done when:** the e2e of Scope 1 pass, Steps 55 and 56b's resize sweeps included; `pnpm design:check` passes; `docs/images` shows the final look of 6.7.0, the logo in the accent and the Process presets table's **Nozzle** and **Layer** headers included
 **Commit:** `test(design): the app after the accent logo and the design system, and new screenshots`
-**Handoff:** -
+**Handoff:**
+-
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · clean · nothing
 
 ### Release 6.7.0 - Docs, push & stable release
 **Status:** todo
