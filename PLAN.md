@@ -11,6 +11,8 @@ Only the plan in progress lives here. Earlier plans: 6.6.0 is in its release com
 | Step | Title | Status | Local builder | Effort | Claude builder | Effort | Verifier | Effort |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Release 6.8.0 | Docs, push & stable release | todo | none | - | Haiku | Low | none | - |
+| 31 | README: a Credits section | todo | Qwen | low | Haiku | Low | Sonnet | Medium |
+| 30 | Footer: credit the Open Filament Database while its integration is on | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 26b | Suggest to the database: the dialog in the scan list and on the color's codes | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 26 | Suggest a missing code to the database: the server part | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 25 | Scan with the phone's camera, or from a photo | todo | none | - | Opus | High | Opus | High |
@@ -1235,6 +1237,54 @@ Worked example: a file with `builtin-quote` (changed) and `a1b2` "Christmas", on
 **Verify log:** -
 
 ## Release
+
+### Step 30 - Footer: credit the Open Filament Database while its integration is on
+**Status:** todo
+**Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
+**Needs:** Step 21
+**Read first:** `apps/web/src/shell/AppShell.tsx` lines 403-433 (`Footer`) · `apps/web/src/lib/integrations.ts` lines 46-52 (`useIntegrations`) · `apps/web/src/locales/en/common.json` lines 263-269 (`footer`) · `e2e/updates.e2e.ts` lines 9-16 (the footer check)
+**Copy from:** `AppShell.tsx`, `Footer` (a `Trans` with link `components`, `textLink`, `target="_blank" rel="noreferrer"`)
+**Scope:**
+1. `AppShell.tsx`, `Footer`: `const ofdOn = (useIntegrations().data ?? []).some((i) => i.adapterId === "ofd" && i.enabled);` (the adapter id is `ofd`, Step 21; "enabled and active" = the integration row exists and `enabled` is true; no row, or switched off, shows nothing).
+2. When `ofdOn`, render after the existing `Trans` a second `Trans` with `i18nKey="common:footer.ofd"` and one component `ofd`: `<a href="https://openfilamentdatabase.org" target="_blank" rel="noreferrer" className={textLink}>{t("common:footer.ofdName")}</a>`. The separator "|" is part of the key's text, so the footer reads: `2026 | v6.8.0 - Stable | by AZSeashell | GitHub | Filament data from Open Filament Database`. Put a plain space between the two `Trans` elements (`{" "}`), so the line wraps as one sentence on a phone.
+3. `useIntegrations` runs a query for every signed-in page already (the nav uses it); add no new request.
+**i18n:** `common:footer.ofd` "| Filament data from <ofd/>" · `common:footer.ofdName` "Open Filament Database"
+**Tests:** `apps/web/src/shell/AppShell.test.tsx` (copy the existing test's setup; if the file has none for `Footer`, add a small one): with a faked integrations list holding `{ adapterId: "ofd", enabled: true }` the footer shows a link "Open Filament Database" to `https://openfilamentdatabase.org`; with `enabled: false`, and with no such row, there is no such text · e2e `e2e/updates.e2e.ts` (footer test): no OFD text at first; add the OFD integration through the API as Step 21's e2e does (address of a local stub), reload → the link is in the footer; disable it through the API → gone
+**Docs:** `wiki/Open-Filament-Database.md` (Step 21): one sentence under the credit: "While the integration is on, the footer of every page credits the database." · screenshots: no · other docs: none
+**Checks:** `pnpm check:changed --step 30 --e2e e2e/updates.e2e.ts`
+**Done when:** the footer ends with "| Filament data from Open Filament Database" (a link, new tab) only while the Open Filament Database integration exists and is enabled; with none or switched off the footer is as before
+**Commit:** `feat(shell): footer credits the Open Filament Database while its integration is on`
+**Handoff:** -
+**Fix list:** -
+**Verify log:** -
+
+### Step 31 - README: a Credits section
+**Status:** todo
+**Local builder:** Qwen · low · **Claude builder:** Haiku · Low · **Verifier:** Sonnet · Medium
+**Needs:** none
+**Read first:** `README.md` lines 87-140 (the end: Supported printers, Documentation, Status, License) · `docs/adr/0006-bambu-cloud-first.md` line 37 · `packages/adapters/prusalink/fixtures/SOURCE.md` · `docs/adr/0020-catalog-module.md` line 174
+**Copy from:** the README's own tables and link style
+**Scope:**
+1. `README.md`: a new `## Credits` section between `## Documentation` and `## Status` (anchor `#credits`), one short intro line ("This app stands on the work of these projects. Each keeps its own licence."), then a table **Project | What we use it for | Licence**. Rows (write each licence as the project's own repository states it; open the repo's LICENSE file to confirm, never from memory):
+   - **[Open Filament Database](https://openfilamentdatabase.org)** (SimplyPrint ApS and its contributors): "Filament brands, colors and the codes on their boxes, when you switch on the Open Filament Database integration (a copy also ships with the app). Filament data from Open Filament Database." Licence: MIT. Check https://openfilamentdatabase.org/credit and its repo's ATTRIBUTION/LICENSE: use the wording and the badge or link it asks for, and keep the MIT notice ("Copyright © 2025 SimplyPrint ApS and the Open Filament Database contributors", the permission text) in the file `licenses/open-filament-database.txt` (create it with the full MIT text, linked from the row) because the app ships a copy of the data.
+   - **[Spoolman](https://github.com/Donkie/Spoolman)** and [SpoolmanDB](https://github.com/donkie/SpoolmanDB): the Spoolman integration talks to its API; the design of vendor → filament → spool followed it (ADR-0020).
+   - **[OrcaSlicer](https://github.com/OrcaSlicer/OrcaSlicer)** and **[Bambu Studio](https://github.com/bambulab/BambuStudio)**: the slicers the app drives, installs on a server, and whose preset formats it reads. The app doesn't bundle their code.
+   - **[OpenBambuAPI](https://github.com/Doridian/OpenBambuAPI)** and **[ha-bambulab](https://github.com/greghesp/ha-bambulab)**: the unofficial Bambu Cloud API notes the integration was written from (ADR-0006).
+   - **[Home Assistant core](https://github.com/home-assistant/core)** and **[Prusa-Link-Web](https://github.com/prusa3d/Prusa-Link-Web)**: PrusaLink's test data and OpenAPI spec (`packages/adapters/prusalink/fixtures/SOURCE.md`).
+   - **[BambuMate](https://github.com/MichaelDanCurtis/BambuMate)**: the sign-in finding on slicer presets (ADR-0017).
+   Skip a row if the repo is only a pointer in a doc and nothing was used from it; the builder checks each with `grep -rn "<repo name>" apps packages docs wiki`.
+2. For each row read the licence's attribution rule: MIT/Apache/BSD ask that the notice travels with copied code or data (only the OFD data is shipped: item 1 covers it); GPL/AGPL projects (the slicers) only need a mention since nothing of theirs is copied. A row whose licence needs more than a link (a copied file, a font) gets its notice in `licenses/` too. Don't invent a licence: if a repo has none, write "no licence stated; used as a reference only".
+3. Third-party packages: add one closing line: "The npm packages the app builds on (React, Fastify, Drizzle, Three.js and others) are listed with their licences in each `package.json`; a full list: `pnpm licenses list`." (verify the command works; if it doesn't, drop the second half).
+4. The README feature list line 26 ("Integrations (optional)…") also names the Open Filament Database once Step 21 lands: add ", and the Open Filament Database (brands, colors and codes)".
+**i18n:** none
+**Tests:** none (docs only)
+**Docs:** `README.md` as above · `licenses/open-filament-database.txt` new · `wiki/Open-Filament-Database.md` (Step 21), if present: a link to the README's Credits · `CONTRIBUTING.md`: one line under adapters: "An adapter that uses another project's data or code adds it to the README's Credits, with its licence's notice in `licenses/` when the licence asks for it." · screenshots: no
+**Checks:** `pnpm check:changed --step 31` (wiki:check and a link check of the README)
+**Done when:** the README has a Credits section crediting the Open Filament Database as its credit page asks and every other project used or followed, each with its licence; the OFD licence text is in `licenses/`; CONTRIBUTING says where new credits go
+**Commit:** `docs(readme): credits for the Open Filament Database and the projects the app builds on`
+**Handoff:** -
+**Fix list:** -
+**Verify log:** -
 
 ### Release 6.8.0 - Docs, push & stable release
 **Status:** todo
