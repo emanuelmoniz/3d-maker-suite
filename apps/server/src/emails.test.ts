@@ -1,7 +1,12 @@
 import { existsSync, mkdtempSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { SentEmailDetail, SentEmailStats, SentEmailSummary } from "@3d-maker-suite/core";
+import {
+  exportedEmailSchema,
+  type SentEmailDetail,
+  type SentEmailStats,
+  type SentEmailSummary,
+} from "@3d-maker-suite/core";
 import { openDb, schema } from "@3d-maker-suite/db";
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -9,6 +14,7 @@ import { buildApp } from "./app.ts";
 import { EMAIL_FILES, emailFilePath, recordEmail, type SentEmail } from "./lib/emailLog.ts";
 import { signedIn } from "./testRealDb.ts";
 import { QUOTE_BODY } from "./testSeed.ts";
+import { unzip } from "./testZip.ts";
 
 const { sendMail } = vi.hoisted(() => ({ sendMail: vi.fn(async (_m: object) => ({})) }));
 vi.mock("nodemailer", () => ({ default: { createTransport: () => ({ sendMail }) } }));
@@ -500,5 +506,97 @@ describe("who reaches which emails", () => {
         .sort(),
     ).toEqual(["order", "quote"]);
     expect(emailFilePath(dir, fileOf(ids.quote, logo.filename).sha256)).toSatisfy(existsSync);
+  });
+});
+
+describe("the export as one file (6.7.0 Step 5)", () => {
+  /** The zip as its entries, in the order the file has them. */
+  const exported = async (cookie?: string) => {
+    const res = await call("GET", "/api/emails/export", undefined, cookie);
+    expect(res.statusCode, res.body).toBe(200);
+    expect(res.headers["content-type"]).toContain("application/zip");
+    expect(res.headers["content-disposition"]).toBe('attachment; filename="emails.zip"');
+    return unzip(res.rawPayload);
+  };
+  const entriesOf = (zip: Record<string, string>, prefix: string) =>
+    Object.keys(zip).filter((n) => n.startsWith(prefix));
+  /** One entry's text; a name the file doesn't have fails the test, not a type. */
+  const textOf = (zip: Record<string, string>, name: string) => {
+    const text = zip[name];
+    if (text === undefined) throw new Error(`${name} isn't in the file`);
+    return text;
+  };
+  /** The emails of the file, each parsed by the schema. */
+  const emailsOf = (zip: Record<string, string>) =>
+    Object.entries(zip)
+      .filter(([name]) => name.startsWith("emails/"))
+      .map(([, text]) => exportedEmailSchema.parse(JSON.parse(text)));
+  const namesOf = (ids: Ids, zip: Record<string, string>) =>
+    emailsOf(zip).map((e) => nameOf(ids, e.id));
+
+  it("writes the manifest, every email oldest first, and each file once", async () => {
+    const ids = await seed();
+    const zip = await exported();
+    expect(entriesOf(zip, "manifest")).toEqual(["manifest.json"]);
+    const manifest = JSON.parse(textOf(zip, "manifest.json")) as { exportedAt: string };
+    expect(manifest).toMatchObject({ app: "3d-maker-suite", kind: "emails", version: 1 });
+    expect(manifest.exportedAt).toMatch(/^\d{4}-\d{2}-\d{2}T/);
+    expect(namesOf(ids, zip)).toEqual(["alert", "test", "quote", "order"]);
+    const [alert, , quote] = emailsOf(zip);
+    expect(alert).toMatchObject({ type: "alert", userName: null, subject: "Spool low" });
+    expect(alert?.attachments).toEqual([
+      {
+        filename: logo.filename,
+        contentType: "image/png",
+        cid: "company-logo",
+        size: LOGO.length,
+        sha256: fileOf(ids.alert, logo.filename).sha256,
+        removedAt: null,
+      },
+    ]);
+    // The message as it was sent, the picture still by its `cid:`.
+    expect(alert?.html).toContain("cid:company-logo");
+    expect(quote).toMatchObject({ type: "quote", itemLabel: "2026/001", cc: ["books@acme.test"] });
+    // Each stored file once, named by its content: the logo and the PDF are in two emails each.
+    const hashes = [...new Set(emailsOf(zip).flatMap((e) => e.attachments.map((a) => a.sha256)))];
+    expect(hashes).toHaveLength(3);
+    expect(entriesOf(zip, "files/").sort()).toEqual(hashes.map((h) => `files/${h}`).sort());
+  });
+
+  it("leaves out the files a clean took", async () => {
+    const ids = await seed();
+    // The two emails whose files go (their logos are pictures inside the message, kept).
+    expect((await clean("attachments", 2)).json()).toEqual({ cleaned: 2 });
+    const zip = await exported();
+    expect(entriesOf(zip, "files/")).toEqual([`files/${fileOf(ids.alert, logo.filename).sha256}`]);
+    expect(zip[`files/${fileOf(ids.quote, pdf.filename).sha256}`]).toBeUndefined();
+    expect(gone(ids.quote, pdf.filename)).toBe(true);
+    expect(gone(ids.order, sheet.filename)).toBe(true);
+    expect(gone(ids.alert, logo.filename)).toBe(false);
+    const quote = emailsOf(zip).find((e) => e.type === "quote");
+    expect(quote?.attachments.find((a) => a.filename === pdf.filename)?.removedAt).not.toBeNull();
+  });
+
+  it("writes only the emails the person may read, and logs the count alone", async () => {
+    const ids = await seed();
+    const sign = (name: string, settings: boolean, costs: string) =>
+      signedIn(db, app, name, { "settings.emails": settings, costs } as never);
+    const mail = await sign("mail", true, "none");
+    const costs = await sign("costs", false, "read");
+    const both = await sign("both", true, "read");
+    const neither = await sign("neither", false, "none");
+    expect(namesOf(ids, await exported(mail.cookie))).toEqual(["alert", "test"]);
+    expect(namesOf(ids, await exported(costs.cookie))).toEqual(["quote", "order"]);
+    expect((await call("GET", "/api/emails/export", undefined, neither.cookie)).statusCode).toBe(
+      403,
+    );
+
+    // The whole history for the one who sees it all, and nothing of it in the log.
+    logged.length = 0;
+    await exported(both.cookie);
+    const log = logged.join("\n");
+    expect(log).toContain('"count":4');
+    for (const kept of ["me@acme.test", "zoe@client.test", "hidden@client.test", "Your quote"])
+      expect(log, kept).not.toContain(kept);
   });
 });

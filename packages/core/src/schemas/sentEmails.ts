@@ -103,6 +103,58 @@ export const cleanEmailsSchema = z.object({
 });
 export const cleanEmailsResultSchema = z.object({ cleaned: count });
 
+/**
+ * The history as one `.zip` file (6.7.0 Step 5): `manifest.json`, one `emails/<id>.json` per email
+ * of the types the person may see, oldest first, then `files/<sha256>` once per stored file those
+ * emails still have. No `userId`: accounts differ between servers.
+ */
+export const emailsManifestSchema = z.object({
+  app: z.literal("3d-maker-suite"),
+  kind: z.literal("emails"),
+  version: z.literal(1),
+  exportedAt: isoDate,
+});
+
+/** One email of that file, as it was sent. */
+export const exportedEmailSchema = z.object({
+  id,
+  type: z.enum(SENT_EMAIL_TYPES),
+  sentAt: isoDate,
+  quoteId: id.nullable(),
+  orderId: id.nullable(),
+  itemLabel: z.string().nullable(),
+  orderStatus: z.string().nullable(),
+  userName: z.string().nullable(),
+  to: z.array(z.string()),
+  cc: z.array(z.string()),
+  bcc: z.array(z.string()),
+  subject: z.string(),
+  html: z.string().nullable(),
+  text: z.string().nullable(),
+  contentRemovedAt: isoDate.nullable(),
+  templateName: z.string().nullable(),
+  fromName: z.string().nullable(),
+  fromAddress: z.string().nullable(),
+  resentFromId: id.nullable(),
+  /** The files it carried, deleted ones marked with `removedAt`; the pictures inside the message too. */
+  attachments: z.array(
+    z.object({
+      filename: z.string(),
+      /** At most 200 printable ASCII characters, as a mail server sends it. */
+      contentType: z
+        .string()
+        .max(200)
+        .regex(/^[\x20-\x7e]+$/),
+      /** Set on a picture the message shows by `cid:`. */
+      cid: z.string().nullable(),
+      size: count,
+      /** Its name in the zip: the file is there under its content's sha256. */
+      sha256: z.string().regex(/^[0-9a-f]{64}$/),
+      removedAt: isoDate.nullable(),
+    }),
+  ),
+});
+
 const addresses = z.array(emailAddressSchema);
 
 export const resendEmailSchema = z
@@ -118,6 +170,8 @@ export const resendEmailSchema = z
     path: ["to"],
   });
 
+export type EmailsManifest = z.infer<typeof emailsManifestSchema>;
+export type ExportedEmail = z.infer<typeof exportedEmailSchema>;
 export type SentEmailSummary = z.infer<typeof sentEmailSchema>;
 export type SentEmailDetail = z.infer<typeof sentEmailDetailSchema>;
 export type SentEmailStats = z.infer<typeof sentEmailStatsSchema>;

@@ -1,15 +1,32 @@
 import { useCan } from "../../lib/auth.ts";
 
 /**
- * The file kinds in the Export tab's picker (6.7.0 Step 4): one `.json` file per kind, with every
- * template and its pictures. Not `IMPORT_ENTITIES`: a spreadsheet can't hold a template's sections.
+ * The file kinds in the Data tab's pickers: one file per kind (Step 4), and the emails' history as a
+ * `.zip` (Step 5). Not `IMPORT_ENTITIES`: a spreadsheet can't hold a template's sections or an
+ * email's files. `import` says whether the Import tab offers it yet (the emails' import is Step 5c).
  * i18n keys are written out in full so `pnpm i18n:check` can see them.
  */
 export const FILE_KINDS = {
-  emailTemplates: { label: "import:entities.emailTemplates", path: "/api/email-templates" },
+  emails: {
+    label: "import:entities.emails",
+    path: "/api/emails",
+    ext: "zip",
+    note: "import:files.zipNote",
+    import: false,
+  },
+  emailTemplates: {
+    label: "import:entities.emailTemplates",
+    path: "/api/email-templates",
+    ext: "json",
+    note: "import:files.jsonNote",
+    import: true,
+  },
   documentTemplates: {
     label: "import:entities.documentTemplates",
     path: "/api/document-templates",
+    ext: "json",
+    note: "import:files.jsonNote",
+    import: true,
   },
 } as const;
 
@@ -17,10 +34,18 @@ export type FileKind = keyof typeof FILE_KINDS;
 
 export const isFileKind = (x: string): x is FileKind => x in FILE_KINDS;
 
-/** The file kinds this person may export, with the templates' own rights: the Emails switch, Quotes at Manage. */
-export function useFileKinds(): FileKind[] {
+/**
+ * The file kinds for one tab. Export: the templates' own rights (the Emails switch, Quotes at
+ * Manage) and the history for whoever may read it. Import: only the kinds whose import is built.
+ * The rights are read in one go, whatever the tab, so the hooks keep their order.
+ */
+export function useFileKinds(what: "import" | "export" = "export"): FileKind[] {
+  const emails = useCan("settings.emails");
+  const costsRead = useCan("costs", "read");
+  const costsManage = useCan("costs", "manage");
   const kinds: FileKind[] = [];
-  if (useCan("settings.emails")) kinds.push("emailTemplates");
-  if (useCan("costs", "manage")) kinds.push("documentTemplates");
-  return kinds;
+  if (what === "export" && (emails || costsRead)) kinds.push("emails");
+  if (emails) kinds.push("emailTemplates");
+  if (costsManage) kinds.push("documentTemplates");
+  return what === "import" ? kinds.filter((k) => FILE_KINDS[k].import) : kinds;
 }

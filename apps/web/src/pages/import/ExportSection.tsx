@@ -80,7 +80,7 @@ export function ExportSection() {
             )}
           </FormField>
           {isFileKind(choice) ? (
-            <p className="text-sm text-muted">{t("import:files.jsonNote")}</p>
+            <p className="text-sm text-muted">{t(FILE_KINDS[choice].note)}</p>
           ) : (
             <FormatField value={format} onChange={setFormat} />
           )}
@@ -88,7 +88,8 @@ export function ExportSection() {
             busy={isFileKind(choice) ? file.isPending : sheet.isPending}
             onClick={() => {
               if (isFileKind(choice)) {
-                file.mutate({ filename: t("import:export.filename", { name, ext: "json" }) });
+                const { ext } = FILE_KINDS[choice];
+                file.mutate({ filename: t("import:export.filename", { name, ext }) });
               } else {
                 sheet.mutate({
                   filename: t("import:export.filename", { name, ext: format }),

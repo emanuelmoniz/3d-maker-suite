@@ -120,7 +120,7 @@ To fix many at once, tick the rows, open **Bulk edit…** and set **Folder** to 
 
 ## Export
 
-**What to export** on the **Export** tab lists the 16 kinds as spreadsheets, and the email and document templates as one file each, see [Templates](#templates) below.
+**What to export** on the **Export** tab lists the 16 kinds as spreadsheets, and the email and document templates and the emails as one file each, see [Templates](#templates) and [Emails](#emails) below.
 
 ### Spreadsheet
 
@@ -140,8 +140,15 @@ The brands, models, filament brands and materials tables in [Catalog](Catalog.md
 
 Your company logo isn't in the file: it belongs to the company, not to the templates, and each server keeps its own.
 
+### Emails
+
+**Emails** is in the same **What to export** picker, and not in the table of kinds above: an email's files don't fit a spreadsheet. Picking it turns the card into **File** — **One .zip file with every email you may see, its message and its attachments.** — with no **Format**. **Export** then downloads `Emails export.zip` with every email of the [history](Emails.md#email-history) you may read, oldest first: its message as it was sent, who it went to, the quote or order it was about, the template it came from and the files it carried. Each file is in it once, under the name of its own content, however many emails carried it; a file a [clean](Emails.md#cleaning) took out isn't in it, and its email says so.
+
+The file has your clients' addresses and the messages you sent, so keep it where you keep your mail. Which emails are in it is the same as what you see in the history: the **Emails** switch for an alert's and a test's, **Quotes, orders and clients** at **Read** for a quote's and an order's. Without one of them, the kind isn't in the picker.
+
 | Kind | Who may export |
 |---|---|
+| **Emails** | the role with the **Emails** switch, or **Quotes** at **Read** |
 | **Email templates** | the role with the **Emails** switch |
 | **Document templates** | **Quotes** at **Manage** |
 

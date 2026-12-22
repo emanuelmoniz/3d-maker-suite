@@ -25,7 +25,7 @@ Only the plan in progress lives here. Earlier plans: 6.6.0 is in its release com
 | 6 | Filters by client, project, printer… also take text (the API part) | todo | Claude · Opus | High | Opus | High |
 | 5c | Settings → Data: import emails | todo | Qwen | high | Sonnet | Medium |
 | 5b | Import emails, the server part | todo | Qwen | xhigh | Opus | High |
-| 5 | Settings → Data: export the emails sent | todo | Qwen | high | Opus | High |
+| 5 | Settings → Data: export the emails sent | built | Qwen | high | Opus | High |
 | 4c | Settings → Data: import templates, choosing per template | built | Qwen | high | Sonnet | Medium |
 | 4b | Import templates, the server part: update a template you have, or create a new one | built | Qwen | xhigh | Opus | High |
 | 4 | Settings → Data: export the email and document templates | built | Qwen | high | Sonnet | Medium |
@@ -279,7 +279,7 @@ Worked example: a file with `builtin-quote` (changed) and `a1b2` "Christmas", on
 **Verify log:** -
 
 ### Step 5 - Settings → Data: export the emails sent
-**Status:** todo
+**Status:** built
 **Builder:** Qwen · high · **Verifier:** Opus · High
 **Needs:** Step 4c
 **Read first:** `apps/server/src/routes/emails.ts` (`reach`, `filesOf`) · `apps/server/src/lib/emailLog.ts` · `packages/core/src/schemas/sentEmails.ts` · `apps/server/src/routes/projectFiles.ts` lines 100-122 (`sendZip`) · `apps/web/src/pages/import/fileKinds.ts` and `ExportSection.tsx` (Step 4)
@@ -295,7 +295,20 @@ Worked example: a file with `builtin-quote` (changed) and `a1b2` "Christmas", on
 **Checks:** `pnpm check:changed --step 5 --e2e e2e/settings-tabs.e2e.ts`
 **Done when:** Settings → Data → Export → Emails downloads a zip with every email the person may see, and its files once each
 **Commit:** `feat(data): export the emails sent`
-**Handoff:** -
+**Handoff:**
+- Changed:
+  - `packages/core/src/schemas/sentEmails.ts` - `emailsManifestSchema`, `exportedEmailSchema` (no `userId`, sha256 as 64 hex, contentType at most 200 printable ASCII) and their types
+  - `apps/server/src/lib/emailsFile.ts` - new: `emailsZip(db, dataDir, types)` streams manifest.json, `emails/<id>.json` oldest first (`addReadStreamLazy` + `Readable.from`, so a long history isn't held), then `files/<sha256>` once per stored file still there, uncompressed
+  - `apps/server/src/routes/emails.ts` - `GET /export` before `/:id`, `reach(req.user).readable`, `content-disposition: attachment; filename="emails.zip"`, logs the count alone
+  - `apps/web/src/pages/import/fileKinds.ts` - `emails` first, with `ext` and `note`, `import: false`; `useFileKinds("import" | "export")` (rights read in one go, so the hooks keep their order)
+  - `apps/web/src/pages/import/ExportSection.tsx` - the kind's `ext` in the file name and its `note` under the picker
+  - `apps/web/src/pages/import/ImportPage.tsx` - `useFileKinds("import")`
+  - `apps/web/src/locales/en/import.json` - `import:entities.emails`, `import:files.zipNote`
+  - `apps/server/src/emails.test.ts` - the export: manifest, four emails parsing, each file once, the files a clean took out, the rights, the log
+  - `e2e/settings-tabs.e2e.ts` - Export → Emails downloads `Emails export.zip`; the Import tab has no Emails
+  - `docs/architecture.md`, `docs/adr/0027-sent-email-history.md`, `wiki/Import-and-Export.md`, `wiki/Emails.md` - the export
+- Checks: `pnpm check:changed --step 5 --e2e e2e/settings-tabs.e2e.ts` → lint PASS · typecheck PASS · i18n:check PASS · wiki:check PASS · vitest related (7 files) PASS (120 files, 1759 tests) · web build PASS · e2e PASS (9)
+- Doubts: `apps/connector/src/sync.test.ts` ("keeps two devices and the hub in sync") failed once in the parallel related run and passes alone and on the rerun; nothing of it is touched by this step. `FILE_KINDS.emails.import` stays `false` until Step 5c flips it. Screenshots: none, as the step says.
 **Fix list:** -
 **Verify log:** -
 

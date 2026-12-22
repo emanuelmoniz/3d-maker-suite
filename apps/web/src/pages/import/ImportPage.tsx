@@ -16,7 +16,7 @@ export type DataTab = (typeof DATA_TABS)[number];
 function ImportSection() {
   const { t } = useTranslation();
   const [entity, setEntity] = useState<ImportEntity | FileKind>("spools");
-  const fileKinds = useFileKinds();
+  const fileKinds = useFileKinds("import");
   // The same picker for both flows: the spreadsheet kinds, then the file kinds (6.7.0 Step 4c).
   const picker = (
     <FormField label={t("import:entity")}>

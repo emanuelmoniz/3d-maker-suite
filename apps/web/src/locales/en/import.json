@@ -39,6 +39,7 @@
     "printerModels": "Printer models",
     "filamentBrands": "Filament brands",
     "filamentMaterials": "Filament materials",
+    "emails": "Emails",
     "emailTemplates": "Email templates",
     "documentTemplates": "Document templates"
   },
@@ -92,6 +93,7 @@
   "files": {
     "title": "File",
     "jsonNote": "One .json file with every template and its pictures.",
+    "zipNote": "One .zip file with every email you may see, its message and its attachments.",
     "exportHint": "Upload it on the Import tab, here or on another server. Your company logo isn't in the file.",
     "templates": {
       "uploadHint": "The .json file you exported from this list. Nothing is saved until you confirm.",

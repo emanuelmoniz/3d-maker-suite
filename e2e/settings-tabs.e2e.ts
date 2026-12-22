@@ -245,3 +245,30 @@ test("settings tabs: the Export tab offers Email templates as one file, without 
   ]);
   expect(exported.suggestedFilename()).toBe("Email templates export.json");
 });
+
+test("settings tabs: the Export tab offers the emails as one zip, the Import tab not yet", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await asAdmin(page);
+  await page.goto("/settings/data/export");
+  await pick(page.getByRole("combobox", { name: "What to export" }), "Emails");
+  await expect(page.getByRole("combobox", { name: "Format" })).toHaveCount(0);
+  await expect(
+    page.getByText("One .zip file with every email you may see, its message and its attachments."),
+  ).toBeVisible();
+  const [exported] = await Promise.all([
+    page.waitForEvent("download"),
+    page.getByRole("button", { name: "Export", exact: true }).click(),
+  ]);
+  expect(exported.suggestedFilename()).toBe("Emails export.zip");
+
+  // The import of the emails is Step 5c: until then the Import tab doesn't offer them.
+  await page.getByRole("link", { name: "Import" }).click();
+  await expect(page).toHaveURL(/\/settings\/data\/import$/);
+  await page.getByRole("combobox", { name: "What to import" }).click();
+  const options = page.getByRole("listbox").getByRole("option");
+  await expect(options.getByText("Emails", { exact: true })).toHaveCount(0);
+  await expect(options.getByText("Email templates", { exact: true })).toBeVisible();
+  await page.keyboard.press("Escape");
+});

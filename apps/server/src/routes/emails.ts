@@ -37,6 +37,7 @@ import { z } from "zod";
 import { HttpError } from "../errors.ts";
 import type { Rights } from "../lib/auth.ts";
 import { emailFilePath } from "../lib/emailLog.ts";
+import { emailsZip } from "../lib/emailsFile.ts";
 import { listPage, listWhere } from "../lib/list.ts";
 import { assertEmailReady, deliverEmail } from "../lib/sendMail.ts";
 
@@ -283,6 +284,19 @@ export const emailsRoutes =
         return { cleaned: ids.length };
       },
     );
+
+    // The history as one .zip file (6.7.0 Step 5): the emails this caller may see, their messages and
+    // their files. No rule of its own in lib/auth.ts: `emails` at Read covers it.
+    app.get("/export", async (req, reply) => {
+      const { readable } = reach(req.user);
+      const n = db.select({ n: count() }).from(emails).where(inArray(emails.type, readable)).get();
+      // The count only: an address or a subject would be in the log.
+      req.log.info({ count: n?.n ?? 0, userId: req.user?.id }, "the sent emails were exported");
+      return reply
+        .header("content-disposition", 'attachment; filename="emails.zip"')
+        .type("application/zip")
+        .send(emailsZip(db, dataDir, readable));
+    });
 
     app.get(
       "/:id",

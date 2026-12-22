@@ -54,6 +54,9 @@ The same subject, message and files go to the recipients given, from the mail se
 ### An order's emails (6.6.0 Step 28b)
 One email per order status, made from that status's template in Settings → Emails (`orderEmailType`: the four default statuses have their own type, any other status the generic `order` one). `POST /api/orders/:id/send` (its `status`) sends it and keeps it as type `order` with the order id, the padded number as `itemLabel` and the status as `orderStatus`. Sending changes nothing on the order — no status, no date — and any status in the `orderStatuses` preference, or the order's own, can be sent at any time; another answers 400 `invalid_status`. The order's page gets a button per status and its sent emails in Step 28c.
 
+### Export and import (6.7.0 Steps 5 to 5c)
+The history leaves the app as one `.zip` file (`GET /api/emails/export`, Step 5): `manifest.json` (`emailsManifestSchema`), one `emails/<id>.json` per email the person may read, oldest first (`exportedEmailSchema`, the message as sent with its `cid:` pictures, its files with their sha256), then `files/<sha256>` once per stored file those emails still have. No `userId`: accounts differ between servers, so `userName` is kept and the links are names. Rights are the list's (`reach(user).readable`); the log takes the count alone, never an address or a subject. The import (Step 5b, its card in Step 5c) only adds: an email already here stays as it is, nothing is sent, a file's sha256 must match its name, and a quote or order that isn't here leaves its link null with its `itemLabel` kept.
+
 ### Moving the old log
 - Migration 0179 creates the tables, adds and fills `quotes.sent_at`, copies each `quote_sends` row to `emails` with the same id and no content (it was never stored), and drops `quote_sends`. It adds the column with `ALTER TABLE`, because rebuilding `quotes` would cascade into its child tables.
 
