@@ -50,7 +50,7 @@ export function ConfirmDialog({
         onCancel();
       }}
       onClick={(e) => e.target === ref.current && onCancel()}
-      className="m-auto w-[min(92vw,26rem)] rounded-lg border border-border bg-surface p-5 whitespace-normal text-fg"
+      className="m-auto w-11/12 max-w-dialog-sm rounded-lg border border-border bg-surface p-5 whitespace-normal text-fg"
     >
       <h2 id={titleId} className="text-base font-semibold wrap-anywhere">
         {title}

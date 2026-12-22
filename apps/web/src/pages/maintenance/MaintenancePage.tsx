@@ -108,7 +108,7 @@ export function LogDialog({
         onClose();
       }}
       onClick={(e) => e.target === ref.current && onClose()}
-      className="m-auto w-[min(92vw,26rem)] rounded-lg border border-border bg-surface p-5 text-fg"
+      className="m-auto w-11/12 max-w-dialog-sm rounded-lg border border-border bg-surface p-5 text-fg"
     >
       {item && (
         <form key={`${item.targetId}:${item.typeId}`} onSubmit={onSubmit} className="grid gap-4">

@@ -207,7 +207,7 @@ export function PathPicker({
           setOpen(false);
         }}
         onClick={(e) => e.target === ref.current && setOpen(false)}
-        className="m-auto max-h-[85vh] w-[min(92vw,32rem)] flex-col gap-3 rounded-lg border border-border bg-surface p-5 text-fg open:flex"
+        className="m-auto max-h-[85vh] w-11/12 max-w-dialog-md flex-col gap-3 rounded-lg border border-border bg-surface p-5 text-fg open:flex"
       >
         <h2 className="text-base font-semibold">{label}</h2>
         <nav aria-label={t("common:pathPicker.location")} className="flex items-center gap-2">

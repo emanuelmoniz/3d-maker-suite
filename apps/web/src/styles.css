@@ -87,6 +87,9 @@
   --color-bad-fg: var(--bad-fg);
   --radius-md: 6px;
   --radius-lg: 8px;
+  --container-dialog-sm: 26rem;
+  --container-dialog-md: 30rem;
+  --container-dialog-lg: 60rem;
 }
 
 body {

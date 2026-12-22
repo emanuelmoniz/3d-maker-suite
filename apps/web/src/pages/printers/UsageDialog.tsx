@@ -52,7 +52,7 @@ export function UsageDialog({
       }}
       onClick={(e) => e.target === ref.current && onClose()}
       aria-labelledby="usage-title"
-      className="m-auto w-[min(92vw,30rem)] rounded-lg border border-border bg-surface p-5 text-fg"
+      className="m-auto w-11/12 max-w-dialog-md rounded-lg border border-border bg-surface p-5 text-fg"
     >
       {open && (
         <div className="grid gap-5">

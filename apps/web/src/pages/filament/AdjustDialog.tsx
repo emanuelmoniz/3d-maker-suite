@@ -59,7 +59,7 @@ export function AdjustDialog({
         onClose();
       }}
       onClick={(e) => e.target === ref.current && onClose()}
-      className="m-auto w-[min(92vw,28rem)] rounded-lg border border-border bg-surface p-5 text-fg"
+      className="m-auto w-11/12 max-w-dialog-md rounded-lg border border-border bg-surface p-5 text-fg"
     >
       {spool && (
         <div className="grid gap-4">

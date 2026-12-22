@@ -46,7 +46,7 @@ Only the plan in progress lives here. Earlier plans: 6.6.0 is in its release com
 | 48b | Badge: one pill for every state (printers, quotes, maintenance, project folders) | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 48 | Input, Textarea and IconButton | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 47c | The design system's docs: docs/design/, ADR-0030 | todo | Qwen | medium | Sonnet | Low | Sonnet | Medium |
-| 47b | Dialogs: three named widths | todo | Qwen | low | Haiku | Low | Sonnet | Medium |
+| 47b | Dialogs: three named widths | ✅ verified | Qwen | low | Haiku | Low | Sonnet | Medium |
 | 47 | Colors: text on a red fill, a darker warning yellow, and stronger input edges | ✅ verified | Qwen | low | Haiku | Low | Sonnet | Medium |
 | 59 | Long names wrap after an underscore, not mid-word | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 58b | Spools list: the title is the number and the colour, with Brand and Name columns | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
@@ -1672,7 +1672,7 @@ As in Steps 40 and 44 the layout is judged on the card's inside **minus `shellBo
 - Round 1 · verified · clean · nothing
 
 ### Step 47b - Dialogs: three named widths
-**Status:** todo
+**Status:** verified
 **Local builder:** Qwen · low · **Claude builder:** Haiku · Low · **Verifier:** Sonnet · Medium
 **Needs:** Step 47 (both edit `styles.css`)
 **Read first:** the `className` of the `<dialog>` in each file of Scope 2 · `apps/web/src/styles.css` `@theme inline`
@@ -1693,9 +1693,11 @@ As in Steps 40 and 44 the layout is judged on the card's inside **minus `shellBo
 **Checks:** `pnpm check:changed --step 47b --e2e e2e/archive.e2e.ts e2e/accessories.e2e.ts e2e/app.e2e.ts`
 **Done when:** the six dialogs use `max-w-dialog-sm|md|lg`; the PathPicker and Adjust dialogs are 30rem wide (were 32 and 28), the others keep their width; on a 390 px phone each is 11/12 of the screen
 **Commit:** `refactor(dialogs): three named dialog widths`
-**Handoff:** -
+**Handoff:**
+-
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · clean · nothing
 
 ### Step 47c - The design system's docs: docs/design/, ADR-0030
 **Status:** todo

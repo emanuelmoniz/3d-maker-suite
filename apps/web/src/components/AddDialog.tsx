@@ -48,7 +48,7 @@ export function AddDialog({
       onClick={(e) => e.target === ref.current && onClose()}
       // React events bubble through portals: keep this form's submit out of the form it sits in.
       onSubmit={(e) => e.stopPropagation()}
-      className={`m-auto max-h-[90vh] overflow-y-auto rounded-lg border border-border bg-surface p-5 text-fg ${wide ? "w-[min(92vw,60rem)]" : "w-[min(92vw,30rem)]"}`}
+      className={`m-auto max-h-[90vh] overflow-y-auto rounded-lg border border-border bg-surface p-5 text-fg w-11/12 ${wide ? "max-w-dialog-lg" : "max-w-dialog-md"}`}
     >
       {open && (
         <>
