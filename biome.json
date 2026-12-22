@@ -1,7 +1,15 @@
 {
   "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
   "files": {
-    "includes": ["**", "!**/dist", "!**/node_modules", "!.claude", "!pnpm-lock.yaml", "!**/*.svg"]
+    "includes": [
+      "**",
+      "!**/dist",
+      "!**/node_modules",
+      "!.claude",
+      "!pnpm-lock.yaml",
+      "!**/*.svg",
+      "!packages/adapters/ofd/bundle"
+    ]
   },
   "formatter": { "indentStyle": "space", "lineWidth": 100 },
   "css": { "parser": { "tailwindDirectives": true } },

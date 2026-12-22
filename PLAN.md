@@ -26,7 +26,7 @@ Only the plan in progress lives here. Earlier plans: 6.6.0 is in its release com
 | 22c | Sync brands, materials, filament names and colors from the Open Filament Database, with Choose brands and the brands' logos | todo | none | - | Opus | High | Opus | High |
 | 22b | Filament names and colors become sync and import types | todo | Qwen | xhigh | Sonnet | High | Opus | High |
 | 22 | The server keeps the filament database's latest copy, and checks for a newer one | todo | Qwen | xhigh | Sonnet | High | Opus | High |
-| 21b | The Open Filament Database copy shipped with the app, refreshed at every release | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 21b | The Open Filament Database copy shipped with the app, refreshed at every release | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 21 | The Open Filament Database integration (adapter) | ✅ verified | Qwen | xhigh | Sonnet | High | Opus | High |
 | 20c | Spool form: pick the filament from the Catalog's colors | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 20b | Catalog → Filament: the Filament names and Filament colors tables, entered by hand | ✅ verified | Qwen | xhigh | Sonnet | High | Sonnet | Medium |
@@ -207,7 +207,7 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 
 
 ### Step 21b - The Open Filament Database copy shipped with the app, refreshed at every release
-**Status:** todo
+**Status:** verified
 **Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
 **Needs:** Step 21
 **Read first:** `packages/adapters/ofd/src/index.ts` and `convert.ts` (Step 21) · `.claude/skills/release/SKILL.md` steps 2 to 6 · `CONTRIBUTING.md` "Releases" · `packaging/build.mjs` lines 155-225 (what an installer keeps) · `biome.json`
@@ -229,7 +229,8 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 **Commit:** `feat(integrations): ship a copy of the Open Filament Database, refreshed at every release`
 **Handoff:** -
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · small fixes · the "kept" warning showed the wrong percentage (toFixed(0) of a ratio); now rounds ratio × 100
 
 
 ### Step 22 - The server keeps the filament database's latest copy, and checks for a newer one

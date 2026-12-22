@@ -1,6 +1,8 @@
+import { readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import {
   type FilamentCatalog,
+  filamentCatalogSchema,
   type IntegrationAdapter,
   type IntegrationContext,
   IntegrationError,
@@ -64,10 +66,29 @@ async function versionOf(scope: Scope): Promise<string> {
   return r.data.version;
 }
 
+/** The copy of the catalog shipped with the app (Step 21b): read once, kept in memory; missing or
+ * invalid gives null and a warning, never a crash. `pnpm filaments:update` refreshes the file. */
+let bundled: FilamentCatalog | null | undefined;
+export function bundledCatalog(): FilamentCatalog | null {
+  if (bundled === undefined) {
+    try {
+      const text = readFileSync(new URL("../bundle/ofd-filaments.json", import.meta.url), "utf8");
+      const parsed = filamentCatalogSchema.safeParse(JSON.parse(text));
+      bundled = parsed.success ? parsed.data : null;
+      if (!parsed.success) console.warn("ofd bundle unreadable; the app has no bundled catalog");
+    } catch {
+      bundled = null;
+      console.warn("ofd bundle missing; the app has no bundled catalog");
+    }
+  }
+  return bundled;
+}
+
 export function ofdAdapter(): IntegrationAdapter {
   return {
     id: "ofd",
     kind: "host",
+    bundledCatalog,
     // No capability lines yet: Step 22c adds the catalog lines once the server can sync them.
     capabilities: [],
     configSchema: ofdConfigSchema,

@@ -30,6 +30,7 @@
     "db:migrate": "pnpm --filter @3d-maker-suite/server exec tsx src/db-cli.ts migrate",
     "db:seed": "pnpm --filter @3d-maker-suite/server exec tsx src/db-cli.ts seed",
     "user:reset-password": "pnpm --filter @3d-maker-suite/server exec tsx src/db-cli.ts reset-password",
+    "filaments:update": "pnpm --filter @3d-maker-suite/server exec tsx ../../packages/adapters/ofd/scripts/update.ts",
     "screenshots": "pnpm --filter @3d-maker-suite/web build && playwright test -c playwright.screenshots.config.ts"
   },
   "devDependencies": {

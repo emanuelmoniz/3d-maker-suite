@@ -29,6 +29,8 @@ Only one Open Filament Database can be set up. Once it is, the card has no add b
 
 The database feeds the Catalog with filament data: brands, materials, filament names and colors, and the codes on their boxes, so a scan can find a color. This update adds the database and its address and tests the connection; what each line does appears here as the updates that bring them in land.
 
+The app ships a copy of the database with it (refreshed at every release), so codes are found without internet; with internet the integration gets newer ones.
+
 ## Limits and tips
 
 - Only one Open Filament Database can be set up, because its data is keyed by the source.

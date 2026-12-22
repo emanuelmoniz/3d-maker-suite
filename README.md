@@ -136,3 +136,4 @@ Version 6.7.0. English only for now; the code is ready for more languages (see [
 ## License
 
 [MIT](LICENSE). The Bambu Cloud integration uses an unofficial API and is not affiliated with Bambu Lab.
+Filament data from the [Open Filament Database](https://openfilamentdatabase.org) (MIT, © SimplyPrint ApS and the Open Filament Database contributors), shipped in `packages/adapters/ofd/bundle`.
