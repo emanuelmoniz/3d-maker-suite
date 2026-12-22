@@ -25,7 +25,7 @@ Quotes, orders and clients are always in the menu, also for someone who only pri
 - *Amended in Step 22a:* the footer and the generic client moved into the document templates (never released; migration 0162 drops their rows). `quoteValidityDays` stays, on the **Quotes** card.
 
 ### Company branding (amended, Step 18)
-- Preferences `companyName`, `companyAddressLine1`, `companyAddressLine2`, `companyPostalCode`, `companyCity`, `companyCountry`, `companyEmail`, `companyPhone`, `companyWebsite` and `companyVat`, plain text, empty by default. `settings.branding` changes them.
+- Preferences `companyName`, `companyAddressLine1`, `companyAddressLine2`, `companyPostalCode`, `companyCity`, `companyCountry`, `companyEmail`, `companyPhone`, `companyWebsite` and `companyVat`, plain text, empty by default. `settings.branding` changes them. *Amended in 6.7.0 Step 3:* `companyAccent` (null by default) is the accent of emails and documents with user accounts on, under the same right; see ADR-0012, "Preferences".
 - The company logo is a file, like the app logo (branding kind `company-logo`): PNG, JPEG or SVG, no WebP, because the PDF quote has to draw it. An SVG is stored as uploaded and served sandboxed.
   - *Amended in 6.4.1:* all three branding kinds take the same types (PNG, JPEG, SVG), so WebP is gone from the app logo and favicon too — the same reason applies wherever a logo can end up on a document. A WebP file uploaded before 6.4.1 still serves until it is replaced or removed.
 

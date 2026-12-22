@@ -81,9 +81,9 @@ Per-user display keys, which any role (viewer included) may change for themselve
 
 Every other key is global and admin-only, so new keys start admin-only: costs, workflow, alert and module settings (`currency`, `markupPct`, `printerStates`, `orderStatuses`, `defaultPrinterId`, `lowSpoolGrams`, `maintenanceLead*` and the rest), plus:
 
-Infrastructure keys: `appName`, `brandShowName`, `companyAccent`, `projectRoots`, `projectScanMaxFiles`, `viewerMaxMb`, `projectUploadMaxMb`, `backupAuto`, `backupKeep`, `logActive`, `logLevels`, `logModules`, `logRetentionDays`, `logMaxEntries`, `updateChannel`.
+Infrastructure keys: `appName`, `brandShowName`, `projectRoots`, `projectScanMaxFiles`, `viewerMaxMb`, `projectUploadMaxMb`, `backupAuto`, `backupKeep`, `logActive`, `logLevels`, `logModules`, `logRetentionDays`, `logMaxEntries`, `updateChannel`.
 
-`companyAccent` (6.7.0 Step 3): with accounts the accent is each person's own (`user_settings`), so emails and documents can't take "the" app's — the admin sets one for the company here; null means the shared `accent`. `GET /api/preferences` answers it read-only as `defaultAccent` (a `#rrggbb`).
+`companyAccent` (6.7.0 Step 3) is a shared key under `settings.branding`, like the company details (ADR-0025): with accounts the accent is each person's own (`user_settings`), so emails and documents can't take "the" app's, and someone with the Branding right sets one for the company; null means the shared `accent`. Without accounts it is ignored and the one `accent` is the default. `GET /api/preferences` answers it read-only as `defaultAccent` (a `#rrggbb`).
 
 A PATCH with any key the caller may not change is rejected as a whole (403), nothing is half-saved.
 
