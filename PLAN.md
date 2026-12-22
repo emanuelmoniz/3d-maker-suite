@@ -1,6 +1,6 @@
 # 3D Maker Suite - Plan 6.7.0 (open plan), then 6.8.0
 
-Steps 1 to 18, 27 to 29, 32 to 44, 46, 46b, 53, 53b, 54, 55 to 59 and 47 to 52 are 6.7.0 (27 to 29 and 32 to 34 sit before Step 18, 35 to 46b after it; 6.7.0-alpha.1 shipped up to Step 39, its closing step; then 53 to 59, the design system 47 to 51, and Step 52 last: the closing step) and end with its release step; steps 19 to 26b are 6.8.0 (scan codes to add spools, the Open Filament Database) and end with the 6.8.0 release step. A 6.8.0 step is built only after 6.7.0 is released, so no 6.8.0 work lands in 6.7.0.
+Steps 1 to 18, 27 to 29, 32 to 44, 46, 46b, 53, 53b, 54, 55 to 59 and 47 to 52 are 6.7.0 (27 to 29 and 32 to 34 sit before Step 18, 35 to 46b after it; 6.7.0-alpha.1 shipped up to Step 39, its closing step; 6.7.0-alpha.2 ships 53 to 59 and the design system's verified steps 47 to 48c; then the design system 48d to 51, and Step 52 last: the closing step) and end with its release step; steps 19 to 26b are 6.8.0 (scan codes to add spools, the Open Filament Database) and end with the 6.8.0 release step. A 6.8.0 step is built only after 6.7.0 is released, so no 6.8.0 work lands in 6.7.0.
 
 Only the plan in progress lives here. Earlier plans: 6.6.0 is in its release commit, `git show 512acbd99bd3e7ae8ada7acb3c16fcfadc0124d0:PLAN.md`; 4.1.0 to 6.5.0 were removed on 2026-12-16, `git show b9acda840c26a709211436fe2c0b3498bfb273f0:PLAN.md`. Hardware tests still to run are in `plans/real-world-tests.md` (R1 to R16).
 
@@ -42,6 +42,7 @@ Only the plan in progress lives here. Earlier plans: 6.6.0 is in its release com
 | 50 | Bare buttons: import, orders and presets | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 49 | The /design page shows every token and component | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 48d | Notice: one box for warnings and errors on a page | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| Release 6.7.0-alpha.2 | - | todo | none | - | Haiku | Low | none | - |
 | 48c | Badge: the other pills (catalog sources, accounts, archive, filament, quotes list) | ✅ verified | Qwen | low | Haiku | Low | Sonnet | Medium |
 | 48b | Badge: one pill for every state (printers, quotes, maintenance, project folders) | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 48 | Input, Textarea and IconButton | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
@@ -1795,6 +1796,12 @@ As in Steps 40 and 44 the layout is judged on the card's inside **minus `shellBo
 **Fix list:** -
 **Verify log:**
 - Round 1 · verified · clean · nothing
+
+### Release 6.7.0-alpha.2
+**Status:** todo
+**Local builder:** none · **Claude builder:** Haiku · Low · **Verifier:** none (the release checks are its verification)
+**Scope:** `/release alpha 6.7.0-alpha.2`: every verified step above the Step 48d line that alpha.1 doesn't ship (53, 53b, 54, 55, 56, 56b, 57, 57b, 58, 58b, 59, 47, 47b, 47c, 48, 48b, 48c). The steps below (48d to 52, the rest of the design system and its closing step) stay out of it and ship in 6.7.0.
+**Done when:** every step above is `verified`; `dev` and the tag `v6.7.0-alpha.2` are pushed; the workflow is green; the pre-release is published.
 
 ### Step 48d - Notice: one box for warnings and errors on a page
 **Status:** todo
