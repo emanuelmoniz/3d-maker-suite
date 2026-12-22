@@ -16,6 +16,7 @@ import { FormField, inputClass } from "../../../components/FormField.tsx";
 import { Switch } from "../../../components/Switch.tsx";
 import { useVariableInsert, VariableChips } from "../../../components/VariableChips.tsx";
 import { cx } from "../../../lib/cx.ts";
+import { useDefaultAccent } from "../../../lib/preferences.ts";
 import { ColorField, fieldGrid, NumberField, SelectField } from "../documents/fields.tsx";
 import { EMAIL_TYPE_LABELS, LIST_LABELS, RECIPIENT_LISTS } from "./labels.ts";
 
@@ -238,7 +239,9 @@ export function MessageSettings({
             label={t("emails:editor.accent")}
             hint={t("emails:editor.accentHint")}
             value={draft.content.page.accent}
-            onChange={(accent) => accent && page({ accent })}
+            fallback={useDefaultAccent()}
+            inheritLabel={t("emails:editor.accentDefault")}
+            onChange={(accent) => page({ accent })}
           />
           <ColorField
             label={t("emails:editor.background")}

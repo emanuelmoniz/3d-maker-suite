@@ -30,7 +30,7 @@ import { PageHeader } from "../../../components/PageHeader.tsx";
 import { SaveBar } from "../../../components/SaveBar.tsx";
 import { cx } from "../../../lib/cx.ts";
 import { useEmailImages } from "../../../lib/emailImages.ts";
-import { usePreferences } from "../../../lib/preferences.ts";
+import { useDefaultAccent, usePreferences } from "../../../lib/preferences.ts";
 import { same } from "../../../lib/same.ts";
 import { useEmailTemplateActions, useEmailTemplates } from "../../../lib/templates.ts";
 import { type Selection, SortableSections, sectionSummary } from "../documents/SectionList.tsx";
@@ -124,12 +124,13 @@ function Editor({ row, start }: { row: EmailTemplateRow | null; start: EmailStar
   const settled = useSettled(draft);
   const sample = useSampleVars();
   const company = usePreferences().data?.values.companyName;
+  const defaultAccent = useDefaultAccent();
   const images = useEmailImages(
     company || t("common:appName"),
     uploadedImagesIn(JSON.stringify(settled.content)),
   );
   const known = Object.fromEntries(EMAIL_VARIABLES[settled.type].map((v) => [v, sample[v] ?? ""]));
-  const out = renderEmail(settled, known, { images });
+  const out = renderEmail(settled, known, { images, accent: defaultAccent });
   const valid = emailTemplateSchema.safeParse({ ...settled, id: "p", isDefault: false }).success;
   const name = draft.name.trim() || t("emails:editor.untitled");
 
@@ -263,7 +264,7 @@ function Editor({ row, start }: { row: EmailTemplateRow | null; start: EmailStar
               key={section.id}
               section={section}
               type={draft.type}
-              accent={draft.content.page.accent}
+              accent={draft.content.page.accent ?? defaultAccent}
               onChange={(fn) =>
                 content((c) => ({
                   ...c,

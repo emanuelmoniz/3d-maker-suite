@@ -19,6 +19,7 @@ import { encrypt, readStored, type Secrets } from "@3d-maker-suite/host";
 import { eq } from "drizzle-orm";
 import nodemailer from "nodemailer";
 import { z } from "zod";
+import { defaultAccent } from "../lib/accent.ts";
 import { loadEmailImages } from "../lib/emailImages.ts";
 import { recordEmail, type SentEmail } from "../lib/emailLog.ts";
 import { readPreferences } from "../lib/preferences.ts";
@@ -334,7 +335,7 @@ export async function mailOf(
   const out = renderEmail(
     template,
     { ...company, ...vars },
-    { images: images.resolve, lang: prefs.language },
+    { images: images.resolve, lang: prefs.language, accent: defaultAccent(db) },
   );
   const attachments = images.attachments(out.images);
   return {

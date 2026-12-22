@@ -30,7 +30,7 @@ Only the plan in progress lives here. Earlier plans: 6.6.0 is in its release com
 | 4b | Import templates, the server part: update a template you have, or create a new one | todo | Qwen | xhigh | Opus | High |
 | 4 | Settings → Data: export the email and document templates | todo | Qwen | high | Sonnet | Medium |
 | 3c | Document templates: "Use the default accent color" | todo | Qwen | high | Sonnet | Medium |
-| 3b | Email templates: "Use the default accent color" | todo | Qwen | high | Sonnet | Medium |
+| 3b | Email templates: "Use the default accent color" | built | Qwen | high | Sonnet | Medium |
 | 3 | The default accent for emails and documents: the app's, or the company's with user accounts | built | Qwen | high | Opus | High |
 | 2 | Settings: pick your own accent color | built | Qwen | high | Sonnet | Medium |
 | 1 | App logo links to Home; on a phone, Quotes takes Home's place in the bottom bar | built | Qwen | high | Sonnet | Medium |
@@ -148,7 +148,7 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 **Verify log:** -
 
 ### Step 3b - Email templates: "Use the default accent color"
-**Status:** todo
+**Status:** built
 **Builder:** Qwen · high · **Verifier:** Sonnet · Medium
 **Needs:** Step 3
 **Read first:** `packages/core/src/schemas/emailSections.ts` (`emailPageSchema`) · `packages/core/src/services/emailRender.ts` (`Ctx`, `renderEmailHtml`, `renderEmail`) · `apps/web/src/pages/settings/emails/MessageSettings.tsx` (the **Look** fold) · `apps/web/src/pages/settings/emails/EmailTemplatePage.tsx` (`renderEmail`, `EmailSectionSettings`) · `apps/web/src/components/SendEmailDialog.tsx` line 199
@@ -165,7 +165,10 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 **Checks:** `pnpm check:changed --step 3b --e2e e2e/emails.e2e.ts e2e/quotes.e2e.ts`
 **Done when:** a template with the switch on previews and sends in the default accent, and follows it when it changes; a template with it off looks as before
 **Commit:** `feat(emails): a template can use the default accent color`
-**Handoff:** -
+**Handoff:**
+- Changed: `packages/core/src/schemas/emailSections.ts` - `page.accent` may be null · `packages/core/src/services/emailRender.ts` - `EmailHtmlOptions.accent`, the null accent falls back to it (`#1f4e79` without), `Ctx.page.accent` is a string · `apps/server/src/alerts/channels.ts` - `mailOf` passes `accent: defaultAccent(db)` · `apps/server/src/lib/quoteSend.ts`, `apps/server/src/lib/orderSend.ts` - the sends pass it too · `apps/web/src/lib/preferences.ts` - `useDefaultAccent(): string` (its fallback `DEFAULT_EMAIL_PAGE.accent` is nullable now, so a `#1f4e79` stays last) · `apps/web/src/pages/settings/emails/EmailTemplatePage.tsx` - the preview and the section settings use the default accent · `apps/web/src/components/SendEmailDialog.tsx` - its preview does · `apps/web/src/pages/settings/emails/MessageSettings.tsx` - the accent field's switch (`ColorField` with `fallback`, `inheritLabel`, null passing) · `apps/web/src/locales/en/emails.json` - `editor.accentDefault`, `editor.accentHint` · tests: `emailRender.test.ts`, `emailLog.test.ts`, `EmailTemplatePage.test.tsx`, `e2e/emails.e2e.ts` · docs: `wiki/Emails.md` (the Look row), `docs/adr/0026` (the emails' `page`)
+- Checks: `pnpm check:changed --step 3b --e2e e2e/emails.e2e.ts e2e/quotes.e2e.ts` → lint PASS · typecheck PASS · i18n PASS · wiki PASS · vitest related (12 files) PASS · web build PASS · e2e PASS (26 tests)
+- Doubts: none
 **Fix list:** -
 **Verify log:** -
 

@@ -108,7 +108,7 @@ The settings fold into blocks, as in the [document editor](Documents.md#the-edit
 | **Sender name** | The name the mailbox shows as the sender of this email. Empty uses the **Sender name** of the mail server above. Up to 100 characters, on one line; `{{app.name}}` and `{{company.name}}` are the only variables it takes | No |
 | **To**, **Cc**, **Bcc** | **Quote** and order templates only: who the send window starts with, see [Recipients](#recipients) | No |
 | **Subject** | The email's subject, on one line. The variables under it go in where the cursor is | No |
-| **Look** | **Width (px)** of the message on a large screen (400 to 800; phones use their own width), **Text size (pt)**, **Accent color** (links, and buttons without a color of their own) and **Background color** around the message | Yes |
+| **Look** | **Width (px)** of the message on a large screen (400 to 800; phones use their own width), **Text size (pt)**, **Accent color** (headings, links and buttons without a color of their own) and **Background color** around the message. **Use the default accent color** takes the accent of [Settings](Settings-General.md#appearance), or with user accounts the one in [Company branding](Settings-General.md#company-branding), and follows it when it changes; emails already sent stay as they were | Yes |
 
 **Message** lists the sections, top to bottom. **Add** lists the ones an email takes; the new section goes under the selected one, or last. The handle, the arrows, copy and bin work as in the [document editor](Documents.md#zones-and-sections).
 

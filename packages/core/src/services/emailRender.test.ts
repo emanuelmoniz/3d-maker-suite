@@ -235,6 +235,27 @@ describe("renderEmail (6.5.0 Step 11)", () => {
     expect(r.text).toBe("left\n\nright");
   });
 
+  it("a page accent of null takes the default accent, and a template's own color wins", () => {
+    const nullAccent = {
+      ...content(text("m", p(txt("a", "https://x.test"))), button("Go", "https://x.test")),
+      page: { ...DEFAULT_EMAIL_PAGE, accent: null },
+    };
+    // The option's accent colors the link and the button.
+    const drawn = renderEmail({ subject: "", content: nullAccent }, {}, { accent: "#aa3300" }).html;
+    expect(drawn).toContain('href="https://x.test" style="color:#aa3300');
+    expect(drawn).toContain('bgcolor="#aa3300"');
+    // No option at all: the old default stays.
+    expect(renderEmail({ subject: "", content: nullAccent }, {}).html).toContain("color:#1f4e79");
+    // A template's own accent wins over the option.
+    const own = {
+      ...nullAccent,
+      page: { ...nullAccent.page, accent: "#00aa55" },
+    };
+    const ownDrawn = renderEmail({ subject: "", content: own }, {}, { accent: "#aa3300" }).html;
+    expect(ownDrawn).toContain('bgcolor="#00aa55"');
+    expect(ownDrawn).toContain("color:#00aa55");
+  });
+
   it("sends the built-in alert with its words and a button", () => {
     const alert = BUILT_IN_EMAIL_TEMPLATES.en.find((x) => x.type === "alert");
     if (!alert) throw new Error("no alert template");

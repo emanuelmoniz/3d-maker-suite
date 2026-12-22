@@ -210,6 +210,18 @@ test("emails: a template is edited on its page, with variables and a live previe
 
   await saveTemplate(page);
   expect(await subjectOf(app.api, "builtin-alert")).toBe("Hello {{company.name}}");
+
+  // The accent left to the default (6.7.0 Step 3b): the switch on, saved, and still on after a reload.
+  await page.getByRole("button", { name: "Email", exact: true }).click();
+  await page.getByRole("button", { name: "Look", exact: true }).click();
+  await page.getByText("Use the default accent color").click();
+  await expect(page.getByLabel("Accent color", { exact: true })).toBeDisabled();
+  await saveTemplate(page);
+  await page.reload();
+  await page.getByRole("button", { name: "Look", exact: true }).click();
+  await expect(page.getByRole("switch", { name: "Use the default accent color" })).toBeChecked();
+  await expect(page.getByLabel("Accent color", { exact: true })).toBeDisabled();
+
   await page.getByRole("link", { name: /Back/ }).click();
   await expect(page).toHaveURL(/\/settings\/emails$/);
   await expect(page.getByRole("cell", { name: "Hello {{company.name}}" })).toBeVisible();

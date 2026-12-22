@@ -16,6 +16,7 @@ import { type Db, schema } from "@3d-maker-suite/db";
 import { asc, eq, sql } from "drizzle-orm";
 import { DEFAULT_APP_NAME, defaultSender, emailReady } from "../alerts/channels.ts";
 import { HttpError } from "../errors.ts";
+import { defaultAccent } from "./accent.ts";
 import { loadEmailImages } from "./emailImages.ts";
 import { PAD, padded } from "./numbers.ts";
 import { readPreferences } from "./preferences.ts";
@@ -162,7 +163,7 @@ export async function sendOrderEmail(
   const out = renderEmail(
     { subject: input.subject, content: input.content },
     {},
-    { images: images.resolve, lang: prefs.language },
+    { images: images.resolve, lang: prefs.language, accent: defaultAccent(db) },
   );
   const { subject, text, html } = out;
   // One of the templates the window offered: the status's own or a generic `order` one.

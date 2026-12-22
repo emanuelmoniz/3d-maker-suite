@@ -22,6 +22,7 @@ import { type Db, schema } from "@3d-maker-suite/db";
 import { eq, sql } from "drizzle-orm";
 import { DEFAULT_APP_NAME, defaultSender, emailReady } from "../alerts/channels.ts";
 import { HttpError } from "../errors.ts";
+import { defaultAccent } from "./accent.ts";
 import { loadEmailImages } from "./emailImages.ts";
 import { readPreferences } from "./preferences.ts";
 import { quoteParties } from "./quoteDocument.ts";
@@ -126,7 +127,7 @@ export async function sendQuote(
   const out = renderEmail(
     { subject: input.subject, content: input.content },
     {},
-    { images: images.resolve, lang: prefs.language },
+    { images: images.resolve, lang: prefs.language, accent: defaultAccent(db) },
   );
   const { subject, text, html } = out;
   const template = emailTemplatesOf(db).find(

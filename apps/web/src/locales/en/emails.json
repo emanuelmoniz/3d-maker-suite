@@ -74,7 +74,8 @@
     "widthHint": "The message's width on a large screen. Phones show it at their own width.",
     "fontSize": "Text size (pt)",
     "accent": "Accent color",
-    "accentHint": "Headings' rules, links and buttons without a color of their own.",
+    "accentHint": "Headings, links and buttons without a color of their own. The default accent color is set in Settings, General.",
+    "accentDefault": "Use the default accent color",
     "background": "Background color",
     "columnsHint": "On a phone, the columns show one under the other.",
     "logoHint": "The company logo, or an uploaded PNG, JPEG or SVG; an SVG is sent as a PNG. Mail apps that block images show the company name for the logo."

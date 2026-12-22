@@ -237,4 +237,29 @@ describe("the email template editor page", () => {
     expect(hasField(host, "To")).toBe(true);
     expect(hasField(host, "Bcc")).toBe(true);
   });
+
+  it("the accent can be left to the default accent color (6.7.0 Step 3b)", async () => {
+    const host = await open(`/settings/emails/templates/${ALERT.id}`);
+    click(
+      Array.from(host.querySelectorAll("button")).find(
+        (b) => b.getAttribute("aria-expanded") === "false" && b.textContent?.includes("Look"),
+      ),
+    );
+    // The switch off: the color box is enabled and holds the template's accent.
+    const color = field<HTMLInputElement>(host, "Accent color");
+    expect(color.disabled).toBe(false);
+    expect(color.value).toBe(ALERT.content.page.accent);
+    const useDefault = Array.from(host.querySelectorAll("label"))
+      .find((l) => l.textContent?.trim() === "Use the default accent color")
+      ?.querySelector<HTMLInputElement>("input");
+    expect(useDefault?.checked).toBe(false);
+    // On: the box is disabled, and Save sends the accent as null.
+    click(useDefault);
+    expect(color.disabled).toBe(true);
+    click(button(host, "Save"));
+    const patch = await until(() => calls.find((c) => c.method === "PATCH"));
+    expect(patch.url).toBe(`/api/email-templates/${ALERT.id}`);
+    const content = (patch.body as { content: EmailContent }).content;
+    expect(content.page.accent).toBeNull();
+  });
 });

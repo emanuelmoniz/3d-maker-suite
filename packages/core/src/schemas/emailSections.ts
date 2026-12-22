@@ -88,8 +88,8 @@ export const emailPageSchema = z.object({
   width: z.number().int().min(400).max(800),
   /** Points, where a section doesn't set its own. */
   fontSize: z.number().min(8).max(24),
-  /** Headings, links and buttons that don't set their own colour. */
-  accent: hex,
+  /** Headings, links and buttons that don't set their own colour. Null: the default accent (`defaultAccent`, 6.7.0 Step 3b). */
+  accent: hex.nullable(),
   /** Around the card. */
   background: hex,
 });

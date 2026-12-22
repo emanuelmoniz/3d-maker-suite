@@ -290,6 +290,25 @@ describe("the history of sent emails (6.6.0 Step 27)", () => {
     expect(`${o.err.message} ${o.err.stack}`).not.toContain("private");
   });
 
+  it("a template that uses the default accent follows the app's accent (6.7.0 Step 3b)", async () => {
+    await emailOn();
+    const { id, content } = defaultTemplate(emailTemplatesOf(db), "test");
+    const res = await send("PATCH", `/api/email-templates/${id}`, {
+      content: {
+        ...emailContentFromMarkdown("Hi [acme](https://x.test)"),
+        page: { ...content.page, accent: null },
+      },
+    });
+    expect(res.statusCode, res.body).toBe(200);
+    expect((await send("PATCH", "/api/preferences", { accent: "#aa3300" })).statusCode).toBe(200);
+    expect((await send("POST", "/api/alerts/channels/email/test")).json()).toEqual({ ok: true });
+    expect(lastMail().html).toContain('href="https://x.test" style="color:#aa3300');
+    // Changing the accent changes the next send.
+    await send("PATCH", "/api/preferences", { accent: "#00aa55" });
+    await send("POST", "/api/alerts/channels/email/test");
+    expect(lastMail().html).toContain('href="https://x.test" style="color:#00aa55');
+  });
+
   it("an email without a template is kept with its text; ntfy isn't an email", async () => {
     await emailOn();
     db.update(schema.settings)

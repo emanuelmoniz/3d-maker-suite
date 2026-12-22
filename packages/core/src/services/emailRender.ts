@@ -152,7 +152,8 @@ function contrast(bg: string) {
 }
 
 interface Ctx {
-  page: EmailPage;
+  /** The page as drawn: its accent filled in. */
+  page: EmailPage & { accent: string };
   /** The section's text: points and colour. */
   size: number;
   color: string;
@@ -417,13 +418,15 @@ export interface EmailHtmlOptions {
   lang?: string;
   /** The `<title>`: some clients show it. */
   subject?: string;
+  /** The default accent, for a template that uses it (its page accent null). */
+  accent?: string;
 }
 
 /** Filled `content` as an email's HTML, and the images it uses (to attach). */
 export function renderEmailHtml(content: EmailContent, o: EmailHtmlOptions = {}) {
   const page = {
     ...content.page,
-    accent: colour(content.page.accent, "#1f4e79"),
+    accent: colour(content.page.accent ?? o.accent, "#1f4e79"),
     background: colour(content.page.background, "#f3f4f6"),
   };
   const used = new Set<EmailImageSource>();

@@ -19,6 +19,7 @@ import { ApiError } from "../lib/api.ts";
 import { useCan } from "../lib/auth.ts";
 import { cx, textLink } from "../lib/cx.ts";
 import { useEmailImages } from "../lib/emailImages.ts";
+import { useDefaultAccent } from "../lib/preferences.ts";
 import { EmailPreview } from "../pages/settings/emails/EmailPreview.tsx";
 import { Combobox } from "./Combobox.tsx";
 import { EmailListInput, invalidAddresses } from "./EmailListInput.tsx";
@@ -196,7 +197,7 @@ export function SendEmailDialog({
     info.vars["company.name"] || info.vars["app.name"] || t("common:appName"),
     uploadedImagesIn(JSON.stringify(content)),
   );
-  const out = renderEmail({ subject, content }, {}, { images });
+  const out = renderEmail({ subject, content }, {}, { images, accent: useDefaultAccent() });
   const sections = partsOf(content);
   const partCount = sections.reduce((n, x) => n + x.parts.length, 0);
   const change = (id: string, f: (s: EmailSection) => EmailSection) =>

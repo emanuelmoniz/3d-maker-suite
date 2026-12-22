@@ -20,9 +20,10 @@ export const usePreferences = () => useQuery(preferencesQuery);
  * The `#rrggbb` emails and documents use (6.7.0 Step 3). Refetched on mount: `setTheme` saves the
  * accent without telling this query, so an editor opened right after would show the old color.
  */
-export const useDefaultAccent = () =>
+export const useDefaultAccent = (): string =>
   useQuery({ ...preferencesQuery, refetchOnMount: "always" }).data?.defaultAccent ??
-  DEFAULT_EMAIL_PAGE.accent;
+  DEFAULT_EMAIL_PAGE.accent ??
+  "#1f4e79";
 
 /** Whether the Accounting module (quotes, orders, clients) shows (ADR-0025). On while loading. */
 export const useAccounting = () => usePreferences().data?.values.accountingEnabled !== false;
