@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { cx } from "../lib/cx.ts";
 import { Button } from "./Button.tsx";
+import { IconButton } from "./IconButton.tsx";
 
 /**
  * The bar above a list with selected rows: how many, Clear, and what can be done with them. It sticks
@@ -57,15 +58,9 @@ export function SelectionResult({
         {open && children}
       </div>
       {open && (
-        <button
-          type="button"
-          aria-label={t("common:bulk.dismiss")}
-          title={t("common:bulk.dismiss")}
-          onClick={onDismiss}
-          className="inline-flex size-9 shrink-0 items-center justify-center rounded-md text-muted hover:bg-surface-2 hover:text-fg"
-        >
+        <IconButton label={t("common:bulk.dismiss")} onClick={onDismiss}>
           <X className="size-4" aria-hidden />
-        </button>
+        </IconButton>
       )}
     </div>
   );

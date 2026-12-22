@@ -44,7 +44,7 @@ Only the plan in progress lives here. Earlier plans: 6.6.0 is in its release com
 | 48d | Notice: one box for warnings and errors on a page | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 48c | Badge: the other pills (catalog sources, accounts, archive, filament, quotes list) | todo | Qwen | low | Haiku | Low | Sonnet | Medium |
 | 48b | Badge: one pill for every state (printers, quotes, maintenance, project folders) | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
-| 48 | Input, Textarea and IconButton | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 48 | Input, Textarea and IconButton | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 47c | The design system's docs: docs/design/, ADR-0030 | ✅ verified | Qwen | medium | Sonnet | Low | Sonnet | Medium |
 | 47b | Dialogs: three named widths | ✅ verified | Qwen | low | Haiku | Low | Sonnet | Medium |
 | 47 | Colors: text on a red fill, a darker warning yellow, and stronger input edges | ✅ verified | Qwen | low | Haiku | Low | Sonnet | Medium |
@@ -1729,7 +1729,7 @@ As in Steps 40 and 44 the layout is judged on the card's inside **minus `shellBo
 - Round 1 · verified · clean · nothing
 
 ### Step 48 - Input, Textarea and IconButton
-**Status:** todo
+**Status:** verified
 **Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
 **Needs:** Step 47c (it documents them in `docs/design/components.md`)
 **Read first:** `apps/web/src/components/Button.tsx` (variants, `busy`) · `apps/web/src/components/FormField.tsx` (`inputClass`, `ControlProps`) · `apps/web/src/styles.css` the `.busy-spinner` rules at the end · `apps/web/src/components/SelectionBar.tsx` (the dismiss button, lines ~60-70)
@@ -1749,7 +1749,8 @@ As in Steps 40 and 44 the layout is judged on the card's inside **minus `shellBo
 **Commit:** `feat(ui): Input, Textarea and IconButton`
 **Handoff:** -
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · clean · nothing
 
 ### Step 48b - Badge: one pill for every state (printers, quotes, maintenance, project folders)
 **Status:** todo

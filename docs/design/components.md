@@ -183,17 +183,34 @@ A modal yes/no about one named thing: a title that asks, one sentence that says 
 
 Source: `apps/web/src/components/ConfirmDialog.tsx`.
 
-## Input (coming in 6.7.0)
+## Input
 
-A styled text input built on `inputClass`. New code uses it; existing `inputClass` inputs stay (Step 48).
+A styled text input built on `FormField`'s `inputClass`: the same border, height and error tint every field draws.
 
-## Textarea (coming in 6.7.0)
+- Use it in a `FormField` render prop: `{(p) => <Input {...p} … />}`. A number field in a quote or a discount is `DecimalInput`.
+- `className` appends after `inputClass`, for a field's own size.
+- `ref` is a plain prop (React 19), no `forwardRef`.
 
-A styled textarea built on `inputClass`; a textarea is always `Textarea` (Step 48).
+Source: `apps/web/src/components/Input.tsx`.
 
-## IconButton (coming in 6.7.0)
+## Textarea
 
-An icon-only button: requires a `label`, the accessible name and the tooltip (Step 48).
+A styled textarea, the same border and error tint as an `Input`, with its own padding.
+
+- `size` is `"md"` (a note, `h-20`) or `"lg"` (a longer answer, `h-24`). A textarea is always `Textarea`; the height comes from `size`, never a stacked class on `className`.
+- Use it in a `FormField` render prop, as `Input`.
+
+Source: `apps/web/src/components/Textarea.tsx`.
+
+## IconButton
+
+An icon-only button: one lucide icon as its child, no text of its own.
+
+- `label` is required: the accessible name and the tooltip.
+- `variant` is `ghost` (a plain hover, the default) or `secondary` (bordered, as a `Button`).
+- `busy` disables it and swaps the icon for a spinner after about 1 s, like `Button`'s `busy` ([Busy](busy.md)).
+
+Source: `apps/web/src/components/IconButton.tsx`.
 
 ## Notice (coming in 6.7.0)
 
