@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { Badge, type BadgeTone } from "../../components/Badge.tsx";
 
 const LABELS = {
   working: "printers:state.working",
@@ -13,19 +14,13 @@ export function useStateLabel() {
   return (state: string) => (state in LABELS ? t(LABELS[state as keyof typeof LABELS]) : state);
 }
 
-const TONE: Record<string, string> = {
-  working: "bg-ok/15 text-ok",
-  maintenance: "bg-warn/15 text-warn",
-  inop: "bg-bad/15 text-bad",
+const TONE: Record<string, BadgeTone> = {
+  working: "ok",
+  maintenance: "warn",
+  inop: "bad",
 };
 
 export function StateBadge({ state }: { state: string }) {
   const label = useStateLabel();
-  return (
-    <span
-      className={`inline-block rounded-full px-2 py-0.5 text-xs font-medium ${TONE[state] ?? "bg-surface-2 text-muted"}`}
-    >
-      {label(state)}
-    </span>
-  );
+  return <Badge tone={TONE[state] ?? "neutral"}>{label(state)}</Badge>;
 }

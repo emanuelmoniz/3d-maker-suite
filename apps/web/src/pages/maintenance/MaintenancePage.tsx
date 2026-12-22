@@ -8,6 +8,7 @@ import { Plus, Wrench } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { archiveColumn } from "../../components/ArchiveActions.tsx";
+import { Badge, type BadgeTone } from "../../components/Badge.tsx";
 import { Button } from "../../components/Button.tsx";
 import { DataTable } from "../../components/DataTable.tsx";
 import { DateInput } from "../../components/DateInput.tsx";
@@ -26,10 +27,10 @@ const STATUS = {
   overdue: "maintenance:due.status.overdue",
 } as const;
 const DUE_STATUSES = ["overdue", "upcoming", "ok"] as const;
-const TONE = {
-  ok: "bg-ok/15 text-ok",
-  upcoming: "bg-warn/15 text-warn",
-  overdue: "bg-bad/15 text-bad",
+const TONE: Record<string, BadgeTone> = {
+  ok: "ok",
+  upcoming: "warn",
+  overdue: "bad",
 };
 const text = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 const num = (v: string, scale = 1) => (v ? Math.round(Number(v) * scale) : null);
@@ -249,13 +250,7 @@ export function MaintenanceTab() {
                   {
                     id: "status",
                     header: t("maintenance:due.columns.status"),
-                    cell: (i) => (
-                      <span
-                        className={`inline-block rounded-full px-2 py-0.5 text-xs font-medium ${TONE[i.status]}`}
-                      >
-                        {t(STATUS[i.status])}
-                      </span>
-                    ),
+                    cell: (i) => <Badge tone={TONE[i.status]}>{t(STATUS[i.status])}</Badge>,
                     sortValue: (i) => -i.progress,
                     filterValue: (i) => i.status,
                     filterOptions: DUE_STATUSES.map((v) => ({ value: v, label: t(STATUS[v]) })),

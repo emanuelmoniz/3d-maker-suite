@@ -43,7 +43,7 @@ Only the plan in progress lives here. Earlier plans: 6.6.0 is in its release com
 | 49 | The /design page shows every token and component | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 48d | Notice: one box for warnings and errors on a page | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 48c | Badge: the other pills (catalog sources, accounts, archive, filament, quotes list) | todo | Qwen | low | Haiku | Low | Sonnet | Medium |
-| 48b | Badge: one pill for every state (printers, quotes, maintenance, project folders) | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 48b | Badge: one pill for every state (printers, quotes, maintenance, project folders) | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 48 | Input, Textarea and IconButton | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 47c | The design system's docs: docs/design/, ADR-0030 | ✅ verified | Qwen | medium | Sonnet | Low | Sonnet | Medium |
 | 47b | Dialogs: three named widths | ✅ verified | Qwen | low | Haiku | Low | Sonnet | Medium |
@@ -1753,7 +1753,7 @@ As in Steps 40 and 44 the layout is judged on the card's inside **minus `shellBo
 - Round 1 · verified · clean · nothing
 
 ### Step 48b - Badge: one pill for every state (printers, quotes, maintenance, project folders)
-**Status:** todo
+**Status:** verified
 **Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
 **Needs:** Step 48 (the same docs file), Step 47b (MaintenancePage)
 **Read first:** `apps/web/src/components/RootStateBadge.tsx` · `apps/web/src/pages/printers/StateBadge.tsx` · `apps/web/src/pages/quotes/QuoteStatusPill.tsx` · `apps/web/src/pages/maintenance/MaintenancePage.tsx` lines 25-35 and ~250-260
@@ -1773,7 +1773,8 @@ As in Steps 40 and 44 the layout is judged on the card's inside **minus `shellBo
 **Commit:** `refactor(ui): one Badge for printer, quote, maintenance and folder states`
 **Handoff:** -
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · clean · nothing
 
 ### Step 48c - Badge: the other pills (catalog sources, accounts, archive, filament, quotes list)
 **Status:** todo

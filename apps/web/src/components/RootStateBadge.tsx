@@ -1,13 +1,12 @@
 import type { Root } from "@3d-maker-suite/core";
 import { useTranslation } from "react-i18next";
+import { Badge } from "./Badge.tsx";
 
 const LABELS = {
   offline: "common:rootState.offline",
   missing: "common:rootState.missing",
   unshared: "common:rootState.unshared",
 } as const;
-
-const badge = "inline-block shrink-0 rounded-full px-2 py-0.5 text-xs font-medium";
 
 /**
  * What a root's disk means for it (Plan 6.3.0 Step 5): "Rescanned only" on a network share, where
@@ -18,12 +17,8 @@ export function RootMountBadges({ mount }: { mount: Root["mount"] }) {
   if (!mount || (!mount.share && !mount.readOnly)) return null;
   return (
     <>
-      {mount.share && (
-        <span className={`${badge} bg-warn/15 text-warn`}>{t("common:rootMount.share")}</span>
-      )}
-      {mount.readOnly && (
-        <span className={`${badge} bg-warn/15 text-warn`}>{t("common:rootMount.readOnly")}</span>
-      )}
+      {mount.share && <Badge tone="warn">{t("common:rootMount.share")}</Badge>}
+      {mount.readOnly && <Badge tone="warn">{t("common:rootMount.readOnly")}</Badge>}
     </>
   );
 }
@@ -35,11 +30,5 @@ export function RootMountBadges({ mount }: { mount: Root["mount"] }) {
 export function RootStateBadge({ state }: { state: Root["state"] }) {
   const { t } = useTranslation();
   if (state === "ok") return null;
-  return (
-    <span
-      className={`inline-block shrink-0 rounded-full px-2 py-0.5 text-xs font-medium ${state === "missing" ? "bg-bad/15 text-bad" : "bg-warn/15 text-warn"}`}
-    >
-      {t(LABELS[state])}
-    </span>
-  );
+  return <Badge tone={state === "missing" ? "bad" : "warn"}>{t(LABELS[state])}</Badge>;
 }

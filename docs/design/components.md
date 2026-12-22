@@ -65,11 +65,16 @@ The (i) icon that holds every explanatory hint: shown on hover, keyboard focus a
 
 Rules: [Hints](hints.md). Source: `apps/web/src/components/HintIcon.tsx`.
 
-## Badge (coming in 6.7.0)
+## Badge
 
-A pill of one or two words that says a state: the state colour at 15% under text in that colour. `Badge` (Steps 48b, 48c) draws it: `tone` is `neutral` (`bg-surface-2 text-muted`), `accent`, `ok`, `warn`, `bad` or `outline` (`border border-border text-muted`). It replaces the hand-written pills in RootStateBadge, StateBadge, QuoteStatusPill, the maintenance list, catalog sources, accounts, archive, filament and quotes. `warn` text is 4.5:1 or more on every surface since Step 47.
+A pill of one or two words that says a state: the state colour at 15% under text in that colour. Every state pill in the app is a `Badge` — printer and root states, quote status, maintenance due, catalog sources, accounts, archive, filament and the quotes list. A page never writes its own pill classes.
 
-Source: the badge classes in `apps/web/src/components/RootStateBadge.tsx`.
+- `tone` picks the colour: `neutral` (`bg-surface-2 text-muted`, the quiet default), `accent`, `ok`, `warn`, `bad` or `outline` (`border border-border text-muted`, for a state that is not bad, only different — e.g. "By hand").
+- One or two words, never a sentence: a longer message is a `Notice` or plain text.
+- `className` appends layout only (a margin next to a sibling); the pill's own classes live in the component.
+- `warn` text is 4.5:1 or more on every surface since Step 47.
+
+Source: `apps/web/src/components/Badge.tsx`.
 
 ## EmptyState
 
