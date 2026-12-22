@@ -11,10 +11,20 @@ import {
   filamentBrandSchema,
   filamentBrandSortFields,
   filamentCatalogFilters,
+  filamentColorFilters,
+  filamentColorInputSchema,
+  filamentColorPatchSchema,
+  filamentColorSchema,
+  filamentColorSortFields,
   filamentMaterialInputSchema,
   filamentMaterialPatchSchema,
   filamentMaterialSchema,
   filamentMaterialSortFields,
+  filamentNameFilters,
+  filamentNameInputSchema,
+  filamentNamePatchSchema,
+  filamentNameSchema,
+  filamentNameSortFields,
   type IntegrationAdapter,
   listQuery,
   machinePresetFilters,
@@ -32,7 +42,7 @@ import {
   processPresetSortFields,
 } from "@3d-maker-suite/core";
 import { type Db, schema } from "@3d-maker-suite/db";
-import { eq, getTableColumns, type SQL, sql } from "drizzle-orm";
+import { eq, getTableColumns, type SQL, type SQLWrapper, sql } from "drizzle-orm";
 import type { SQLiteColumn, SQLiteTable } from "drizzle-orm/sqlite-core";
 import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { z } from "zod";
@@ -42,12 +52,21 @@ import {
   brandModel,
   brandOf,
   brandSlicers,
+  colorBrand,
+  colorBrandId,
+  colorCodes,
+  colorFilamentName,
+  colorMaterial,
+  colorMaterialId,
   hasSlicer,
   importedSource,
   modelBrandId,
   modelBrandName,
   modelName,
   modelSlicers,
+  nameBrand,
+  nameColors,
+  nameMaterial,
   presetSource,
 } from "../lib/catalog.ts";
 import { deleteItem, type ItemKind, presetUsed } from "../lib/dependents.ts";
@@ -55,8 +74,16 @@ import { type EntityKind, withEntities } from "../lib/entityFilter.ts";
 import { imageRoutes } from "../lib/images.ts";
 import { type ListOptions, listPage } from "../lib/list.ts";
 
-const { brands, printerModels, machinePresets, processPresets, filamentBrands, filamentMaterials } =
-  schema;
+const {
+  brands,
+  printerModels,
+  machinePresets,
+  processPresets,
+  filamentBrands,
+  filamentMaterials,
+  filamentNames,
+  filamentColors,
+} = schema;
 const params = z.object({ id: z.uuid() });
 const errors = { 400: apiErrorSchema, 404: apiErrorSchema, 409: apiErrorSchema };
 
@@ -86,6 +113,8 @@ interface Entity {
   /** `catalogSource`, and a preset's `presetUse`. */
   source: SQL;
   use?: SQL;
+  /** More columns of the row, as the API returns them (a name from another table, a count). */
+  columns?: Record<string, SQLWrapper>;
   /** What the next import finds the row by: fixed once a file brought it (ADR-0020). */
   locked?: string[];
   /** Keeps old versions of a preset, so an old one can't be restored beside the current one. */
@@ -100,7 +129,7 @@ const crud =
     // Loosely typed on purpose: one implementation for three tables; zod guards both ends.
     const table = o.table as typeof brands;
     const computed = { source: o.source, ...(o.use && { use: o.use }) };
-    const select = { ...getTableColumns(table), ...computed };
+    const select = { ...getTableColumns(table), ...o.columns, ...computed };
     const get = (id: string) => {
       const row = db.select(select).from(table).where(eq(table.id, id)).get();
       if (!row) throw new HttpError(404, "not_found", `${o.noun} not found`);
@@ -370,5 +399,75 @@ export const filamentMaterialsRoutes = (
         createdAt: filamentMaterials.createdAt,
       },
       filters: { name: filamentMaterials.name },
+    },
+  });
+
+export const filamentNamesRoutes = (db: Db, dataDir: string, adapters: IntegrationAdapter[] = []) =>
+  crud(db, dataDir, {
+    kind: "filamentNames",
+    table: filamentNames,
+    noun: "Filament name",
+    row: filamentNameSchema,
+    input: filamentNameInputSchema,
+    patch: filamentNamePatchSchema,
+    query: listQuery(filamentNameSortFields, { archived: archivedFilter }, filamentNameFilters),
+    source: importedSource("filamentNames", filamentNames.id, adapters),
+    columns: { brand: nameBrand, material: nameMaterial, colors: nameColors },
+    entities: { brandId: "filamentBrand", materialId: "filamentMaterial" },
+    locked: ["name"],
+    list: {
+      sort: {
+        name: sql`${filamentNames.name} COLLATE NOCASE`,
+        brand: sql`${nameBrand} COLLATE NOCASE`,
+        material: sql`${nameMaterial} COLLATE NOCASE`,
+        createdAt: filamentNames.createdAt,
+      },
+      filters: {
+        name: filamentNames.name,
+        brandId: filamentNames.brandId,
+        materialId: filamentNames.materialId,
+      },
+    },
+  });
+
+export const filamentColorsRoutes = (
+  db: Db,
+  dataDir: string,
+  adapters: IntegrationAdapter[] = [],
+) =>
+  crud(db, dataDir, {
+    kind: "filamentColors",
+    table: filamentColors,
+    noun: "Filament color",
+    row: filamentColorSchema,
+    input: filamentColorInputSchema,
+    patch: filamentColorPatchSchema,
+    query: listQuery(filamentColorSortFields, { archived: archivedFilter }, filamentColorFilters),
+    source: importedSource("filamentColors", filamentColors.id, adapters),
+    columns: {
+      brandId: colorBrandId,
+      brand: colorBrand,
+      materialId: colorMaterialId,
+      material: colorMaterial,
+      name: colorFilamentName,
+      codes: colorCodes,
+    },
+    entities: { nameId: "filamentName", brandId: "filamentBrand", materialId: "filamentMaterial" },
+    locked: ["colorName"],
+    list: {
+      sort: {
+        name: sql`${colorFilamentName} COLLATE NOCASE`,
+        colorName: sql`${filamentColors.colorName} COLLATE NOCASE`,
+        brand: sql`${colorBrand} COLLATE NOCASE`,
+        material: sql`${colorMaterial} COLLATE NOCASE`,
+        createdAt: filamentColors.createdAt,
+      },
+      filters: {
+        colorName: filamentColors.colorName,
+        name: colorFilamentName,
+        nameId: filamentColors.nameId,
+        brandId: colorBrandId,
+        materialId: colorMaterialId,
+      },
     },
   });

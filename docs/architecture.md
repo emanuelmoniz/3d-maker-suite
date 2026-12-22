@@ -16,6 +16,7 @@ Decisions behind this document live in [`docs/adr`](adr/):
 | [0010](adr/0010-stay-on-sqlite.md) | Stay on SQLite, no external database servers |
 | [0017](adr/0017-shared-slicer-presets.md) | One hub slicer preset library, shared with desktops through the slicers' own `.info` rules |
 | [0020](adr/0020-catalog-module.md) | One Catalog module; presets come only from slicer files and are read-only; spools describe the filament |
+| [0029](adr/0029-filament-codes-and-ofd.md) | Filament names, colors and codes are Catalog tables, so a scan can find a color by its box's code; the Open Filament Database fills them |
 | [0030](adr/0030-design-system.md) | The design system lives in `docs/design/`; tokens in `styles.css`, the `/design` page is the live catalog, `pnpm design:check` guards it |
 
 ## Packages
@@ -62,8 +63,11 @@ flowchart LR
 | **UsageCorrection** | A hand correction of usage (a used machine, a counter read off it) | printerId or accessoryId, deltaSec, deltaPrints, note?, createdAt |
 | **MaintenanceTask** | A logged "done" event | printerId or accessoryId, typeId, doneAt, printerRuntimeSecAt, printerPrintsAt, notes?, cost?, doneBy? (the user who logged it; null for older and imported records) |
 | **FilamentMaterial** | A plastic (PLA, PETG…) | name, densityGcm3?, nozzleTempC?, bedTempC?, pricePerKg? (the default for a spool without a price paid) |
+| **FilamentName** | A product line of a brand, "PLA Matte" (ADR-0029); a Catalog table | brandId? (none = generic), materialId, name (unique per brand and material, any case), archivedAt? |
+| **FilamentColor** | One color of a filament name, "Plum" | nameId, colorName (unique per name, any case), colorHex, archivedAt? |
+| **FilamentCode** | A code on a color's box; goes with the color | colorId, kind (`gtin` as 14 digits, `article`, `other`), code, grams? (the box's weight), refill; unique per color, kind and code, the same code may sit on several colors |
 | **FilamentPreset** | A slicer's filament preset (settings only, no colour) | brand, material, name, diameterMm, densityGcm3, sourcePreset?, presetCode? (the slicer's filament id, Bambu's `filament_id`, matched to a printer slot's) |
-| **Spool** | A physical roll of filament | brandId?, materialId, name?, colorHex, colorName?, initialGrams, remainingGrams, pricePaid?, purchasedAt?, openedAt?, location?, presetId? (the preset you print it with; null = the slice setup's automatic match), archivedAt? |
+| **Spool** | A physical roll of filament | brandId?, materialId, name?, colorHex, colorName?, colorId? (the Catalog color it was made from; emptied when that color is deleted), initialGrams, remainingGrams, pricePaid?, purchasedAt?, openedAt?, location?, presetId? (the preset you print it with; null = the slice setup's automatic match), archivedAt? |
 | **Print** | One print job | printerId, projectId?, noProject (no project on purpose), machinePresetId?, title, plate?, startedAt, durationSec, outcome, failureReason?, notes?, energyWh?, energySource? (`'estimated' \| 'measured'`), costSnapshot? |
 | **PrintFilamentUsage** | Filament used by one print, one row per slot (AMS) | printId, spoolId?, grams? (null = unknown), slot?, material?, colorHex?, gramsSource?, gramsEstimated |
 | **PrintOutcome** | Value type on Print, no table of its own | `'success' \| 'failed' \| 'cancelled' \| 'unknown'` (gone before anyone saw it end), plus an optional failureReason |
@@ -96,6 +100,11 @@ erDiagram
   Spool |o--o{ PrintFilamentUsage : "consumed from"
   FilamentMaterial ||--o{ Spool : "is made of"
   FilamentMaterial ||--o{ FilamentPreset : "is set up for"
+  FilamentMaterial ||--o{ FilamentName : "is the material of"
+  FilamentBrand |o--o{ FilamentName : "makes"
+  FilamentName ||--o{ FilamentColor : "comes in"
+  FilamentColor ||--o{ FilamentCode : "is found by"
+  FilamentColor |o--o{ Spool : "made from"
   Tag }o--o{ Project : "labels"
   Tag }o--o{ Print : "labels"
   Tag }o--o{ Spool : "labels"
@@ -473,6 +482,13 @@ The sign-in page has no session, so two branding reads are public (`isPublic`, `
 ### Skip on a new row
 
 `POST /api/import/:entity/apply` takes `skipped`: the new rows of an integration's review the person set to Skip. They are written to `deleted_sources` with `reason: skipped` in the same transaction as the decisions (`review.plan` validates, `review.write` inserts), so the `pending` count that follows already leaves them out. The next review lists them as `deleted` + `skipped` with action skip, and no run creates them. Create clears the mark. The preview says `rememberSkips` for an integration's review (ADR-0018).
+
+### Filament names, colors and codes (6.8.0 Step 20, ADR-0029)
+
+- **API:** `/api/filament-names` and `/api/filament-colors` are Catalog tables made by the same `crud` as brands and materials (`routes/catalog.ts`): list, get, create, patch, archive and delete, `source` (`hand` or what imported the row, `importedSource`), the same rights (read with printers, filament or catalog read; write with `catalog` manage). A name lists its `brand`, `material` and `colors` count; a color its name's `name`, `brand`, `material`, `brandId`, `materialId` and `codes` count, and filters by `nameId`, `brandId` and `materialId`. The brand and material names are subselects (`lib/catalog.ts`: a column in a select field's own template loses its table name, so each one is wrapped in a `sql` of its own).
+- **Codes:** `/api/filament-codes` (`routes/filamentCodes.ts`): `GET /?colorId=` (by kind, then code), `POST /`, `PATCH /:id` (weight and refill only) and `DELETE /:id`; read with filament or catalog read, write with filament write. `POST` stores a code as `parseCode` (kinds `gtin` and `other`) or `articleKey` (`article`) give it: 400 `invalid_code` for a barcode whose check digit is wrong or a `gtin` that is plain text, 409 `duplicate` on the unique index, 400 `invalid_reference` for an unknown color.
+- **Delete:** a name with colors answers 409 `in_use`; a color's codes go with it by the FK, and its spools lose `colorId` (`clears`). A brand or material with names is in use too (`ITEMS` in `lib/dependents.ts`).
+- **Spools:** `POST` and `PATCH /api/filament/spools` take `colorId` (an unknown or archived color: 400 `invalid_reference`; the one a spool already has stays fine).
 
 ### A spool in several libraries (`spool_sources`)
 

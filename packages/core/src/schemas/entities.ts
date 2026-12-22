@@ -7,6 +7,7 @@ import {
   CAPABILITIES,
   COMMENT_STATUSES,
   ENERGY_SOURCES,
+  FILAMENT_CODE_KINDS,
   GRAMS_SOURCES,
   INTEGRATION_ERROR_CODES,
   INTEGRATION_KINDS,
@@ -448,6 +449,53 @@ export const filamentMaterialSchema = z.object({
   ...timestamps,
 });
 
+/** A product line of a brand, "PLA Matte" (ADR-0029); no brand = a generic one. */
+export const filamentNameSchema = z.object({
+  id,
+  brandId: id.nullable(),
+  materialId: id,
+  /** Names of the brand (empty = none) and material above, and its color count. Read only. */
+  brand: z.string(),
+  material: z.string().min(1),
+  name: z.string().trim().min(1),
+  colors: z.number().int().nonnegative(),
+  archivedAt: isoDate.nullable(),
+  source: catalogSource,
+  ...timestamps,
+});
+
+/** One color of a filament name, "Plum" (ADR-0029): what a spool is made from. */
+export const filamentColorSchema = z.object({
+  id,
+  nameId: id,
+  /** The name's brand and material, and its name, filled by the list. Read only. */
+  brandId: id.nullable(),
+  brand: z.string(),
+  materialId: id,
+  material: z.string().min(1),
+  name: z.string().min(1),
+  colorName: z.string().trim().min(1),
+  colorHex: hexColor,
+  /** How many codes it has. Read only. */
+  codes: z.number().int().nonnegative(),
+  archivedAt: isoDate.nullable(),
+  source: catalogSource,
+  ...timestamps,
+});
+
+/** A code on a color's box: a barcode (14 digits), the maker's filament code, or other text. */
+export const filamentCodeSchema = z.object({
+  id,
+  colorId: id,
+  kind: z.enum(FILAMENT_CODE_KINDS),
+  code: z.string().min(1),
+  /** The box's weight; null = not known. */
+  grams: grams.nullable(),
+  /** The box holds a refill (no spool). */
+  refill: z.boolean(),
+  ...timestamps,
+});
+
 export const filamentPresetSchema = z.object({
   id,
   brandId: id.nullable(),
@@ -517,6 +565,8 @@ export const spoolSchema = z.object({
   rfid: z.string().nullable(),
   /** The filament preset you print it with; null = the slice setup's automatic match. */
   presetId: id.nullable(),
+  /** The Catalog color it was made from (ADR-0029); it keeps its own values. */
+  colorId: id.nullable(),
   archivedAt: isoDate.nullable(),
   ...timestamps,
 });
@@ -644,6 +694,9 @@ export type MaintenanceType = z.infer<typeof maintenanceTypeSchema>;
 export type MaintenanceTask = z.infer<typeof maintenanceTaskSchema>;
 export type FilamentBrand = z.infer<typeof filamentBrandSchema>;
 export type FilamentMaterial = z.infer<typeof filamentMaterialSchema>;
+export type FilamentName = z.infer<typeof filamentNameSchema>;
+export type FilamentColor = z.infer<typeof filamentColorSchema>;
+export type FilamentCode = z.infer<typeof filamentCodeSchema>;
 export type FilamentPreset = z.infer<typeof filamentPresetSchema>;
 export type Spool = z.infer<typeof spoolSchema>;
 export type SpoolWeightEntry = z.infer<typeof spoolWeightEntrySchema>;

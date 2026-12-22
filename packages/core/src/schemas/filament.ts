@@ -2,7 +2,10 @@ import { z } from "zod";
 import { sourceFilter, useFilter } from "./catalog.ts";
 import {
   filamentBrandSchema,
+  filamentCodeSchema,
+  filamentColorSchema,
   filamentMaterialSchema,
+  filamentNameSchema,
   filamentPresetSchema,
   id,
   spoolSchema,
@@ -32,6 +35,54 @@ export const filamentCatalogFilters = {
   source: sourceFilter,
 } as const satisfies Record<string, ColumnFilter>;
 
+// Filament names, colors and codes (ADR-0029).
+export const filamentNameInputSchema = filamentNameSchema
+  .pick({ brandId: true, materialId: true, name: true })
+  .partial({ brandId: true });
+export const filamentNamePatchSchema = filamentNameInputSchema
+  .partial()
+  .extend({ archived: z.boolean().optional() })
+  .strict();
+export const filamentColorInputSchema = filamentColorSchema
+  .pick({ nameId: true, colorName: true, colorHex: true })
+  .partial({ colorHex: true });
+export const filamentColorPatchSchema = filamentColorInputSchema
+  .partial()
+  .extend({ archived: z.boolean().optional() })
+  .strict();
+export const filamentNameSortFields = ["name", "brand", "material", "createdAt"] as const;
+export const filamentColorSortFields = [
+  "name",
+  "colorName",
+  "brand",
+  "material",
+  "createdAt",
+] as const;
+export const filamentNameFilters = {
+  name: { kind: "text" },
+  brandId: { kind: "entity" },
+  materialId: { kind: "entity" },
+  source: sourceFilter,
+} as const satisfies Record<string, ColumnFilter>;
+export const filamentColorFilters = {
+  colorName: { kind: "text" },
+  name: { kind: "text" },
+  nameId: { kind: "entity" },
+  brandId: { kind: "entity" },
+  materialId: { kind: "entity" },
+  source: sourceFilter,
+} as const satisfies Record<string, ColumnFilter>;
+
+export const filamentCodeInputSchema = filamentCodeSchema
+  .pick({ colorId: true, kind: true, code: true, grams: true, refill: true })
+  .partial({ grams: true, refill: true })
+  .extend({ code: z.string().trim().min(1).max(200) });
+/** A code itself never changes; its weight and refill flag do. */
+export const filamentCodePatchSchema = filamentCodeSchema
+  .pick({ grams: true, refill: true })
+  .partial()
+  .strict();
+
 /**
  * `remainingGrams` defaults to `initialGrams` (a new spool). Afterwards only `adjust` changes it.
  * No `initialGrams` = weight not known yet. `number` defaults to the next free one.
@@ -55,6 +106,7 @@ export const spoolInputSchema = spoolSchema
     lowGrams: true,
     lowAlert: true,
     presetId: true,
+    colorId: true,
   })
   .partial({
     brandId: true,
@@ -73,6 +125,7 @@ export const spoolInputSchema = spoolSchema
     lowGrams: true,
     lowAlert: true,
     presetId: true,
+    colorId: true,
   });
 export const spoolPatchSchema = spoolInputSchema
   .omit({ remainingGrams: true })
@@ -146,6 +199,12 @@ export type FilamentBrandInput = z.infer<typeof filamentBrandInputSchema>;
 export type FilamentBrandPatch = z.infer<typeof filamentBrandPatchSchema>;
 export type FilamentMaterialInput = z.infer<typeof filamentMaterialInputSchema>;
 export type FilamentMaterialPatch = z.infer<typeof filamentMaterialPatchSchema>;
+export type FilamentNameInput = z.infer<typeof filamentNameInputSchema>;
+export type FilamentNamePatch = z.infer<typeof filamentNamePatchSchema>;
+export type FilamentColorInput = z.infer<typeof filamentColorInputSchema>;
+export type FilamentColorPatch = z.infer<typeof filamentColorPatchSchema>;
+export type FilamentCodeInput = z.infer<typeof filamentCodeInputSchema>;
+export type FilamentCodePatch = z.infer<typeof filamentCodePatchSchema>;
 export type SpoolInput = z.infer<typeof spoolInputSchema>;
 export type SpoolPatch = z.infer<typeof spoolPatchSchema>;
 export type SpoolAdjust = z.infer<typeof spoolAdjustSchema>;

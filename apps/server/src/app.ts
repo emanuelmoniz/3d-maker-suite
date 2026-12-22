@@ -67,7 +67,9 @@ import { BULK_ROW_HEADER, bulkRoutes } from "./routes/bulk.ts";
 import {
   brandsRoutes,
   filamentBrandsRoutes,
+  filamentColorsRoutes,
   filamentMaterialsRoutes,
+  filamentNamesRoutes,
   machinePresetsRoutes,
   printerModelsRoutes,
   processPresetsRoutes,
@@ -77,6 +79,7 @@ import { clientsRoutes } from "./routes/clients.ts";
 import { costsRoutes } from "./routes/costs.ts";
 import { emailsRoutes } from "./routes/emails.ts";
 import { filamentRoutes } from "./routes/filament.ts";
+import { filamentCodesRoutes } from "./routes/filamentCodes.ts";
 import { fsRoutes } from "./routes/fs.ts";
 import { healthRoutes } from "./routes/health.ts";
 import { hubRoutes } from "./routes/hub.ts";
@@ -439,6 +442,13 @@ export async function buildApp(
   await app.register(filamentMaterialsRoutes(db, dataDir, adapters), {
     prefix: "/api/filament-materials",
   });
+  await app.register(filamentNamesRoutes(db, dataDir, adapters), {
+    prefix: "/api/filament-names",
+  });
+  await app.register(filamentColorsRoutes(db, dataDir, adapters), {
+    prefix: "/api/filament-colors",
+  });
+  await app.register(filamentCodesRoutes(db), { prefix: "/api/filament-codes" });
   await app.register(printerModelsRoutes(db, dataDir, adapters), {
     prefix: "/api/printer-models",
   });

@@ -69,6 +69,8 @@ export const COMMENT_STATUSES = ["open", "resolved"] as const;
 export const SPOOL_STATUSES = ["new", "in_use", "empty"] as const;
 // Who put a spool in its printer slot (Step 19b): you, or the printer's own reading of the slot.
 export const SPOOL_LOADERS = ["user", "printer"] as const;
+// What a code on a filament box is (ADR-0029): a barcode, the maker's filament code, or other text.
+export const FILAMENT_CODE_KINDS = ["gtin", "article", "other"] as const;
 /**
  * The highest printer slot number: a slot is whatever an adapter reports (Bambu's back spool is
  * 254, an AMS HT 128 and up). A print's filaments stay at `PRINT_MAX_SLOTS`.
@@ -225,6 +227,7 @@ export type TaggableType = (typeof TAGGABLE_TYPES)[number];
 export type MaintenanceTarget = (typeof MAINTENANCE_TARGETS)[number];
 export type SpoolStatus = (typeof SPOOL_STATUSES)[number];
 export type SpoolLoader = (typeof SPOOL_LOADERS)[number];
+export type FilamentCodeKind = (typeof FILAMENT_CODE_KINDS)[number];
 export type WeightEntryKind = (typeof WEIGHT_ENTRY_KINDS)[number];
 export type CommentStatus = (typeof COMMENT_STATUSES)[number];
 export type IntegrationErrorCode = (typeof INTEGRATION_ERROR_CODES)[number];

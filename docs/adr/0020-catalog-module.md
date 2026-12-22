@@ -142,7 +142,7 @@ The preset library and its sync between machines (ADR-0017, ADR-0019 deletes, ow
 ## Rejected options
 - **Editable profiles.** The slicer never sees an edit made here, so the row and the file drift apart, and that drift is what Keep my edits and archive-on-edit only managed.
 - **Profiles made by hand.** No slicer can use one: slicing already falls back to the 3MF's own settings for them.
-- **A filament product table** (Spoolman's Filament) between brand and spool. Spool fields cover it without a table; a later SpoolmanDB import is the reason to add one.
+- **A filament product table** (Spoolman's Filament) between brand and spool. Spool fields cover it without a table; a later SpoolmanDB import is the reason to add one. *Amended by ADR-0029 (6.8.0 Step 20): filament names and colors are Catalog tables now; the scan and the Open Filament Database gave the reason.*
 - **A spool keeping a preferred preset.** The preset is a choice per plate; the lookup by brand, material and name finds it. Reversed in Plan 6.4.0 Step 10: the lookup isn't always the preset a spool is printed with, so a spool may keep one, optionally; the plate's choice still decides.
 - **Switching a slot's preset automatically when a better one exists.** It overwrites a deliberate choice.
 - **Blocking a slice on a material mismatch.** The slices are estimates; it would leave people stuck when the catalog has no preset for that material.

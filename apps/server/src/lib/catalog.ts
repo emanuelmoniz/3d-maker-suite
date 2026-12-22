@@ -243,6 +243,27 @@ export function filamentMaterialIdFor(db: Db, name: string): string {
 export const presetBrand = sql<string>`coalesce((SELECT ${filamentBrands.name} FROM ${filamentBrands} WHERE ${filamentBrands.id} = ${filamentPresets.brandId}), '')`;
 export const presetMaterial = sql<string>`(SELECT ${filamentMaterials.name} FROM ${filamentMaterials} WHERE ${filamentMaterials.id} = ${filamentPresets.materialId})`;
 
+const { filamentNames, filamentColors, filamentCodes } = schema;
+
+// A column in a select field's own template loses its table name (drizzle), which breaks a join or
+// a subquery on the outer row; inside a `sql` of its own it keeps it.
+const q = (column: SQLWrapper) => sql`${column}`;
+
+/** Brand / material names and the color count of a filament name row (empty brand = none). */
+export const nameBrand = sql<string>`coalesce((SELECT ${q(filamentBrands.name)} FROM ${filamentBrands} WHERE ${q(filamentBrands.id)} = ${q(filamentNames.brandId)}), '')`;
+export const nameMaterial = sql<string>`(SELECT ${q(filamentMaterials.name)} FROM ${filamentMaterials} WHERE ${q(filamentMaterials.id)} = ${q(filamentNames.materialId)})`;
+export const nameColors = sql<number>`(SELECT count(*) FROM ${filamentColors} WHERE ${q(filamentColors.nameId)} = ${q(filamentNames.id)})`;
+
+/** A column of the filament name a color row points at (for the color list's texts and filters). */
+const ofName = (value: SQLWrapper) =>
+  sql`(SELECT ${q(value)} FROM ${filamentNames} WHERE ${q(filamentNames.id)} = ${q(filamentColors.nameId)})`;
+export const colorFilamentName = sql<string>`${ofName(filamentNames.name)}`;
+export const colorBrandId = sql<string | null>`${ofName(filamentNames.brandId)}`;
+export const colorMaterialId = sql<string>`${ofName(filamentNames.materialId)}`;
+export const colorBrand = sql<string>`coalesce((SELECT ${q(filamentBrands.name)} FROM ${filamentBrands} WHERE ${q(filamentBrands.id)} = ${ofName(filamentNames.brandId)}), '')`;
+export const colorMaterial = sql<string>`(SELECT ${q(filamentMaterials.name)} FROM ${filamentMaterials} WHERE ${q(filamentMaterials.id)} = ${ofName(filamentNames.materialId)})`;
+export const colorCodes = sql<number>`(SELECT count(*) FROM ${filamentCodes} WHERE ${q(filamentCodes.colorId)} = ${q(filamentColors.id)})`;
+
 /** The label the app shows for a preset: its name, else "brand material". */
 export const presetLabel = sql<string>`coalesce(nullif(${filamentPresets.name}, ''), trim(${presetBrand} || ' ' || ${presetMaterial}))`;
 

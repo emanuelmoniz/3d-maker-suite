@@ -95,7 +95,8 @@ const BULK: Need = (r, m) => {
 /** `^/api/(a|b)` followed by a slash or the end. */
 const p = (prefixes: string) => new RegExp(`^/api/(${prefixes})(/|$)`);
 const PRINTERS = "printers|accessories";
-const CATALOG = "brands|printer-models|filament-brands|filament-materials";
+const CATALOG =
+  "brands|printer-models|filament-brands|filament-materials|filament-names|filament-colors";
 const PRESETS = "machine-presets|process-presets|filament/presets";
 const ROOTS_OR_SLICERS = either(at("projects", "write"), on("integrations.manage"));
 
@@ -136,6 +137,10 @@ const RULES: [RegExp, string, Need][] = [
   // ADR-0021: the same pickers read presets, and Catalog's slicer columns (ADR-0023).
   [p(PRESETS), "R", either(at("printers", "read"), at("filament", "read"), at("catalog", "read"))],
   [p(PRESETS), "W", at("catalog", "manage")],
+  // ADR-0029: a code is the filament's, so filament Write adds or removes one (a scan does it);
+  // a brand, material, name or color entered by hand stays `catalog` manage (above).
+  [p("filament-codes"), "R", either(at("filament", "read"), at("catalog", "read"))],
+  [p("filament-codes"), "W", at("filament", "write")],
   [p(PRINTERS), "R", at("printers", "read")],
   // Logging work on accessories is write; their setup, and the printers', is manage.
   [/^\/api\/accessories\/[^/]+\/installs(\/|$)/, "W", at("printers", "write")],

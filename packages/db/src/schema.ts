@@ -16,6 +16,7 @@ import {
   type DeviceSyncState,
   type Discounts,
   ENERGY_SOURCES,
+  FILAMENT_CODE_KINDS,
   GRAMS_SOURCES,
   IMPORT_SOURCES,
   INTEGRATION_ERROR_CODES,
@@ -630,6 +631,72 @@ export const filamentMaterials = sqliteTable(
   (t) => [uniqueIndex("filament_materials_name_uq").on(sql`${t.name} COLLATE NOCASE`)],
 );
 
+// A product line of a brand ("PLA Matte"); no brand = a generic one (ADR-0029).
+export const filamentNames = sqliteTable(
+  "filament_names",
+  {
+    id: id(),
+    brandId: text().references(() => filamentBrands.id, { onDelete: "restrict" }),
+    materialId: text()
+      .notNull()
+      .references(() => filamentMaterials.id, { onDelete: "restrict" }),
+    name: text().notNull(),
+    archivedAt: text(),
+    ...timestamps,
+  },
+  (t) => [
+    // Two brands may both have "PLA Matte". NULLs are never equal in a unique index, so the
+    // generic names (no brand) have an index of their own.
+    uniqueIndex("filament_names_uq")
+      .on(t.brandId, t.materialId, sql`${t.name} COLLATE NOCASE`)
+      .where(sql`${t.brandId} IS NOT NULL`),
+    uniqueIndex("filament_names_generic_uq")
+      .on(t.materialId, sql`${t.name} COLLATE NOCASE`)
+      .where(sql`${t.brandId} IS NULL`),
+    index("filament_names_brand_idx").on(t.brandId),
+    index("filament_names_material_idx").on(t.materialId),
+  ],
+);
+
+// One color of a filament name ("Plum"): what a spool is made from.
+export const filamentColors = sqliteTable(
+  "filament_colors",
+  {
+    id: id(),
+    nameId: text()
+      .notNull()
+      .references(() => filamentNames.id, { onDelete: "restrict" }),
+    colorName: text().notNull(),
+    colorHex: text().notNull().default("#808080"),
+    archivedAt: text(),
+    ...timestamps,
+  },
+  (t) => [uniqueIndex("filament_colors_uq").on(t.nameId, sql`${t.colorName} COLLATE NOCASE`)],
+);
+
+// The codes of a color's box: barcode, filament code, other. Gone with the color.
+export const filamentCodes = sqliteTable(
+  "filament_codes",
+  {
+    id: id(),
+    colorId: text()
+      .notNull()
+      .references(() => filamentColors.id, { onDelete: "cascade" }),
+    kind: text({ enum: FILAMENT_CODE_KINDS }).notNull(),
+    // As `parseCode` / `articleKey` give it: a gtin as 14 digits.
+    code: text().notNull(),
+    // The box's weight; null = not known.
+    grams: real(),
+    refill: integer({ mode: "boolean" }).notNull().default(false),
+    ...timestamps,
+  },
+  (t) => [
+    uniqueIndex("filament_codes_uq").on(t.colorId, t.kind, t.code),
+    index("filament_codes_code_idx").on(t.code),
+    check("filament_codes_kind_ck", oneOf(t.kind, FILAMENT_CODE_KINDS)),
+  ],
+);
+
 export const filamentPresets = sqliteTable(
   "filament_presets",
   {
@@ -707,10 +774,13 @@ export const spools = sqliteTable(
     // The filament preset you print it with (6.4.0 Step 10); null = the slice setup's automatic
     // match. A deleted preset empties it.
     presetId: text().references(() => filamentPresets.id, { onDelete: "set null" }),
+    // The catalog color it was made from (ADR-0029); a deleted color empties it.
+    colorId: text().references(() => filamentColors.id, { onDelete: "set null" }),
     archivedAt: text(),
     ...timestamps,
   },
   (t) => [
+    index("spools_color_idx").on(t.colorId),
     index("spools_brand_idx").on(t.brandId),
     index("spools_material_idx").on(t.materialId),
     uniqueIndex("spools_loaded_uq").on(t.loadedPrinterId, t.loadedSlot),

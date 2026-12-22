@@ -39,7 +39,10 @@ const {
   emails,
 
   filamentBrands,
+  filamentCodes,
+  filamentColors,
   filamentMaterials,
+  filamentNames,
   filamentPresets,
   importSnapshots,
   machinePresets,
@@ -106,6 +109,8 @@ const MAINTENANCE_TASK = of(
   sql`(SELECT ${maintenanceTypes.name} FROM ${maintenanceTypes} WHERE ${maintenanceTypes.id} = ${tasks.typeId})`,
 );
 const FILAMENT_PRESET = of("filamentPreset", "filament", filamentPresets, presetLabel);
+const FILAMENT_NAME = of("filamentName", "catalog", filamentNames, filamentNames.name);
+const FILAMENT_COLOR = of("filamentColor", "catalog", filamentColors, filamentColors.colorName);
 const SPOOL = of("spool", "filament", spools, spoolName);
 const PRINT = of("print", "prints", prints, printLabel);
 const ORDER = of("order", "costs", orders, orderLabel);
@@ -163,6 +168,27 @@ type Item = {
 
 const sourcePreset = (_: Db, row: Row) => row.sourcePreset as string | null;
 const byName = (_: Db, row: Row) => nameKey(row.name as string);
+/** The name of a filament brand, null for none. */
+const brandNameOf = (db: Db, brandId: string | null | undefined) =>
+  brandId
+    ? db
+        .select({ name: filamentBrands.name })
+        .from(filamentBrands)
+        .where(eq(filamentBrands.id, brandId))
+        .get()?.name
+    : null;
+/** A filament name's key: its brand and name (two brands may both have "PLA Matte", ADR-0029). */
+const byFilamentName = (db: Db, row: Row) =>
+  nameKey(brandNameOf(db, row.brandId as string | null), row.name as string);
+/** A color's key: its name's key and the color's name (a color name repeats across names). */
+const byColor = (db: Db, row: Row) => {
+  const name = db
+    .select({ brandId: filamentNames.brandId, name: filamentNames.name })
+    .from(filamentNames)
+    .where(eq(filamentNames.id, row.nameId as string))
+    .get();
+  return nameKey(brandNameOf(db, name?.brandId), name?.name, row.colorName as string);
+};
 const bySource = (_: Db, row: Row) =>
   row.integrationId && row.externalId ? `${row.integrationId}:${row.externalId}` : null;
 
@@ -255,14 +281,36 @@ export const ITEMS = {
   },
   filamentBrands: {
     table: filamentBrands,
-    uses: [on(FILAMENT_PRESET, filamentPresets.brandId), on(SPOOL, spools.brandId)],
+    uses: [
+      on(FILAMENT_PRESET, filamentPresets.brandId),
+      on(FILAMENT_NAME, filamentNames.brandId),
+      on(SPOOL, spools.brandId),
+    ],
     image: "logoPath",
     source: byName,
   },
   filamentMaterials: {
     table: filamentMaterials,
-    uses: [on(FILAMENT_PRESET, filamentPresets.materialId), on(SPOOL, spools.materialId)],
+    uses: [
+      on(FILAMENT_PRESET, filamentPresets.materialId),
+      on(FILAMENT_NAME, filamentNames.materialId),
+      on(SPOOL, spools.materialId),
+    ],
     source: byName,
+  },
+  // Its colors stand in the way; the color's codes go with it (ADR-0029).
+  filamentNames: {
+    table: filamentNames,
+    uses: [on(FILAMENT_COLOR, filamentColors.nameId)],
+    source: byFilamentName,
+  },
+  filamentColors: {
+    table: filamentColors,
+    uses: [],
+    goes: [filamentCodes.colorId],
+    // A spool made from it keeps its own values and loses the link (FK `set null`).
+    clears: [spools.colorId],
+    source: byColor,
   },
   filamentPresets: {
     table: filamentPresets,
@@ -327,7 +375,7 @@ export const ITEMS = {
     table: clients,
     uses: [on(ORDER, orders.clientId), on(QUOTE, quotes.clientId)],
   },
-} satisfies Partial<Record<ReviewEntity, Item>>;
+} satisfies Partial<Record<ReviewEntity | "filamentNames" | "filamentColors", Item>>;
 
 export type ItemKind = keyof typeof ITEMS;
 

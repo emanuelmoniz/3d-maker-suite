@@ -30,7 +30,7 @@ Only the plan in progress lives here. Earlier plans: 6.6.0 is in its release com
 | 21 | The Open Filament Database integration (adapter) | todo | Qwen | xhigh | Sonnet | High | Opus | High |
 | 20c | Spool form: pick the filament from the Catalog's colors | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 20b | Catalog → Filament: the Filament names and Filament colors tables, entered by hand | todo | Qwen | xhigh | Sonnet | High | Sonnet | Medium |
-| 20 | Catalog: filament names, filament colors and their codes (tables, API, rights) | todo | none | - | Sonnet | High | Opus | High |
+| 20 | Catalog: filament names, filament colors and their codes (tables, API, rights) | ✅ verified | none | - | Sonnet | High | Opus | High |
 | 19 | Filament codes and the filament catalog format (core) | ✅ verified | Qwen | xhigh | Sonnet | High | Opus | High |
 
 <!-- steps:end -->
@@ -93,7 +93,7 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 
 
 ### Step 20 - Catalog: filament names, filament colors and their codes (tables, API, rights)
-**Status:** todo
+**Status:** verified
 **Local builder:** none (a schema, rights and the ADR) · **Claude builder:** Sonnet · High · **Verifier:** Opus · High
 **Needs:** Step 19
 **Read first:** `packages/db/src/schema.ts` (`filamentBrands`, `filamentMaterials`, `spools`) · `apps/server/src/routes/catalog.ts` (`crud`, `filamentBrandsRoutes`, `filamentMaterialsRoutes`) · `apps/server/src/lib/dependents.ts` (`filamentBrands`, `filamentPresets` entries) · `apps/server/src/lib/auth.ts` lines 95-160 (`CATALOG`, the filament rules) · `docs/adr/0020-catalog-module.md` lines 118-150
@@ -118,7 +118,8 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 **Commit:** `feat(catalog): filament names, filament colors and their codes`
 **Handoff:** -
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · clean · nothing (a builder.md line on editing a migration the dev server already applied)
 
 
 ### Step 20b - Catalog → Filament: the Filament names and Filament colors tables, entered by hand

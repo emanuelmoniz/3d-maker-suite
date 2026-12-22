@@ -55,6 +55,7 @@ import { createSpool, round, setRemaining } from "../lib/spools.ts";
 const {
   deletedSources,
   filamentBrands,
+  filamentColors,
   filamentMaterials,
   filamentPresets,
   spools,
@@ -93,6 +94,8 @@ export const filamentRoutes =
         throw new HttpError(400, "invalid_reference", "Filament material not found");
       if (b.presetId && !canReference(db, filamentPresets, b.presetId, cur?.presetId))
         throw new HttpError(400, "invalid_reference", "Filament preset not found");
+      if (b.colorId && !canReference(db, filamentColors, b.colorId, cur?.colorId))
+        throw new HttpError(400, "invalid_reference", "Filament color not found");
     };
 
     // --- Presets: slicer files (ADR-0020), listed, archived and deleted, never made here.

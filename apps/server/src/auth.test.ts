@@ -68,6 +68,10 @@ const MATRIX: Record<string, [viewer: string, editor: string]> = {
   "/api/filament": ["R", "RW"],
   "/api/filament-brands": ["R", "R"],
   "/api/filament-materials": ["R", "R"],
+  // ADR-0029: names and colors are Catalog rows; the codes are the filament's (Editor writes them).
+  "/api/filament-names": ["R", "R"],
+  "/api/filament-colors": ["R", "R"],
+  "/api/filament-codes": ["R", "RW"],
   "/api/process-presets": ["R", "R"],
   "/api/projects": ["R", "RW"],
   "/api/roots": ["R", "R"],

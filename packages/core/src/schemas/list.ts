@@ -154,6 +154,8 @@ export const DEPENDENT_TYPES = [
   "maintenanceType",
   "maintenanceTask",
   "filamentPreset",
+  "filamentName",
+  "filamentColor",
   "spool",
   "print",
   "order",

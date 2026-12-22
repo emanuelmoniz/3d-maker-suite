@@ -10,6 +10,7 @@ const {
   clients,
   filamentBrands,
   filamentMaterials,
+  filamentNames,
   printerModels,
   projects,
   printers,
@@ -25,6 +26,7 @@ export type EntityKind =
   | "brand"
   | "filamentBrand"
   | "filamentMaterial"
+  | "filamentName"
   | "tag";
 
 /** What an `entity` filter matches on: the row's shown name, and the read of its module. */
@@ -39,6 +41,7 @@ const NAMES: Record<
   brand: { table: brands, name: brands.name, module: "catalog" },
   filamentBrand: { table: filamentBrands, name: filamentBrands.name, module: "catalog" },
   filamentMaterial: { table: filamentMaterials, name: filamentMaterials.name, module: "catalog" },
+  filamentName: { table: filamentNames, name: filamentNames.name, module: "catalog" },
   // Anyone reads the tags (ADR-0016), so a tag needs no module.
   tag: { table: tags, name: tags.name },
 };

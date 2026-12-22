@@ -653,7 +653,7 @@ describe("the guard on foreign keys", () => {
     );
   }
 
-  /** FKs to one of the 16 that `ITEMS` doesn't say anything about. */
+  /** FKs to one of the 18 that `ITEMS` doesn't say anything about. */
   const uncovered = () => {
     const client = db.$client;
     const tables = client
@@ -671,8 +671,8 @@ describe("the guard on foreign keys", () => {
     );
   };
 
-  it("every FK to one of the 16 is in the map", () => {
-    expect(covered.size).toBe(16);
+  it("every FK to one of the 18 is in the map", () => {
+    expect(covered.size).toBe(18);
     expect(uncovered()).toEqual([]);
   });
 
