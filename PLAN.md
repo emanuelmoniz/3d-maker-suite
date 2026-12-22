@@ -41,7 +41,7 @@ Only the plan in progress lives here. Earlier plans: 6.6.0 is in its release com
 | 29 | Filters & Order: a slim card, closed at first, with Filters and Order labels | todo | Qwen | high | Sonnet | Medium | Opus | High |
 | 28b | Server lists name the order the API sends | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 28 | Sort always shows the order a list is in; "As listed" goes | todo | Qwen | high | Sonnet | Medium | Opus | High |
-| 27 | Alerts: the whole title in the history, and "has no open date" | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 27 | Alerts: the whole title in the history, and "has no open date" | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 17 | Import review as cards | ✅ verified | Qwen | xhigh | Sonnet | High | Opus | High |
 | 16 | Filament review as cards | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 15 | A file's versions as cards | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
@@ -657,7 +657,7 @@ Worked example: a file with `builtin-quote` (changed) and `a1b2` "Christmas", on
 <!-- Steps 27 to 29 were added on 2026-12-22 for 6.7.0: they sit here, before Step 18 (its screenshots and its no-sideways test come after them), although their numbers follow 26b. -->
 
 ### Step 27 - Alerts: the whole title in the history, and "has no open date"
-**Status:** todo
+**Status:** verified
 **Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
 **Needs:** Step 13 (it changes the history's columns in `AlertsPage.tsx`)
 **Read first:** `apps/web/src/pages/alerts/AlertsPage.tsx` lines 180-310 (`Title`, its `cut` branch) and 627-720 (`History`) · `e2e/alert-view.e2e.ts` lines 59-104
@@ -675,7 +675,8 @@ Worked example: a file with `builtin-quote` (changed) and `a1b2` "Christmas", on
 **Commit:** `fix(alerts): whole titles in the history, and "has no open date"`
 **Handoff:** -
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · clean · nothing
 
 ### Step 28 - Sort always shows the order a list is in; "As listed" goes
 **Status:** todo

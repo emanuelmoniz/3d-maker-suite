@@ -18,7 +18,6 @@ import { useTranslation } from "react-i18next";
 import { Button } from "../../components/Button.tsx";
 import { DataTable } from "../../components/DataTable.tsx";
 import { EmptyState } from "../../components/EmptyState.tsx";
-import { HoverText } from "../../components/HoverText.tsx";
 import { PageHeader } from "../../components/PageHeader.tsx";
 import { SettingsLink } from "../../components/SettingsLink.tsx";
 import {
@@ -29,7 +28,6 @@ import {
   useAlerts,
 } from "../../lib/alerts.ts";
 import { useCan } from "../../lib/auth.ts";
-import { cutText } from "../../lib/cutText.ts";
 import { textLink } from "../../lib/cx.ts";
 import { formatDateTime } from "../../lib/format.ts";
 import { useAdapterName, useMayTask } from "../../lib/integrations.ts";
@@ -180,16 +178,7 @@ export function useMayEditAlertProject(a: Alert | undefined, enabled = true) {
   return !!useProject(id).data?.canEdit;
 }
 
-export function Title({
-  a,
-  inList,
-  /** In the history table: a long title is cut, the whole one in a box on hover. */
-  cut,
-}: {
-  a: Alert;
-  inList?: boolean;
-  cut?: boolean;
-}) {
+export function Title({ a, inList }: { a: Alert; inList?: boolean }) {
   const { t } = useTranslation();
   const adapterName = useAdapterName();
   const mayOpen = useMayOpenTask();
@@ -283,39 +272,10 @@ export function Title({
       ),
   }[a.kind]();
   if (inList) {
-    const short = cut ? cutText(text) : null;
-    if (!short)
-      return (
-        <Link to="/alerts/$id" params={{ id: a.id }} className={textLink}>
-          {text}
-        </Link>
-      );
-    // On one line the title is cut, the whole one in a box on hover; on cards it wraps whole.
-    // One link per layout: each carries its own text, so neither needs an `aria-label` (one over
-    // both would make each match a name query for the whole text).
     return (
-      <HoverText text={text}>
-        {(p) => (
-          <>
-            <Link
-              {...p}
-              to="/alerts/$id"
-              params={{ id: a.id }}
-              className={`${textLink} line:hidden`}
-            >
-              {text}
-            </Link>
-            <Link
-              {...p}
-              to="/alerts/$id"
-              params={{ id: a.id }}
-              className={`${textLink} several:hidden`}
-            >
-              {t("alerts:history.cut", { title: short })}
-            </Link>
-          </>
-        )}
-      </HoverText>
+      <Link to="/alerts/$id" params={{ id: a.id }} className={textLink}>
+        {text}
+      </Link>
     );
   }
   switch (a.kind) {
@@ -667,7 +627,7 @@ function History() {
             {
               id: "alert",
               header: t("alerts:history.columns.alert"),
-              cell: (a) => <Title a={a} inList cut />,
+              cell: (a) => <Title a={a} inList />,
               filter: "kind",
               filterOptions: options(KIND_NAMES),
             },

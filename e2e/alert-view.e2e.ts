@@ -56,8 +56,7 @@ test("maintenance alert: postpone hides it from the list", async ({ page, app })
   await expect(page.getByRole("row").filter({ hasText: /Clean nozzle/ })).toHaveCount(0);
 });
 
-test("alerts history: a long title is cut and shown whole on hover", async ({ page, app }) => {
-  await page.setViewportSize({ width: 1440, height: 900 });
+test("alerts history: a long title is shown whole", async ({ page, app }) => {
   await seedPrinter(app.api);
   await app.api("POST", "/api/maintenance/types", {
     name: "Clean the nozzle and check the whole extruder for leftover filament",
@@ -70,37 +69,19 @@ test("alerts history: a long title is cut and shown whole on hover", async ({ pa
     .filter({ hasText: /Clean the nozzle/ })
     .getByRole("button", { name: "Dismiss" })
     .click();
-  // One link per layout: the one shown ends in "(...)", the cut title's whole text in its box.
-  const link = page.getByRole("link", { name: /\(\.\.\.\)$/ });
-  await expect(link).toHaveText(/\(\.\.\.\)$/);
-  await expect(link).not.toContainText("leftover");
-  await expect(page.getByRole("tooltip")).toHaveCount(0);
-  await link.hover();
-  await expect(page.getByRole("tooltip")).toContainText("leftover filament");
-  await page.mouse.move(0, 0);
-  await expect(page.getByRole("tooltip")).toHaveCount(0);
-  await link.focus();
-  await expect(page.getByRole("tooltip")).toContainText("leftover filament");
-  await page.keyboard.press("Escape");
-  await expect(page.getByRole("tooltip")).toHaveCount(0);
-  // Focus that scrolls the link into view keeps its box; only Escape closes it, not any key.
-  await link.blur();
-  await page.setViewportSize({ width: 1440, height: 300 });
-  await page.evaluate(() => window.scrollTo(0, 0));
-  await expect(link).not.toBeInViewport();
-  await link.focus();
-  await expect(link).toBeInViewport();
-  // Two frames: the focus scroll's event has fired by then.
-  await page.evaluate(
-    () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
+  // The history shows the title whole: no cut, no box on hover.
+  const link = page.getByRole("link", { name: /Clean the nozzle and check the whole extruder/ });
+  await expect(link).toHaveCount(1);
+  await expect(link).toContainText(
+    "Clean the nozzle and check the whole extruder for leftover filament",
   );
-  await page.keyboard.press("Shift");
-  await expect(page.getByRole("tooltip")).toBeVisible();
-  // The table does not scroll sideways with the long title.
-  const noScroll = await page
-    .getByRole("table", { name: "Alerts history" })
-    .locator("..")
-    .evaluate((el) => el.scrollWidth <= el.clientWidth);
+  await expect(link).not.toHaveText(/\(\.\.\.\)$/);
+  await link.hover();
+  await expect(page.getByRole("tooltip")).toHaveCount(0);
+  // The page does not scroll sideways with the long title.
+  const noScroll = await page.evaluate(
+    () => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
+  );
   expect(noScroll).toBe(true);
 });
 

@@ -17,8 +17,6 @@ outside closes it.
 - `AddDialog` / `FormDialog` (`hint` prop) — renders the hint next to the dialog's title.
 - `Collapsible` (`hint` prop) — renders the hint in the card's title row, outside the fold button. The hint stays at the right of the name's line, also on a narrow card.
 - `SearchPicker` (`hint` prop) — renders the hint next to the picker's label.
-- `HoverText`: a text cut short in a table cell, its whole text in a box on hover or focus. The link
-  or button keeps the whole text as its `aria-label`. Used by the Alerts history title; not for hints.
 - A switch or checkbox with a hint: the icon follows its label on the same line
   (`<Switch … />{" "}<HintIcon … />`, or a `flex items-center gap-1.5` row around a `<label>`).
 - A block with no title of its own gets none: give the hint to the nearest label, heading or fold

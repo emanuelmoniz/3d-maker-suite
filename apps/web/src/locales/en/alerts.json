@@ -97,7 +97,6 @@
     "title": "Alerts history",
     "table": "Alerts history",
     "error": "The alerts history could not be loaded.",
-    "cut": "{{title}} (...)",
     "columns": {
       "alert": "Alert",
       "module": "Module",
@@ -110,7 +109,7 @@
   "kinds": {
     "spool_low": "Spool {{name}} is low",
     "spool_no_price": "Spool {{name}} has no price",
-    "spool_no_open_date": "Spool {{name}} is in use but has no open date",
+    "spool_no_open_date": "Spool {{name}} has no open date",
     "maintenance_due": "{{task}} is due soon on {{printer}}",
     "maintenance_overdue": "{{task}} is overdue on {{printer}}",
     "warranty_ending_one": "Warranty of {{name}} ends in {{count}} day",
