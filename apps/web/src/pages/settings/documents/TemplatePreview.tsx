@@ -92,7 +92,7 @@ export function TemplatePreview({
           // biome-ignore lint/a11y/useKeyWithClickEvents lint/a11y/noStaticElementInteractions: a pointer shortcut; the section list selects by keyboard
           <div
             data-window
-            className="absolute cursor-pointer rounded-xs border border-dashed border-accent"
+            className="absolute cursor-pointer rounded-md border border-dashed border-accent"
             style={at(win)}
             onClick={(e) => {
               e.stopPropagation();
@@ -111,7 +111,7 @@ export function TemplatePreview({
             key={`${b.sectionId}-${i}`}
             data-box={b.sectionId}
             className={cx(
-              "absolute cursor-pointer rounded-xs hover:bg-accent/10",
+              "absolute cursor-pointer rounded-md hover:bg-accent/10",
               b.sectionId === selected
                 ? "bg-accent/5 outline-2 outline-offset-2 outline-accent"
                 : flagged.has(b.sectionId) &&

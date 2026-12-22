@@ -63,7 +63,7 @@ export function PdfPages({
           const canvas = document.createElement("canvas");
           canvas.width = viewport.width;
           canvas.height = viewport.height;
-          canvas.className = "block h-auto w-full rounded-sm bg-white shadow-sm";
+          canvas.className = "block h-auto w-full rounded-md bg-white border border-border";
           canvas.setAttribute("role", "img");
           canvas.setAttribute(
             "aria-label",

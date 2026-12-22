@@ -192,7 +192,7 @@ function Ladder({
         <span id={legendId} className="flex items-center gap-2 font-medium">
           {t(row.label)}
           {user && !inherited && (
-            <span className="rounded-sm bg-accent-soft px-1.5 text-xs font-normal text-accent">
+            <span className="rounded-md bg-accent-soft px-1.5 text-xs font-normal text-accent">
               {t("users:rights.changed")}
             </span>
           )}

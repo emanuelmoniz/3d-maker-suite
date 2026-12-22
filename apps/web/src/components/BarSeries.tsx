@@ -77,7 +77,7 @@ export function BarSeries({
             content={({ active, payload }) => {
               const p = payload?.[0]?.payload as (typeof data)[number] | undefined;
               return active && p ? (
-                <div className="rounded-md border border-border bg-surface px-3 py-2 text-sm shadow-md">
+                <div className="rounded-md border border-border bg-surface px-3 py-2 text-sm shadow-lg">
                   <div className="text-muted">{formatDate(p.key)}</div>
                   <div className="font-semibold">{p.label}</div>
                 </div>

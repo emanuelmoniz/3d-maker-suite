@@ -168,8 +168,10 @@ export function TimeInput({
                       aria-pressed={p === pm}
                       onClick={() => setDraft((d) => ({ ...d, hour: from12h(h12, p) }))}
                       className={cx(
-                        "h-8 rounded",
-                        p === pm ? "bg-surface font-medium shadow-sm" : "text-muted hover:text-fg",
+                        "h-8 rounded-md",
+                        p === pm
+                          ? "bg-surface font-medium ring-1 ring-border"
+                          : "text-muted hover:text-fg",
                       )}
                     >
                       {period(p)}

@@ -132,7 +132,7 @@ export function ListBar<T>({
         : t("common:table.filters");
 
   return (
-    <div className="rounded-lg border border-border bg-surface shadow-sm">
+    <div className="rounded-lg border border-border bg-surface shadow-lg">
       <button
         type="button"
         aria-expanded={open}

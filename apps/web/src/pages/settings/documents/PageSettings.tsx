@@ -219,7 +219,7 @@ export function PageSettings({
                   <img
                     src={logo}
                     alt={t("settings:documents.editor.page.logoAlt")}
-                    className="h-12 max-w-40 rounded-sm border border-border bg-white object-contain p-1"
+                    className="h-12 max-w-40 rounded-md border border-border bg-white object-contain p-1"
                   />
                 ) : (
                   <span className="text-muted">{t("settings:documents.editor.page.noLogo")}</span>

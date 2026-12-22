@@ -67,7 +67,7 @@ export function RolesSection() {
                     {r.name}
                   </Link>
                   {r.builtIn && (
-                    <span className="rounded-sm bg-surface-2 px-1.5 text-xs text-muted">
+                    <span className="rounded-md bg-surface-2 px-1.5 text-xs text-muted">
                       {t("users:roles.builtIn")}
                     </span>
                   )}

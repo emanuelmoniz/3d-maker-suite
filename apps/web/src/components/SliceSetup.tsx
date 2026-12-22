@@ -1121,10 +1121,10 @@ export function SliceSetup({
                         src={f.thumbnailUrl(p.thumbnail)}
                         alt=""
                         loading="lazy"
-                        className="size-16 shrink-0 rounded bg-surface-2 object-contain"
+                        className="size-16 shrink-0 rounded-md bg-surface-2 object-contain"
                       />
                     ) : (
-                      <span className="size-16 shrink-0 rounded bg-surface-2" />
+                      <span className="size-16 shrink-0 rounded-md bg-surface-2" />
                     )}
                   </>
                 }

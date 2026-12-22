@@ -35,12 +35,12 @@ function components(resolve?: MarkdownResolve): Components {
           src={url}
           alt={alt ?? ""}
           loading="lazy"
-          className="inline h-auto max-w-full rounded"
+          className="inline h-auto max-w-full rounded-md"
         />
       ) : null;
     },
     code: ({ node: _, ...p }) => (
-      <code className="rounded bg-surface-2 px-1 font-mono text-sm" {...p} />
+      <code className="rounded-md bg-surface-2 px-1 font-mono text-sm" {...p} />
     ),
     // Block code: no inline-code chip inside.
     pre: ({ node: _, ...p }) => (

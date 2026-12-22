@@ -41,7 +41,7 @@ export function ImageSourceField({
                 ? "settings:documents.editor.page.logoAlt"
                 : "settings:documents.editor.image.uploadedAlt",
             )}
-            className="h-12 max-w-40 rounded-sm border border-border bg-white object-contain p-1"
+            className="h-12 max-w-40 rounded-md border border-border bg-white object-contain p-1"
           />
         ) : (
           <span className="text-muted">{t("settings:documents.editor.page.noLogo")}</span>

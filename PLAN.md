@@ -35,7 +35,7 @@ Only the plan in progress lives here. Earlier plans: 6.6.0 is in its release com
 | Release 6.7.0 | Docs, push & stable release | todo | none | - | Haiku | Low | none | - |
 | 52 | Closing: the default logo, the process presets' headers, the resize and wrapping fixes and the design system's screens, the tests again, and new screenshots | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 51 | pnpm design:check: the design system's rules, checked | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
-| 50e | Retired shapes: small corners and small shadows | todo | Qwen | low | Haiku | Low | Sonnet | Medium |
+| 50e | Retired shapes: small corners and small shadows | ✅ verified | Qwen | low | Haiku | Low | Sonnet | Medium |
 | 50d | Textareas: every one is a Textarea | ✅ verified | Qwen | low | Haiku | Low | Sonnet | Medium |
 | 50c | Bare buttons: projects, the shell and the design page | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 50b | Bare buttons: settings, documents and emails | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
@@ -1932,7 +1932,7 @@ Keep every behaviour, test id and accessible name: a test that finds a button by
 - Doubts: `grep -rn "<textarea" apps/web/src --include=*.tsx` still finds the test-file mocks (`DocumentTemplatePage.test.tsx`, `EmailTemplatePage.test.tsx`) that stand in for the rich-text editors; they are not app code, so left as they are
 
 ### Step 50e - Retired shapes: small corners and small shadows
-**Status:** todo
+**Status:** verified
 **Local builder:** Qwen · low · **Claude builder:** Haiku · Low · **Verifier:** Sonnet · Medium
 **Needs:** Step 50d (Steps 50 to 50c already fixed their own files)
 **Read first:** each line below
@@ -1947,9 +1947,10 @@ Keep every behaviour, test id and accessible name: a test that finds a button by
 **Checks:** `pnpm check:changed --step 50e --e2e e2e/list-bar.e2e.ts e2e/settings-tabs.e2e.ts e2e/document-templates.e2e.ts e2e/roles.e2e.ts`
 **Done when:** the grep of Scope 3 finds nothing; the Filters & Order card has the same shadow as the selection bar
 **Commit:** `style(ui): the design system's corners and shadows only`
-**Handoff:** -
-**Fix list:** -
-**Verify log:** -
+**Handoff:**
+-
+**Verify log:**
+- Round 1 · verified · small fixes · restored bg-white on the PDF page canvas
 
 ### Step 51 - pnpm design:check: the design system's rules, checked
 **Status:** todo
