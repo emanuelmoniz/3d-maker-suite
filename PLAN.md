@@ -45,7 +45,7 @@ Only the plan in progress lives here. Earlier plans: 6.6.0 is in its release com
 | 48c | Badge: the other pills (catalog sources, accounts, archive, filament, quotes list) | todo | Qwen | low | Haiku | Low | Sonnet | Medium |
 | 48b | Badge: one pill for every state (printers, quotes, maintenance, project folders) | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 48 | Input, Textarea and IconButton | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
-| 47c | The design system's docs: docs/design/, ADR-0030 | todo | Qwen | medium | Sonnet | Low | Sonnet | Medium |
+| 47c | The design system's docs: docs/design/, ADR-0030 | ✅ verified | Qwen | medium | Sonnet | Low | Sonnet | Medium |
 | 47b | Dialogs: three named widths | ✅ verified | Qwen | low | Haiku | Low | Sonnet | Medium |
 | 47 | Colors: text on a red fill, a darker warning yellow, and stronger input edges | ✅ verified | Qwen | low | Haiku | Low | Sonnet | Medium |
 | 59 | Long names wrap after an underscore, not mid-word | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
@@ -1700,7 +1700,7 @@ As in Steps 40 and 44 the layout is judged on the card's inside **minus `shellBo
 - Round 1 · verified · clean · nothing
 
 ### Step 47c - The design system's docs: docs/design/, ADR-0030
-**Status:** todo
+**Status:** verified
 **Local builder:** Qwen · medium · **Claude builder:** Sonnet · Low · **Verifier:** Sonnet · Medium
 **Needs:** Step 47b (the docs give the values Steps 47 and 47b set)
 **Read first:** `plans/design-draft/` (all of it: the agreed draft, about 40 KB) · `docs/design-busy.md`, `docs/design-hints.md` · `docs/adr/0028-card-lists.md` (the ADR form) · CLAUDE.md "Golden rules" · `docs/dev/builder.md` "Where to copy from"
@@ -1720,9 +1720,13 @@ As in Steps 40 and 44 the layout is judged on the card's inside **minus `shellBo
 **Checks:** `pnpm check:changed --step 47c`, then `pnpm wiki:check`
 **Done when:** `docs/design/` holds README, foundations, components, patterns, content, busy and hints; the two old paths are pointer pages; ADR-0030 exists and is in architecture.md's table; CLAUDE.md and builder.md point to `docs/design/`; no file names `design-busy.md` or `design-hints.md` but the pointers and CHANGELOG; `plans/design-draft` is gone
 **Commit:** `docs(design): the design system in docs/design, and ADR-0030`
-**Handoff:** -
+**Handoff:**
+- Changed: `docs/design/README.md` - new, from the draft README (Agreed box, static-rendition sentence, Not synced dropped; contents list + `/design` line added; Content fundamentals moved out) · `docs/design/foundations.md` - new, every token as tables, meta dropped, retired line under · `docs/design/components.md` - new, one `##` per component, `Source:` lines, Input/Textarea/IconButton/Badge/Notice marked "(coming in 6.7.0)" · `docs/design/patterns.md` - new, from the draft, sources point to the new paths · `docs/design/content.md` - new, Content fundamentals + the i18n rule in two lines · `docs/design/busy.md`, `docs/design/hints.md` - git mv from docs/, unchanged · `docs/design-busy.md`, `docs/design-hints.md` - two-line pointer pages · `apps/web/src/components/{Button,Collapsible,HintIcon,PageHeader,Section}.tsx` - comment paths updated · `docs/adr/0030-design-system.md` - new, findings table as Context, Decision and Consequences per the step · `docs/architecture.md` - 0030 row at the end of the ADR table · `CLAUDE.md` - golden-rules bullet after "Canonical Tailwind classes" · `docs/dev/builder.md` - hint and busy rows point to `docs/design/`, Styling row names foundations.md · `plans/design-draft/` - removed
+- Checks: `pnpm check:changed --step 47c` → PASS lint, typecheck, i18n:check, wiki:check, vitest related (5 files); `pnpm wiki:check` PASS
+- Doubts: none
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · clean · nothing
 
 ### Step 48 - Input, Textarea and IconButton
 **Status:** todo

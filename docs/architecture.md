@@ -16,6 +16,7 @@ Decisions behind this document live in [`docs/adr`](adr/):
 | [0010](adr/0010-stay-on-sqlite.md) | Stay on SQLite, no external database servers |
 | [0017](adr/0017-shared-slicer-presets.md) | One hub slicer preset library, shared with desktops through the slicers' own `.info` rules |
 | [0020](adr/0020-catalog-module.md) | One Catalog module; presets come only from slicer files and are read-only; spools describe the filament |
+| [0030](adr/0030-design-system.md) | The design system lives in `docs/design/`; tokens in `styles.css`, the `/design` page is the live catalog, `pnpm design:check` guards it |
 
 ## Packages
 

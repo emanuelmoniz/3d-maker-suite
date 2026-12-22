@@ -1,7 +1,7 @@
 # Patterns
 
 How the components combine into pages. Each rule is already a standing rule in CLAUDE.md or a
-design doc; this section puts them in one place with the code to copy.
+design doc; this page puts them in one place with the code to copy.
 
 ## Lists: `DataTable`
 
@@ -43,7 +43,7 @@ design doc; this section puts them in one place with the code to copy.
   `PageHeader`, `AddDialog`/`FormDialog`, `Collapsible`, `SearchPicker`.
 - The icon sits next to what it explains, never on a line of its own. Errors stay visible red text;
   state about a value goes in `note`.
-- Source: `docs/design-hints.md`.
+- Source: [Hints](hints.md).
 
 ## Busy buttons
 
@@ -52,7 +52,7 @@ design doc; this section puts them in one place with the code to copy.
 - In a list only the pressed row is busy. An action behind a confirm is busy on the dialog's
   button. On error the button comes back and the error shows as `role="alert"` text.
 - Not for uploads with a known size (`<progress>`) or restarts (the full-screen overlay).
-- Source: `docs/design-busy.md`.
+- Source: [Busy](busy.md).
 
 ## Dialogs
 

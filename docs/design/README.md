@@ -1,12 +1,19 @@
-# 3D Maker Suite
+# 3D Maker Suite — design system
 
 The design system of 3D Maker Suite, the local-first manager for 3D printing: printers, maintenance,
 filament, projects, prints, costs and stats. It is a **workbench**: calm neutral surfaces, one accent
 the user picks, dense lists of cards, and nothing that competes with the data.
 
-> **Agreed on 2026-12-22.** Taken from the code on `dev` at `a1ac48a`, with the decisions in *Decisions
-> and steps* applied: 6.7.0 Steps 47 to 52 build them. In the repository this lives in `docs/design/`
-> (Step 47c) and on the `/design` page of a dev build (Step 49).
+The live components are on the `/design` page of a dev build (`pnpm dev`).
+
+## Contents
+
+- [Foundations](foundations.md) — every token: colours, type, spacing, radius, shadows, sizes
+- [Components](components.md) — the building blocks and where each one lives in the code
+- [Patterns](patterns.md) — how components combine into pages
+- [Content](content.md) — how the app words itself
+- [Busy](busy.md) — an action in progress
+- [Hints](hints.md) — the (i) icon
 
 ## Principles
 
@@ -21,18 +28,6 @@ the user picks, dense lists of cards, and nothing that competes with the data.
    lists (a colour in a card is a `ColorChip`).
 5. **Multi-language ready.** No text in components: every string is an i18next key, sentences are one key
    with variables, numbers, money and dates go through `lib/format.ts`.
-
-## Content fundamentals
-
-- **Plain, short, sentence case.** "Unsaved changes", "No results", "Leave without saving?".
-  Labels are nouns ("Filament type"), buttons are verbs ("Archive", "Restore", "Save first").
-- **Name the thing.** A confirm says what it acts on: "Archive {{name}}?", "Delete {{name}}".
-- **Say what happens.** "Your changes on this page aren't saved. Leave and lose them, or stay and press
-  Save." No "Are you sure?".
-- **No changed labels while busy** ("Deleting…"): the button's spinner says it.
-- **Hints are one sentence** behind the (i) icon, never a muted paragraph.
-- No exclamation marks, no emoji, no jokes in errors.
-- The product name is never hard-coded: `t("common:appName")`.
 
 ## Visual foundations
 
@@ -92,23 +87,10 @@ through `lib/branding.ts`, never from a file path.
 - Tokens are CSS variables in `apps/web/src/styles.css`, exposed to Tailwind v4 through
   `@theme inline` (`bg-surface`, `text-muted`, `border-border`, `bg-accent text-accent-fg`).
   Use the token utility, never an arbitrary value (`[var(--accent)]`) or a raw hex.
-- Components live in `apps/web/src/components/`. The component cards here are **static renditions**
-  of them (plain HTML with the same classes translated to CSS), each README naming its source file.
-  The live versions are on the `/design` page of a dev build (`pnpm dev`).
+- Components live in `apps/web/src/components/`. Each card in [Components](components.md) names its
+  source file; the live versions are on the `/design` page of a dev build (`pnpm dev`).
 - `pnpm design:check` (Step 51) fails on raw colours in classes, palette classes, bare `<select>`,
   bare `<button>` and `<textarea>` in pages, hand-written dialog widths and retired shapes. A real
   exception carries a `design-ok: <reason>` comment.
-- Patterns (lists, forms, saving, dropdowns, hints, busy buttons, dialogs, notices) are in the
-  *Patterns* section.
-
-## Not synced
-
-- Fonts: the app bundles Inter Variable from `@fontsource-variable/inter`; this page shows the hosted
-  Inter face, which looks the same.
-- Logos: the black, white and simple horizontal lock-ups stay in `docs/brand/` only.
-- `--file-card` (a `color-mix()` of accent into surface) has no token here: the format can't hold
-  `color-mix()`.
-- Components are static renditions, not the React library: the app's components need the router,
-  i18n and TanStack Query.
-- Not shown yet: Menu, Tabs inside settings, DateRangePicker, PdfPreview, ImageViewer, richText,
-  the dashboard widgets and the 3D viewer.
+- Patterns (lists, forms, saving, dropdowns, hints, busy buttons, dialogs, notices) are in
+  [Patterns](patterns.md).

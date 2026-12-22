@@ -24,7 +24,7 @@ export function Section({
   children,
 }: {
   title: string;
-  /** Explains the section: shown behind the (i) icon next to the title (docs/design-hints.md). */
+  /** Explains the section: shown behind the (i) icon next to the title (docs/design/hints.md). */
   hint?: ReactNode;
   /** Anchor for links such as `/settings#updates`. */
   id?: string;

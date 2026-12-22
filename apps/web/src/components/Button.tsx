@@ -20,7 +20,7 @@ export function Button({
   variant?: keyof typeof variants;
   /**
    * Disables the button at once and shows a spinner after about 1 s. For every button that sends a
-   * request (docs/design-busy.md).
+   * request (docs/design/busy.md).
    */
   busy?: boolean;
 }) {

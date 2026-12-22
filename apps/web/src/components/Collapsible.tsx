@@ -21,7 +21,7 @@ export function Collapsible({
   title: string;
   /** Shown after the title, like the count on an Integrations card. */
   count?: string;
-  /** Explains the card: an (i) icon in its title row, outside the fold button (docs/design-hints.md). */
+  /** Explains the card: an (i) icon in its title row, outside the fold button (docs/design/hints.md). */
   hint?: ReactNode;
   /** Outside the fold button, left of the (i) icon: fields and buttons that belong to the title row. */
   end?: ReactNode;

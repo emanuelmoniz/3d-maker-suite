@@ -25,7 +25,7 @@ export function PageHeader({
   badge?: ReactNode;
   /** Content under the title: a value the page is about (an email, an uptime). */
   description?: ReactNode;
-  /** Explains the page: shown behind the (i) icon next to the title (docs/design-hints.md). */
+  /** Explains the page: shown behind the (i) icon next to the title (docs/design/hints.md). */
   hint?: ReactNode;
   actions?: ReactNode;
   /** Fallback route for the back link, used when there is no in-app history. */

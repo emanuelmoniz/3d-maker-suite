@@ -24,8 +24,8 @@ rule from memory. The verifier adds a line under "Mistakes seen" each time a mis
 | A form page | `apps/web/src/pages/clients/ClientFormPage.tsx` | `grid gap-4 sm:grid-cols-2`, `FormField`, the save bar (`SaveBar` straight in the form or page, never in a `div` of its own). |
 | A dropdown | `ProjectFormPage.tsx`, the **Preview file** field | `<FormField label hint>{(p) => <Combobox {...p} … />}</FormField>`. Never a bare `<select>`. |
 | Pick and add | `QuoteFormPage.tsx`, the **Project** field | Visible label, `Combobox` and an Add `Button` (with `Plus`) in a `flex gap-2` row. `PickerWithAdd` when Add opens a dialog. |
-| A hint | `docs/design-hints.md` | The `hint` prop of `FormField`, `Section`, `PageHeader`, `AddDialog`/`FormDialog`, or `HintIcon`. Never a muted paragraph. |
-| A button that sends a request | `docs/design-busy.md` | `Button`'s `busy` prop (`busy={save.isPending}`); in a list, only on the pressed row (Delete in `BackupSection.tsx`). Never your own spinner or only `disabled`. |
+| A hint | `docs/design/hints.md` | The `hint` prop of `FormField`, `Section`, `PageHeader`, `AddDialog`/`FormDialog`, or `HintIcon`. Never a muted paragraph. |
+| A button that sends a request | `docs/design/busy.md` | `Button`'s `busy` prop (`busy={save.isPending}`); in a list, only on the pressed row (Delete in `BackupSection.tsx`). Never your own spinner or only `disabled`. |
 | A folding section | `apps/web/src/components/Collapsible.tsx` | Closed by default (`defaultOpen` to change it); `FoldHeader` for a custom header. On a narrow card the name takes its own line by itself: put fields and buttons in `end`, a checkbox or picture in `start`, one icon button in `corner`. |
 | Numbers, money, dates | `apps/web/src/lib/format.ts` | `formatNumber`, `formatCurrency`, `formatDate`, `formatWeight`… Never `toFixed` or hand-built dates in the UI. |
 | A number field in a quote or a discount | `apps/web/src/components/DecimalInput.tsx` | Can be emptied, takes a comma or a period. Inside `FormField`: `{(p) => <DecimalInput {...p} … />}`. Other pages still use `type="number"`. |
@@ -37,7 +37,7 @@ rule from memory. The verifier adds a line under "Mistakes seen" each time a mis
 | A vendor feature | `packages/adapters/<vendor>` | Core and apps never import an adapter, except the two registries (CLAUDE.md, golden rules). |
 | A component test | `apps/web/src/components/Markdown.test.tsx`, `pages/printers/PrinterStatusCard.test.tsx` | Vitest + Testing Library. |
 | An e2e spec | `e2e/clients.e2e.ts` | `import { expect, test } from "./fixtures.ts"`; helpers in `e2e/helpers.ts` (`pick`, `openSections`, `saveChanges`, `seedProject`, `seedSpool`…). Find elements by role and label, not CSS. Each test gets its own server and data. |
-| Styling | any page above | Theme tokens (`bg-surface`, `border-border`, `text-muted`, `text-bad`, `bg-accent text-accent-fg`); no arbitrary values (`[...]`) when a token exists; no two utilities for the same CSS property. |
+| Styling | any page above | Theme tokens (`bg-surface`, `border-border`, `text-muted`, `text-bad`, `bg-accent text-accent-fg`); no arbitrary values (`[...]`) when a token exists; no two utilities for the same CSS property. See `docs/design/foundations.md`. |
 | Wiki | `wiki/<Page>.md`, `docs/wiki-guide.md` | Update the page the screen belongs to; screenshots with `pnpm screenshots` when the screen visibly changes. |
 
 ## Checks
@@ -61,7 +61,7 @@ The verifier adds one line per repeated mistake: what went wrong, and what to do
 - A search box or filter above a table → the **Filters & Order** card `DataTable` draws above the list from its columns.
 - A sentence glued from pieces (`t("a") + count + t("b")`) → one key with variables, or a `_one`/`_other` plural pair.
 - Two counts in one sentence built from word keys (`"plates": "plate"`, `"was_other": "were"`) → a `_one`/`_other` phrase per count with the number inside (`"{{count, number}} plates"`), passed into the sentence as a variable (`projects:slicing.defaults.plateCount`).
-- Steps, warnings or state (a command's "run this:", "works once, until …") behind a `HintIcon` → a visible paragraph. The (i) icon only explains, beside a title or label (`docs/design-hints.md`); a section's hint goes in `Section`'s `hint` prop.
+- Steps, warnings or state (a command's "run this:", "works once, until …") behind a `HintIcon` → a visible paragraph. The (i) icon only explains, beside a title or label (`docs/design/hints.md`); a section's hint goes in `Section`'s `hint` prop.
 - A `SaveBar` inside a `div` of its own → it can't stay in view; put the classes in its `className`.
 - A step asks for one test per page, and one test loops over all of them → put `test()` inside the `for`, so each page gets a fresh browser page and fails by name.
 - A box that "closes on Escape" with a `keydown` listener that closes on any key → check `e.key === "Escape"`, as `HintIcon` does.

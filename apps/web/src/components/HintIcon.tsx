@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 
 /**
  * A hint behind a small (i) icon: the text shows on hover, focus or click (touch), never as a
- * paragraph. Place it next to the label or section it explains (see docs/design-hints.md).
+ * paragraph. Place it next to the label or section it explains (see docs/design/hints.md).
  */
 export function HintIcon({ text }: { text: ReactNode }) {
   const { t } = useTranslation();
