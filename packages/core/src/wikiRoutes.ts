@@ -70,6 +70,7 @@ export const WIKI_PAGES = [
   "OctoPrint",
   "PrusaLink",
   "Spoolman",
+  "Open-Filament-Database",
   "Slicers",
   // Help
   "Troubleshooting",

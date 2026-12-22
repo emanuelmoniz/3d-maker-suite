@@ -41,15 +41,26 @@ import { SignInFields, signInValues } from "./SignInFields.tsx";
 // The adapter's zod schemas arrive as JSON Schema; flat string/number/boolean fields are enough
 // for API-key and URL style vendors. Adapters with an interactive sign-in (2FA, email codes) get
 // their secrets from SignInFields instead (6.1.0 Step 10c).
-type Field = { name: string; type: string; required: boolean; options?: string[] };
+type Field = {
+  name: string;
+  type: string;
+  required: boolean;
+  options?: string[];
+  default?: string;
+};
 const fieldsOf = (s: AdapterInfo["config"]): Field[] => {
-  const props = (s.properties ?? {}) as Record<string, { type?: string; enum?: string[] }>;
+  const props = (s.properties ?? {}) as Record<
+    string,
+    { type?: string; enum?: string[]; default?: string }
+  >;
   const required = (s.required ?? []) as string[];
   return Object.entries(props).map(([name, p]) => ({
     name,
     type: p.type ?? "string",
     required: required.includes(name),
     options: p.enum,
+    // Filled in on the add form when nothing is saved (OFD's address has one).
+    default: typeof p.default === "string" ? p.default : undefined,
   }));
 };
 
@@ -188,7 +199,10 @@ function useSourceForm(adapter: AdapterInfo | undefined, saved?: Integration) {
     });
   };
 
-  const input = (prefix: "config" | "secrets", { name, type, required, options }: Field) => {
+  const input = (
+    prefix: "config" | "secrets",
+    { name, type, required, options, default: def }: Field,
+  ) => {
     const kept = prefix === "secrets" && saved?.storedKeys?.includes(name);
     const value = prefix === "config" ? stored[name] : undefined;
     return (
@@ -232,7 +246,7 @@ function useSourceForm(adapter: AdapterInfo | undefined, saved?: Integration) {
               name={`${prefix}.${name}`}
               // A stored key isn't asked again.
               required={required && !kept}
-              defaultValue={value === undefined || value === null ? undefined : String(value)}
+              defaultValue={value === undefined || value === null ? def : String(value)}
               type={prefix === "secrets" ? "password" : type === "string" ? "text" : "number"}
               autoComplete={prefix === "secrets" ? "new-password" : "off"}
               className={inputClass}
@@ -550,7 +564,7 @@ export function IntegrationCreatePage() {
   // Linux on ARM runs no slicer (ADR-0024): this server isn't a place for one.
   const unsupported = !!server && server.managed?.supported === false;
   const serverFree = !taken && !unsupported;
-  // A source that takes usage back is set up once (its spools are keyed by the adapter).
+  // A data source on the network is set up once (one per server, its data keyed by the adapter).
   const once = !slicer && sourceTaken(adapter, existing);
   const form = useSourceForm(adapter);
   // An account that signs in has no key to test before it does.

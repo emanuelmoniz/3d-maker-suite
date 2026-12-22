@@ -13,6 +13,7 @@ import {
 } from "@3d-maker-suite/adapter-mock";
 import { moonrakerAdapter } from "@3d-maker-suite/adapter-moonraker";
 import { octoprintAdapter } from "@3d-maker-suite/adapter-octoprint";
+import { ofdAdapter } from "@3d-maker-suite/adapter-ofd";
 import {
   orcaSlicerAdapter,
   orcaSlicerServerAdapter,
@@ -33,6 +34,7 @@ export const adapters = (opts: { mock: boolean }): IntegrationAdapter[] => [
   octoprintAdapter(),
   prusalinkAdapter(),
   spoolmanAdapter(),
+  ofdAdapter(),
   bambuStudioAdapter(),
   orcaSlicerAdapter(),
   bambuStudioServerAdapter(),

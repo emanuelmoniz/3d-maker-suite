@@ -27,7 +27,7 @@ Only the plan in progress lives here. Earlier plans: 6.6.0 is in its release com
 | 22b | Filament names and colors become sync and import types | todo | Qwen | xhigh | Sonnet | High | Opus | High |
 | 22 | The server keeps the filament database's latest copy, and checks for a newer one | todo | Qwen | xhigh | Sonnet | High | Opus | High |
 | 21b | The Open Filament Database copy shipped with the app, refreshed at every release | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
-| 21 | The Open Filament Database integration (adapter) | todo | Qwen | xhigh | Sonnet | High | Opus | High |
+| 21 | The Open Filament Database integration (adapter) | ✅ verified | Qwen | xhigh | Sonnet | High | Opus | High |
 | 20c | Spool form: pick the filament from the Catalog's colors | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 20b | Catalog → Filament: the Filament names and Filament colors tables, entered by hand | ✅ verified | Qwen | xhigh | Sonnet | High | Sonnet | Medium |
 | 20 | Catalog: filament names, filament colors and their codes (tables, API, rights) | ✅ verified | none | - | Sonnet | High | Opus | High |
@@ -173,7 +173,7 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 
 
 ### Step 21 - The Open Filament Database integration (adapter)
-**Status:** todo
+**Status:** verified
 **Local builder:** Qwen · xhigh · **Claude builder:** Sonnet · High · **Verifier:** Opus · High
 **Needs:** Step 19
 **Read first:** `packages/adapters/spoolman/src/index.ts` lines 1-130 (a `host` adapter with an address and no sign-in) · `packages/adapters/spoolman/src/index.test.ts` lines 1-60 and `fake.ts` (a faked API through `vi.stubGlobal("fetch")`) · `packages/core/src/services/filamentCatalog.ts` (Step 19: the format to produce) · `apps/server/src/integrations/registry.ts`
@@ -202,7 +202,8 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 **Commit:** `feat(integrations): the Open Filament Database integration`
 **Handoff:** -
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · small fixes · a unit test for `sourceTaken` (the generic once-per-server rule), the `URL` constant in `convert.ts` renamed so it no longer hides the global, the wiki page's last newline
 
 
 ### Step 21b - The Open Filament Database copy shipped with the app, refreshed at every release

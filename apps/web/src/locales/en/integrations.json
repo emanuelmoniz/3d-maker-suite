@@ -263,6 +263,12 @@
         "apiKey": "API key (only for a proxy in front of Spoolman)"
       }
     },
+    "ofd": {
+      "name": "Open Filament Database",
+      "fields": {
+        "host": "Address (leave it as it is to use the public database)"
+      }
+    },
     "bambu-studio": {
       "name": "Bambu Studio"
     },

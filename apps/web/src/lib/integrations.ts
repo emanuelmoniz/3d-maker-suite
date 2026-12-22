@@ -320,16 +320,16 @@ export const isNetworkSource = (a: Pick<AdapterInfo, "kind" | "capabilities">) =
   a.capabilities.some((c) => c === "printerStatus" || c === "spools" || c === "spoolUsage");
 
 /**
- * A source that takes usage back (a spool library) is set up once: its spools are keyed by the
- * adapter. The Add form and the card's Add button share this rule.
+ * A data source on the network (a spool library, a filament database) is set up once: one per
+ * server, its data keyed by the adapter. The Add form and the card's Add button share this rule.
  */
 export const sourceTaken = (
   adapter: Pick<AdapterInfo, "id" | "kind" | "capabilities"> | undefined,
   existing: readonly Pick<Integration, "adapterId">[],
 ) =>
   !!adapter &&
-  !isSlicerKind(adapter.kind) &&
-  adapter.capabilities.includes("spoolUsage") &&
+  adapter.kind === "host" &&
+  !adapter.capabilities.includes("printerStatus") &&
   existing.some((i) => i.adapterId === adapter.id);
 
 /** What a card of this adapter counts and offers to add: accounts, printers or sources. */

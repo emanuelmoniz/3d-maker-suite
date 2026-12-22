@@ -1,6 +1,6 @@
 # Integrations
 
-The page where you connect other services to the app: a Bambu Cloud account, a printer on your network, a Spoolman, or a slicer. Each one is called an integration. You never have to use one. Everything can be typed in by hand.
+The page where you connect other services to the app: a Bambu Cloud account, a printer on your network, a Spoolman, a filament database, or a slicer. Each one is called an integration. You never have to use one. Everything can be typed in by hand.
 
 ![The Integrations page, with two cards open](../docs/images/wiki-integrations.png)
 
@@ -14,6 +14,7 @@ Open **Settings**, then the **Integrations** tab. This page explains the cards, 
 | **OctoPrint**: any printer behind OctoPrint, live | [OctoPrint](OctoPrint.md) |
 | **PrusaLink (Prusa)**: a Prusa printer, live | [PrusaLink](PrusaLink.md) |
 | **Spoolman**: your spool inventory, both ways | [Spoolman](Spoolman.md) |
+| **Open Filament Database**: a public filament database | [Open Filament Database](Open-Filament-Database.md) |
 | **Bambu Studio** and **OrcaSlicer**: slicers, on this server or on a computer | [Slicers](Slicers.md) |
 
 ## Who can use it
@@ -49,7 +50,7 @@ On the closed card you see:
 | **Default slicer** | On a slicer card, when you have more than one slicer. See [Slicers](Slicers.md#the-default-slicer) |
 | **⋯** | The card's menu: **Remove integration**, and **Make default slicer** on a slicer card |
 
-Open, the card adds a button on the right, **Add another account**, **Add another printer** or **Add another source**. A slicer card has **Add to this server** instead, until the slicer is on this server. Spoolman has no add button once it is set up.
+Open, the card adds a button on the right, **Add another account**, **Add another printer** or **Add another source**. A slicer card has **Add to this server** instead, until the slicer is on this server. Spoolman and the Open Filament Database have no add button once they are set up.
 
 ### Account and printer blocks
 

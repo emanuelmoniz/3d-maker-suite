@@ -1,6 +1,6 @@
 import type { Integration } from "@3d-maker-suite/core";
 import { expect, test } from "vitest";
-import { syncTargets } from "./integrations.ts";
+import { sourceTaken, syncTargets } from "./integrations.ts";
 
 const row = (
   id: string,
@@ -50,4 +50,22 @@ test("several types give one target per source and type", () => {
     { integrationId: "a", type: "brands" },
     { integrationId: "a", type: "printerModels" },
   ]);
+});
+
+test("a data source on the network is set up once; printers and slicers are not", () => {
+  type Adapter = Parameters<typeof sourceTaken>[0] & {};
+  const ad = (id: string, kind: Adapter["kind"], capabilities: Adapter["capabilities"]) => ({
+    id,
+    kind,
+    capabilities,
+  });
+  const existing = ["spoolman", "ofd", "moonraker", "orca-slicer"].map((adapterId) => ({
+    adapterId,
+  }));
+  expect(sourceTaken(ad("spoolman", "host", ["spools", "spoolUsage"]), existing)).toBe(true);
+  expect(sourceTaken(ad("ofd", "host", []), existing)).toBe(true);
+  expect(sourceTaken(ad("ofd", "host", []), [])).toBe(false);
+  expect(sourceTaken(ad("moonraker", "host", ["printers", "printerStatus"]), existing)).toBe(false);
+  expect(sourceTaken(ad("orca-slicer", "local", ["brands"]), existing)).toBe(false);
+  expect(sourceTaken(undefined, existing)).toBe(false);
 });
