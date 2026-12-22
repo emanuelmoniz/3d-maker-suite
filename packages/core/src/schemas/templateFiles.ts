@@ -37,3 +37,41 @@ export const documentTemplatesFileSchema = templatesFile(
 );
 export type EmailTemplatesFile = z.infer<typeof emailTemplatesFileSchema>;
 export type DocumentTemplatesFile = z.infer<typeof documentTemplatesFileSchema>;
+
+/**
+ * What to do with one template of the file (6.7.0 Step 4b): create a new one, or update the one
+ * with the file template's id here (a template not here is a 404). `name` replaces the file's
+ * name on a create, so a name taken here doesn't collide. A template left out is skipped.
+ */
+export const templateChoiceSchema = z.object({
+  index: z.number().int().nonnegative(),
+  action: z.enum(["create", "update"]),
+  name: z.string().trim().min(1).max(100).optional(),
+});
+export type TemplateChoice = z.infer<typeof templateChoiceSchema>;
+
+/** The body of `POST …/import`: the file and one choice per template (each index once). */
+const importBody = <T extends z.ZodTypeAny>(file: T) =>
+  z.object({
+    file,
+    choices: z
+      .array(templateChoiceSchema)
+      .min(1)
+      .max(TEMPLATES_MAX)
+      .refine(
+        (cs) => new Set(cs.map((c) => c.index)).size === cs.length,
+        "One choice per template",
+      ),
+  });
+
+export const emailTemplatesImportSchema = importBody(emailTemplatesFileSchema);
+export const documentTemplatesImportSchema = importBody(documentTemplatesFileSchema);
+export type EmailTemplatesImport = z.infer<typeof emailTemplatesImportSchema>;
+export type DocumentTemplatesImport = z.infer<typeof documentTemplatesImportSchema>;
+
+/** What an import did: how many templates were created and how many updated. */
+export const templatesImportResultSchema = z.object({
+  created: z.number().int().nonnegative(),
+  updated: z.number().int().nonnegative(),
+});
+export type TemplatesImportResult = z.infer<typeof templatesImportResultSchema>;

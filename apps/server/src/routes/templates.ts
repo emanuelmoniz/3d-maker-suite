@@ -4,15 +4,19 @@ import {
   documentTemplatePatchSchema,
   documentTemplateRowSchema,
   documentTemplatesFileSchema,
+  documentTemplatesImportSchema,
   emailTemplateInputSchema,
   emailTemplatePatchSchema,
   emailTemplateRowSchema,
   emailTemplatesFileSchema,
+  emailTemplatesImportSchema,
+  templatesImportResultSchema,
 } from "@3d-maker-suite/core";
 import type { Db } from "@3d-maker-suite/db";
 import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { z } from "zod";
-import { templatesFile } from "../lib/templateFiles.ts";
+import { createBackup } from "../backup/backup.ts";
+import { importTemplates, templatesFile } from "../lib/templateFiles.ts";
 import { documentTemplateStore, emailTemplateStore, type TemplateStore } from "../lib/templates.ts";
 
 // `/api/document-templates` and `/api/email-templates` (6.5.0 Step 2): each change saves on its
@@ -23,11 +27,17 @@ const errors = { 404: apiErrorSchema, 409: apiErrorSchema };
 
 const templateRoutes =
   (
+    db: Db,
     store: TemplateStore,
     row: z.ZodType,
     input: z.ZodType,
     patch: z.ZodType,
-    file: { kind: "email-templates" | "document-templates"; schema: z.ZodType; dataDir: string },
+    file: {
+      kind: "email-templates" | "document-templates";
+      schema: z.ZodType;
+      importBody: z.ZodType;
+      dataDir: string;
+    },
   ): FastifyPluginAsyncZod =>
   async (app) => {
     app.get("/", { schema: { response: { 200: z.array(row) } } }, async () => store.list());
@@ -43,6 +53,23 @@ const templateRoutes =
       reply
         .header("content-disposition", `attachment; filename="${file.kind}.json"`)
         .send(templatesFile(file.kind, store.list(), file.dataDir)),
+    );
+
+    // A file exported above, imported with a choice per template (6.7.0 Step 4b): a backup first,
+    // then one transaction for the writes. The pictures are saved by the import itself.
+    app.post(
+      "/import",
+      {
+        bodyLimit: 64 * 1024 * 1024,
+        schema: {
+          body: file.importBody,
+          response: { 200: templatesImportResultSchema, 400: apiErrorSchema, ...errors },
+        },
+      },
+      async (req) => {
+        if (file.dataDir) await createBackup(db, file.dataDir, "auto");
+        return importTemplates(store, file.dataDir, req.body as never);
+      },
     );
 
     app.get("/:id", { schema: { params, response: { 200: row, ...errors } } }, async (req) =>
@@ -77,18 +104,30 @@ const templateRoutes =
 
 export const documentTemplatesRoutes = (db: Db, dataDir: string) =>
   templateRoutes(
+    db,
     documentTemplateStore(db),
     documentTemplateRowSchema,
     documentTemplateInputSchema,
     documentTemplatePatchSchema,
-    { kind: "document-templates", schema: documentTemplatesFileSchema, dataDir },
+    {
+      kind: "document-templates",
+      schema: documentTemplatesFileSchema,
+      importBody: documentTemplatesImportSchema,
+      dataDir,
+    },
   );
 
 export const emailTemplatesRoutes = (db: Db, dataDir: string) =>
   templateRoutes(
+    db,
     emailTemplateStore(db),
     emailTemplateRowSchema,
     emailTemplateInputSchema,
     emailTemplatePatchSchema,
-    { kind: "email-templates", schema: emailTemplatesFileSchema, dataDir },
+    {
+      kind: "email-templates",
+      schema: emailTemplatesFileSchema,
+      importBody: emailTemplatesImportSchema,
+      dataDir,
+    },
   );

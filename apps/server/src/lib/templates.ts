@@ -219,6 +219,30 @@ function store<T extends { id: string; type: string; isDefault: boolean }, I>(
         store(tx, kind).ensure();
       });
     },
+
+    /**
+     * Imports templates in one transaction (6.7.0 Step 4b): a create makes a new one (never the
+     * default), an update changes the one with `id` (its default stays). The rules stay where they
+     * are: 409 past `TEMPLATES_MAX`, 409 for a built-in sent with another type, 404 for an update
+     * of a template that isn't here. Any error undoes all of it. Returns the counts.
+     */
+    importAll(items: { action: "create" | "update"; id: string; input: I }[]) {
+      let created = 0;
+      let updated = 0;
+      db.transaction((tx) => {
+        const s = store(tx, kind);
+        for (const item of items) {
+          if (item.action === "create") {
+            s.create(item.input);
+            created++;
+          } else {
+            s.patch(item.id, item.input);
+            updated++;
+          }
+        }
+      });
+      return { created, updated };
+    },
   };
 }
 
