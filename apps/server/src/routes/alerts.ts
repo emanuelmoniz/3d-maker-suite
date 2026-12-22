@@ -155,7 +155,7 @@ export const alertsRoutes =
             severity: alerts.severity,
             status,
           },
-          defaultSort: "-updatedAt",
+          defaultSort: "-createdAt",
           select: {
             ...columns,
             updatedAt,

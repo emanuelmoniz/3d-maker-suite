@@ -621,7 +621,7 @@ function History() {
             onQueryChange: setQuery,
             total: data.total,
             filters: alertHistoryFilters,
-            defaultSort: "-updatedAt",
+            defaultSort: "-createdAt",
           }}
           columns={[
             {
@@ -669,13 +669,6 @@ function History() {
               sort: "status",
               filter: "status",
               filterOptions: options(STATUS),
-            },
-            {
-              id: "updatedAt",
-              header: t("alerts:history.columns.updated"),
-              cell: (a) => formatDateTime(a.updatedAt),
-              sort: "updatedAt",
-              filter: "updatedAt",
             },
             {
               id: "action",

@@ -284,7 +284,21 @@ test("alerts: a card shows its whole title, and ends a snooze from it", async ({
   await expect(titleLink(card)).not.toContainText(" (...)");
   await expect(labels(card, "Severity")).toBeVisible();
   await expect(labels(card, "Status")).toBeVisible();
+  await expect(labels(card, "Last update")).toHaveCount(0);
   expect(await hasHorizontalScroll(page)).toBe(false);
+
+  // Step 37: the history lost its Last update column, filter and order; it starts newest raised first.
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await expect(page.getByRole("columnheader", { name: "Last update" })).toHaveCount(0);
+  await openListBar(page);
+  await expect(page.getByRole("button", { name: /^Last update/ })).toHaveCount(0);
+  await expect(page.getByRole("combobox", { name: "Order" })).toHaveValue("Raised");
+  await page.getByRole("combobox", { name: "Order" }).click();
+  await expect(
+    page.getByRole("listbox").getByRole("option").filter({ hasText: "Last update" }),
+  ).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await page.setViewportSize(phone);
 
   await card.getByRole("button", { name: "Remove snooze" }).click();
   await expect(page.getByRole("heading", { name: "Needs attention" })).toBeVisible();

@@ -35,7 +35,7 @@ Only the plan in progress lives here. Earlier plans: 6.6.0 is in its release com
 | 40 | Filters & Order: the card's layout follows the window, so a resize never takes it back | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 39 | Lists after Steps 35 to 38: the sideways test again, and new screenshots | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 38 | Cards: the title in the one-line size, and the same gap under it as between the lines | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
-| 37 | Alerts history: no Last update; newest raised first | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 37 | Alerts history: no Last update; newest raised first | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 36 | Prints list: no Duration, Filament or Cost, and the printer is a link | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 35 | Projects list: no Files and no Last print | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 18 | No list scrolls sideways: the test, and new screenshots | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
@@ -956,7 +956,7 @@ Worked example: a file with `builtin-quote` (changed) and `a1b2` "Christmas", on
 - Round 1 · verified · clean · nothing
 
 ### Step 37 - Alerts history: no Last update; newest raised first
-**Status:** todo
+**Status:** verified
 **Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
 **Needs:** none
 **Read first:** `apps/web/src/pages/alerts/AlertsPage.tsx` lines 598-690 (`History`, its `DataTable`) · `apps/server/src/routes/alerts.ts` lines 140-185 (the history route's `listPage`) · `apps/server/src/alerts.test.ts` lines 334-375 (the history test and its direct `db.insert(schema.alerts)`) · `docs/adr/0028-card-lists.md` line 18 (Order names the list's order; `server.defaultSort` is the route's)
@@ -973,7 +973,7 @@ Worked example: a file with `builtin-quote` (changed) and `a1b2` "Christmas", on
 **Commit:** `feat(alerts): no Last update in the alerts history, newest raised first`
 **Handoff:** -
 **Fix list:** -
-**Verify log:** -
+**Verify log:** Round 1 · verified · clean · nothing
 
 ### Step 38 - Cards: the title in the one-line size, and the same gap under it as between the lines
 **Status:** todo

@@ -126,9 +126,8 @@ Below the list, **Alerts history** is a table of everything that no longer needs
 | **Alert** | The title, as a link, always whole. Filters by kind |
 | **Module** | Sorts and filters |
 | **Severity** | Sorts and filters |
-| **Raised** | When it appeared. Sorts and filters by date |
+| **Raised** | When it appeared. Sorts and filters by date. The newest are first |
 | **Status** | **Snoozed**, **Read**, **Dismissed** or **Resolved**. Sorts and filters |
-| **Last update** | The last change. Sorts and filters. The newest are first |
 | **Actions** | **Remove snooze**, on snoozed rows |
 
 Search, filter and sort in **Filters & Order** above the list. Open a title to see the alert again. **The alerts history could not be loaded.** means the list failed; reload.

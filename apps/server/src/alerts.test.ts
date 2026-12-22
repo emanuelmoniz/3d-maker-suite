@@ -381,6 +381,33 @@ describe("alerts", () => {
     expect((await history("?status=dismissed&sort=-createdAt")).total).toBe(1);
   });
 
+  it("history starts at the newest raised; updatedAt still sorts", async () => {
+    const row = (entityId: string, createdAt: string, updatedAt: string) =>
+      db
+        .insert(schema.alerts)
+        .values({
+          kind: "sync_success",
+          severity: "success",
+          module: "integrations",
+          task: "sync:x:prints",
+          entityType: "sync_run",
+          entityId,
+          readAt: "2026-01-01T00:00:00.000Z",
+          createdAt,
+          updatedAt,
+        })
+        .returning()
+        .all();
+    const [a] = row("run-a", "2026-12-01T00:00:00.000Z", "2026-12-20T00:00:00.000Z");
+    const [b] = row("run-b", "2026-12-10T00:00:00.000Z", "2026-12-11T00:00:00.000Z");
+    const ids = async (q = "") =>
+      (await app.inject(`/api/alerts/history${q}`)).json().items.map((i: { id: string }) => i.id);
+    // The default order is newest raised first: B (Dec 10) before A (Dec 1).
+    expect(await ids()).toEqual([b?.id, a?.id]);
+    // updatedAt still sorts: A (updated Dec 20) before B (Dec 11).
+    expect(await ids("?sort=-updatedAt")).toEqual([a?.id, b?.id]);
+  });
+
   it("raises warranty alerts; a failing channel does not block the others or the app", async () => {
     await send("PUT", "/api/alerts/channels/ntfy", {
       enabled: true,
