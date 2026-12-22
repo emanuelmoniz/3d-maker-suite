@@ -15,6 +15,25 @@ describe("fieldsPerRow", () => {
     expect(fieldsPerRow(3, 50)).toBe(1);
     expect(fieldsPerRow(0, 964)).toBe(1);
   });
+
+  it("gives 4 fields per row at 600 and 680 px (Step 55)", () => {
+    expect(fieldsPerRow(4, 599)).toBe(4);
+    expect(fieldsPerRow(4, 600)).toBe(4);
+    expect(fieldsPerRow(4, 679)).toBe(4);
+    expect(fieldsPerRow(4, 680)).toBe(4);
+    expect(fieldsPerRow(5, 679)).toBe(3);
+    expect(fieldsPerRow(5, 680)).toBe(3);
+    expect(fieldsPerRow(4, 579)).toBe(2);
+    expect(fieldsPerRow(4, 580)).toBe(4);
+  });
+
+  it("never gives fewer fields per row to a wider card", () => {
+    const bad: string[] = [];
+    for (let n = 1; n <= 12; n++)
+      for (let w = 1; w <= 1600; w++)
+        if (fieldsPerRow(n, w) < fieldsPerRow(n, w - 1)) bad.push(`n=${n} w=${w}`);
+    expect(bad).toEqual([]);
+  });
 });
 
 describe("shellBonus", () => {

@@ -11,11 +11,12 @@ export const FIELD_GAP = 20;
 
 /**
  * Fields per row of a `several` card `width` px wide holding `n` fields: as many as fit at their
- * least width (150 px, 130 under 600 px), then spread evenly over the rows that takes.
+ * least width (150 px, 130 under 680 px: at 679 and 680 px both give 4, so a wider card never
+ * gets fewer fields per row, 6.7.0 Step 55), then spread evenly over the rows that takes.
  */
 export function fieldsPerRow(n: number, width: number): number {
   if (n <= 0) return 1;
-  const min = width < 600 ? 130 : 150;
+  const min = width < 680 ? 130 : 150;
   const max = Math.max(1, Math.floor((width + FIELD_GAP) / (min + FIELD_GAP)));
   const rows = Math.ceil(n / max);
   return Math.ceil(n / rows);
@@ -63,7 +64,8 @@ const LAYOUT = "data-layout";
  * Measures `line` by setting the attribute for a moment, so the cells are never re-created.
  * While the focus is in a field inside a card, a change of content waits until it leaves.
  * The box is judged minus `shellBonus`, so the layout follows the window: narrowing it never
- * brings `line` back (6.7.0 Step 44).
+ * brings `line` back (6.7.0 Step 44). `width` is the box minus `shellBonus`: what the fields per
+ * row are judged on, not the card's drawn width.
  */
 export function useCardLayout(
   box: RefObject<HTMLElement | null>,
@@ -76,7 +78,7 @@ export function useCardLayout(
   const stateRef = useRef(state);
   stateRef.current = state;
   // The layout is judged on the box minus the room the shell's sidebar gives back (6.7.0 Step 44);
-  // the fields per row still use the real width (`setWidth`).
+  // the fields per row use the same width (`setWidth`), so they don't jump back either (6.7.0 Step 55).
   const room = useCallback((b: HTMLElement) => b.clientWidth - shellBonus(window.innerWidth), []);
 
   /** Draws the list as `line` for a moment and keeps the layout that fits. */
@@ -84,6 +86,8 @@ export function useCardLayout(
     const b = box.current;
     const t = table.current;
     if (!b || !t) return;
+    // A list in a closed section has a 0 px box: keep its layout; opening it fires ResizeObserver.
+    if (b.clientWidth === 0) return;
     const els = [b, t];
     const before = els.map((el) => el.getAttribute(LAYOUT));
     // The momentary `line` shortens the page, and the browser clamps the scroll to what fits;
@@ -104,7 +108,7 @@ export function useCardLayout(
     });
     if (window.scrollY !== y) window.scrollTo(x, y);
     const next = nextLayout(stateRef.current, { box: room(b), lineWidth });
-    setWidth(b.clientWidth);
+    setWidth(Math.max(0, room(b)));
     if (next.layout !== stateRef.current.layout || next.need !== stateRef.current.need)
       setState(next);
   }, [box, room, table]);
@@ -175,13 +179,14 @@ export function useCardLayout(
     const t = table.current;
     if (!b || !t || typeof ResizeObserver === "undefined") return;
     const ro = new ResizeObserver(() => {
+      if (b.clientWidth === 0) return;
       const s = stateRef.current;
       if (s.layout === "line") {
         // `line` fills its box, so the content's own width is measured against `room` (Step 44).
         measure();
         return;
       }
-      setWidth(b.clientWidth);
+      setWidth(Math.max(0, room(b)));
       const next = nextLayout(s, { box: room(b) });
       if (next.layout !== s.layout || next.need !== s.need) setState(next);
     });

@@ -748,3 +748,48 @@ test("resizing the window, a list goes from one line to cards once, never back",
     }
   }
 });
+
+// Step 55: resizing the window, a card's fields never go back to fewer lines. The fields per row
+// are judged on the width minus `shellBonus` (Step 44), and the 130 px field rule sits under 680 px.
+test("resizing the window, a card's fields never go back to fewer lines", async ({ page, app }) => {
+  const printer = await seedPrinter(app.api);
+  for (let i = 0; i < 3; i++)
+    await app.api("POST", "/api/prints", {
+      printerId: printer.id,
+      startedAt: new Date().toISOString(),
+      usages: [],
+      title: `Print ${i}`,
+      outcome: "success",
+    });
+  await seed(app.api);
+  await asAdmin(page);
+
+  const widths: number[] = [];
+  for (let w = 1400; w >= 360; w -= 16) widths.push(w);
+  widths.push(1030, 1024, 1023, 1018, 790, 782, 781, 774, 768, 767, 762, 700, 690, 680);
+  widths.sort((a, b) => b - a);
+
+  for (const route of ["/prints", "/printers"]) {
+    await page.goto(route);
+    const first = page.locator("table[data-layout]").first();
+    await expect(first.locator("tbody tr").first()).toBeVisible();
+    let before = 0;
+    for (const width of widths) {
+      await page.setViewportSize({ width, height: 800 });
+      await page.evaluate(
+        () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))),
+      );
+      // The lines the first card's fields take: its fields' distinct rounded tops, 0 in `line`.
+      const lines = await first.evaluate((t) => {
+        if (t.getAttribute("data-layout") !== "several") return 0;
+        const fields = t.querySelectorAll("tbody tr:first-child > td[data-role='field']");
+        return new Set([...fields].map((f) => Math.round(f.getBoundingClientRect().top))).size;
+      });
+      expect(
+        lines,
+        `${route} at ${width} px: ${before} → ${lines} lines of fields`,
+      ).toBeGreaterThanOrEqual(before);
+      before = lines;
+    }
+  }
+});

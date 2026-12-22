@@ -350,7 +350,8 @@ export function DataTable<T>({
   const fields = shown.filter((c) => roleOf(c) === "field").length;
   const ownSelectAll = shown.find((c) => c.id === "select")?.headerCell;
   const hasSelect = shown.some((c) => roleOf(c) === "select");
-  // The card's border and padding (p-3, and pl-12 beside a checkbox) come off the list's width.
+  // The card's border and padding (p-3, and pl-12 beside a checkbox) come off the width the layout
+  // is judged on (the list's, minus `shellBonus`: 6.7.0 Step 55).
   const per = fieldsPerRow(fields, Math.max(0, width - 26 - (hasSelect ? 36 : 0)));
   const gridStyle = {
     gridTemplateColumns: shown
