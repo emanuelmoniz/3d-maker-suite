@@ -127,6 +127,29 @@ test("prints: a card has its title, its fields' labels, and archives from it", a
   await expect(labels(card, "Started")).toBeVisible();
   expect(await hasHorizontalScroll(page)).toBe(false);
 
+  // Step 34: the box sits in the middle of the card's height at its left, and the fields start under the title.
+  const cardBox = await card.boundingBox();
+  const boxBox = await card.getByRole("checkbox").boundingBox();
+  // The title cell: the one holding the row's own text, with no label of its own.
+  const titleBox = await card
+    .getByRole("cell")
+    .filter({ hasText: /Card print/ })
+    .boundingBox();
+  // The first field of the card (the seeded print has no project): the fields start under the name.
+  const firstFieldBox = await card
+    .getByRole("cell")
+    .filter({ hasText: "No project" })
+    .boundingBox();
+  expect(cardBox).not.toBeNull();
+  expect(boxBox).not.toBeNull();
+  expect(titleBox).not.toBeNull();
+  expect(firstFieldBox).not.toBeNull();
+  const cardMidY = (cardBox?.y ?? 0) + (cardBox?.height ?? 0) / 2;
+  const boxMidY = (boxBox?.y ?? 0) + (boxBox?.height ?? 0) / 2;
+  expect(Math.abs(boxMidY - cardMidY)).toBeLessThanOrEqual(2);
+  expect(Math.abs((firstFieldBox?.x ?? 0) - (titleBox?.x ?? 0))).toBeLessThanOrEqual(1);
+  expect((boxBox?.x ?? 0) + (boxBox?.width ?? 0)).toBeLessThan(titleBox?.x ?? 0);
+
   await card.getByRole("button", { name: /^Archive / }).click();
   await page.getByRole("button", { name: "Archive", exact: true }).click();
   // It leaves the list (the Archived filter finds it again).
@@ -222,6 +245,33 @@ test("users: a card has its title, its fields' labels, and resets from it", asyn
   // Its one action: reset the password, from the card.
   await card.getByRole("button", { name: "Reset the password of Ana Admin" }).click();
   await expect(page.getByRole("dialog").first()).toContainText("New password");
+});
+
+// Step 34: a card without a checkbox keeps its fields at the card's left.
+test("users: a card without checkboxes keeps its fields at the card's left", async ({ page }) => {
+  await asAdmin(page);
+  await page.setViewportSize(phone);
+  await page.goto("/users");
+  const users = table(page, "Users");
+  await expect(users.getByRole("link", { name: "Ana Admin" })).toBeVisible();
+  await expect.poll(() => layout(users)).toBe("several");
+  const card = users.getByRole("row").filter({ hasText: "Ana Admin" });
+  await expect(card.getByRole("checkbox")).toHaveCount(0);
+  const cardBox = await card.boundingBox();
+  // The title cell: the one holding the row's own text, with no label of its own.
+  const titleBox = await card.getByRole("cell").filter({ hasText: "Ana Admin" }).boundingBox();
+  const emailBox = await card
+    .getByRole("cell")
+    .filter({ has: page.locator("[aria-hidden]", { hasText: "Email" }) })
+    .first()
+    .boundingBox();
+  expect(cardBox).not.toBeNull();
+  expect(titleBox).not.toBeNull();
+  expect(emailBox).not.toBeNull();
+  // The first field starts at the title's left, and both sit border + p-3 (13 px) in from the card.
+  expect(Math.abs((emailBox?.x ?? 0) - (titleBox?.x ?? 0))).toBeLessThanOrEqual(1);
+  for (const b of [titleBox, emailBox])
+    expect(Math.abs((b?.x ?? 0) - ((cardBox?.x ?? 0) + 13))).toBeLessThanOrEqual(1);
 });
 
 test("email templates: a card has its title, its fields' labels, and removes from it", async ({

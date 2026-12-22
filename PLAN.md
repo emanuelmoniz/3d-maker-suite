@@ -33,7 +33,7 @@ Only the plan in progress lives here. Earlier plans: 6.6.0 is in its release com
 | 19 | Filament codes and the filament catalog format (core) | todo | Qwen | xhigh | Sonnet | High | Opus | High |
 | Release 6.7.0 | Docs, push & stable release | todo | none | - | Haiku | Low | none | - |
 | 18 | No list scrolls sideways: the test, and new screenshots | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
-| 34 | Cards with a checkbox: the box in the middle, the second line under the name | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 34 | Cards with a checkbox: the box in the middle, the second line under the name | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 33b | Spool color: a bigger tile with a color card, a click copies the HEX | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 33 | No pictures in list cards: thumbnails, logos and model pictures go | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 32b | Quotes settings: "Labor rate (per hour)" and "Project labor rate (per hour)" | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
@@ -851,7 +851,7 @@ Worked example: a file with `builtin-quote` (changed) and `a1b2` "Christmas", on
 - Round 1 · verified · small fixes · CLAUDE.md list rule sentence reworded (it ran "ColorChip: one line under the headers")
 
 ### Step 34 - Cards with a checkbox: the box in the middle, the second line under the name
-**Status:** todo
+**Status:** verified
 **Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
 **Needs:** Steps 17, 28 and 29 (they change `DataTable.tsx` before this)
 **Read first:** `apps/web/src/components/DataTable.tsx` lines 320-345 (`roleOf`, `fieldsPerRow`) and 490-560 (the card's `tr` and its cells' classes) · `e2e/list-cards.e2e.ts` lines 95-127 (the prints card test) · `docs/adr/0028-card-lists.md` line 29
@@ -868,9 +868,11 @@ Worked example: a file with `builtin-quote` (changed) and `a1b2` "Christmas", on
 **Checks:** `pnpm check:changed --step 34 --e2e e2e/list-cards.e2e.ts e2e/review-tables.e2e.ts e2e/review-bulk-edit.e2e.ts`
 **Done when:** at 390 px every card with a checkbox has the box at its left, in the middle of the card's height, and its second and later lines start under the name; cards without a checkbox and every one-line list look as before
 **Commit:** `feat(lists): a card's checkbox in the middle, its fields under the name`
-**Handoff:** -
+**Handoff:**
+- -
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · clean · nothing
 
 ### Step 18 - No list scrolls sideways: the test, and new screenshots
 **Status:** todo

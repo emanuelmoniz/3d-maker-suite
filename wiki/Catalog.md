@@ -30,7 +30,7 @@ The page header has two buttons:
 
 Under the tabs, a line says where rows come from. A row of small buttons under it jumps to each table of the view, in page order.
 
-Every table has the same kind of controls. Above every list, **Filters & Order** opens the search, the filters and the order; it starts closed and counts the filters that are on, as **Filters & Order (2)**. The order it shows is the list's own at first, by name on most lists. Each row is a card: on one line under the column headers when the list has room, else, on a narrow screen, over several lines with the row's name on top and each other value under its label. The **Archived** filter finds archived rows: **Archived** for only those, **All** for both. You can tick rows to archive, restore or delete many at once. How this works, and what blocks a delete, is on [Archive and delete](Archive-and-Delete.md).
+Every table has the same kind of controls. Above every list, **Filters & Order** opens the search, the filters and the order; it starts closed and counts the filters that are on, as **Filters & Order (2)**. The order it shows is the list's own at first, by name on most lists. Each row is a card: on one line under the column headers when the list has room, else, on a narrow screen, over several lines with the row's name on top and each other value under its label. A row you can tick has its box at the left of the card, and the values line up under the name. The **Archived** filter finds archived rows: **Archived** for only those, **All** for both. You can tick rows to archive, restore or delete many at once. How this works, and what blocks a delete, is on [Archive and delete](Archive-and-Delete.md).
 
 Each table has its own **Sync** button too. It runs only that table.
 

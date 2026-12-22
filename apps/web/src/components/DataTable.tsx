@@ -349,8 +349,9 @@ export function DataTable<T>({
           : "field";
   const fields = shown.filter((c) => roleOf(c) === "field").length;
   const ownSelectAll = shown.find((c) => c.id === "select")?.headerCell;
-  // The card's border and padding (p-3) come off the list's width.
-  const per = fieldsPerRow(fields, Math.max(0, width - 26));
+  const hasSelect = shown.some((c) => roleOf(c) === "select");
+  // The card's border and padding (p-3, and pl-12 beside a checkbox) come off the list's width.
+  const per = fieldsPerRow(fields, Math.max(0, width - 26 - (hasSelect ? 36 : 0)));
   const gridStyle = {
     gridTemplateColumns: shown
       .map((c) =>
@@ -515,6 +516,7 @@ export function DataTable<T>({
                   "line:col-span-full line:grid line:min-h-11 line:grid-cols-subgrid line:items-center",
                   // The `after` box breaks the line under the title, before the fields.
                   "several:flex several:flex-wrap several:items-start several:gap-x-5 several:gap-y-2 several:p-3",
+                  hasSelect && "several:relative several:pl-12",
                   "several:after:order-4 several:after:-mb-2 several:after:basis-full several:after:content-['']",
                 )}
               >
@@ -541,7 +543,8 @@ export function DataTable<T>({
                         "line:min-w-max line:whitespace-nowrap line:py-1",
                         c.numeric && "line:text-right",
                         "several:px-0",
-                        role === "select" && "several:order-1 several:pt-0.5",
+                        role === "select" &&
+                          "several:absolute several:top-1/2 several:left-3 several:flex several:-translate-y-1/2",
                         role === "title" &&
                           "several:order-2 several:min-w-0 several:grow several:basis-0 several:text-lg several:font-medium several:wrap-anywhere",
                         role === "corner" && "several:order-3 several:ml-auto",
