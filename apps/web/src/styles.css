@@ -50,6 +50,15 @@
 [data-accent="amber"] {
   --hue: 70;
 }
+/* A custom `#rrggbb`: the readable versions come from `lib/theme.ts` inline on <html>. */
+:root[data-accent="custom"] {
+  --accent: var(--accent-light);
+  --accent-soft: color-mix(in srgb, var(--accent) 10%, transparent);
+}
+:root[data-theme="dark"][data-accent="custom"] {
+  --accent: var(--accent-dark);
+  --accent-soft: color-mix(in srgb, var(--accent) 14%, transparent);
+}
 
 @theme inline {
   --font-sans: "Inter Variable", system-ui, sans-serif;

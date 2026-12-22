@@ -1,6 +1,7 @@
 import { DATE_FORMATS, type Preferences } from "@3d-maker-suite/core";
 import { useRef } from "react";
 import { useTranslation } from "react-i18next";
+import { AccentField } from "../components/AccentField.tsx";
 import { Combobox } from "../components/Combobox.tsx";
 import { FormField, inputClass } from "../components/FormField.tsx";
 import { SavePage, useAsk } from "../components/SaveBar.tsx";
@@ -8,7 +9,7 @@ import { cardGrid, Section } from "../components/Section.tsx";
 import { Switch } from "../components/Switch.tsx";
 import { useCan } from "../lib/auth.ts";
 import { PrefsDraftContext, usePrefsDraft } from "../lib/preferences.ts";
-import { ACCENTS, type Accent, useTheme } from "../lib/theme.ts";
+import { useTheme } from "../lib/theme.ts";
 import { ThemeToggle } from "../shell/ThemeToggle.tsx";
 import { AboutSection } from "./settings/AboutSection.tsx";
 import { BackupSection } from "./settings/BackupSection.tsx";
@@ -21,14 +22,6 @@ import {
   StartAtLogin,
   ThisServer,
 } from "./settings/ServerSection.tsx";
-
-const ACCENT_LABELS = {
-  teal: "settings:appearance.accents.teal",
-  blue: "settings:appearance.accents.blue",
-  violet: "settings:appearance.accents.violet",
-  rose: "settings:appearance.accents.rose",
-  amber: "settings:appearance.accents.amber",
-} as const;
 
 // Each code's label key, so the i18n check sees them; `CURRENCIES` orders the list.
 const CURRENCY_LABELS = {
@@ -255,16 +248,11 @@ export function SettingsPage() {
               <span className="font-medium">{t("common:theme.label")}</span>
               <ThemeToggle className="w-40" />
             </div>
-            <FormField label={t("settings:appearance.accent")}>
-              {(p) => (
-                <Combobox
-                  {...p}
-                  value={accent}
-                  onChange={(x) => setAccent(x as Accent)}
-                  options={ACCENTS.map((a) => ({ value: a, label: t(ACCENT_LABELS[a]) }))}
-                />
-              )}
-            </FormField>
+            <AccentField
+              label={t("settings:appearance.accent")}
+              value={accent}
+              onChange={(a, typing) => setAccent(a, typing ? 400 : 0)}
+            />
           </Section>
 
           {can.branding && (

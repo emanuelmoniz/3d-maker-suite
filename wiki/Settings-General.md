@@ -87,9 +87,9 @@ Nothing is deleted. Turn it on again and everything is back.
 | Field | What it means | Example |
 |---|---|---|
 | **Theme** | **Light**, **Dark** or **System**, which follows your device | System |
-| **Accent colour** | The colour of buttons and highlights: **Teal**, **Blue**, **Violet**, **Rose** or **Amber** | Teal |
+| **Accent colour** | The colour of buttons and highlights: **Teal**, **Blue**, **Violet**, **Rose**, **Amber** or **Custom**, which shows **Your own color** to pick any color | Teal |
 
-The theme and the accent are remembered in your browser, and saved to your account when you have one.
+The theme and the accent are remembered in your browser, and saved to your account when you have one. The app darkens or lightens your own color when it would be hard to read on the theme.
 
 ## App branding
 

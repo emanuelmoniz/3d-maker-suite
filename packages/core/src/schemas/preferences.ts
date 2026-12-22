@@ -28,6 +28,9 @@ export const dashboardWidgetSchema = z.object({
 /** Upper bound of `deviceFolderMaxMb`; also the device folder route's body limit. */
 export const DEVICE_FOLDER_MAX_MB_LIMIT = 128;
 
+/** A name from `ACCENT_COLORS`, or the person's own color as `#rrggbb`. */
+export const accentSchema = z.union([z.enum(ACCENT_COLORS), z.string().regex(/^#[0-9a-f]{6}$/i)]);
+
 /** A tax a quote can charge (ADR-0025). `id` is stable, so a quote can point to it. */
 export const taxSchema = z.object({
   id: z.string().min(1),
@@ -42,7 +45,7 @@ const shape = {
   dateFormat: z.enum(DATE_FORMATS),
   timeFormat: z.enum(TIME_FORMATS),
   themeMode: z.enum(THEME_MODES),
-  accent: z.enum(ACCENT_COLORS),
+  accent: accentSchema,
   /** Custom app name shown in the sidebar and tab title. Empty = the default (`common:appName`). */
   appName: z.string().trim().max(60),
   /** Show the app name next to the logo in the sidebar. Off with no uploaded logo shows the horizontal logo. */

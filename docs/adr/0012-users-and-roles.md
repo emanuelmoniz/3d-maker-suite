@@ -77,7 +77,7 @@ R = GET/HEAD, W = POST/PUT/PATCH/DELETE, - = 403.
 | `/api/docs` | - | - | R | OpenAPI UI |
 
 ### Preferences
-Per-user display keys, which any role (viewer included) may change for themselves: `language`, `units`, `dateFormat`, `timeFormat`, `themeMode`, `accent`, `dashboardLayout`. They're saved in `user_settings` for the caller and fall back to the global value. `GET /api/preferences` returns the global values with the caller's own on top. In the no-users mode they stay global, as today.
+Per-user display keys, which any role (viewer included) may change for themselves: `language`, `units`, `dateFormat`, `timeFormat`, `themeMode`, `accent` (a name from the fixed list, or the person's own `#rrggbb`; 6.7.0 Step 2), `dashboardLayout`. They're saved in `user_settings` for the caller and fall back to the global value. `GET /api/preferences` returns the global values with the caller's own on top. In the no-users mode they stay global, as today.
 
 Every other key is global and admin-only, so new keys start admin-only: costs, workflow, alert and module settings (`currency`, `markupPct`, `printerStates`, `orderStatuses`, `defaultPrinterId`, `lowSpoolGrams`, `maintenanceLead*` and the rest), plus:
 

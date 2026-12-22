@@ -25,6 +25,12 @@
   overflow-wrap: anywhere;
 }
 
+/* A custom `#rrggbb` accent: always the light readable version, on the white paper. */
+:root[data-accent="custom"] .rich-text-content {
+  --paper-accent: var(--accent-light);
+  --paper-accent-soft: color-mix(in srgb, var(--accent-light) 12%, transparent);
+}
+
 .rich-text-content > * + * {
   margin-top: 0.5em;
 }

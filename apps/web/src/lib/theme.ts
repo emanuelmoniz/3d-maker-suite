@@ -1,12 +1,15 @@
+import { readableAccent } from "@3d-maker-suite/core";
 import { useSyncExternalStore } from "react";
 
 export const MODES = ["light", "dark", "system"] as const;
 export const ACCENTS = ["teal", "blue", "violet", "rose", "amber"] as const;
 export type Mode = (typeof MODES)[number];
-export type Accent = (typeof ACCENTS)[number];
+/** A name from `ACCENTS`, or the person's own `#rrggbb`. */
+export type Accent = string;
 type Theme = { mode: Mode; accent: Accent };
 
 const KEY = "theme";
+const HEX = /^#[0-9a-f]{6}$/i;
 const dark = matchMedia("(prefers-color-scheme: dark)");
 
 function load(): Theme {
@@ -14,7 +17,7 @@ function load(): Theme {
     const s = JSON.parse(localStorage.getItem(KEY) ?? "{}");
     return {
       mode: MODES.includes(s.mode) ? s.mode : "system",
-      accent: ACCENTS.includes(s.accent) ? s.accent : "teal",
+      accent: ACCENTS.includes(s.accent) || HEX.test(s.accent) ? s.accent : "teal",
     };
   } catch {
     return { mode: "system", accent: "teal" };
@@ -27,22 +30,39 @@ const listeners = new Set<() => void>();
 function apply() {
   const el = document.documentElement;
   el.dataset.theme = theme.mode === "system" ? (dark.matches ? "dark" : "light") : theme.mode;
-  el.dataset.accent = theme.accent;
+  if (HEX.test(theme.accent)) {
+    el.dataset.accent = "custom";
+    el.style.setProperty("--accent-light", readableAccent(theme.accent, "light"));
+    el.style.setProperty("--accent-dark", readableAccent(theme.accent, "dark"));
+  } else {
+    el.dataset.accent = theme.accent;
+  }
 }
 
-/** `persist: false` when the change came from the server. */
-export function setTheme(patch: Partial<Theme>, persist = true) {
+let patchTimer: ReturnType<typeof setTimeout> | undefined;
+
+/**
+ * `persist: false` when the change came from the server. `delay` > 0 waits that many ms before the
+ * PATCH (the color box sends a change for every move of the mouse), so a reload right after a pick
+ * still keeps it: localStorage has it the moment the change happens.
+ */
+export function setTheme(patch: Partial<Theme>, persist = true, delay = 0) {
   theme = { ...theme, ...patch };
   try {
     localStorage.setItem(KEY, JSON.stringify(theme));
   } catch {}
   apply();
-  if (persist)
-    void fetch("/api/preferences", {
-      method: "PATCH",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ themeMode: theme.mode, accent: theme.accent }),
-    }).catch(() => {}); // localStorage already has it; the next change retries
+  if (persist) {
+    clearTimeout(patchTimer);
+    const send = () =>
+      void fetch("/api/preferences", {
+        method: "PATCH",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ themeMode: theme.mode, accent: theme.accent }),
+      }).catch(() => {}); // localStorage already has it; the next change retries
+    if (delay > 0) patchTimer = setTimeout(send, delay);
+    else send();
+  }
   for (const l of listeners) l();
 }
 
@@ -60,6 +80,6 @@ export function useTheme() {
   return {
     ...t,
     setMode: (mode: Mode) => setTheme({ mode }),
-    setAccent: (accent: Accent) => setTheme({ accent }),
+    setAccent: (accent: Accent, delay = 0) => setTheme({ accent }, true, delay),
   };
 }

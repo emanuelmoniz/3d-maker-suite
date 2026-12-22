@@ -43,6 +43,10 @@ describe("api", () => {
     expect((await patch({ currency: "USD", energyCostPerKwh: 0.3 })).statusCode).toBe(200);
     expect((await patch({ defaultPrinterId: null })).statusCode).toBe(200);
     expect((await get()).values).toMatchObject({ currency: "USD", energyCostPerKwh: 0.3 });
+    // The accent takes a name or the person's own #rrggbb (6.7.0 Step 2).
+    expect((await patch({ accent: "#aa3300" })).statusCode).toBe(200);
+    expect((await get()).values).toMatchObject({ accent: "#aa3300" });
+    expect((await patch({ accent: "red" })).statusCode).toBe(400);
     expect((await patch({ currency: "usd" })).statusCode).toBe(400);
     expect((await patch({ nope: 1 })).statusCode).toBe(400);
   });

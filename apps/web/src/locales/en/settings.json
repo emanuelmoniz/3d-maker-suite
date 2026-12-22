@@ -277,12 +277,14 @@
   },
   "appearance": {
     "accent": "Accent colour",
+    "customAccent": "Your own color",
     "accents": {
       "teal": "Teal",
       "blue": "Blue",
       "violet": "Violet",
       "rose": "Rose",
-      "amber": "Amber"
+      "amber": "Amber",
+      "custom": "Custom"
     }
   },
   "costs": {

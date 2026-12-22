@@ -32,7 +32,7 @@ Only the plan in progress lives here. Earlier plans: 6.6.0 is in its release com
 | 3c | Document templates: "Use the default accent color" | todo | Qwen | high | Sonnet | Medium |
 | 3b | Email templates: "Use the default accent color" | todo | Qwen | high | Sonnet | Medium |
 | 3 | The default accent for emails and documents: the app's, or the company's with user accounts | todo | Qwen | high | Opus | High |
-| 2 | Settings: pick your own accent color | todo | Qwen | high | Sonnet | Medium |
+| 2 | Settings: pick your own accent color | built | Qwen | high | Sonnet | Medium |
 | 1 | App logo links to Home; on a phone, Quotes takes Home's place in the bottom bar | built | Qwen | high | Sonnet | Medium |
 
 <!-- steps:end -->
@@ -85,7 +85,7 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 **Verify log:** -
 
 ### Step 2 - Settings: pick your own accent color
-**Status:** todo
+**Status:** built
 **Builder:** Qwen · high · **Verifier:** Sonnet · Medium
 **Needs:** none
 **Read first:** `packages/core/src/schemas/preferences.ts` (`ACCENT_COLORS`, `accent`) · `apps/web/src/lib/theme.ts` (all) · `apps/web/src/styles.css` lines 1-55 · `apps/web/src/pages/SettingsPage.tsx` (`ACCENT_LABELS`, the Appearance section) · `apps/web/src/components/richText/richText.css` lines 8-16
@@ -106,7 +106,18 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 **Checks:** `pnpm check:changed --step 2 --e2e e2e/accent.e2e.ts`
 **Done when:** Settings → Appearance offers Custom and a color box; buttons, links and highlights take the color at once in both themes and after a reload; a very light or very dark color stays readable; the five names look exactly as before
 **Commit:** `feat(settings): pick your own accent color`
-**Handoff:** -
+**Handoff:**
+- Changed: `packages/core/src/schemas/preferences.ts` - exported `accentSchema` (name or `#rrggbb`); `accent` uses it, default stays `teal`, no migration
+- Changed: `packages/core/src/services/accent.ts` (new, exported from `index.ts`) - `ACCENT_HEX`, `accentHex`, `readableAccent` (mix + WCAG contrast, exactly the worked examples)
+- Changed: `apps/web/src/lib/theme.ts` - `Accent` is a string, `load()` accepts a `#rrggbb`, `apply()` sets `data-accent="custom"` plus `--accent-light`/`--accent-dark`, `setTheme` debounces the PATCH in one module-level timer (`delay` ms)
+- Changed: `apps/web/src/styles.css` - `data-accent="custom"` light/dark rules; `apps/web/src/components/richText/richText.css` - paper always uses `--accent-light`
+- Changed: `apps/web/src/components/AccentField.tsx` (new) - Combobox (names + Custom) and the color box while the value is a hex; `ACCENT_LABELS` moved here
+- Changed: `apps/web/src/pages/SettingsPage.tsx` - Appearance uses `AccentField`, `setAccent(a, typing ? 400 : 0)`
+- Changed: `apps/web/src/locales/en/settings.json` - `appearance.customAccent`, `appearance.accents.custom`
+- Changed: `packages/core/src/services/accent.test.ts` (new), `apps/server/src/app.test.ts`, `e2e/accent.e2e.ts` - worked examples, PATCH accepts/refuses a hex, e2e Custom flow + Rose hides the box
+- Changed: `wiki/Settings-General.md`, `docs/adr/0012-users-and-roles.md` - Custom option and the `accent` key shape
+- Checks: `pnpm check:changed --step 2 --e2e e2e/accent.e2e.ts` → lint PASS, typecheck PASS, i18n:check PASS, wiki:check PASS, vitest related (8 files) PASS, web build PASS, e2e (2 tests) PASS
+- Doubts: none
 **Fix list:** -
 **Verify log:** -
 
