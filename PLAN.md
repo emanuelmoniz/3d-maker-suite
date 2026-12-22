@@ -47,7 +47,7 @@ Only the plan in progress lives here. Earlier plans: 6.6.0 is in its release com
 | 9 | Archived is a filter: Not archived, Archived or All | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 8 | Projects: one layout, the list | built | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 7 | Search, filters and sort in a bar above every list | built | none | - | Sonnet | High | Opus | High |
-| 6 | Filters by client, project, printer… also take text (the API part) | built | none | - | Opus | High | Opus | High |
+| 6 | Filters by client, project, printer… also take text (the API part) | ✅ verified | none | - | Opus | High | Opus | High |
 | 5c | Settings → Data: import emails | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 5b | Import emails, the server part | ✅ verified | Qwen | xhigh | Sonnet | High | Opus | High |
 | 5 | Settings → Data: export the emails sent | ✅ verified | Qwen | high | Sonnet | Medium | Opus | High |
@@ -346,7 +346,7 @@ Worked example: a file with `builtin-quote` (changed) and `a1b2` "Christmas", on
 - `DataTable` keeps its name, its columns and its query in the URL; pages keep using it. -->
 
 ### Step 6 - Filters by client, project, printer… also take text (the API part)
-**Status:** built
+**Status:** verified
 **Builder:** Claude · Opus · High (what a text may match depends on rights) · **Verifier:** Opus · High
 **Needs:** none
 **Read first:** `packages/core/src/schemas/list.ts` (`ColumnFilter`, `idList`, `filterSchema`) · `apps/server/src/lib/list.ts` · `apps/server/src/lib/catalog.ts` lines 1-20 and 290-312 (the labels) · `apps/server/src/lib/auth.ts` (`Rights`, `projectVisible`) · `apps/server/src/routes/orders.ts` lines 100-150
@@ -364,12 +364,10 @@ Worked example: a file with `builtin-quote` (changed) and `a1b2` "Christmas", on
 **Checks:** `pnpm check:changed --step 6 --e2e e2e/orders.e2e.ts e2e/quotes.e2e.ts`
 **Done when:** `GET /api/orders?clientId=~ana` lists the orders of every client with "ana" in the name; nothing a user can't open can be found by text; lists by id answer as before
 **Commit:** `feat(api): list filters by client, project or printer take text`
-**Handoff:**
-- Changed: `packages/core/src/schemas/list.ts` - the `{ kind: "entity" }` kind, `EntityFilter`, `filterSchema`'s branch; `packages/core/src/schemas/{accessories,catalog,cost,filament,orders,printers,prints,projects}.ts` - the keys of item 2 now `entity`; `apps/server/src/lib/entityFilter.ts` (new) - `withEntities`, the names and the rights; `apps/server/src/lib/list.ts` - `columnFilter` throws on a `contains`; `apps/server/src/routes/{accessories,catalog,costs,filament,orders,printers,prints,projects}.ts` - the list handlers resolve the keys first (catalog's `crud` takes an `entities` option); `apps/web/src/components/DataTable.tsx` - `entity` drawn as `select`; tests: `packages/core/src/schemas/list.test.ts`, new `apps/server/src/entityFilter.test.ts`, `apps/server/src/projectAccess.test.ts`; docs: `docs/architecture.md` - "Filters by name" next to "Dates in queries"
-- Checks: `pnpm check:changed --step 6 --e2e e2e/orders.e2e.ts e2e/quotes.e2e.ts` → PASS lint, PASS typecheck, PASS i18n:check, PASS wiki:check, PASS vitest related (23 files), PASS web build, PASS e2e (19 passed)
-- Doubts: the first run of the two e2e specs failed 3 tests (the quotes list's `2026/001` link and two orders tests) and they passed unchanged on the run after, so I read it as a flake of 16 workers, not of the change; the `entity` columns are still drawn as `select` with no options, per the step (typing is Step 10); `NO_PROJECT` has no row, so a text never matches it, and an id list still does
+**Handoff:** -
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · small fixes · projectAccess test: the hidden project's rows shown by id first, and a printer's name matching nothing without printers read
 
 ### Step 7 - Search, filters and sort in a bar above every list
 **Status:** built

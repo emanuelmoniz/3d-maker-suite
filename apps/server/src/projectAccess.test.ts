@@ -719,6 +719,7 @@ describe("project access over HTTP", () => {
     const asAdmin = await as(add("admin", "admin"));
     const asSolo = await as(add("editor", "solo", { projectsSeeAll: false }));
     const asNoCosts = await as(add("viewer", "poor", {}, { costs: "none" }));
+    const asNoPrinters = await as(add("viewer", "blind", {}, { printers: "none" }));
 
     const theirs = (await asAdmin("POST", "/api/projects", { name: "Dragon" })).json();
     const own = (await asSolo("POST", "/api/projects", { name: "Kitten" })).json();
@@ -750,9 +751,16 @@ describe("project access over HTTP", () => {
     await asAdmin("POST", "/api/costs/quotes", { ...QUOTE_BODY, projectIds: [theirs.id] });
     await asAdmin("POST", "/api/costs/quotes", { ...QUOTE_BODY, projectIds: [own.id] });
 
-    // A hidden project's name is not found by text, in any of the three lists.
-    for (const url of ["/api/prints", "/api/orders", "/api/costs/quotes"])
+    // A hidden project's name is not found by text, in any of the three lists, though its rows are
+    // there by id.
+    for (const url of ["/api/prints", "/api/orders", "/api/costs/quotes"]) {
+      expect((await asSolo("GET", `${url}?projectId=${theirs.id}`)).json().total, url).toBe(1);
       expect((await asSolo("GET", `${url}?projectId=~dragon`)).json().total, url).toBe(0);
+    }
+    // Without the read of the printers a printer's name matches nothing.
+    expect((await asNoPrinters("GET", `/api/prints?printerId=${printer.id}`)).json().total).toBe(2);
+    expect((await asNoPrinters("GET", "/api/prints?printerId=~x1")).json().total).toBe(0);
+    expect((await asAdmin("GET", "/api/prints?printerId=~x1")).json().total).toBe(2);
     // Their own project is, by its name and its number.
     expect((await asSolo("GET", "/api/prints?projectId=~kitten")).json().total).toBe(1);
     expect((await asSolo("GET", "/api/orders?projectId=~kitten")).json().total).toBe(1);
