@@ -38,7 +38,7 @@ Open **Printers**, then **Maintenance**. It has two sections: **Due** and **Main
 | **Last done** | The date it was last logged, or **Never** |
 | **Due** | What is left, for the limit that is closest, for example `4 h 30 min of printing left`, `3 prints left` or `Due 12 Jun 2026`. When it is late, the text says `overdue`, for example `2 prints overdue` or `Overdue since 12 Jun 2026`. **No interval set** if the task has no limit |
 | **Status** | **OK**, **Upcoming** or **Overdue** |
-| The last column | The **Log done** button |
+| **Actions** | The **Log done** button |
 
 Press a header to sort. **Printer or accessory** and **Task** can be filtered by name, and **Status** by **Overdue**, **Upcoming** or **OK**.
 
@@ -70,7 +70,7 @@ The **Maintenance history** card lists the records logged. It is on [a task's pa
 | Column | What it shows |
 |---|---|
 | **Date** | The day the work was done |
-| **Task** | The task. Not shown on the task's own page |
+| **Task** | The task. Not shown on the task's own page, where the **Date** is the row's title |
 | **Done by** | Who logged it. **—** for records made before 6.2.0 and for imported ones |
 | **Cost** | The cost, or **—** |
 | **Usage then** | The print hours and prints at that date |

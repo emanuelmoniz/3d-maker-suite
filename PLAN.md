@@ -40,7 +40,7 @@ Only the plan in progress lives here. Earlier plans: 6.6.0 is in its release com
 | 15 | A file's versions as cards | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 14b | Cards: users, roles, templates, emails, logs, hub and stats | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 14 | Cards: sources, integrations and project folders | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
-| 13 | Cards: titles and labels of the main lists | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 13 | Cards: titles and labels of the main lists | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 12 | Lists are cards: one line when they fit, several lines when they don't | ✅ verified | none | - | Opus | High | Opus | High |
 | 11 | The filter and sort bar stays in view while scrolling | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 10 | Type in a filter: "ana" lists every client with "ana" in the name | ✅ verified | Qwen | xhigh | Sonnet | High | Opus | High |
@@ -586,7 +586,7 @@ Worked example: a file with `builtin-quote` (changed) and `a1b2` "Christmas", on
 - Round 1 · verified · clean · nothing (the review-fixes phone-width failure, a spool name wider than a 375 px card, moved to Step 16 item 5)
 
 ### Step 13 - Cards: titles and labels of the main lists
-**Status:** todo
+**Status:** verified
 **Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
 **Needs:** Step 12
 **Read first:** `apps/web/src/components/DataTable.tsx` (`Column`) · the files of the Scope, only their columns
@@ -605,7 +605,8 @@ Worked example: a file with `builtin-quote` (changed) and `a1b2` "Christmas", on
 **Commit:** `feat(lists): titles and labels on the cards of the main lists`
 **Handoff:** -
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · clean · nothing
 
 ### Step 14 - Cards: sources, integrations and project folders
 **Status:** todo

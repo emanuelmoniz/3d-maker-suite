@@ -166,10 +166,10 @@ export function PrintsTable({
           numeric: true,
           cell: (p) => (
             <details className="text-left">
-              <summary className="cursor-pointer text-right tabular-nums">
+              <summary className="cursor-pointer text-right tabular-nums several:text-left">
                 {money(p.cost.total)}
               </summary>
-              <div className="mt-2 min-w-48">
+              <div className="mt-2 line:min-w-48">
                 <CostBreakdown cost={p.cost} />
               </div>
             </details>

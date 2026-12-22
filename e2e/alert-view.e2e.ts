@@ -70,7 +70,8 @@ test("alerts history: a long title is cut and shown whole on hover", async ({ pa
     .filter({ hasText: /Clean the nozzle/ })
     .getByRole("button", { name: "Dismiss" })
     .click();
-  const link = page.getByRole("link", { name: /leftover filament/ });
+  // One link per layout: the one shown ends in "(...)", the cut title's whole text in its box.
+  const link = page.getByRole("link", { name: /\(\.\.\.\)$/ });
   await expect(link).toHaveText(/\(\.\.\.\)$/);
   await expect(link).not.toContainText("leftover");
   await expect(page.getByRole("tooltip")).toHaveCount(0);

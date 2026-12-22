@@ -290,18 +290,30 @@ export function Title({
           {text}
         </Link>
       );
+    // On one line the title is cut, the whole one in a box on hover; on cards it wraps whole.
+    // One link per layout: each carries its own text, so neither needs an `aria-label` (one over
+    // both would make each match a name query for the whole text).
     return (
       <HoverText text={text}>
         {(p) => (
-          <Link
-            {...p}
-            to="/alerts/$id"
-            params={{ id: a.id }}
-            aria-label={text}
-            className={textLink}
-          >
-            {t("alerts:history.cut", { title: short })}
-          </Link>
+          <>
+            <Link
+              {...p}
+              to="/alerts/$id"
+              params={{ id: a.id }}
+              className={`${textLink} line:hidden`}
+            >
+              {text}
+            </Link>
+            <Link
+              {...p}
+              to="/alerts/$id"
+              params={{ id: a.id }}
+              className={`${textLink} several:hidden`}
+            >
+              {t("alerts:history.cut", { title: short })}
+            </Link>
+          </>
         )}
       </HoverText>
     );
@@ -707,7 +719,8 @@ function History() {
             },
             {
               id: "action",
-              header: "",
+              header: t("common:table.actions"),
+              rowActions: "row",
               cell: (a) =>
                 a.status === "snoozed" ? (
                   <Button onClick={() => act.mutate({ id: a.id, action: "unsnooze" })}>

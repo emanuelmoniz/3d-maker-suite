@@ -123,13 +123,13 @@ Below the list, **Alerts history** is a table of everything that no longer needs
 
 | Column | What it shows |
 |---|---|
-| **Alert** | The title, as a link. A title over 50 characters is cut and ends in **(...)**; point at it to read it whole. Filters by kind |
+| **Alert** | The title, as a link. On one line a title over 50 characters is cut and ends in **(...)**; point at it to read it whole. On cards it shows whole and wraps. Filters by kind |
 | **Module** | Sorts and filters |
 | **Severity** | Sorts and filters |
 | **Raised** | When it appeared. Sorts and filters by date |
 | **Status** | **Snoozed**, **Read**, **Dismissed** or **Resolved**. Sorts and filters |
 | **Last update** | The last change. Sorts and filters. The newest are first |
-| (last column) | **Remove snooze**, on snoozed rows |
+| **Actions** | **Remove snooze**, on snoozed rows |
 
 Search, filter and sort in the bar above the list. Open a title to see the alert again. **The alerts history could not be loaded.** means the list failed; reload.
 

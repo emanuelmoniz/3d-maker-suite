@@ -1,6 +1,6 @@
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "./fixtures.ts";
-import { hasHorizontalScroll } from "./helpers.ts";
+import { hasHorizontalScroll, seedPrinter } from "./helpers.ts";
 
 // Step 12 (ADR-0028): a list is one line per row while that fits, else cards with labelled
 // fields; the table's roles are the same in both, and it never scrolls sideways.
@@ -17,8 +17,15 @@ const seed = async (api: (m: string, p: string, b?: unknown) => Promise<unknown>
     email: "rui@example.com",
   });
 };
-const table = (page: Page) => page.getByRole("table", { name: "Clients" });
-const layout = (page: Page) => table(page).getAttribute("data-layout");
+const table = (page: Page, name = "Clients") => page.getByRole("table", { name });
+const layout = (t: Locator) => t.getAttribute("data-layout");
+/** A card's field labels, which `DataTable` draws over each field but not over the title. */
+const labels = (card: Locator, header: string) =>
+  card.locator("[aria-hidden]", { hasText: header });
+/** The card's title cell: the one holding the link that opens the row. */
+const titleCell = (card: Locator, link: Locator) => card.getByRole("cell").filter({ has: link });
+/** The title cell's link: the row's own link, not one of its actions. */
+const titleLink = (card: Locator) => card.getByRole("cell").getByRole("link").first();
 /** What the roles find: a row count, the headers and the cells of the first row. */
 const roles = async (page: Page) => ({
   rows: await table(page).getByRole("row").count(),
@@ -34,7 +41,7 @@ test("clients: one line at 1280 px, cards at 390 px, with the same roles", async
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/clients");
   await expect(table(page).getByRole("link", { name: "Ana Pereira" })).toBeVisible();
-  await expect.poll(() => layout(page)).toBe("line");
+  await expect.poll(() => layout(table(page))).toBe("line");
   const wide = await roles(page);
   expect(wide.rows).toBe(3);
 
@@ -46,7 +53,7 @@ test("clients: one line at 1280 px, cards at 390 px, with the same roles", async
   );
 
   await page.setViewportSize({ width: 390, height: 800 });
-  await expect.poll(() => layout(page)).toBe("several");
+  await expect.poll(() => layout(table(page))).toBe("several");
   expect(await roles(page)).toEqual(wide);
   expect(await hasHorizontalScroll(page)).toBe(false);
   // The fields carry their labels; the title has none.
@@ -56,7 +63,7 @@ test("clients: one line at 1280 px, cards at 390 px, with the same roles", async
 
   // Back to one line once there is room again.
   await page.setViewportSize({ width: 1280, height: 800 });
-  await expect.poll(() => layout(page)).toBe("line");
+  await expect.poll(() => layout(table(page))).toBe("line");
 });
 
 test("clients: one very long email turns every card of the page to several lines", async ({
@@ -72,7 +79,7 @@ test("clients: one very long email turns every card of the page to several lines
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/clients");
   await expect(table(page).getByRole("link", { name: "Long Mail" })).toBeVisible();
-  await expect.poll(() => layout(page)).toBe("several");
+  await expect.poll(() => layout(table(page))).toBe("several");
   expect(await hasHorizontalScroll(page)).toBe(false);
   for (const name of ["Ana Pereira", "Rui Costa", "Long Mail"])
     await expect(
@@ -81,4 +88,107 @@ test("clients: one very long email turns every card of the page to several lines
         .filter({ hasText: name })
         .locator("[aria-hidden]", { hasText: "Email" }),
     ).toBeVisible();
+});
+
+// Step 13: on the main lists a card reads well at 390 px - a title with no label, the other fields
+// with theirs, and the row's actions working from the card.
+
+const phone = { width: 390, height: 800 };
+
+test("prints: a card has its title, its fields' labels, and archives from it", async ({
+  page,
+  app,
+}) => {
+  const printer = await seedPrinter(app.api);
+  await app.api("POST", "/api/prints", {
+    printerId: printer.id,
+    startedAt: new Date().toISOString(),
+    usages: [],
+    title: "Card print",
+    outcome: "success",
+  });
+  await page.setViewportSize(phone);
+  await page.goto("/prints");
+  const prints = table(page, "Prints");
+  await expect(prints.getByRole("link", { name: /Card print/ })).toBeVisible();
+  await expect.poll(() => layout(prints)).toBe("several");
+  const card = prints.getByRole("row").filter({ hasText: "Card print" });
+  await expect(titleCell(card, titleLink(card)).locator("[aria-hidden]")).toHaveCount(0);
+  await expect(labels(card, "Outcome")).toBeVisible();
+  await expect(labels(card, "Started")).toBeVisible();
+  expect(await hasHorizontalScroll(page)).toBe(false);
+
+  await card.getByRole("button", { name: /^Archive / }).click();
+  await page.getByRole("button", { name: "Archive", exact: true }).click();
+  // It leaves the list (the Archived filter finds it again).
+  await expect(prints.getByRole("link", { name: /Card print/ })).toHaveCount(0);
+});
+
+test("printers: a card has its title and its fields' labels", async ({ page, app }) => {
+  await seedPrinter(app.api, "Card Printer");
+  await page.setViewportSize(phone);
+  await page.goto("/printers");
+  const printers = table(page, "Printers");
+  await expect(printers.getByRole("link", { name: "Card Printer" })).toBeVisible();
+  await expect.poll(() => layout(printers)).toBe("several");
+  const card = printers.getByRole("row").filter({ hasText: "Card Printer" });
+  await expect(titleCell(card, titleLink(card)).locator("[aria-hidden]")).toHaveCount(0);
+  await expect(labels(card, "State")).toBeVisible();
+  await expect(labels(card, "Monitoring")).toBeVisible();
+  expect(await hasHorizontalScroll(page)).toBe(false);
+});
+
+test("quotes: a card has its title and its fields' labels", async ({ page, app }) => {
+  const q = await app.api<{ number: number; year: number }>("POST", "/api/costs/quotes", {
+    form: { grams: 120 },
+    cost: { material: 1, energy: 1, wear: 0, maintenance: 0, total: 2, unpricedGrams: 0 },
+    quote: {
+      unitCost: 2,
+      labor: 0,
+      failureMargin: 0,
+      subtotal: 2,
+      markup: 0,
+      unitPrice: 2,
+      quantity: 3,
+      total: 6,
+    },
+  });
+  await page.setViewportSize(phone);
+  await page.goto("/quotes");
+  const quotes = table(page, "Saved quotes");
+  // The name goes by the year and the number in that year ("2026/001", common:quoteName).
+  const name = `${q.year}/${String(q.number).padStart(3, "0")}`;
+  await expect(quotes.getByRole("link", { name })).toBeVisible();
+  await expect.poll(() => layout(quotes)).toBe("several");
+  const card = quotes.getByRole("row").filter({ hasText: name });
+  await expect(titleCell(card, titleLink(card)).locator("[aria-hidden]")).toHaveCount(0);
+  await expect(labels(card, "Created")).toBeVisible();
+  await expect(labels(card, "Status")).toBeVisible();
+  expect(await hasHorizontalScroll(page)).toBe(false);
+});
+
+test("alerts: a card shows its whole title, and ends a snooze from it", async ({ page, app }) => {
+  await seedPrinter(app.api);
+  await app.api("POST", "/api/maintenance/types", {
+    name: "Clean nozzle",
+    intervalDays: 10,
+    warnLeadDays: 10,
+  });
+  await page.setViewportSize(phone);
+  await page.goto("/alerts");
+  await page.getByRole("link", { name: /Clean nozzle/ }).click();
+  await page.getByRole("button", { name: "Postpone 7 days" }).click();
+  const history = table(page, "Alerts history");
+  await expect(history.getByRole("link", { name: /Clean nozzle/ })).toBeVisible();
+  await expect.poll(() => layout(history)).toBe("several");
+  const card = history.getByRole("row").filter({ hasText: "Clean nozzle" });
+  // The whole title, not the cut one of a line.
+  await expect(titleLink(card)).not.toContainText(" (...)");
+  await expect(labels(card, "Severity")).toBeVisible();
+  await expect(labels(card, "Status")).toBeVisible();
+  expect(await hasHorizontalScroll(page)).toBe(false);
+
+  await card.getByRole("button", { name: "Remove snooze" }).click();
+  await expect(page.getByRole("heading", { name: "Needs attention" })).toBeVisible();
+  await expect(history.getByRole("row").filter({ hasText: "Clean nozzle" })).toHaveCount(0);
 });

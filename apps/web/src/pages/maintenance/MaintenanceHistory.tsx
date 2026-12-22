@@ -52,8 +52,10 @@ export function MaintenanceHistory({
 
   const columns: Column<MaintenanceTask>[] = [
     {
+      // On a task's own page there is no task column, so the date is the title.
       id: "date",
       header: t("maintenance:history.columns.date"),
+      title: !typeId ? undefined : true,
       cell: (r) => formatDate(r.doneAt),
     },
     ...(typeId
@@ -62,6 +64,7 @@ export function MaintenanceHistory({
           {
             id: "task",
             header: t("maintenance:history.columns.task"),
+            title: true,
             cell: (r: MaintenanceTask) => r.typeName ?? none,
           },
         ]),
@@ -93,6 +96,7 @@ export function MaintenanceHistory({
     {
       id: "actions",
       header: t("maintenance:history.columns.actions"),
+      rowActions: "corner",
       cell: (r) =>
         mayChange(r) && (
           <span className="flex gap-1">

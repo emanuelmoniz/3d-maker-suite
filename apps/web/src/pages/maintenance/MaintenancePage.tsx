@@ -261,7 +261,8 @@ export function MaintenanceTab() {
                   },
                   {
                     id: "action",
-                    header: "",
+                    header: t("common:table.actions"),
+                    rowActions: "row",
                     cell: (i) => (
                       <Write can="maintenance">
                         <Button onClick={() => setLogging(i)}>

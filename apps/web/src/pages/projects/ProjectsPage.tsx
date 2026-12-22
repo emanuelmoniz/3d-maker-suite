@@ -136,7 +136,7 @@ export function ProjectsTable({
           header: t("projects:list.columns.name"),
           cell: (p) => (
             <span className="flex items-center gap-2">
-              <Thumb p={p} className="size-8 shrink-0 rounded" />
+              <Thumb p={p} className="size-8 shrink-0 rounded several:size-14" />
               <Link
                 to="/projects/$id"
                 params={{ id: p.id }}
