@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { accentHex, readableAccent } from "./accent.ts";
+import { ACCENT_HEX_DARK, accentHex, readableAccent, shownAccent } from "./accent.ts";
 
 describe("accentHex", () => {
   it("maps a name to its hex", () => {
@@ -13,6 +13,23 @@ describe("accentHex", () => {
   it("falls back to teal for rubbish", () => {
     expect(accentHex("rubbish")).toBe("#007d71");
     expect(accentHex("")).toBe("#007d71");
+  });
+});
+
+describe("shownAccent", () => {
+  it.each([
+    ["rose", "light", "#9d4b5a"],
+    ["rose", "dark", "#ed93a1"],
+    ["#ffff00", "light", "#737300"],
+    ["#aa3300", "dark", "#c4704d"],
+    ["red", "dark", "#4dc8ba"],
+  ] as const)("%s in %s becomes %s", (accent, mode, expected) => {
+    expect(shownAccent(accent, mode)).toBe(expected);
+  });
+  it("every dark name has its hex", () => {
+    for (const name of Object.keys(ACCENT_HEX_DARK)) {
+      expect(shownAccent(name, "dark")).toBe(ACCENT_HEX_DARK[name]);
+    }
   });
 });
 

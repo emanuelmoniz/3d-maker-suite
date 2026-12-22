@@ -10,7 +10,10 @@ type Theme = { mode: Mode; accent: Accent };
 
 const KEY = "theme";
 const HEX = /^#[0-9a-f]{6}$/i;
-const dark = matchMedia("(prefers-color-scheme: dark)");
+// jsdom and node have no matchMedia; a test that imports this module gets light, always.
+const dark: Pick<MediaQueryList, "matches" | "addEventListener"> = globalThis.matchMedia?.(
+  "(prefers-color-scheme: dark)",
+) ?? { matches: false, addEventListener() {} };
 
 function load(): Theme {
   try {
@@ -27,9 +30,14 @@ function load(): Theme {
 let theme = load();
 const listeners = new Set<() => void>();
 
+/** The theme the app shows now, with `system` resolved. */
+export function shownMode(): "light" | "dark" {
+  return theme.mode === "system" ? (dark.matches ? "dark" : "light") : theme.mode;
+}
+
 function apply() {
   const el = document.documentElement;
-  el.dataset.theme = theme.mode === "system" ? (dark.matches ? "dark" : "light") : theme.mode;
+  el.dataset.theme = shownMode();
   if (HEX.test(theme.accent)) {
     el.dataset.accent = "custom";
     el.style.setProperty("--accent-light", readableAccent(theme.accent, "light"));
@@ -66,7 +74,11 @@ export function setTheme(patch: Partial<Theme>, persist = true, delay = 0) {
   for (const l of listeners) l();
 }
 
-dark.addEventListener("change", apply);
+dark.addEventListener("change", () => {
+  theme = { ...theme };
+  apply();
+  for (const l of listeners) l();
+});
 apply();
 
 export function useTheme() {
@@ -79,6 +91,7 @@ export function useTheme() {
   );
   return {
     ...t,
+    shown: shownMode(),
     setMode: (mode: Mode) => setTheme({ mode }),
     setAccent: (accent: Accent, delay = 0) => setTheme({ accent }, true, delay),
   };

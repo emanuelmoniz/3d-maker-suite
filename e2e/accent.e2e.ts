@@ -60,6 +60,40 @@ test("the app's own logo takes the accent", async ({ page }) => {
   expect(await bg()).not.toBe(teal);
 });
 
+test("the tab's icon takes the accent", async ({ page }) => {
+  await page.goto("/settings");
+  const accent = page.getByRole("combobox", { name: "Accent colour" });
+  const iconTinted = (light: string, dark: string) =>
+    page.evaluate(
+      ([l, d]) => {
+        const href = document.querySelector<HTMLLinkElement>('link[rel="icon"]')?.href ?? "";
+        return (
+          href.startsWith("data:image/svg+xml,") &&
+          decodeURIComponent(href).includes(
+            document.documentElement.dataset.theme === "dark" ? d : l,
+          )
+        );
+      },
+      [light, dark],
+    );
+  await accent.click();
+  await page.getByRole("option", { name: "Rose" }).click();
+  await expect(accent).toHaveValue("Rose");
+  await expect.poll(() => iconTinted("#9d4b5a", "#ed93a1")).toBe(true);
+  await accent.click();
+  await page.getByRole("option", { name: "Custom" }).click();
+  const box = page.getByLabel("Your own color");
+  await expect(box).toBeVisible();
+  const [patch] = await Promise.all([
+    page.waitForResponse(
+      (r) => r.url().includes("/api/preferences") && r.request().method() === "PATCH",
+    ),
+    box.fill("#aa3300"),
+  ]);
+  expect(patch.status()).toBe(200);
+  await expect.poll(() => iconTinted("#aa3300", "#c4704d")).toBe(true);
+});
+
 test("settings: your own color applies at once, survives a reload, and a name hides the box", async ({
   page,
 }) => {

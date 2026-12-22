@@ -57,7 +57,7 @@ Only the plan in progress lives here. Earlier plans: 6.6.0 is in its release com
 | 56 | Filters & Order: the rule that moves Order first, and its measure (the maths) | todo | Qwen | xhigh | Sonnet | High | Sonnet | Medium |
 | 55 | Cards: a card's fields per row follow the window, so a resize never takes them back | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 54 | Process presets table: "Nozzle" and "Layer" as column names | todo | Qwen | low | Haiku | Low | Sonnet | Medium |
-| 53b | The default favicon takes the accent color | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 53b | The default favicon takes the accent color | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 53 | The default logo takes the accent color (sidebar and sign-in page) | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | Release 6.7.0-alpha.1 | - | ✅ verified | none | - | Haiku | Low | none | - |
 | 39 | Closing: the lists after Steps 35 to 46b, the sideways test again, and new screenshots | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
@@ -1312,7 +1312,7 @@ Worked example (Clients: search, Mobile, VAT, Email, Not archived; Order 173 px)
 - Round 1 · verified · small fixes · moved the wiki sentence from Appearance to App branding
 
 ### Step 53b - The default favicon takes the accent color
-**Status:** todo
+**Status:** verified
 **Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
 **Needs:** Step 53 (both edit `AuthPages.tsx`, `e2e/accent.e2e.ts` and the same wiki lines)
 **Read first:** `packages/core/src/services/accent.ts` (`ACCENT_HEX`, `readableAccent`) · `apps/web/src/lib/theme.ts` (all: `apply`, `useTheme`, the `dark` media query) · `apps/web/src/lib/branding.ts` `useApplyBranding` · `apps/web/public/icon.svg` (one path, `style="fill: #4ba09d;"`)
@@ -1339,7 +1339,8 @@ Worked example (Clients: search, Mobile, VAT, Email, Not archived; Order 173 px)
 **Commit:** `feat(branding): the app's own favicon takes the accent color`
 **Handoff:** -
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · small fixes · moved shownAccent below readableAccent so its doc comment is back on it
 
 ### Step 54 - Process presets table: "Nozzle" and "Layer" as column names
 **Status:** todo

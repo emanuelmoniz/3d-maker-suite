@@ -10,7 +10,7 @@ import { HelpLink } from "../../components/HelpLink.tsx";
 import { HintIcon } from "../../components/HintIcon.tsx";
 import { ApiError, api, uploadWithProgress } from "../../lib/api.ts";
 import { safeNext, useLogin, useSetup } from "../../lib/auth.ts";
-import { brandMark, usePublicBranding } from "../../lib/branding.ts";
+import { brandMark, useAccentIcon, useFavicon, usePublicBranding } from "../../lib/branding.ts";
 import { textLink } from "../../lib/cx.ts";
 import { formatDateTime, formatMegabytes } from "../../lib/format.ts";
 import { useSetServerState } from "../../lib/serverState.ts";
@@ -73,6 +73,9 @@ function AuthCard({
   help: WikiTarget;
   children: ReactNode;
 }) {
+  // The sign-in page has no session, so an uploaded favicon isn't readable there; the
+  // default one follows the accent kept in the browser.
+  useFavicon(useAccentIcon());
   return (
     <main className="grid min-h-dvh place-items-center px-4 py-8">
       <div className="relative w-full max-w-sm rounded-lg border border-border bg-surface p-5 sm:p-6">

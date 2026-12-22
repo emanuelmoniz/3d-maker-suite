@@ -1,8 +1,10 @@
+import { shownAccent } from "@3d-maker-suite/core";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { api } from "./api.ts";
 import { usePreferences } from "./preferences.ts";
+import { useTheme } from "./theme.ts";
 
 export type BrandingKind = "logo" | "favicon" | "company-logo";
 type Branding = Record<BrandingKind, number | null>;
@@ -61,17 +63,48 @@ export function useSaveBranding(kind: BrandingKind) {
   };
 }
 
-/** Keeps the tab title and favicon in sync with the saved branding. */
-export function useApplyBranding() {
-  const name = useAppName();
-  const favicon = useBrandingUrl("favicon");
-  useEffect(() => {
-    document.title = name;
-  }, [name]);
+/** The color painted into `public/icon.svg`. */
+export const ICON_COLOR = "#4ba09d";
+
+/** `icon.svg` with its color swapped, as a `data:` URL (a favicon can't take a CSS mask). */
+export function tintedIcon(svg: string, color: string): string {
+  return `data:image/svg+xml,${encodeURIComponent(
+    svg.replaceAll(ICON_COLOR, color).replaceAll(ICON_COLOR.toUpperCase(), color),
+  )}`;
+}
+
+/** The app's own icon in the accent the app shows; `/icon.svg` until it loads, or if the fetch fails. */
+export function useAccentIcon(): string {
+  const { accent, shown } = useTheme();
+  const svg = useQuery({
+    queryKey: ["brand-icon"],
+    queryFn: () =>
+      fetch("/icon.svg").then((r) =>
+        r.ok ? r.text() : Promise.reject(new Error(String(r.status))),
+      ),
+    staleTime: Number.POSITIVE_INFINITY,
+    retry: false,
+  }).data;
+  return svg ? tintedIcon(svg, shownAccent(accent, shown)) : "/icon.svg";
+}
+
+/** Keeps the tab's icon in sync with `href`. */
+export function useFavicon(href: string) {
   useEffect(() => {
     const link = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
     if (!link) return;
     link.removeAttribute("type");
-    link.href = favicon ?? "/icon.svg";
-  }, [favicon]);
+    link.href = href;
+  }, [href]);
+}
+
+/** Keeps the tab title and favicon in sync with the saved branding. */
+export function useApplyBranding() {
+  const name = useAppName();
+  const favicon = useBrandingUrl("favicon");
+  const accentIcon = useAccentIcon();
+  useEffect(() => {
+    document.title = name;
+  }, [name]);
+  useFavicon(favicon ?? accentIcon);
 }

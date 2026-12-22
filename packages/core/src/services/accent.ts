@@ -12,6 +12,15 @@ export const ACCENT_HEX: Record<string, string> = {
   amber: "#915c08",
 };
 
+/** What the dark theme shows for each name: `oklch(0.76 0.11 <hue>)` of styles.css. */
+export const ACCENT_HEX_DARK: Record<string, string> = {
+  teal: "#4dc8ba",
+  blue: "#81b4f6",
+  violet: "#b6a3f0",
+  rose: "#ed93a1",
+  amber: "#dea45f",
+};
+
 const HEX = /^#[0-9a-f]{6}$/i;
 const TEAL = "#007d71";
 
@@ -60,4 +69,11 @@ export function readableAccent(hex: string, mode: "light" | "dark"): string {
     if (contrast(mixed, paper) >= 4.5) return mixed;
   }
   return mixToward(hex, 100, target);
+}
+
+/** The `#rrggbb` shown for an accent in a mode: a hex read through `readableAccent`, a name's table hex, teal's for anything else. */
+export function shownAccent(accent: string, mode: "light" | "dark"): string {
+  if (HEX.test(accent)) return readableAccent(accent, mode);
+  const table = mode === "light" ? ACCENT_HEX : ACCENT_HEX_DARK;
+  return table[accent] ?? (mode === "light" ? TEAL : "#4dc8ba");
 }

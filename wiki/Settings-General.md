@@ -87,7 +87,7 @@ Nothing is deleted. Turn it on again and everything is back.
 | Field | What it means | Example |
 |---|---|---|
 | **Theme** | **Light**, **Dark** or **System**, which follows your device | System |
-| **Accent colour** | The colour of buttons, highlights and the app's own logo: **Teal**, **Blue**, **Violet**, **Rose**, **Amber** or **Custom**, which shows **Your own color** to pick any color | Teal |
+| **Accent colour** | The colour of buttons, highlights and the app's own logo and favicon: **Teal**, **Blue**, **Violet**, **Rose**, **Amber** or **Custom**, which shows **Your own color** to pick any color | Teal |
 
 The theme and the accent are remembered in your browser, and saved to your account when you have one. The app darkens or lightens your own color when it would be hard to read on the theme. Without user accounts, this accent is also the default of [emails](Emails.md) and documents; with accounts, [Company branding](#company-branding) sets one.
 
@@ -102,7 +102,7 @@ For people with the **Branding** right. The card says **Applies to everyone who 
 | **Logo** | Replaces the icon in the sidebar. **Upload image** picks a file, **Reset to default** goes back | No | A PNG |
 | **Favicon** | The small icon in the browser tab. Same two buttons | No | A PNG |
 
-An image must be a PNG, JPEG or SVG of up to 5 MB — the same types as the [company logo](#company-branding) below. Otherwise the card says **Couldn't update the image. Use a PNG, JPEG or SVG up to 5 MB.** A WebP logo or favicon uploaded before 6.4.1 keeps showing until you replace or remove it. The sign-in page uses the same name and logo, so people see them before they sign in. Until you upload a logo, the app's own logo is drawn in your **Accent colour**, on the sign-in page too; an uploaded logo keeps its own colours.
+An image must be a PNG, JPEG or SVG of up to 5 MB — the same types as the [company logo](#company-branding) below. Otherwise the card says **Couldn't update the image. Use a PNG, JPEG or SVG up to 5 MB.** A WebP logo or favicon uploaded before 6.4.1 keeps showing until you replace or remove it. The sign-in page uses the same name and logo, so people see them before they sign in. Until you upload a logo or a favicon, the app's own is drawn in your **Accent colour**, on the sign-in page too; an uploaded one keeps its own colours.
 
 ## Company branding
 
