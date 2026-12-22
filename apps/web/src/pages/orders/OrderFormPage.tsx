@@ -5,6 +5,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Combobox } from "../../components/Combobox.tsx";
 import { FormField, formGrid, fullRow, inputClass } from "../../components/FormField.tsx";
+import { IconButton } from "../../components/IconButton.tsx";
 import { ItemMissing } from "../../components/ItemMissing.tsx";
 import { PageHeader } from "../../components/PageHeader.tsx";
 import { PickerWithAdd } from "../../components/PickerWithAdd.tsx";
@@ -157,14 +158,12 @@ function OrderForm({ order, quote }: { order?: OrderDetail; quote?: Quote }) {
                         className="inline-flex items-center gap-1 rounded-full border border-border bg-surface-2 py-0.5 pr-1 pl-3"
                       >
                         {name}
-                        <button
-                          type="button"
-                          aria-label={t("orders:form.removeProject", { name })}
+                        <IconButton
+                          label={t("orders:form.removeProject", { name })}
                           onClick={() => setProjectIds(projectIds.filter((x) => x !== id))}
-                          className="rounded-full p-1 hover:bg-surface"
                         >
                           <X className="size-3" aria-hidden />
-                        </button>
+                        </IconButton>
                       </li>
                     );
                   })}

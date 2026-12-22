@@ -15,6 +15,7 @@ import {
 } from "react";
 import { useTranslation } from "react-i18next";
 import { inputClass } from "../../components/FormField.tsx";
+import { IconButton } from "../../components/IconButton.tsx";
 import { cx } from "../../lib/cx.ts";
 import { toLocalInput } from "../../lib/format.ts";
 import { CellInput, cellOut } from "./CellInput.tsx";
@@ -90,6 +91,7 @@ export function EditCell({
     return (
       <span className="inline-flex flex-col gap-1">
         <span className="inline-flex items-center gap-1">
+          {/* design-ok: a cell you click to edit, drawn as the input box it opens */}
           <button
             type="button"
             onClick={open}
@@ -108,15 +110,9 @@ export function EditCell({
             {edited && <span className="sr-only"> {t("import:review.edited")}</span>}
           </button>
           {edited && (
-            <button
-              type="button"
-              aria-label={t("import:review.resetCell", name)}
-              title={t("import:review.resetCell", name)}
-              onClick={onReset}
-              className="rounded p-0.5 text-muted hover:bg-surface-2 hover:text-fg"
-            >
+            <IconButton label={t("import:review.resetCell", name)} onClick={onReset}>
               <RotateCcw aria-hidden="true" className="size-3.5" />
-            </button>
+            </IconButton>
           )}
         </span>
         {error && <span className="text-bad">{error}</span>}

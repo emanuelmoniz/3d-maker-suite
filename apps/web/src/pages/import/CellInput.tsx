@@ -5,6 +5,7 @@ import { Combobox } from "../../components/Combobox.tsx";
 import { DateInput } from "../../components/DateInput.tsx";
 import { DateTimeInput } from "../../components/DateTimeInput.tsx";
 import { inputClass } from "../../components/FormField.tsx";
+import { IconButton } from "../../components/IconButton.tsx";
 
 const HEX = /^#[0-9a-f]{6}$/i;
 
@@ -84,18 +85,13 @@ export function CellInput({
           aria-label={label}
           value={HEX.test(value) ? value : "#000000"}
           onChange={text.onChange}
-          className="h-9 w-10 rounded border border-border"
+          className="h-9 w-10 rounded-md border border-border"
         />
         <input {...text} type="text" className={`${inputClass} w-28!`} />
         {!col.required && clearLabel && (
-          <button
-            type="button"
-            aria-label={clearLabel}
-            onClick={() => onChange("")}
-            className="rounded p-1 text-muted hover:bg-surface-2"
-          >
+          <IconButton label={clearLabel} onClick={() => onChange("")}>
             <X aria-hidden="true" className="size-4" />
-          </button>
+          </IconButton>
         )}
       </span>
     );

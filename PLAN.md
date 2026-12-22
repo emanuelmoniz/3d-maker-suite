@@ -39,7 +39,7 @@ Only the plan in progress lives here. Earlier plans: 6.6.0 is in its release com
 | 50d | Textareas: every one is a Textarea | todo | Qwen | low | Haiku | Low | Sonnet | Medium |
 | 50c | Bare buttons: projects, the shell and the design page | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 50b | Bare buttons: settings, documents and emails | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
-| 50 | Bare buttons: import, orders and presets | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 50 | Bare buttons: import, orders and presets | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 49 | The /design page shows every token and component | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 48d | Notice: one box for warnings and errors on a page | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | Release 6.7.0-alpha.2 | - | ✅ verified | none | - | Haiku | Low | none | - |
@@ -1851,7 +1851,7 @@ As in Steps 40 and 44 the layout is judged on the card's inside **minus `shellBo
 - Round 1 · verified · clean · nothing
 
 ### Step 50 - Bare buttons: import, orders and presets
-**Status:** todo
+**Status:** verified
 **Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
 **Needs:** Step 49, Steps 46 and 46b (they change `EditCell.tsx` and `ReviewTable.tsx`)
 **Read first:** each `<button` in the Scope's files with ten lines around it · `apps/web/src/components/Button.tsx`, `IconButton.tsx`
@@ -1868,9 +1868,11 @@ Keep every behaviour, test id and accessible name: a test that finds a button by
 **Checks:** `pnpm check:changed --step 50 --e2e e2e/import-edit.e2e.ts e2e/review-tables.e2e.ts e2e/orders.e2e.ts e2e/presets.e2e.ts e2e/preset-settings.e2e.ts`
 **Done when:** every `<button` left in the six files has a `design-ok:` comment above it; the screens look and behave as before
 **Commit:** `refactor(ui): Button and IconButton in import, orders and presets`
-**Handoff:** -
+**Handoff:**
+-
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · clean · nothing
 
 ### Step 50b - Bare buttons: settings, documents and emails
 **Status:** todo

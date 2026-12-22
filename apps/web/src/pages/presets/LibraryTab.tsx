@@ -9,6 +9,7 @@ import { Collapsible } from "../../components/Collapsible.tsx";
 import { ConfirmDialog } from "../../components/ConfirmDialog.tsx";
 import { EmptyState } from "../../components/EmptyState.tsx";
 import { HintIcon } from "../../components/HintIcon.tsx";
+import { IconButton } from "../../components/IconButton.tsx";
 import { useCan } from "../../lib/auth.ts";
 import { useMachinePresets, useProcessPresets } from "../../lib/catalog.ts";
 import { textLink } from "../../lib/cx.ts";
@@ -85,14 +86,12 @@ function Versions({
           </span>
           <span className="flex shrink-0">
             {onRestore && (
-              <button
-                type="button"
+              <IconButton
+                label={t("hub:presets.restoreVersion", { version: v.version })}
                 onClick={() => onRestore(v.version)}
-                className={iconButton}
-                aria-label={t("hub:presets.restoreVersion", { version: v.version })}
               >
                 <RotateCcw className="size-4" aria-hidden />
-              </button>
+              </IconButton>
             )}
             <a
               href={presetDownloadUrl(preset.id, v.version)}
@@ -140,6 +139,7 @@ function PresetRow({
   return (
     <li className="py-2">
       <div className="flex items-start gap-1">
+        {/* design-ok: a row of the list that folds the preset's details open */}
         <button
           type="button"
           aria-expanded={open}
@@ -178,14 +178,9 @@ function PresetRow({
           <Download className="size-4" aria-hidden />
         </a>
         {onDelete && (
-          <button
-            type="button"
-            onClick={onDelete}
-            className={`${iconButton} text-muted hover:text-bad focus-visible:text-bad`}
-            aria-label={t("hub:presets.delete", { name: p.name })}
-          >
+          <IconButton label={t("hub:presets.delete", { name: p.name })} onClick={onDelete}>
             <Trash2 className="size-4 text-bad" aria-hidden />
-          </button>
+          </IconButton>
         )}
       </div>
       {open && (

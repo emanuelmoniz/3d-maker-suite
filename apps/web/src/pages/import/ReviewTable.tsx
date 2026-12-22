@@ -770,6 +770,7 @@ export function ReviewTable({
       <fieldset className="flex flex-wrap gap-2">
         <legend className="sr-only">{t("import:review.filter")}</legend>
         {IMPORT_STATUSES.filter((s) => rows.some((r) => r.status === s)).map((s) => (
+          /* design-ok: a tab-like toggle that filters the rows by status */
           <button
             key={s}
             type="button"

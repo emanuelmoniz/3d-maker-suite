@@ -37,6 +37,7 @@ function Value({ text }: { text: string }) {
         {text || <span className="text-muted">{t("catalog:settings.empty")}</span>}
       </span>
       {long && (
+        /* design-ok: a text-link toggle, not a button shape */
         <button
           type="button"
           aria-expanded={open}
@@ -179,6 +180,7 @@ export function AllSettings({ path, name }: { path: string; name: string }) {
       {layers.length > 1 && (
         <fieldset className="flex flex-wrap gap-2 border-0 p-0">
           <legend className="sr-only">{t("catalog:settings.layers")}</legend>
+          {/* design-ok: a tab-like toggle that filters the rows by layer */}
           <button
             type="button"
             aria-pressed={layer === undefined}
@@ -188,6 +190,7 @@ export function AllSettings({ path, name }: { path: string; name: string }) {
             {t("catalog:settings.all", { count: data.settings.length })}
           </button>
           {layers.map((l) => (
+            /* design-ok: a tab-like toggle that filters the rows by layer */
             <button
               key={l ?? "own"}
               type="button"
