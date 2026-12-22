@@ -12,16 +12,11 @@
     "columns": {
       "name": "Project",
       "materials": "Materials",
-      "files": "Files",
       "cost": "Cost",
-      "lastPrintAt": "Last print",
       "slicing": "Slicing"
     },
     "multicolor": "Multicolor",
     "noSetup": "No print setup yet",
-    "files_one": "{{count}} file",
-    "files_other": "{{count}} files",
-    "noFolder": "No folder",
     "slicing": {
       "needed": "Needs slicing",
       "done": "Sliced",

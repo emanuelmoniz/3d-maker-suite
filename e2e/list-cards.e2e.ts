@@ -5,6 +5,7 @@ import {
   asAdmin,
   filamentOf,
   hasHorizontalScroll,
+  openListBar,
   seedFilament,
   seedModel,
   seedPrinter,
@@ -168,6 +169,31 @@ test("printers: a card has its title and its fields' labels", async ({ page, app
   await expect(labels(card, "State")).toBeVisible();
   await expect(labels(card, "Monitoring")).toBeVisible();
   expect(await hasHorizontalScroll(page)).toBe(false);
+});
+
+// Step 35: the projects list lost its Files and Last print columns.
+test("projects: no Files or Last print in the cards, the filters or the order", async ({
+  page,
+  app,
+}) => {
+  await seedProject(app.api, "Card project");
+  await page.setViewportSize(phone);
+  await page.goto("/projects");
+  const projects = table(page, "Projects");
+  await expect(projects.getByRole("link", { name: "Card project" })).toBeVisible();
+  const card = projects.getByRole("row").filter({ hasText: "Card project" });
+  await expect(labels(card, "Files")).toHaveCount(0);
+  await expect(labels(card, "Last print")).toHaveCount(0);
+
+  await openListBar(page);
+  await expect(page.getByRole("button", { name: /Last print/ })).toHaveCount(0);
+  await page.getByRole("combobox", { name: "Order" }).click();
+  await expect(page.getByRole("listbox").getByRole("option")).toHaveText(["Project", "Cost"]);
+  await page.keyboard.press("Escape");
+
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await expect(page.getByRole("columnheader", { name: "Files" })).toHaveCount(0);
+  await expect(page.getByRole("columnheader", { name: "Last print" })).toHaveCount(0);
 });
 
 test("quotes: a card has its title and its fields' labels", async ({ page, app }) => {

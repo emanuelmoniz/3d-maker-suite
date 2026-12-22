@@ -12,7 +12,6 @@ import { SettingsLink, useCanSettings } from "../../components/SettingsLink.tsx"
 import { Write } from "../../components/Write.tsx";
 import { useMoney } from "../../lib/cost.ts";
 import { textLink } from "../../lib/cx.ts";
-import { formatDate } from "../../lib/format.ts";
 import { useHasArchived, useListPage, useUrlListQuery } from "../../lib/list.ts";
 import { projectName, useProjectMaterials, useScan } from "../../lib/projects.ts";
 import { useTagColumn } from "../../lib/tags.ts";
@@ -172,23 +171,7 @@ export function ProjectsTable({
             { value: "none", label: t("projects:list.slicing.none") },
           ],
         },
-        {
-          id: "lastPrintAt",
-          header: t("projects:list.columns.lastPrintAt"),
-          cell: (p) => (p.lastPrintAt ? formatDate(p.lastPrintAt) : ""),
-          sort: "lastPrintAt",
-          filter: "lastPrintAt",
-        },
         ...tagColumn,
-        {
-          id: "files",
-          header: t("projects:list.columns.files"),
-          numeric: true,
-          cell: (p) =>
-            p.folderPath
-              ? t("projects:list.files", { count: p.meta.files.length })
-              : t("projects:list.noFolder"),
-        },
         archiveColumn<ProjectListItem>(t, {
           kind: "projects",
           can: "projects",

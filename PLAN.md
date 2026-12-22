@@ -36,7 +36,7 @@ Only the plan in progress lives here. Earlier plans: 6.6.0 is in its release com
 | 38 | Cards: the title in the one-line size, and the same gap under it as between the lines | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 37 | Alerts history: no Last update; newest raised first | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 36 | Prints list: no Duration, Filament or Cost, and the printer is a link | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
-| 35 | Projects list: no Files and no Last print | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 35 | Projects list: no Files and no Last print | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 18 | No list scrolls sideways: the test, and new screenshots | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 34 | Cards with a checkbox: the box in the middle, the second line under the name | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 33b | Spool color: a bigger tile with a color card, a click copies the HEX | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
@@ -903,7 +903,7 @@ Worked example: a file with `builtin-quote` (changed) and `a1b2` "Christmas", on
 - Round 1 · verified · small fixes · the test also opens the settings, sources, documents, import and catalog library pages and a printer's and a project's page; DataTable cells carry `data-role`, so the title check looks at the title cell
 
 ### Step 35 - Projects list: no Files and no Last print
-**Status:** todo
+**Status:** verified
 **Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
 **Needs:** none
 **Read first:** `apps/web/src/pages/projects/ProjectsPage.tsx` lines 1-20 (imports) and 76-200 (`ProjectsTable`) · `apps/web/src/locales/en/projects.json` lines 8-25 · `wiki/Projects.md` lines 40-72
@@ -920,7 +920,8 @@ Worked example: a file with `builtin-quote` (changed) and `a1b2` "Christmas", on
 **Commit:** `feat(projects): no Files and no Last print in the projects list`
 **Handoff:** -
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · clean · nothing
 
 ### Step 36 - Prints list: no Duration, Filament or Cost, and the printer is a link
 **Status:** todo

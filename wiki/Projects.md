@@ -48,9 +48,7 @@ The projects show as one list of cards. A project's pictures are on its page. On
 | **Materials** | The materials of the project's models, then **Multicolor** when it uses more than one color. A filter lists the materials found |
 | **Cost** | The estimated production cost of its print setup, as the slice results add up. **No print setup yet** when the project has no setup. Sorting by it puts those first going up, and last going down |
 | **Slicing** | **Needs slicing** (in orange) or **Sliced**. Empty when no print setup exists. The filter also has **Not set up** |
-| **Last print** | When the project was last printed |
 | **Tags** | The project's tags, when tags are on |
-| **Files** | How many files the project has, or **No folder** |
 | The last column | **Archive** or **Restore**, and the selection checkbox for people with **Manage** |
 
 How the checkboxes, **Archive**, **Restore** and **Delete** work is on [Archive and delete](Archive-and-Delete.md).
@@ -64,9 +62,8 @@ As in every list, the search, the filters and the order are in the **Filters & O
 | **Search by Project** | Finds projects by name |
 | **Materials** | Only projects that use the materials you tick |
 | **Slicing** | **Needs slicing**, **Sliced** or **Not set up** |
-| **Last print** | Only projects last printed in a date range |
 | **Tags** | Only projects with that tag. Shown when tags are on |
-| **Order** | By **Project**, **Cost** or **Last print**. It starts at **Project**, descending, so the highest number comes first |
+| **Order** | By **Project** or **Cost**. It starts at **Project**, descending, so the highest number comes first |
 | **Archived** | **Not archived** (the default), **Archived** for only the archived projects, or **All** for both |
 
 **Clear** resets them. When nothing matches, the table says **No results**.
