@@ -78,7 +78,7 @@ As in every list, the search and the filters are in the bar above the table: the
 | **Updated** | When the template last changed |
 | **Actions** | The buttons below |
 
-Click a column's header to sort by it. The buttons at the end of each row:
+Sort with **Sort** in the bar above the list, or click a column's header. The buttons at the end of each row:
 
 | Button | What it does |
 |---|---|

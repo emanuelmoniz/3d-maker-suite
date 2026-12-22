@@ -40,7 +40,7 @@ Open **Printers**, then **Maintenance**. It has two sections: **Due** and **Main
 | **Status** | **OK**, **Upcoming** or **Overdue** |
 | **Actions** | The **Log done** button |
 
-Press a header to sort. **Printer or accessory** and **Task** can be filtered by name, and **Status** by **Overdue**, **Upcoming** or **OK**.
+Search, filter and sort in the bar above the list. **Printer or accessory** and **Task** can be filtered by name, and **Status** by **Overdue**, **Upcoming** or **OK**.
 
 How the status is worked out:
 

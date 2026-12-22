@@ -42,7 +42,7 @@ Each row is one filament slot of one print. With nothing waiting, the page says 
 | **Spool** | A list of spools to pick from, each with its color |
 | The last column | **Accept** or **Assign**, **Add new spool** and **Don't track** |
 
-You can search, sort and filter in the bar above the table; **Print**, **Started**, **Filament** and **Used** can be filtered. A filter that shows no rows leaves the table in place, with its **Clear** button.
+You can search, sort and filter in the bar above the table; **Print**, **Started**, **Filament** and **Used** can be filtered. A filter that shows no rows leaves the table in place, with **Clear filters** in the bar.
 
 ### The spool list
 

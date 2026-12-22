@@ -42,7 +42,7 @@ The table starts with the built-in **Quote** template, on A4. As in every list, 
 | **Updated** | When the template last changed |
 | **Actions** | The buttons below |
 
-Click a column's header to sort by it.
+Sort with **Sort** in the bar above the list, or click a column's header.
 
 | Button | What it does |
 |---|---|
