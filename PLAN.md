@@ -1,6 +1,6 @@
 # 3D Maker Suite - Plan 6.7.0 (open plan), then 6.8.0
 
-Steps 1 to 18 are 6.7.0 and end with its release step; steps 19 to 26b are 6.8.0 (scan codes to add spools, the Open Filament Database) and end with the 6.8.0 release step. A 6.8.0 step is built only after 6.7.0 is released, so no 6.8.0 work lands in 6.7.0.
+Steps 1 to 18 and 27 to 29 are 6.7.0 (27 to 29 sit before Step 18) and end with its release step; steps 19 to 26b are 6.8.0 (scan codes to add spools, the Open Filament Database) and end with the 6.8.0 release step. A 6.8.0 step is built only after 6.7.0 is released, so no 6.8.0 work lands in 6.7.0.
 
 Only the plan in progress lives here. Earlier plans: 6.6.0 is in its release commit, `git show 512acbd99bd3e7ae8ada7acb3c16fcfadc0124d0:PLAN.md`; 4.1.0 to 6.5.0 were removed on 2026-12-16, `git show b9acda840c26a709211436fe2c0b3498bfb273f0:PLAN.md`. Hardware tests still to run are in `plans/real-world-tests.md` (R1 to R16).
 
@@ -31,6 +31,10 @@ Only the plan in progress lives here. Earlier plans: 6.6.0 is in its release com
 | 19 | Filament codes and the filament catalog format (core) | todo | Qwen | xhigh | Sonnet | High | Opus | High |
 | Release 6.7.0 | Docs, push & stable release | todo | none | - | Haiku | Low | none | - |
 | 18 | No list scrolls sideways: the test, and new screenshots | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 29 | Filters & Order: a slim card, closed at first, with Filters and Order labels | todo | Qwen | high | Sonnet | Medium | Opus | High |
+| 28b | Server lists name the order the API sends | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 28 | Sort always shows the order a list is in; "As listed" goes | todo | Qwen | high | Sonnet | Medium | Opus | High |
+| 27 | Alerts: the whole title in the history, and "has no open date" | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 17 | Import review as cards | todo | Qwen | xhigh | Sonnet | High | Opus | High |
 | 16 | Filament review as cards | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 15 | A file's versions as cards | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
@@ -709,10 +713,104 @@ Worked example: a file with `builtin-quote` (changed) and `a1b2` "Christmas", on
 **Fix list:** -
 **Verify log:** -
 
+<!-- Steps 27 to 29 were added on 2026-12-22 for 6.7.0: they sit here, before Step 18 (its screenshots and its no-sideways test come after them), although their numbers follow 26b. -->
+
+### Step 27 - Alerts: the whole title in the history, and "has no open date"
+**Status:** todo
+**Builder:** Qwen · high · **Verifier:** Sonnet · Medium
+**Needs:** Step 13 (it changes the history's columns in `AlertsPage.tsx`)
+**Read first:** `apps/web/src/pages/alerts/AlertsPage.tsx` lines 180-310 (`Title`, its `cut` branch) and 627-720 (`History`) · `e2e/alert-view.e2e.ts` lines 59-104
+**Copy from:** `AlertsPage.tsx`, `Title`'s own `inList` branch without `cut` (the plain `Link` it already returns)
+**Scope:**
+1. `AlertsPage.tsx`: `Title` loses the `cut` prop and its comment; with `inList` it always returns the plain `<Link to="/alerts/$id" …>{text}</Link>` (delete `short` and the `HoverText` branch). The history's `alert` column: `cell: (a) => <Title a={a} inList />`. Remove the `HoverText` and `cutText` imports.
+2. Delete `apps/web/src/components/HoverText.tsx`, `apps/web/src/lib/cutText.ts` and `apps/web/src/lib/cutText.test.ts`: the history was their only user (`grep -rn "HoverText\|cutText" apps packages` finds nothing else).
+3. `apps/web/src/locales/en/alerts.json`: delete `history.cut`; `kinds.spool_no_open_date` becomes "Spool {{name}} has no open date" (the alert's title in the list, the history and the alert's page). `kindNames.spool_no_open_date` ("Spool without open date") and the server's notification text (`apps/server/src/alerts/evaluate.ts` line 423) stay.
+4. A long title now makes the history's cards several lines (Step 12 measures it), where the title wraps. Nothing else to do for it.
+**i18n:** `alerts:kinds.spool_no_open_date` "Spool {{name}} has no open date" · `alerts:history.cut` removed
+**Tests:** e2e `e2e/alert-view.e2e.ts`, the test at line 59 becomes "alerts history: a long title is shown whole": same seed and Dismiss; the link has the text `Clean the nozzle and check the whole extruder for leftover filament` and doesn't end in `(...)`; no tooltip after hovering it; the page doesn't scroll sideways (`document.documentElement.scrollWidth <= document.documentElement.clientWidth`). Drop the focus, Escape and Shift parts (they tested the cut box)
+**Docs:** `wiki/Alerts.md` line 126, the **Alert** row: "The title, as a link, always whole. Filters by kind" (drop the 50 characters and **(...)**) · `docs/design-hints.md` lines 20-21: delete the `HoverText` bullet · screenshots: in Step 18
+**Checks:** `pnpm check:changed --step 27 --e2e e2e/alert-view.e2e.ts`
+**Done when:** the alerts history shows every title whole, with no **(...)**; a spool in use without an open date raises "Spool 046-Bambu Lab PLA Marble White Marble has no open date"
+**Commit:** `fix(alerts): whole titles in the history, and "has no open date"`
+**Handoff:** -
+**Fix list:** -
+**Verify log:** -
+
+### Step 28 - Sort always shows the order a list is in; "As listed" goes
+**Status:** todo
+**Builder:** Qwen · high · **Verifier:** Opus · High
+**Needs:** Steps 12, 13, 14b and 17 (they change `DataTable.tsx`, `ListBar.tsx`, `StatsPage.tsx`, `MaintenancePage.tsx` and `ReviewTable.tsx`)
+**Read first:** `apps/web/src/components/ListBar.tsx` (`sortKey`, the Sort `Combobox` with its `asListed` option, the direction button's `disabled`) · `apps/web/src/components/DataTable.tsx` (`viewOf`, `currentSort`, the `<ListBar` props) · `apps/server/src/lib/stats.ts` lines 146 and 198 (the stats tables come sorted by total, highest first)
+**Copy from:** `ListBar.tsx`, `sortKey` (the new helper sits next to it, in the same style)
+**Scope:**
+1. `ListBar.tsx`: new exported `startSort<T>(columns: Column<T>[], server: boolean, given?: string): string`, the order a list is in when `query.sort` is absent: `given` when set; else the title column's (`columns.find((c) => c.title) ?? columns[0]`) `sortKey` when it has one; else the first column with a `sortKey`; else `""`. Ascending, so no `-`.
+2. `ListBar.tsx`: a top-level prop `defaultSort?: string` replaces `server.defaultSort` (`server` keeps only `filters`); `currentSort = query.sort ?? defaultSort ?? ""`. The Combobox's options are only the sortable columns (delete the `asListed` entry) and its value is `activeSort`. The direction button loses `disabled`: there is always a sort to turn around.
+3. `DataTable.tsx`: new prop `defaultSort?: string`, commented "Client mode: the order the rows start in, e.g. `-total`; without it the title column, ascending (`startSort`)". In the component: `const start = startSort(columns, !!server, server?.defaultSort ?? defaultSort)`; `viewOf(columns, rows, { ...query, sort: query.sort ?? start })` (the URL and the query stay without it); `currentSort = query.sort ?? start` (the headers' `aria-sort`); `<ListBar defaultSort={start} server={server ? { filters: server.filters } : undefined} …>`. Until Step 28b, a server list without `defaultSort` falls back to its title column too (right for every one but the filament presets).
+4. Client lists whose rows come in another order keep it, by passing `defaultSort`: `StatsPage.tsx`, the Printer, Outcome and Project tables `defaultSort="-total"`, the Filament table `defaultSort="-material"` (its cost column); `ReviewTable.tsx` `defaultSort="row"` (the file's order); `MaintenancePage.tsx`, the due list, `defaultSort="due"` (most due first, as the server sends it). Every other client list starts by its title, ascending (Hub devices, Users, Roles, templates, project folders: by name).
+5. Picking the start column in Sort writes it to the query (`sort=name`), as any pick does; Clear filters keeps the sort as today.
+**i18n:** `common:table.asListed` removed
+**Tests:** `apps/web/src/components/DataTable.test.ts`: `startSort`: `given` wins; the title column; the first sortable column when the title has none; `""` with none · `apps/web/src/components/ListBar.test.tsx`: no "As listed" option; with no `query.sort` and `defaultSort="name"` the Sort combobox shows "Name" and the direction button is enabled · `apps/web/src/components/DataTable.test.tsx`: a client list without a sort shows its rows by the title, ascending; with `defaultSort="-n"` descending · e2e `e2e/list-bar.e2e.ts`: on Clients, Sort shows **Name** at first and offers no **As listed**; on Stats the Project table's first row is the costliest
+**Docs:** `wiki/Catalog.md` line 33, after "Search, filter and sort in the bar above the list.": "**Sort** always shows the order the list is in: at first the list's own, by name on most lists." · `wiki/Stats.md` line 78 stays true (check) · `grep -rn "starts with\|is sorted\|sorted by" wiki`: keep every sentence true · `docs/adr/0028-card-lists.md`: the start order (`startSort`, client `defaultSort`) · CLAUDE.md, the "Every list is a `DataTable`" rule: add "a list's start order is `defaultSort` (`server.defaultSort`; in client mode the title column unless set), shown in Sort" · `docs/dev/builder.md`, the "A list or table" row: the same · screenshots: in Step 18
+**Checks:** `pnpm check:changed --step 28`, then all of `pnpm test:e2e`: every client list's start order changes
+**Done when:** no list shows "As listed"; Sort names the order the rows are in from the first view; Stats, import review and the due list keep their order; the other client lists start by name
+**Commit:** `feat(lists): sort always shows the order a list is in`
+**Handoff:** -
+**Fix list:** -
+**Verify log:** -
+
+### Step 28b - Server lists name the order the API sends
+**Status:** todo
+**Builder:** Qwen · high · **Verifier:** Sonnet · Medium
+**Needs:** Step 28
+**Read first:** `apps/server/src/lib/list.ts` lines 68-112 (`listPage`: the route's `defaultSort`, else the first key of `sort`) · `apps/web/src/components/DataTable.tsx` (`ServerProps`) · `apps/web/src/pages/printers/Catalog.tsx` (`Section`'s props and its `<DataTable server={…}>`)
+**Copy from:** `apps/web/src/pages/orders/OrdersTable.tsx` line 53 (`defaultSort: "-number"` in `server`, matching `apps/server/src/routes/orders.ts` line 122)
+**Scope:**
+1. `DataTable.tsx`: `ServerProps.defaultSort` becomes required (`defaultSort: string`), commented "The API's sort when `query.sort` is absent: the route's `defaultSort`, else the first key of its `sort` (`listPage`)". `startSort`'s fallback is then only reached in client mode.
+2. Set it where it is missing, each from its route: `ClientsPage.tsx` `"name"` (`routes/clients.ts` line 46) · `PrintersPage.tsx`, printers `"name"` (`routes/printers.ts` line 197) and accessories `"name"` (`routes/accessories.ts` line 136) · `MaintenancePage.tsx`, Maintenance tasks `"name"` (`routes/maintenance.ts` line 77) · `PresetTables.tsx`, filament presets `"brand"` (`routes/filament.ts` line 117: brand is first, so the list starts by brand, and Sort says **Brand**).
+3. `printers/Catalog.tsx`: `Section` gets the prop `defaultSort: string` and passes it in `server`. Its call sites (`routes/catalog.ts` lines 223-368): `printers/Catalog.tsx` brands `"name"`, printer-models `"model"`; `filament/Catalog.tsx` filament-brands `"name"`, filament-materials `"name"`; `PresetTables.tsx` machine-presets `"name"`, process-presets `"name"`.
+4. `pnpm typecheck` then lists any server list still without one: give it its route's value the same way. Don't change a route.
+**i18n:** none
+**Tests:** typecheck is the guard · e2e `e2e/list-bar.e2e.ts`: on Catalog → Filament presets, Sort shows **Brand** at first; on Printers, **Name**
+**Docs:** `wiki/Presets.md`, where the filament presets list is described: one sentence, "The list starts sorted by **Brand**." · `docs/adr/0028-card-lists.md`: a server list always names its route's order · screenshots: in Step 18
+**Checks:** `pnpm check:changed --step 28b --e2e e2e/list-bar.e2e.ts e2e/presets.e2e.ts e2e/v11.e2e.ts`
+**Done when:** every server list's Sort names the order the API sends at first; a server `DataTable` without `defaultSort` doesn't compile
+**Commit:** `feat(lists): server lists name the order the API sends`
+**Handoff:** -
+**Fix list:** -
+**Verify log:** -
+
+### Step 29 - Filters & Order: a slim card, closed at first, with Filters and Order labels
+**Status:** todo
+**Builder:** Qwen · high · **Verifier:** Opus · High
+**Needs:** Steps 28 and 28b
+**Read first:** `apps/web/src/components/ListBar.tsx` (the whole bar) · `apps/web/src/components/Collapsible.tsx` (a body that stays mounted while `hidden`) · `apps/web/src/components/DataTable.tsx` (where `ListBar` is drawn, `filtersOpen` and the sticky group) · `e2e/helpers.ts` lines 232-280 (`openFilter`, `sortBy`) · `e2e/list-bar.e2e.ts`
+**Copy from:** `Collapsible.tsx`, its `aria-expanded` / `aria-controls` / `hidden` body (not its look: this card is slimmer) · `ListBar.tsx`'s own box (`rounded-lg border border-border bg-surface shadow-sm`)
+**Scope:**
+1. **The card** (`ListBar.tsx`): the root keeps the box, without its `p-2`. First child: one toggle `button` (`aria-expanded={open}`, `aria-controls` = the body's id, `title` = its text), closed by default. Its text: `table.filtersAndOrder` ("Filters & Order"), or `table.filtersAndOrderOn` ("Filters & Order (2)") when anything is on; a list with no sort uses `table.filters` / `table.filtersOn`; a list with only a sort uses `table.order`. "On" counts the filter buttons with a value, the Archived filter when not at its default, and a search text (1).
+   - **Closed:** the button takes the whole line: `flex h-9 w-full items-center gap-2 rounded-lg px-3 text-sm font-medium`, the `SlidersHorizontal` icon (lucide, `size-4`, `aria-hidden`) then the text. About 38 px tall, against 56 px for a `Collapsible`'s title row.
+   - **Open:** the same button shows only the icon: `inline-flex size-9 items-center justify-center rounded-lg text-accent`, the text moves to its `aria-label`.
+2. **The body:** `<div id hidden={!open} className="flex flex-wrap items-start gap-x-6 gap-y-3 px-3 pb-3">` (mounted while hidden, so typed text and open popovers keep their state). Two groups:
+   - **Filters** (when there is a search, a filter button or Archived): `<div role="group" aria-labelledby={id} className="flex min-w-0 grow flex-col gap-1">`, the label `<span id className="text-sm font-medium text-muted">` "Filters", then `<div className="flex flex-wrap items-center gap-2">` with the search box (its classes stay), the filter buttons, Archived and **Clear**.
+   - **Order** (when there are sortable columns): `<div className="flex flex-col gap-1">`, `<label htmlFor={orderId} className="text-sm font-medium text-muted">` "Order", then `<div className="flex items-center gap-2">` the `Combobox` (`id={orderId}`, no `aria-label`) and the direction button.
+   - Why the Order goes left on a second line: the Filters group `grow`s to fill its line, so when both fit Order sits at the right end; when it doesn't fit, `flex-wrap` puts it on the next line, where it starts at the left (no `ml-auto`, no `justify-end`). Example: a 1000 px list, filters 600 px, Order 260 px → one line, Order at the right; at 390 px → Order on the second line, left-aligned with Filters.
+3. **The old fold goes:** delete the **Filters** fold button, `MAX_INLINE`, `alwaysFold` and the `@2xl:hidden` / `@2xl:flex` classes of the buttons' region; the card replaces them at every width. `open` / `onOpenChange` stay (DataTable needs them). Step 12's rule stays: a `line` list whose card would hold only Order has no card.
+4. `DataTable.tsx`: the sticky group keeps `filtersOpen ? "@2xl:sticky @2xl:top-2" : "sticky top-2"` (an open card can be half a phone tall); only its comment changes ("With the Filters & Order card open on a narrow list…").
+5. `e2e/helpers.ts`: new `openListBar(scope)`: the first button of `scope` named `/^(Filters & Order|Filters|Order)( \(\d+\))?$/`; when its `aria-expanded` is `"false"`, click it. `openFilter` calls it instead of its fold code; `sortBy` calls it and picks in the combobox named **Order**; new `searchList(scope, column, text)` (opens, then fills the searchbox "Search by <column>") and `clearFilters(scope)` (opens, then presses **Clear**).
+6. Specs that touch the bar directly use the helpers: `document-templates.e2e.ts` line 253, `scroll.e2e.ts` line 15, `v11.e2e.ts` line 57 → `searchList`; `v13.e2e.ts` line 316 → `clearFilters`. The full e2e run finds any other one: change it to a helper, never weaken it.
+**i18n:** `common:table.filtersAndOrder` "Filters & Order" · `common:table.filtersAndOrderOn` "Filters & Order ({{count, number}})" · `common:table.order` "Order" · `common:table.sort` removed (Order replaces it) · `common:table.filters` and `common:table.filtersOn` stay (the label, and the toggle of a list with no sort)
+**Tests:** `apps/web/src/components/ListBar.test.tsx`: replace "8 stay out, 9 fold" with: closed at first (filter buttons and the combobox not visible, `aria-expanded="false"`); the toggle's text in its four forms, with a count when a filter or a search text is on; opened, the "Filters" group and the combobox named "Order"; the toggle then has only its `aria-label` · `apps/web/src/pages/import/TemplatesImport.test.tsx`: adjust its combobox count only if the hidden body changes it · e2e `e2e/list-bar.e2e.ts`: the 390 px "Filters (1)" checks (lines 60-75 and 131) become: Clients shows **Filters & Order** closed; open, the labels **Filters** and **Order** are visible; with an email filter on and the card closed it reads **Filters & Order (1)**; at 1280 px the Order group's top equals the Filters group's top, and at 390 px it is below the Filters group with the same left (±1 px) · the sticky tests of Step 11 open the card first
+**Docs:** CLAUDE.md, the "Every list is a `DataTable`" rule: search, filters and sort are in the **Filters & Order** card `DataTable` draws above the list, closed at first; "The bar stays at the top" → "The card stays at the top" · `docs/dev/builder.md`, the "A list or table" row and the "A search box or filter above a table" mistake · `docs/adr/0028-card-lists.md`: the bar paragraph (line 18) describes the card instead of the fold, and line 24's "with **Filters** open" · wiki: `wiki/Catalog.md` line 33, the one place that explains it: "Above every list, **Filters & Order** opens the search, the filters and the order; it starts closed and counts the filters that are on, as **Filters & Order (2)**." · `wiki/Projects.md` lines 60-69: the card, and the **Sort** row becomes **Order** · every other "in the bar above the list / table / it / each table" (`grep -rn "bar above" wiki`: Accessories, Alerts, Clients, Documents, Emails ×2, Filament-Review, Filament, Maintenance, Orders, Printers, Prints, Projects-Settings, Quotes, Stats ×2) becomes "in **Filters & Order** above the list" (same noun as before) · `wiki/Stats.md` line 111: "pick **Total cost** under **Order** in **Filters & Order** above it" · screenshots: in Step 18
+**Checks:** `pnpm check:changed --step 29`, then all of `pnpm test:e2e`: every list's bar changes
+**Done when:** every list shows a slim **Filters & Order** card, closed, with the count of the filters on; open, it shows only the icon, **Filters** over the search and filters, **Order** over the order; when Order doesn't fit beside the filters it is on the second line at the left
+**Commit:** `feat(lists): filters and order in a slim card, closed at first`
+**Handoff:** -
+**Fix list:** -
+**Verify log:** -
+
 ### Step 18 - No list scrolls sideways: the test, and new screenshots
 **Status:** todo
 **Builder:** Qwen · high · **Verifier:** Sonnet · Medium
-**Needs:** Steps 13, 14, 14b, 15, 16 and 17
+**Needs:** Steps 13, 14, 14b, 15, 16, 17, 27, 28, 28b and 29
 **Read first:** `e2e/list-cards.e2e.ts` · `e2e/app.e2e.ts` lines 255-290 (every route at several widths) · `scripts/screenshots.shot.ts`
 **Copy from:** `e2e/app.e2e.ts`, its loop over the routes
 **Scope:**
@@ -720,7 +818,7 @@ Worked example: a file with `builtin-quote` (changed) and `a1b2` "Christmas", on
 2. The same loop checks that a page's lists have their bar, and that every card in several lines has a title that isn't empty.
 3. Fix what the test finds in the page it finds it in. More than a class or a column setting: say so in the Doubts instead.
 4. `pnpm screenshots`: all the lists' pictures in `docs/images` again. In `scripts/screenshots.shot.ts` add one at 390 x 844, `wiki-list-phone.png` (Prints).
-5. Read the texts of Steps 7 to 17 once more against the app: `grep -rniE "column header|Show archived|List view|Grid view|click a heading" wiki docs README.md CLAUDE.md` finds nothing that is no longer true.
+5. Read the texts of Steps 7 to 17 and 27 to 29 once more against the app: `grep -rniE "column header|Show archived|List view|Grid view|click a heading|As listed|bar above|\*\*Sort\*\*" wiki docs README.md CLAUDE.md` finds nothing that is no longer true.
 **i18n:** none
 **Tests:** the ones above
 **Docs:** `wiki/Catalog.md` or the page that explains how a list works: `wiki-list-phone.png` with its alt text · README "features": lists fit any screen, one line · `docs/adr/0028-card-lists.md`: accepted, with the widths tested · screenshots: yes, all
@@ -735,7 +833,7 @@ Worked example: a file with `builtin-quote` (changed) and `a1b2` "Christmas", on
 **Status:** todo
 **Builder:** Claude · Haiku · Low · **Verifier:** none (the release checks are its verification)
 **Scope:** `/release stable 6.7.0`: CHANGELOG (only what changed since the last 6.7.0 pre-release, on top of its entry), version `6.7.0` in root, `apps/*` and `packages/*`, README Status line, docs naming the version, `pnpm version:check`, the full suite by the timeout rules. Commit on `dev`, fast-forward `main` to `dev`, push both, tag `v6.7.0` on `main`. Check the run, the release and the wiki.
-**Done when:** steps 1 to 18 are `verified` (steps 19 to 26b are the 6.8.0 plan: they stay out of this release, verified or not); `main`, `dev` and the tag are pushed; the workflow is green; the release is the latest.
+**Done when:** steps 1 to 18 and 27 to 29 are `verified` (steps 19 to 26b are the 6.8.0 plan: they stay out of this release, verified or not); `main`, `dev` and the tag are pushed; the workflow is green; the release is the latest.
 
 <!-- 6.8.0 plan, steps 19 to 26b, built after Release 6.7.0 above: add spools by scanning the code on the box, with the Open Filament Database (OFD, https://openfilamentdatabase.org, MIT) as an integration. Design agreed with the user on 2026-12-22; the decisions are written into docs/adr/0029-filament-codes-and-ofd.md by Step 20. Facts checked that day against OFD 2026.12.21: all.json.gz is 3.7 MB, served as application/gzip with no content-encoding (unzip in code); tables brands, materials, filaments, variants, sizes linked by id (sizes.variant_id > variants.filament_id > filaments.brand_id, filaments.material_id); sizes.gtin (the old `ean` is gone), sizes.article_number, filament_weight, spool_refill; variants.name, color_hex, color_hexes, slug; 97 barcodes and 46 brand + filament code pairs point to more than one color; 784 barcodes are 12 digits; 16 have a wrong check digit; the OFD site's pages are /brands/<brand slug>/<material slug>/<filament slug>/<color slug> (Bambu Lab PLA Matte Plum = /brands/bambu_lab/PLA/matte/plum; names can't be turned into slugs); test case: GTIN 6977252427500 is not in OFD, Bambu Lab filament code 11204 = PLA / PLA Matte / Plum / #950051 / 1000 g. -->
 
