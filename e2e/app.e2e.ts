@@ -306,13 +306,48 @@ test("mobile: the bottom bar shows Projects, and More reaches Printers", async (
   await page.setViewportSize({ width: 375, height: 800 });
   await page.goto("/");
   const bar = page.getByRole("navigation", { name: "Main navigation" });
-  for (const name of ["Home", "Filament", "Projects", "Prints", "More"]) {
+  for (const name of ["Filament", "Projects", "Prints", "Quotes", "More"]) {
     await expect(bar.getByText(name, { exact: true })).toBeVisible();
   }
+  await expect(bar.getByRole("link", { name: "Home" })).toHaveCount(0);
   await expect(bar.getByRole("link", { name: "Printers" })).toHaveCount(0);
   await page.getByRole("button", { name: "More" }).click();
   await page.getByRole("dialog").getByRole("link", { name: "Printers" }).click();
   await expect(page).toHaveURL(/\/printers$/);
+});
+
+test("the logo goes home, in the sidebar and on a phone", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/printers");
+  await page
+    .getByRole("complementary")
+    .getByRole("link", { name: "3D Maker Suite", exact: true })
+    .click();
+  await expect(page).toHaveURL(/\/$/);
+
+  await page.setViewportSize({ width: 375, height: 800 });
+  await page.goto("/printers");
+  await page.getByRole("main").getByRole("link", { name: "3D Maker Suite", exact: true }).click();
+  await expect(page).toHaveURL(/\/$/);
+
+  // Home sits in the More sheet now: it is not the current page on /printers.
+  await page.goto("/printers");
+  await page.getByRole("button", { name: "More" }).click();
+  const home = page.getByRole("dialog").getByRole("link", { name: "Home" });
+  await expect(home).not.toHaveAttribute("data-status", "active");
+  await home.click();
+  await expect(page).toHaveURL(/\/$/);
+});
+
+test("mobile: with Accounting off the bottom bar has no Quotes", async ({ page, app }) => {
+  await app.api("PATCH", "/api/preferences", { accountingEnabled: false });
+  await page.setViewportSize({ width: 375, height: 800 });
+  await page.goto("/");
+  const bar = page.getByRole("navigation", { name: "Main navigation" });
+  for (const name of ["Filament", "Projects", "Prints", "More"]) {
+    await expect(bar.getByText(name, { exact: true })).toBeVisible();
+  }
+  await expect(bar.getByRole("link", { name: "Quotes" })).toHaveCount(0);
 });
 
 test("hub switch: off by default, and waits for user accounts", async ({ page }) => {

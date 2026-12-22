@@ -95,15 +95,15 @@ function Brand({ mobile = false }: { mobile?: boolean }) {
   );
   if (mark === "logo") {
     return (
-      <div className={wrap}>
+      <Link to="/" aria-label={name} className={wrap}>
         <img src={logo} alt={name} className="h-auto max-h-16 w-full object-contain" />
-      </div>
+      </Link>
     );
   }
   if (mark === "wordmark") {
     // The horizontal logo replaces icon + name; the narrow sidebar keeps the icon.
     return (
-      <div className={wrap}>
+      <Link to="/" aria-label={name} className={wrap}>
         <img
           src="/logo.svg"
           alt={name}
@@ -112,18 +112,18 @@ function Brand({ mobile = false }: { mobile?: boolean }) {
         {!mobile && (
           <img src="/icon.svg" alt={name} className="size-8 shrink-0 object-contain lg:hidden" />
         )}
-      </div>
+      </Link>
     );
   }
   return (
-    <div className={wrap}>
+    <Link to="/" aria-label={name} className={wrap}>
       {mark === "logo+name" ? (
         <img src={logo} alt={name} className="size-8 shrink-0 rounded-md object-contain" />
       ) : (
         <img src="/icon.svg" alt={name} className="size-8 shrink-0 object-contain" />
       )}
       <span className={cx("truncate", !mobile && "hidden lg:inline")}>{name}</span>
-    </div>
+    </Link>
   );
 }
 
@@ -465,7 +465,13 @@ function BottomNav() {
       >
         <div className="flex flex-col gap-0.5">
           {more.map((i) => (
-            <Link key={i.to} to={i.to} className={linkClass} onClick={() => sheet.current?.close()}>
+            <Link
+              key={i.to}
+              to={i.to}
+              activeOptions={{ exact: i.to === "/" }}
+              className={linkClass}
+              onClick={() => sheet.current?.close()}
+            >
               <i.icon className="size-4.5" aria-hidden />
               {t(i.label)}
               <Badge to={i.to} />

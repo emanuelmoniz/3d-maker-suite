@@ -75,7 +75,7 @@ The **Accounting** switch is for the Admin role and is on by default. It reads *
 
 Turned off:
 
-- The menu loses its **Accounting** group (**Quotes**, **Orders** and **Clients**), and Settings loses its [Accounting](Accounting-Settings.md) and [Documents](Documents.md) tabs.
+- The menu loses its **Accounting** group (**Quotes**, **Orders** and **Clients**), and Settings loses its [Accounting](Accounting-Settings.md) and [Documents](Documents.md) tabs. On a phone, the bottom bar loses **Quotes**.
 - An address of those pages opens the dashboard and says **Accounting is off. An admin can turn it on in Settings.**
 - A project's page loses its **Saved quotes** and **Orders** sections, and a print loses its **Order**. A print that is in an order stays in it.
 - The link **Cost settings: wear and pricing** appears under the switch, for people who may change the wear count and the pricing defaults. The currency and the energy price moved to **General** above; the wear count still counts in every print's cost, so [Quotes settings](Quotes-Settings.md) stays open.

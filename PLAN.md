@@ -33,7 +33,7 @@ Only the plan in progress lives here. Earlier plans: 6.6.0 is in its release com
 | 3b | Email templates: "Use the default accent color" | todo | Qwen | high | Sonnet | Medium |
 | 3 | The default accent for emails and documents: the app's, or the company's with user accounts | todo | Qwen | high | Opus | High |
 | 2 | Settings: pick your own accent color | todo | Qwen | high | Sonnet | Medium |
-| 1 | App logo links to Home; on a phone, Quotes takes Home's place in the bottom bar | todo | Qwen | high | Sonnet | Medium |
+| 1 | App logo links to Home; on a phone, Quotes takes Home's place in the bottom bar | built | Qwen | high | Sonnet | Medium |
 
 <!-- steps:end -->
 
@@ -59,7 +59,7 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 <!-- /plan-step appends new steps here, before the release section, with the template in .claude/skills/plan-step/SKILL.md. -->
 
 ### Step 1 - App logo links to Home; on a phone, Quotes takes Home's place in the bottom bar
-**Status:** todo
+**Status:** built
 **Builder:** Qwen · high · **Verifier:** Sonnet · Medium
 **Needs:** none
 **Read first:** `apps/web/src/shell/AppShell.tsx` (`Brand`, `BottomNav`, `SideLink`) · `apps/web/src/shell/nav.ts` (`primary`) · `e2e/app.e2e.ts` lines 297-316 (the two mobile tests)
@@ -74,7 +74,13 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 **Checks:** `pnpm check:changed --step 1 --e2e e2e/app.e2e.ts e2e/responsive.e2e.ts`
 **Done when:** clicking the logo opens Home on a wide screen, with the narrow sidebar and on a phone; the phone's bar is Filament, Projects, Prints, Quotes, More; Home is in More and shows as current only on Home
 **Commit:** `feat(shell): the logo opens Home, and Quotes replaces it in the phone's bottom bar`
-**Handoff:** -
+**Handoff:**
+- Changed: `apps/web/src/shell/AppShell.tsx` - `Brand`'s three returns wrap the logo in `<Link to="/" aria-label={name}>`; the More sheet links get `activeOptions={{ exact: i.to === "/" }}`
+- Changed: `apps/web/src/shell/nav.ts` - `primary` off `/`, on `/quotes`
+- Changed: `e2e/app.e2e.ts` - bottom-bar test lists Filament/Projects/Prints/Quotes/More and no Home link; new tests for the logo (sidebar, phone, More sheet's Home not active) and Accounting off
+- Changed: `wiki/Home.md`, `wiki/Settings-General.md` - the phone bar, More with Home, the logo opens Home; Accounting off drops Quotes from the bar
+- Checks: `pnpm check:changed --step 1 --e2e e2e/app.e2e.ts e2e/responsive.e2e.ts` → PASS lint, typecheck, i18n:check, wiki:check, vitest related, web build, e2e (26 passed, default timeouts)
+- Doubts: none. `wiki/Dashboard.md` says nothing about how to reach Home, so its conditional doc change did not apply. Screenshots not re-run, as the step says.
 **Fix list:** -
 **Verify log:** -
 

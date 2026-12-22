@@ -15,7 +15,7 @@ The app carries its own copy of the guide, for the version you have installed. O
 ## Finding your way in the app
 
 - **On a computer**, the menu is on the left, in groups: **Overview**, **Equipment**, **Work**, **Accounting** and **Insights**. **Settings**, your name and the theme switch are at the bottom. On a narrow window the menu shows only icons.
-- **On a phone**, a bar at the bottom holds **Home**, **Filament**, **Projects** and **Prints**. **More** opens the other pages, **Settings**, your account and the theme switch.
+- **On a phone**, a bar at the bottom holds **Filament**, **Projects**, **Prints** and **Quotes** (without **Quotes** when Accounting is off). **More** opens the other pages, **Home** included, plus **Settings**, your account and the theme switch. The logo at the top opens **Home** on every screen size.
 - You only see the pages your role lets you open. **Alerts** carries a count of unread alerts.
 - The foot of each page shows the version and links to the website and GitHub.
 - Each page has a **Help** icon (a question mark) next to its title. It opens this guide in a new tab, at the part that explains that page, in the app's own copy. On a **Settings** tab it opens the section for that tab.

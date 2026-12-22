@@ -39,7 +39,6 @@ export const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
         icon: House,
         label: "nav:items.home.label",
         description: "nav:items.home.description",
-        primary: true,
       },
     ],
   },
@@ -98,6 +97,7 @@ export const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
         icon: Calculator,
         label: "nav:items.quotes.label",
         description: "nav:items.quotes.description",
+        primary: true,
         needsPref: "accountingEnabled",
       },
       {
