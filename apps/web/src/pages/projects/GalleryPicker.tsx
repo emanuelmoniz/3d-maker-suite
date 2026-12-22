@@ -116,7 +116,7 @@ export function GalleryPicker({
               </button>
             )}
           </div>
-          <p className="break-all px-2 py-1.5 text-xs">{f.path}</p>
+          <p className="wrap-anywhere px-2 py-1.5 text-xs">{f.path}</p>
         </li>
       ))}
     </ul>

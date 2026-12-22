@@ -2,7 +2,7 @@ import type { PresetSetting, PresetSettings } from "@3d-maker-suite/core";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { Download } from "lucide-react";
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { Button } from "../../components/Button.tsx";
 import { api } from "../../lib/api.ts";
@@ -17,6 +17,21 @@ const UNREADABLE = {
 
 /** Values longer than this fold to two lines until asked for (start G-code runs to hundreds). */
 const LONG = 140;
+
+/** A setting's key with a break chance after each `_`, so a long one wraps at its words. */
+function atUnderscores(text: string) {
+  let at = 0;
+  return text.split(/(?<=_)/).map((part) => {
+    const start = at;
+    at += part.length;
+    return (
+      <Fragment key={start}>
+        {start > 0 && <wbr />}
+        {part}
+      </Fragment>
+    );
+  });
+}
 
 /** A setting's value: folded when long, and wrapped so G-code and lists never widen the page. */
 function Value({ text }: { text: string }) {
@@ -231,9 +246,9 @@ export function AllSettings({ path, name }: { path: string; name: string }) {
                 >
                   <th
                     scope="row"
-                    className="block break-all font-mono text-sm font-normal sm:table-cell sm:w-1/4 sm:px-3 sm:py-2 sm:align-top"
+                    className="block wrap-anywhere font-mono text-sm font-normal sm:table-cell sm:w-1/4 sm:px-3 sm:py-2 sm:align-top"
                   >
-                    {s.key}
+                    {atUnderscores(s.key)}
                   </th>
                   <td className="block sm:table-cell sm:px-3 sm:py-2 sm:align-top">
                     <Value text={s.value} />

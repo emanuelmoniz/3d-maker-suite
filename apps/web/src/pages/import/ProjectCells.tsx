@@ -114,7 +114,7 @@ export function FolderCell({
       )}
       <span
         className={cx(
-          "break-all",
+          "wrap-anywhere",
           missing && "rounded-md px-2 py-1 font-medium text-warn ring-1 ring-warn",
           folder && !create && !missing && "sr-only",
         )}

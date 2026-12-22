@@ -259,7 +259,7 @@ export function PathPicker({
                     ),
                 )
                 .map((c) => (
-                  <li key={c.path} className="flex items-center gap-1 break-all">
+                  <li key={c.path} className="flex items-center gap-1 wrap-anywhere">
                     <span aria-hidden="true">›</span>
                     <button
                       type="button"
@@ -330,7 +330,7 @@ export function PathPicker({
                   }}
                 >
                   <span aria-hidden="true">{s.device ? "💻" : "🖥️"}</span>
-                  <span className="break-all">{s.name}</span>
+                  <span className="wrap-anywhere">{s.name}</span>
                 </button>
               </li>
             ))}
@@ -356,7 +356,7 @@ export function PathPicker({
                   onClick={() => (e.type === "dir" ? setPath(e.path) : pick(e.path))}
                 >
                   <span aria-hidden="true">{e.type === "dir" ? "📁" : "📄"}</span>
-                  <span className="break-all" title={within ? e.path : undefined}>
+                  <span className="wrap-anywhere" title={within ? e.path : undefined}>
                     {e.name}
                   </span>
                 </button>

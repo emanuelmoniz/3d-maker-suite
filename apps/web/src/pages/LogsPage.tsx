@@ -124,13 +124,13 @@ export function LogsPage() {
                 cell: (r) =>
                   r.detail ? (
                     <details>
-                      <summary className="cursor-pointer break-all">{r.message}</summary>
+                      <summary className="cursor-pointer wrap-anywhere">{r.message}</summary>
                       <pre className="mt-1 max-h-72 max-w-full overflow-auto rounded-md bg-surface-2 p-2 text-xs">
                         {JSON.stringify(r.detail, null, 2)}
                       </pre>
                     </details>
                   ) : (
-                    <span className="break-all">{r.message}</span>
+                    <span className="wrap-anywhere">{r.message}</span>
                   ),
                 sort: "message",
                 filter: "message",

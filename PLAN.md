@@ -52,7 +52,7 @@ Only the plan in progress lives here. Earlier plans: 6.6.0 is in its release com
 | 58b | Spools list: the title is the number and the colour, with Brand and Name columns | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 58 | Spools list: sort by number and by name, filter by brand and by name (the API) | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 57b | Two pages that scroll sideways on a phone: a preset's layer chips and a catalog image row | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
-| 57 | No word split mid-letter: `break-all` goes, setting names wrap at their `_` | todo | Qwen | medium | Sonnet | Low | Sonnet | Medium |
+| 57 | No word split mid-letter: `break-all` goes, setting names wrap at their `_` | ✅ verified | Qwen | medium | Sonnet | Low | Sonnet | Medium |
 | 56b | Filters & Order: Order moves to the next line first, the filters wrap only after | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 56 | Filters & Order: the rule that moves Order first, and its measure (the maths) | ✅ verified | Qwen | xhigh | Sonnet | High | Sonnet | Medium |
 | 55 | Cards: a card's fields per row follow the window, so a resize never takes them back | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
@@ -1498,7 +1498,7 @@ As in Steps 40 and 44 the layout is judged on the card's inside **minus `shellBo
 - Round 1 · verified · clean · nothing
 
 ### Step 57 - No word split mid-letter: `break-all` goes, setting names wrap at their `_`
-**Status:** todo
+**Status:** verified
 **Local builder:** Qwen · medium · **Claude builder:** Sonnet · Low · **Verifier:** Sonnet · Medium
 **Needs:** none
 **Read first:** the lines of Scope 1 (each one class) · `apps/web/src/pages/presets/AllSettings.tsx` lines 1-12 (imports) and 222-252 (the settings table: the key's `th`) · `e2e/preset-settings.e2e.ts` lines 47-75 (the preset page test this step extends)
@@ -1532,7 +1532,8 @@ As in Steps 40 and 44 the layout is judged on the card's inside **minus `shellBo
 **Commit:** `fix(ui): words never split mid-letter; setting names wrap at their underscores`
 **Handoff:** -
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · clean · nothing
 
 ### Step 57b - Two pages that scroll sideways on a phone: a preset's layer chips and a catalog image row
 **Status:** todo

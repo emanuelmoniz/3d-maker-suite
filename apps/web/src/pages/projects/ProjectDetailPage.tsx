@@ -431,7 +431,7 @@ export function ProjectDetailPage() {
         }
       />
       {(ok || project.folderState === "offline") && project.folderPath && (
-        <p className="-mt-3 mb-4 flex flex-wrap items-center gap-2 break-all text-muted">
+        <p className="-mt-3 mb-4 flex flex-wrap items-center gap-2 wrap-anywhere text-muted">
           {folderLabel(project.folderPath, roots)}
           {project.folderState === "offline" && <RootStateBadge state="offline" />}
         </p>

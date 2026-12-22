@@ -66,6 +66,9 @@ test("a preset page lists every setting of its file, each with where it comes fr
   await expect(row("nozzle_temperature")).toContainText("220");
   await expect(row("nozzle_temperature")).toContainText("This preset");
   await expect(row("cool_plate_temp")).toContainText("fdm_filament_common");
+  // A long key wraps at its `_`, never mid-letter (6.7.0 Step 57).
+  await expect(row("cool_plate_temp").locator("th wbr")).toHaveCount(2);
+  await expect(row("cool_plate_temp").locator("th")).toHaveText("cool_plate_temp");
 
   // A layer chip narrows the list; the search narrows it further.
   await page.getByRole("button", { name: /^fdm_filament_common/ }).click();

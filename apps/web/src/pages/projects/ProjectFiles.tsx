@@ -290,12 +290,12 @@ function Row({ entry, depth, ctx }: { entry: ProjectFileEntry; depth: number; ct
               <ChevronRight className="size-4 shrink-0" aria-hidden />
             )}
             <Folder className="size-4 shrink-0 text-muted" aria-hidden />
-            <span className="break-all font-medium">{entry.name}</span>
+            <span className="wrap-anywhere font-medium">{entry.name}</span>
           </button>
         ) : (
           <span className="flex min-h-9 min-w-0 grow basis-48 items-center gap-2 pl-6">
             <FileIcon className="size-4 shrink-0 text-muted" aria-hidden />
-            <span className="break-all">{entry.name}</span>
+            <span className="wrap-anywhere">{entry.name}</span>
             <span className="shrink-0 text-muted">{formatSize(entry.size)}</span>
           </span>
         )}
@@ -475,7 +475,9 @@ function useUploads(project: ProjectDetail, sha256Of: (path: string) => string |
                 key={u.key}
                 className="flex flex-col gap-1 rounded-md border border-border bg-surface-2 p-2"
               >
-                <span className="break-all">{t("projects:files.uploading", { name: u.name })}</span>
+                <span className="wrap-anywhere">
+                  {t("projects:files.uploading", { name: u.name })}
+                </span>
                 <progress
                   className="h-2 w-full accent-accent"
                   aria-label={u.name}
@@ -910,7 +912,7 @@ export function DeviceFileList({ project }: { project: ProjectDetail }) {
                 <div style={indent(dirOf(dir))} className="flex items-center gap-2 py-1 pr-2">
                   <span className="flex min-h-9 min-w-0 grow items-center gap-2">
                     <Folder className="size-4 shrink-0 text-muted" aria-hidden />
-                    <span className="break-all font-medium">{name}</span>
+                    <span className="wrap-anywhere font-medium">{name}</span>
                   </span>
                   {download(dir, name)}
                   {write(
@@ -935,7 +937,7 @@ export function DeviceFileList({ project }: { project: ProjectDetail }) {
                     >
                       <span className="flex min-h-9 min-w-0 grow basis-48 items-center gap-2">
                         <FileIcon className="size-4 shrink-0 text-muted" aria-hidden />
-                        <span className="break-all">{file}</span>
+                        <span className="wrap-anywhere">{file}</span>
                         <span className="shrink-0 text-muted">{formatSize(f.size)}</span>
                       </span>
                       <SavedBy saved={saved.get(f.path)} />
