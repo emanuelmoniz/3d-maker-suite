@@ -123,6 +123,11 @@ describe("a step's commits", { timeout: 30_000 }, () => {
     expect(stepFiles("10", dir)).toEqual(["a", "new"]);
   });
 
+  it("finds a WIP commit whose scope holds brackets", () => {
+    commit("wip(test(web)): step 10 - A", { a: "1\n" });
+    expect(stepCommits("10", dir).map((c) => c.subject)).toEqual(["wip(test(web)): step 10 - A"]);
+  });
+
   it("squashes steps built back to back, in order, with their fixes", () => {
     commit("wip(web): step 10 - A", {
       a: "1\n",

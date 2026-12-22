@@ -17,7 +17,9 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
-const WIP = /^wip\([^)]*\): step (\S+) - /;
+// The scope may hold one pair of brackets: a builder sometimes writes the Commit line's type in it,
+// as in "wip(test(lists)): step 18 - ...".
+const WIP = /^wip\((?:[^()]|\([^()]*\))*\): step (\S+) - /;
 
 const gitIn =
   (cwd) =>
