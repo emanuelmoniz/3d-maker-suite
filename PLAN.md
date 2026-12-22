@@ -1,6 +1,6 @@
 # 3D Maker Suite - Plan 6.8.0 (open plan)
 
-Steps 19 to 26b, 30, 31, 46 to 46g and 45 are 6.8.0 (scan codes to add spools, the Open Filament Database, logs with types, detail levels, statistics and a size alert) and end with the 6.8.0 release step. 6.7.0 shipped as its verified steps (alpha.1 and alpha.2 first, then the stable release) and is in its release commit, `git show 4b5627b4a935f4e5e9ab6085e09708d261757553:PLAN.md`. A 6.8.0 step is built only after 6.7.0 is released, so no 6.8.0 work lands in 6.7.0.
+Steps 19 to 26b, 30, 31, 46 to 46g, 47 and 45 are 6.8.0 (scan codes to add spools, the Open Filament Database, logs with types, detail levels, statistics and a size alert, the email history's clean up without Delete messages) and end with the 6.8.0 release step. 6.7.0 shipped as its verified steps (alpha.1 and alpha.2 first, then the stable release) and is in its release commit, `git show 4b5627b4a935f4e5e9ab6085e09708d261757553:PLAN.md`. A 6.8.0 step is built only after 6.7.0 is released, so no 6.8.0 work lands in 6.7.0.
 
 Only the plan in progress lives here. Earlier plans: 6.6.0 is in its release commit, `git show 512acbd99bd3e7ae8ada7acb3c16fcfadc0124d0:PLAN.md`; 4.1.0 to 6.5.0 were removed on 2026-12-16, `git show b9acda840c26a709211436fe2c0b3498bfb273f0:PLAN.md`. Hardware tests still to run are in `plans/real-world-tests.md` (R1 to R16).
 
@@ -12,6 +12,7 @@ Only the plan in progress lives here. Earlier plans: 6.6.0 is in its release com
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Release 6.8.0 | Docs, push & stable release | todo | none | - | Haiku | Low | none | - |
 | 45 | Closing: 6.8.0's screens, the sideways test again, and new screenshots | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 47 | Email history: remove "Delete messages", keep Delete attachments and Delete emails | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 46g | Alert when the logs grow large while rotation is off: every N MB (100 by default), again after a dismiss | todo | none | - | Sonnet | High | Opus | High |
 | 46f | Logs statistics, and delete the filtered entries | todo | Qwen | xhigh | Sonnet | High | Sonnet | Medium |
 | 46e | Background jobs in the log: projects, slicing, backups, alerts, updates and pruning | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
@@ -880,23 +881,59 @@ Don't change what a message says unless listed; the sink adds an error's message
 **Verify log:** -
 
 
+### Step 47 - Email history: remove "Delete messages", keep Delete attachments and Delete emails
+**Status:** todo
+**Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
+**Needs:** none
+**Read first:** `apps/web/src/pages/emails/EmailHistory.tsx` (all: `ACTIONS`, the Clean up buttons and their dialog) · `packages/core/src/schemas/sentEmails.ts` lines 82-104 (`sentEmailStatsSchema.cleanable`, `CLEAN_EMAIL_ACTIONS`) · `apps/server/src/routes/emails.ts` lines 123-142 (`targets`) and 186-298 (`/stats`, `/clean`) · `apps/server/src/emails.test.ts` lines 201-226, 267-348, 403-419 and 450-462
+**Copy from:** nothing new: this step only removes the `content` action, everywhere it is named (`grep -rn '"content"\|contents\|contentBody\|Delete messages' apps/web/src/pages/emails apps/web/src/locales/en/emails.json apps/server/src/routes/emails.ts apps/server/src/emails.test.ts packages/core/src/schemas/sentEmails.ts e2e/emails.e2e.ts wiki/Emails.md docs/architecture.md`)
+**Scope:** The email history's **Clean up** offers only **Delete attachments** and **Delete emails** (the user's rule: deleting an email's message while keeping its attachments has no use). The action goes from the API too, so nothing can still do it. Emails whose message was already deleted by an earlier version keep showing "The message was deleted on {date}." and keep Send again disabled: the `contentRemovedAt` column, `email_content_removed` on Send again and the `emails:detail` texts `contentRemoved` / `contentMissing` stay untouched. **Messages size** in the statistics stays.
+1. `packages/core/src/schemas/sentEmails.ts`:
+   - `CLEAN_EMAIL_ACTIONS = ["attachments", "emails"] as const`;
+   - `cleanable: z.object({ emails: count, attachments: count })` (no `contents`).
+2. `apps/server/src/routes/emails.ts`:
+   - `targets`: remove the `content:` entry (only `emails` and `attachments` are left);
+   - `/stats`: remove `contents: targets(db, "content", mine).length,` from `cleanable`;
+   - `/clean`: the transaction becomes `if (action === "emails") db.delete(emails).where(among(emails.id, ids)).run(); else removeFiles(isNull(emailAttachments.cid));` (the old `else` branch that cleared `html`/`text` and set `contentRemovedAt` goes). Drop imports that are no longer used (`or`, `isNotNull` if nothing else uses them; `pnpm lint` tells).
+3. `apps/web/src/pages/emails/EmailHistory.tsx`: remove the `content` entry from `ACTIONS` (two buttons are left, in the order Delete attachments, Delete emails). Nothing else changes in the file.
+4. `apps/web/src/locales/en/emails.json` `history.clean`: remove `content`, `contentBody_one`, `contentBody_other`. Keep `stats.contentSize` and the detail page's `contentRemoved` / `contentMissing`.
+**i18n:** removed: `emails:history.clean.content`, `emails:history.clean.contentBody_one`, `emails:history.clean.contentBody_other` · nothing added
+**Tests:** `apps/server/src/emails.test.ts`:
+- the `cleanable` objects at lines 211, 218, 455 and 460 lose `contents`;
+- remove the test "deletes the message and the pictures inside it, and keeps the line and its files" (line 293);
+- in "deletes nothing when another number matches than was confirmed" loop over `["emails", "attachments"]` only, and add after the loop: `expect((await clean("content", 0)).statusCode).toBe(400);` (the helper at line 128), before the existing checks that nothing changed;
+- in "refuses without the message, …" (line 415) replace `await clean("content", 1, "type=quote");` with a direct update that stands for an email cleaned by an older version: `db.update(schema.emails).set({ html: null, text: null, contentSize: 0, contentRemovedAt: new Date().toISOString() }).where(eq(schema.emails.id, ids.quote)).run();` (the 409 `email_content_removed` check after it stays).
+e2e `e2e/emails.e2e.ts` lines 880-887: replace the "Delete messages" block with `await page.goto("/settings/emails");` and `await expect(history.getByRole("button", { name: /Delete messages/ })).toHaveCount(0);` plus a check that `history.getByRole("button", { name: /Delete emails/ })` is visible.
+**Docs:** `wiki/Emails.md`:
+- "### Cleaning": "offers three actions" → "offers two actions"; remove the **Delete messages** row of the table;
+- line 207: "An email whose message was deleted says …" → "An email whose message was deleted by a version before 6.8 says …" (keep the rest);
+- line 209 ("without the message it is disabled and says why") stays.
+`docs/architecture.md` line 446: `{ action: "attachments" | "content" | "emails", expected }` → `{ action: "attachments" | "emails", expected }`. Screenshots: no (Step 45 retakes `wiki-emails-settings.png`).
+**Checks:** `pnpm check:changed --step 47 --e2e e2e/emails.e2e.ts`
+**Done when:** Settings → Emails → Email history's Clean up shows only Delete attachments and Delete emails; `POST /api/emails/clean` refuses `action: "content"` with 400; an email whose message an older version deleted still says so and can't be sent again; `wiki/Emails.md` lists two actions
+**Commit:** `feat(emails): the history cleans attachments or whole emails, no longer messages alone`
+**Handoff:** -
+**Fix list:** -
+**Verify log:** -
+
+
 ### Step 45 - Closing: 6.8.0's screens, the sideways test again, and new screenshots
 **Status:** todo
 **Closing step:** yes (6.8.0's last step: every new 6.8.0 step goes above it, into its Needs and its Scope)
 **Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
-**Needs:** Steps 19 to 26b, 30, 31 and 46 to 46g (this re-runs the list and route tests on the screens they add, and photographs them)
+**Needs:** Steps 19 to 26b, 30, 31, 46 to 46g and 47 (this re-runs the list and route tests on the screens they add, and photographs them)
 **Read first:** Step 39's Scope (the same work for 6.7.0) · `e2e/list-cards.e2e.ts` (`LIST_ROUTES`, `seedLong`, the `for (const width of WIDTHS)` test) · `scripts/screenshots.shot.ts` (the README and wiki shots, one per screen of the route map) · `packages/core/src/wikiRoutes.ts` (the route map) · the Docs lines of Steps 19 to 31 above
 **Copy from:** Step 39 (its Scope 1 to 5), for what Steps 19 to 31 changed
-**Scope:** Steps 19 to 31 add the Catalog's Filament names and Filament colors tables, the spool form's color pick, the scan list and its camera, the Open Filament Database card in Catalog settings → Sources, the suggest dialog and the footer's credit. Steps 46 to 46g change Logs settings (two columns, Types to keep, Detail, Log rotation or Size warning), the Logs page (the Type column, statistics and the delete under the table, no Clear logs) and add the Logs are large alert. This step proves once, after all of them, that no list scrolls sideways and every route renders at every width, and takes every picture again, so the 6.8.0 release ships tests and pictures of the final screens. No app change is planned: a fix is only what the tests find.
+**Scope:** Steps 19 to 31 add the Catalog's Filament names and Filament colors tables, the spool form's color pick, the scan list and its camera, the Open Filament Database card in Catalog settings → Sources, the suggest dialog and the footer's credit. Steps 46 to 46g change Logs settings (two columns, Types to keep, Detail, Log rotation or Size warning), the Logs page (the Type column, statistics and the delete under the table, no Clear logs) and add the Logs are large alert. Step 47 leaves two buttons (Delete attachments, Delete emails) in Settings → Emails → Email history's Clean up. This step proves once, after all of them, that no list scrolls sideways and every route renders at every width, and takes every picture again, so the 6.8.0 release ships tests and pictures of the final screens. No app change is planned: a fix is only what the tests find.
 1. Run `e2e/list-cards.e2e.ts` (the four widths), `e2e/app.e2e.ts` (every route at several widths) and `e2e/logs.e2e.ts` (Steps 46b and 46f; the two-column Logs settings at 390 px must still be one column). A failure: fix it in the page or in `DataTable.tsx` when it is a class or a column setting; anything bigger goes in the Doubts.
 2. `LIST_ROUTES` in `list-cards.e2e.ts` names every page with a list, the new Catalog filament tables and the scan list included (`grep -rl "<DataTable" apps/web/src/pages`); `seedLong` gives the new tables long rows through the API Steps 20 and 22b add; add what is missing.
-3. Every new screen of Steps 19 to 31 has its shot, and the Logs tab and Logs settings shots (Steps 46b, 46f) are retaken with a few entries of each type so the statistics show figures, in `scripts/screenshots.shot.ts` (`wiki-<screen>.png`, one per screen of the route map) and its route in `wikiRoutes.ts`; add a missing one, as the existing shots do. Then `pnpm screenshots`, and commit only the images that changed (`git status docs/images`).
+3. Every new screen of Steps 19 to 31 has its shot, and the Logs tab and Logs settings shots (Steps 46b, 46f) are retaken with a few entries of each type so the statistics show figures, and `wiki-emails-settings.png` (Step 47) is retaken, in `scripts/screenshots.shot.ts` (`wiki-<screen>.png`, one per screen of the route map) and its route in `wikiRoutes.ts`; add a missing one, as the existing shots do. Then `pnpm screenshots`, and commit only the images that changed (`git status docs/images`).
 4. Stale text: the wiki pages Steps 19 to 31 changed (`git diff --stat <6.7.0 tag>..HEAD -- wiki`) still match the screens in the new pictures; fix a stale line in the page it is in. The alt texts of the pictures retaken still describe them.
 **i18n:** none
 **Tests:** e2e `e2e/list-cards.e2e.ts` (all of it) and `e2e/app.e2e.ts`, passing; new routes in `LIST_ROUTES` or `seedLong` if Scope 2 finds any
 **Docs:** what Scope 3 and 4 find in `wiki/`, `docs/` and README · screenshots: yes, all (`pnpm screenshots`)
 **Checks:** `pnpm check:changed --step 45 --e2e e2e/list-cards.e2e.ts e2e/app.e2e.ts e2e/logs.e2e.ts`, then `pnpm wiki:check`
-**Done when:** the sideways test passes for every list, the new ones included, at 390, 768, 1280 and 1440 px; `e2e/logs.e2e.ts` passes; `docs/images` shows 6.8.0's screens, the Logs tab and Logs settings included; `pnpm wiki:check` passes
+**Done when:** the sideways test passes for every list, the new ones included, at 390, 768, 1280 and 1440 px; `e2e/logs.e2e.ts` passes; `docs/images` shows 6.8.0's screens, the Logs tab, Logs settings and the Emails tab (two Clean up buttons) included; `pnpm wiki:check` passes
 **Commit:** `test(lists): 6.8.0's screens, the sideways test and new screenshots`
 **Handoff:** -
 **Fix list:** -
@@ -907,4 +944,4 @@ Don't change what a message says unless listed; the sink adds an error's message
 **Status:** todo
 **Local builder:** none · **Claude builder:** Haiku · Low · **Verifier:** none (the release checks are its verification)
 **Scope:** `/release stable 6.8.0`: CHANGELOG (everything since 6.7.0, with the Open Filament Database version of the bundled copy), version `6.8.0` in root, `apps/*` and `packages/*`, README Status line, docs naming the version, `pnpm filaments:update` (Step 21b), `pnpm version:check`, the full suite by the timeout rules. Commit on `dev`, fast-forward `main` to `dev`, push both, tag `v6.8.0` on `main`. Check the run, the release and the wiki.
-**Done when:** steps 19 to 26b, 30, 31, 46 to 46g and 45 are `verified`; `main`, `dev` and the tag are pushed; the workflow is green; the release is the latest.
+**Done when:** steps 19 to 26b, 30, 31, 46 to 46g, 47 and 45 are `verified`; `main`, `dev` and the tag are pushed; the workflow is green; the release is the latest.
