@@ -158,9 +158,9 @@ The file has your clients' addresses and the messages you sent, so keep it where
 
 | Kind | Who may export |
 |---|---|
-| **Emails** | the role with the **Emails** switch, or **Quotes** at **Read** |
+| **Emails** | the role with the **Emails** switch, or **Quotes, orders and clients** at **Read** |
 | **Email templates** | the role with the **Emails** switch |
-| **Document templates** | **Quotes** at **Manage** |
+| **Document templates** | **Quotes, orders and clients** at **Manage** |
 
 ## Source review
 

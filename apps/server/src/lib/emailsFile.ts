@@ -65,11 +65,12 @@ export function emailsZip(db: Db, dataDir: string, types: readonly SentEmailType
   const zip = new yazl.ZipFile();
   const out = zip.outputStream as Readable;
   zip.on("error", (e) => out.destroy(e));
+  const ofTypes = inArray(emails.type, [...types]);
   const ids = db
     .select({ id: emails.id })
     .from(emails)
-    .where(inArray(emails.type, [...types]))
-    .orderBy(emails.sentAt)
+    .where(ofTypes)
+    .orderBy(emails.sentAt, emails.id)
     .all()
     .map((e) => e.id);
   const manifest: EmailsManifest = {
@@ -95,11 +96,17 @@ export function emailsZip(db: Db, dataDir: string, types: readonly SentEmailType
       cb(null, Readable.from([JSON.stringify(exportedEmail(row, filesOf(id)))]));
     });
 
-  // Once per content, and only what is still on disk.
+  // Once per content, and only what is still on disk. The emails by a subquery, not their ids: a
+  // long history would pass SQLite's limit of bound values.
   const stored = db
     .selectDistinct({ sha256: emailAttachments.sha256 })
     .from(emailAttachments)
-    .where(and(inArray(emailAttachments.emailId, ids), isNull(emailAttachments.removedAt)))
+    .where(
+      and(
+        inArray(emailAttachments.emailId, db.select({ id: emails.id }).from(emails).where(ofTypes)),
+        isNull(emailAttachments.removedAt),
+      ),
+    )
     .all()
     .map((f) => f.sha256);
   for (const sha256 of stored) {
