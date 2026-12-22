@@ -250,6 +250,20 @@ export async function openFilter(scope: Page | Locator, column: string) {
   return scope.locator("[popover]:popover-open").first();
 }
 
+/**
+ * Sets an `archivable` list's **Archived** filter (Step 9): opens it as `openFilter` does, picks
+ * Not archived, Archived or All, and applies.
+ */
+export async function showArchived(
+  scope: Page | Locator,
+  choice: "Not archived" | "Archived" | "All",
+) {
+  const popover = await openFilter(scope, "Archived");
+  await popover.getByRole("radio", { name: choice, exact: true }).check();
+  await popover.getByRole("button", { name: "Apply" }).click();
+  await expect(popover).toBeHidden();
+}
+
 /** Sorts a list through the bar's Sort and its direction. */
 export async function sortBy(
   scope: Page | Locator,

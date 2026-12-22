@@ -67,7 +67,7 @@ As in every list, the search, the filters and the sort are in the bar above the 
 | **Last print** | Only projects last printed in a date range |
 | **Tags** | Only projects with that tag. Shown when tags are on |
 | **Sort** | By **Project**, **Cost** or **Last print**. It starts at **Project**, descending, so the highest number comes first |
-| **Show archived** | Adds archived projects to the list |
+| **Archived** | **Not archived** (the default), **Archived** for only the archived projects, or **All** for both |
 
 **Clear filters** resets them. When nothing matches, the table says **No results**.
 
@@ -471,12 +471,12 @@ If you leave the page without pressing **Save**, it asks **Leave without saving?
 | What you see | What to do |
 |---|---|
 | **No projects yet** | Add folders in Projects settings and scan, or press **New project** |
-| A project is missing from the list | Check **Show archived** and the filters. Without **See everyone's projects**, you only see your own |
+| A project is missing from the list | Check the **Archived** filter and the others. Without **See everyone's projects**, you only see your own |
 | **Folder not found:** and a path | The folder is gone or not mounted. Mount it, or fix the path in Projects settings. Its projects stay |
 | **1 folder could not be read.** | The app has no right to read it. Check the folder's permissions |
 | **The project folder was not found** | Use **Recreate folder**, **Link another folder…** or **Unlink folder** |
 | **Couldn't save the project. Check the folder path and the link.** | The folder path doesn't exist, or the design page isn't a web address |
-| **Another project already has this number. It may be archived.** | Pick another number, or look for the other project with **Show archived** |
+| **Another project already has this number. It may be archived.** | Pick another number, or look for the other project with the **Archived** filter |
 | No **Edit**, **Upload files** or **Rename** | You can't change this project: no **Write** on **Projects**, someone else owns it, or its folder is on a workstation |
 | The 3D preview shows a picture and a note | See [3D preview](#3d-preview) |
 | **No estimate yet.** | Set up and slice the print. See [Print setup](#print-setup) |

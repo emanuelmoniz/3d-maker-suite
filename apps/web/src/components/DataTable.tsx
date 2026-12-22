@@ -58,7 +58,7 @@ type ServerProps = {
   filters?: Record<string, ColumnFilter>;
   /** The API's sort when `query.sort` is absent. */
   defaultSort?: string;
-  /** Adds a "Show archived" switch: archived rows join the active ones (`?archived=all`). */
+  /** Adds the Archived filter: Not archived (default), Archived (`?archived=true`) or All (`?archived=all`). */
   archivable?: boolean;
   /** What else the list is limited to, outside `query` (a client's orders): select all keeps to it. */
   scope?: ListQuery;
@@ -287,12 +287,12 @@ export function DataTable<T>({
         onChange={update}
         server={server ? { filters: server.filters, defaultSort: server.defaultSort } : undefined}
         archived={
-          server?.archivable ? (
-            <ShowArchived
-              checked={server.query.archived === "all"}
-              onChange={(on) => update({ archived: on ? "all" : "" })}
-            />
-          ) : undefined
+          server?.archivable
+            ? {
+                value: server.query.archived ?? "",
+                onChange: (v) => update({ archived: v }),
+              }
+            : undefined
         }
       />
       {bulk?.bar({
@@ -411,25 +411,6 @@ export function DataTable<T>({
         <Pager query={query} total={total} onChange={update} />
       )}
     </div>
-  );
-}
-
-/** The "Show archived" switch. DataTable renders it for an `archivable` list; grids reuse it. */
-export function ShowArchived({
-  checked,
-  onChange,
-  className,
-}: {
-  checked: boolean;
-  onChange: (on: boolean) => void;
-  className?: string;
-}) {
-  const { t } = useTranslation();
-  return (
-    <label className={cx("flex min-h-9 items-center gap-2", className)}>
-      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} />
-      {t("common:table.showArchived")}
-    </label>
   );
 }
 

@@ -33,7 +33,7 @@ export async function allRows<T>(path: string, query: ListQuery, key: (row: T) =
   }
 }
 
-/** Archived rows keep a list's table, and its "Show archived" switch, up with no active ones. */
+/** Archived rows keep a list's table, and its Archived filter, up with no active ones. */
 export const useHasArchived = (key: readonly unknown[], path: string, filter?: ListQuery) =>
   useListPage(key, path, { ...filter, archived: "true", pageSize: "1" }).data?.total !== 0;
 

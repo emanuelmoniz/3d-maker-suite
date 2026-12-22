@@ -30,7 +30,7 @@ The page header has two buttons:
 
 Under the tabs, a line says where rows come from. A row of small buttons under it jumps to each table of the view, in page order.
 
-Every table has the same kind of controls. Search, filter and sort in the bar above the list. **Show archived** finds archived rows. You can tick rows to archive, restore or delete many at once. How this works, and what blocks a delete, is on [Archive and delete](Archive-and-Delete.md).
+Every table has the same kind of controls. Search, filter and sort in the bar above the list. The **Archived** filter finds archived rows: **Archived** for only those, **All** for both. You can tick rows to archive, restore or delete many at once. How this works, and what blocks a delete, is on [Archive and delete](Archive-and-Delete.md).
 
 Each table has its own **Sync** button too. It runs only that table.
 
@@ -114,7 +114,7 @@ The slicer's filament presets. They have no add button. The columns are explaine
 
 A form opens from an **Add** button, or from a row's name. The back arrow goes back to the table the row is in. **Save** keeps your changes and **Cancel** goes back. Rows that exist already also have **Archive** and **Delete** in the header.
 
-If you save a name that is used already, the form says **An entry with this name already exists. It may be archived.** Look for it with **Show archived**.
+If you save a name that is used already, the form says **An entry with this name already exists. It may be archived.** Look for it with the **Archived** filter.
 
 ### Printer brand form
 
@@ -174,7 +174,7 @@ The same fields as the printer brand form: **Name**, **Website** and **Logo**.
 ### Hide something you don't use
 
 1. Find the row and press **Archive**.
-2. It no longer shows in the pickers. **Show archived** finds it again, and **Restore** brings it back.
+2. It no longer shows in the pickers. The **Archived** filter finds it again, and **Restore** brings it back.
 
 ## Related settings
 
@@ -195,7 +195,7 @@ The same fields as the printer brand form: **Name**, **Website** and **Logo**.
 | The add buttons don't show | Your role has no **Manage** on **Catalog** |
 | **Sync all** doesn't show | No source has a catalog table on **Auto**, or your role can't run syncs |
 | A name can't be changed | A slicer brought the row. Its name is locked |
-| **An entry with this name already exists** | Look for it with **Show archived**, then restore it |
+| **An entry with this name already exists** | Look for it with the **Archived** filter, then restore it |
 | A table is empty | Add rows by hand, or connect a slicer. See [Catalog settings](Catalog-Settings.md#sources) |
 
 ## Related pages

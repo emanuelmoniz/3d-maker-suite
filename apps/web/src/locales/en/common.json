@@ -122,7 +122,13 @@
     "max": "Max",
     "apply": "Apply",
     "clear": "Clear",
-    "showArchived": "Show archived",
+    "archived": {
+      "label": "Archived",
+      "no": "Not archived",
+      "only": "Archived",
+      "all": "All",
+      "withAll": "With archived"
+    },
     "actions": "Actions"
   },
   "archive": {
@@ -139,7 +145,7 @@
       "delete": "Delete {{name}}"
     },
     "archiveTitle": "Archive {{name}}?",
-    "archiveBody": "It leaves the lists and pickers. Its history stays, and stats and costs still count it. Show archived finds it, and Restore brings it back.",
+    "archiveBody": "It leaves the lists and pickers. Its history stays, and stats and costs still count it. The Archived filter finds it, and Restore brings it back.",
     "deleteTitle": "Delete {{name}}?",
     "deleteBody": "It is deleted for good. This can't be undone.",
     "restoreTitle": "Couldn't restore {{name}}",

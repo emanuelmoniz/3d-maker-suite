@@ -44,7 +44,7 @@ The table is called **Orders**:
 | **Price** | What you charge for the order |
 | **Created** | The date. Sorts and filters by date |
 
-The list starts with the highest number first. Search, filter and sort in the bar above the list. **Show archived**, archive, restore and delete work as on every list; see [Archive and delete](Archive-and-Delete.md). An order can't be deleted while prints belong to it. Archive it, or take the prints out first.
+The list starts with the highest number first. Search, filter and sort in the bar above the list. The **Archived** filter, archive, restore and delete work as on every list; see [Archive and delete](Archive-and-Delete.md). An order can't be deleted while prints belong to it. Archive it, or take the prints out first.
 
 The same table, with its own filter, also shows on a [client's page](Clients.md#client-details) and a [project's page](Projects.md#saved-quotes-and-orders). A section there only shows when there are orders.
 
@@ -154,7 +154,7 @@ You quoted a dragon print for `24.21` for 3 prints, and the client accepted.
 ### Stop tracking an order
 
 1. Open the order.
-2. Press **Archive**, or set the status to **Canceled**. Archive hides it from the list, and **Show archived** brings it back.
+2. Press **Archive**, or set the status to **Canceled**. Archive hides it from the list, and the **Archived** filter brings it back.
 
 ## Related settings
 
@@ -174,7 +174,7 @@ You quoted a dragon print for `24.21` for 3 prints, and the client accepted.
 | What you see | What to do |
 |---|---|
 | **This doesn't exist, or you can't open it.** | It was deleted. Go back to **Orders** |
-| **Another order has this number. It may be archived.** | Pick another number, or leave **Number** empty. **Show archived** finds the other order |
+| **Another order has this number. It may be archived.** | Pick another number, or leave **Number** empty. The **Archived** filter finds the other order |
 | **A project you removed still has prints in this order. Remove those prints first.** | Take its prints out of the order, then remove the project |
 | **Add at least one project to save the order.** | Add a project in the **Projects** field |
 | **Couldn't save the order.** | Try again. The server log has the reason |

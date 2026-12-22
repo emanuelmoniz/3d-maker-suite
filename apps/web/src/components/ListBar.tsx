@@ -1,6 +1,6 @@
 import type { ColumnFilter } from "@3d-maker-suite/core";
 import { ArrowDown, ArrowUp, ChevronDown, Filter, Search } from "lucide-react";
-import { type FormEvent, type ReactNode, useId, useState } from "react";
+import { type FormEvent, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { cx } from "../lib/cx.ts";
 import { formatDate, formatNumber } from "../lib/format.ts";
@@ -23,11 +23,11 @@ const MAX_INLINE = 8;
 
 /**
  * The bar above every list, drawn by `DataTable` from its columns (a page never adds its own): the
- * title column's search, one filter button per other column with a filter, **Clear filters**, and at
- * the right Show archived, **Sort** and its direction. Below `@2xl`, and at any width when there are
- * more than `MAX_INLINE` buttons, the buttons fold behind one **Filters** button that counts the ones
- * on; search, sort and Clear filters stay out. A list with nothing to search, filter, sort or archive
- * has no bar.
+ * title column's search, one filter button per other column with a filter (an `archivable` list's
+ * last one is **Archived**), **Clear filters**, and at the right **Sort** and its direction. Below
+ * `@2xl`, and at any width when there are more than `MAX_INLINE` column buttons, the buttons fold
+ * behind one **Filters** button that counts the ones on; search, sort and Clear filters stay out. A
+ * list with nothing to search, filter, sort or archive has no bar.
  */
 export function ListBar<T>({
   columns,
@@ -42,8 +42,8 @@ export function ListBar<T>({
   onChange: (patch: ListQuery) => void;
   /** Server mode's filter declarations and default sort; absent in client mode. */
   server?: { filters?: Record<string, ColumnFilter>; defaultSort?: string };
-  /** The "Show archived" switch at the right, which `DataTable` draws for an `archivable` list. */
-  archived?: ReactNode;
+  /** An `archivable` list's Archived filter: the query's `archived` ("" not archived, "true", "all"). */
+  archived?: { value: string; onChange: (v: string) => void };
 }) {
   const { t } = useTranslation();
   const isServer = server != null;
@@ -63,7 +63,9 @@ export function ListBar<T>({
   const title = columns.find((c) => c.title) ?? columns[0];
   const search = title && specOf(title)?.kind === "text" ? keyOf(title) : undefined;
   const buttons = columns.filter((c) => (c !== title || !search) && keyOf(c) && specOf(c));
-  const active = buttons.filter(isOn).length;
+  const archivedOn = archived?.value === "true" || archived?.value === "all";
+  const active = buttons.filter(isOn).length + (archivedOn ? 1 : 0);
+  const anyFilter = buttons.length > 0 || !!archived;
   const alwaysFold = buttons.length > MAX_INLINE;
   const [open, setOpen] = useState(false);
   const regionId = useId();
@@ -94,7 +96,7 @@ export function ListBar<T>({
           />
         </div>
       )}
-      {buttons.length > 0 && (
+      {anyFilter && (
         <>
           <Button
             variant="secondary"
@@ -126,55 +128,52 @@ export function ListBar<T>({
                 />
               );
             })}
+            {archived && <ArchivedFilterButton {...archived} />}
           </div>
         </>
       )}
-      {columns.some(isOn) && (
+      {(columns.some(isOn) || archivedOn) && (
         <Button
           variant="ghost"
           onClick={() =>
-            onChange(
-              Object.fromEntries(
+            onChange({
+              ...Object.fromEntries(
                 columns.flatMap((c) => {
                   const k = keyOf(c);
                   return k ? [[k, ""]] : [];
                 }),
               ),
-            )
+              ...(archived ? { archived: "" } : {}),
+            })
           }
         >
           {t("common:actions.clear")}
         </Button>
       )}
-      {(archived || sortable.length > 0) && (
+      {sortable.length > 0 && (
         <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
-          {archived}
-          {sortable.length > 0 && (
-            <>
-              <Combobox
-                aria-label={t("common:table.sort")}
-                className={cx(inputClass, "w-auto!")}
-                value={sortColumn ? activeSort : ""}
-                onChange={(v) => onChange({ sort: v })}
-                options={[
-                  ...sortable.map((c) => ({ value: sortKey(c, isServer) ?? "", label: c.header })),
-                  ...(sortColumn ? [] : [{ value: "", label: t("common:table.asListed") }]),
-                ]}
-              />
-              <Button
-                variant="ghost"
-                disabled={!sortColumn}
-                aria-label={t(dir === 1 ? "common:table.ascending" : "common:table.descending")}
-                onClick={() => onChange({ sort: dir === 1 ? `-${activeSort}` : activeSort })}
-              >
-                {dir === 1 ? (
-                  <ArrowUp className="size-4" aria-hidden />
-                ) : (
-                  <ArrowDown className="size-4" aria-hidden />
-                )}
-              </Button>
-            </>
-          )}
+          <Combobox
+            aria-label={t("common:table.sort")}
+            className={cx(inputClass, "w-auto!")}
+            value={sortColumn ? activeSort : ""}
+            onChange={(v) => onChange({ sort: v })}
+            options={[
+              ...sortable.map((c) => ({ value: sortKey(c, isServer) ?? "", label: c.header })),
+              ...(sortColumn ? [] : [{ value: "", label: t("common:table.asListed") }]),
+            ]}
+          />
+          <Button
+            variant="ghost"
+            disabled={!sortColumn}
+            aria-label={t(dir === 1 ? "common:table.ascending" : "common:table.descending")}
+            onClick={() => onChange({ sort: dir === 1 ? `-${activeSort}` : activeSort })}
+          >
+            {dir === 1 ? (
+              <ArrowUp className="size-4" aria-hidden />
+            ) : (
+              <ArrowDown className="size-4" aria-hidden />
+            )}
+          </Button>
         </div>
       )}
     </div>
@@ -396,6 +395,99 @@ function ColumnFilterButton<T>({
             </Button>
           </span>
         </form>
+      </div>
+    </>
+  );
+}
+
+/**
+ * An `archivable` list's Archived filter, the last filter button: Not archived (the default, no
+ * `archived` in the query), Archived (`true`) or All (`all`). The button always says what the list shows.
+ */
+function ArchivedFilterButton({
+  value,
+  onChange,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+}) {
+  const { t } = useTranslation();
+  const id = useId();
+  // The choices are drawn only while open: closed, their "Archived" would be one more on the page.
+  const [open, setOpen] = useState(false);
+  const current = value === "true" || value === "all" ? value : "";
+  const choices = [
+    { value: "", label: t("common:table.archived.no") },
+    { value: "true", label: t("common:table.archived.only") },
+    { value: "all", label: t("common:table.archived.all") },
+  ];
+  const display =
+    current === "true"
+      ? t("common:table.archived.only")
+      : current === "all"
+        ? t("common:table.archived.withAll")
+        : t("common:table.archived.no");
+
+  const submit = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    onChange(String(new FormData(e.currentTarget).get("archived") ?? ""));
+    document.getElementById(id)?.hidePopover();
+  };
+
+  return (
+    <>
+      <button
+        type="button"
+        popoverTarget={id}
+        aria-label={t("common:table.filterActive", {
+          column: t("common:table.archived.label"),
+          value: display,
+        })}
+        className={cx(
+          "inline-flex h-9 items-center gap-1.5 rounded-md border px-3 font-medium",
+          current
+            ? "border-accent bg-accent-soft text-accent"
+            : "border-border bg-surface hover:bg-surface-2",
+        )}
+      >
+        <span className="max-w-60 truncate">{display}</span>
+        <ChevronDown className="size-4 shrink-0" aria-hidden />
+      </button>
+      <div
+        id={id}
+        popover="auto"
+        onToggle={(e) => {
+          setOpen(e.newState === "open");
+          if (e.newState !== "open") return;
+          const anchor = document.querySelector(`[popovertarget="${id}"]`);
+          if (anchor) placePopover(anchor, e.currentTarget);
+        }}
+        className="fixed w-80 max-w-[calc(100vw-1rem)] rounded-lg border border-border bg-surface p-3 text-left font-normal text-fg shadow-lg backdrop:bg-black/20"
+      >
+        {/* Re-mounted when the applied value changes, so the default follows the URL. */}
+        {open && (
+          <form key={current} onSubmit={submit} className="flex flex-col gap-3">
+            <fieldset className="flex flex-col gap-1">
+              <legend className="mb-2 font-medium">{t("common:table.archived.label")}</legend>
+              {choices.map((c) => (
+                <label key={c.value} className="flex min-h-8 items-center gap-2">
+                  <input
+                    type="radio"
+                    name="archived"
+                    value={c.value}
+                    defaultChecked={c.value === current}
+                  />
+                  {c.label}
+                </label>
+              ))}
+            </fieldset>
+            <span className="flex justify-end gap-2">
+              <Button type="submit" variant="primary">
+                {t("common:table.apply")}
+              </Button>
+            </span>
+          </form>
+        )}
       </div>
     </>
   );

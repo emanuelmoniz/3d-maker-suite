@@ -266,7 +266,8 @@ test("bulk needs manage: a write user gets no selection and the API refuses them
   await page.goto("/clients");
   await expect(page.getByRole("link", { name: "Bea" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Archive Bea" })).toBeVisible();
-  await expect(page.getByRole("checkbox")).toHaveCount(1); // Show archived
+  // No row checkboxes without manage, and the Archived filter is no checkbox either.
+  await expect(page.getByRole("checkbox")).toHaveCount(0);
   const res = await page.request.post("/api/bulk/clients", {
     data: { action: "archive", ids: [id] },
   });

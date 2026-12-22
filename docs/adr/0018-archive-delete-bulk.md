@@ -13,7 +13,7 @@ Plan 5.2.0 Phase 22 gives every entity the same three actions. This ADR is the d
 ### The three actions
 Applies to 16 entities: printers, accessories, maintenance types, printer brands, printer models, machine profiles, print profiles, spools, filament brands, filament materials, filament profiles, projects, prints, orders, quotes, clients. Maintenance task records are not archived; since 6.2.0 Step 3c a record can be edited or deleted one by one (its author with Write, anyone with Manage).
 
-- **Archive** hides an item from lists and pickers; a "Show archived" filter finds it and Restore brings it back. Stats, costs and spool weight still count it.
+- **Archive** hides an item from lists and pickers; the list's **Archived** filter finds it and Restore brings it back. Stats, costs and spool weight still count it. Amended by Step 9 of Plan 6.7.0: the "Show archived" checkbox became the **Archived** filter, the last filter button of the list bar, with **Not archived** (the default, no `archived` in the query), **Archived** (`archived=true`) and **All** (`archived=all`, so old links still work). It counts in **Filters (n)** when it isn't on the default, and **Clear filters** sets it back.
 - **Delete** is real and only works when nothing depends on the item. Archived items still block.
 - **Bulk** runs either one on many rows, reporting the ones it couldn't do.
 
@@ -178,7 +178,7 @@ An archived row keeps its name, number, VAT, mobile, email, folder and source ke
 
 **The exception** is `*_source_uq` on machine, print and filament profiles. These are partial, because `archivedAt` also marks an old preset version kept for the prints that used it. So:
 - Restoring an old version while a current one exists gets a 409 `preset_newer_exists`.
-- "Show archived" lists old versions too.
+- The **Archived** filter lists old versions too.
 - When an `archived` hook finds several rows for one source, the newest wins.
 
 ### Archive side effects
@@ -200,7 +200,7 @@ Rows run in request order. A row blocked by another in the same request (a proje
 
 One shared route, `POST /api/bulk/:kind` with `{ action, ids }`, answers 200 with `{ done, blocked }`, including when every row is blocked. There is no cap on ids beyond a 64 MiB body, over a million of them.
 
-Select all takes every row the table lists, on every page: its column filters, Show archived and anything else it is limited to (`scope`, like a client's orders). The web pages through the same list endpoint, and selects nothing if the count differs from the table's own total, so "all" can't reach rows the table doesn't show. It is a snapshot of those rows, shown as a count before the confirm, not a filter applied later. A selection survives paging and sorting and ends with a new filter.
+Select all takes every row the table lists, on every page: its column filters, the Archived filter and anything else it is limited to (`scope`, like a client's orders). The web pages through the same list endpoint, and selects nothing if the count differs from the table's own total, so "all" can't reach rows the table doesn't show. It is a snapshot of those rows, shown as a count before the confirm, not a filter applied later. A selection survives paging and sorting and ends with a new filter.
 
 Each row is the `PATCH` or `DELETE` its own button sends, replayed in process as the same caller (`app.inject`). So a row can't drift from the single-row code, its error becomes its `blocked` entry, and `authGuard` applies per-project access: a hidden project is `not_found` and a download-only one `forbidden`. A replayed row skips the on-change alert check, and the bulk request runs one when it ends.
 
@@ -220,5 +220,5 @@ Each row is the `PATCH` or `DELETE` its own button sends, replayed in process as
 - A printer that has printed can't be deleted, only archived, and neither can one with a maintenance task. The records stay until someone deletes them one by one (6.2.0 Step 3c), so history is never lost in bulk.
 - Six blocks rest on the helper alone, with the FK saying otherwise. The guard test keeps the map complete, but a raw `db.delete` that skips the helper would take the FK's action.
 - `spool_weight_entries` is append-only except when its whole spool is deleted.
-- `archivedAt` keeps two meanings on profiles (archived by you, old preset version), and "Show archived" shows both.
+- `archivedAt` keeps two meanings on profiles (archived by you, old preset version), and the **Archived** filter shows both.
 - One new table, `deleted_sources`, whose marks are never pruned. They are few, one row per deleted imported item or new row you skipped.

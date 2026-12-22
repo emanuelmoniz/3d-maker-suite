@@ -120,7 +120,10 @@ test("a manager bulk archives all the real prints from the browser; stats don't 
   expect(await stats()).toEqual(before);
 
   await page.goto("/prints?archived=true");
-  await page.getByLabel("Show archived").first().check();
+  // The link opens the list on the Archived filter: only the archived prints.
+  await expect(page.getByRole("button", { name: /^Filter by Archived/ })).toHaveAccessibleName(
+    "Filter by Archived: Archived",
+  );
   await page.getByRole("checkbox", { name: SELECT_ALL }).click();
   await page.getByRole("button", { name: `Restore ${count}` }).click();
   const confirm = page.getByRole("dialog").getByRole("button", { name: "Restore" });

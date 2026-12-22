@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import type { ColumnFilter } from "@3d-maker-suite/core";
-import { act, type ReactNode } from "react";
+import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import "../i18n.ts";
@@ -20,7 +20,7 @@ type BarProps = {
   query?: ListQuery;
   onChange?: (patch: ListQuery) => void;
   server?: { filters?: Record<string, ColumnFilter>; defaultSort?: string };
-  archived?: ReactNode;
+  archived?: { value: string; onChange: (v: string) => void };
 };
 
 const col = (id: string, header: string, extra: Partial<Column<Row>> = {}): Column<Row> => ({
@@ -150,5 +150,69 @@ describe("ListBar", () => {
     });
     act(() => byText(host, "Clear filters")?.click());
     expect(onChange).toHaveBeenCalledWith({ name: "" });
+  });
+
+  // Step 9: Archived is the last filter button, with Not archived, Archived and All.
+  it("Archived: the three choices and the query each gives", () => {
+    // jsdom has no popover API; the button only hides the popover after applying.
+    const proto = HTMLElement.prototype as { hidePopover?: () => void };
+    proto.hidePopover ??= () => {};
+    const columns = [col("name", "Name", { filter: "name" })];
+    const server = { filters: { name: { kind: "text" } as ColumnFilter } };
+    const archivedButton = (host: HTMLElement) => byLabel(host, /^Filter by Archived/);
+
+    const shown: [string, string, boolean][] = [
+      ["", "Not archived", false],
+      ["true", "Archived", true],
+      ["all", "With archived", true],
+    ];
+    for (const [value, text, on] of shown) {
+      const host = render({ columns, server, archived: { value, onChange: () => {} } });
+      const b = archivedButton(host);
+      expect(b?.textContent).toBe(text);
+      expect(b?.getAttribute("aria-label")).toBe(`Filter by Archived: ${text}`);
+      expect(b?.className.includes("bg-accent-soft")).toBe(on);
+      // It counts among the filters only when it isn't on the default.
+      expect(host.querySelector("button[aria-expanded]")?.textContent).toBe(
+        on ? "Filters (1)" : "Filters",
+      );
+      expect(!!byText(host, "Clear filters")).toBe(on);
+    }
+
+    const choices: [string, string][] = [
+      ["Not archived", ""],
+      ["Archived", "true"],
+      ["All", "all"],
+    ];
+    for (const [label, query] of choices) {
+      const onChange = vi.fn();
+      const host = render({ columns, server, archived: { value: "true", onChange } });
+      // Closed, the choices aren't drawn; jsdom has no popover API, so open it by its event.
+      expect(host.querySelector("input[type=radio]")).toBeNull();
+      const popover = host.querySelector(
+        `[id="${archivedButton(host)?.getAttribute("popovertarget")}"]`,
+      );
+      act(() => popover?.dispatchEvent(Object.assign(new Event("toggle"), { newState: "open" })));
+      const radio = [...host.querySelectorAll<HTMLInputElement>("input[type=radio]")].find(
+        (r) => r.parentElement?.textContent?.trim() === label,
+      );
+      if (!radio) throw new Error(`no ${label} choice`);
+      act(() => radio.click());
+      act(() => byText(host, "Apply")?.click());
+      expect(onChange).toHaveBeenCalledWith(query);
+    }
+  });
+
+  it("Clear filters sets Archived back to Not archived", () => {
+    const onChange = vi.fn();
+    const host = render({
+      columns: [col("name", "Name", { filter: "name" })],
+      server: { filters: { name: { kind: "text" } } },
+      query: { name: "x" },
+      onChange,
+      archived: { value: "all", onChange: () => {} },
+    });
+    act(() => byText(host, "Clear filters")?.click());
+    expect(onChange).toHaveBeenCalledWith({ name: "", archived: "" });
   });
 });

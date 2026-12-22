@@ -44,7 +44,7 @@ The list starts on the spools in play: the **Status** filter is set to **New** a
 
 Search, filter and sort in the bar above the list. The list is sorted by **Remaining** at first; **Filament** sorts by the name, without the number in front. **Filament**, **Remaining** and **Status** have filters, and the **Filament** filter finds both, a number such as `012` or a word such as `red`.
 
-**Show archived** finds archived spools. You can tick rows to archive, restore or delete many at once. How this works, and what blocks a delete, is on [Archive and delete](Archive-and-Delete.md).
+The **Archived** filter finds archived spools: **Archived** for only those, **All** for both. You can tick rows to archive, restore or delete many at once. How this works, and what blocks a delete, is on [Archive and delete](Archive-and-Delete.md).
 
 ## Add or edit a spool
 
@@ -112,7 +112,7 @@ Empty values show **Not set**.
 
 ### Projects and prints
 
-Two tables list the **Projects** and the **Prints** that took filament from this spool. They have the same columns and filters as the main lists on [Projects](Projects.md#projects-list) and [Prints](Prints.md#prints-list), with **Show archived**. With none, the page says **No project has used this spool yet.** and **No print has used this spool yet.**
+Two tables list the **Projects** and the **Prints** that took filament from this spool. They have the same columns and filters as the main lists on [Projects](Projects.md#projects-list) and [Prints](Prints.md#prints-list), with the **Archived** filter. With none, the page says **No project has used this spool yet.** and **No print has used this spool yet.**
 
 ## Adjust the weight
 
@@ -179,7 +179,7 @@ The spool stays, with its weight and history, and stays linked to its other libr
 | What you see | What to do |
 |---|---|
 | **Couldn't load filament. Is the server running?** | Check that the app is running and reload |
-| The list is empty but you have spools | The **Status** filter hides **Empty** spools. Clear it. Archived spools need **Show archived** |
+| The list is empty but you have spools | The **Status** filter hides **Empty** spools. Clear it. Archived spools need the **Archived** filter |
 | No **Add spool** button | Adding needs **Filament** with **Write** |
 | A print is not taken from a spool | The spool is not loaded in the printer's slot. See [Printers](Printers.md#loaded-spools) |
 | **Another spool already has this number. It may be archived.** | Use another number, or leave the field empty |

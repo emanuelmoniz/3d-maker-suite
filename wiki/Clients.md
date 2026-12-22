@@ -36,7 +36,7 @@ The table is called **Clients**:
 | **VAT** | The VAT or tax number. Sorts and filters |
 | **Email** | The email address. Sorts and filters |
 
-Search, filter and sort in the bar above the list. **Show archived**, archive, restore and delete work as on every list; see [Archive and delete](Archive-and-Delete.md). A client can't be deleted while quotes or orders use them. Archive them instead.
+Search, filter and sort in the bar above the list. The **Archived** filter, archive, restore and delete work as on every list; see [Archive and delete](Archive-and-Delete.md). A client can't be deleted while quotes or orders use them. Archive them instead.
 
 **Couldn't load clients. Is the server running?** means the list didn't load. Check the app is running and reload.
 
@@ -124,7 +124,7 @@ A table only shows when the client has any. **This doesn't exist, or you can't o
 ### Stop showing a client
 
 1. Open the client and press **Archive**.
-2. **Show archived** on the list brings them back, and **Restore** returns them.
+2. The **Archived** filter on the list brings them back, and **Restore** returns them.
 
 ## Limits and tips
 
@@ -137,7 +137,7 @@ A table only shows when the client has any. **This doesn't exist, or you can't o
 
 | What you see | What to do |
 |---|---|
-| **Another client has this mobile. It may be archived.** | Use another number, or find the other client with **Show archived** and restore them |
+| **Another client has this mobile. It may be archived.** | Use another number, or find the other client with the **Archived** filter and restore them |
 | **Another client has this VAT. It may be archived.** | The same, for the VAT |
 | **Another client has this email. It may be archived.** | The same, for the email |
 | **Couldn't save the client.** | Try again. The server log has the reason |

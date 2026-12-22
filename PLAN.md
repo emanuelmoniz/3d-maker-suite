@@ -6,34 +6,34 @@ Only the plan in progress lives here. Earlier plans: 6.6.0 is in its release com
 
 <!-- steps:start (written by `pnpm step --table` from the steps below; don't edit by hand) -->
 
-| Step | Title | Status | Builder | Effort | Verifier | Effort |
-| --- | --- | --- | --- | --- | --- | --- |
-| Release 6.7.0 | Docs, push & stable release | todo | Claude · Haiku | Low | none | - |
-| 18 | No list scrolls sideways: the test, and new screenshots | todo | Qwen | high | Sonnet | Medium |
-| 17 | Import review as cards | todo | Qwen | xhigh | Opus | High |
-| 16 | Filament review as cards | todo | Qwen | high | Sonnet | Medium |
-| 15 | A file's versions as cards | todo | Qwen | high | Sonnet | Medium |
-| 14b | Cards: users, roles, templates, emails, logs, hub and stats | todo | Qwen | high | Sonnet | Medium |
-| 14 | Cards: sources, integrations and project folders | todo | Qwen | high | Sonnet | Medium |
-| 13 | Cards: titles and labels of the main lists | todo | Qwen | high | Sonnet | Medium |
-| 12 | Lists are cards: one line when they fit, several lines when they don't | todo | Claude · Opus | High | Opus | High |
-| 11 | The filter and sort bar stays in view while scrolling | todo | Qwen | high | Sonnet | Medium |
-| 10 | Type in a filter: "ana" lists every client with "ana" in the name | todo | Qwen | xhigh | Opus | High |
-| 9 | Archived is a filter: Not archived, Archived or All | todo | Qwen | high | Sonnet | Medium |
-| 8 | Projects: one layout, the list | built | Qwen | high | Sonnet | Medium |
-| 7 | Search, filters and sort in a bar above every list | built | Claude · Sonnet | High | Opus | High |
-| 6 | Filters by client, project, printer… also take text (the API part) | built | Claude · Opus | High | Opus | High |
-| 5c | Settings → Data: import emails | built | Qwen | high | Sonnet | Medium |
-| 5b | Import emails, the server part | built | Qwen | xhigh | Opus | High |
-| 5 | Settings → Data: export the emails sent | built | Qwen | high | Opus | High |
-| 4c | Settings → Data: import templates, choosing per template | built | Qwen | high | Sonnet | Medium |
-| 4b | Import templates, the server part: update a template you have, or create a new one | built | Qwen | xhigh | Opus | High |
-| 4 | Settings → Data: export the email and document templates | built | Qwen | high | Sonnet | Medium |
-| 3c | Document templates: "Use the default accent color" | built | Qwen | high | Sonnet | Medium |
-| 3b | Email templates: "Use the default accent color" | built | Qwen | high | Sonnet | Medium |
-| 3 | The default accent for emails and documents: the app's, or the company's with user accounts | built | Qwen | high | Opus | High |
-| 2 | Settings: pick your own accent color | built | Qwen | high | Sonnet | Medium |
-| 1 | App logo links to Home; on a phone, Quotes takes Home's place in the bottom bar | built | Qwen | high | Sonnet | Medium |
+| Step | Title | Status | Local builder | Effort | Claude builder | Effort | Verifier | Effort |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Release 6.7.0 | Docs, push & stable release | todo | none | - | Haiku | Low | none | - |
+| 18 | No list scrolls sideways: the test, and new screenshots | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 17 | Import review as cards | todo | Qwen | xhigh | Sonnet | High | Opus | High |
+| 16 | Filament review as cards | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 15 | A file's versions as cards | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 14b | Cards: users, roles, templates, emails, logs, hub and stats | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 14 | Cards: sources, integrations and project folders | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 13 | Cards: titles and labels of the main lists | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 12 | Lists are cards: one line when they fit, several lines when they don't | todo | none | - | Opus | High | Opus | High |
+| 11 | The filter and sort bar stays in view while scrolling | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 10 | Type in a filter: "ana" lists every client with "ana" in the name | todo | Qwen | xhigh | Sonnet | High | Opus | High |
+| 9 | Archived is a filter: Not archived, Archived or All | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 8 | Projects: one layout, the list | built | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 7 | Search, filters and sort in a bar above every list | built | none | - | Sonnet | High | Opus | High |
+| 6 | Filters by client, project, printer… also take text (the API part) | built | none | - | Opus | High | Opus | High |
+| 5c | Settings → Data: import emails | built | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 5b | Import emails, the server part | built | Qwen | xhigh | Sonnet | High | Opus | High |
+| 5 | Settings → Data: export the emails sent | built | Qwen | high | Sonnet | Medium | Opus | High |
+| 4c | Settings → Data: import templates, choosing per template | built | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 4b | Import templates, the server part: update a template you have, or create a new one | built | Qwen | xhigh | Sonnet | High | Opus | High |
+| 4 | Settings → Data: export the email and document templates | built | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 3c | Document templates: "Use the default accent color" | built | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 3b | Email templates: "Use the default accent color" | built | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 3 | The default accent for emails and documents: the app's, or the company's with user accounts | built | Qwen | high | Sonnet | Medium | Opus | High |
+| 2 | Settings: pick your own accent color | built | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 1 | App logo links to Home; on a phone, Quotes takes Home's place in the bottom bar | built | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 
 <!-- steps:end -->
 
@@ -464,7 +464,7 @@ Worked example: a file with `builtin-quote` (changed) and `a1b2` "Christmas", on
 **Verify log:** -
 
 ### Step 9 - Archived is a filter: Not archived, Archived or All
-**Status:** todo
+**Status:** verified
 **Builder:** Qwen · high · **Verifier:** Sonnet · Medium
 **Needs:** Step 8
 **Read first:** `apps/web/src/components/ListBar.tsx` · `apps/web/src/components/DataTable.tsx` (`archivable`, `ShowArchived`) · `packages/core/src/schemas/list.ts` line 34 (`archivedFilter`; the API already knows all three)
@@ -481,9 +481,11 @@ Worked example: a file with `builtin-quote` (changed) and `a1b2` "Christmas", on
 **Checks:** `pnpm check:changed --step 9 --e2e e2e/archive.e2e.ts e2e/roles.e2e.ts e2e/real-data.e2e.ts e2e/list-bar.e2e.ts`
 **Done when:** each list with archived rows has an Archived filter that starts at Not archived and can show only the archived ones or all; an old link with `archived=all` still works
 **Commit:** `feat(lists): Archived is a filter with Not archived, Archived and All`
-**Handoff:** -
+**Handoff:**
+-
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · clean · nothing
 
 ### Step 10 - Type in a filter: "ana" lists every client with "ana" in the name
 **Status:** todo

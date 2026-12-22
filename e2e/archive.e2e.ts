@@ -1,6 +1,13 @@
 import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "./fixtures.ts";
-import { hasHorizontalScroll, seedModel, seedPrinter, seedProject, seedSpool } from "./helpers.ts";
+import {
+  hasHorizontalScroll,
+  seedModel,
+  seedPrinter,
+  seedProject,
+  seedSpool,
+  showArchived,
+} from "./helpers.ts";
 
 const SELECT_ALL = "Select all matching rows, on every page";
 
@@ -92,7 +99,7 @@ test("a quote whose form names deleted rows still opens and saves", async ({ pag
 
 type Api = Parameters<typeof seedPrinter>[0];
 
-// One entity per module: from its list, archive, find it under Show archived, restore, delete.
+// One entity per module: from its list, archive, find it under the Archived filter, restore, delete.
 const MODULES: {
   module: string;
   list: string;
@@ -151,18 +158,17 @@ for (const { module, list, name, seed } of MODULES)
     const del = page.getByRole("button", { name: named("Delete", name) });
     await expect(del).toHaveCount(0);
 
-    const show = page.getByLabel("Show archived").first();
-    await show.check();
+    await showArchived(page, "All");
     await page.getByRole("button", { name: named("Restore", name) }).click();
     await expect(page.getByRole("button", { name: named("Restore", name) })).toHaveCount(0);
-    await show.uncheck();
+    await showArchived(page, "Not archived");
 
     await del.click();
     await page.getByRole("dialog").getByRole("button", { name: "Delete" }).click();
     await expect(del).toHaveCount(0);
   });
 
-test("Show archived adds archived rows to the active ones, marked", async ({ page, app }) => {
+test("Archived: All adds archived rows to the active ones, marked", async ({ page, app }) => {
   await app.api("POST", "/api/clients", { name: "Rui", mobile: "922" });
   const ana = await app.api<{ id: string }>("POST", "/api/clients", {
     name: "Ana",
@@ -172,15 +178,53 @@ test("Show archived adds archived rows to the active ones, marked", async ({ pag
   await page.goto("/clients");
   await expect(page.getByRole("link", { name: "Ana" })).toHaveCount(0);
 
-  await page.getByLabel("Show archived").check();
+  await showArchived(page, "All");
   const active = page.getByRole("row", { name: /Rui/ });
   const archived = page.getByRole("row", { name: /Ana/ });
   await expect(active.getByText("Archived", { exact: true })).toHaveCount(0);
   await expect(archived.getByText("Archived", { exact: true })).toBeVisible();
 
-  await page.getByLabel("Show archived").uncheck();
+  await showArchived(page, "Not archived");
   await expect(archived).toHaveCount(0);
   await expect(active).toBeVisible();
+});
+
+test("Archived lists only the archived rows, All both, and the button says which", async ({
+  page,
+  app,
+}) => {
+  await app.api("POST", "/api/clients", { name: "Rui", mobile: "922" });
+  const ana = await app.api<{ id: string }>("POST", "/api/clients", {
+    name: "Ana",
+    mobile: "911",
+  });
+  await app.api("PATCH", `/api/clients/${ana.id}`, { archived: true });
+  await page.goto("/clients");
+  const rui = page.getByRole("link", { name: "Rui" });
+  const anaLink = page.getByRole("link", { name: "Ana" });
+  const button = page.getByRole("button", { name: /^Filter by Archived/ });
+  await expect(button).toHaveAccessibleName("Filter by Archived: Not archived");
+
+  await showArchived(page, "Archived");
+  await expect(anaLink).toBeVisible();
+  await expect(rui).toHaveCount(0);
+  await expect(page).toHaveURL(/archived=true/);
+  await expect(button).toHaveAccessibleName("Filter by Archived: Archived");
+
+  await showArchived(page, "All");
+  await expect(anaLink).toBeVisible();
+  await expect(rui).toBeVisible();
+  await expect(button).toHaveAccessibleName("Filter by Archived: With archived");
+
+  // Clear filters sets it back to Not archived.
+  await page.getByRole("button", { name: "Clear filters" }).click();
+  await expect(anaLink).toHaveCount(0);
+  await expect(button).toHaveAccessibleName("Filter by Archived: Not archived");
+
+  // An old link with archived=all still works.
+  await page.goto("/clients?archived=all");
+  await expect(anaLink).toBeVisible();
+  await expect(rui).toBeVisible();
 });
 
 test("the projects list and the other tables mark archived rows", async ({ page, app }) => {
@@ -198,7 +242,7 @@ test("the projects list and the other tables mark archived rows", async ({ page,
   await app.api("PATCH", `/api/printers/${printer.id}`, { archived: true });
 
   await page.goto("/projects");
-  await page.getByLabel("Show archived").check();
+  await showArchived(page, "All");
   const row = page.getByRole("row", { name: /Lamp/ });
   await expect(row.getByText("Archived", { exact: true })).toBeVisible();
 
@@ -212,14 +256,14 @@ test("the projects list and the other tables mark archived rows", async ({ page,
   }
 });
 
-test("a list with only archived rows keeps its switch", async ({ page, app }) => {
+test("a list with only archived rows keeps its Archived filter", async ({ page, app }) => {
   const client = await app.api<{ id: string }>("POST", "/api/clients", {
     name: "Ana",
     mobile: "911",
   });
   await app.api("PATCH", `/api/clients/${client.id}`, { archived: true });
   await page.goto("/clients");
-  await page.getByLabel("Show archived").check();
+  await showArchived(page, "All");
   await expect(page.getByRole("link", { name: "Ana" })).toBeVisible();
 });
 
@@ -347,7 +391,7 @@ test("bulk: select by keyboard, archive, restore, and a partial delete says why"
   await expect(page.getByText("1 selected")).toHaveCount(0);
 
   // Select all, with an archived row in it: Archive and Restore count only theirs.
-  await page.getByRole("checkbox", { name: "Show archived" }).check();
+  await showArchived(page, "All");
   await expect(link("Cid")).toBeVisible();
   await page.getByRole("checkbox", { name: SELECT_ALL }).click();
   await expect(page.getByText("3 selected")).toBeVisible();
@@ -359,7 +403,7 @@ test("bulk: select by keyboard, archive, restore, and a partial delete says why"
 
   // Changing the list ends a selection.
   await box("Bea").check();
-  await page.getByRole("checkbox", { name: "Show archived" }).uncheck();
+  await showArchived(page, "Not archived");
   await expect(page.getByText("1 selected")).toHaveCount(0);
 
   // Delete: the free ones go, the used one is named with what uses it and stays selected.
@@ -424,7 +468,7 @@ test("archived printers and accessories are marked where they show", async ({ pa
   await page.goto(`/prints/${print.id}`);
   await expect(badge(page)).toBeVisible();
 
-  // Their own rows under Show archived, and their pages.
+  // Their own rows under the Archived filter, and their pages.
   await page.goto("/printers?archived=all");
   await expect(badge(page.getByRole("row", { name: /Test Printer/ }))).toBeVisible();
   await page.goto("/printers/accessories?accessories.archived=all");

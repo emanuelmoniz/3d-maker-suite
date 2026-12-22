@@ -15,7 +15,7 @@ The design all of them share, approved by the user on 2026-12-21:
 - `DataTable` keeps its name, its columns and its query in the URL; pages keep using it.
 
 ### The bar (Step 7)
-The bar is `apps/web/src/components/ListBar.tsx`, drawn by `DataTable` from its columns, so every list gets it with no page change and a page never draws its own: the search box (the title column's text filter, filtering while typing), one filter button per other filterable column showing its value (**Client: Ana Pereira**, **Started: from 2026/12/01**, …), **Clear filters**, then **Show archived**, **Sort** and the direction. A list with nothing to search, filter or sort gets no bar. Below the container's 2xl width, or with more than eight filter buttons at any width, the buttons fold behind one **Filters** button counting the ones on (**Filters (2)**).
+The bar is `apps/web/src/components/ListBar.tsx`, drawn by `DataTable` from its columns, so every list gets it with no page change and a page never draws its own: the search box (the title column's text filter, filtering while typing), one filter button per other filterable column showing its value (**Client: Ana Pereira**, **Started: from 2026/12/01**, …), the **Archived** filter last on an archivable list (Step 9 of 6.7.0), **Clear filters**, then **Sort** and the direction. A list with nothing to search, filter or sort gets no bar. Below the container's 2xl width, or with more than eight filter buttons at any width, the buttons fold behind one **Filters** button counting the ones on (**Filters (2)**).
 
 ## Consequences
 - Tables stay until the cards replace them, but the bar replaces the header controls now, so a list looks like the others in both shapes.
