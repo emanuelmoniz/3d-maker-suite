@@ -1,6 +1,6 @@
 # 3D Maker Suite - Plan 6.7.0 (open plan), then 6.8.0
 
-Steps 1 to 18, 27 to 29 and 32 to 34 are 6.7.0 (27 to 29 and 32 to 34 sit before Step 18) and end with its release step; steps 19 to 26b are 6.8.0 (scan codes to add spools, the Open Filament Database) and end with the 6.8.0 release step. A 6.8.0 step is built only after 6.7.0 is released, so no 6.8.0 work lands in 6.7.0.
+Steps 1 to 18, 27 to 29 and 32 to 38 are 6.7.0 (27 to 29 and 32 to 34 sit before Step 18, 35 to 38 after it) and end with its release step; steps 19 to 26b are 6.8.0 (scan codes to add spools, the Open Filament Database) and end with the 6.8.0 release step. A 6.8.0 step is built only after 6.7.0 is released, so no 6.8.0 work lands in 6.7.0.
 
 Only the plan in progress lives here. Earlier plans: 6.6.0 is in its release commit, `git show 512acbd99bd3e7ae8ada7acb3c16fcfadc0124d0:PLAN.md`; 4.1.0 to 6.5.0 were removed on 2026-12-16, `git show b9acda840c26a709211436fe2c0b3498bfb273f0:PLAN.md`. Hardware tests still to run are in `plans/real-world-tests.md` (R1 to R16).
 
@@ -32,6 +32,10 @@ Only the plan in progress lives here. Earlier plans: 6.6.0 is in its release com
 | 20 | Catalog: filament names, filament colors and their codes (tables, API, rights) | todo | none | - | Sonnet | High | Opus | High |
 | 19 | Filament codes and the filament catalog format (core) | todo | Qwen | xhigh | Sonnet | High | Opus | High |
 | Release 6.7.0 | Docs, push & stable release | todo | none | - | Haiku | Low | none | - |
+| 38 | Cards: the title in the one-line size, and the same gap under it as between the lines | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 37 | Alerts history: no Last update; newest raised first | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 36 | Prints list: no Duration, Filament or Cost, and the printer is a link | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 35 | Projects list: no Files and no Last print | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 18 | No list scrolls sideways: the test, and new screenshots | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 34 | Cards with a checkbox: the box in the middle, the second line under the name | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 33b | Spool color: a bigger tile with a color card, a click copies the HEX | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
@@ -897,11 +901,107 @@ Worked example: a file with `builtin-quote` (changed) and `a1b2` "Christmas", on
 **Verify log:**
 - Round 1 · verified · small fixes · the test also opens the settings, sources, documents, import and catalog library pages and a printer's and a project's page; DataTable cells carry `data-role`, so the title check looks at the title cell
 
+### Step 35 - Projects list: no Files and no Last print
+**Status:** todo
+**Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
+**Needs:** none
+**Read first:** `apps/web/src/pages/projects/ProjectsPage.tsx` lines 1-20 (imports) and 76-200 (`ProjectsTable`) · `apps/web/src/locales/en/projects.json` lines 8-25 · `wiki/Projects.md` lines 40-72
+**Copy from:** none (columns go, nothing is added)
+**Scope:** The user's words: "in projects table remove these values from cards and from filters and order: Files, Last print". `ProjectsTable` is also the projects list on other pages (a client's), which lose them too. The Filters & Order card is drawn from the columns, so removing a column removes its filter and its Order entry. **No server change:** the API keeps `lastPrintAt` as a sort and a filter (`projectFilters`) and `meta.files` in the rows.
+1. `ProjectsPage.tsx`, `ProjectsTable`'s `columns`: delete the whole `lastPrintAt` column (`id: "lastPrintAt"`, with its `sort` and `filter`) and the whole `files` column (`id: "files"`). The other columns keep their order: name, materials, cost, slicing, tags, archive.
+2. `ProjectsPage.tsx`: remove the import of `formatDate` from `../../lib/format.ts` (its only use was the Last print cell; `grep -n formatDate` must then find nothing).
+3. `apps/web/src/locales/en/projects.json`: delete `list.columns.files` ("Files"), `list.columns.lastPrintAt` ("Last print"), `list.files_one`, `list.files_other` and `list.noFolder`. Keep every other `files` key in the file (line ~181 and the `files` block ~315 are the project page's). `pnpm i18n:check` must pass (no unused, no missing).
+**i18n:** removed: `projects:list.columns.files`, `projects:list.columns.lastPrintAt`, `projects:list.files_one`, `projects:list.files_other`, `projects:list.noFolder`; none added
+**Tests:** e2e `e2e/list-cards.e2e.ts`, new test "projects: no Files or Last print in the cards, the filters or the order": `seedProject(app.api, "Card project")`; at 390 px on `/projects` the card (`table(page, "Projects")`, the row with "Card project") has no field label "Files" or "Last print" (`labels(card, "Files")` and `labels(card, "Last print")` count 0); open the **Filters & Order** card: no button whose name starts with "Last print"; the order combobox's options (open it) don't include "Last print"; at 1280 px no column header "Files" or "Last print" (`getByRole("columnheader")`) · the specs that open `/projects` still pass: `e2e/archive.e2e.ts`, `e2e/v12.e2e.ts`, `e2e/v13.e2e.ts`, `e2e/scroll.e2e.ts`, `e2e/projects-scan-header.e2e.ts`
+**Docs:** `wiki/Projects.md`, "The list" table: delete the **Last print** row and the **Files** row · "Filters" table: delete the **Last print** row; the **Order** row: "By **Project** or **Cost**. It starts at **Project**, descending, so the highest number comes first" · `grep -n "Last print\|No folder" wiki/*.md README.md docs/*.md`: only the project page's plate line (`wiki/Projects.md` ~206, "**Last print:** with the time and weight…", which is the project page, not the list) may stay · screenshots: in Step 38
+**Checks:** `pnpm check:changed --step 35 --e2e e2e/list-cards.e2e.ts e2e/archive.e2e.ts e2e/v12.e2e.ts`
+**Done when:** the Projects list shows no Files and no Last print, on one line or as cards; Filters & Order has no Last print filter and its Order lists only Project and Cost; `pnpm i18n:check` passes
+**Commit:** `feat(projects): no Files and no Last print in the projects list`
+**Handoff:** -
+**Fix list:** -
+**Verify log:** -
+
+### Step 36 - Prints list: no Duration, Filament or Cost, and the printer is a link
+**Status:** todo
+**Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
+**Needs:** none
+**Read first:** `apps/web/src/pages/prints/PrintsPage.tsx` lines 1-180 (imports and `PrintsTable`) · `apps/web/src/locales/en/prints.json` lines 8-21 · `wiki/Prints.md` lines 34-48
+**Copy from:** `apps/web/src/pages/prints/PrintDetailPage.tsx` line ~36, the printer link: `<Link to="/printers/$id" params={{ id }} className={textLink}>`
+**Scope:** The user's words: "in prints table remove these values from cards and from filters and order: Duration, Filament, Cost" and "the printer value should be a link". `PrintsTable` is also the prints list on a spool's, an order's and a project's page: they change the same way. **No server change:** the API keeps `durationSec` as a sort and a filter (`printFilters`). The print's page keeps its duration, filament and cost.
+1. `PrintsPage.tsx`, `PrintsTable`'s `columns`: delete the whole `duration` column (with its `sort`, `filter`, `filterScale`, `filterHint`), the whole `filament` column and the whole `cost` column (the `details` with `CostBreakdown`).
+2. Then remove what only they used: the `grams` helper in `PrintsTable`, `const money = useMoney();`, and the imports `CostBreakdown`, `useMoney`, `Duration` (`./Duration.tsx`, still used by `PrintDetailPage.tsx`: don't delete the file) and `formatWeight` (keep `formatDateTime` in that import). `pnpm typecheck` and `pnpm lint` show anything left over.
+3. The `printer` column's cell: the name becomes a link to the printer's page, the **Archived** label stays after it:
+   ```tsx
+   <span className="flex items-center gap-2">
+     <Link to="/printers/$id" params={{ id: printer.id }} className={textLink}>
+       {printerName(t, printer)}
+     </Link>
+     {printer.archivedAt && <ArchivedBadge />}
+   </span>
+   ```
+   (`Link` and `textLink` are already imported.) A print whose printer isn't in the list (`printer` undefined) still draws nothing, as now.
+4. `apps/web/src/locales/en/prints.json`: delete `list.columns.duration` ("Duration"), `list.columns.filament` ("Filament") and `list.durationUnit` ("In minutes"). **Keep** `list.columns.cost`: `PrintDetailPage.tsx` line ~207 uses it for its Cost heading. `pnpm i18n:check` must pass.
+**i18n:** removed: `prints:list.columns.duration`, `prints:list.columns.filament`, `prints:list.durationUnit`; none added
+**Tests:** e2e `e2e/list-cards.e2e.ts`, "prints: a card has its title…" (keep what it checks): after the existing label checks, `labels(card, "Duration")`, `labels(card, "Filament")` and `labels(card, "Cost")` have count 0, and `card.getByRole("link", { name: "Test Printer" })` (`seedPrinter`'s default name; it returns only `{ id }`) is visible and has `href` ending in `/printers/<printer.id>`; new test "prints: no Duration, Filament or Cost in the filters or the order, and the printer opens its page": a print seeded as in that test with `durationSec: 3600`; at 1280 px on `/prints`: no column header "Duration", "Filament" or "Cost"; open **Filters & Order**: no button whose name starts with "Duration"; the order combobox's options don't include "Duration"; click the printer's link in the row → the URL is `/printers/<id>` · the specs that open `/prints` still pass: `e2e/archive.e2e.ts`, `e2e/prints-project.e2e.ts`, `e2e/v12.e2e.ts`, `e2e/v13.e2e.ts`, `e2e/roles.e2e.ts`, `e2e/orders.e2e.ts` (an order's prints list)
+**Docs:** `wiki/Prints.md`, the list table: the **Printer** row: "The printer's name, which opens its page, with an **Archived** label if it is archived"; delete the **Duration**, **Filament** and **Cost** rows · line 48: "**Print**, **Project**, **Started**, **Printer** and **Outcome** have filters too." (drop "and **Duration**" and the sentence "In the **Duration** filter, type minutes.") · "Estimated durations" (~99) stays: the print's page shows the `~` duration; check its text names no list column · `grep -rn "Duration\|grams used" wiki/Filament.md wiki/Orders.md wiki/Projects.md`: a page that describes its embedded prints list's columns follows the same change · screenshots: in Step 38
+**Checks:** `pnpm check:changed --step 36 --e2e e2e/list-cards.e2e.ts e2e/archive.e2e.ts e2e/prints-project.e2e.ts e2e/orders.e2e.ts`
+**Done when:** the Prints list (and a spool's, an order's and a project's prints list) shows no Duration, Filament or Cost, on one line or as cards; Filters & Order has no Duration filter or order; the printer's name opens the printer's page; the print's own page still shows duration, filament and cost
+**Commit:** `feat(prints): a leaner prints list whose printer opens its page`
+**Handoff:** -
+**Fix list:** -
+**Verify log:** -
+
+### Step 37 - Alerts history: no Last update; newest raised first
+**Status:** todo
+**Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
+**Needs:** none
+**Read first:** `apps/web/src/pages/alerts/AlertsPage.tsx` lines 598-690 (`History`, its `DataTable`) · `apps/server/src/routes/alerts.ts` lines 140-185 (the history route's `listPage`) · `apps/server/src/alerts.test.ts` lines 334-375 (the history test and its direct `db.insert(schema.alerts)`) · `docs/adr/0028-card-lists.md` line 18 (Order names the list's order; `server.defaultSort` is the route's)
+**Copy from:** `alerts.test.ts` line ~358, the read `sync_success` insert (a row that is in the history at once)
+**Scope:** The user's words: "in alerts history table remove last update from card and from filter and order". The list is sorted by Last update today (`defaultSort: "-updatedAt"` in the page and the route). A list's order must be one Order can name (Step 28/28b), so with the column gone the history starts at **Raised**, newest first, in the page **and** the API (decided here). The API keeps `updatedAt` in the rows, as a sort and as a filter (`alertHistoryFilters`, `alertHistorySortFields`): only the default changes.
+1. `AlertsPage.tsx`, the history `DataTable`: delete the whole `updatedAt` column (`id: "updatedAt"`, header `alerts:history.columns.updated`); `server.defaultSort: "-updatedAt"` → `"-createdAt"`. `formatDateTime` stays (Raised uses it).
+2. `apps/server/src/routes/alerts.ts`, the history route's `listPage(…)`: `defaultSort: "-updatedAt"` → `defaultSort: "-createdAt"`. Nothing else in the route changes (`sort.updatedAt` stays).
+3. `apps/web/src/locales/en/alerts.json`: delete `history.columns.updated` ("Last update").
+**i18n:** removed: `alerts:history.columns.updated`; none added
+**Tests:** `apps/server/src/alerts.test.ts`, new `it("history starts at the newest raised; updatedAt still sorts")`: insert two read `sync_success` rows as at line ~358 (`entityId` `"run-a"` and `"run-b"`), A with `createdAt: "2026-12-01T00:00:00.000Z"`, `updatedAt: "2026-12-20T00:00:00.000Z"`, B with `createdAt: "2026-12-10T00:00:00.000Z"`, `updatedAt: "2026-12-11T00:00:00.000Z"`; `GET /api/alerts/history` → items in the order B, A; `?sort=-updatedAt` → A, B · e2e `e2e/list-cards.e2e.ts`, "alerts: a card shows its whole title…": after the existing label checks, `labels(card, "Last update")` has count 0; then at 1280 px no column header "Last update", and in the open **Filters & Order** no button whose name starts with "Last update", the Order combobox shows "Raised" and its options don't include "Last update" · `e2e/alert-view.e2e.ts` and `e2e/v13.e2e.ts` still pass
+**Docs:** `wiki/Alerts.md`, "Alerts history" table: delete the **Last update** row; the **Raised** row: "When it appeared. Sorts and filters by date. The newest are first" · `docs/architecture.md`: `grep -n "alerts/history" docs/architecture.md`; where it names the history's order, "newest raised first (`-createdAt`, 6.7.0 Step 37)" · screenshots: in Step 38
+**Checks:** `pnpm check:changed --step 37 --e2e e2e/list-cards.e2e.ts e2e/alert-view.e2e.ts`
+**Done when:** the Alerts history shows no Last update, on one line or as cards, and Filters & Order has no Last update filter or order; the list opens newest raised first and Order says **Raised**; the API's default history order is `-createdAt`
+**Commit:** `feat(alerts): no Last update in the alerts history, newest raised first`
+**Handoff:** -
+**Fix list:** -
+**Verify log:** -
+
+### Step 38 - Cards: the title in the one-line size, and the same gap under it as between the lines
+**Status:** todo
+**Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
+**Needs:** Steps 35, 36 and 37 (the screenshots taken here show their lists)
+**Read first:** `apps/web/src/components/DataTable.tsx` lines 505-575 (the card's `tr` and its cells' classes) · `e2e/list-cards.e2e.ts` lines 100-160 (the prints card test, `labels`, `titleCell`) · `docs/adr/0028-card-lists.md` line 29
+**Copy from:** `DataTable.tsx` itself (classes only)
+**Scope:** The user's words: "if the card is in 2 lines, the title has a bigger font than when it has 1 line; keep this consistent, use the same font size as in the one-line card. Also reduce the spacing between the title line and the second line: the same as from the 2nd line to the 3rd." Classes only; `line` doesn't change.
+1. **Font size.** The title cell (`role === "title"`): delete `several:text-lg`. Keep `several:font-medium` (the title still stands out by its weight). The title is then the body size (16 px), as in a one-line card.
+2. **Why the gap is too big (measured on 2026-12-22 in Chrome with the card's flex box):** the card is a wrapping flex row with `gap-y-2` (8 px). The line break under the title is the row's `::after` (`basis-full`, 0 high) with `-mb-2`, meant to cancel one gap. But a flex line is never shorter than 0, so the negative margin does nothing: title → fields is 8 + 0 + 8 = **16 px**, between field lines **8 px**. And the `corner` actions are 36 px buttons (`Button`'s `h-9`) on a 24 px title line, so on a list with Archive/Delete the fields start 12 px lower still (28 px under the title text).
+3. **The fix** (measured the same way: title → fields 8 px, field line → field line 8 px, with and without corner buttons, with a title over several lines; a card with no fields keeps its 12 px bottom padding instead of 20):
+   - the card's `tr`: in `"several:after:order-4 several:after:-mb-2 several:after:basis-full several:after:content-['']"` delete `several:after:-mb-2`;
+   - the title cell: add `several:-mb-2` (the title line ends 8 px early, so its gap and the 0-high break line add up to the 8 px of one gap);
+   - the corner cell (`role === "corner"`): add `several:-mt-1.5 several:-mb-3.5` (the 36 px buttons sit centered on the 24 px title line, 6 px above and below it, and take no more room than the title: 36 − 6 − 14 = 16 = 24 − 8).
+   - Change the comment above the `tr`'s classes to: "The `after` box breaks the line under the title, before the fields. A flex line is never shorter than 0, so the title line itself ends 8 px early (`-mb-2` on the title, the corner's buttons centered on it): the gap under the title is one `gap-y-2`, as between the fields' lines."
+4. Nothing else moves: the checkbox (Step 34, absolutely placed), the fields' widths, the `row` actions line, the `line` layout.
+5. `pnpm screenshots`: all the lists' pictures in `docs/images` again (including `wiki-list-phone.png`), as Steps 35 to 37 changed Projects, Prints and the alerts history too. Commit the images that changed.
+**i18n:** none
+**Tests:** e2e `e2e/list-cards.e2e.ts`, "prints: a card has its title…" (after Step 36 the seeded print's card at 390 px has 4 fields, 2 per line: Project and Started, then Printer and Outcome): with `boundingBox()` on the title cell (as the test already finds it), the "No project" cell and the Printer cell (`card.getByRole("cell").filter({ hasText: "Test Printer" })`): `projectBox.y - (titleBox.y + titleBox.height)` and `printerBox.y - (projectBox.y + projectBox.height)` are both 8 within 1 px; the title cell's computed `font-size` (`evaluate((el) => getComputedStyle(el).fontSize)`) equals the Project cell's; then at 1280 px (the list is `line`) the title cell's `font-size` is the same value as at 390 px · `apps/web/src/components/DataTable.test.tsx`: none (jsdom can't measure) · `e2e/review-tables.e2e.ts` and `e2e/review-bulk-edit.e2e.ts` still pass (cards with a checkbox)
+**Docs:** `docs/adr/0028-card-lists.md` line 29, **several:** "the title (no label, larger)" → "the title (no label, the body size like a one-line card's, in `font-medium`)"; add after "…then the `row` actions on a line of their own": "The line under the title is one `gap-y-2`, as between the fields' lines: the title ends 8 px early (`-mb-2`) and the corner's 36 px buttons sit centered on its line (`-mt-1.5 -mb-3.5`), since the 0-high break line can't take a negative margin (6.7.0 Step 38)." · `wiki/`: none (`wiki/Catalog.md`'s card paragraph names no size or spacing) · screenshots: yes, all (`pnpm screenshots`)
+**Checks:** `pnpm check:changed --step 38 --e2e e2e/list-cards.e2e.ts e2e/review-tables.e2e.ts e2e/review-bulk-edit.e2e.ts`
+**Done when:** on every list a card's title is the same size as in a one-line list; the gap from the title to the second line equals the gap between the second and third lines (8 px), with or without Archive/Delete buttons in the corner; the pictures in `docs/images` show the new cards
+**Commit:** `feat(lists): a card's title in the one-line size, with one gap under it`
+**Handoff:** -
+**Fix list:** -
+**Verify log:** -
+
 ### Release 6.7.0 - Docs, push & stable release
 **Status:** todo
 **Local builder:** none · **Claude builder:** Haiku · Low · **Verifier:** none (the release checks are its verification)
 **Scope:** `/release stable 6.7.0`: CHANGELOG (only what changed since the last 6.7.0 pre-release, on top of its entry), version `6.7.0` in root, `apps/*` and `packages/*`, README Status line, docs naming the version, `pnpm version:check`, the full suite by the timeout rules. Commit on `dev`, fast-forward `main` to `dev`, push both, tag `v6.7.0` on `main`. Check the run, the release and the wiki.
-**Done when:** steps 1 to 18, 27 to 29 and 32 to 34 are `verified` (steps 19 to 26b are the 6.8.0 plan: they stay out of this release, verified or not); `main`, `dev` and the tag are pushed; the workflow is green; the release is the latest.
+**Done when:** steps 1 to 18, 27 to 29 and 32 to 38 are `verified` (steps 19 to 26b are the 6.8.0 plan: they stay out of this release, verified or not); `main`, `dev` and the tag are pushed; the workflow is green; the release is the latest.
 
 <!-- 6.8.0 plan, steps 19 to 26b, built after Release 6.7.0 above: add spools by scanning the code on the box, with the Open Filament Database (OFD, https://openfilamentdatabase.org, MIT) as an integration. Design agreed with the user on 2026-12-22; the decisions are written into docs/adr/0029-filament-codes-and-ofd.md by Step 20. Facts checked that day against OFD 2026.12.21: all.json.gz is 3.7 MB, served as application/gzip with no content-encoding (unzip in code); tables brands, materials, filaments, variants, sizes linked by id (sizes.variant_id > variants.filament_id > filaments.brand_id, filaments.material_id); sizes.gtin (the old `ean` is gone), sizes.article_number, filament_weight, spool_refill; variants.name, color_hex, color_hexes, slug; 97 barcodes and 46 brand + filament code pairs point to more than one color; 784 barcodes are 12 digits; 16 have a wrong check digit; the OFD site's pages are /brands/<brand slug>/<material slug>/<filament slug>/<color slug> (Bambu Lab PLA Matte Plum = /brands/bambu_lab/PLA/matte/plum; names can't be turned into slugs); test case: GTIN 6977252427500 is not in OFD, Bambu Lab filament code 11204 = PLA / PLA Matte / Plum / #950051 / 1000 g. -->
 
