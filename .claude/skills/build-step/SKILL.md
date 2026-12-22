@@ -58,5 +58,8 @@ it is cut off and its planning is lost:
     The message must start exactly like this: `pnpm step $ARGUMENTS` finds the step's commits by it.
 10. **Reply** in at most five lines: the status, how many files changed, the checks result, the
     doubts, and what is next. Run `pnpm step` for that: if its Build line names another step, "Next:
-    `/clear`, `/effort <its level>`, `/build-step <it>`"; if not, "All built. Switch to Claude,
-    `/clear`, `/verify-step <the first on its Verify line>`." Don't start the next step yourself.
+    `/clear`, `/effort <its level>`, `/build-step <it>`" (the Local builder's level in the Qwen
+    profile, the Claude builder's model and level in Claude; a step whose Local builder is `none`
+    needs Claude); if not, "All built. Switch to Claude, `/clear`, `/verify-step <the first on its
+    Verify line>`." Don't start the next step yourself: when `pnpm step run` started this session,
+    it starts the next one.

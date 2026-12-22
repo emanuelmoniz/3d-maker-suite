@@ -30,8 +30,9 @@ Request: $ARGUMENTS
 - If the request is ambiguous in a way that changes what gets built, ask the user (AskUserQuestion)
   before researching further. With several requirements, collect the questions and ask them together.
 - "Release alpha" is not a feature step: add `### Release X.Y.Z-alpha.N` right after the last
-  `verified` step (before the first step still `todo`, `built` or `rework`), with Builder
-  `Claude · Haiku · Low`, Verifier `none`, Scope `/release alpha X.Y.Z-alpha.N`, then go to 6.
+  `verified` step (before the first step still `todo`, `built` or `rework`), with
+  `**Local builder:** none · **Claude builder:** Haiku · Low · **Verifier:** none`, Scope
+  `/release alpha X.Y.Z-alpha.N`, then go to 6.
   Inside a longer list it goes after the steps it should ship.
 
 ## 2. Divide into steps
@@ -68,11 +69,23 @@ For each step, find with Grep/Glob and short reads:
 
 ## 4. Decide
 
-- **Builder:** `Qwen · high` for code, `Qwen · xhigh` for tricky logic, `Qwen · low` for docs-only or
-  mechanical steps. `Claude · <model> · <effort>` when the step is security-sensitive (auth, rights,
-  secrets), migrates existing data, needs the user's decisions part way (a survey), needs real
-  hardware, or can't be pinned down to files and patterns.
+- **Both builders, always.** Every step names a **Local builder** (the local Qwen model) and a
+  **Claude builder**. Qwen builds when it runs; the Claude builder takes the step when Qwen isn't
+  running (`pnpm step run` then asks the user first) or when the step names no local one.
+  - **Local builder:** `Qwen · high` for code, `Qwen · xhigh` for tricky logic, `Qwen · low` for
+    docs-only or mechanical steps. `none (<why, in a few words>)` when the step is
+    security-sensitive (auth, rights, secrets), migrates existing data, needs the user's decisions
+    part way (a survey), needs real hardware, or can't be pinned down to files and patterns: only
+    Claude builds those.
+  - **Claude builder:** with a Local builder, the level that matches it: `Qwen · low` → `Haiku · Low`,
+    `Qwen · medium` → `Sonnet · Low`, `Qwen · high` → `Sonnet · Medium`, `Qwen · xhigh` →
+    `Sonnet · High` (the same defaults `pnpm step` uses for steps written before both were named).
+    With Local builder `none`, choose for the step: `Sonnet · High` by default, `Opus · High` for a
+    big or subtle one.
 - **Verifier:** `Sonnet · Medium` by default; `Opus · High` for big or risky steps.
+- Models are `Opus`, `Sonnet`, `Haiku` or `Fable`, levels `Low`, `Medium`, `High`, `Xhigh` or `Max`
+  (Qwen's in lower case): `pnpm step run` passes them to `claude --model` and `--effort`, and stops
+  on any other word.
 - **Size:** a step a Qwen builder takes must change at most about 8 files and read at most about
   200 KB in total. Split anything bigger into `N`, `Nb`, `Nc`, each one usable on its own.
 - **Thinking:** a step can be small in files and still too big to think through. Qwen plans a step with many
@@ -91,7 +104,7 @@ Insert it after the last step, before `## Release`, replacing nothing, in exactl
 ```
 ### Step N - <title, in the user's words>
 **Status:** todo
-**Builder:** Qwen · high · **Verifier:** Sonnet · Medium
+**Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
 **Needs:** <the open steps that must be built first, e.g. "Step 10", or "none">
 **Read first:** `path` (why) · `path` (why)
 **Copy from:** `path`, <the field/function> (for what)
@@ -118,8 +131,10 @@ Insert it after the last step, before `## Release`, replacing nothing, in exactl
   it after any other edit of a step too. Never edit the table by hand.
 - Commit only `PLAN.md`, once for the whole request: `chore(plan): add step N - <title>`, or
   `chore(plan): add steps N to M - <what they cover>`. Don't push.
-- Tell the user, one line per step: number, title, Builder/Verifier, Needs, and which of their
-  requirements it covers when that isn't obvious. Add what was left out, if anything. More than about
-  5 steps: suggest where to stop and verify before building on. Then, in at most two lines, both ways on:
-  plan more (`/clear`, `/plan-step …`), or switch to the Qwen local profile and build the waiting
-  steps one at a time, in the order of `pnpm step`'s Build line (with each one's effort).
+- Tell the user, one line per step: number, title, Local builder / Claude builder / Verifier, Needs,
+  and which of their requirements it covers when that isn't obvious. Add what was left out, if
+  anything. More than about 5 steps: suggest where to stop and verify before building on. Then, in at
+  most three lines, the ways on: plan more (`/clear`, `/plan-step …`); build the waiting steps by
+  hand, one at a time in the order of `pnpm step`'s Build line (Qwen local profile, each one's
+  effort); or let a terminal run them: `pnpm step run build <the ids>` (`--dry-run` first shows each
+  step's model and effort).

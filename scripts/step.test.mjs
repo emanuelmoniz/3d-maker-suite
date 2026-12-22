@@ -9,17 +9,38 @@ const plan = (status) =>
   Object.entries(status)
     .map(
       ([id, s]) =>
-        `### Step ${id} - Title ${id}\n**Status:** ${s}\n**Builder:** Qwen · high · **Verifier:** Sonnet · Medium\n**Scope:** x\n**Handoff:** -\n`,
+        `### Step ${id} - Title ${id}\n**Status:** ${s}\n**Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium\n**Scope:** x\n**Handoff:** -\n`,
     )
     .join("\n");
 
 describe("parsePlan", () => {
-  it("reads steps and releases with their status, builder and verifier", () => {
+  it("reads steps and releases with their status, both builders and the verifier", () => {
     const text = `${plan({ 10: "built", "10b": "todo" })}\n### Release 1.0.0-alpha.1\n**Status:** todo\n`;
     expect(parsePlan(text)).toMatchObject([
-      { kind: "Step", id: "10", title: "Title 10", status: "built", builder: "Qwen · high" },
-      { kind: "Step", id: "10b", status: "todo", verifier: "Sonnet · Medium" },
+      { kind: "Step", id: "10", title: "Title 10", status: "built", local: "Qwen · high" },
+      {
+        kind: "Step",
+        id: "10b",
+        status: "todo",
+        claude: "Sonnet · Medium",
+        verifier: "Sonnet · Medium",
+      },
       { kind: "Release", id: "1.0.0-alpha.1", status: "todo" },
+    ]);
+  });
+
+  it("reads the older Builder line: Qwen with its default Claude builder, or Claude alone", () => {
+    const text = `### Step 1 - A
+**Builder:** Qwen · xhigh · **Verifier:** Opus · High
+### Step 2 - B
+**Builder:** Claude · Opus · High (rights) · **Verifier:** Opus · High
+### Step 3 - C
+**Builder:** Qwen · low · **Verifier:** Sonnet · Medium
+`;
+    expect(parsePlan(text).map(({ local, claude }) => ({ local, claude }))).toEqual([
+      { local: "Qwen · xhigh", claude: "Sonnet · High" },
+      { local: "none", claude: "Opus · High (rights)" },
+      { local: "Qwen · low", claude: "Haiku · Low" },
     ]);
   });
 });
@@ -36,6 +57,9 @@ describe("refreshTable", () => {
 ### Step 10 - A | B
 **Status:** built
 **Builder:** Qwen · high · **Verifier:** Opus · High
+### Step 11 - New
+**Status:** todo
+**Local builder:** none (rights) · **Claude builder:** Opus · High · **Verifier:** Opus · High
 ### Release 1.0.0-alpha.1
 **Status:** verified
 **Builder:** Claude · Haiku · Low · **Verifier:** none (the release checks)
@@ -47,9 +71,10 @@ describe("refreshTable", () => {
         .filter((l) => l.startsWith("| "))
         .slice(2),
     ).toEqual([
-      "| Release 1.0.0-alpha.1 | - | ✅ verified | Claude · Haiku | Low | none | - |",
-      "| 10 | A \\| B | built | Qwen | high | Opus | High |",
-      "| 1 | First thing | ✅ verified | - | - | - | - |",
+      "| Release 1.0.0-alpha.1 | - | ✅ verified | none | - | Haiku | Low | none | - |",
+      "| 11 | New | todo | none | - | Opus | High | Opus | High |",
+      "| 10 | A \\| B | built | Qwen | high | Sonnet | Medium | Opus | High |",
+      "| 1 | First thing | ✅ verified | - | - | - | - | - | - |",
     ]);
     expect(out).not.toContain("old");
     expect(refreshTable(out)).toBe(out);

@@ -9,6 +9,8 @@
 //                             Other steps' commits are kept. The files on disk never change.
 //   pnpm step --wip-last      puts the WIP commits on top of the verified ones, onto origin/dev, and
 //                             names the last verified commit: a release is cut from there.
+//   pnpm step run ...         builds or verifies several steps one after the other, each in a fresh
+//                             headless session with its own model and effort (scripts/step-run.mjs).
 import { execFileSync, spawnSync } from "node:child_process";
 import { readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -28,21 +30,57 @@ const gitIn =
       ...opts,
     }).trim();
 
-/** The steps and releases of PLAN.md, in order. */
+/**
+ * The Claude builder of a step written before steps named both builders, from its Qwen level:
+ * the same defaults /plan-step uses (.claude/skills/plan-step/SKILL.md, "Decide").
+ */
+export const CLAUDE_FOR_LOCAL = {
+  low: "Haiku · Low",
+  medium: "Sonnet · Low",
+  high: "Sonnet · Medium",
+  xhigh: "Sonnet · High",
+};
+
+/** An old `**Builder:**` value as a local and a Claude builder. */
+function oldBuilders(builder) {
+  if (!/^Qwen\b/.test(builder)) return { local: "none", claude: builder.replace(/^Claude · /, "") };
+  const effort = modelAndEffort(builder)[1].toLowerCase();
+  return { local: builder, claude: CLAUDE_FOR_LOCAL[effort] ?? CLAUDE_FOR_LOCAL.high };
+}
+
+/**
+ * The steps and releases of PLAN.md, in order. `local` is the local model's builder ("Qwen · high",
+ * or "none (why)"), `claude` the Claude builder ("Sonnet · Medium"), `verifier` the verifier.
+ */
 export function parsePlan(text) {
   const steps = [];
   for (const line of text.split(/\r?\n/)) {
     const head = /^### (Step|Release) (\S+)(?: - (.*))?$/.exec(line);
     if (head) {
-      steps.push({ kind: head[1], id: head[2], title: head[3] ?? "", status: "", builder: "" });
+      steps.push({
+        kind: head[1],
+        id: head[2],
+        title: head[3] ?? "",
+        status: "",
+        local: "",
+        claude: "",
+        verifier: "",
+      });
       continue;
     }
     const step = steps.at(-1);
     if (!step) continue;
     const status = /^\*\*Status:\*\* (\S+)/.exec(line);
     if (status) step.status = status[1];
-    const who = /^\*\*Builder:\*\* (.*?) · \*\*Verifier:\*\* (.*)$/.exec(line);
-    if (who) Object.assign(step, { builder: who[1], verifier: who[2] });
+    const both =
+      /^\*\*Local builder:\*\* (.*?) · \*\*Claude builder:\*\* (.*?) · \*\*Verifier:\*\* (.*)$/.exec(
+        line,
+      );
+    if (both) Object.assign(step, { local: both[1], claude: both[2], verifier: both[3] });
+    // Steps written before both builders were named (still read: their WIP commits change the
+    // line above, so rewriting this one would keep `--squash` from making one commit).
+    const old = /^\*\*Builder:\*\* (.*?) · \*\*Verifier:\*\* (.*)$/.exec(line);
+    if (old) Object.assign(step, oldBuilders(old[1]), { verifier: old[2] });
   }
   return steps;
 }
@@ -50,11 +88,17 @@ export function parsePlan(text) {
 const TABLE = /(<!-- steps:start[^>]*-->\r?\n)[\s\S]*?(<!-- steps:end -->)/;
 
 /** "Claude · Haiku · Low" → ["Claude · Haiku", "Low"]; a note in brackets is left out. */
-function modelAndEffort(who = "") {
+export function modelAndEffort(who = "") {
   const parts = who.replace(/\s*\(.*$/, "").split(" · ");
   const effort = parts.length > 1 ? parts.pop() : "-";
   return [parts.join(" · ") || "-", effort];
 }
+
+/** "Sonnet · Medium (why)" → "Sonnet · Medium"; "none (why)" → "none". */
+export const shortWho = (who) =>
+  modelAndEffort(who)
+    .filter((p) => p !== "-")
+    .join(" · ") || "-";
 
 /** The Summary table, newest first: every step and release, then the steps of "Done before". */
 export function planTable(text) {
@@ -68,12 +112,23 @@ export function planTable(text) {
     s.kind === "Release" ? `Release ${s.id}` : s.id,
     (s.title || "-").replaceAll("|", "\\|"),
     s.status === "verified" ? "✅ verified" : s.status,
-    ...modelAndEffort(s.builder),
+    ...modelAndEffort(s.local),
+    ...modelAndEffort(s.claude),
     ...modelAndEffort(s.verifier),
   ]);
   return [
-    ["Step", "Title", "Status", "Builder", "Effort", "Verifier", "Effort"],
-    Array(7).fill("---"),
+    [
+      "Step",
+      "Title",
+      "Status",
+      "Local builder",
+      "Effort",
+      "Claude builder",
+      "Effort",
+      "Verifier",
+      "Effort",
+    ],
+    Array(9).fill("---"),
     ...rows.reverse(),
   ]
     .map((cells) => `| ${cells.join(" | ")} |\n`)
@@ -408,27 +463,41 @@ function overview(cwd) {
   const open = parsePlan(text).filter((s) => s.status !== "verified");
   for (const s of open)
     console.log(
-      `${s.status.padEnd(7)} ${s.kind} ${s.id}${s.title && ` - ${s.title}`}\n        Builder ${s.builder} · Verifier ${s.verifier}`,
+      `${s.status.padEnd(7)} ${s.kind} ${s.id}${s.title && ` - ${s.title}`}\n        Local ${shortWho(s.local)} · Claude ${shortWho(s.claude)} · Verifier ${shortWho(s.verifier)}`,
     );
   const steps = open.filter((s) => s.kind === "Step");
+  const builders = (s) =>
+    shortWho(s.local) === "none"
+      ? `Claude ${shortWho(s.claude)}`
+      : `${shortWho(s.local)}, or Claude ${shortWho(s.claude)}`;
   const list = (label, command, some, who) =>
     console.log(
-      `${label} ${some.map((s) => `/${command} ${s.id} (${s[who]})`).join("  →  ") || "nothing"}`,
+      `${label} ${some.map((s) => `/${command} ${s.id} (${who(s)})`).join("  →  ") || "nothing"}`,
     );
   console.log("");
   const toBuild = steps.filter((s) => s.status === "todo" || s.status === "rework");
-  list("Build: ", "build-step", toBuild, "builder");
-  list(
-    "Verify:",
-    "verify-step",
-    steps.filter((s) => s.status === "built"),
-    "verifier",
-  );
+  const toVerify = steps.filter((s) => s.status === "built");
+  list("Build: ", "build-step", toBuild, builders);
+  list("Verify:", "verify-step", toVerify, (s) => shortWho(s.verifier));
+  const ids = (some) => some.map((s) => s.id).join(",");
+  if (toBuild.length || toVerify.length) console.log("");
+  if (toBuild.length) console.log(`Run:    pnpm step run build ${ids(toBuild)}`);
+  if (toVerify.length) console.log(`        pnpm step run verify ${ids(toVerify)}`);
 }
 
-function main() {
+const USAGE = `Usage: pnpm step [--table | --wip-last | <N> [--squash]]
+       pnpm step run <build|verify|pipeline> <N,N,...|N-M> [--dry-run] [--claude] [--permission-mode <mode>]
+       pnpm step run --status`;
+
+async function main() {
   const cwd = resolve(dirname(fileURLToPath(import.meta.url)), "..");
   const [id, flag, ...rest] = process.argv.slice(2);
+  if (id === "run") {
+    const { runCommand } = await import("./step-run.mjs");
+    const run = await runCommand(process.argv.slice(3), cwd);
+    if (run && run.state !== "done") process.exitCode = 1;
+    return;
+  }
   if (id === "--table" && !flag) return writeTable(cwd);
   if (id === "--wip-last" && !flag) {
     const { base, before, moved, steps, loose } = wipLast(cwd);
@@ -444,8 +513,7 @@ function main() {
     if (moved) console.log(`Undo: git reset --keep ${before}`);
     return;
   }
-  if (rest.length || (flag && flag !== "--squash") || id?.startsWith("-"))
-    throw new Error("Usage: pnpm step [--table | --wip-last | <N> [--squash]]");
+  if (rest.length || (flag && flag !== "--squash") || id?.startsWith("-")) throw new Error(USAGE);
   if (!id) return overview(cwd);
   if (!flag) {
     const commits = stepCommits(id, cwd);
@@ -463,10 +531,8 @@ function main() {
 }
 
 if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.meta.url) {
-  try {
-    main();
-  } catch (e) {
+  main().catch((e) => {
     console.error(e.message);
     process.exitCode = 1;
-  }
+  });
 }

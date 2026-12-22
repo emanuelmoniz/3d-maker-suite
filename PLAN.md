@@ -69,12 +69,12 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 | Stage | Who | Command | Ends with |
 |---|---|---|---|
 | Plan | Claude (Opus) | `/plan-step <request or list>` | one or more steps below with Status `todo` |
-| Build | the step's **Builder** (usually Qwen, the "Qwen local" profile) | `/clear`, then `/build-step N` | a `wip(...)` commit, Handoff filled, Status `built` |
+| Build | the step's **Local builder** (Qwen, the "Qwen local" profile), or its **Claude builder** when Qwen isn't running or the step names no local one | `/clear`, then `/build-step N` | a `wip(...)` commit, Handoff filled, Status `built` |
 | Verify | the step's **Verifier** (Claude) | `/clear`, then `/verify-step N` | one conventional commit, Status `verified` (or `rework` with a Fix list) |
 
 - **Status:** `todo` → `built` → `verified`; verify can send a step back as `rework` (Qwen fixes only the Fix list, then verify again). After two rework rounds the Verifier takes the step over.
-- **Builder/Verifier** carry the model and the level to type in `/effort` before the command. In the Qwen profile it maps to Qwen's thinking: low = off, medium = low, high = high, xhigh = xhigh.
-- **Batches:** plan several steps, then build them one by one, then verify them one by one; `pnpm step` shows what is next. **Needs** names the steps that must be built first.
+- **Local builder / Claude builder / Verifier** carry the model and the level to type in `/effort` before the command. Every step names both builders: Qwen builds when it runs, Claude when it doesn't; `none (why)` as Local builder means only Claude builds it. In the Qwen profile the level maps to Qwen's thinking: low = off, medium = low, high = high, xhigh = xhigh. Steps 1 to 12 keep the older `**Builder:**` line (their WIP commits sit next to it); `pnpm step` reads a Qwen Builder there as Local builder, with the default Claude builder for its level.
+- **Batches:** plan several steps, then build them one by one, then verify them one by one; `pnpm step` shows what is next. **Needs** names the steps that must be built first. `pnpm step run build|verify|pipeline <steps>` runs a batch by itself, one fresh session per step with each one's model and effort.
 - Cheat sheet (cycles, do and don't, troubleshooting): `docs/dev/workflow.md`.
 - **Never push `dev` while a `wip(` commit is on it.** Only release steps push.
 - Open-plan directives (the user's words): "Add this to the plan: ..." → `/plan-step ...`; "Release alpha" → an alpha release step after the last verified step (`/release` runs it).
@@ -587,7 +587,7 @@ Worked example: a file with `builtin-quote` (changed) and `a1b2` "Christmas", on
 
 ### Step 13 - Cards: titles and labels of the main lists
 **Status:** todo
-**Builder:** Qwen · high · **Verifier:** Sonnet · Medium
+**Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
 **Needs:** Step 12
 **Read first:** `apps/web/src/components/DataTable.tsx` (`Column`) · the files of the Scope, only their columns
 **Copy from:** `apps/web/src/components/ArchiveActions.tsx`, `archiveColumn` (`rowActions: "corner"`)
@@ -609,7 +609,7 @@ Worked example: a file with `builtin-quote` (changed) and `a1b2` "Christmas", on
 
 ### Step 14 - Cards: sources, integrations and project folders
 **Status:** todo
-**Builder:** Qwen · high · **Verifier:** Sonnet · Medium
+**Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
 **Needs:** Step 12
 **Read first:** `apps/web/src/pages/settings/AccountSources.tsx` lines 55-70 (`COL`), 170-240 and 540-665 · `apps/web/src/pages/settings/Sources.tsx` lines 225-290 · `e2e/sources-table.e2e.ts`
 **Copy from:** `apps/web/src/components/ArchiveActions.tsx`, `archiveColumn` (`rowActions`)
@@ -630,7 +630,7 @@ Worked example: a file with `builtin-quote` (changed) and `a1b2` "Christmas", on
 
 ### Step 14b - Cards: users, roles, templates, emails, logs, hub and stats
 **Status:** todo
-**Builder:** Qwen · high · **Verifier:** Sonnet · Medium
+**Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
 **Needs:** Steps 4c and 12
 **Read first:** the files of the Scope, only their columns
 **Copy from:** `apps/web/src/components/ArchiveActions.tsx`, `archiveColumn` (`rowActions`)
@@ -652,7 +652,7 @@ Worked example: a file with `builtin-quote` (changed) and `a1b2` "Christmas", on
 
 ### Step 15 - A file's versions as cards
 **Status:** todo
-**Builder:** Qwen · high · **Verifier:** Sonnet · Medium
+**Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
 **Needs:** Step 12
 **Read first:** `apps/web/src/pages/projects/ProjectFiles.tsx` (`VersionsDialog`) · `e2e/upload-conflict.e2e.ts` lines 45-75
 **Copy from:** `apps/web/src/pages/settings/ReceiveSources.tsx`, its `DataTable` (client mode, no filters)
@@ -671,7 +671,7 @@ Worked example: a file with `builtin-quote` (changed) and `a1b2` "Christmas", on
 
 ### Step 16 - Filament review as cards
 **Status:** todo
-**Builder:** Qwen · high · **Verifier:** Sonnet · Medium
+**Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
 **Needs:** Step 12
 **Read first:** `apps/web/src/pages/prints/PrintReviewPage.tsx` lines 250-460 · `e2e/review-tables.e2e.ts` lines 1-85
 **Copy from:** `PrintReviewPage.tsx` itself: the columns and their cells stay
@@ -693,7 +693,7 @@ Worked example: a file with `builtin-quote` (changed) and `a1b2` "Christmas", on
 
 ### Step 17 - Import review as cards
 **Status:** todo
-**Builder:** Qwen · xhigh · **Verifier:** Opus · High
+**Local builder:** Qwen · xhigh · **Claude builder:** Sonnet · High · **Verifier:** Opus · High
 **Needs:** Step 12
 **Read first:** `apps/web/src/pages/import/ReviewTable.tsx` lines 380-480 and 640-815 · `apps/web/src/pages/import/EditCell.tsx` · `apps/web/src/pages/import/ProjectCells.tsx` · `e2e/review-bulk-edit.e2e.ts` · `packages/core/src/schemas/import.ts` lines 130-700 (the column keys)
 **Copy from:** `ReviewTable.tsx` itself: the cells stay · `ChangeProjectsRoot.tsx` after Step 14 is not a model here: this list keeps its own selection, because its rows are not what the API lists
@@ -717,7 +717,7 @@ Worked example: a file with `builtin-quote` (changed) and `a1b2` "Christmas", on
 
 ### Step 27 - Alerts: the whole title in the history, and "has no open date"
 **Status:** todo
-**Builder:** Qwen · high · **Verifier:** Sonnet · Medium
+**Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
 **Needs:** Step 13 (it changes the history's columns in `AlertsPage.tsx`)
 **Read first:** `apps/web/src/pages/alerts/AlertsPage.tsx` lines 180-310 (`Title`, its `cut` branch) and 627-720 (`History`) · `e2e/alert-view.e2e.ts` lines 59-104
 **Copy from:** `AlertsPage.tsx`, `Title`'s own `inList` branch without `cut` (the plain `Link` it already returns)
@@ -738,7 +738,7 @@ Worked example: a file with `builtin-quote` (changed) and `a1b2` "Christmas", on
 
 ### Step 28 - Sort always shows the order a list is in; "As listed" goes
 **Status:** todo
-**Builder:** Qwen · high · **Verifier:** Opus · High
+**Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Opus · High
 **Needs:** Steps 12, 13, 14b and 17 (they change `DataTable.tsx`, `ListBar.tsx`, `StatsPage.tsx`, `MaintenancePage.tsx` and `ReviewTable.tsx`)
 **Read first:** `apps/web/src/components/ListBar.tsx` (`sortKey`, the Sort `Combobox` with its `asListed` option, the direction button's `disabled`) · `apps/web/src/components/DataTable.tsx` (`viewOf`, `currentSort`, the `<ListBar` props) · `apps/server/src/lib/stats.ts` lines 146 and 198 (the stats tables come sorted by total, highest first)
 **Copy from:** `ListBar.tsx`, `sortKey` (the new helper sits next to it, in the same style)
@@ -760,7 +760,7 @@ Worked example: a file with `builtin-quote` (changed) and `a1b2` "Christmas", on
 
 ### Step 28b - Server lists name the order the API sends
 **Status:** todo
-**Builder:** Qwen · high · **Verifier:** Sonnet · Medium
+**Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
 **Needs:** Step 28
 **Read first:** `apps/server/src/lib/list.ts` lines 68-112 (`listPage`: the route's `defaultSort`, else the first key of `sort`) · `apps/web/src/components/DataTable.tsx` (`ServerProps`) · `apps/web/src/pages/printers/Catalog.tsx` (`Section`'s props and its `<DataTable server={…}>`)
 **Copy from:** `apps/web/src/pages/orders/OrdersTable.tsx` line 53 (`defaultSort: "-number"` in `server`, matching `apps/server/src/routes/orders.ts` line 122)
@@ -781,7 +781,7 @@ Worked example: a file with `builtin-quote` (changed) and `a1b2` "Christmas", on
 
 ### Step 29 - Filters & Order: a slim card, closed at first, with Filters and Order labels
 **Status:** todo
-**Builder:** Qwen · high · **Verifier:** Opus · High
+**Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Opus · High
 **Needs:** Steps 28 and 28b
 **Read first:** `apps/web/src/components/ListBar.tsx` (the whole bar) · `apps/web/src/components/Collapsible.tsx` (a body that stays mounted while `hidden`) · `apps/web/src/components/DataTable.tsx` (where `ListBar` is drawn, `filtersOpen` and the sticky group) · `e2e/helpers.ts` lines 232-280 (`openFilter`, `sortBy`) · `e2e/list-bar.e2e.ts`
 **Copy from:** `Collapsible.tsx`, its `aria-expanded` / `aria-controls` / `hidden` body (not its look: this card is slimmer) · `ListBar.tsx`'s own box (`rounded-lg border border-border bg-surface shadow-sm`)
@@ -809,7 +809,7 @@ Worked example: a file with `builtin-quote` (changed) and `a1b2` "Christmas", on
 
 ### Step 18 - No list scrolls sideways: the test, and new screenshots
 **Status:** todo
-**Builder:** Qwen · high · **Verifier:** Sonnet · Medium
+**Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
 **Needs:** Steps 13, 14, 14b, 15, 16, 17, 27, 28, 28b and 29
 **Read first:** `e2e/list-cards.e2e.ts` · `e2e/app.e2e.ts` lines 255-290 (every route at several widths) · `scripts/screenshots.shot.ts`
 **Copy from:** `e2e/app.e2e.ts`, its loop over the routes
@@ -831,7 +831,7 @@ Worked example: a file with `builtin-quote` (changed) and `a1b2` "Christmas", on
 
 ### Release 6.7.0 - Docs, push & stable release
 **Status:** todo
-**Builder:** Claude · Haiku · Low · **Verifier:** none (the release checks are its verification)
+**Local builder:** none · **Claude builder:** Haiku · Low · **Verifier:** none (the release checks are its verification)
 **Scope:** `/release stable 6.7.0`: CHANGELOG (only what changed since the last 6.7.0 pre-release, on top of its entry), version `6.7.0` in root, `apps/*` and `packages/*`, README Status line, docs naming the version, `pnpm version:check`, the full suite by the timeout rules. Commit on `dev`, fast-forward `main` to `dev`, push both, tag `v6.7.0` on `main`. Check the run, the release and the wiki.
 **Done when:** steps 1 to 18 and 27 to 29 are `verified` (steps 19 to 26b are the 6.8.0 plan: they stay out of this release, verified or not); `main`, `dev` and the tag are pushed; the workflow is green; the release is the latest.
 
@@ -839,7 +839,7 @@ Worked example: a file with `builtin-quote` (changed) and `a1b2` "Christmas", on
 
 ### Step 19 - Filament codes and the filament catalog format (core)
 **Status:** todo
-**Builder:** Qwen · xhigh · **Verifier:** Opus · High
+**Local builder:** Qwen · xhigh · **Claude builder:** Sonnet · High · **Verifier:** Opus · High
 **Needs:** Release 6.7.0 (the 6.8.0 steps are built after it)
 **Read first:** `packages/core/src/services/spoolImportMatch.ts` (a pure service with its test, how core is written) · `packages/core/src/integrations/index.ts` lines 1-95 (the adapter contract) · `packages/core/src/index.ts` (exports)
 **Copy from:** `packages/core/src/services/spoolImportMatch.ts` and its test (a pure function and its Vitest file)
@@ -875,7 +875,7 @@ Worked example: a file with `builtin-quote` (changed) and `a1b2` "Christmas", on
 
 ### Step 20 - Catalog: filament names, filament colors and their codes (tables, API, rights)
 **Status:** todo
-**Builder:** Claude · Sonnet · High (a schema, rights and the ADR) · **Verifier:** Opus · High
+**Local builder:** none (a schema, rights and the ADR) · **Claude builder:** Sonnet · High · **Verifier:** Opus · High
 **Needs:** Step 19
 **Read first:** `packages/db/src/schema.ts` (`filamentBrands`, `filamentMaterials`, `spools`) · `apps/server/src/routes/catalog.ts` (`crud`, `filamentBrandsRoutes`, `filamentMaterialsRoutes`) · `apps/server/src/lib/dependents.ts` (`filamentBrands`, `filamentPresets` entries) · `apps/server/src/lib/auth.ts` lines 95-160 (`CATALOG`, the filament rules) · `docs/adr/0020-catalog-module.md` lines 118-150
 **Copy from:** `catalog.ts`, `filamentMaterialsRoutes` (a Catalog table's API through `crud`) · `entities.ts`, `filamentMaterialSchema`, and `filament.ts`, `filamentMaterialInputSchema` (row and input schemas) · `apps/server/src/routes/clients.ts` (a small routes file of its own, for the codes)
@@ -903,7 +903,7 @@ Worked example: a file with `builtin-quote` (changed) and `a1b2` "Christmas", on
 
 ### Step 20b - Catalog → Filament: the Filament names and Filament colors tables, entered by hand
 **Status:** todo
-**Builder:** Qwen · xhigh · **Verifier:** Sonnet · Medium
+**Local builder:** Qwen · xhigh · **Claude builder:** Sonnet · High · **Verifier:** Sonnet · Medium
 **Needs:** Step 12, Step 20
 **Read first:** `apps/web/src/pages/filament/Catalog.tsx` (`FilamentCatalog`, two `Section`s) · `apps/web/src/pages/filament/CatalogForms.tsx` (`FilamentMaterialFormPage`, `MaterialFields`) · `apps/web/src/pages/printers/CatalogForms.tsx` lines 215-300 (`CatalogForm`) · `apps/web/src/lib/catalog.ts` lines 1-80 (`CatalogKind`, `useAll`) · `apps/web/src/router.tsx` lines 550-566 (the filament catalog form routes)
 **Copy from:** `Catalog.tsx`, the Materials `Section` (a Catalog table) · `CatalogForms.tsx`, `FilamentMaterialFormPage` (a form page through `CatalogForm`) · `SpoolFormPage.tsx`, the Brand and Material `CatalogSelect`s and the Color field (lines 149-193) · `apps/web/src/pages/clients/ClientsPage.tsx` (a `DataTable` in client mode, for the codes)
@@ -927,7 +927,7 @@ Worked example: a file with `builtin-quote` (changed) and `a1b2` "Christmas", on
 
 ### Step 20c - Spool form: pick the filament from the Catalog's colors
 **Status:** todo
-**Builder:** Qwen · high · **Verifier:** Sonnet · Medium
+**Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
 **Needs:** Step 20b
 **Read first:** `apps/web/src/pages/filament/SpoolFormPage.tsx` lines 30-200 (`SpoolForm`: the fields are uncontrolled, read from `FormData` on submit) · `apps/web/src/pages/filament/CatalogSelect.tsx`
 **Copy from:** `SpoolFormPage.tsx`, the **Filament preset** `Combobox` field (a `Combobox` in `FormField`) · the color swatch of Step 20b's Filament colors table (an option's swatch)
@@ -949,7 +949,7 @@ Worked example: a file with `builtin-quote` (changed) and `a1b2` "Christmas", on
 
 ### Step 21 - The Open Filament Database integration (adapter)
 **Status:** todo
-**Builder:** Qwen · xhigh · **Verifier:** Opus · High
+**Local builder:** Qwen · xhigh · **Claude builder:** Sonnet · High · **Verifier:** Opus · High
 **Needs:** Step 19
 **Read first:** `packages/adapters/spoolman/src/index.ts` lines 1-130 (a `host` adapter with an address and no sign-in) · `packages/adapters/spoolman/src/index.test.ts` lines 1-60 and `fake.ts` (a faked API through `vi.stubGlobal("fetch")`) · `packages/core/src/services/filamentCatalog.ts` (Step 19: the format to produce) · `apps/server/src/integrations/registry.ts`
 **Copy from:** `packages/adapters/spoolman` (package.json, tsconfig.json, the adapter object, the faked fetch in tests) · `apps/server/src/updates/updates.ts` line 180 (`fetch` with `AbortSignal.timeout`)
@@ -981,7 +981,7 @@ Worked example: a file with `builtin-quote` (changed) and `a1b2` "Christmas", on
 
 ### Step 21b - The Open Filament Database copy shipped with the app, refreshed at every release
 **Status:** todo
-**Builder:** Qwen · high · **Verifier:** Sonnet · Medium
+**Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
 **Needs:** Step 21
 **Read first:** `packages/adapters/ofd/src/index.ts` and `convert.ts` (Step 21) · `.claude/skills/release/SKILL.md` steps 2 to 6 · `CONTRIBUTING.md` "Releases" · `packaging/build.mjs` lines 155-225 (what an installer keeps) · `biome.json`
 **Copy from:** `scripts/release-notes.mjs` (a root script run with node) · `packages/adapters/ofd/src/index.ts`, `filamentCatalog.fetch` (the download to reuse)
@@ -1006,7 +1006,7 @@ Worked example: a file with `builtin-quote` (changed) and `a1b2` "Christmas", on
 
 ### Step 22 - The server keeps the filament database's latest copy, and checks for a newer one
 **Status:** todo
-**Builder:** Qwen · xhigh · **Verifier:** Opus · High
+**Local builder:** Qwen · xhigh · **Claude builder:** Sonnet · High · **Verifier:** Opus · High
 **Needs:** Step 21b
 **Read first:** `apps/server/src/integrations/avatar.ts` (a per-integration file in the data folder, dropped with the integration) · `apps/server/src/integrations/sync.ts` lines 249-300 (`createSyncer`, `rowOf`, `instanceFor`) and 1422-1452 (what it returns) · `apps/server/src/routes/integrations.ts` lines 95-115 (the delete that calls `dropAvatar`) · `apps/server/src/updates/updates.ts` lines 160-200 (an outgoing check with a timeout)
 **Copy from:** `avatar.ts` (`fileOf`, `dropAvatar`) · `apps/server/src/routes/clients.ts` (a small routes file)
@@ -1034,7 +1034,7 @@ Worked example: a file with `builtin-quote` (changed) and `a1b2` "Christmas", on
 
 ### Step 22b - Filament names and colors become sync and import types
 **Status:** todo
-**Builder:** Qwen · xhigh · **Verifier:** Opus · High
+**Local builder:** Qwen · xhigh · **Claude builder:** Sonnet · High · **Verifier:** Opus · High
 **Needs:** Step 20b
 **Read first:** `packages/core/src/schemas/enums.ts` lines 120-150 (`SYNC_TYPES`, `isCatalogType`) · `packages/core/src/schemas/import.ts` lines 15-55 (`IMPORT_ENTITIES`, `REVIEWED_TYPES`) and 640-670 (`filamentBrands`, `filamentMaterials` columns) · `apps/server/src/import/catalog.ts` lines 430-500 (the two filament handlers) · `apps/server/src/import/filamentPresets.ts` lines 20-190 (a handler whose rows name a brand and a material) · `packages/core/src/schemas/integrations.ts` lines 515-540 (`WEEKLY`, `defaultPolicy`)
 **Copy from:** `filamentPresets.ts`, `filamentPresetImport` (targets, `matchRowsOn("brand", "material", "name")`, archived, refs, check, create, update) · `catalog.ts`, the `filamentMaterials` handler (`deletedKey`, `onConflictDoNothing`)
@@ -1060,7 +1060,7 @@ Worked example: a file with `builtin-quote` (changed) and `a1b2` "Christmas", on
 
 ### Step 22c - Sync brands, materials, filament names and colors from the Open Filament Database, with Choose brands and the brands' logos
 **Status:** todo
-**Builder:** Claude · Opus · High (the sync engine, ~1,450 lines, can't be pinned to one pattern) · **Verifier:** Opus · High
+**Local builder:** none (the sync engine, ~1,450 lines, can't be pinned to one pattern) · **Claude builder:** Opus · High · **Verifier:** Opus · High
 **Needs:** Step 22, Step 22b
 **Read first:** `apps/server/src/integrations/sync.ts` (`run`, `offered` at line ~1204, `importBrands` at ~1283) · `apps/server/src/integrations/sourceRows.ts` lines 50-110 (`libraryRows`: what a slicer offers for a catalog type) · `apps/server/src/routes/import.ts` lines 240-280 (the Choose brands list and pick) · `packages/core/src/schemas/integrations.ts` `defaultPolicy` · `apps/server/src/integrations/avatar.ts` (a guarded image download) · `apps/server/src/routes/catalog.ts` `image` (where a brand's logo file lives)
 **Copy from:** `libraryRows` (rows a source offers per catalog type) · `importBrands` (a pick that only adds, after one backup) · `avatar.ts` `avatar` (https only, type and size checked, timeout)
@@ -1088,7 +1088,7 @@ Worked example: a file with `builtin-quote` (changed) and `a1b2` "Christmas", on
 
 ### Step 22d - Catalog settings → Sources: the Open Filament Database card
 **Status:** todo
-**Builder:** Qwen · high · **Verifier:** Sonnet · Medium
+**Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
 **Needs:** Step 14, Step 22c
 **Read first:** `apps/web/src/pages/settings/CatalogSources.tsx` lines 40-320 (`CatalogSources`, `ServerSlicer`, `AccountPresets`, `Brands`) · `apps/web/src/pages/settings/ChooseBrands.tsx` (two checklists, printer and filament) · `apps/web/src/pages/settings/Sources.tsx` (`SourceBlock`, `PolicyLines`, `AccountBlock`) · `e2e/sources.e2e.ts`
 **Copy from:** `CatalogSources.tsx`, `AccountPresets` (a source's own card with its lines) and `Brands` (Choose brands for who manages the catalog)
@@ -1110,7 +1110,7 @@ Worked example: a file with `builtin-quote` (changed) and `a1b2` "Christmas", on
 
 ### Step 22e - The Open Filament Database's OrcaSlicer presets, imported as they are
 **Status:** todo
-**Builder:** Claude · Sonnet · High (the user preset route of an account, ADR-0019, applied to a new kind of source) · **Verifier:** Opus · High
+**Local builder:** none (the user preset route of an account, ADR-0019, applied to a new kind of source) · **Claude builder:** Sonnet · High · **Verifier:** Opus · High
 **Needs:** Step 22d
 **Read first:** `packages/core/src/integrations/index.ts` (`UserPresetSource`, `UserPresetEntry`) · `apps/server/src/integrations/cloudPresets.ts` (`fetchCloudPresets`, `placeCloudPresets`: how an account's user presets are copied and routed to a slicer library) · how Bambu Cloud implements `userPresets` in `packages/adapters/bambu/src/cloud.ts` · `packages/3mf/src` (how yauzl reads a zip) · `CatalogSources.tsx` `AccountPresets`
 **Copy from:** Bambu Cloud's `userPresets` (a source whose presets belong to a slicer library) · `packages/3mf` (yauzl reading entries of a zip in memory)
@@ -1132,7 +1132,7 @@ Worked example: a file with `builtin-quote` (changed) and `a1b2` "Christmas", on
 
 ### Step 23 - Look a code up: the Catalog first, then the filament database
 **Status:** todo
-**Builder:** Qwen · xhigh · **Verifier:** Opus · High
+**Local builder:** Qwen · xhigh · **Claude builder:** Sonnet · High · **Verifier:** Opus · High
 **Needs:** Step 22c
 **Read first:** `packages/core/src/services/filamentCodes.ts` and `filamentCatalog.ts` (Step 19) · `apps/server/src/integrations/filamentCopy.ts` (Step 22: `current`, `refreshIfDue`) · `apps/server/src/routes/filamentCodes.ts` (Step 20) · `apps/server/src/routes/filament.ts` (routes under `/api/filament`, rights `filament` read / write)
 **Copy from:** `apps/server/src/routes/clients.ts` (a routes file) · `filamentCodes.ts` (Step 20, codes queried by kind and code)
@@ -1162,7 +1162,7 @@ Worked example: a file with `builtin-quote` (changed) and `a1b2` "Christmas", on
 
 ### Step 23b - Save several spools at once (the scan list's save)
 **Status:** todo
-**Builder:** Claude · Sonnet · High (rights: what filament write may add to the Catalog) · **Verifier:** Opus · High
+**Local builder:** none (rights: what filament write may add to the Catalog) · **Claude builder:** Sonnet · High · **Verifier:** Opus · High
 **Needs:** Step 23
 **Read first:** `apps/server/src/lib/spools.ts` (`createSpool`: number, opening ledger entry, its own transaction) · `apps/server/src/routes/filament.ts` lines 210-235 (`POST /spools`, `checkFilament`, `assertNumberFree`) · `apps/server/src/import/filamentColors.ts` (Step 22b: creating a name and color with codes) · `apps/server/src/lib/auth.ts` (`hasLevel`) · `packages/core/src/services/spoolImportMatch.ts` (why identical spools from a sync aren't matched by themselves)
 **Copy from:** `POST /spools` in `filament.ts` (defaults, `createSpool`) · `filamentColorImport.create` (Step 22b) for a color from the database
@@ -1187,7 +1187,7 @@ Worked example: a file with `builtin-quote` (changed) and `a1b2` "Christmas", on
 
 ### Step 24 - Scan codes to add spools: type a code, a list with quantities, save them all
 **Status:** todo
-**Builder:** Qwen · xhigh · **Verifier:** Opus · High
+**Local builder:** Qwen · xhigh · **Claude builder:** Sonnet · High · **Verifier:** Opus · High
 **Needs:** Step 12, Step 20c, Step 23b
 **Read first:** `apps/web/src/pages/filament/FilamentPage.tsx` lines 74-82 (the Add spool link) · `apps/web/src/router.tsx` lines 492-499 (`/filament/spools/new`) · `apps/web/src/pages/filament/SpoolFormPage.tsx` (field layout, defaults) · `apps/web/src/pages/clients/ClientsPage.tsx` (a `DataTable` in client mode with row actions) · `docs/dev/builder.md` (the save bar, `busy`, hints) · `packages/core/src/wikiRoutes.ts` lines 110-120
 **Copy from:** `ClientsPage.tsx` (the list) · `SpoolFormPage.tsx` (the Purchased, Price and Location fields; `SaveBar`) · `apps/web/src/pages/emails/EmailPage.tsx` (a `FormDialog` with its own Save and Cancel, for editing a line)
@@ -1214,7 +1214,7 @@ Worked example: a file with `builtin-quote` (changed) and `a1b2` "Christmas", on
 
 ### Step 24b - Scan: pick one of several colors, or identify a code that isn't found
 **Status:** todo
-**Builder:** Qwen · xhigh · **Verifier:** Opus · High
+**Local builder:** Qwen · xhigh · **Claude builder:** Sonnet · High · **Verifier:** Opus · High
 **Needs:** Step 24
 **Read first:** `apps/web/src/pages/filament/ScanPage.tsx` and `apps/web/src/lib/scan.ts` (Step 24) · `packages/core/src/schemas/filament.ts` `scanLookupSchema` and `spoolBatchSchema` (Steps 23, 23b) · `apps/web/src/pages/filament/CatalogSelect.tsx` · `docs/dev/builder.md` (a dropdown, pick and add)
 **Copy from:** `ScanPage.tsx`'s Edit `FormDialog` (Step 24) · `SpoolFormPage.tsx`, the Filament `Combobox` of Step 20c (swatch options)
@@ -1242,7 +1242,7 @@ Worked example: a file with `builtin-quote` (changed) and `a1b2` "Christmas", on
 
 ### Step 25 - Scan with the phone's camera, or from a photo
 **Status:** todo
-**Builder:** Claude · Opus · High (browser camera APIs and a wasm decoder; no phone to try on) · **Verifier:** Opus · High
+**Local builder:** none (browser camera APIs and a wasm decoder; no phone to try on) · **Claude builder:** Opus · High · **Verifier:** Opus · High
 **Needs:** Step 24b
 **Read first:** `apps/web/src/pages/filament/ScanPage.tsx` (Step 24: the add-a-code path every decode goes through) · zxing-wasm 3.1.9's README (`readBarcodes`, `ReaderOptions` with `minLineCount`, `prepareZXingModule` with `overrides.locateFile`, `writeBarcode`) through Context7 or `node_modules/zxing-wasm/README.md` · `apps/web/vite.config.ts` · `pdfjs-dist` in `apps/web` (another worker or wasm file the app serves itself, if it does)
 **Copy from:** how the app serves `pdfjs-dist`'s worker (a `?url` import) for the wasm file · `SpoolFormPage.tsx`'s photo or file inputs, if any, for the file input
@@ -1264,7 +1264,7 @@ Worked example: a file with `builtin-quote` (changed) and `a1b2` "Christmas", on
 
 ### Step 26 - Suggest a missing code to the database: the server part
 **Status:** todo
-**Builder:** Qwen · high · **Verifier:** Sonnet · Medium
+**Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
 **Needs:** Step 24b
 **Read first:** `packages/db/src/schema.ts` `filament_codes` (Step 20) · `apps/server/src/routes/filamentCodes.ts` (Step 20) · `apps/server/src/routes/filamentScan.ts` and `apps/server/src/lib/scanLookup.ts` (Step 23) · `packages/core/src/services/filamentCatalog.ts` (the slugs in the format)
 **Copy from:** `filamentScan.ts`, `GET /database-colors` (a read from the copy)
@@ -1284,7 +1284,7 @@ Worked example: a file with `builtin-quote` (changed) and `a1b2` "Christmas", on
 
 ### Step 26b - Suggest to the database: the dialog in the scan list and on the color's codes
 **Status:** todo
-**Builder:** Qwen · high · **Verifier:** Sonnet · Medium
+**Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
 **Needs:** Step 25, Step 26
 **Read first:** `apps/web/src/pages/filament/ScanPage.tsx` (Steps 24-25: the list's row actions) · `apps/web/src/pages/filament/CatalogForms.tsx` (Step 20b: the color's Codes list) · `apps/web/src/components/CopyButton.tsx` (or wherever `CopyButton` lives: `AboutSection.tsx` uses it)
 **Copy from:** `ScanPage.tsx`'s Edit `FormDialog` (a dialog of the scan list) · `CopyButton` (copying text)
@@ -1308,6 +1308,6 @@ Worked example: a file with `builtin-quote` (changed) and `a1b2` "Christmas", on
 
 ### Release 6.8.0 - Docs, push & stable release
 **Status:** todo
-**Builder:** Claude · Haiku · Low · **Verifier:** none (the release checks are its verification)
+**Local builder:** none · **Claude builder:** Haiku · Low · **Verifier:** none (the release checks are its verification)
 **Scope:** `/release stable 6.8.0`: CHANGELOG (everything since 6.7.0, with the Open Filament Database version of the bundled copy), version `6.8.0` in root, `apps/*` and `packages/*`, README Status line, docs naming the version, `pnpm filaments:update` (Step 21b), `pnpm version:check`, the full suite by the timeout rules. Commit on `dev`, fast-forward `main` to `dev`, push both, tag `v6.8.0` on `main`. Check the run, the release and the wiki.
 **Done when:** steps 19 to 26b are `verified`; `main`, `dev` and the tag are pushed; the workflow is green; the release is the latest.
