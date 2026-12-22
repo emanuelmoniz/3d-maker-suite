@@ -1,7 +1,15 @@
 import type { Locator, Page } from "@playwright/test";
 import { emptyEmailContent } from "../packages/core/src/schemas/emailSections.ts";
 import { expect, test } from "./fixtures.ts";
-import { asAdmin, hasHorizontalScroll, seedModel, seedPrinter, seedProject } from "./helpers.ts";
+import {
+  asAdmin,
+  filamentOf,
+  hasHorizontalScroll,
+  seedFilament,
+  seedModel,
+  seedPrinter,
+  seedProject,
+} from "./helpers.ts";
 
 // Step 12 (ADR-0028): a list is one line per row while that fits, else cards with labelled
 // fields; the table's roles are the same in both, and it never scrolls sideways.
@@ -280,6 +288,39 @@ test("logs: a card has its title and its fields' labels", async ({ page }) => {
   await expect(labels(card, "Module")).toBeVisible();
   await expect(labels(card, "User")).toBeVisible();
   expect(await hasHorizontalScroll(page)).toBe(false);
+});
+
+// Step 33b: a color in a card is a ColorChip - a tile with a card on hover, a click copies the hex.
+test("filament: a spool's color tile opens its card and copies the HEX", async ({
+  page,
+  app,
+  context,
+}) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  const preset = await seedFilament(app.api);
+  await app.api("POST", "/api/filament/spools", {
+    ...filamentOf(preset),
+    colorHex: "#950051",
+    colorName: "Plum",
+    initialGrams: 1000,
+  });
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/filament");
+  const spools = table(page, "Spools");
+  await expect(spools.getByRole("link").first()).toBeVisible();
+  const tile = page.getByRole("button", { name: "Color: Plum, #950051" });
+  const wide = await tile.boundingBox();
+  expect(Math.abs((wide?.width ?? 0) - 28)).toBeLessThanOrEqual(1);
+  await tile.hover();
+  await expect(page.getByRole("tooltip")).toContainText("Click to copy HEX");
+  await tile.click();
+  await expect(page.getByRole("tooltip")).toContainText("HEX copied");
+  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe("#950051");
+  // The click copies, it does not open the spool.
+  expect(new URL(page.url()).pathname).toBe("/filament");
+  await page.setViewportSize(phone);
+  const narrow = await tile.boundingBox();
+  expect(Math.abs((narrow?.width ?? 0) - 40)).toBeLessThanOrEqual(1);
 });
 
 // Step 33: no pictures in any list's cards - no thumbnail, logo or model picture at any width.

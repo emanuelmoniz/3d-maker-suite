@@ -35,7 +35,7 @@ The list starts on the spools in play: the **Status** filter is set to **New** a
 
 | Column | What it shows |
 |---|---|
-| **Filament** | A colour dot and the spool's name, made of its number, filament and colour, for example `01-PLA Basic Red`. It opens the spool's page |
+| **Filament** | A colour tile and the spool's name, made of its number, filament and colour, for example `01-PLA Basic Red`. The name opens the spool's page. Point at the tile, or Tab to it, for a card with the colour larger, its name and hex code; click or tap the tile to copy the hex code (the card then says **HEX copied**) |
 | **Remaining** | The weight left. A **Low** label shows when it is at or under the low weight warning and the spool is not empty |
 | **Status** | **New**, **In use** or **Empty** |
 | **Tags** | The spool's tags, when tags are on |

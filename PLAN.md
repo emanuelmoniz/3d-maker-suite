@@ -34,7 +34,7 @@ Only the plan in progress lives here. Earlier plans: 6.6.0 is in its release com
 | Release 6.7.0 | Docs, push & stable release | todo | none | - | Haiku | Low | none | - |
 | 18 | No list scrolls sideways: the test, and new screenshots | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 34 | Cards with a checkbox: the box in the middle, the second line under the name | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
-| 33b | Spool color: a bigger tile with a color card, a click copies the HEX | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 33b | Spool color: a bigger tile with a color card, a click copies the HEX | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 33 | No pictures in list cards: thumbnails, logos and model pictures go | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 32b | Quotes settings: "Labor rate (per hour)" and "Project labor rate (per hour)" | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 32 | Quote settings: a labor rate and a project labor rate of their own (the setting and the server) | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
@@ -825,7 +825,7 @@ Worked example: a file with `builtin-quote` (changed) and `a1b2` "Christmas", on
 - Round 1 · verified · clean · nothing
 
 ### Step 33b - Spool color: a bigger tile with a color card, a click copies the HEX
-**Status:** todo
+**Status:** verified
 **Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
 **Needs:** Step 27 (it deletes `HoverText.tsx`, whose popover this copies; use `git show cc6a13d8:apps/web/src/components/HoverText.tsx` to read it)
 **Read first:** `apps/web/src/components/Swatch.tsx` · `apps/web/src/components/HintIcon.tsx` (opens on hover, focus and click; Escape) · `apps/web/src/lib/placePopover.ts` · `apps/web/src/lib/clipboard.ts` (`copyText`) · `apps/web/src/components/CopyButton.tsx` (the copied state and its `role="status"`) · `apps/web/src/pages/filament/FilamentPage.tsx` lines 100-118 (the `filament` column)
@@ -847,7 +847,8 @@ Worked example: a file with `builtin-quote` (changed) and `a1b2` "Christmas", on
 **Commit:** `feat(filament): a bigger color tile in the spool list that copies its hex`
 **Handoff:** -
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · small fixes · CLAUDE.md list rule sentence reworded (it ran "ColorChip: one line under the headers")
 
 ### Step 34 - Cards with a checkbox: the box in the middle, the second line under the name
 **Status:** todo

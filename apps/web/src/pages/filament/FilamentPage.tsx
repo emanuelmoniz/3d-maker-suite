@@ -4,11 +4,11 @@ import { Plus, Spool as SpoolIcon } from "lucide-react";
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { archiveColumn } from "../../components/ArchiveActions.tsx";
+import { ColorChip } from "../../components/ColorChip.tsx";
 import { DataTable } from "../../components/DataTable.tsx";
 import { EmptyState } from "../../components/EmptyState.tsx";
 import { PageHeader } from "../../components/PageHeader.tsx";
 import { SettingsLink } from "../../components/SettingsLink.tsx";
-import { Swatch } from "../../components/Swatch.tsx";
 import { SyncButton } from "../../components/SyncButton.tsx";
 import { Write } from "../../components/Write.tsx";
 import { useCatalogWithArchived } from "../../lib/catalog.ts";
@@ -106,7 +106,7 @@ export function FilamentPage() {
                     header: t("filament:spools.filament"),
                     cell: (s) => (
                       <span className="flex items-center gap-2">
-                        <Swatch hex={s.colorHex} />
+                        <ColorChip hex={s.colorHex} name={s.colorName} />
                         <Link to="/filament/spools/$id" params={{ id: s.id }} className={textLink}>
                           {spoolName(t, s)}
                         </Link>

@@ -38,6 +38,13 @@
     "copied": "Copied",
     "failed": "Couldn't copy. Select the code and copy it by hand."
   },
+  "color": {
+    "named": "Color: {{name}}, {{hex}}",
+    "hex": "Color: {{hex}}",
+    "clickToCopy": "Click to copy HEX",
+    "copied": "HEX copied",
+    "copyFailed": "Couldn't copy the HEX"
+  },
   "viewer": {
     "close": "Close",
     "previous": "Previous image",
