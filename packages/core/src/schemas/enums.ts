@@ -141,6 +141,8 @@ export const SYNC_TYPES = [
   "processPresets",
   "filamentBrands",
   "filamentMaterials",
+  "filamentNames",
+  "filamentColors",
   "filamentPresets",
   ...USER_PRESET_TYPES,
 ] as const;

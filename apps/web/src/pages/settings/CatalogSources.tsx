@@ -51,11 +51,24 @@ const LINES: LineType[] = [
   "processPresets",
   "filamentBrands",
   "filamentMaterials",
+  "filamentNames",
+  "filamentColors",
   "filamentPresets",
   ...USER_PRESET_TYPES,
 ];
-/** What the hub's slicer shares: everything but the user presets. */
-const SYSTEM = LINES.slice(0, 7);
+/**
+ * What the hub's slicer shares: the types its files fill. A slicer never offers filament names and
+ * colors (a database does), so they are not in it.
+ */
+const SYSTEM: LineType[] = [
+  "brands",
+  "printerModels",
+  "machinePresets",
+  "processPresets",
+  "filamentBrands",
+  "filamentMaterials",
+  "filamentPresets",
+];
 
 /** The kind a user preset line is, for a machine's send of it. */
 const KIND_OF: Partial<Record<string, SlicerPresetKind>> = {

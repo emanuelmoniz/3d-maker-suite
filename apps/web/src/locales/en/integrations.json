@@ -314,6 +314,8 @@
     "processPresets": "Process system presets",
     "filamentBrands": "Filament brands",
     "filamentMaterials": "Filament materials",
+    "filamentNames": "Filament names",
+    "filamentColors": "Filament colors",
     "filamentPresets": "Filament system presets",
     "userMachinePresets": "Printer user presets",
     "userProcessPresets": "Process user presets",

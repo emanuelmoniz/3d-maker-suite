@@ -93,7 +93,7 @@ const archivedIs = (column: SQLiteColumn, archived: boolean) =>
 const marked = (archived: boolean) => (archived ? { archived: true } : {});
 
 /** These match by name, and names are unique: a source row with an archived row's name is that row. */
-const archivedByName = (targets: ImportTarget[], ...keys: string[]) => {
+export const archivedByName = (targets: ImportTarget[], ...keys: string[]) => {
   const keyOf = (v: ImportValues) => keys.map((k) => str(v[k])?.toLowerCase() ?? "").join("|");
   const byKey = new Map(targets.map((t) => [keyOf(t.values), t.id]));
   return { targets, of: (_: string | undefined, v: ImportValues) => byKey.get(keyOf(v)) ?? null };

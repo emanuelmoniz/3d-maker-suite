@@ -38,6 +38,16 @@ export const SYNC_TARGETS: Partial<Record<Capability, Target>> = {
     hash: "filament-materials",
     label: "alerts:view.sync.filamentMaterials",
   },
+  filamentNames: {
+    to: "/catalog/filament",
+    hash: "filament-names",
+    label: "alerts:view.sync.filamentNames",
+  },
+  filamentColors: {
+    to: "/catalog/filament",
+    hash: "filament-colors",
+    label: "alerts:view.sync.filamentColors",
+  },
   filamentPresets: {
     to: "/catalog/filament",
     hash: "filament-presets",

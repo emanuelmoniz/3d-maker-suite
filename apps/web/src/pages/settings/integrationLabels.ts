@@ -83,6 +83,8 @@ export const CAPS: Record<Capability, string> = {
   processPresets: "integrations:capabilities.processPresets",
   filamentBrands: "integrations:capabilities.filamentBrands",
   filamentMaterials: "integrations:capabilities.filamentMaterials",
+  filamentNames: "integrations:capabilities.filamentNames",
+  filamentColors: "integrations:capabilities.filamentColors",
   filamentPresets: "integrations:capabilities.filamentPresets",
   slice: "integrations:capabilities.slice",
   printerStatus: "integrations:capabilities.printerStatus",

@@ -519,6 +519,8 @@ const WEEKLY: readonly Capability[] = [
   "printerModels",
   "filamentBrands",
   "filamentMaterials",
+  "filamentNames",
+  "filamentColors",
 ];
 /**
  * What a type does until the user changes it (no stored row). Printers and prints sync on their

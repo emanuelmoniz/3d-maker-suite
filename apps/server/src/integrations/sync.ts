@@ -1248,6 +1248,10 @@ export function createSyncer(
       const rows = ownRows(db, row.id, entity, read, { take: !!cloud });
       return { entity, type, ignoredHeaders: [], from, dir, rows };
     }
+    // Filament names and colors come from a database integration's own rows (Step 22c reads
+    // them); a slicer never offers them, and no adapter declares them yet: nothing to offer.
+    if (type === "filamentNames" || type === "filamentColors")
+      return { entity: type, ignoredHeaders: [], from, rows: [] };
     const { lib, dir } = libraryOf(db, adapters, row.id, type, dataDir);
     // Catalog rows read both: a user preset's brand is one to pick too.
     const scope = (SLICER_PRESET_TYPES as readonly string[]).includes(type) ? "system" : undefined;

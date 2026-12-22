@@ -69,6 +69,16 @@ export const ENTITIES: Record<ImportEntity, { label: string; to: string; view: s
     to: "/catalog/filament",
     view: "import:done.viewFilamentCatalog",
   },
+  filamentNames: {
+    label: "import:entities.filamentNames",
+    to: "/catalog/filament",
+    view: "import:done.viewFilamentCatalog",
+  },
+  filamentColors: {
+    label: "import:entities.filamentColors",
+    to: "/catalog/filament",
+    view: "import:done.viewFilamentCatalog",
+  },
 };
 
 const HINTS: Record<ImportColumn["type"], string> = {

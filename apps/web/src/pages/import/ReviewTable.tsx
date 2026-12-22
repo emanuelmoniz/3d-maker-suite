@@ -98,6 +98,7 @@ const ERRORS: Record<ImportErrorCode, string> = {
   not_an_email: "import:errors.not_an_email",
   over_100: "import:errors.over_100",
   unresolved: "import:errors.unresolved",
+  invalid_code: "import:errors.invalid_code",
   not_opened: "import:errors.not_opened",
   before_install: "import:errors.before_install",
   overlap: "import:errors.overlap",
@@ -114,6 +115,7 @@ const PROBLEMS: Record<RowProblem, string> = {
 const MISSING: Record<string, string> = {
   filamentBrands: "import:missing.filamentBrands",
   filamentMaterials: "import:missing.filamentMaterials",
+  filamentNames: "import:missing.filamentNames",
   filamentPresets: "import:missing.filamentPresets",
   brands: "import:missing.brands",
   printerModels: "import:missing.printerModels",

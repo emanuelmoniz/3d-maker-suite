@@ -16,6 +16,8 @@ const CATALOG_SYNC_TYPES = [
   "processPresets",
   "filamentBrands",
   "filamentMaterials",
+  "filamentNames",
+  "filamentColors",
   "filamentPresets",
 ] as const;
 

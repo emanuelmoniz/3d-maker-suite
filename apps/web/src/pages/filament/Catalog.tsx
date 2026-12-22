@@ -140,6 +140,7 @@ export function FilamentCatalog() {
       <Section<FilamentName>
         kind="filament-names"
         defaultSort="name"
+        sync="filamentNames"
         title={t("filament:catalog.names.title")}
         intro={t("filament:catalog.names.hint")}
         name={(n) => n.name}
@@ -181,6 +182,7 @@ export function FilamentCatalog() {
       <Section<FilamentColor>
         kind="filament-colors"
         defaultSort="name"
+        sync="filamentColors"
         title={t("filament:catalog.colors.title")}
         name={(c) => c.colorName}
         add={{ to: "/filament/colors/new", label: t("filament:catalog.colors.add") }}

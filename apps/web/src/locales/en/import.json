@@ -39,6 +39,8 @@
     "printerModels": "Printer models",
     "filamentBrands": "Filament brands",
     "filamentMaterials": "Filament materials",
+    "filamentNames": "Filament names",
+    "filamentColors": "Filament colors",
     "emails": "Emails",
     "emailTemplates": "Email templates",
     "documentTemplates": "Document templates"
@@ -203,6 +205,7 @@
     "not_an_option": "Not one of the options",
     "not_a_datetime": "Not a date and time (use YYYY-MM-DD HH:MM)",
     "unresolved": "Not found, or matches more than one",
+    "invalid_code": "Not a valid code: check the digits",
     "not_an_email": "Not an email address",
     "over_100": "A percentage is at most 100",
     "not_opened": "This spool was opened after the print started",
@@ -215,6 +218,7 @@
   "missing": {
     "filamentBrands": "Brands you don't have yet, added when their rows are imported: {{names, list}}.",
     "filamentMaterials": "Materials you don't have yet, added when their rows are imported: {{names, list}}.",
+    "filamentNames": "Filament names you don't have yet, added when their rows are imported: {{names, list}}.",
     "filamentPresets": "Filament presets you don't have yet, added when their rows are imported: {{names, list}}.",
     "brands": "Printer brands you don't have yet, added when their rows are imported: {{names, list}}.",
     "printerModels": "Printer models you don't have yet, added when their rows are imported: {{names, list}}.",
@@ -526,6 +530,24 @@
       "bedTempC": "Bed (°C)",
       "densityGcm3": "Density (g/cm³)",
       "pricePerKg": "Default price per kg"
+    }
+  },
+  "filamentNames": {
+    "columns": {
+      "brand": "Brand",
+      "material": "Material",
+      "name": "Name"
+    }
+  },
+  "filamentColors": {
+    "columns": {
+      "brand": "Brand",
+      "material": "Material",
+      "name": "Filament name",
+      "colorName": "Color name",
+      "colorHex": "Color",
+      "barcodes": "Barcodes",
+      "articles": "Filament codes"
     }
   },
   "options": {

@@ -24,6 +24,8 @@ export const TITLE: Record<ReviewedType, string> = {
   filamentBrands: "integrations:capabilities.filamentBrands",
   filamentMaterials: "integrations:capabilities.filamentMaterials",
   filamentPresets: "integrations:capabilities.filamentPresets",
+  filamentNames: "integrations:capabilities.filamentNames",
+  filamentColors: "integrations:capabilities.filamentColors",
   userMachinePresets: "integrations:capabilities.userMachinePresets",
   userProcessPresets: "integrations:capabilities.userProcessPresets",
   userFilamentPresets: "integrations:capabilities.userFilamentPresets",

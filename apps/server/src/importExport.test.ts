@@ -574,6 +574,11 @@ async function seedAll() {
   );
   // The printer made the brand and model, the spool the filament material.
   await load("filamentBrands", "name,url\nPolymaker,https://polymaker.com\n");
+  await load("filamentNames", "brand,material,name\nPolymaker,PLA,PolyMax\n");
+  await load(
+    "filamentColors",
+    "brand,material,name,colorName,colorHex\nPolymaker,PLA,PolyMax,Orange,#ff8800\n",
+  );
   await load(
     "maintenanceTypes",
     "name,target,intervalHours,warnEnabled,printers\nNozzle,printer,100.5,no,1-A\n",

@@ -24,7 +24,7 @@ Only the plan in progress lives here. Earlier plans: 6.6.0 is in its release com
 | 22e | The Open Filament Database's OrcaSlicer presets, imported as they are | todo | none | - | Sonnet | High | Opus | High |
 | 22d | Catalog settings → Sources: the Open Filament Database card | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 22c | Sync brands, materials, filament names and colors from the Open Filament Database, with Choose brands and the brands' logos | todo | none | - | Opus | High | Opus | High |
-| 22b | Filament names and colors become sync and import types | todo | Qwen | xhigh | Sonnet | High | Opus | High |
+| 22b | Filament names and colors become sync and import types | ✅ verified | Qwen | xhigh | Sonnet | High | Opus | High |
 | 22 | The server keeps the filament database's latest copy, and checks for a newer one | ✅ verified | Qwen | xhigh | Sonnet | High | Opus | High |
 | 21b | The Open Filament Database copy shipped with the app, refreshed at every release | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 21 | The Open Filament Database integration (adapter) | ✅ verified | Qwen | xhigh | Sonnet | High | Opus | High |
@@ -263,7 +263,7 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 - Round 1 · verified · small fixes · `refresh` records `checkedAt` when the online version is not newer, so `refreshIfDue` waits a day (test added)
 
 ### Step 22b - Filament names and colors become sync and import types
-**Status:** todo
+**Status:** verified
 **Local builder:** Qwen · xhigh · **Claude builder:** Sonnet · High · **Verifier:** Opus · High
 **Needs:** Step 20b
 **Read first:** `packages/core/src/schemas/enums.ts` lines 120-150 (`SYNC_TYPES`, `isCatalogType`) · `packages/core/src/schemas/import.ts` lines 15-55 (`IMPORT_ENTITIES`, `REVIEWED_TYPES`) and 640-670 (`filamentBrands`, `filamentMaterials` columns) · `apps/server/src/import/catalog.ts` lines 430-500 (the two filament handlers) · `apps/server/src/import/filamentPresets.ts` lines 20-190 (a handler whose rows name a brand and a material) · `packages/core/src/schemas/integrations.ts` lines 515-540 (`WEEKLY`, `defaultPolicy`)
@@ -286,7 +286,8 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 **Commit:** `feat(catalog): filament names and colors as import and sync types`
 **Handoff:** -
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · small fixes · a `canon` for the color codes (sorted, shown form, plus the color's own) so equivalent cells and a missing hand-added code are no change, one test for it; sizes' gtins through `parseCode`; capability label "Filament colors"; stale wiki line on Catalog Import/Export buttons; Step 22c's color rows carry `barcodes` and `articles` cells
 
 
 ### Step 22c - Sync brands, materials, filament names and colors from the Open Filament Database, with Choose brands and the brands' logos

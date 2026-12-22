@@ -4,7 +4,7 @@ The lists the rest of the app picks from: printer brands and models, filament br
 
 ![The Catalog, Printers view](../docs/images/wiki-catalog-printers.png)
 
-You open the **Catalog** from the sidebar. It has two views, **Printers** and **Filament**. Each view is one long page with a few tables. Brands, models and materials are yours to add by hand, or a slicer can bring them. Filament names and colors are yours to add by hand. Presets only come from a slicer. See [Presets](Presets.md).
+You open the **Catalog** from the sidebar. It has two views, **Printers** and **Filament**. Each view is one long page with a few tables. Brands, models and materials are yours to add by hand, or a slicer can bring them. Filament names and colors are yours to add by hand, or a file or a source can bring them, see [Import and export](Import-and-Export.md). Presets only come from a slicer. See [Presets](Presets.md).
 
 ## Who can use it
 
@@ -111,7 +111,7 @@ Works like the printer brands. **Add brand** opens [the filament brand form](#fi
 
 ### Filament names
 
-A product line of a brand and a material, for example `PLA Matte`. The (i) icon next to the title says **A product line of a brand, like PLA Matte. Its colors are in Filament colors.** **Add filament name** opens the name's form: the **Brand** (optional), the **Material** and the **Name**.
+A product line of a brand and a material, for example `PLA Matte`. The (i) icon next to the title says **A product line of a brand, like PLA Matte. Its colors are in Filament colors.** **Add filament name** opens the name's form: the **Brand** (optional), the **Material** and the **Name**. A name can also come from a file or a source, see [Import and export](Import-and-Export.md); a file adds the brand and material it names.
 
 | Column | What it shows |
 |---|---|
@@ -124,7 +124,7 @@ A product line of a brand and a material, for example `PLA Matte`. The (i) icon 
 
 ### Filament colors
 
-One color of a filament name, for example `Plum`: what a spool is made from, and what a scan finds. **Add color** opens the color's form: the **Filament name** it belongs to (you can add one from the list), the **Color name** and the **Color** swatch.
+One color of a filament name, for example `Plum`: what a spool is made from, and what a scan finds. **Add color** opens the color's form: the **Filament name** it belongs to (you can add one from the list), the **Color name** and the **Color** swatch. A color can also come from a file or a source, see [Import and export](Import-and-Export.md); a file brings its barcodes and filament codes, and never removes one you added by hand.
 
 | Column | What it shows |
 |---|---|

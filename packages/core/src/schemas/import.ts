@@ -31,6 +31,8 @@ export const IMPORT_ENTITIES = [
   "maintenance",
   "orderProjects",
   ...SLICER_CATALOG_ROW_TYPES,
+  "filamentNames",
+  "filamentColors",
 ] as const;
 /**
  * Everything the review screen takes: every file entity, and the presets, which only an
@@ -43,6 +45,8 @@ export const REVIEWED_TYPES = [
   "spools",
   "prints",
   ...SLICER_ZIP_TYPES,
+  "filamentNames",
+  "filamentColors",
   ...USER_PRESET_TYPES,
 ] as const;
 export const IMPORT_SOURCES = ["file", "zip", "integration"] as const;
@@ -664,6 +668,49 @@ export const IMPORT_COLUMNS = {
     { key: "densityGcm3", type: "number", label: "import:filamentMaterials.columns.densityGcm3" },
     { key: "pricePerKg", type: "money", label: "import:filamentMaterials.columns.pricePerKg" },
   ],
+  // A product line of a brand (ADR-0029): brand found or created, material found or created.
+  filamentNames: [
+    {
+      key: "brand",
+      type: "ref",
+      ref: "filamentBrands",
+      label: "import:filamentNames.columns.brand",
+    },
+    {
+      key: "material",
+      type: "ref",
+      ref: "filamentMaterials",
+      label: "import:filamentNames.columns.material",
+      required: true,
+    },
+    { key: "name", type: "text", label: "import:filamentNames.columns.name", required: true },
+  ],
+  // One color of a name, with the codes of its box: barcodes and filament codes, commas between.
+  filamentColors: [
+    {
+      key: "brand",
+      type: "ref",
+      ref: "filamentBrands",
+      label: "import:filamentColors.columns.brand",
+    },
+    {
+      key: "material",
+      type: "ref",
+      ref: "filamentMaterials",
+      label: "import:filamentColors.columns.material",
+      required: true,
+    },
+    { key: "name", type: "text", label: "import:filamentColors.columns.name", required: true },
+    {
+      key: "colorName",
+      type: "text",
+      label: "import:filamentColors.columns.colorName",
+      required: true,
+    },
+    { key: "colorHex", type: "color", label: "import:filamentColors.columns.colorHex" },
+    { key: "barcodes", type: "text", label: "import:filamentColors.columns.barcodes" },
+    { key: "articles", type: "text", label: "import:filamentColors.columns.articles" },
+  ],
 } as const satisfies Record<ReviewEntity, readonly ImportColumn[]>;
 
 /**
@@ -701,6 +748,8 @@ export const IMPORT_ERRORS = [
   "over_100",
   /** A name that must already exist (a print's printer) matches nothing, or too much. */
   "unresolved",
+  /** A barcode cell holds something that is not a valid gtin. */
+  "invalid_code",
   /** A print's spool was opened after the print started (`usableOn`). */
   "not_opened",
   /** An install's removal is before its install day. */

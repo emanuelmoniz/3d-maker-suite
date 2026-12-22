@@ -14,7 +14,7 @@ It works the same with or without a hub, and with or without user accounts. With
 
 ## Before you start
 
-- A file can only point to things that already exist. Brands, printer models and filament materials a row names must exist first: import them first, or add them in [Catalog](Catalog.md). A slicer zip or an integration creates them for you.
+- A file can only point to things that already exist. Brands, printer models and filament materials a row names must exist first: import them first, or add them in [Catalog](Catalog.md). A slicer zip or an integration creates them for you. **Filament names** and **Filament colors** are the exception: the brand, material and name they name are added with the row.
 - Printer, process and filament **presets** are not in a spreadsheet. They come only from a slicer, see [Slicer zip import](#slicer-zip-import) and [Presets](Presets.md).
 - The app takes a [backup](Backups-and-Restore.md) before an import saves anything.
 
@@ -22,14 +22,14 @@ It works the same with or without a hub, and with or without user accounts. With
 
 The **Import** tab says **Data in another app or file? Download the template for what you want to import, copy your data into it, then upload it. Files you exported here earlier can be uploaded as they are.** Its (i) icons: next to **Download template** — **The template lists the columns and what to enter in each.**; next to **Upload a file** — **An .xlsx (the template), a .csv whose first row holds the column names, or a .json list of objects named like the columns. Nothing is saved until you confirm.**
 
-You can import 19 kinds of data. Pick one in **What to import**:
+You can import 21 kinds of data. Pick one in **What to import**:
 
 | Group | Kinds |
 |---|---|
 | Your things | **Spools**, **Printers**, **Accessories**, **Accessory installs**, **Projects**, **Prints** |
 | Money | **Clients**, **Quotes**, **Orders**, **Order projects** |
 | Maintenance | **Maintenance types**, **Maintenance** |
-| Catalog | **Printer brands**, **Printer models**, **Filament brands**, **Filament materials** |
+| Catalog | **Printer brands**, **Printer models**, **Filament brands**, **Filament materials**, **Filament names**, **Filament colors** |
 | Templates | **Email templates**, **Document templates**, see [Templates from a file](#templates-from-a-file) |
 | History | **Emails**, see [Emails from a file](#emails-from-a-file) |
 
@@ -64,6 +64,8 @@ The review opens at once. If the file can't be read, the tab says **Couldn't rea
 | **Orders** | Reference a **Client**, a **Quote** (by year and number, `2026/001`) and one or more projects separated by `;`. **Status** is one of your order statuses. An order with a **Quote** makes that quote **Accepted**, unless it is **Canceled** |
 | **Order projects** | One row per project of an order: the **Order** number and the **Project**. Changing a row moves the link, unless the order has prints of the project it leaves |
 | **Printer models** | **Picture** only says whether a model has one. A file can't add a picture |
+| **Filament names** | **Material** and **Name** are required, **Brand** is optional. A brand or material that isn't there yet is added with the row. A name you archived comes back as a skip against it |
+| **Filament colors** | **Material**, **Filament name** and **Color name** are required; **Brand** and **Color** are optional. **Barcodes** and **Filament codes** hold the codes separated by commas; a barcode that is not a valid gtin makes the row invalid. Codes are added, never removed: one you added by hand stays |
 
 An unknown reference is an invalid row, and the message says which one is missing.
 
@@ -130,19 +132,19 @@ To fix many at once, tick the rows, open **Bulk edit…** and set **Folder** to 
 
 ## Export
 
-**What to export** on the **Export** tab lists the 16 kinds as spreadsheets, and the email and document templates and the emails as one file each, see [Templates](#templates) and [Emails](#emails) below.
+**What to export** on the **Export** tab lists the 18 kinds as spreadsheets, and the email and document templates and the emails as one file each, see [Templates](#templates) and [Emails](#emails) below.
 
 ### Spreadsheet
 
 The **Spreadsheet** card has the same columns as the import template, plus an `id` column.
 
-1. Pick **What to export** (one of the 16 kinds).
+1. Pick **What to export** (one of the 18 kinds).
 2. Pick a **Format**.
 3. Press **Export**.
 
 The file is named like `Spools export.xlsx`. Edit it and upload it again on the **Import** tab: a row with an `id` updates that item. For a full copy of everything, take a [backup](Backups-and-Restore.md) instead.
 
-The brands, models, filament brands and materials tables in [Catalog](Catalog.md) have their own **Import** and **Export** buttons. They use the same flow. Export needs **Catalog** at **Read**, and Import **Catalog** at **Manage**.
+The [Catalog](Catalog.md) kinds (printer brands and models, filament brands, materials, names and colors) are on these same tabs. Exporting one needs **Catalog** at **Read**, and importing one **Catalog** at **Manage**.
 
 ### Templates
 

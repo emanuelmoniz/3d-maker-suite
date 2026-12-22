@@ -35,6 +35,7 @@ import { policyOf } from "../integrations/capabilities.ts";
 import { clearDeleted } from "../lib/catalog.ts";
 import { catalogImport } from "./catalog.ts";
 import { clientImport, orderImport, quoteImport } from "./commerce.ts";
+import { filamentColorImport, filamentNameImport } from "./filamentColors.ts";
 import { filamentPresetImport } from "./filamentPresets.ts";
 import { installImport } from "./installs.ts";
 import { maintenanceImport, maintenanceTypeImport } from "./maintenance.ts";
@@ -260,6 +261,8 @@ export function createReview(db: Db, dataDir: string) {
     maintenance: maintenanceImport,
     orderProjects: orderProjectImport,
     filamentPresets: filamentPresetImport,
+    filamentNames: filamentNameImport,
+    filamentColors: filamentColorImport,
     ...catalogImport(dataDir),
   };
 

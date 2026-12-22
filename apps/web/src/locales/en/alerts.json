@@ -47,6 +47,8 @@
       "processPresets": "View process presets",
       "filamentBrands": "View filament brands",
       "filamentMaterials": "View filament materials",
+      "filamentNames": "View filament names",
+      "filamentColors": "View filament colors",
       "filamentPresets": "View filament presets"
     },
     "openPrintSetup": "Open print setup",
