@@ -36,7 +36,7 @@ Only the plan in progress lives here. Earlier plans: 6.6.0 is in its release com
 | 39 | Lists after Steps 35 to 38: the sideways test again, and new screenshots | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 42 | The page's content up to 7xl wide (1280 px) | todo | Qwen | medium | Sonnet | Low | Sonnet | Medium |
 | 41 | One-line lists: every header on the same middle line | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
-| 38 | Cards: the title in the one-line size, and the same gap under it as between the lines | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 38 | Cards: the title in the one-line size, and the same gap under it as between the lines | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 37 | Alerts history: no Last update; newest raised first | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 36 | Prints list: no Duration, Filament or Cost, and the printer is a link | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 35 | Projects list: no Files and no Last print | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
@@ -978,7 +978,7 @@ Worked example: a file with `builtin-quote` (changed) and `a1b2` "Christmas", on
 **Verify log:** Round 1 · verified · clean · nothing
 
 ### Step 38 - Cards: the title in the one-line size, and the same gap under it as between the lines
-**Status:** todo
+**Status:** verified
 **Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
 **Needs:** Step 36 (the prints card test here counts the four fields Step 36 leaves)
 **Read first:** `apps/web/src/components/DataTable.tsx` lines 505-575 (the card's `tr` and its cells' classes) · `e2e/list-cards.e2e.ts` lines 100-160 (the prints card test, `labels`, `titleCell`) · `docs/adr/0028-card-lists.md` line 29
@@ -1001,7 +1001,7 @@ Worked example: a file with `builtin-quote` (changed) and `a1b2` "Christmas", on
 **Commit:** `feat(lists): a card's title in the one-line size, with one gap under it`
 **Handoff:** -
 **Fix list:** -
-**Verify log:** -
+**Verify log:** Round 1 · verified · clean · nothing
 
 ### Step 41 - One-line lists: every header on the same middle line
 **Status:** todo

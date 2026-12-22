@@ -514,10 +514,13 @@ export function DataTable<T>({
                 className={cx(
                   "rounded-lg border border-border bg-surface",
                   "line:col-span-full line:grid line:min-h-11 line:grid-cols-subgrid line:items-center",
-                  // The `after` box breaks the line under the title, before the fields.
+                  // The `after` box breaks the line under the title, before the fields. A flex line
+                  // is never shorter than 0, so the title line itself ends 8 px early (`-mb-2` on the
+                  // title, the corner's buttons centered on it): the gap under the title is one
+                  // `gap-y-2`, as between the fields' lines.
                   "several:flex several:flex-wrap several:items-start several:gap-x-5 several:gap-y-2 several:p-3",
                   hasSelect && "several:relative several:pl-12",
-                  "several:after:order-4 several:after:-mb-2 several:after:basis-full several:after:content-['']",
+                  "several:after:order-4 several:after:basis-full several:after:content-['']",
                 )}
               >
                 {shown.map((c) => {
@@ -547,8 +550,9 @@ export function DataTable<T>({
                         role === "select" &&
                           "several:absolute several:top-1/2 several:left-3 several:flex several:-translate-y-1/2",
                         role === "title" &&
-                          "several:order-2 several:min-w-0 several:grow several:basis-0 several:text-lg several:font-medium several:wrap-anywhere",
-                        role === "corner" && "several:order-3 several:ml-auto",
+                          "several:order-2 several:min-w-0 several:grow several:basis-0 several:-mb-2 several:font-medium several:wrap-anywhere",
+                        role === "corner" &&
+                          "several:order-3 several:ml-auto several:-mt-1.5 several:-mb-3.5",
                         role === "row" &&
                           "several:order-6 several:flex several:basis-full several:justify-end",
                         role === "field" &&

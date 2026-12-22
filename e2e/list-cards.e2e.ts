@@ -159,6 +159,29 @@ test("prints: a card has its title, its fields' labels, and archives from it", a
   expect(Math.abs((firstFieldBox?.x ?? 0) - (titleBox?.x ?? 0))).toBeLessThanOrEqual(1);
   expect((boxBox?.x ?? 0) + (boxBox?.width ?? 0)).toBeLessThan(titleBox?.x ?? 0);
 
+  // Step 38: the title in the body size, and one 8 px gap from the title to the first field line
+  // and from that line to the next, as between the fields' lines. The seeded print's card has 4
+  // fields, 2 per line: Project and Started, then Printer and Outcome.
+  const projectCell = card.getByRole("cell").filter({ hasText: "No project" });
+  const printerCell = card.getByRole("cell").filter({ hasText: "Test Printer" });
+  const projectBox = await projectCell.boundingBox();
+  const printerBox = await printerCell.boundingBox();
+  expect(projectBox).not.toBeNull();
+  expect(printerBox).not.toBeNull();
+  expect(
+    Math.abs((projectBox?.y ?? 0) - ((titleBox?.y ?? 0) + (titleBox?.height ?? 0)) - 8),
+  ).toBeLessThanOrEqual(1);
+  expect(
+    Math.abs((printerBox?.y ?? 0) - ((projectBox?.y ?? 0) + (projectBox?.height ?? 0)) - 8),
+  ).toBeLessThanOrEqual(1);
+  const titleTd = card.getByRole("cell").filter({ hasText: /Card print/ });
+  const titleFontSize = await titleTd.evaluate((el) => getComputedStyle(el).fontSize);
+  expect(titleFontSize).toBe(await projectCell.evaluate((el) => getComputedStyle(el).fontSize));
+  // In `line` (1280 px) the title is the body size too, the same value.
+  await page.setViewportSize({ width: 1280, height: 800 });
+  expect(await titleTd.evaluate((el) => getComputedStyle(el).fontSize)).toBe(titleFontSize);
+  await page.setViewportSize(phone);
+
   await card.getByRole("button", { name: /^Archive / }).click();
   await page.getByRole("button", { name: "Archive", exact: true }).click();
   // It leaves the list (the Archived filter finds it again).
