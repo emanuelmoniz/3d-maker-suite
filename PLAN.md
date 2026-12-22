@@ -52,7 +52,7 @@ Only the plan in progress lives here. Earlier plans: 6.6.0 is in its release com
 | 5b | Import emails, the server part | built | Qwen | xhigh | Sonnet | High | Opus | High |
 | 5 | Settings → Data: export the emails sent | built | Qwen | high | Sonnet | Medium | Opus | High |
 | 4c | Settings → Data: import templates, choosing per template | built | Qwen | high | Sonnet | Medium | Sonnet | Medium |
-| 4b | Import templates, the server part: update a template you have, or create a new one | built | Qwen | xhigh | Sonnet | High | Opus | High |
+| 4b | Import templates, the server part: update a template you have, or create a new one | ✅ verified | Qwen | xhigh | Sonnet | High | Opus | High |
 | 4 | Settings → Data: export the email and document templates | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 3c | Document templates: "Use the default accent color" | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 3b | Email templates: "Use the default accent color" | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
@@ -226,7 +226,7 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 - Round 1 · verified · clean · nothing
 
 ### Step 4b - Import templates, the server part: update a template you have, or create a new one
-**Status:** built
+**Status:** verified
 **Builder:** Qwen · xhigh · **Verifier:** Opus · High
 **Needs:** Step 4
 **Read first:** `apps/server/src/lib/templates.ts` (`store`) · `apps/server/src/lib/templateFiles.ts` and `packages/core/src/schemas/templateFiles.ts` (Step 4) · `apps/server/src/routes/templates.ts` · `apps/server/src/lib/templateImages.ts` · `apps/server/src/lib/images.ts` (`IMAGE_MAX_BYTES`)
@@ -244,17 +244,10 @@ Worked example: a file with `builtin-quote` (changed) and `a1b2` "Christmas", on
 **Checks:** `pnpm check:changed --step 4b`
 **Done when:** the API imports a file Step 4 exported, on the same server and on another one, with a choice per template; any error changes nothing
 **Commit:** `feat(templates): import email and document templates through the API`
-**Handoff:**
-- Changed: `packages/core/src/schemas/templateFiles.ts` - `templateChoiceSchema`, the per-kind import body (one choice per index), `templatesImportResultSchema`
-- Changed: `apps/server/src/lib/templates.ts` - `store.importAll`: one transaction, `create` or `patch` per item, the counts
-- Changed: `apps/server/src/lib/templateFiles.ts` - `importTemplates`: choices, name override, pictures saved before the writes, default never moves
-- Changed: `apps/server/src/routes/templates.ts` - `POST /import` (64 MB body), `createBackup` first when `dataDir` is set
-- Changed: `apps/server/src/templateFiles.test.ts` - the import tests (worked example both ways, cross-server with pictures, refusals, 404 undo, over 100, defaults, rights)
-- Changed: `docs/architecture.md`, `docs/adr/0026-templates-built-from-sections.md` - the import and the "Export and import" section
-- Checks: `pnpm check:changed --step 4b` → lint PASS, typecheck PASS, i18n:check PASS, wiki:check PASS, vitest related PASS
-- Doubts: pictures are skipped when `dataDir` is empty (tests run without one), as `templateImageFile` already does; a built-in id with another type is refused by the file schema (400) before the store's 409 rule, which stays for `PATCH`
+**Handoff:** -
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · small fixes · the import's JSDoc moved from its store type onto `importTemplates`
 
 ### Step 4c - Settings → Data: import templates, choosing per template
 **Status:** built

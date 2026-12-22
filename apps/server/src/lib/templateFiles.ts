@@ -41,6 +41,13 @@ export function templatesFile(
   } as EmailTemplatesFile | DocumentTemplatesFile;
 }
 
+/** The store's `importAll`, typed for the file's loose inputs; either kind's store fits. */
+type ImportStore = {
+  importAll(
+    items: { action: "create" | "update"; id: string; input: Record<string, unknown> }[],
+  ): TemplatesImportResult;
+};
+
 /**
  * Imports the templates of a file (6.7.0 Step 4b): each choice picks one template of the file, to
  * create a new one or to update the one with its id here. The default never moves: a new template
@@ -53,13 +60,6 @@ export function templatesFile(
  * changes nothing, and a picture saved for an import that then fails goes with
  * `pruneTemplateImages` a day later.
  */
-/** The store's `importAll`, typed for the file's loose inputs; either kind's store fits. */
-type ImportStore = {
-  importAll(
-    items: { action: "create" | "update"; id: string; input: Record<string, unknown> }[],
-  ): TemplatesImportResult;
-};
-
 export function importTemplates(
   store: ImportStore,
   dataDir: string,
