@@ -131,6 +131,10 @@ const RULES: [RegExp, string, Need][] = [
   [p("tags"), "R", SESSION],
   [p("tags"), "W", ANY_WRITE],
   [/^\/api\/bulk\/([^/]+)$/, "POST", BULK],
+  // ADR-0029: the filament databases' copies (Step 22): whoever reads the catalog reads them;
+  // checking for a newer one is catalog manage.
+  [p("catalog/filament-databases"), "R", either(at("catalog", "read"), at("filament", "read"))],
+  [p("catalog/filament-databases"), "W", at("catalog", "manage")],
   // ADR-0020: the printer, spool and print forms' pickers read the catalog without `catalog`.
   [p(CATALOG), "R", either(at("printers", "read"), at("filament", "read"), at("catalog", "read"))],
   [p(CATALOG), "W", at("catalog", "manage")],

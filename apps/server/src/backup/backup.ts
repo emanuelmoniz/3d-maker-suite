@@ -55,6 +55,7 @@ export const NOT_BACKED_UP: Record<string, "rebuilt" | "machine"> = {
   presets: "rebuilt", // from the database at start
   "cloud-presets": "rebuilt", // fetched again on sync
   avatars: "rebuilt", // fetched again when shown
+  "filament-catalogs": "rebuilt", // the database's copy, fetched again when checked
   "slicer-zips": "rebuilt", // temporary, a day
   imports: "rebuilt", // temporary, a day
   "email-imports": "rebuilt", // temporary, removed after the import

@@ -68,6 +68,7 @@ import {
 } from "../integrations/capabilities.ts";
 import { pickHubSlicer } from "../integrations/catalogSource.ts";
 import type { DeviceCatalog } from "../integrations/deviceCatalog.ts";
+import type { FilamentCopies } from "../integrations/filamentCopy.ts";
 import type { SlicerInstaller } from "../integrations/managedSlicer.ts";
 import {
   type FoundLink,
@@ -100,6 +101,7 @@ const LOGIN_TIMEOUT_MS = 60 * 1000;
 export async function removeIntegration(
   db: Db,
   syncer: Syncer,
+  copies: FilamentCopies,
   installer: SlicerInstaller,
   workers: WorkerSlicers,
   row: typeof integrations.$inferSelect,
@@ -109,6 +111,7 @@ export async function removeIntegration(
   installer.remove(row.id, false);
   db.delete(integrations).where(eq(integrations.id, row.id)).run();
   syncer.dropAvatar(row.id);
+  copies.drop(row.id);
   const kind = syncer.adapters.find((a) => a.id === row.adapterId)?.kind;
   const deviceId = workerDeviceId(kind, row.config);
   if (deviceId) workers.syncWorker(deviceId);
@@ -118,6 +121,7 @@ export async function removeIntegration(
 export async function removeWorkersOf(
   db: Db,
   syncer: Syncer,
+  copies: FilamentCopies,
   installer: SlicerInstaller,
   workers: WorkerSlicers,
   deviceId: string,
@@ -125,7 +129,7 @@ export async function removeWorkersOf(
   for (const row of db.select().from(integrations).all()) {
     const kind = syncer.adapters.find((a) => a.id === row.adapterId)?.kind;
     if (workerDeviceId(kind, row.config) === deviceId)
-      await removeIntegration(db, syncer, installer, workers, row);
+      await removeIntegration(db, syncer, copies, installer, workers, row);
   }
 }
 
@@ -134,6 +138,7 @@ export const integrationsRoutes =
     db: Db,
     key: Buffer,
     syncer: Syncer,
+    copies: FilamentCopies,
     installer: SlicerInstaller,
     workers: WorkerSlicers,
     /** A machine picked as the hub's slicer sends its catalog (ADR-0022). */
@@ -789,7 +794,8 @@ export const integrationsRoutes =
           });
         if (rows.some((r) => syncer.running.has(r.id)))
           throw new HttpError(409, "sync_running", "A sync is running");
-        for (const row of rows) await removeIntegration(db, syncer, installer, workers, row);
+        for (const row of rows)
+          await removeIntegration(db, syncer, copies, installer, workers, row);
         return { removed: rows.map((r) => r.id) };
       },
     );
@@ -799,7 +805,7 @@ export const integrationsRoutes =
       "/:id",
       { schema: { params, response: { 204: z.null(), ...notFound } } },
       async (req, reply) => {
-        await removeIntegration(db, syncer, installer, workers, get(req.params.id));
+        await removeIntegration(db, syncer, copies, installer, workers, get(req.params.id));
         return reply.status(204).send(null);
       },
     );

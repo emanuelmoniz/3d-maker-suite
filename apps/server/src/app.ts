@@ -23,6 +23,7 @@ import { type Config, connectorAddress, linkBase } from "./config.ts";
 import { HttpError } from "./errors.ts";
 import { type AutoLoad, createAutoLoad } from "./integrations/autoLoad.ts";
 import { createDeviceCatalog } from "./integrations/deviceCatalog.ts";
+import { createFilamentCopies } from "./integrations/filamentCopy.ts";
 import { createSlicerInstaller, linkLibraries } from "./integrations/managedSlicer.ts";
 import { rebuildLibraries, recheckRemovals } from "./integrations/presetLibrary.ts";
 import { createPrinterStatus, type PrinterStatusRunner } from "./integrations/printerStatus.ts";
@@ -80,6 +81,7 @@ import { costsRoutes } from "./routes/costs.ts";
 import { emailsRoutes } from "./routes/emails.ts";
 import { filamentRoutes } from "./routes/filament.ts";
 import { filamentCodesRoutes } from "./routes/filamentCodes.ts";
+import { filamentDatabaseRoutes } from "./routes/filamentDatabases.ts";
 import { fsRoutes } from "./routes/fs.ts";
 import { healthRoutes } from "./routes/health.ts";
 import { hubRoutes } from "./routes/hub.ts";
@@ -332,7 +334,7 @@ export async function buildApp(
       deviceCatalog,
       opts.adapters ?? [],
       // Called on a request, once `workers` and `installer` (set up below) exist.
-      (deviceId) => removeWorkersOf(db, syncer, installer, workers, deviceId),
+      (deviceId) => removeWorkersOf(db, syncer, copies, installer, workers, deviceId),
       (deviceId) => sourceBridge.tell(deviceId),
       (used) =>
         opts.serverConfig
@@ -462,6 +464,9 @@ export async function buildApp(
     await app.register(presetFileRoutes(db, dataDir, adapters, kind), { prefix });
   await app.register(maintenanceRoutes(db), { prefix: "/api/maintenance" });
   const syncer = createSyncer(db, opts.adapters ?? [], key, logFor("integrations"), dataDir);
+  // The newest copy of each filament database, beside the syncer (Step 22): the sync of Step 22c
+  // and the scan's lookup of Step 23 use it too.
+  const copies = createFilamentCopies(db, dataDir, syncer.adapters, syncer, logFor("integrations"));
   // Printers a connector reaches for the hub (ADR-0015, LAN reach).
   const sourceBridge = createSourceBridge(db, hub, key, syncer.adapters);
   syncer.useBridge(sourceBridge);
@@ -482,6 +487,9 @@ export async function buildApp(
   await app.register(presetsRoutes(db, dataDir, hub, syncer.adapters), { prefix: "/api/presets" });
   await app.register(catalogSourcesRoutes(db, syncer.adapters, hub), {
     prefix: "/api/catalog/sources",
+  });
+  await app.register(filamentDatabaseRoutes(db, syncer, copies), {
+    prefix: "/api/catalog/filament-databases",
   });
   // The library folder is a cache of its table (ADR-0017).
   app.addHook("onReady", async () => {
@@ -705,6 +713,7 @@ export async function buildApp(
       db,
       key,
       syncer,
+      copies,
       installer,
       workers,
       deviceCatalog,

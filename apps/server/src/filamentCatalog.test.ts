@@ -318,3 +318,41 @@ describe("rights (ADR-0029)", () => {
     ).toEqual([]);
   });
 });
+
+describe("filament databases (Step 22)", () => {
+  const userApp = async (role: RoleBuiltIn) => {
+    const u = db
+      .insert(schema.users)
+      .values({
+        email: `${role}@x.io`,
+        displayName: role,
+        roleId: BUILT_IN_ROLE_IDS[role],
+        passwordHash: hash,
+      })
+      .returning()
+      .get();
+    const res = await app.inject({
+      method: "POST",
+      url: "/api/auth/login",
+      payload: { email: u.email, password: PW },
+    });
+    return String(res.headers["set-cookie"] ?? "").split(";")[0] ?? "";
+  };
+
+  it("a Viewer lists the filament databases; an Editor may not refresh", async () => {
+    const viewer = { cookie: await userApp("viewer") };
+    const editor = { cookie: await userApp("editor") };
+    const listed = await app.inject({
+      url: "/api/catalog/filament-databases",
+      headers: { cookie: viewer.cookie },
+    });
+    expect(listed.statusCode, listed.body).toBe(200);
+    expect(listed.json()).toEqual([]);
+    const refreshed = await app.inject({
+      method: "POST",
+      url: `/api/catalog/filament-databases/${crypto.randomUUID()}/refresh`,
+      headers: { cookie: editor.cookie },
+    });
+    expect(refreshed.statusCode).toBe(403);
+  });
+});

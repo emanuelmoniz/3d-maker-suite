@@ -25,7 +25,7 @@ Only the plan in progress lives here. Earlier plans: 6.6.0 is in its release com
 | 22d | Catalog settings → Sources: the Open Filament Database card | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 22c | Sync brands, materials, filament names and colors from the Open Filament Database, with Choose brands and the brands' logos | todo | none | - | Opus | High | Opus | High |
 | 22b | Filament names and colors become sync and import types | todo | Qwen | xhigh | Sonnet | High | Opus | High |
-| 22 | The server keeps the filament database's latest copy, and checks for a newer one | todo | Qwen | xhigh | Sonnet | High | Opus | High |
+| 22 | The server keeps the filament database's latest copy, and checks for a newer one | ✅ verified | Qwen | xhigh | Sonnet | High | Opus | High |
 | 21b | The Open Filament Database copy shipped with the app, refreshed at every release | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 21 | The Open Filament Database integration (adapter) | ✅ verified | Qwen | xhigh | Sonnet | High | Opus | High |
 | 20c | Spool form: pick the filament from the Catalog's colors | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
@@ -234,7 +234,7 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 
 
 ### Step 22 - The server keeps the filament database's latest copy, and checks for a newer one
-**Status:** todo
+**Status:** verified
 **Local builder:** Qwen · xhigh · **Claude builder:** Sonnet · High · **Verifier:** Opus · High
 **Needs:** Step 21b
 **Read first:** `apps/server/src/integrations/avatar.ts` (a per-integration file in the data folder, dropped with the integration) · `apps/server/src/integrations/sync.ts` lines 249-300 (`createSyncer`, `rowOf`, `instanceFor`) and 1422-1452 (what it returns) · `apps/server/src/routes/integrations.ts` lines 95-115 (the delete that calls `dropAvatar`) · `apps/server/src/updates/updates.ts` lines 160-200 (an outgoing check with a timeout)
@@ -259,8 +259,8 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 **Commit:** `feat(integrations): keep the filament database's latest copy`
 **Handoff:** -
 **Fix list:** -
-**Verify log:** -
-
+**Verify log:**
+- Round 1 · verified · small fixes · `refresh` records `checkedAt` when the online version is not newer, so `refreshIfDue` waits a day (test added)
 
 ### Step 22b - Filament names and colors become sync and import types
 **Status:** todo

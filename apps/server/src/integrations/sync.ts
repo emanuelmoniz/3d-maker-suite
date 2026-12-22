@@ -1400,6 +1400,10 @@ export function createSyncer(
   const usageTarget = (id: string, signal: AbortSignal) =>
     instanceFor(rowOf(id), signal).spoolUsage;
 
+  /** A working integration's instance for a one-off read (the filament database's copy, Step 22);
+   * a missing or disabled integration throws, as it does for a sync. */
+  const instanceOf = (id: string, signal: AbortSignal) => instanceFor(rowOf(id), signal);
+
   /** False while the connector a source is reached through is offline (ADR-0015, LAN reach). */
   function reachable(id: string) {
     const row = rowOf(id);
@@ -1432,6 +1436,7 @@ export function createSyncer(
     printsPolicy,
     statusSource,
     usageTarget,
+    instanceOf,
     reachable,
     suggestedSpools,
     checkCatalogs,

@@ -635,6 +635,19 @@ export const sourceTestResultSchema = z.discriminatedUnion("ok", [
 ]);
 
 /**
+ * The state of a filament database's copy (ADR-0029): the version the app has and where it came
+ * from (`bundled`: shipped with the app, `downloaded`: fetched from the source), when it was last
+ * checked, and how many colors it holds. Nulls: no copy yet, never checked.
+ */
+export const filamentDatabaseStatusSchema = z.object({
+  integrationId: id,
+  version: z.string().nullable(),
+  from: z.enum(["bundled", "downloaded"]).nullable(),
+  checkedAt: isoDate.nullable(),
+  colors: z.number().int().nonnegative(),
+});
+
+/**
  * A print the job tracker saw end (`TrackedPrint`), as a connector sends it to the hub (ADR-0015,
  * LAN reach). `print` is checked again by the hub's `recordPrint`.
  */
@@ -704,6 +717,7 @@ export type SyncPolicy = z.infer<typeof syncPolicySchema>;
 export type TestResult = z.infer<typeof testResultSchema>;
 export type SourceTestInput = z.input<typeof sourceTestInputSchema>;
 export type SourceTestResult = z.infer<typeof sourceTestResultSchema>;
+export type FilamentDatabaseStatus = z.infer<typeof filamentDatabaseStatusSchema>;
 export type FoundPrinter = z.infer<typeof foundPrinterSchema>;
 export type LoginRequest = z.infer<typeof loginInputSchema>;
 export type LoginResult = z.infer<typeof loginResultSchema>;
