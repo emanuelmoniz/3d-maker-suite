@@ -230,6 +230,38 @@ export const pick = async (combo: Locator, option: string | number) => {
   ).click();
 };
 
+/**
+ * Opens a list's filter (the bar Step 7 draws above it): unfolds **Filters** when the bar folds the
+ * buttons, presses the column's button and returns its open popover.
+ */
+export async function openFilter(scope: Page | Locator, column: string) {
+  const fold = scope.getByRole("button", { name: /^Filters\b/ });
+  if (
+    (await fold.count()) > 0 &&
+    (await fold.first().isVisible()) &&
+    (await fold.first().getAttribute("aria-expanded")) === "false"
+  )
+    await fold.first().click();
+  const name = column.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  await scope
+    .getByRole("button", { name: new RegExp(`^Filter by ${name}`) })
+    .first()
+    .click();
+  return scope.locator("[popover]:popover-open").first();
+}
+
+/** Sorts a list through the bar's Sort and its direction. */
+export async function sortBy(
+  scope: Page | Locator,
+  column: string,
+  dir: "ascending" | "descending",
+) {
+  await pick(scope.getByRole("combobox", { name: "Sort" }), column);
+  const button = scope.getByRole("button", { name: /^(Ascending|Descending)$/ });
+  // The button's label is the direction it is on, in capitals.
+  if ((await button.getAttribute("aria-label"))?.toLowerCase() !== dir) await button.click();
+}
+
 /** Import review: ticks every row shown and opens the bulk form. */
 export const openBulkEdit = async (page: Page) => {
   await page.getByRole("checkbox", { name: /^Select (all|the) / }).check();

@@ -5,6 +5,7 @@ import { expect, test } from "./fixtures.ts";
 import {
   filamentOf,
   hasHorizontalScroll,
+  openFilter,
   openSections,
   pick,
   seedFilament,
@@ -1010,7 +1011,7 @@ test("quotes: a quote is sent by email with its PDF, and shows when and to whom"
       table.getByRole("row").filter({ has: page.getByRole("link", { name }) });
     await expect(rowOf(`${Y}/001`)).toContainText("Sent");
     await expect(rowOf(`${Y}/002`)).toContainText("Open");
-    await page.getByRole("button", { name: "Filter by Status" }).click();
+    await openFilter(page, "Status");
     await page.getByRole("checkbox", { name: "Open" }).check();
     await page.getByRole("button", { name: "Apply" }).click();
     await expect(table.getByRole("link", { name: `${Y}/002` })).toBeVisible();

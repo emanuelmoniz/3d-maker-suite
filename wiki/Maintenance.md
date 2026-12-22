@@ -85,7 +85,7 @@ A record can be corrected or deleted by the person who logged it (**Maintenance*
 
 ### Maintenance tasks
 
-**Maintenance tasks** lists every task. **Add task** opens [the add form](#add-or-edit-a-task). Press a column header to sort. **Name** and **Applies to** can be filtered, and **Show archived** finds archived tasks.
+**Maintenance tasks** lists every task. **Add task** opens [the add form](#add-or-edit-a-task). Search, filter and sort in the bar above the list. **Name** and **Applies to** can be filtered, and **Show archived** finds archived tasks.
 
 | Column | What it shows |
 |---|---|

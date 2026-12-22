@@ -36,7 +36,7 @@ The table is called **Clients**:
 | **VAT** | The VAT or tax number. Sorts and filters |
 | **Email** | The email address. Sorts and filters |
 
-Click a heading to sort. **Show archived**, archive, restore and delete work as on every list; see [Archive and delete](Archive-and-Delete.md). A client can't be deleted while quotes or orders use them. Archive them instead.
+Search, filter and sort in the bar above the list. **Show archived**, archive, restore and delete work as on every list; see [Archive and delete](Archive-and-Delete.md). A client can't be deleted while quotes or orders use them. Archive them instead.
 
 **Couldn't load clients. Is the server running?** means the list didn't load. Check the app is running and reload.
 

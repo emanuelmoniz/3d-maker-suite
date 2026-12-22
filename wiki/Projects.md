@@ -57,7 +57,7 @@ The list shows the same projects as a table.
 | **Files** | How many files the project has, or **No folder** |
 | The last column | **Archive** or **Restore**, and the selection checkbox for people with **Manage** |
 
-Press a column header to sort, and use the filter in a header to narrow the rows. How the checkboxes, **Archive**, **Restore** and **Delete** work is on [Archive and delete](Archive-and-Delete.md).
+Search, filter and sort in the bar above the list. How the checkboxes, **Archive**, **Restore** and **Delete** work is on [Archive and delete](Archive-and-Delete.md).
 
 ### Filters
 
@@ -72,7 +72,7 @@ Above the grid:
 | **Sort by** | **Name (A–Z)**, **Name (Z–A)**, **Last printed (newest)** or **Last printed (oldest)**. It starts at **Name (Z–A)**, so the highest number comes first |
 | **Show archived** | Adds archived projects to the list |
 
-**Clear filters** resets them. When nothing matches, the page says **No projects match these filters.** In the list view, the filters sit in the column headers.
+**Clear filters** resets them. When nothing matches, the page says **No projects match these filters.** In the list view, the search, the filters and the sort sit in the bar above the list.
 
 The filters are kept in the address, so you can bookmark a filtered list.
 

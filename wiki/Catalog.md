@@ -30,7 +30,7 @@ The page header has two buttons:
 
 Under the tabs, a line says where rows come from. A row of small buttons under it jumps to each table of the view, in page order.
 
-Every table has the same kind of controls. Press a column header to sort. Columns with a filter let you narrow the rows. **Show archived** finds archived rows. You can tick rows to archive, restore or delete many at once. How this works, and what blocks a delete, is on [Archive and delete](Archive-and-Delete.md).
+Every table has the same kind of controls. Search, filter and sort in the bar above the list. **Show archived** finds archived rows. You can tick rows to archive, restore or delete many at once. How this works, and what blocks a delete, is on [Archive and delete](Archive-and-Delete.md).
 
 Each table has its own **Sync** button too. It runs only that table.
 

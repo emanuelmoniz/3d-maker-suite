@@ -45,7 +45,7 @@ When imported prints have filament slots that no one has matched to a spool, a l
 | **Cost** | The total cost. Open it to see the breakdown |
 | The last column | **Archive** or **Restore** for the row, and the selection checkbox |
 
-Press a column header to sort. The list is sorted by **Print**, highest first. **Print**, **Project**, **Started**, **Printer**, **Outcome** and **Duration** have filters too. In the **Duration** filter, type minutes. **Show archived** finds archived prints. You can tick rows to archive, restore or delete many at once. How this works is on [Archive and delete](Archive-and-Delete.md).
+Search, filter and sort in the bar above the list. The list is sorted by **Print**, highest first. **Print**, **Project**, **Started**, **Printer**, **Outcome** and **Duration** have filters too. In the **Duration** filter, type minutes. **Show archived** finds archived prints. You can tick rows to archive, restore or delete many at once. How this works is on [Archive and delete](Archive-and-Delete.md).
 
 ## Add or edit a print
 

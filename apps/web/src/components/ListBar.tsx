@@ -1,0 +1,402 @@
+import type { ColumnFilter } from "@3d-maker-suite/core";
+import { ArrowDown, ArrowUp, ChevronDown, Filter, Search } from "lucide-react";
+import { type FormEvent, type ReactNode, useId, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { cx } from "../lib/cx.ts";
+import { formatDate, formatNumber } from "../lib/format.ts";
+import { placePopover } from "../lib/placePopover.ts";
+import { Button } from "./Button.tsx";
+import { Combobox } from "./Combobox.tsx";
+import type { Column, ListQuery } from "./DataTable.tsx";
+import { DateRangePicker } from "./DateRangePicker.tsx";
+import { inputClass } from "./FormField.tsx";
+
+/** The column's filter key: the API's key in server mode, the column's id in client mode. */
+export const filterKey = <T,>(c: Column<T>, server: boolean) =>
+  server ? c.filter : c.filterValue && c.id;
+/** The column's sort key: the API's field in server mode, the column's id in client mode. */
+export const sortKey = <T,>(c: Column<T>, server: boolean) =>
+  server ? c.sort : c.sortValue && c.id;
+
+/** Filter buttons up to this many stay in the bar; more fold behind one Filters button at any width. */
+const MAX_INLINE = 8;
+
+/**
+ * The bar above every list, drawn by `DataTable` from its columns (a page never adds its own): the
+ * title column's search, one filter button per other column with a filter, **Clear filters**, and at
+ * the right Show archived, **Sort** and its direction. Below `@2xl`, and at any width when there are
+ * more than `MAX_INLINE` buttons, the buttons fold behind one **Filters** button that counts the ones
+ * on; search, sort and Clear filters stay out. A list with nothing to search, filter, sort or archive
+ * has no bar.
+ */
+export function ListBar<T>({
+  columns,
+  query,
+  onChange,
+  server,
+  archived,
+}: {
+  columns: Column<T>[];
+  query: ListQuery;
+  /** Merges a patch into the query and drops what is empty or only spaces (DataTable's `update`). */
+  onChange: (patch: ListQuery) => void;
+  /** Server mode's filter declarations and default sort; absent in client mode. */
+  server?: { filters?: Record<string, ColumnFilter>; defaultSort?: string };
+  /** The "Show archived" switch at the right, which `DataTable` draws for an `archivable` list. */
+  archived?: ReactNode;
+}) {
+  const { t } = useTranslation();
+  const isServer = server != null;
+  const keyOf = (c: Column<T>) => filterKey(c, isServer);
+  const specOf = (c: Column<T>): ColumnFilter | undefined => {
+    const k = keyOf(c);
+    if (!k) return undefined;
+    return isServer
+      ? server?.filters?.[k]
+      : { kind: c.numeric ? "number" : c.filterOptions ? "select" : "text" };
+  };
+  const isOn = (c: Column<T>) => {
+    const k = keyOf(c);
+    return !!k && !!query[k];
+  };
+
+  const title = columns.find((c) => c.title) ?? columns[0];
+  const search = title && specOf(title)?.kind === "text" ? keyOf(title) : undefined;
+  const buttons = columns.filter((c) => (c !== title || !search) && keyOf(c) && specOf(c));
+  const active = buttons.filter(isOn).length;
+  const alwaysFold = buttons.length > MAX_INLINE;
+  const [open, setOpen] = useState(false);
+  const regionId = useId();
+
+  const sortable = columns.filter((c) => sortKey(c, isServer));
+  const currentSort = query.sort ?? server?.defaultSort ?? "";
+  const sortColumn = sortable.find((c) => sortKey(c, isServer) === currentSort.replace(/^-/, ""));
+  const activeSort = sortColumn ? (sortKey(sortColumn, isServer) ?? "") : "";
+  const dir = currentSort.startsWith("-") ? -1 : 1;
+
+  if (!search && !buttons.length && !sortable.length && !archived) return null;
+
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      {search && (
+        <div className="relative min-w-48 grow basis-full @2xl:basis-0 @2xl:max-w-xs">
+          <Search
+            className="pointer-events-none absolute left-2.5 top-2.5 size-4 text-muted"
+            aria-hidden
+          />
+          <input
+            type="search"
+            aria-label={t("common:table.searchBy", { column: title?.header ?? "" })}
+            placeholder={t("common:table.searchBy", { column: title?.header ?? "" })}
+            value={query[search] ?? ""}
+            onChange={(e) => onChange({ [search]: e.target.value })}
+            className={cx(inputClass, "pl-8")}
+          />
+        </div>
+      )}
+      {buttons.length > 0 && (
+        <>
+          <Button
+            variant="secondary"
+            aria-expanded={open}
+            aria-controls={regionId}
+            className={cx(!alwaysFold && "@2xl:hidden")}
+            onClick={() => setOpen(!open)}
+          >
+            <Filter className="size-4" aria-hidden />
+            {active ? t("common:table.filtersOn", { count: active }) : t("common:table.filters")}
+          </Button>
+          <div
+            id={regionId}
+            className={cx(
+              // The buttons wrap inside the region, so eight of them never push the bar wider.
+              "flex-wrap items-center gap-2",
+              open ? "flex basis-full" : cx("hidden", !alwaysFold && "@2xl:flex"),
+            )}
+          >
+            {buttons.map((c) => {
+              const k = keyOf(c) ?? "";
+              return (
+                <ColumnFilterButton
+                  key={c.id}
+                  column={c}
+                  spec={specOf(c) as ColumnFilter}
+                  value={query[k] ?? ""}
+                  onChange={(v) => onChange({ [k]: v })}
+                />
+              );
+            })}
+          </div>
+        </>
+      )}
+      {columns.some(isOn) && (
+        <Button
+          variant="ghost"
+          onClick={() =>
+            onChange(
+              Object.fromEntries(
+                columns.flatMap((c) => {
+                  const k = keyOf(c);
+                  return k ? [[k, ""]] : [];
+                }),
+              ),
+            )
+          }
+        >
+          {t("common:actions.clear")}
+        </Button>
+      )}
+      {(archived || sortable.length > 0) && (
+        <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
+          {archived}
+          {sortable.length > 0 && (
+            <>
+              <Combobox
+                aria-label={t("common:table.sort")}
+                className={cx(inputClass, "w-auto!")}
+                value={sortColumn ? activeSort : ""}
+                onChange={(v) => onChange({ sort: v })}
+                options={[
+                  ...sortable.map((c) => ({ value: sortKey(c, isServer) ?? "", label: c.header })),
+                  ...(sortColumn ? [] : [{ value: "", label: t("common:table.asListed") }]),
+                ]}
+              />
+              <Button
+                variant="ghost"
+                disabled={!sortColumn}
+                aria-label={t(dir === 1 ? "common:table.ascending" : "common:table.descending")}
+                onClick={() => onChange({ sort: dir === 1 ? `-${activeSort}` : activeSort })}
+              >
+                {dir === 1 ? (
+                  <ArrowUp className="size-4" aria-hidden />
+                ) : (
+                  <ArrowDown className="size-4" aria-hidden />
+                )}
+              </Button>
+            </>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** A filter button and its native popover (light dismiss, Escape and focus handling come free). */
+function ColumnFilterButton<T>({
+  column,
+  spec,
+  value,
+  onChange,
+}: {
+  column: Column<T>;
+  spec: ColumnFilter;
+  value: string;
+  onChange: (v: string) => void;
+}) {
+  const { t } = useTranslation();
+  const id = useId();
+  const scale = column.filterScale ?? 1;
+  const [a = "", b = ""] = value.split("..");
+  const [dates, setDates] = useState({ from: a, to: b });
+  const [q, setQ] = useState("");
+  const checkboxes = (from: Element) => [
+    ...(from
+      .closest("form")
+      ?.querySelectorAll<HTMLInputElement>("fieldset label:not([hidden]) input") ?? []),
+  ];
+
+  const submit = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const fd = new FormData(e.currentTarget);
+    const str = (k: string) => String(fd.get(k) ?? "").trim();
+    const num = (k: string) => (str(k) ? String(Number(str(k)) * scale) : "");
+    const range = (x: string, y: string) => (x || y ? `${x}..${y}` : "");
+    onChange(
+      spec.kind === "text"
+        ? str("v")
+        : spec.kind === "number"
+          ? range(num("min"), num("max"))
+          : spec.kind === "date"
+            ? range(dates.from, dates.to)
+            : // `select` and `entity` both pick ids; typing a text of one is Step 10.
+              fd.getAll("v").join(","),
+    );
+    document.getElementById(id)?.hidePopover();
+  };
+  const unscale = (v: string) => (v ? String(Number(v) / scale) : "");
+  const options =
+    column.filterOptions ??
+    (spec.kind === "select" ? (spec.options ?? []) : []).map((o) => ({ value: o, label: o }));
+  const selected = value.split(",");
+
+  // What the button says for its value: the text, the picked name or their count, the range.
+  // Only with a value: formatting an empty date or number would throw or say NaN.
+  const fmt = (v: string) =>
+    spec.kind === "date" ? formatDate(v) : formatNumber(Number(v) / scale);
+  const display = !value
+    ? ""
+    : spec.kind === "text"
+      ? value
+      : spec.kind === "select" || spec.kind === "entity"
+        ? selected.length > 1
+          ? String(selected.length)
+          : (options.find((o) => o.value === selected[0])?.label ?? selected[0] ?? "")
+        : a && b
+          ? t("common:table.between", { from: fmt(a), to: fmt(b) })
+          : a
+            ? t("common:table.from", { value: fmt(a) })
+            : t("common:table.upTo", { value: fmt(b) });
+
+  return (
+    <>
+      <button
+        type="button"
+        popoverTarget={id}
+        aria-label={t(value ? "common:table.filterActive" : "common:table.filterBy", {
+          column: column.header,
+          value: display,
+        })}
+        className={cx(
+          "inline-flex h-9 items-center gap-1.5 rounded-md border px-3 font-medium",
+          value
+            ? "border-accent bg-accent-soft text-accent"
+            : "border-border bg-surface hover:bg-surface-2",
+        )}
+      >
+        <span className="max-w-60 truncate">
+          {value
+            ? t("common:table.filterValue", { column: column.header, value: display })
+            : column.header}
+        </span>
+        <ChevronDown className="size-4 shrink-0" aria-hidden />
+      </button>
+      <div
+        id={id}
+        popover="auto"
+        onToggle={(e) => {
+          if (e.newState !== "open") return;
+          setDates({ from: a, to: b });
+          setQ("");
+          const anchor = document.querySelector(`[popovertarget="${id}"]`);
+          if (anchor) placePopover(anchor, e.currentTarget);
+        }}
+        className="fixed w-80 max-w-[calc(100vw-1rem)] rounded-lg border border-border bg-surface p-3 text-left font-normal text-fg shadow-lg backdrop:bg-black/20"
+      >
+        {/* Re-mounted when the applied value changes, so the defaults follow the URL. */}
+        <form key={value} onSubmit={submit} className="flex flex-col gap-3">
+          <p className="font-medium">{column.header}</p>
+          {spec.kind === "text" && (
+            <input
+              name="v"
+              type="search"
+              aria-label={t("common:table.contains")}
+              placeholder={t("common:table.contains")}
+              defaultValue={value}
+              className={inputClass}
+            />
+          )}
+          {/* `entity` is drawn as a `select` until its filter takes a text (Step 10). */}
+          {(spec.kind === "select" || spec.kind === "entity") && (
+            <>
+              <input
+                type="search"
+                aria-label={t("common:table.searchOptions", { column: column.header })}
+                placeholder={t("common:table.searchOptions", { column: column.header })}
+                value={q}
+                onChange={(e) => setQ(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "ArrowDown") {
+                    e.preventDefault();
+                    checkboxes(e.currentTarget)[0]?.focus();
+                  }
+                }}
+                className={inputClass}
+              />
+              {/* Non-matches are hidden, not unmounted, so their checked state still reaches FormData. */}
+              <fieldset
+                className="flex max-h-60 flex-col gap-1 overflow-y-auto"
+                onKeyDown={(e) => {
+                  const d = e.key === "ArrowDown" ? 1 : e.key === "ArrowUp" ? -1 : 0;
+                  if (!d || !(e.target instanceof HTMLInputElement)) return;
+                  e.preventDefault();
+                  const boxes = checkboxes(e.currentTarget);
+                  const next = boxes[boxes.indexOf(e.target) + d];
+                  if (next) next.focus();
+                  else if (d < 0) e.currentTarget.parentElement?.querySelector("input")?.focus();
+                }}
+              >
+                <legend className="sr-only">{column.header}</legend>
+                {options.map((o) => (
+                  <label
+                    key={o.value}
+                    hidden={!o.label.toLowerCase().includes(q.trim().toLowerCase())}
+                    className="flex min-h-8 items-center gap-2 [[hidden]]:hidden"
+                  >
+                    <input
+                      type="checkbox"
+                      name="v"
+                      value={o.value}
+                      defaultChecked={selected.includes(o.value)}
+                    />
+                    {o.label}
+                  </label>
+                ))}
+                {!options.some((o) => o.label.toLowerCase().includes(q.trim().toLowerCase())) && (
+                  <p role="status" className="text-muted">
+                    {t("common:picker.none")}
+                  </p>
+                )}
+              </fieldset>
+            </>
+          )}
+          {spec.kind === "number" && (
+            <fieldset className="flex flex-col gap-1">
+              <legend className="sr-only">{column.header}</legend>
+              <span className="flex gap-2">
+                {[
+                  { k: "min", label: t("common:table.min"), v: a },
+                  { k: "max", label: t("common:table.max"), v: b },
+                ].map(({ k, label, v }) => (
+                  <input
+                    key={k}
+                    name={k}
+                    type="number"
+                    min={0}
+                    step="any"
+                    aria-label={label}
+                    placeholder={label}
+                    defaultValue={unscale(v)}
+                    className={inputClass}
+                  />
+                ))}
+              </span>
+              {column.filterHint && <span className="text-muted">{column.filterHint}</span>}
+            </fieldset>
+          )}
+          {spec.kind === "date" && (
+            <DateRangePicker
+              value={{ from: dates.from || undefined, to: dates.to || undefined }}
+              onChange={(r) => setDates({ from: r.from ?? "", to: r.to ?? "" })}
+            />
+          )}
+          <span className="flex justify-end gap-2">
+            {value && (
+              <Button
+                variant="ghost"
+                onClick={() => {
+                  onChange("");
+                  document.getElementById(id)?.hidePopover();
+                }}
+              >
+                {t("common:table.clear")}
+              </Button>
+            )}
+            <Button type="submit" variant="primary">
+              {t("common:table.apply")}
+            </Button>
+          </span>
+        </form>
+      </div>
+    </>
+  );
+}

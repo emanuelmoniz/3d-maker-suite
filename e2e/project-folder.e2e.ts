@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { expect, test } from "./fixtures.ts";
-import { addRoots, hasHorizontalScroll, pick, seedPrinter } from "./helpers.ts";
+import { addRoots, hasHorizontalScroll, openFilter, pick, seedPrinter } from "./helpers.ts";
 
 test("project folder: create and unlink on the edit page", async ({ page, app }) => {
   const root = join(app.dataDir, "models");
@@ -77,10 +77,9 @@ test("delete project: refused while it has prints, then goes with its empty fold
   await page.goto("/prints");
   const row = page.getByRole("row").filter({ hasText: "Calibration" });
   await expect(row.getByText("No project")).toHaveClass(/text-muted/);
-  const head = page.getByRole("columnheader").filter({ hasText: "Project" });
-  await head.getByRole("button", { name: /^Filter by/ }).click();
-  await head.getByLabel("No project").check();
-  await head.getByRole("button", { name: "Apply" }).click();
+  const project = await openFilter(page, "Project");
+  await project.getByLabel("No project").check();
+  await project.getByRole("button", { name: "Apply" }).click();
   await expect(page.getByRole("row")).toHaveCount(2); // header + the print
 });
 
@@ -141,10 +140,9 @@ test("change projects' root: moves the selection, reports a conflict, touches no
   await expect(row("001-One")).toContainText("Missing");
 
   // Only the old root's projects, selected from the keyboard.
-  const head = dialog.getByRole("columnheader").filter({ hasText: "Project folder" });
-  await head.getByRole("button", { name: /^Filter by/ }).click();
-  await head.getByLabel(from).check();
-  await head.getByRole("button", { name: "Apply" }).click();
+  const folder = await openFilter(dialog, "Project folder");
+  await folder.getByLabel(from).check();
+  await folder.getByRole("button", { name: "Apply" }).click();
   await expect(dialog.getByRole("row")).toHaveCount(3); // header + 2
   const all = dialog.getByRole("checkbox", { name: "Select all 2 projects shown" });
   await all.focus();

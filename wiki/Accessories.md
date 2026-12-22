@@ -41,7 +41,7 @@ The **Add accessory** button at the top right opens [the add form](#add-or-edit-
 | **Power** | Its typical power in watts |
 | The last column | **Archive** or **Restore** for the row, and the selection checkbox |
 
-Press a column header to sort. Most columns have a filter too. **State** is filtered by your states and **Printer** by your printers.
+Search, filter and sort in the bar above the list. **State** is filtered by your states and **Printer** by your printers.
 
 **Show archived** finds archived accessories. A person with **Manage** can tick rows to archive, restore or delete many at once. How this works, and what blocks a delete, is on [Archive and delete](Archive-and-Delete.md).
 

@@ -44,7 +44,7 @@ The table is called **Orders**:
 | **Price** | What you charge for the order |
 | **Created** | The date. Sorts and filters by date |
 
-The list starts with the highest number first. Click a heading to sort. **Show archived**, archive, restore and delete work as on every list; see [Archive and delete](Archive-and-Delete.md). An order can't be deleted while prints belong to it. Archive it, or take the prints out first.
+The list starts with the highest number first. Search, filter and sort in the bar above the list. **Show archived**, archive, restore and delete work as on every list; see [Archive and delete](Archive-and-Delete.md). An order can't be deleted while prints belong to it. Archive it, or take the prints out first.
 
 The same table, with its own filter, also shows on a [client's page](Clients.md#client-details) and a [project's page](Projects.md#saved-quotes-and-orders). A section there only shows when there are orders.
 

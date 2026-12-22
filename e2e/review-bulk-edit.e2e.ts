@@ -1,7 +1,15 @@
 import { basename, join } from "node:path";
 import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "./fixtures.ts";
-import { addRoots, hasHorizontalScroll, openBulkEdit, pick, seedSpool } from "./helpers.ts";
+import {
+  addRoots,
+  hasHorizontalScroll,
+  openBulkEdit,
+  openFilter,
+  pick,
+  seedSpool,
+  sortBy,
+} from "./helpers.ts";
 
 const upload = async (page: Page, lines: string[]) => {
   await page.goto("/import");
@@ -239,16 +247,15 @@ test("a new filter or status chip ends the selection; sorting and paging don't",
   await page.getByRole("checkbox", { name: "Select row 2", exact: true }).check();
   await expect(selected).toBeVisible();
 
-  await page.getByRole("button", { name: "Initial weight (g)", exact: true }).click();
+  await sortBy(page, "Initial weight (g)", "ascending");
   await expect(selected).toBeVisible();
   await page.getByRole("button", { name: "Next", exact: true }).click();
   await expect(page.getByText("26–30 of 30")).toBeVisible();
   await expect(selected).toBeVisible();
 
-  const head = page.getByRole("columnheader").filter({ hasText: "Initial weight (g)" });
-  await head.getByRole("button", { name: /^Filter by/ }).click();
-  await head.getByLabel("Min").fill("250");
-  await head.getByRole("button", { name: "Apply" }).click();
+  const weight = await openFilter(page, "Initial weight (g)");
+  await weight.getByLabel("Min").fill("250");
+  await weight.getByRole("button", { name: "Apply" }).click();
   await expect(selected).toHaveCount(0);
 
   await page.getByRole("button", { name: "Clear filters" }).click();

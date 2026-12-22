@@ -131,7 +131,7 @@ Below the list, **Alerts history** is a table of everything that no longer needs
 | **Last update** | The last change. Sorts and filters. The newest are first |
 | (last column) | **Remove snooze**, on snoozed rows |
 
-Click a heading to sort and use its filter to narrow the rows. Open a title to see the alert again. **The alerts history could not be loaded.** means the list failed; reload.
+Search, filter and sort in the bar above the list. Open a title to see the alert again. **The alerts history could not be loaded.** means the list failed; reload.
 
 ## Common tasks
 

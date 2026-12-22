@@ -217,7 +217,10 @@ describe("the templates import", () => {
   it("a new template starts on Create, a same one on Skip, a different one on Create", async () => {
     const host = await open();
     upload(host, fileOf([SAME, DIFFERENT, NEW_ONE]));
-    await until(() => host.querySelectorAll('[role="combobox"]').length === 3);
+    // The choices' comboboxes, not the bar's Sort: the preview table draws one too.
+    await until(
+      () => host.querySelectorAll('[role="combobox"][aria-label^="What to do with"]').length === 3,
+    );
     expect(choiceOf(host, "Alert")).toBe("Skip");
     expect(choiceOf(host, "Test email")).toBe("Create a new one");
     expect(choiceOf(host, "Extra")).toBe("Create a new one");
@@ -228,7 +231,9 @@ describe("the templates import", () => {
   it("Update mine updates, and a create with a taken name is sent as (imported)", async () => {
     const host = await open();
     upload(host, fileOf([SAME, TAKEN_NAME]));
-    await until(() => host.querySelectorAll('[role="combobox"]').length === 2);
+    await until(
+      () => host.querySelectorAll('[role="combobox"][aria-label^="What to do with"]').length === 2,
+    );
     choose(byLabel(host, "What to do with Alert") as HTMLElement, "Update mine");
     click(button(host, "Import 2 templates"));
     await until(() => (host.querySelector("dialog") as HTMLDialogElement | null)?.open);

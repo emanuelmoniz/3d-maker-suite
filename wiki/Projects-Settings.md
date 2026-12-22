@@ -28,7 +28,7 @@ The first card, **Project folders**, lists the folders the app watches for proje
 
 With no folder yet, only the buttons show. **Add folder** opens the folder's own page, see [Project folders](Project-Folders.md#add-or-edit-a-folder).
 
-Once there is a folder, a table appears. Click a column header to sort.
+Once there is a folder, a table appears. Search, filter and sort in the bar above it.
 
 | Column | What it shows |
 |---|---|

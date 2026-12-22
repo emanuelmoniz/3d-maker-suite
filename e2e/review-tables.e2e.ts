@@ -1,13 +1,21 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures.ts";
-import { filamentOf, openBulkEdit, pick, seedFilament, seedProject, seedSpool } from "./helpers.ts";
+import {
+  filamentOf,
+  openBulkEdit,
+  openFilter,
+  pick,
+  seedFilament,
+  seedProject,
+  seedSpool,
+  sortBy,
+} from "./helpers.ts";
 
-/** Opens the column's filter popover and applies a minimum. */
+/** Opens the column's filter popover in the bar and applies a minimum. */
 const filterBy = async (page: Page, column: string, min: string) => {
-  const head = page.getByRole("columnheader").filter({ hasText: column });
-  await head.getByRole("button", { name: /^Filter by/ }).click();
-  await head.getByLabel("Min").fill(min);
-  await head.getByRole("button", { name: "Apply" }).click();
+  const popover = await openFilter(page, column);
+  await popover.getByLabel("Min").fill(min);
+  await popover.getByRole("button", { name: "Apply" }).click();
 };
 
 test("print review: sort and filter the queue, an empty result keeps the table", async ({
@@ -28,9 +36,9 @@ test("print review: sort and filter the queue, an empty result keeps the table",
   await page.goto("/prints/review");
   const rows = page.getByRole("region", { name: /./ }).getByRole("row");
   await expect(rows).toHaveCount(4); // header + the three mock prints (10, 20 and 30 g)
-  await page.getByRole("button", { name: "Used", exact: true }).click();
+  await sortBy(page, "Used", "ascending");
   await expect(rows.nth(1)).toContainText("10");
-  await page.getByRole("button", { name: "Used", exact: true }).click();
+  await sortBy(page, "Used", "descending");
   await expect(rows.nth(1)).toContainText("30");
 
   await filterBy(page, "Used", "15");
@@ -132,8 +140,8 @@ test("import review: sort, filter and page cover every row", async ({ page }) =>
   await expect(page.getByText("1–25 of 30")).toBeVisible();
 
   // Sorting runs over all 30 rows, not just the visible page.
-  await page.getByRole("button", { name: "Initial weight (g)", exact: true }).click();
-  await page.getByRole("button", { name: "Initial weight (g)", exact: true }).click();
+  await sortBy(page, "Initial weight (g)", "ascending");
+  await sortBy(page, "Initial weight (g)", "descending");
   await expect(rows.nth(1)).toContainText("300");
 
   await filterBy(page, "Initial weight (g)", "250");
@@ -149,23 +157,22 @@ test("choice filters search as you type and work from the keyboard", async ({ pa
     mimeType: "text/csv",
     buffer: Buffer.from("Brand;Material;Initial weight (g)\nAcme;PLA;100"),
   });
-  const head = page.getByRole("columnheader").filter({ hasText: "Action" });
-  await head.getByRole("button", { name: /^Filter by/ }).click();
-  const search = head.getByRole("searchbox", { name: "Search Action" });
+  const popover = await openFilter(page, "Action");
+  const search = popover.getByRole("searchbox", { name: "Search Action" });
   await search.fill("sk");
-  await expect(head.getByLabel("Skip")).toBeVisible();
-  await expect(head.getByLabel("Create")).toBeHidden();
+  await expect(popover.getByLabel("Skip")).toBeVisible();
+  await expect(popover.getByLabel("Create")).toBeHidden();
   await search.fill("zzz");
-  await expect(head.getByText("No matches")).toBeVisible();
+  await expect(popover.getByText("No matches")).toBeVisible();
   await search.fill("cre");
   await search.press("ArrowDown");
-  await expect(head.getByLabel("Create")).toBeFocused();
+  await expect(popover.getByLabel("Create")).toBeFocused();
   await page.keyboard.press("Space");
   await page.keyboard.press("Enter"); // submits the form: applies the filter
   await expect(page.getByText("1–1 of 1")).toBeVisible();
-  await head.getByRole("button", { name: /^Filter active|^Filter by/ }).click();
+  await page.getByRole("button", { name: /^Filter by Action/ }).click();
   await page.keyboard.press("Escape");
-  await expect(head.getByRole("searchbox")).toBeHidden();
+  await expect(page.getByRole("searchbox", { name: "Search Action" })).toBeHidden();
 });
 
 test("print review: a short spool splits the print over spools, or its weight is corrected", async ({

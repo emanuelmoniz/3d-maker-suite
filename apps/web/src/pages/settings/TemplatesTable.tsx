@@ -31,9 +31,9 @@ const badge = "rounded-full border border-border px-2 text-xs text-muted";
 
 /**
  * A list of templates (Settings → Documents and Settings → Emails, 6.5.0 Step 2): a `DataTable` like
- * every other list, so its search and filters are in the column headers (Name, Type, and the kind's
- * own columns), not a bar above; sortable columns, and each row's actions at its end. Every action
- * saves at once.
+ * every other list, so its search and filters are in the bar it draws above the table (Name is the
+ * search box, Type and the kind's own columns are filter buttons); each row's actions at its end.
+ * Every action saves at once.
  */
 export function TemplatesTable<T extends TemplateRow>({
   label,

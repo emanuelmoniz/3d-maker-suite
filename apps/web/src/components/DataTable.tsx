@@ -1,21 +1,22 @@
 import { BULK_ITEMS, type BulkKind, type ColumnFilter } from "@3d-maker-suite/core";
 import { useQueryClient } from "@tanstack/react-query";
-import { ArrowDown, ArrowUp, Filter } from "lucide-react";
-import { type FormEvent, type ReactNode, useId, useState } from "react";
+import { ArrowDown, ArrowUp } from "lucide-react";
+import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useCan } from "../lib/auth.ts";
 import { cx } from "../lib/cx.ts";
 import { allRows } from "../lib/list.ts";
-import { placePopover } from "../lib/placePopover.ts";
 import { ArchivedBadge, BulkBar, type BulkRow } from "./ArchiveActions.tsx";
 import { Button } from "./Button.tsx";
 import { Combobox } from "./Combobox.tsx";
-import { DateRangePicker } from "./DateRangePicker.tsx";
 import { inputClass } from "./FormField.tsx";
+import { filterKey, ListBar, sortKey } from "./ListBar.tsx";
 
 export type Column<T> = {
   id: string;
   header: string;
+  /** The title column: its text filter is the bar's search box; else the first column is. */
+  title?: boolean;
   /** Rendered in the header instead of `header` (e.g. a "select all" checkbox). */
   headerCell?: ReactNode;
   cell: (row: T) => ReactNode;
@@ -87,10 +88,6 @@ export const filtersOf = (query: ListQuery) =>
       .sort(),
   );
 
-const filterKey = <T,>(c: Column<T>, server: boolean) =>
-  server ? c.filter : c.filterValue && c.id;
-const sortKey = <T,>(c: Column<T>, server: boolean) => (server ? c.sort : c.sortValue && c.id);
-
 /** Client mode: the rows a list query shows (column filters, then sort), before paging. */
 export function viewOf<T>(columns: Column<T>[], rows: T[], query: ListQuery): T[] {
   let out = rows;
@@ -119,9 +116,9 @@ export function viewOf<T>(columns: Column<T>[], rows: T[], query: ListQuery): T[
   );
 }
 /**
- * The one table of every list page. Its search, filters and sort are in the column headers (each
- * column's filter button and sortable header): a list never gets a `FilterBar` or a search box above
- * it (CLAUDE.md, "Every list is a `DataTable`"). Client mode filters the given rows itself.
+ * The one table of every list page. Its search, filters and sort are in the `ListBar` above it,
+ * drawn from the same columns (CLAUDE.md, "Every list is a `DataTable`"); a page never adds its own.
+ * Client mode filters the given rows itself.
  */
 export function DataTable<T>({
   label,
@@ -158,7 +155,7 @@ export function DataTable<T>({
   const update = (patch: ListQuery, keepPage = false) => {
     const next: ListQuery = { ...query, ...patch };
     if (!keepPage) delete next.page;
-    for (const k of Object.keys(next)) if (!next[k]) delete next[k];
+    for (const k of Object.keys(next)) if (!next[k]?.trim()) delete next[k];
     setQuery(next);
   };
 
@@ -283,14 +280,21 @@ export function DataTable<T>({
   });
 
   return (
-    <div className="flex min-w-0 flex-col gap-3">
-      {server?.archivable && (
-        <ShowArchived
-          className="self-end"
-          checked={server.query.archived === "all"}
-          onChange={(on) => update({ archived: on ? "all" : "" })}
-        />
-      )}
+    <div className="@container flex min-w-0 flex-col gap-3">
+      <ListBar
+        columns={columns}
+        query={query}
+        onChange={update}
+        server={server ? { filters: server.filters, defaultSort: server.defaultSort } : undefined}
+        archived={
+          server?.archivable ? (
+            <ShowArchived
+              checked={server.query.archived === "all"}
+              onChange={(on) => update({ archived: on ? "all" : "" })}
+            />
+          ) : undefined
+        }
+      />
       {bulk?.bar({
         rows: bulkRows,
         clear: clearSelection,
@@ -328,12 +332,6 @@ export function DataTable<T>({
               {shown.map((c) => {
                 const s = sortOf(c);
                 const Arrow = s?.dir === -1 ? ArrowDown : ArrowUp;
-                const key = filterKey(c, !!server);
-                const spec: ColumnFilter | undefined = !key
-                  ? undefined
-                  : server
-                    ? server.filters?.[key]
-                    : { kind: c.numeric ? "number" : c.filterOptions ? "select" : "text" };
                 return (
                   <th
                     key={c.id}
@@ -367,14 +365,6 @@ export function DataTable<T>({
                         ) : (
                           c.header
                         ))}
-                      {key && spec && (
-                        <ColumnFilterButton
-                          column={c}
-                          spec={spec}
-                          value={query[key] ?? ""}
-                          onChange={(v) => update({ [key]: v })}
-                        />
-                      )}
                     </span>
                   </th>
                 );
@@ -418,23 +408,7 @@ export function DataTable<T>({
         </table>
       </section>
       {(server || total > 10 || hasFilters) && (
-        <Pager
-          query={query}
-          total={total}
-          onChange={update}
-          onClear={
-            hasFilters
-              ? () => {
-                  const { pageSize, sort, archived } = query;
-                  setQuery({
-                    ...(pageSize && { pageSize }),
-                    ...(sort && { sort }),
-                    ...(archived && { archived }),
-                  });
-                }
-              : undefined
-          }
-        />
+        <Pager query={query} total={total} onChange={update} />
       )}
     </div>
   );
@@ -464,12 +438,10 @@ export function Pager({
   query,
   total,
   onChange,
-  onClear,
 }: {
   query: ListQuery;
   total: number;
   onChange: (patch: ListQuery, keepPage?: boolean) => void;
-  onClear?: () => void;
 }) {
   const { t } = useTranslation();
   const page = Number(query.page) || 1;
@@ -481,11 +453,6 @@ export function Pager({
       aria-label={t("common:table.pagination")}
       className="flex flex-wrap items-center justify-end gap-3 text-muted"
     >
-      {onClear && (
-        <Button variant="ghost" onClick={onClear} className="mr-auto">
-          {t("common:actions.clear")}
-        </Button>
-      )}
       <label className="flex items-center gap-2 whitespace-nowrap">
         {t("common:table.pageSize")}
         <Combobox
@@ -511,199 +478,5 @@ export function Pager({
         </Button>
       </span>
     </nav>
-  );
-}
-
-/** Header button + native popover (light dismiss, Escape and focus handling come free). */
-function ColumnFilterButton<T>({
-  column,
-  spec,
-  value,
-  onChange,
-}: {
-  column: Column<T>;
-  spec: ColumnFilter;
-  value: string;
-  onChange: (v: string) => void;
-}) {
-  const { t } = useTranslation();
-  const id = useId();
-  const scale = column.filterScale ?? 1;
-  const [a = "", b = ""] = value.split("..");
-  const [dates, setDates] = useState({ from: a, to: b });
-  const [q, setQ] = useState("");
-  const checkboxes = (from: Element) => [
-    ...(from
-      .closest("form")
-      ?.querySelectorAll<HTMLInputElement>("fieldset label:not([hidden]) input") ?? []),
-  ];
-
-  const submit = (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    const fd = new FormData(e.currentTarget);
-    const str = (k: string) => String(fd.get(k) ?? "").trim();
-    const num = (k: string) => (str(k) ? String(Number(str(k)) * scale) : "");
-    const range = (x: string, y: string) => (x || y ? `${x}..${y}` : "");
-    onChange(
-      spec.kind === "text"
-        ? str("v")
-        : spec.kind === "number"
-          ? range(num("min"), num("max"))
-          : spec.kind === "date"
-            ? range(dates.from, dates.to)
-            : // `select` and `entity` both pick ids; typing a text of one is Step 10.
-              fd.getAll("v").join(","),
-    );
-    document.getElementById(id)?.hidePopover();
-  };
-  const unscale = (v: string) => (v ? String(Number(v) / scale) : "");
-  const options =
-    column.filterOptions ??
-    (spec.kind === "select" ? (spec.options ?? []) : []).map((o) => ({ value: o, label: o }));
-  const selected = value.split(",");
-
-  return (
-    <>
-      <button
-        type="button"
-        popoverTarget={id}
-        aria-label={t(value ? "common:table.filterActive" : "common:table.filterBy", {
-          column: column.header,
-        })}
-        className={cx(
-          "inline-flex size-7 items-center justify-center rounded hover:text-fg",
-          value && "text-accent",
-        )}
-      >
-        <Filter className={cx("size-3.5", value && "fill-current")} aria-hidden />
-      </button>
-      <div
-        id={id}
-        popover="auto"
-        onToggle={(e) => {
-          if (e.newState !== "open") return;
-          setDates({ from: a, to: b });
-          setQ("");
-          const anchor = document.querySelector(`[popovertarget="${id}"]`);
-          if (anchor) placePopover(anchor, e.currentTarget);
-        }}
-        className="fixed w-80 max-w-[calc(100vw-1rem)] rounded-lg border border-border bg-surface p-3 text-left font-normal text-fg shadow-lg backdrop:bg-black/20"
-      >
-        {/* Re-mounted when the applied value changes, so the defaults follow the URL. */}
-        <form key={value} onSubmit={submit} className="flex flex-col gap-3">
-          <p className="font-medium">{column.header}</p>
-          {spec.kind === "text" && (
-            <input
-              name="v"
-              type="search"
-              aria-label={t("common:table.contains")}
-              placeholder={t("common:table.contains")}
-              defaultValue={value}
-              className={inputClass}
-            />
-          )}
-          {/* `entity` is drawn as a `select` until its filter takes a text (Step 10). */}
-          {(spec.kind === "select" || spec.kind === "entity") && (
-            <>
-              <input
-                type="search"
-                aria-label={t("common:table.searchOptions", { column: column.header })}
-                placeholder={t("common:table.searchOptions", { column: column.header })}
-                value={q}
-                onChange={(e) => setQ(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "ArrowDown") {
-                    e.preventDefault();
-                    checkboxes(e.currentTarget)[0]?.focus();
-                  }
-                }}
-                className={inputClass}
-              />
-              {/* Non-matches are hidden, not unmounted, so their checked state still reaches FormData. */}
-              <fieldset
-                className="flex max-h-60 flex-col gap-1 overflow-y-auto"
-                onKeyDown={(e) => {
-                  const d = e.key === "ArrowDown" ? 1 : e.key === "ArrowUp" ? -1 : 0;
-                  if (!d || !(e.target instanceof HTMLInputElement)) return;
-                  e.preventDefault();
-                  const boxes = checkboxes(e.currentTarget);
-                  const next = boxes[boxes.indexOf(e.target) + d];
-                  if (next) next.focus();
-                  else if (d < 0) e.currentTarget.parentElement?.querySelector("input")?.focus();
-                }}
-              >
-                <legend className="sr-only">{column.header}</legend>
-                {options.map((o) => (
-                  <label
-                    key={o.value}
-                    hidden={!o.label.toLowerCase().includes(q.trim().toLowerCase())}
-                    className="flex min-h-8 items-center gap-2 [[hidden]]:hidden"
-                  >
-                    <input
-                      type="checkbox"
-                      name="v"
-                      value={o.value}
-                      defaultChecked={selected.includes(o.value)}
-                    />
-                    {o.label}
-                  </label>
-                ))}
-                {!options.some((o) => o.label.toLowerCase().includes(q.trim().toLowerCase())) && (
-                  <p role="status" className="text-muted">
-                    {t("common:picker.none")}
-                  </p>
-                )}
-              </fieldset>
-            </>
-          )}
-          {spec.kind === "number" && (
-            <fieldset className="flex flex-col gap-1">
-              <legend className="sr-only">{column.header}</legend>
-              <span className="flex gap-2">
-                {[
-                  { k: "min", label: t("common:table.min"), v: a },
-                  { k: "max", label: t("common:table.max"), v: b },
-                ].map(({ k, label, v }) => (
-                  <input
-                    key={k}
-                    name={k}
-                    type="number"
-                    min={0}
-                    step="any"
-                    aria-label={label}
-                    placeholder={label}
-                    defaultValue={unscale(v)}
-                    className={inputClass}
-                  />
-                ))}
-              </span>
-              {column.filterHint && <span className="text-muted">{column.filterHint}</span>}
-            </fieldset>
-          )}
-          {spec.kind === "date" && (
-            <DateRangePicker
-              value={{ from: dates.from || undefined, to: dates.to || undefined }}
-              onChange={(r) => setDates({ from: r.from ?? "", to: r.to ?? "" })}
-            />
-          )}
-          <span className="flex justify-end gap-2">
-            {value && (
-              <Button
-                variant="ghost"
-                onClick={() => {
-                  onChange("");
-                  document.getElementById(id)?.hidePopover();
-                }}
-              >
-                {t("common:table.clear")}
-              </Button>
-            )}
-            <Button type="submit" variant="primary">
-              {t("common:table.apply")}
-            </Button>
-          </span>
-        </form>
-      </div>
-    </>
   );
 }

@@ -5,7 +5,7 @@ import type { Page } from "@playwright/test";
 import { emptyEmailContent } from "../packages/core/src/schemas/emailSections.ts";
 import { testTimeout } from "../test-timeout.ts";
 import { expect, test } from "./fixtures.ts";
-import { type Api, pick, png, saveChanges } from "./helpers.ts";
+import { type Api, openFilter, pick, png, saveChanges } from "./helpers.ts";
 import { decodeMail, smtpSink } from "./smtpSink.ts";
 
 // yazl is the server's dependency (it reads the zips); the tests only borrow it to build one.
@@ -404,11 +404,10 @@ test("emails: duplicate, make default, filter by type and remove a template", as
     ["Alert (copy)", true],
   ]);
 
-  // The Type column's filter, in its header like every list's, leaves that type's templates.
+  // The Type column's filter, in the bar above the list, leaves that type's templates.
   const edits = page.getByRole("button", { name: /^Edit / });
   await expect(edits).toHaveCount(9);
-  await expect(page.getByRole("searchbox", { name: "Search templates" })).toHaveCount(0);
-  await page.getByRole("button", { name: "Filter by Type" }).click();
+  await openFilter(page, "Type");
   await page.getByRole("checkbox", { name: "Alert", exact: true }).check();
   await page.getByRole("button", { name: "Apply" }).click();
   await expect(edits).toHaveCount(2);
@@ -626,7 +625,7 @@ test("emails: the history lists what was sent, its statistics follow the filters
     const testRow = await bodyRows.filter({ hasText: "Test email" }).textContent();
 
     // The Type filter: two quote rows, and the statistics follow it.
-    await history.getByRole("button", { name: "Filter by Type" }).click();
+    await openFilter(history, "Type");
     await history.getByRole("checkbox", { name: "Quote", exact: true }).check();
     await history.getByRole("button", { name: "Apply" }).click();
     await expect(table.getByRole("row")).toHaveCount(3);
@@ -653,7 +652,7 @@ test("emails: the history lists what was sent, its statistics follow the filters
     await expect(table.getByText("Deleted", { exact: true })).toHaveCount(2);
 
     // Delete emails with the Type filter on: the test email stays.
-    await history.getByRole("button", { name: "Filter by Type" }).click();
+    await openFilter(history, "Type");
     await history.getByRole("checkbox", { name: "Quote", exact: true }).check();
     await history.getByRole("button", { name: "Apply" }).click();
     await history.getByRole("button", { name: "Delete emails (2)" }).click();

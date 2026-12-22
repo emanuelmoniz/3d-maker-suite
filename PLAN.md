@@ -21,7 +21,7 @@ Only the plan in progress lives here. Earlier plans: 6.6.0 is in its release com
 | 10 | Type in a filter: "ana" lists every client with "ana" in the name | todo | Qwen | xhigh | Opus | High |
 | 9 | Archived is a filter: Not archived, Archived or All | todo | Qwen | high | Sonnet | Medium |
 | 8 | Projects: one layout, the list | todo | Qwen | high | Sonnet | Medium |
-| 7 | Search, filters and sort in a bar above every list | todo | Claude · Sonnet | High | Opus | High |
+| 7 | Search, filters and sort in a bar above every list | built | Claude · Sonnet | High | Opus | High |
 | 6 | Filters by client, project, printer… also take text (the API part) | built | Claude · Opus | High | Opus | High |
 | 5c | Settings → Data: import emails | built | Qwen | high | Sonnet | Medium |
 | 5b | Import emails, the server part | built | Qwen | xhigh | Opus | High |
@@ -408,7 +408,7 @@ Worked example: a file with `builtin-quote` (changed) and `a1b2` "Christmas", on
 **Verify log:** -
 
 ### Step 7 - Search, filters and sort in a bar above every list
-**Status:** todo
+**Status:** built
 **Builder:** Claude · Sonnet · High (one component, but about 20 files with the tests and docs that name the header filters) · **Verifier:** Opus · High
 **Needs:** Step 6
 **Read first:** `apps/web/src/components/DataTable.tsx` · `apps/web/src/components/FilterBar.tsx` (the search box) · `apps/web/src/pages/projects/ProjectsPage.tsx` (`set`, the Sort by Combobox) · `apps/web/src/components/FoldHeader.tsx` (`@container`)
@@ -426,7 +426,10 @@ Worked example: a file with `builtin-quote` (changed) and `a1b2` "Christmas", on
 **Checks:** `pnpm check:changed --step 7`, then all of `pnpm test:e2e`: every list changes
 **Done when:** every list has its search, filters and sort above it and none in its headers; a saved link with filters shows the same rows as before; at 390 px the filters are behind **Filters**
 **Commit:** `feat(lists): search, filters and sort in a bar above every list`
-**Handoff:** -
+**Handoff:**
+- Changed: `apps/web/src/components/ListBar.tsx` - new: the bar DataTable draws (search box from the title column's text filter, one filter button per other filterable column with its value text, Clear filters, Show archived, Sort + direction; folds below `@2xl` or past 8 buttons). `apps/web/src/components/DataTable.tsx` - draws the ListBar, `Column.title`, root `@container`; headers keep sort and `aria-sort`, lose the filter buttons; Pager loses `onClear`. `apps/web/src/components/ListBar.test.tsx` - new jsdom test. `apps/web/src/locales/en/common.json` - the `table.*` keys. `e2e/helpers.ts` - `openFilter`, `sortBy`. `e2e/list-bar.e2e.ts` - new spec. `e2e/{document-templates,emails,project-folder,quotes,review-bulk-edit,review-tables,v11}.e2e.ts` - use the helpers (v11's Brands name filter is now a search box). `apps/web/src/pages/import/TemplatesImport.test.tsx` - counts only the choice comboboxes; the preview table's bar adds a Sort one. Docs: CLAUDE.md rule, `docs/dev/builder.md` row and mistake, new `docs/adr/0028-card-lists.md`, `docs/adr/0021-sources-and-data-types.md`, `docs/architecture.md`, `TemplatesTable.tsx` comment, 16 wiki pages.
+- Checks: `pnpm check:changed --step 7` → PASS (lint, typecheck, i18n:check, wiki:check, vitest related: 5 files, 14 tests) · `pnpm test:e2e` → PASS (390 passed, 8 skipped, 0 failed; default timeouts, no TEST_TIMEOUT needed).
+- Doubts: two fixes the e2e run forced, beyond the step's letter: the filter-button region and the right group got `flex-wrap` (eight inline buttons overflowed 1024 px, the right group overflowed 320 px), and the button's value text is only computed when it has a value (an empty date filter formatted `""` and threw, crashing every list page in the built app). Screenshots are Step 18, as the step says.
 **Fix list:** -
 **Verify log:** -
 
