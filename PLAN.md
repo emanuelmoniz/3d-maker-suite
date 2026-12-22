@@ -1,6 +1,6 @@
 # 3D Maker Suite - Plan 6.7.0 (open plan), then 6.8.0
 
-Steps 1 to 18, 27 to 29 and 32 to 42 are 6.7.0 (27 to 29 and 32 to 34 sit before Step 18, 35 to 42 after it) and end with its release step; steps 19 to 26b are 6.8.0 (scan codes to add spools, the Open Filament Database) and end with the 6.8.0 release step. A 6.8.0 step is built only after 6.7.0 is released, so no 6.8.0 work lands in 6.7.0.
+Steps 1 to 18, 27 to 29 and 32 to 44 are 6.7.0 (27 to 29 and 32 to 34 sit before Step 18, 35 to 44 after it, Step 39 last: the closing step) and end with its release step; steps 19 to 26b are 6.8.0 (scan codes to add spools, the Open Filament Database) and end with the 6.8.0 release step. A 6.8.0 step is built only after 6.7.0 is released, so no 6.8.0 work lands in 6.7.0.
 
 Only the plan in progress lives here. Earlier plans: 6.6.0 is in its release commit, `git show 512acbd99bd3e7ae8ada7acb3c16fcfadc0124d0:PLAN.md`; 4.1.0 to 6.5.0 were removed on 2026-12-16, `git show b9acda840c26a709211436fe2c0b3498bfb273f0:PLAN.md`. Hardware tests still to run are in `plans/real-world-tests.md` (R1 to R16).
 
@@ -11,6 +11,7 @@ Only the plan in progress lives here. Earlier plans: 6.6.0 is in its release com
 | Step | Title | Status | Local builder | Effort | Claude builder | Effort | Verifier | Effort |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Release 6.8.0 | Docs, push & stable release | todo | none | - | Haiku | Low | none | - |
+| 45 | Closing: 6.8.0's screens, the sideways test again, and new screenshots | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 31 | README: a Credits section | todo | Qwen | low | Haiku | Low | Sonnet | Medium |
 | 30 | Footer: credit the Open Filament Database while its integration is on | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 26b | Suggest to the database: the dialog in the scan list and on the color's codes | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
@@ -32,10 +33,12 @@ Only the plan in progress lives here. Earlier plans: 6.6.0 is in its release com
 | 20 | Catalog: filament names, filament colors and their codes (tables, API, rights) | todo | none | - | Sonnet | High | Opus | High |
 | 19 | Filament codes and the filament catalog format (core) | todo | Qwen | xhigh | Sonnet | High | Opus | High |
 | Release 6.7.0 | Docs, push & stable release | todo | none | - | Haiku | Low | none | - |
+| 39 | Closing: the lists after Steps 35 to 44, the sideways test again, and new screenshots | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 44 | Lists: one line or cards follows the window, so a resize never takes it back | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 40 | Filters & Order: the card's layout follows the window, so a resize never takes it back | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
-| 39 | Lists after Steps 35 to 38: the sideways test again, and new screenshots | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 42 | The page's content up to 7xl wide (1280 px) | todo | Qwen | medium | Sonnet | Low | Sonnet | Medium |
 | 41 | One-line lists: every header on the same middle line | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 43 | `pnpm step run` runs a step's Needs first, and keeps the closing step last | todo | none | - | Sonnet | High | Sonnet | Medium |
 | 38 | Cards: the title in the one-line size, and the same gap under it as between the lines | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 37 | Alerts history: no Last update; newest raised first | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 36 | Prints list: no Duration, Filament or Cost, and the printer is a link | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
@@ -1003,6 +1006,29 @@ Worked example: a file with `builtin-quote` (changed) and `a1b2` "Christmas", on
 **Fix list:** -
 **Verify log:** Round 1 · verified · clean · nothing
 
+### Step 43 - `pnpm step run` runs a step's Needs first, and keeps the closing step last
+**Status:** todo
+**Local builder:** none (the runner that starts Qwen's sessions: changed through Claude, docs/dev/workflow.md) · **Claude builder:** Sonnet · High · **Verifier:** Sonnet · Medium
+**Needs:** none
+**Read first:** `scripts/step-run.mjs` lines 25-100 (`STAGES`, `MODES`, `expandIds`, `stepsToRun`) and 400-550 (`runCommand`: the dry run, the loop over `picked`, `stopped`, `finish`) · `scripts/step.mjs` lines 53-90 (`parsePlan`) and 461-494 (`overview`, what `pnpm step` prints) · `scripts/step-run.test.mjs` (the `plan()` helper, "picking the steps", "a run" with its fake `claude` and `setStatus`) · `scripts/step.test.mjs` lines 1-50 · `docs/dev/workflow.md` sections "Run a batch by itself" and "Troubleshooting"
+**Copy from:** `expandIds` in `step-run.mjs` (ids and ranges in PLAN.md's order, the error for an unknown id); the "a run" tests in `step-run.test.mjs` (fake sessions that set a Status and commit)
+**Scope:** The user's words: "Step 39 is not building, I don't know why; fix that, so the pipeline can be executed without errors." What happened (`logs/steps/39-build-20261222-111742.jsonl`, `pnpm step run --status`): `pnpm step run pipeline 35,36,37,38,39` started at 10:44; at 11:0x the plan gained Steps 41 and 42 and Step 39's **Needs** named them; the run reached 39 at 11:17, the build session saw two `todo` Needs, refused (rightly) and the run stopped: "step 39 is todo, not built". The runner never reads **Needs**, nor PLAN.md again during a run. The fix: a run builds a step's open Needs first, also those added to PLAN.md while it runs, and a release's **closing step** (the sideways test and the screenshots, marked `**Closing step:** yes`, always the release's last step) stands on every step before it.
+1. `scripts/step.mjs`, `parsePlan`: each step also gets `needs`, the text of its `**Needs:**` line before the first ` (` (trimmed; `""` with no such line), and `closing`, `true` when a line starts with `**Closing step:** yes` (else `false`). Nothing else in it changes.
+2. `scripts/step-run.mjs`, new `export function needsOf(step, steps)`: the ids of the Steps it stands on, in PLAN.md's order, no duplicates. From `step.needs`: empty or starting with `none` → none; else drop the words `Steps`, `Step`, `and` and commas, and read each `\d+[a-z]?` id or `A to B` range (every Step from A to B in PLAN.md's order, as `expandIds` reads `A-B`). An id PLAN.md has no `### Step` for is an earlier plan's (done): skip it. A `closing` step also stands on every `Step` above it up to the previous `### Release` (the start of the file when none). Examples: `"Steps 18, 35, 36, 37, 38, 41 and 42"` → `18, 35, 36, 37, 38, 41, 42`; `"Step 36"` → `36`; `"none"` → none; `"Steps 35 to 38 and 41"` → `35, 36, 37, 38, 41`; `"Step 7"` when PLAN.md has no Step 7 → none.
+3. `scripts/step-run.mjs`, new `export function planRun(mode, ids, steps)` → `{ picked, added }`, used by `runCommand` instead of calling `stepsToRun` on the ids alone. A need is **met** when it is `verified`, or `built` in a `build` run, or already earlier in this run. Each unmet need whose Status is one `MODES[mode]` takes goes into the run right **before** the step that needs it, its own unmet needs first (recursively, PLAN.md's order); a need that is unmet and that this mode can't take throws before anything starts: ``Step 39 needs step 41, which is todo: run `pnpm step run pipeline 41,39`.``; two steps that need each other throw `Steps 41 and 39 need each other.` `added` lists the ids it put in. Then `stepsToRun` checks the whole list as today. Worked example (PLAN.md order 43, 41, 42, 40, 44, 39 then `### Release 6.7.0`; 39 is closing and names `Steps 18, 35, 36, 37, 38, 40, 41, 42, 43 and 44`; 18 and 35-38 verified, the rest todo): `planRun("pipeline", ["39"])` → picked `43, 41, 42, 40, 44, 39`, added `43, 41, 42, 40, 44`; `planRun("build", ["41", "39"])` → `41, 43, 42, 40, 44, 39`; `planRun("verify", ["39"])` with 39 built and 42 todo → throws naming 42.
+4. `scripts/step-run.mjs`, `runCommand`: print `Added to the run: 43, 41, 42, 40, 44 (step 39 needs them).` (one line per step that pulled some in) before the first session, also on `--dry-run` (whose list then shows them). The loop works on a queue: before a step's first session it reads PLAN.md again and calls `planRun(mode, [id], fresh)` with the steps this run already finished counted as met; new needs (PLAN.md edited during the run) go in front of it, printed `Step 39 now needs 41, 42 (PLAN.md changed): running them first.`, and `status.ids` (what `--status` shows) is updated. A need that can't be taken then stops the run with that message, as `stopped(...)` does today. `Not started:` lists the queue.
+5. `scripts/step.mjs`, `overview` (`pnpm step`): after the list, for each closing step that is still open, a warning for every open Step that sits after it and before the next `### Release`: `⚠ Step 45 comes after the closing step 39: move it above, and add it to 39's Needs.`
+6. `docs/dev/workflow.md`: in "Run a batch by itself", a paragraph: "A run reads each step's **Needs** and runs the open ones first, in PLAN.md's order, also those added while it runs; a release's closing step (`**Closing step:** yes`: the sideways test and the screenshots) stands on every step above it, so `pnpm step run pipeline 39` builds and verifies the whole release. A need the stage can't take (a `verify` run and a `todo` need) stops it before it starts." Troubleshooting: change the row "Stopped at step N: step N is todo, not built" cause to "…a guard in the skill (tree, a refused permission) or a give-up; Needs are run first since Step 43" and add a row `"Step N needs step M, which is todo"` → "Run a pipeline, or build M first". In "Where things are", `scripts/step-run.mjs` says it also follows Needs.
+**i18n:** none
+**Tests:** `scripts/step.test.mjs`, `parsePlan`: reads `needs` (the text before ` (`) and `closing` · `scripts/step-run.test.mjs`, "picking the steps": `needsOf` with the five examples of Scope 2 plus a closing step; `planRun` with the three results of Scope 3's worked example, a cycle, and an id in Needs PLAN.md doesn't have · "a run": `build 11` where Step 11 names `**Needs:** Step 10` builds 10, then 11; a run of `build 10,11` where the fake build of step 10 also writes `**Needs:** Step 10b` into step 11 (and commits) builds 10, 10b, then 11, and prints "now needs" (extend the `plan()` helper with an optional Needs and closing line) · dry run: prints `Added to the run`
+**Docs:** `docs/dev/workflow.md` as Scope 6 · wiki: none (developer tooling) · screenshots: no · CLAUDE.md: none (its Workflow line on the closing step is added with this plan)
+**Checks:** `pnpm check:changed --step 43`, and `pnpm vitest run scripts/step.test.mjs scripts/step-run.test.mjs` passing
+**Done when:** `pnpm step run pipeline 39 --dry-run` lists 43, 41, 42, 40, 44 before 39 with `Added to the run`; a plan edited during a run gets its new Needs run first instead of a stopped run; `pnpm step` warns about a step placed after a closing step; the tests pass
+**Commit:** `feat(scripts): pnpm step run runs a step's Needs first and keeps the closing step last`
+**Handoff:** -
+**Fix list:** -
+**Verify log:** -
+
 ### Step 41 - One-line lists: every header on the same middle line
 **Status:** todo
 **Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
@@ -1045,28 +1071,6 @@ Worked example: a file with `builtin-quote` (changed) and `a1b2` "Christmas", on
 **Fix list:** -
 **Verify log:** -
 
-### Step 39 - Lists after Steps 35 to 38: the sideways test again, and new screenshots
-**Status:** todo
-**Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
-**Needs:** Steps 18, 35, 36, 37, 38, 41 and 42 (this re-runs Step 18's test on the lists they change, and photographs them; 41 moves the one-line lists' headers, 42 widens the page)
-**Read first:** `e2e/list-cards.e2e.ts` lines 380-515 (`LIST_ROUTES`, `seedLong`, the `for (const width of WIDTHS)` test Step 18 added) · `scripts/screenshots.shot.ts` lines 27-60 (README shots) and 459-610 (wiki shots, `wiki-list-phone.png`) · the Docs lines of Steps 35 to 38 above
-**Copy from:** Step 18 (its Scope 1, 4 and 5): the same test, the same `pnpm screenshots`, the same stale-text grep, for what Steps 35 to 38 changed
-**Scope:** Steps 35 to 38 change the Projects, Prints and Alerts history lists (columns gone, a link in a card) and every card's title size and spacing (Step 38). Step 18 proved no list scrolls sideways and took every list's picture before them; this step does the same after them, once, so the 6.7.0 release ships tests and pictures of the final lists. No app change is planned: a fix is only what the test finds.
-1. Run `e2e/list-cards.e2e.ts` (Step 18's four widths, 390, 768, 1280 and 1440, plus the card tests Steps 35 to 38 added) and `e2e/app.e2e.ts` (every route at several widths). A failure: fix it in the page or in `DataTable.tsx` when it is a class or a column setting; anything bigger goes in the Doubts, not fixed here.
-2. `LIST_ROUTES` in `list-cards.e2e.ts` must still name every page with a list: `grep -rl "<DataTable\|<ProjectsTable\|<PrintsTable" apps/web/src/pages` and check each page's route is in `LIST_ROUTES` or in `seedLong`'s returned item pages; add a missing one. The pages that embed `PrintsTable` (a spool's, an order's, a project's) are reached through `seedLong`'s item pages: add `/spools/<id>` and `/orders/<id>` from the rows `seedLong` already creates, if they're missing (keep `return [...]` as the list of item pages).
-3. `pnpm screenshots`: every picture in `docs/images` again (README's and the wiki's, `wiki-list-phone.png` included). Look at `projects.png`, `prints.png`, `alerts.png`, `wiki-list-phone.png` and one card list on a phone: no Files, Last print, Duration, Filament, Cost or Last update column; the cards' titles in the body size. Commit only the images that changed (`git status docs/images`).
-4. Stale text, as Step 18's Scope 5: `grep -rniE "Last print|Last update|No folder|grams used|\*\*Duration\*\*|\*\*Filament\*\*|\*\*Files\*\*|\*\*Cost\*\*|larger" wiki docs/adr/0028-card-lists.md README.md` finds no line that describes one of those three lists' columns or a card's title as larger. Lines about an item's own page (a project's plate **Last print**, a print's duration, filament and cost) stay. Fix a stale line in the page it is in.
-5. The alt texts of the pictures retaken (`grep -rn "projects.png\|prints.png\|alerts.png\|wiki-list-phone.png" wiki README.md`) still describe them; change one only if it names something no longer shown.
-**i18n:** none
-**Tests:** e2e `e2e/list-cards.e2e.ts` (all of it, at the four widths) and `e2e/app.e2e.ts`, both passing; new routes in `LIST_ROUTES` or `seedLong`'s item pages if Scope 2 finds any
-**Docs:** what Scope 4 and 5 find in `wiki/`, `docs/` and README · screenshots: yes, all (`pnpm screenshots`)
-**Checks:** `pnpm check:changed --step 39 --e2e e2e/list-cards.e2e.ts e2e/app.e2e.ts`, then `pnpm wiki:check`
-**Done when:** the sideways test passes for every list at 390, 768, 1280 and 1440 px after Steps 35 to 38; `docs/images` shows the Projects, Prints and Alerts lists without their removed columns and cards with the one-line title size; no doc describes a removed column or a larger card title
-**Commit:** `test(lists): the lists after 6.7.0's last changes, and new screenshots`
-**Handoff:** -
-**Fix list:** -
-**Verify log:** -
-
 ### Step 40 - Filters & Order: the card's layout follows the window, so a resize never takes it back
 **Status:** todo
 **Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
@@ -1091,11 +1095,69 @@ Worked example (Clients: search, Mobile, VAT, Email, Not archived; Order 173 px)
 **Fix list:** -
 **Verify log:** -
 
+### Step 44 - Lists: one line or cards follows the window, so a resize never takes it back
+**Status:** todo
+**Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
+**Needs:** none (Step 40 fixes the same flip for the Filters & Order card and also amends `docs/adr/0028-card-lists.md`, other lines; plan for the ADR as Step 40 leaves it)
+**Read first:** `apps/web/src/lib/cardLayout.ts` (all: `nextLayout`, `useCardLayout`, its `measure` and its `ResizeObserver`) · `apps/web/src/lib/cardLayout.test.ts` (the `nextLayout` tests) · `apps/web/src/shell/AppShell.tsx` line 374 (`w-14 … md:flex lg:w-56`, the sidebar) and line 505 (`px-4 … md:px-8`, the padding) · `docs/adr/0028-card-lists.md` line 32 (**Measuring**) · Step 40's Scope above (the same cause, for the card)
+**Copy from:** the `nextLayout` tests in `cardLayout.test.ts` (for `shellBonus`'s); Step 40's sweep test in `e2e/list-bar.e2e.ts` once it exists, else its description in Step 40's Tests (widths from 1400 to 360 in steps of 16 plus the breakpoints)
+**Scope:** The user's words: "same problem with table cards: resizing changes from one to the other, back and forward." The cause is Step 40's: a list is the window − 288 px from a 1024 px window (224 px sidebar, 2 × 32 px padding), − 120 px from 768 to 1023 (56 px rail), − 32 px below 768 (no sidebar, 2 × 16). So it gets **wider** when the window narrows past 1024 (736 → 903 px) and past 768 (648 → 735 px), and `useCardLayout`, which compares the list's `line` width with the box, goes from cards back to one line there, and to cards again a little further. The fix: the layout is chosen against the box **minus the room the shell gives back** in the window's range, so the width it judges by never grows as the window narrows. The cards and fields still use the real width.
+1. `apps/web/src/lib/cardLayout.ts`, new exported function, above `nextLayout`, with this doc comment and body:
+   ```ts
+   /**
+    * The px a list gains in this window's width range over its width at the next wider range's
+    * narrowest window, because the shell's sidebar shrinks (AppShell: 224 px `lg:w-56` from 1024 px,
+    * a 56 px rail `w-14` from 768, none below, with 2 × 32 px padding from 768 and 2 × 16 below).
+    * The layout is judged on the box minus this, so a narrower window never gets a wider list.
+    */
+   export function shellBonus(windowWidth: number): number {
+     if (windowWidth >= 1024) return 0;
+     if (windowWidth >= 768) return Math.max(0, windowWidth - 120 - (1024 - 288));
+     return Math.max(0, windowWidth - 32 - (768 - 120));
+   }
+   ```
+   Values: 1400 → 0; 1024 → 0; 1023 → 167; 900 → 44; 856 → 0; 800 → 0; 768 → 0; 767 → 87; 700 → 20; 680 → 0; 390 → 0.
+2. `useCardLayout`: add `const room = (b: HTMLElement) => b.clientWidth - shellBonus(window.innerWidth);` inside the hook, and pass `box: room(b)` to `nextLayout` in `measure` (line 84) and in the `ResizeObserver` callback (lines 159-162) instead of `b.clientWidth`. `setWidth(b.clientWidth)` stays the real width (the cards' fields per row use it). `nextLayout` itself doesn't change. Add to the hook's doc comment: "The box is judged minus `shellBonus`, so the layout follows the window: narrowing it never brings `line` back (6.7.0 Step 44)."
+3. Worked example, a list whose `line` needs 800 px (window → box → judged): 1100 → 812 → 812, line; 1080 → 792 → 792, cards; 1024 → 736 → 736, cards; 1023 → 903 → 736, cards (today: line again); 900 → 780 → 736, cards; 767 → 735 → 648, cards. A list needing 700 px: 1023 → 903 → 736, line; 856 → 736 → 736, line; 830 → 710 → 710, line; 815 → 695 → 695, cards; 767 → 735 → 648, cards (today: line again). Widening runs the same numbers back: cards turn into line at one window width only.
+4. Accepted: from 768 to 1023 px a list now shows cards up to 167 px earlier than its own width would allow (it judges by the width it will have at 1024). A list in a narrower box (an item page's section) gets the same bonus taken off: it only makes cards a little sooner. No JavaScript beyond this, no hysteresis, no `matchMedia`.
+**i18n:** none
+**Tests:** `apps/web/src/lib/cardLayout.test.ts`: `describe("shellBonus")` with the 11 values of Scope 1, and a check that `w - shellBonus(w)` (window − its list) never grows as `w` goes down: for every `w` from 1600 to 320, `listWidth(w) - shellBonus(w)` with `listWidth = (w) => (w >= 1024 ? w - 288 : w >= 768 ? w - 120 : w - 32)` is ≤ the value at `w + 1` · e2e `e2e/list-cards.e2e.ts`, new test `"resizing the window, a list goes from one line to cards once, never back"`: seed with `seedPrinter(app.api, "P1")` and the `seed` clients, `asAdmin(page)`; for `"/printers"` and `"/clients"`: for each width in 1400, 1384, … 360 (steps of 16) plus 1030, 1024, 1023, 1018, 774, 768, 767, 762, sorted from wide to narrow: `page.setViewportSize({ width, height: 800 })`, wait two frames (`page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))))`), read the first table's `data-layout`; expect that once it is `several` it never reads `line` again at a narrower width (failure message: route and width). Run it once without the change (`git stash`) to see it fail on at least one of the two lists; if neither flips today, add `"/filament"` and `"/catalog/printers"` until one does, and say which in the Handoff.
+**Docs:** `docs/adr/0028-card-lists.md` line 32 (**Measuring**), after "wider than its box, it keeps that width as `need` and turns `several`.": add "The box is judged minus `shellBonus(window)`, the room the shell's sidebar gives back between 768 and 1023 px and below 768 px, so a narrower window never brings `line` back (6.7.0 Step 44)." · `wiki/`: none (no page says when a list turns into cards by width) · screenshots: no (the shots are at 1280 and 390 px, where the bonus is 0)
+**Checks:** `pnpm check:changed --step 44 --e2e e2e/list-cards.e2e.ts e2e/list-bar.e2e.ts`
+**Done when:** resizing the window slowly from 1400 to 360 px on Printers and Clients, each list goes from one line to cards once and never back, and the same backwards; at 1280 and 390 px nothing changed; the tests pass
+**Commit:** `fix(lists): one line or cards follows the window, so a resize never takes it back`
+**Handoff:** -
+**Fix list:** -
+**Verify log:** -
+
+### Step 39 - Closing: the lists after Steps 35 to 44, the sideways test again, and new screenshots
+**Status:** todo
+**Closing step:** yes (6.7.0's last step: every new 6.7.0 step goes above it, into its Needs and its Scope)
+**Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
+**Needs:** Steps 18, 35, 36, 37, 38, 40, 41, 42, 43 and 44 (this re-runs Step 18's test on the lists they change, and photographs them)
+**Read first:** `e2e/list-cards.e2e.ts` lines 380-515 (`LIST_ROUTES`, `seedLong`, the `for (const width of WIDTHS)` test Step 18 added) · `scripts/screenshots.shot.ts` lines 27-60 (README shots) and 459-610 (wiki shots, `wiki-list-phone.png`) · the Docs lines of Steps 35 to 44 above
+**Copy from:** Step 18 (its Scope 1, 4 and 5): the same test, the same `pnpm screenshots`, the same stale-text grep, for what Steps 35 to 44 changed
+**Scope:** Steps 35 to 38 change the Projects, Prints and Alerts history lists (columns gone, a link in a card) and every card's title size and spacing (Step 38); Step 40 the Filters & Order card's layout; Step 41 the one-line lists' headers (all on one middle line); Step 42 the page's width (up to 1280 px); Step 44 when a list turns into cards (it follows the window). Step 43 changes only the step runner. Step 18 proved no list scrolls sideways and took every list's picture before them; this step does the same after them, once, so the 6.7.0 release ships tests and pictures of the final lists. No app change is planned: a fix is only what the tests find.
+1. Run `e2e/list-cards.e2e.ts` (Step 18's four widths, 390, 768, 1280 and 1440, plus the tests Steps 35 to 44 added), `e2e/list-bar.e2e.ts` (Step 40's sweep) and `e2e/app.e2e.ts` (every route at several widths, Step 42's width test). A failure: fix it in the page or in `DataTable.tsx` when it is a class or a column setting; anything bigger goes in the Doubts, not fixed here.
+2. `LIST_ROUTES` in `list-cards.e2e.ts` must still name every page with a list: `grep -rl "<DataTable\|<ProjectsTable\|<PrintsTable" apps/web/src/pages` and check each page's route is in `LIST_ROUTES` or in `seedLong`'s returned item pages; add a missing one. The pages that embed `PrintsTable` (a spool's, an order's, a project's) are reached through `seedLong`'s item pages: add `/spools/<id>` and `/orders/<id>` from the rows `seedLong` already creates, if they're missing (keep `return [...]` as the list of item pages).
+3. `pnpm screenshots`: every picture in `docs/images` again (README's and the wiki's, `wiki-list-phone.png` included). Look at `projects.png`, `prints.png`, `alerts.png`, `printers.png`, `wiki-list-phone.png` and one card list on a phone: no Files, Last print, Duration, Filament, Cost or Last update column; the cards' titles in the body size; on a one-line list the Actions and Tags headers level with the sortable ones. Commit only the images that changed (`git status docs/images`).
+4. Stale text, as Step 18's Scope 5: `grep -rniE "Last print|Last update|No folder|grams used|\*\*Duration\*\*|\*\*Filament\*\*|\*\*Files\*\*|\*\*Cost\*\*|larger" wiki docs/adr/0028-card-lists.md README.md` finds no line that describes one of those three lists' columns or a card's title as larger. Lines about an item's own page (a project's plate **Last print**, a print's duration, filament and cost) stay. Fix a stale line in the page it is in.
+5. The alt texts of the pictures retaken (`grep -rn "projects.png\|prints.png\|alerts.png\|printers.png\|wiki-list-phone.png" wiki README.md`) still describe them; change one only if it names something no longer shown.
+**i18n:** none
+**Tests:** e2e `e2e/list-cards.e2e.ts` (all of it, at the four widths), `e2e/list-bar.e2e.ts` and `e2e/app.e2e.ts`, all passing; new routes in `LIST_ROUTES` or `seedLong`'s item pages if Scope 2 finds any
+**Docs:** what Scope 4 and 5 find in `wiki/`, `docs/` and README · screenshots: yes, all (`pnpm screenshots`)
+**Checks:** `pnpm check:changed --step 39 --e2e e2e/list-cards.e2e.ts e2e/list-bar.e2e.ts e2e/app.e2e.ts`, then `pnpm wiki:check`
+**Done when:** the sideways test passes for every list at 390, 768, 1280 and 1440 px after Steps 35 to 44; `docs/images` shows the Projects, Prints and Alerts lists without their removed columns, cards with the one-line title size and one-line headers on one middle line; no doc describes a removed column or a larger card title
+**Commit:** `test(lists): the lists after 6.7.0's last changes, and new screenshots`
+**Handoff:** -
+**Fix list:** -
+**Verify log:** -
+
 ### Release 6.7.0 - Docs, push & stable release
 **Status:** todo
 **Local builder:** none · **Claude builder:** Haiku · Low · **Verifier:** none (the release checks are its verification)
 **Scope:** `/release stable 6.7.0`: CHANGELOG (only what changed since the last 6.7.0 pre-release, on top of its entry), version `6.7.0` in root, `apps/*` and `packages/*`, README Status line, docs naming the version, `pnpm version:check`, the full suite by the timeout rules. Commit on `dev`, fast-forward `main` to `dev`, push both, tag `v6.7.0` on `main`. Check the run, the release and the wiki.
-**Done when:** steps 1 to 18, 27 to 29 and 32 to 42 are `verified` (steps 19 to 26b are the 6.8.0 plan: they stay out of this release, verified or not); `main`, `dev` and the tag are pushed; the workflow is green; the release is the latest.
+**Done when:** steps 1 to 18, 27 to 29 and 32 to 44 are `verified` (steps 19 to 26b are the 6.8.0 plan: they stay out of this release, verified or not); `main`, `dev` and the tag are pushed; the workflow is green; the release is the latest.
 
 <!-- 6.8.0 plan, steps 19 to 26b, built after Release 6.7.0 above: add spools by scanning the code on the box, with the Open Filament Database (OFD, https://openfilamentdatabase.org, MIT) as an integration. Design agreed with the user on 2026-12-22; the decisions are written into docs/adr/0029-filament-codes-and-ofd.md by Step 20. Facts checked that day against OFD 2026.12.21: all.json.gz is 3.7 MB, served as application/gzip with no content-encoding (unzip in code); tables brands, materials, filaments, variants, sizes linked by id (sizes.variant_id > variants.filament_id > filaments.brand_id, filaments.material_id); sizes.gtin (the old `ean` is gone), sizes.article_number, filament_weight, spool_refill; variants.name, color_hex, color_hexes, slug; 97 barcodes and 46 brand + filament code pairs point to more than one color; 784 barcodes are 12 digits; 16 have a wrong check digit; the OFD site's pages are /brands/<brand slug>/<material slug>/<filament slug>/<color slug> (Bambu Lab PLA Matte Plum = /brands/bambu_lab/PLA/matte/plum; names can't be turned into slugs); test case: GTIN 6977252427500 is not in OFD, Bambu Lab filament code 11204 = PLA / PLA Matte / Plum / #950051 / 1000 g. -->
 
@@ -1616,8 +1678,30 @@ Worked example (Clients: search, Mobile, VAT, Email, Not archived; Order 173 px)
 **Fix list:** -
 **Verify log:** -
 
+### Step 45 - Closing: 6.8.0's screens, the sideways test again, and new screenshots
+**Status:** todo
+**Closing step:** yes (6.8.0's last step: every new 6.8.0 step goes above it, into its Needs and its Scope)
+**Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
+**Needs:** Steps 19 to 26b, 30 and 31 (this re-runs the list and route tests on the screens they add, and photographs them)
+**Read first:** Step 39's Scope (the same work for 6.7.0) · `e2e/list-cards.e2e.ts` (`LIST_ROUTES`, `seedLong`, the `for (const width of WIDTHS)` test) · `scripts/screenshots.shot.ts` (the README and wiki shots, one per screen of the route map) · `packages/core/src/wikiRoutes.ts` (the route map) · the Docs lines of Steps 19 to 31 above
+**Copy from:** Step 39 (its Scope 1 to 5), for what Steps 19 to 31 changed
+**Scope:** Steps 19 to 31 add the Catalog's Filament names and Filament colors tables, the spool form's color pick, the scan list and its camera, the Open Filament Database card in Catalog settings → Sources, the suggest dialog and the footer's credit. This step proves once, after all of them, that no list scrolls sideways and every route renders at every width, and takes every picture again, so the 6.8.0 release ships tests and pictures of the final screens. No app change is planned: a fix is only what the tests find.
+1. Run `e2e/list-cards.e2e.ts` (the four widths) and `e2e/app.e2e.ts` (every route at several widths). A failure: fix it in the page or in `DataTable.tsx` when it is a class or a column setting; anything bigger goes in the Doubts.
+2. `LIST_ROUTES` in `list-cards.e2e.ts` names every page with a list, the new Catalog filament tables and the scan list included (`grep -rl "<DataTable" apps/web/src/pages`); `seedLong` gives the new tables long rows through the API Steps 20 and 22b add; add what is missing.
+3. Every new screen of Steps 19 to 31 has its shot in `scripts/screenshots.shot.ts` (`wiki-<screen>.png`, one per screen of the route map) and its route in `wikiRoutes.ts`; add a missing one, as the existing shots do. Then `pnpm screenshots`, and commit only the images that changed (`git status docs/images`).
+4. Stale text: the wiki pages Steps 19 to 31 changed (`git diff --stat <6.7.0 tag>..HEAD -- wiki`) still match the screens in the new pictures; fix a stale line in the page it is in. The alt texts of the pictures retaken still describe them.
+**i18n:** none
+**Tests:** e2e `e2e/list-cards.e2e.ts` (all of it) and `e2e/app.e2e.ts`, passing; new routes in `LIST_ROUTES` or `seedLong` if Scope 2 finds any
+**Docs:** what Scope 3 and 4 find in `wiki/`, `docs/` and README · screenshots: yes, all (`pnpm screenshots`)
+**Checks:** `pnpm check:changed --step 45 --e2e e2e/list-cards.e2e.ts e2e/app.e2e.ts`, then `pnpm wiki:check`
+**Done when:** the sideways test passes for every list, the new ones included, at 390, 768, 1280 and 1440 px; `docs/images` shows 6.8.0's screens; `pnpm wiki:check` passes
+**Commit:** `test(lists): 6.8.0's screens, the sideways test and new screenshots`
+**Handoff:** -
+**Fix list:** -
+**Verify log:** -
+
 ### Release 6.8.0 - Docs, push & stable release
 **Status:** todo
 **Local builder:** none · **Claude builder:** Haiku · Low · **Verifier:** none (the release checks are its verification)
 **Scope:** `/release stable 6.8.0`: CHANGELOG (everything since 6.7.0, with the Open Filament Database version of the bundled copy), version `6.8.0` in root, `apps/*` and `packages/*`, README Status line, docs naming the version, `pnpm filaments:update` (Step 21b), `pnpm version:check`, the full suite by the timeout rules. Commit on `dev`, fast-forward `main` to `dev`, push both, tag `v6.8.0` on `main`. Check the run, the release and the wiki.
-**Done when:** steps 19 to 26b are `verified`; `main`, `dev` and the tag are pushed; the workflow is green; the release is the latest.
+**Done when:** steps 19 to 26b, 30, 31 and 45 are `verified`; `main`, `dev` and the tag are pushed; the workflow is green; the release is the latest.
