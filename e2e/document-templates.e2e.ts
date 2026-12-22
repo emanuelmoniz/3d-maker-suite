@@ -82,7 +82,7 @@ test("document templates: a template built from empty in the editor, and a quote
   await pick(page.getByLabel("Paper"), "Letter");
   // The page's settings fold into blocks (6.6.0 Step 5): open the Page one for the accent.
   await openBlock(page, "Page");
-  await page.getByLabel("Accent color").fill("#aa3300");
+  await page.getByLabel("Accent color", { exact: true }).fill("#aa3300");
 
   // A text section with a variable, added to the body: it comes last and opens its settings.
   await zone("Body").getByLabel("Add a section to Body").click();
@@ -208,6 +208,16 @@ test("document templates: edit in the page, duplicate, make default, search, res
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(status.filter({ hasText: "Saved" })).toBeVisible();
   await expect.poll(generic).toBe("Walk-in customer");
+
+  // The accent left to the default (6.7.0 Step 3c): the switch on, saved, and still on after a reload.
+  await page.getByText("Use the default accent color").click();
+  await expect(page.getByLabel("Accent color", { exact: true })).toBeDisabled();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(status.filter({ hasText: "Saved" })).toBeVisible();
+  await page.reload();
+  await openBlock(page, "Page");
+  await expect(page.getByRole("switch", { name: "Use the default accent color" })).toBeChecked();
+  await expect(page.getByLabel("Accent color", { exact: true })).toBeDisabled();
 
   // Selecting a section opens its settings where the user is: the page doesn't scroll down to the
   // preview, and the details' one-line value editors (no tables) draw without an error.

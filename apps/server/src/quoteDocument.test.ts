@@ -5,6 +5,7 @@ import { join } from "node:path";
 import {
   addDays,
   BUILT_IN_DOCUMENT_TEMPLATES,
+  BUILT_IN_ROLE_IDS,
   computeQuote,
   type DocumentLogoSize,
   type DocumentTemplate,
@@ -17,6 +18,7 @@ import { sql } from "drizzle-orm";
 import { getDocument, OPS } from "pdfjs-dist/legacy/build/pdf.mjs";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { buildApp } from "./app.ts";
+import { quoteDocumentModel } from "./lib/quoteDocument.ts";
 import { LEGACY_BUILT_IN } from "./testDocumentGolden.ts";
 import { DOCUMENT_LABELS as LABELS } from "./testLabels.ts";
 import { signedIn } from "./testRealDb.ts";
@@ -985,5 +987,34 @@ describe("document templates (6.4.0 Step 22a)", () => {
     ).toBe(200);
     expect((await preview(BUILT_IN, { cookie: manager.cookie })).statusCode).toBe(200);
     expect((await patch(manager.cookie)).statusCode).toBe(200);
+  });
+
+  it("a template's null accent takes the default accent, the company's with accounts (6.7.0 Step 3c)", async () => {
+    const q = await fullQuote();
+    const patchAccent = (accent: string | null, cookie?: string) =>
+      app.inject({
+        method: "PATCH",
+        url: `/api/document-templates/${BUILT_IN.id}`,
+        payload: { content: { ...BUILT_IN.content, page: { ...BUILT_IN.content.page, accent } } },
+        ...(cookie && { headers: { cookie } }),
+      });
+    expect((await patchAccent(null)).statusCode).toBe(200);
+    // No accounts: the app's accent, through `accentHex`.
+    await send("PATCH", "/api/preferences", { accent: "#aa3300" });
+    expect(quoteDocumentModel(db, dir, q, LABELS).content.page.accent).toBe("#aa3300");
+    // Accounts on: the company's accent, not the caller's own.
+    const admin = await signedIn(db, app, "admin", {}, BUILT_IN_ROLE_IDS.admin);
+    const editor = await signedIn(db, app, "editor", {});
+    const patchPrefs = (payload: object, cookie: string) =>
+      app.inject({ method: "PATCH", url: "/api/preferences", payload, headers: { cookie } });
+    expect((await patchPrefs({ companyAccent: "#6e5ba1" }, admin.cookie)).statusCode).toBe(200);
+    expect((await patchPrefs({ accent: "#9d4b5a" }, editor.cookie)).statusCode).toBe(200);
+    expect(quoteDocumentModel(db, dir, q, LABELS, editor.user.id).content.page.accent).toBe(
+      "#6e5ba1",
+    );
+    // A template's own color stays.
+    const manager = await signedIn(db, app, "manager", { costs: "manage" });
+    expect((await patchAccent("#123456", manager.cookie)).statusCode).toBe(200);
+    expect(quoteDocumentModel(db, dir, q, LABELS).content.page.accent).toBe("#123456");
   });
 });

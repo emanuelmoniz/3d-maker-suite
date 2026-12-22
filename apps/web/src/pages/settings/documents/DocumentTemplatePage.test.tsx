@@ -498,4 +498,25 @@ describe("the template editor page", () => {
     choose(layout, "EU envelope (DL)");
     expect(said()).toMatch(/^EU envelope \(DL\) has a window: an empty Envelope window section/);
   });
+
+  it("the accent can be left to the default accent color (6.7.0 Step 3c)", async () => {
+    const { host } = await open(`/settings/documents/${ROW.id}`);
+    click(
+      Array.from(host.querySelectorAll("button")).find(
+        (b) => b.getAttribute("aria-expanded") === "false" && b.textContent?.includes("Page"),
+      ) ?? null,
+    );
+    // The switch off: the color box is enabled and holds the template's accent.
+    const color = field<HTMLInputElement>(host, "Accent color");
+    expect(color.disabled).toBe(false);
+    expect(color.value).toBe(ROW.content.page.accent);
+    const useDefault = Array.from(host.querySelectorAll("label"))
+      .find((l) => l.textContent?.trim() === "Use the default accent color")
+      ?.querySelector<HTMLInputElement>("input");
+    expect(useDefault?.checked).toBe(false);
+    // On: the box is disabled, and Save sends the accent as null.
+    click(useDefault ?? null);
+    expect(color.disabled).toBe(true);
+    expect((await save(host)).page.accent).toBeNull();
+  });
 });

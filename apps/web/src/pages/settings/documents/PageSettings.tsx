@@ -17,6 +17,7 @@ import { FormField, inputClass } from "../../../components/FormField.tsx";
 import { HintIcon } from "../../../components/HintIcon.tsx";
 import { Switch } from "../../../components/Switch.tsx";
 import { useBrandingUrl } from "../../../lib/branding.ts";
+import { useDefaultAccent } from "../../../lib/preferences.ts";
 import { ColorField, fieldGrid, NumberField, SelectField } from "./fields.tsx";
 import { DOCUMENT_TYPE_LABELS, FORMAT_LABELS, LAYOUT_LABELS } from "./labels.ts";
 
@@ -184,7 +185,9 @@ export function PageSettings({
               label={t("settings:documents.templates.accent")}
               hint={t("settings:documents.templates.accentHint")}
               value={c.page.accent}
-              onChange={(accent) => accent && page({ accent })}
+              fallback={useDefaultAccent()}
+              inheritLabel={t("settings:documents.templates.accentDefault")}
+              onChange={(accent) => page({ accent })}
             />
             <FormField
               label={t("settings:documents.templates.genericClient")}

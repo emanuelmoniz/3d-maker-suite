@@ -80,6 +80,8 @@ describe("document templates (6.4.0 Step 22a)", () => {
       content: { ...input.content, page: { ...input.content.page, ...over } },
     });
     expect(documentTemplateInputSchema.safeParse(page({ accent: "red" })).success).toBe(false);
+    // Null is allowed: the template uses the default accent color (6.7.0 Step 3c).
+    expect(documentTemplateInputSchema.safeParse(page({ accent: null })).success).toBe(true);
     // A blank page has no envelope window; the built-in has one.
     expect(documentTemplateInputSchema.safeParse({ ...input, layout: "blank" }).success).toBe(
       false,

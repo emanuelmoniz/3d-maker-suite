@@ -320,8 +320,8 @@ export const documentContentSchema = z.object({
     margins: z.object({ top: mm(60), right: mm(60), bottom: mm(60), left: mm(60) }),
     /** The text's size where a section doesn't set its own. */
     fontSize: z.number().min(6).max(16),
-    /** Headings, the line under the lines' header and the one over the total. */
-    accent: hex,
+    /** Headings, the line under the lines' header and the one over the total. Null: the default accent (`defaultAccent`, 6.7.0 Step 3c). */
+    accent: hex.nullable(),
   }),
   header: z.object({
     /** On the first page only, or on every page. */

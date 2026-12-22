@@ -93,7 +93,7 @@ export function renderDocument(
     doc,
     data: input,
     fontSize: c.page.fontSize,
-    accent: c.page.accent,
+    accent: c.page.accent ?? "#111111",
     warn,
   };
   const W = doc.page.width;

@@ -39,6 +39,7 @@ import {
 import { type Db, schema } from "@3d-maker-suite/db";
 import { eq, inArray } from "drizzle-orm";
 import { brandingFile } from "../routes/branding.ts";
+import { defaultAccent } from "./accent.ts";
 import { formatValue, type ValueFormat } from "./document/format.ts";
 import type { Logo } from "./document/logo.ts";
 import { type DocumentInput, renderDocument } from "./document/renderDocument.ts";
@@ -206,6 +207,7 @@ function documentModel(
   t: DocumentTemplate,
   labels: QuoteDocumentLabels,
   image: SectionData["image"],
+  accent: string,
   d: {
     number: string;
     date: string;
@@ -240,7 +242,7 @@ function documentModel(
   return {
     format: t.format,
     layout: t.layout,
-    content: t.content,
+    content: { ...t.content, page: { ...t.content.page, accent: t.content.page.accent ?? accent } },
     locale: p.language,
     info: { title: d.number, author: p.companyName, name: t.name },
     vars,
@@ -336,7 +338,7 @@ export function quoteDocumentModel(
   const live = withProjectDetails(db, { ...q.quote, details: {} }, missing).details ?? {};
   const details = { ...q.quote.details };
   for (const [id, d] of Object.entries(live)) details[id] = { ...details[id], ...d };
-  return documentModel(p, template, labels, documentImages(dataDir), {
+  return documentModel(p, template, labels, documentImages(dataDir), defaultAccent(db), {
     number: quoteTitle(q),
     date: today,
     validUntil: q.validUntil ?? addDays(today, p.quoteValidityDays),
@@ -456,27 +458,34 @@ export function sampleDocumentModel(
     lines.map((l) => l.amount - (l.discount?.amount ?? 0)),
   );
   const s = input.sample.client;
-  return documentModel(p, input.template, input.labels, documentImages(dataDir), {
-    number: `${today.slice(0, 4)}/001`,
-    date: today,
-    validUntil: addDays(today, p.quoteValidityDays),
-    client: s,
-    clientReference,
-    lines: lines.map((l, i) => ({
-      ...l,
-      tax: tax
-        ? { name: tax.name, percent: tax.percent, included: false, amount: taxes[i] ?? 0 }
-        : null,
-    })),
-    totals: {
-      subtotal,
-      discounts: [{ target: "production", type: "percent", value: 10, amount: discount }],
-      ...(tax && { net }),
-      taxes: tax ? [{ name: tax.name, percent: tax.percent, amount: taxAmount }] : [],
-      total: net + taxAmount,
+  return documentModel(
+    p,
+    input.template,
+    input.labels,
+    documentImages(dataDir),
+    defaultAccent(db),
+    {
+      number: `${today.slice(0, 4)}/001`,
+      date: today,
+      validUntil: addDays(today, p.quoteValidityDays),
+      client: s,
+      clientReference,
+      lines: lines.map((l, i) => ({
+        ...l,
+        tax: tax
+          ? { name: tax.name, percent: tax.percent, included: false, amount: taxes[i] ?? 0 }
+          : null,
+      })),
+      totals: {
+        subtotal,
+        discounts: [{ target: "production", type: "percent", value: 10, amount: discount }],
+        ...(tax && { net }),
+        taxes: tax ? [{ name: tax.name, percent: tax.percent, amount: taxAmount }] : [],
+        total: net + taxAmount,
+      },
+      notes: input.sample.notes.trim() || null,
     },
-    notes: input.sample.notes.trim() || null,
-  });
+  );
 }
 
 /** Writes the PDF where downloads read it; through a temporary file, so no half file is served. */
