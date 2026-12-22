@@ -35,7 +35,7 @@ Only the plan in progress lives here. Earlier plans: 6.6.0 is in its release com
 | 18 | No list scrolls sideways: the test, and new screenshots | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 34 | Cards with a checkbox: the box in the middle, the second line under the name | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 33b | Spool color: a bigger tile with a color card, a click copies the HEX | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
-| 33 | No pictures in list cards: thumbnails, logos and model pictures go | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 33 | No pictures in list cards: thumbnails, logos and model pictures go | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 32b | Quotes settings: "Labor rate (per hour)" and "Project labor rate (per hour)" | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 32 | Quote settings: a labor rate and a project labor rate of their own (the setting and the server) | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 29 | Filters & Order: a slim card, closed at first, with Filters and Order labels | ✅ verified | Qwen | high | Sonnet | Medium | Opus | High |
@@ -802,7 +802,7 @@ Worked example: a file with `builtin-quote` (changed) and `a1b2` "Christmas", on
 - Round 1 · verified · clean · nothing
 
 ### Step 33 - No pictures in list cards: thumbnails, logos and model pictures go
-**Status:** todo
+**Status:** verified
 **Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
 **Needs:** Step 13 (it changed the Projects picture's classes)
 **Read first:** `apps/web/src/pages/projects/ProjectsPage.tsx` lines 1-45 (`Thumb`) and 125-160 (the `name` column) · `apps/web/src/pages/printers/Catalog.tsx` lines 15-45 (`Thumb`) and 195-255 (the brands' `name` and the models' `model` columns) · `apps/web/src/pages/filament/Catalog.tsx` lines 1-20 and 60-80
@@ -818,9 +818,11 @@ Worked example: a file with `builtin-quote` (changed) and `a1b2` "Christmas", on
 **Checks:** `pnpm check:changed --step 33 --e2e e2e/list-cards.e2e.ts e2e/v12.e2e.ts`
 **Done when:** Projects, the printer brands and models, and the filament brands lists show no picture or placeholder icon, on any width; the pictures still show on the project page and the edit forms
 **Commit:** `feat(lists): no pictures in list cards`
-**Handoff:** -
+**Handoff:**
+-
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · clean · nothing
 
 ### Step 33b - Spool color: a bigger tile with a color card, a click copies the HEX
 **Status:** todo

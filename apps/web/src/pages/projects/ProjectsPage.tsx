@@ -1,9 +1,4 @@
-import {
-  type Project,
-  type ProjectListItem,
-  type ProjectScanStatus,
-  projectFilters,
-} from "@3d-maker-suite/core";
+import { type ProjectListItem, type ProjectScanStatus, projectFilters } from "@3d-maker-suite/core";
 import { Link } from "@tanstack/react-router";
 import { ExternalLink, FolderKanban, Plus, ScanSearch } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -16,31 +11,11 @@ import { RootStateBadge } from "../../components/RootStateBadge.tsx";
 import { SettingsLink, useCanSettings } from "../../components/SettingsLink.tsx";
 import { Write } from "../../components/Write.tsx";
 import { useMoney } from "../../lib/cost.ts";
-import { cx, textLink } from "../../lib/cx.ts";
+import { textLink } from "../../lib/cx.ts";
 import { formatDate } from "../../lib/format.ts";
 import { useHasArchived, useListPage, useUrlListQuery } from "../../lib/list.ts";
-import {
-  projectName,
-  projectThumbnailUrl,
-  useProjectMaterials,
-  useScan,
-} from "../../lib/projects.ts";
+import { projectName, useProjectMaterials, useScan } from "../../lib/projects.ts";
 import { useTagColumn } from "../../lib/tags.ts";
-
-function Thumb({ p, className }: { p: Project; className: string }) {
-  return p.thumbnailPath ? (
-    <img
-      src={projectThumbnailUrl(p)}
-      alt=""
-      loading="lazy"
-      className={cx("object-cover", className)}
-    />
-  ) : (
-    <span className={cx("grid place-items-center bg-surface-2 text-muted", className)}>
-      <FolderKanban className="size-5" aria-hidden />
-    </span>
-  );
-}
 
 const linkButton =
   "inline-flex h-9 items-center gap-2 whitespace-nowrap rounded-md px-3 font-medium hover:opacity-90";
@@ -136,7 +111,6 @@ export function ProjectsTable({
           header: t("projects:list.columns.name"),
           cell: (p) => (
             <span className="flex items-center gap-2">
-              <Thumb p={p} className="size-8 shrink-0 rounded several:size-14" />
               <Link
                 to="/projects/$id"
                 params={{ id: p.id }}

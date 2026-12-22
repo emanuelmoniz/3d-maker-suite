@@ -40,11 +40,11 @@ A project is named by its number and name, for example `001-Dragon`.
 
 ### The list
 
-The projects show as one table, with each project's picture beside its name. A project with no picture shows a folder icon. On a long list the **Filters & Order** card with the search, the filters and the order stays at the top of the window while you scroll.
+The projects show as one list of cards. A project's pictures are on its page. On a long list the **Filters & Order** card with the search, the filters and the order stays at the top of the window while you scroll.
 
 | Column | What it shows |
 |---|---|
-| **Project** | The picture, the name, which opens the project, and a link icon (**Open design page**) when the project has a design page. **Archived** and **Offline** labels show here too |
+| **Project** | The name, which opens the project, and a link icon (**Open design page**) when the project has a design page. **Archived** and **Offline** labels show here too |
 | **Materials** | The materials of the project's models, then **Multicolor** when it uses more than one color. A filter lists the materials found |
 | **Cost** | The estimated production cost of its print setup, as the slice results add up. **No print setup yet** when the project has no setup. Sorting by it puts those first going up, and last going down |
 | **Slicing** | **Needs slicing** (in orange) or **Sliced**. Empty when no print setup exists. The filter also has **Not set up** |

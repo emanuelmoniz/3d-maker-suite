@@ -5,13 +5,13 @@ import {
 } from "@3d-maker-suite/core";
 import { useTranslation } from "react-i18next";
 import type { Column } from "../../components/DataTable.tsx";
-import { imageUrl, useFilamentBrands, useFilamentMaterials } from "../../lib/catalog.ts";
+import { useFilamentBrands, useFilamentMaterials } from "../../lib/catalog.ts";
 import { textLink } from "../../lib/cx.ts";
 import { useFilamentPresets } from "../../lib/filament.ts";
 import { formatCurrency, formatList } from "../../lib/format.ts";
 import { usePreferences } from "../../lib/preferences.ts";
 import { sourceColumn } from "../catalog/sources.tsx";
-import { editLink, Section, Thumb } from "../printers/Catalog.tsx";
+import { editLink, Section } from "../printers/Catalog.tsx";
 
 // The slicer library a preset came from (`<library>:<preset>`); hand-made ones have none.
 const libraryOf = (source: string | null) => source?.split(":")[0] || null;
@@ -63,15 +63,7 @@ export function FilamentCatalog() {
           {
             id: "name",
             header: t("filament:catalog.brands.name"),
-            cell: (b) =>
-              editLink(
-                "/filament/brands/$id/edit",
-                b.id,
-                <>
-                  <Thumb src={b.logoPath && imageUrl("filament-brands", b)} />
-                  {b.name}
-                </>,
-              ),
+            cell: (b) => editLink("/filament/brands/$id/edit", b.id, b.name),
             sort: "name",
             filter: "name",
           },

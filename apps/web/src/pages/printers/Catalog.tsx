@@ -18,7 +18,6 @@ import { Write } from "../../components/Write.tsx";
 import { useCan } from "../../lib/auth.ts";
 import {
   type CatalogKind,
-  imageUrl,
   useBrands,
   useCatalogWithArchived,
   useMachinePresets,
@@ -33,11 +32,6 @@ import { sourceColumn } from "../catalog/sources.tsx";
 
 export const addClass =
   "inline-flex h-9 items-center gap-2 whitespace-nowrap rounded-md bg-accent px-3 font-medium text-accent-fg hover:opacity-90";
-
-/** Small square image (logo / model picture), or nothing. */
-export function Thumb({ src }: { src: string | null }) {
-  return src ? <img src={src} alt="" className="size-6 shrink-0 rounded object-contain" /> : null;
-}
 
 export function Section<T extends { id: string; archivedAt: string | null }>(props: {
   kind: CatalogKind;
@@ -203,15 +197,7 @@ export function Catalog() {
           {
             id: "name",
             header: t("printers:catalog.brands.name"),
-            cell: (b) =>
-              editLink(
-                "/printers/brands/$id/edit",
-                b.id,
-                <>
-                  <Thumb src={b.logoPath && imageUrl("brands", b)} />
-                  {b.name}
-                </>,
-              ),
+            cell: (b) => editLink("/printers/brands/$id/edit", b.id, b.name),
             sort: "name",
             filter: "name",
           },
@@ -244,14 +230,7 @@ export function Catalog() {
             id: "model",
             header: t("printers:catalog.models.model"),
             cell: (m) =>
-              editLink(
-                "/printers/models/$id/edit",
-                m.id,
-                <>
-                  <Thumb src={m.imagePath && imageUrl("printer-models", m)} />
-                  {info.get(m.id)?.label ?? m.model}
-                </>,
-              ),
+              editLink("/printers/models/$id/edit", m.id, info.get(m.id)?.label ?? m.model),
             sort: "model",
             filter: "model",
           },

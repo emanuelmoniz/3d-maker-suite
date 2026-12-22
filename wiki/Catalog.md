@@ -58,7 +58,7 @@ The printer brands. **Add brand** opens [the brand form](#printer-brand-form).
 
 | Column | What it shows |
 |---|---|
-| **Name** | The brand, with its logo. For roles that can manage, it opens the edit form |
+| **Name** | The brand. For roles that can manage, it opens the edit form |
 | **Website** | The address of the brand's website. It opens in a new tab |
 | **Slicer** | The slicers whose presets use this brand |
 | **Source** | Where the row came from |
@@ -70,7 +70,7 @@ The models of each brand. **Add model** opens [the model form](#printer-model-fo
 
 | Column | What it shows |
 |---|---|
-| **Model** | The model, with its picture. It opens the edit form |
+| **Model** | The model. It opens the edit form |
 | **Brand** | The model's brand |
 | **Typical power** | The power in watts that new printers of this model start with |
 | **Slicer** | The slicers whose presets use this model |

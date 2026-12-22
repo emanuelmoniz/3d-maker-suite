@@ -1,7 +1,7 @@
 import type { Locator, Page } from "@playwright/test";
 import { emptyEmailContent } from "../packages/core/src/schemas/emailSections.ts";
 import { expect, test } from "./fixtures.ts";
-import { asAdmin, hasHorizontalScroll, seedPrinter } from "./helpers.ts";
+import { asAdmin, hasHorizontalScroll, seedModel, seedPrinter, seedProject } from "./helpers.ts";
 
 // Step 12 (ADR-0028): a list is one line per row while that fits, else cards with labelled
 // fields; the table's roles are the same in both, and it never scrolls sideways.
@@ -280,4 +280,32 @@ test("logs: a card has its title and its fields' labels", async ({ page }) => {
   await expect(labels(card, "Module")).toBeVisible();
   await expect(labels(card, "User")).toBeVisible();
   expect(await hasHorizontalScroll(page)).toBe(false);
+});
+
+// Step 33: no pictures in any list's cards - no thumbnail, logo or model picture at any width.
+test("lists show no pictures", async ({ page, app }) => {
+  await seedProject(app.api, "Card project");
+  await seedModel(app.api);
+  for (const width of [1280, phone.width]) {
+    await page.setViewportSize({ width, height: 800 });
+
+    await page.goto("/projects");
+    const projects = table(page, "Projects");
+    await expect(projects.getByRole("link", { name: "Card project" })).toBeVisible();
+    for (const t of await page.getByRole("table").all())
+      await expect(t.locator("img")).toHaveCount(0);
+    // The folder icon that stood in for a missing picture is gone too.
+    await expect(projects.locator(".lucide-folder-kanban")).toHaveCount(0);
+
+    await page.goto("/catalog/printers");
+    await expect(table(page, "Brands").getByRole("link", { name: "Acme" })).toBeVisible();
+    await expect(table(page, "Printer models").getByRole("link").first()).toBeVisible();
+    for (const t of await page.getByRole("table").all())
+      await expect(t.locator("img")).toHaveCount(0);
+
+    await page.goto("/catalog/filament");
+    await expect(table(page, "Filament brands")).toBeVisible();
+    for (const t of await page.getByRole("table").all())
+      await expect(t.locator("img")).toHaveCount(0);
+  }
 });
