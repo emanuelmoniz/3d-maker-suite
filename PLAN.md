@@ -1,6 +1,6 @@
 # 3D Maker Suite - Plan 6.8.0 (open plan)
 
-Steps 19 to 26b, 30, 31 and 45 are 6.8.0 (scan codes to add spools, the Open Filament Database) and end with the 6.8.0 release step. 6.7.0 shipped as its verified steps (alpha.1 and alpha.2 first, then the stable release) and is in its release commit, `git show 4b5627b4a935f4e5e9ab6085e09708d261757553:PLAN.md`. A 6.8.0 step is built only after 6.7.0 is released, so no 6.8.0 work lands in 6.7.0.
+Steps 19 to 26b, 30, 31, 46 to 46g and 45 are 6.8.0 (scan codes to add spools, the Open Filament Database, logs with types, detail levels, statistics and a size alert) and end with the 6.8.0 release step. 6.7.0 shipped as its verified steps (alpha.1 and alpha.2 first, then the stable release) and is in its release commit, `git show 4b5627b4a935f4e5e9ab6085e09708d261757553:PLAN.md`. A 6.8.0 step is built only after 6.7.0 is released, so no 6.8.0 work lands in 6.7.0.
 
 Only the plan in progress lives here. Earlier plans: 6.6.0 is in its release commit, `git show 512acbd99bd3e7ae8ada7acb3c16fcfadc0124d0:PLAN.md`; 4.1.0 to 6.5.0 were removed on 2026-12-16, `git show b9acda840c26a709211436fe2c0b3498bfb273f0:PLAN.md`. Hardware tests still to run are in `plans/real-world-tests.md` (R1 to R16).
 
@@ -12,6 +12,13 @@ Only the plan in progress lives here. Earlier plans: 6.6.0 is in its release com
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Release 6.8.0 | Docs, push & stable release | todo | none | - | Haiku | Low | none | - |
 | 45 | Closing: 6.8.0's screens, the sideways test again, and new screenshots | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 46g | Alert when the logs grow large while rotation is off: every N MB (100 by default), again after a dismiss | todo | none | - | Sonnet | High | Opus | High |
+| 46f | Logs statistics, and delete the filtered entries | todo | Qwen | xhigh | Sonnet | High | Sonnet | Medium |
+| 46e | Background jobs in the log: projects, slicing, backups, alerts, updates and pruning | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 46d | Background jobs in the log: integrations, and the server's start | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 46c | API calls in the log: what was done, to which record, and why it failed | todo | none | - | Sonnet | High | Opus | High |
+| 46b | Logs settings in two columns: Types to keep, the Detail level, Log rotation or a size warning; the Logs page's Type column | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 46 | Log types and detail levels: what is stored, and the upgrade to Error + Minimum | todo | none | - | Sonnet | High | Opus | High |
 | 31 | README: a Credits section | todo | Qwen | low | Haiku | Low | Sonnet | Medium |
 | 30 | Footer: credit the Open Filament Database while its integration is on | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 26b | Suggest to the database: the dialog in the scan list and on the color's codes | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
@@ -302,7 +309,7 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
    - `filamentBrands`: `{ name }` per brand (plus `url` only if the format ever gets one: not now);
    - `filamentMaterials`: `{ name }` per distinct material after `materialFor(color, <the Catalog's material names>)` (Step 19), so OFD "PA6" + "PA6-CF" lands on your "PA6-CF";
    - `filamentNames`: `{ brand, material, name }`, material mapped the same way;
-   - `filamentColors`: `{ brand, material, name, colorName, colorHex, sizes }`;
+   - `filamentColors`: `{ brand, material, name, colorName, colorHex, barcodes, articles, sizes }`, `barcodes` and `articles` being the sizes' gtins and articles as comma-separated cells: the review diffs only columns, so a row with `sizes` alone is "identical" and a new code on a color you have would never be written (Step 22b's `canon` adds the color's own codes to the cells, so only a really new code is a change);
    - `opts.brands` (lower-case names) keeps only those brands' rows, materials included (only the materials their colors use).
 3. `sync.ts`, `offered`: for those four types, when the integration's adapter has `bundledCatalog` or its instance has `filamentCatalog`, the rows come from `filamentCatalogRows`, not `libraryOf`. A run of any of the four first calls `copies.refresh(id)` (a sync is when the copy is renewed; offline it goes on with the copy it has, and the run doesn't fail). **Scope** `imported` (only what I have) keeps rows of brands you already have, which is the default for a filament database's four lines: `defaultPolicy` gets an optional second argument (the adapter) and answers `scope: "imported"` for an adapter with `bundledCatalog`; check every caller of `defaultPolicy` that creates a policy passes it. With scope `all` a run offers all 192 brands and ~16,700 colors: allowed, never the default.
 4. Choose brands for a filament database: `GET /api/import/catalog/:id` answers `brands: []` for a source without the `brands` capability, and `filamentBrands` from the copy with `have`; `importBrands` gets two more types, `["filamentNames", filament, "brand"]` and `["filamentColors", filament, "brand"]`, and for a filament database asks `offered` with `{ brands: filament }` for materials (instead of taking them all). Order in the loop: brands, materials, names, colors (a color needs its name, Step 22b creates it otherwise).
@@ -598,23 +605,298 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 **Verify log:** -
 
 
+### Step 46 - Log types and detail levels: what is stored, and the upgrade to Error + Minimum
+**Status:** todo
+**Local builder:** none (migrates existing logs and settings) · **Claude builder:** Sonnet · High · **Verifier:** Opus · High
+**Needs:** none
+**Read first:** `apps/server/src/lib/logSink.ts` (all: the pino destination that fills `logs`) · `packages/core/src/schemas/logs.ts` · `packages/core/src/schemas/preferences.ts` lines 140-150 and 230-240 (the log preferences and defaults) · `apps/server/src/lib/preferences.ts` lines 1-22 (`DEFAULTS`, the `pnpm dev` default) · `packages/db/src/schema.ts` lines 1460-1480 (`logs`, its CHECK `logs_level_ck`) · `apps/server/src/logs.test.ts` · `packages/db/src/schema.test.ts` `migrateAcross` (line 152) and `describe("migration 0176")`
+**Copy from:** `schema.test.ts`, `describe("migration 0179")` (old rows in, migrate, read them back) · `packages/db/migrations/0176_slot_without_spool.sql` (a table rebuilt for a new CHECK list, with hand-written statements added after the generated ones)
+**Scope:** A log line has a **type** (`info`, `success`, `warn`, `error`; `debug` stops being a type) and the settings gain a **detail level** (`minimum`, `normal`, `debug`) that decides which lines are kept and how much of each is stored. The user's decisions: the defaults are Error + Minimum, every existing install switches to them, old `debug` rows are deleted, messages stay in English. The code names stay `LOG_LEVELS`/`logLevels` for the types, so nothing else has to be renamed; the UI calls them "Types" (Step 46b).
+1. `packages/core/src/schemas/logs.ts`: `LOG_LEVELS = ["info", "success", "warn", "error"] as const` (comment: the line's type, lowest first). New `export const LOG_DETAILS = ["minimum", "normal", "debug"] as const;` and `export type LogDetail = (typeof LOG_DETAILS)[number];`, commented: "How much is stored: each level keeps what the one before keeps, and more." Export both from the package index if `LOG_LEVELS` is exported there.
+2. `packages/core/src/schemas/preferences.ts`: `logDetail: z.enum(LOG_DETAILS)` after `logLevels`; defaults `logLevels: ["error"]`, `logDetail: "minimum"`. Also, after `logMaxEntries`:
+   - `logRotation: z.boolean()` (default `true`, so installs keep today's hourly pruning), commented "On: entries older than `logRetentionDays` and beyond `logMaxEntries` are removed every hour, and no size alert is raised. Off: nothing is removed, and `logSizeWarningMb` raises the size alert (Step 46g).";
+   - `logSizeWarningMb: z.number().int().min(1).max(100_000).nullable()` (default `100`), commented "With rotation off: an alert at every N MB of logs; null = no warning."
+   The user's rule: rotation on means no warnings; rotation off means the size warning, or none.
+   `apps/server/src/lib/preferences.ts` `DEFAULTS`: with `pnpm dev` (the same `npm_lifecycle_event === "dev"` test) also `logLevels: [...LOG_LEVELS]` and `logDetail: "debug"`, so a developer sees everything. `apps/server/src/lib/auth.ts`: add `"logDetail"` after `"logLevels"`, and `"logRotation"` and `"logSizeWarningMb"` at the end, to the `settings.logs` keys. `apps/server/src/app.ts`, the log pruning cron and the prune at startup: skip `pruneLogs` when `readPreferences(db).logRotation` is false.
+3. `packages/db/src/schema.ts`, `logs`: add `size: integer().notNull().default(0)`, commented "Bytes of the stored line (time, level, module, actor, message and detail as stored), for the Logs statistics and the size alert." The CHECK already reads `LOG_LEVELS`. Run `pnpm db:generate` (it rebuilds the table because the CHECK changed) and add by hand, in this order, to the generated file:
+   - before its `INSERT INTO __new_logs ... SELECT`: `DELETE FROM logs WHERE level = 'debug';` (the old debug rows go: the user's decision);
+   - after the rename: `UPDATE logs SET size = length(CAST(time AS BLOB)) + length(CAST(level AS BLOB)) + length(CAST(module AS BLOB)) + coalesce(length(CAST(actor AS BLOB)), 0) + length(CAST(message AS BLOB)) + coalesce(length(CAST(detail AS BLOB)), 0);`
+   - `DELETE FROM settings WHERE key = 'logLevels';` with the comment "-- Every install starts again at Error + Minimum (6.8.0 Step 46); logDetail has no row, so its default applies." (A stored list holding `debug` would fail to parse otherwise.) Don't touch `logActive`.
+4. `apps/server/src/lib/logSink.ts`:
+   - `LEVELS`: `20: "info"` (a pino `debug` call becomes an Info line kept only at Debug detail), the rest as now.
+   - `Filter` adds `logDetail`; the initial value `logDetail: "minimum"`.
+   - A line's **tier** is `"debug"` when pino's level is 20, else the line's own `tier` field (`"normal"` or `"debug"`), else `"minimum"`. Keep the line only when `LOG_DETAILS.indexOf(tier) <= LOG_DETAILS.indexOf(f.logDetail)` (and its type and module pass, as now).
+   - **Message:** when the line has `err.message` and `msg` doesn't contain it already, store `${msg}: ${err.message}` (pino puts the message itself in `msg` for `log.error(err)`, so that case stays as it is).
+   - **Detail**, from the rest of the line without `tier`: at `minimum` → `null`; at `normal` → everything except the `debug` key, with `err` without its `stack`; at `debug` → everything, `stack` and the `debug` object included. Empty → `null`, as now.
+   - **Size:** `Buffer.byteLength` of time + level + module + (actor ?? "") + message + (detail ? JSON.stringify(detail) : ""), the same sum as the migration's SQL; insert it as `size`.
+   - Console: a line with tier `debug` stays out of `out` too (now only level 20 does): skip it when the line starts with `{"level":2` or contains `"tier":"debug"`.
+   - Export two spreads for callers: `export const NORMAL = { tier: "normal" } as const;` and `export const DEBUG = { tier: "debug" } as const;` (use: `log.info({ ...NORMAL, count }, "sync started")`), commented with the rule above.
+   Worked examples (types all on, the line `log.warn({ err: { type: "Error", message: "token expired", stack: "S" }, integrationId: "i1", debug: { raw: 1 } }, "sync failed")`):
+   - Minimum → message `sync failed: token expired`, detail `null`;
+   - Normal → the same message, detail `{ err: { type: "Error", message: "token expired" }, integrationId: "i1" }`;
+   - Debug → detail `{ err: { type: "Error", message: "token expired", stack: "S" }, integrationId: "i1", debug: { raw: 1 } }`;
+   - `log.debug({ x: 1 }, "waits")` → stored only at Debug, as type `info`; `log.info({ ...NORMAL, n: 2 }, "started")` → stored at Normal and Debug, never at Minimum, and `tier` isn't in its detail.
+5. `apps/server/src/app.ts`: `sink.configure(readPreferences(db))` already passes the whole preferences; check the call that reconfigures it after a preferences save passes them too. The request hook's `req.log.debug` for GETs keeps working (tier debug); Step 46c rewrites that hook.
+6. Web, only what the type change breaks: remove `debug` from `LEVEL_LABELS` (`apps/web/src/pages/settings/LogSection.tsx`) and `LEVEL_CLASS` (`apps/web/src/pages/LogsPage.tsx`), and `levels.debug` from `apps/web/src/locales/en/logs.json`. The Detail field comes in Step 46b.
+**i18n:** `logs:levels.debug` removed; nothing new
+**Tests:** `apps/server/src/logs.test.ts`: rewrite "keeps lines by level and module" for types and detail: with `logLevels: ["info","success","warn","error"]` and `logDetail: "normal"`, a POST is kept, a GET isn't; with `logDetail: "debug"` the GET is kept as `info`; with `logDetail: "minimum"`, rows have `detail: null`. New test "detail levels shape each line": write the worked examples of Scope 4 straight to `createLogSink(db, { write() {} })` as JSON pino lines (`{"level":40,"time":...,"msg":"sync failed","err":{...},"integrationId":"i1","debug":{"raw":1}}`) and expect the three stored forms and the `size`, computed in the test by the same formula; a `"tier":"debug"` line doesn't reach `out`. A fresh app's `GET /api/preferences` gives `logLevels: ["error"]`, `logDetail: "minimum"`, `logRotation: true`, `logSizeWarningMb: 100`; "prunes by age, then by count": with `logRotation: false` the cron's prune removes nothing (if the test calls `pruneLogs` directly, test the skip through the app's prune callback or a small exported `pruneIfRotating(db)` in `logSink.ts` that `app.ts` calls). `packages/db/src/schema.test.ts`: `describe("migration <the new number>")`: `migrateAcross(<the index before it>, …)` with a `debug` and an `info` row in `logs` and a `settings` row `logLevels` = `'["debug","info"]'` → the debug row is gone, the info row's `size` equals the byte sum of its fields, the `logLevels` row is gone, and inserting a row with level `debug` throws on the CHECK
+**Docs:** `wiki/Logs.md` "Levels" table: drop the Debug row; "Logs settings" table: **Levels to keep** default **Error** (Step 46b renames the field and adds Detail); "Problems and fixes" if it mentions Debug · `docs/architecture.md` and `docs/adr/0012-users-and-roles.md` / `0016-roles-permissions-alerts.md`: where they describe the log levels or the sink (`grep -n "logLevels\|debug" `), say types plus detail level (amend with "6.8.0 Step 46") · screenshots: no (Step 45 retakes them)
+**Checks:** `pnpm check:changed --step 46 --e2e e2e/logs.e2e.ts` (the e2e may need Step 46b's changes to pass the default Error only: if it fails only because the POST lines aren't kept, have the test set `logLevels` through the API before its calls, and say so in the Handoff)
+**Done when:** the logs table accepts only info, success, warn and error, and rows carry their size; an upgraded install has no debug rows and stores Error lines at Minimum detail by default; Normal and Debug store more, as in Scope 4's examples; `pnpm dev` stores everything at Debug; with `logRotation` off nothing is pruned
+**Commit:** `feat(logs): log types and detail levels, Error at Minimum by default`
+**Handoff:** -
+**Fix list:** -
+**Verify log:** -
+
+
+### Step 46b - Logs settings in two columns: Types to keep, the Detail level, Log rotation or a size warning; the Logs page's Type column
+**Status:** todo
+**Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
+**Needs:** Step 46
+**Read first:** `apps/web/src/pages/settings/LogSection.tsx` (the whole card) · `apps/web/src/pages/settings/ConfigPages.tsx` lines 143-156 (a `FormField` with a `Combobox` in a settings draft) · `apps/web/src/locales/en/settings.json` `"logs"` · `apps/web/src/locales/en/logs.json` · `e2e/logs.e2e.ts` · `wiki/Logs.md`
+**Copy from:** `ConfigPages.tsx`, the review level field (`FormField` → `Combobox` with `value`, `onChange` calling `set`, options mapped from a const list) · `LogSection.tsx`, the **Log active** checkbox with its `HintIcon` (for **Log rotation**)
+**Scope:** Items 5 and 6 are the user's later request: rotation on uses Keep for (days) and Maximum entries, with no warnings; rotation off offers the size warning or no warning; the card goes into two columns so it doesn't leave the right side empty.
+1. `LogSection.tsx`: the types fieldset stays as it is (its legend text changes through the key, item 4). After it, before the modules fieldset, add a `FormField` labelled `settings:logs.detail` with hint `settings:logs.detailHint`, holding a `Combobox` with `value={v.logDetail}`, `onChange={(x) => set({ logDetail: x as LogDetail })}` and options `LOG_DETAILS.map((d) => ({ value: d, label: t(DETAIL_LABELS[d]) }))`. Under the field, a `<p className="text-sm text-muted">` with the chosen level's text: `t(DETAIL_TEXTS[v.logDetail])`.
+2. In the same file, next to `LEVEL_LABELS`, export `DETAIL_LABELS` (`minimum: "logs:details.minimum"`, …) and `DETAIL_TEXTS` (`minimum: "settings:logs.detailMinimum"`, …), written out in full like `LEVEL_LABELS` so `pnpm i18n:check` sees them.
+3. `apps/web/src/pages/LogsPage.tsx`: the `level` column keeps its id, sort and filter. Its header text becomes "Type" through the key (item 4).
+4. Texts of existing keys: `settings:logs.levels` "Types to keep"; `logs:columns.level` "Type". `logs:offBody` stays.
+5. **Log rotation**, in `LogSection.tsx` after the modules fieldset: a checkbox `settings:logs.rotation` bound to `v.logRotation`, with a `HintIcon` `settings:logs.rotationHint`, copied from the **Log active** row.
+   - **On:** the two existing number fields (**Keep for (days)** and **Maximum entries**) show under it.
+   - **Off:** they're hidden (their values stay in the draft) and a `FormField` `settings:logs.sizeWarning` with hint `settings:logs.sizeWarningHint` shows instead. It holds a `Combobox` with `value={v.logSizeWarningMb === null ? "" : String(v.logSizeWarningMb)}`, `onChange={(x) => set({ logSizeWarningMb: x ? Number(x) : null })}` and the options `""` → `settings:logs.sizeWarningNone`, then 50, 100, 250, 500 and 1000 → `t("settings:logs.sizeWarningEvery", { mb: formatNumber(n) })`.
+   - When the stored value is none of these (set through the API), add it as one more option, so the field still shows it.
+6. **Two columns:** the card's root becomes `grid gap-4 md:grid-cols-2 md:gap-x-8 md:items-start`, holding two `div className="grid gap-4"`:
+   - left: **Log active**, **Types to keep**, **Detail** with its text;
+   - right: **Modules to log** (its inner grid becomes `grid-cols-2`, no longer `sm:grid-cols-3`), then **Log rotation** and the fields that go with it.
+   On a phone it stays one column, in that order. Check the settings page's `SavePage` still sits at the bottom of the screen (it's outside this card; don't move it).
+**i18n:** `settings:logs.levels` "Types to keep" (changed) · `logs:columns.level` "Type" (changed) · `settings:logs.detail` "Detail" · `settings:logs.detailHint` "How much each entry holds, and which entries are kept at all." · `logs:details.minimum` "Minimum" · `logs:details.normal` "Normal" · `logs:details.debug` "Debug" · `settings:logs.detailMinimum` "Changes and the results of background jobs, each in one line that says what happened, with the reason for errors." · `settings:logs.detailNormal` "Also jobs starting, refused requests and the details of each entry: records, counts, durations, the fields that changed." · `settings:logs.detailDebug` "Everything: also every page read and the request data, for finding a problem. Fills the log fast." · `settings:logs.rotation` "Log rotation" · `settings:logs.rotationHint` "Removes old entries every hour, by age and by count, so the log stays small. While it's on, no size warning is raised." · `settings:logs.sizeWarning` "Size warning" · `settings:logs.sizeWarningHint` "Nothing is removed while rotation is off. An alert is raised each time the logs grow by this much; dismiss it and the next one comes at the next step." · `settings:logs.sizeWarningNone` "No warning" · `settings:logs.sizeWarningEvery` "Every {{mb}} MB"
+**Tests:** `apps/web/src/pages/settings/LogSection.test.tsx` if one exists (else none): the Detail combobox shows the three levels and the text under it follows the choice; rotation on shows the two number fields, off shows **Size warning** instead · e2e `e2e/logs.e2e.ts`: on the gear page tick **Info** (the default is Error only), pick **Normal** in **Detail**, save; the POST 201 and 409 rows appear as now, the column header reads **Type**; then pick **Minimum**, save, make one more POST: its row opens no details (no arrow). Untick **Log rotation**: **Keep for (days)** is gone and **Size warning** shows **Every 100 MB**; pick **No warning**, save, reload: **No warning** is still chosen (`GET /api/preferences` gives `logSizeWarningMb: null`); tick rotation again and save. At 1280 px, **Modules to log** sits to the right of **Log active** (its box's `x` is greater than the Log active label's)
+**Docs:** `wiki/Logs.md`: "Logs tab" table, **Level** → **Type** (Info, Success, Warning or Error); "### Levels" → "### Types"; "Logs settings" table: **Types to keep** (default **Error**) and a new **Detail** row (default **Minimum**), followed by a three-row table Minimum / Normal / Debug with the texts of the `settings:logs.detail*` keys; a **Log rotation** row (default on: **Keep for (days)** and **Maximum entries** apply, no size warning) and a **Size warning** row (only while rotation is off: No warning, or every 50, 100 (default), 250, 500 or 1000 MB; nothing is removed then); "the card has two columns on a wide screen"; "Record a problem for a bug report" in Common tasks: tick every type and pick **Debug**, then go back to Error and Minimum after. Keep the headings `## Logs tab` and `## Logs settings` (the route map links them) · screenshots: no (Step 45 retakes them)
+**Checks:** `pnpm check:changed --step 46b --e2e e2e/logs.e2e.ts`
+**Done when:** Logs settings, in two columns on a wide screen, show "Types to keep" (Info, Success, Warning, Error), a Detail combobox (Minimum, Normal, Debug) with a line explaining the choice, and Log rotation with its two fields, or with rotation off a Size warning combobox (No warning, every 50 to 1000 MB); the Logs table's column reads Type; the wiki matches
+**Commit:** `feat(logs): Logs settings in two columns, with types, detail, rotation and a size warning`
+**Handoff:** -
+**Fix list:** -
+**Verify log:** -
+
+
+### Step 46c - API calls in the log: what was done, to which record, and why it failed
+**Status:** todo
+**Local builder:** none (request bodies with secrets go through a redaction) · **Claude builder:** Sonnet · High · **Verifier:** Opus · High
+**Needs:** Step 46
+**Read first:** `apps/server/src/app.ts` lines 200-280 (the logger options with `redact`, the `onResponse` hook writing one line per API call, the error handler) · `apps/server/src/lib/logSink.ts` (after Step 46: tiers, `NORMAL`, `DEBUG`) · `apps/server/src/logs.test.ts` · `docs/adr/0027-*.md` (email addresses and subjects stay out of the log)
+**Copy from:** the existing `onResponse` hook (where the line is written) · `logs.test.ts` `setup()` (requests through the app)
+**Scope:** Today an API call is stored as `POST /api/clients 201`. It should say what was done and to which record, in generic English built from the route and the answer (the user chose generic over a hand-written text per route).
+1. New `apps/server/src/lib/requestLog.ts`, pure and unit-tested, `export function requestLine(i: RequestInfo): { level: "info" | "warn" | "error"; msg: string; fields: Record<string, unknown> }`. `RequestInfo`: `method`, `route` (Fastify's `req.routeOptions.url`, e.g. `/api/printers/:id`; undefined when no route matched), `url`, `params`, `status`, `ms`, `answer` (the parsed JSON answer object, or undefined), `body`, `query`, `ip`, `userAgent`, `error` (`{ code, message, fields? }` from the error handler, or undefined).
+   - **Target:** the route without `/api/`, each `:param` replaced by its value (`/api/printers/:id` with `id = "p1"` → `printers/p1`); with no route, the URL's path without `/api/` and the query. A 201 whose route ends without a param and whose answer has an `id` gets `/<id>` added (`POST /api/clients` → `clients/c1`).
+   - **Name:** ` "<name>"` added when the answer has a string `name`, else `title`, else `displayName` (cut at 80 characters).
+   - **Message and type:**
+     - GET, 2xx: `Read <target>`, info;
+     - POST 201: `Created <target> "<name>"`, info;
+     - POST, other 2xx: `Ran <target>`, info;
+     - PUT/PATCH: `Updated …`, info;
+     - DELETE: `Deleted …`, info;
+     - 4xx: `<METHOD> <target> refused (<status> <code>): <message>`, warn;
+     - 5xx: `<METHOD> <target> failed (<status>)`, error (the sink adds the error's message, Step 46).
+   - **Tier:** GET 2xx → `debug`; 4xx → `normal`; the rest → minimum (no `tier` field).
+   - **Fields:**
+     - At Normal: `{ method, route, status, ms, params, code? }`, plus `changed` (the sorted top-level keys of a JSON object body, for POST, PUT and PATCH) and `issues` (for a `validation_error`: the `instancePath` of each item, at most 20).
+     - Under `debug`: `query`, `body`, `ip`, `userAgent`, all through `redact`.
+   - **Never** `body`, `changed` or `query` for routes starting `/api/auth`, `/api/setup` or `/api/emails` (passwords; ADR-0027's addresses and subjects; the emails URL keeps its query cut as today). A body that isn't a plain object (an upload, a stream) is `"[upload]"`.
+   - `export function redact(v: unknown, depth = 0): unknown`: a copy where every key matching `/password|passcode|token|secret|api[-_]?key|authorization|cookie|credential|private/i` becomes `"[Redacted]"`, strings over 500 characters are cut to 500 + `"…"`, and nesting deeper than 6 becomes `"[…]"`.
+   Worked examples (what the tests expect):
+   - `POST /api/clients` 201, body `{ name: "Ana", mobile: "911" }`, answer `{ id: "c1", name: "Ana" }` → info, `Created clients/c1 "Ana"`, no tier, `changed: ["mobile", "name"]`;
+   - `PATCH /api/printers/:id` (`p1`), body `{ name: "A1", notes: "x" }`, answer `{ id: "p1", name: "A1" }` → `Updated printers/p1 "A1"`;
+   - `DELETE /api/spools/:id` (`s9`) 204 → `Deleted spools/s9`;
+   - `POST /api/integrations/:id/sync` (`i1`) 200, answer `{}` → `Ran integrations/i1/sync`;
+   - `GET /api/clients` 200 → info, tier debug, `Read clients`;
+   - `POST /api/clients` 409, error `{ code: "conflict", message: "Name taken" }` → warn, tier normal, `POST clients refused (409 conflict): Name taken`;
+   - `PATCH /api/integrations/:id` with body `{ token: "abc", opts: { password: "p", host: "h" } }` → `debug.body` is `{ token: "[Redacted]", opts: { password: "[Redacted]", host: "h" } }`;
+   - `POST /api/auth/login` → no `body`, `changed` or `query` anywhere.
+2. `apps/server/src/app.ts`:
+   - An `onSend` hook keeps the answer: when the payload is a string under 1 MB that starts with `{` and the content type is JSON, parse it (try/catch) into a module-level `WeakMap<FastifyRequest, object>` exported from `requestLog.ts`.
+   - The error handler puts `{ code, message, fields }` for the request into a second `WeakMap` before it answers: for a validation error the 400's code, message and the `issues`, for an `HttpError` its code and message, for a 5xx `internal_error` and the error. It still logs the 5xx itself, now as `req.log.error({ err, ...fields }, msg)` with `requestLine`'s message; the `onResponse` hook skips 5xx as now.
+   - The `onResponse` hook calls `requestLine` and writes `req.log[level]({ ...fields, ...(tier && { tier }) }, msg)`. The `/api/logs` skip stays.
+   - The `ENOENT` 404 stays a warn line, through the same path.
+3. Nothing else changes in the pino `redact` list; `redact()` covers what goes under `debug`.
+**i18n:** none (log messages are stored in English, the user's decision)
+**Tests:** new `apps/server/src/lib/requestLog.test.ts`: the eight worked examples, `redact` (keys, the 500-character cut, depth 6) · `apps/server/src/logs.test.ts`: the messages now expected (`Created clients/<id> "Ana"`, `POST clients refused (400 validation_error): Invalid request` with `issues` at Normal); a PATCH with a `token` in its body at Debug detail stores `"[Redacted]"` and never the value (extend "never stores secrets") · e2e `e2e/logs.e2e.ts`: the row texts become `Created clients/` … `"Ana"` and `refused (409`
+**Docs:** `wiki/Logs.md` "Logs tab": a short "What an entry says" paragraph with three of the examples above and what Normal and Debug add (no bodies of sign-ins or emails; secrets are replaced by `[Redacted]`) · `docs/architecture.md` where it describes the request log line: the new message and fields · screenshots: no
+**Checks:** `pnpm check:changed --step 46c --e2e e2e/logs.e2e.ts`
+**Done when:** a change through the API is stored as `Created/Updated/Deleted <target> "<name>"`, a refused one with its status, code and reason, a failure with the error's message; Normal adds route, params, status, duration and the changed fields; Debug adds reads, query and the redacted body; no password, token or email address is stored
+**Commit:** `feat(logs): API calls say what was done, to which record, and why it failed`
+**Handoff:** -
+**Fix list:** -
+**Verify log:** -
+
+
+### Step 46d - Background jobs in the log: integrations, and the server's start
+**Status:** todo
+**Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
+**Needs:** Step 46
+**Read first:** `apps/server/src/lib/logSink.ts` (after Step 46: `NORMAL`, `DEBUG`, `success`, the tier rule) · `apps/server/src/integrations/sync.ts` lines 370-520 (a run: `startedAt`, `runLog`, `note`, "sync failed", "sync done") and 1015-1080, 1220-1230, 1340-1380 · `apps/server/src/integrations/printerStatus.ts` lines 275-305, 370-385, 435-440, 570-575 · `apps/server/src/integrations/spoolPush.ts` lines 300-370 · `apps/server/src/integrations/managedSlicer.ts` lines 205-285 · `apps/server/src/main.ts` lines 85-105 · `apps/server/src/lib/version.ts` (`VERSION`)
+**Copy from:** `sync.ts` line 503, `success(runLog, { type, trigger, created, skipped }, "sync done")` (an end line with counts)
+**Scope:** The rules for every line touched here:
+- a whole run failing is `error`, minimum;
+- one item's problem is `warn`, minimum;
+- a run's end is `success` (via `success()`), minimum, with counts and `ms` (the duration in milliseconds);
+- a run's start and a recovery are `info` with `...NORMAL`;
+- one line per item is `log.debug` (Debug only);
+- raw adapter data (zod `issues`, payloads) goes under a `debug: { … }` key, so it is stored only at Debug.
+Don't change what a message says unless listed; the sink adds an error's message itself.
+1. `sync.ts`, `runSync`:
+   - after `const runLog = …`: `runLog.info({ ...NORMAL, type, trigger }, "sync started")`;
+   - "sync done" adds `updated` and `ms: Date.now() - Date.parse(startedAt)`;
+   - "sync failed" becomes `runLog.error(...)` (it was `warn`) with `type`, `trigger` and `ms` added;
+   - `note` also writes `runLog.debug({ ...e }, \`sync item ${e.event}\`)` for every entry (also the ones past `MAX_LOG`).
+2. `sync.ts`, the other lines:
+   - "invalid printer from adapter" (line ~1024) and "invalid print from adapter" (~1073): `issues` moves under `debug: { issues }`;
+   - "grey spools took their real colour" (~1227): add `...NORMAL`;
+   - "catalog check failed" and "user presets check failed": stay warn.
+3. `printerStatus.ts`:
+   - "invalid printer status" (two places): `issues` moves under `debug`;
+   - "printer status is read again": add `...NORMAL`;
+   - "tracked print not written": stays error;
+   - where a tracked print is written (the call that leads to `recordPrint`; find it next to "tracked print not written"), add `success(log, { integrationId, printerId, title }, "print recorded")` after it succeeds, using the fields that code has.
+4. `spoolPush.ts`: "spool usage written" becomes `success(log, { integrationId, written: done }, "spool usage written")`; "spool usage written again": add `...NORMAL`; the "waits" lines stay `debug`.
+5. `managedSlicer.ts`: after `installed(id, version)` add `success(log, { integrationId: id, tag: rel.tag, ms }, "slicer installed")`, with `ms` from a `Date.now()` taken where the install job starts; "slicer install failed" becomes `log.error`; "slicer releases check failed" stays warn.
+6. `main.ts`: right after `await app.listen(...)`: `app.log.info({ version: VERSION, host: config.host, port: config.port, dataDir: config.dataDir, install: process.env.APP_INSTALL ?? "local" }, \`Server ${VERSION} started on ${config.host}:${config.port}\`)`. Add `app.addHook("onClose", …)` only if `main.ts` has no shutdown line already: `app.log.info({ ...NORMAL }, "server stopping")`.
+**i18n:** none
+**Tests:** `apps/server/src/integrations/sync.test.ts` (find the run tests with `grep -n "sync done\|runSync" apps/server/src/*.test.ts apps/server/src/**/*.test.ts`): with a logger that collects lines (copy how an existing test passes a fake `log`, or `pino` with a stream array), a run writes "sync started" with `tier: "normal"`, "sync done" with `ms`, and a failing run writes "sync failed" at pino level 50 · `managedSlicer` and `spoolPush` tests: if they already assert log calls, update the levels; else none
+**Docs:** `wiki/Logs.md`: a short list "What background jobs write", sorted by detail level: Minimum gives sync done or failed, print recorded, slicer installed, spool usage written, the server's start; Normal adds sync started and recoveries; Debug adds each item of a sync · screenshots: no
+**Checks:** `pnpm check:changed --step 46d`
+**Done when:** a sync, a slicer install, a spool usage push and a recorded print each leave an end line with counts and duration (a failure as Error with its reason); starts and recoveries appear at Normal, items and raw adapter data at Debug; the server's start is logged with its version and port
+**Commit:** `feat(logs): integrations and the server's start write useful lines`
+**Handoff:** -
+**Fix list:** -
+**Verify log:** -
+
+
+### Step 46e - Background jobs in the log: projects, slicing, backups, alerts, updates and pruning
+**Status:** todo
+**Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
+**Needs:** Step 46 (and Step 46d, for the same rules: build after it)
+**Read first:** Step 46d's Scope (the rules for every line) · `apps/server/src/projects/sliceQueue.ts` lines 240-340 · `apps/server/src/projects/scanner.ts` lines 590-610, 665-675, 745-790 · `apps/server/src/app.ts` lines 360-395 (log pruning, quote expiry) and 675-695 (automatic backup) · `apps/server/src/alerts/evaluate.ts` lines 592-660 (`evaluateAlerts`) · `apps/server/src/updates/updates.ts` lines 260-320
+**Copy from:** Step 46d's changes to `sync.ts` (start with `...NORMAL`, end with `success` and `ms`)
+**Scope:** The same rules as Step 46d, for the other jobs.
+1. `sliceQueue.ts`: where a job starts running (`pump`, before `await job.run`): `log.info({ ...NORMAL, job: job.key }, "slice started")`, keeping a `Date.now()`; "plate sliced" adds `ms`; "slice failed" (`sliceErrorText`) stays warn (one plate); "slice job crashed" stays error.
+2. `scanner.ts`: "project scan failed", "project rescan failed" and "project change scan failed" stay warn; at the end of a full scan of a root (find where `boot` or the rescan of a root finishes), `success(log, { root, projects, ms }, "projects scanned")` with the count the code has; "project root not watched" becomes `log.error` (that root isn't watched at all).
+3. `app.ts`:
+   - automatic backup: `success(log, { ms, file }, "automatic backup done")` when `runAutoBackup` returns the file name or path; if it returns nothing, `{ ms }` only;
+   - before it: `log.info({ ...NORMAL }, "automatic backup started")`;
+   - "backup failed" stays error;
+   - log pruning: `pruneLogs` (in `lib/logSink.ts`) returns the number of rows removed (the `.changes` of both deletes), and the cron logs `app.log.info({ ...NORMAL, removed }, "logs pruned")` when `removed > 0`;
+   - quote expiry: when it expires some quotes and the code knows how many, `info({ expired })`.
+4. `evaluate.ts`, `evaluateAlerts`: count the alerts inserted (the `.changes` of the `onConflictDoNothing` inserts) and resolved (the rows set to `resolvedAt`). When either is above 0: `log.info({ ...NORMAL, raised, resolved }, "alerts checked")`. Widen `log`'s parameter type to `{ warn; info }` and pass the same logger. "notification failed" stays warn. After each sent notification: `log.debug({ alertId: a.id, channel: id }, "notification sent")`.
+5. `updates.ts`: "update check failed" stays warn; when a newer version is found: `log.info({ version }, "update available")` (find where the `update_available` alert is raised).
+**i18n:** none
+**Tests:** `apps/server/src/logs.test.ts` "prunes by age, then by count": `pruneLogs` returns the number removed · an alerts test (`grep -ln "evaluateAlerts" apps/server/src/*.test.ts`), if it passes a fake log: "alerts checked" with `raised` · others: update only the tests that assert a changed level
+**Docs:** `wiki/Logs.md`, Step 46d's list "What background jobs write": add projects scanned, plate sliced, automatic backup done (Minimum); slice started, backup started, logs pruned, alerts checked (Normal); notifications sent (Debug) · screenshots: no
+**Checks:** `pnpm check:changed --step 46e`
+**Done when:** slicing, project scans, backups, pruning, alert checks and update checks leave start and end lines by the same rules as the integrations (Step 46d)
+**Commit:** `feat(logs): projects, slicing, backups, alerts and updates write useful lines`
+**Handoff:** -
+**Fix list:** -
+**Verify log:** -
+
+
+### Step 46f - Logs statistics, and delete the filtered entries
+**Status:** todo
+**Local builder:** Qwen · xhigh · **Claude builder:** Sonnet · High · **Verifier:** Sonnet · Medium
+**Needs:** Step 46 (the `size` column) and Step 46b (the Type labels)
+**Read first:** `apps/web/src/pages/emails/EmailHistory.tsx` (all: the statistics under the table, the clean button, its `ConfirmDialog` with the count) · `apps/server/src/routes/emails.ts` lines 165-300 (`/stats`, `/clean` with `expected` and 409 `emails_changed`) · `apps/web/src/lib/emails.ts` lines 18-86 (`filtersOf`, `useSentEmailStats`, `useCleanEmails`) · the `sentEmailStatsSchema` and `cleanEmailsSchema` in `packages/core/src/schemas/` (`grep -rn "sentEmailStatsSchema =" packages/core/src`) · `apps/server/src/routes/logs.ts` · `apps/web/src/pages/LogsPage.tsx`
+**Copy from:** `EmailHistory.tsx` (the `figure` helper, the statistics `dl`, the "filtered" line, the button and the `ConfirmDialog`, the `useEffect` that closes it on success) and `routes/emails.ts` `/stats` and `/clean`
+**Scope:** The email history's statistics and clean, for the logs (the user's request). The page's **Clear logs** button goes: the new button deletes every entry when no filter is on (the user's decision).
+1. `packages/core/src/schemas/logs.ts`:
+   - `logStatsSchema = z.object({ entries: z.number().int(), size: z.number().int(), oldest: z.string().nullable(), newest: z.string().nullable(), byLevel: z.object({ info: z.number().int(), success: …, warn: …, error: … }) })`;
+   - `deleteLogsSchema = z.object({ expected: z.number().int().min(0) })`;
+   - `deleteLogsResultSchema = z.object({ deleted: z.number().int() })`;
+   - export the types.
+2. `apps/server/src/routes/logs.ts`:
+   - move the `listPage` options into one `const options` used by the list and by `const whereOf = (q) => listWhere(q, options)`;
+   - `GET /stats` (querystring: the list query): `count()`, `coalesce(sum(size), 0)`, `min(time)`, `max(time)` and a `GROUP BY level` count over `whereOf(req.query)`, every level present in `byLevel` (0 when none);
+   - `POST /delete` (querystring: the list query, body `deleteLogsSchema`, responses 200 and 409): count the matching rows, then 409 `logs_changed` "The logs changed; check the new count" with `{ count }` when it isn't `expected`, else delete them in the same synchronous run and answer `{ deleted }`;
+   - remove `DELETE /`;
+   - the rights: `/api/logs` is `settings.logs` already in `lib/auth.ts`; check both new routes fall under that rule.
+   The delete itself isn't logged: the request line (Step 46c) says `Ran logs/delete`, and `/api/logs` is skipped anyway. Leave it so.
+3. `apps/web/src/lib/logs.ts` (new): `useLogStats(query)` and `useDeleteLogs(query)`, copies of `useSentEmailStats` and `useCleanEmails` (query keys `["logs", "stats", filters]`; on success and on a 409 `logs_changed` invalidate `["logs"]`). Reuse `filtersOf` from `lib/emails.ts` (move it to `lib/list.ts` if importing it from emails reads wrong, and update its import there).
+4. `LogsPage.tsx`:
+   - remove the **Clear logs** button, its `ConfirmDialog` and the `clear` mutation;
+   - under the `DataTable`, a block like the email statistics: a title `logs:stats.title`; the line `logs:stats.filtered` when a filter is on; and a `dl` with Entries (`formatNumber`), Size (`formatBytes`), Oldest and Newest (`formatDateTime`, "—" when none), and one figure per type (labels `LEVEL_LABELS`, the same as the Type column);
+   - then a danger `Button` `logs:delete.button` (`{{count}}` = `entries`, plural keys), disabled at 0; it opens a destructive `ConfirmDialog` titled the same, with the description `logs:delete.body` plus `logs:delete.all` when no filter is on plus `logs:delete.changed` after a 409, and the error line `logs:delete.error` on any other failure. Copy the email one line by line.
+   - The empty state stays as it is.
+5. `logs.json`: remove `clear`, `clearTitle`, `clearConfirm`; add the keys below.
+**i18n:** `logs:stats.title` "Statistics" · `logs:stats.filtered` "These figures are for the entries the filters match." · `logs:stats.entries` "Entries" · `logs:stats.size` "Size" · `logs:stats.oldest` "Oldest" · `logs:stats.newest` "Newest" · `logs:delete.button_one` "Delete {{count}} entry" · `logs:delete.button_other` "Delete {{count}} entries" · `logs:delete.body_one` "{{count}} log entry is deleted. This can't be undone." · `logs:delete.body_other` "{{count}} log entries are deleted. This can't be undone." · `logs:delete.all` "No filter is on, so this deletes every entry." · `logs:delete.changed` "The logs changed in the meantime. Check the new count and confirm again." · `logs:delete.error` "Couldn't delete the entries." · removed: `logs:clear`, `logs:clearTitle`, `logs:clearConfirm`
+**Tests:** `apps/server/src/logs.test.ts`: replace "lists with filters and sort, and clears" with "statistics and delete follow the filters": rows of two levels and two modules → `/stats` with no filter (entries, `size` = the sum of their sizes, `byLevel`), with `level=error` (only those); `POST /delete?level=error` with the right `expected` deletes only them; with a wrong `expected` → 409 `logs_changed` and nothing deleted; `DELETE /api/logs` is gone (404) · e2e `e2e/logs.e2e.ts`: after the entries exist, the statistics show **Entries**; filter Type = Warning, the button reads "Delete 1 entry", confirm → the warning row is gone and the info rows stay; clear the filter: the dialog says "No filter is on, so this deletes every entry."
+**Docs:** `wiki/Logs.md`: replace "### Clear logs" with "### Statistics and delete" (what the figures are, that they follow the filters, the button and its dialog, the delete with no filter on removes everything, "logs changed" asks again); "Keep the log small" in Common tasks: filter, then delete · screenshots: no (Step 45 retakes the Logs tab)
+**Checks:** `pnpm check:changed --step 46f --e2e e2e/logs.e2e.ts`
+**Done when:** the Logs page shows statistics for the filtered entries (count, size, oldest, newest, per type) and deletes exactly the entries the filters match after a confirmation with the count; the header's Clear logs is gone
+**Commit:** `feat(logs): statistics and delete the filtered entries`
+**Handoff:** -
+**Fix list:** -
+**Verify log:** -
+
+
+### Step 46g - Alert when the logs grow large while rotation is off: every N MB (100 by default), again after a dismiss
+**Status:** todo
+**Local builder:** none (a new alert kind rebuilds the alerts table) · **Claude builder:** Sonnet · High · **Verifier:** Opus · High
+**Needs:** Step 46 (sizes) and Step 46f (the delete that must recount)
+**Read first:** `packages/db/migrations/0176_slot_without_spool.sql` (the alerts rebuild that keeps `alert_states`, and the Admin role's subscription) and its test `describe("migration 0176")` in `packages/db/src/schema.test.ts` · `apps/server/src/alerts/evaluate.ts` lines 66-100 (`ONE_SHOT`: this kind is not one), 151-330 (`conditions`, the `slot_without_spool` block), 415-530 (`textOf`), 592-640 (`evaluateAlerts`) · `packages/core/src/schemas/roles.ts` lines 330-360 (a kind's `needs`, `condition`, `default`) · `apps/web/src/pages/alerts/AlertsPage.tsx` lines 250-345 and 586 · `apps/web/src/pages/settings/AlertKindsEditor.tsx` line 43 · `apps/server/src/lib/logSink.ts`
+**Copy from:** every place `slot_without_spool` is named (`grep -rn "slot_without_spool" apps packages --include=*.ts --include=*.tsx --include=*.json`), for `logs_large`
+**Scope:** A condition alert (not a one-shot), keyed by the step the logs have reached (a multiple of Logs settings' **Size warning**, `logSizeWarningMb`, Step 46), so dismissing one doesn't stop the next (the user's rule). Only while **Log rotation** is off and the warning isn't **No warning**: with rotation on, old entries are removed and no warning is ever raised (the user's rule).
+1. **Kind:** `packages/core/src/schemas/enums.ts` adds `"logs_large"` at the end of `ALERT_KINDS`. `roles.ts`: `logs_large: { needs: (p) => p["settings.logs"], condition: true, default: "app" }`, commented "The logs passed another Size warning step with rotation off (6.8.0 Step 46g): who can clean them."
+2. **Migration:** `pnpm db:generate` rebuilds `alerts` for the CHECK. Copy 0176 by hand around it: keep `alert_states` in `__keep_alert_states` first and put it back after. At the end: `UPDATE roles SET alert_kinds = json_set(alert_kinds, '$.logs_large', 'app') WHERE built_in = 'admin';` (in the app, not notify: the user's choice).
+3. **Running total:** `logSink.ts` `createLogSink` keeps `let bytes: number | null = null`.
+   - `bytes()` returns it, reading `SELECT coalesce(sum(size), 0) FROM logs` the first time;
+   - `recount()` sets it back to `null`;
+   - each insert adds the row's `size` when `bytes` isn't `null`.
+   `app.ts`: call `sink?.recount()` after `pruneLogs` (the cron and the startup prune). `routes/logs.ts`: `logsRoutes(db, onDeleted = () => {})` calls `onDeleted()` after `POST /delete`; `app.ts` passes `() => sink?.recount()`.
+4. **Condition:** `evaluateAlerts` gets a last parameter `logBytes = 0`, passed on to `conditions`. `app.ts`'s `evaluate` passes `sink ? sink.bytes() : 0`.
+   - In `conditions`, read `const { logRotation, logSizeWarningMb: every } = readPreferences(db);`. Only when `!logRotation && every !== null`: `const MB = 1024 * 1024; const step = Math.floor(logBytes / (every * MB)) * every;` (the same 1024 base as the web's `formatBytes`).
+   - When `step >= every`: `add({ kind: "logs_large", severity: "warning", module: "system", task: "logs-size", entityType: "logs", entityId: String(step), context: { mb: step } })`.
+   - With rotation on or No warning, nothing is added, so an open `logs_large` is resolved by the next check.
+   Worked examples (rotation off, every 100):
+   - 99 MB → no alert;
+   - 130 MB → alert `100` ("more than 100 MB"), which the user dismisses;
+   - 180 MB → still key `100`, the dismissed row stays and nothing new is raised;
+   - 205 MB → key `100` is no longer found, so it is resolved, and a new alert `200` is raised, unread;
+   - the user deletes entries down to 40 MB → alert `200` is resolved.
+   Other settings:
+   - every 250, 600 MB → alert `500`;
+   - rotation turned on while alert `500` is open → resolved at the next check, and none is raised again, whatever the size;
+   - rotation off with No warning (`null`) at 900 MB → no alert.
+   The logs also grow between writes (the evaluate after each write and on its schedule picks it up); no new timer. A preferences save already triggers an evaluate if `app.ts` calls `evaluate` after writes; check that a `PATCH /api/preferences` does, else call it there for the log keys.
+5. **Texts:**
+   - `textOf`: `case "logs_large": return { title: "Logs are large", body: \`The logs take more than ${c.mb} MB\` };`
+   - `AlertsPage.tsx`: the kind's text `t("alerts:kinds.logs_large", { mb: Number(c.mb) })`, linked (`textLink`) to `/settings/logs`, and its `kindNames` entry;
+   - `AlertKindsEditor.tsx`: its `kindNames` entry.
+**i18n:** `alerts:kindNames.logs_large` "Logs are large" · `alerts:kinds.logs_large` "The logs take more than {{mb}} MB. Delete old entries on the Logs page, or turn on Log rotation in Logs settings."
+**Tests:** `packages/db/src/schema.test.ts`: `describe("migration <the new number>")` copying 0176's: an alert and its `alert_states` row survive; the Admin role has `logs_large: "app"`; the count test near line 936 (`toHaveLength(28)`) becomes 29 with the comment extended · an alerts test (`grep -ln "evaluateAlerts" apps/server/src/*.test.ts`): Scope 4's worked examples, with `logRotation: false` saved first, calling `evaluateAlerts` with `logBytes` at 99, 130, 180 (after dismissing), 205 and 40 MB, checking the open rows' `entityId` and `dismissedAt`; then every 250 at 600 MB → `500`; rotation on → resolved and none raised; No warning at 900 MB → none · `apps/server/src/logs.test.ts`: `sink.bytes()` equals the sum of `size` after inserts, and after `POST /delete` and `pruneLogs` it reads the new sum · `apps/server/src/auth.test.ts` if it lists kinds per role (it names `slot_without_spool`): add the new kind
+**Docs:** `wiki/Alerts.md` "Which alerts exist": a row **Logs are large**, under System, only while Log rotation is off: raised at the **Size warning** step (100 MB by default), then again at every further step after a dismiss, resolved when the logs shrink back or rotation is turned on · `wiki/Logs.md` "Limits and tips": the alert, that rotation on never warns, and that the size is the stored entries (the database file is somewhat larger) · `docs/adr/0016-roles-permissions-alerts.md`: the kind in its list (amend "6.8.0 Step 46g") · `docs/architecture.md`: where the alert kinds or the log sink are described, the running total · screenshots: no
+**Checks:** `pnpm check:changed --step 46g --e2e e2e/alerts.e2e.ts` (if that spec doesn't exist, the alerts e2e `grep -l "Alerts" e2e/*.e2e.ts` finds)
+**Done when:** with Log rotation off, past each Size warning step (100 MB by default) users with the Logs right get "Logs are large" in the app; once dismissed it comes back only at the next step; deleting entries below the step, choosing No warning or turning rotation on resolves it; with rotation on no warning is raised; upgraded installs keep their alerts and states
+**Commit:** `feat(alerts): warn at each size step while log rotation is off`
+**Handoff:** -
+**Fix list:** -
+**Verify log:** -
+
+
 ### Step 45 - Closing: 6.8.0's screens, the sideways test again, and new screenshots
 **Status:** todo
 **Closing step:** yes (6.8.0's last step: every new 6.8.0 step goes above it, into its Needs and its Scope)
 **Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
-**Needs:** Steps 19 to 26b, 30 and 31 (this re-runs the list and route tests on the screens they add, and photographs them)
+**Needs:** Steps 19 to 26b, 30, 31 and 46 to 46g (this re-runs the list and route tests on the screens they add, and photographs them)
 **Read first:** Step 39's Scope (the same work for 6.7.0) · `e2e/list-cards.e2e.ts` (`LIST_ROUTES`, `seedLong`, the `for (const width of WIDTHS)` test) · `scripts/screenshots.shot.ts` (the README and wiki shots, one per screen of the route map) · `packages/core/src/wikiRoutes.ts` (the route map) · the Docs lines of Steps 19 to 31 above
 **Copy from:** Step 39 (its Scope 1 to 5), for what Steps 19 to 31 changed
-**Scope:** Steps 19 to 31 add the Catalog's Filament names and Filament colors tables, the spool form's color pick, the scan list and its camera, the Open Filament Database card in Catalog settings → Sources, the suggest dialog and the footer's credit. This step proves once, after all of them, that no list scrolls sideways and every route renders at every width, and takes every picture again, so the 6.8.0 release ships tests and pictures of the final screens. No app change is planned: a fix is only what the tests find.
-1. Run `e2e/list-cards.e2e.ts` (the four widths) and `e2e/app.e2e.ts` (every route at several widths). A failure: fix it in the page or in `DataTable.tsx` when it is a class or a column setting; anything bigger goes in the Doubts.
+**Scope:** Steps 19 to 31 add the Catalog's Filament names and Filament colors tables, the spool form's color pick, the scan list and its camera, the Open Filament Database card in Catalog settings → Sources, the suggest dialog and the footer's credit. Steps 46 to 46g change Logs settings (two columns, Types to keep, Detail, Log rotation or Size warning), the Logs page (the Type column, statistics and the delete under the table, no Clear logs) and add the Logs are large alert. This step proves once, after all of them, that no list scrolls sideways and every route renders at every width, and takes every picture again, so the 6.8.0 release ships tests and pictures of the final screens. No app change is planned: a fix is only what the tests find.
+1. Run `e2e/list-cards.e2e.ts` (the four widths), `e2e/app.e2e.ts` (every route at several widths) and `e2e/logs.e2e.ts` (Steps 46b and 46f; the two-column Logs settings at 390 px must still be one column). A failure: fix it in the page or in `DataTable.tsx` when it is a class or a column setting; anything bigger goes in the Doubts.
 2. `LIST_ROUTES` in `list-cards.e2e.ts` names every page with a list, the new Catalog filament tables and the scan list included (`grep -rl "<DataTable" apps/web/src/pages`); `seedLong` gives the new tables long rows through the API Steps 20 and 22b add; add what is missing.
-3. Every new screen of Steps 19 to 31 has its shot in `scripts/screenshots.shot.ts` (`wiki-<screen>.png`, one per screen of the route map) and its route in `wikiRoutes.ts`; add a missing one, as the existing shots do. Then `pnpm screenshots`, and commit only the images that changed (`git status docs/images`).
+3. Every new screen of Steps 19 to 31 has its shot, and the Logs tab and Logs settings shots (Steps 46b, 46f) are retaken with a few entries of each type so the statistics show figures, in `scripts/screenshots.shot.ts` (`wiki-<screen>.png`, one per screen of the route map) and its route in `wikiRoutes.ts`; add a missing one, as the existing shots do. Then `pnpm screenshots`, and commit only the images that changed (`git status docs/images`).
 4. Stale text: the wiki pages Steps 19 to 31 changed (`git diff --stat <6.7.0 tag>..HEAD -- wiki`) still match the screens in the new pictures; fix a stale line in the page it is in. The alt texts of the pictures retaken still describe them.
 **i18n:** none
 **Tests:** e2e `e2e/list-cards.e2e.ts` (all of it) and `e2e/app.e2e.ts`, passing; new routes in `LIST_ROUTES` or `seedLong` if Scope 2 finds any
 **Docs:** what Scope 3 and 4 find in `wiki/`, `docs/` and README · screenshots: yes, all (`pnpm screenshots`)
-**Checks:** `pnpm check:changed --step 45 --e2e e2e/list-cards.e2e.ts e2e/app.e2e.ts`, then `pnpm wiki:check`
-**Done when:** the sideways test passes for every list, the new ones included, at 390, 768, 1280 and 1440 px; `docs/images` shows 6.8.0's screens; `pnpm wiki:check` passes
+**Checks:** `pnpm check:changed --step 45 --e2e e2e/list-cards.e2e.ts e2e/app.e2e.ts e2e/logs.e2e.ts`, then `pnpm wiki:check`
+**Done when:** the sideways test passes for every list, the new ones included, at 390, 768, 1280 and 1440 px; `e2e/logs.e2e.ts` passes; `docs/images` shows 6.8.0's screens, the Logs tab and Logs settings included; `pnpm wiki:check` passes
 **Commit:** `test(lists): 6.8.0's screens, the sideways test and new screenshots`
 **Handoff:** -
 **Fix list:** -
@@ -625,4 +907,4 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 **Status:** todo
 **Local builder:** none · **Claude builder:** Haiku · Low · **Verifier:** none (the release checks are its verification)
 **Scope:** `/release stable 6.8.0`: CHANGELOG (everything since 6.7.0, with the Open Filament Database version of the bundled copy), version `6.8.0` in root, `apps/*` and `packages/*`, README Status line, docs naming the version, `pnpm filaments:update` (Step 21b), `pnpm version:check`, the full suite by the timeout rules. Commit on `dev`, fast-forward `main` to `dev`, push both, tag `v6.8.0` on `main`. Check the run, the release and the wiki.
-**Done when:** steps 19 to 26b, 30, 31 and 45 are `verified`; `main`, `dev` and the tag are pushed; the workflow is green; the release is the latest.
+**Done when:** steps 19 to 26b, 30, 31, 46 to 46g and 45 are `verified`; `main`, `dev` and the tag are pushed; the workflow is green; the release is the latest.
