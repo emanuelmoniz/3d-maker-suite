@@ -281,7 +281,7 @@ export function CatalogForm<K extends CatalogKind>(props: {
         {props.imageLabel && (
           <FormField label={t(props.imageLabel)}>
             {(p) => (
-              <div className="flex items-center gap-3">
+              <div className="flex flex-wrap items-center gap-3">
                 {row && imagePath && !file && !removeImage && (
                   <img
                     src={imageUrl(props.kind as keyof typeof IMAGE_OF, row)}
@@ -293,6 +293,7 @@ export function CatalogForm<K extends CatalogKind>(props: {
                   {...p}
                   type="file"
                   accept="image/png,image/jpeg,image/webp"
+                  className="min-w-0 max-w-full"
                   onChange={(e) => {
                     setFile(e.target.files?.[0] ?? null);
                     setRemoveImage(false);

@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, test } from "./fixtures.ts";
-import { insertPreset } from "./helpers.ts";
+import { hasHorizontalScroll, insertPreset } from "./helpers.ts";
 
 /** A filament preset row from a slicer file (it needs a material). */
 const filament = async (
@@ -96,6 +96,48 @@ test("a preset page lists every setting of its file, each with where it comes fr
     "no longer has this preset",
   );
   await expect(all).toBeVisible();
+});
+
+test("a long parent's chip doesn't widen the page on a phone", async ({ page, app }) => {
+  const LONG = "Bambu PLA Basic @BBL X1C 0.4 nozzle with a long template name for phones";
+  // A copy of studioFolder whose parent has a name wider than a phone.
+  const dir = mkdtempSync(join(tmpdir(), "preset-settings-"));
+  const put = (rel: string, json: object) => {
+    mkdirSync(join(dir, rel, ".."), { recursive: true });
+    writeFileSync(join(dir, rel), JSON.stringify(json));
+  };
+  put("system/BBL.json", { name: "Bambulab", version: "1" });
+  put("system/BBL/filament/fdm_filament_common.json", {
+    name: "fdm_filament_common",
+    filament_type: ["PLA"],
+    cool_plate_temp: ["35"],
+    nozzle_temperature: ["200"],
+  });
+  put(`system/BBL/filament/${LONG}.json`, {
+    name: LONG,
+    inherits: "fdm_filament_common",
+    instantiation: "true",
+  });
+  put("user/default/filament/Mine.json", {
+    name: "Mine",
+    inherits: LONG,
+    cool_plate_temp: ["40"],
+  });
+
+  const { id } = await app.api<{ id: string }>("POST", "/api/integrations", {
+    adapterId: "bambu-studio",
+  });
+  await app.api("PATCH", `/api/integrations/${id}`, { slicerConfigDir: dir });
+  const user = await filament(app, "Mine", "bambu-studio:user/Mine");
+
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto(`/catalog/filament-presets/${user.id}`);
+  await expect(page.getByRole("heading", { name: "All settings" })).toBeVisible();
+  expect(await hasHorizontalScroll(page)).toBe(false);
+  // The long name shows its start; the full name is in the tooltip.
+  const chip = page.getByRole("button", { name: /^Bambu PLA Basic @BBL X1C 0\.4 nozzle/ });
+  await expect(chip).toBeVisible();
+  await expect(chip.locator("span[title]")).toHaveAttribute("title", LONG);
 });
 
 test("a slicer that isn't here says its files can't be read", async ({ page, app }) => {

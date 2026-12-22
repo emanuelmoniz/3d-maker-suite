@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures.ts";
-import { insertPreset, seedModel } from "./helpers.ts";
+import { hasHorizontalScroll, insertPreset, png, seedModel } from "./helpers.ts";
 
 const PASSWORD = "correct horse";
 
@@ -147,6 +147,21 @@ test("Catalog is in the sidebar under Filament and in the More sheet; Settings h
   await page.getByRole("button", { name: "More" }).click();
   const sheet = (await linkNames(page.getByRole("dialog"))).filter((n) => admin.includes(n));
   expect(sheet).toEqual(["Catalog", "Settings"]);
+});
+
+test("a model's image row wraps on a phone", async ({ page, app }) => {
+  const model = await seedModel(app.api);
+  await page.goto(`/printers/models/${model.id}/edit`);
+  await page
+    .getByLabel("Image", { exact: true })
+    .setInputFiles({ name: "x.png", mimeType: "image/png", buffer: png(0) });
+  // Save goes back to the Catalog (CatalogForm's save), so the URL says when it landed.
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page).toHaveURL(/\/catalog\/printers/);
+  await page.goto(`/printers/models/${model.id}/edit`);
+  await expect(page.getByRole("button", { name: "Remove image" })).toBeVisible();
+  await page.setViewportSize({ width: 360, height: 800 });
+  expect(await hasHorizontalScroll(page)).toBe(false);
 });
 
 test("Catalog needs its read: no sidebar item, and its address can't open", async ({ page }) => {

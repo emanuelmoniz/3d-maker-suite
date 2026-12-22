@@ -138,7 +138,7 @@ export function AllSettings({ path, name }: { path: string; name: string }) {
   const count = (l: string | null) => data.settings.filter((s) => s.from === l).length;
   const chip = (active: boolean) =>
     cx(
-      "inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 text-sm",
+      "inline-flex h-8 max-w-full items-center gap-1.5 whitespace-nowrap rounded-full border px-3 text-sm",
       active
         ? "border-accent bg-accent-soft font-medium text-accent"
         : "border-border bg-surface hover:bg-surface-2",
@@ -208,7 +208,13 @@ export function AllSettings({ path, name }: { path: string; name: string }) {
               className={chip(layer === l)}
               onClick={() => setLayer(layer === l ? undefined : l)}
             >
-              {l === null ? t("catalog:settings.own") : l}
+              {l === null ? (
+                t("catalog:settings.own")
+              ) : (
+                <span className="min-w-0 truncate" title={l}>
+                  {l}
+                </span>
+              )}
               <span className="text-muted">{count(l)}</span>
             </button>
           ))}

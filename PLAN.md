@@ -51,7 +51,7 @@ Only the plan in progress lives here. Earlier plans: 6.6.0 is in its release com
 | 59 | Long names wrap after an underscore, not mid-word | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 58b | Spools list: the title is the number and the colour, with Brand and Name columns | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 58 | Spools list: sort by number and by name, filter by brand and by name (the API) | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
-| 57b | Two pages that scroll sideways on a phone: a preset's layer chips and a catalog image row | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 57b | Two pages that scroll sideways on a phone: a preset's layer chips and a catalog image row | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 57 | No word split mid-letter: `break-all` goes, setting names wrap at their `_` | ✅ verified | Qwen | medium | Sonnet | Low | Sonnet | Medium |
 | 56b | Filters & Order: Order moves to the next line first, the filters wrap only after | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 56 | Filters & Order: the rule that moves Order first, and its measure (the maths) | ✅ verified | Qwen | xhigh | Sonnet | High | Sonnet | Medium |
@@ -1536,7 +1536,7 @@ As in Steps 40 and 44 the layout is judged on the card's inside **minus `shellBo
 - Round 1 · verified · clean · nothing
 
 ### Step 57b - Two pages that scroll sideways on a phone: a preset's layer chips and a catalog image row
-**Status:** todo
+**Status:** verified
 **Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
 **Needs:** Step 57 (it changes `AllSettings.tsx` too; plan for the file as Step 57 leaves it)
 **Read first:** `apps/web/src/pages/presets/AllSettings.tsx` lines 120-200 (`chip`, the layers `fieldset`) · `apps/web/src/pages/printers/CatalogForms.tsx` lines 278-310 (the image field: picture, file input, **Remove image**) · `e2e/preset-settings.e2e.ts` lines 19-45 (`studioFolder`) · `e2e/helpers.ts` `png`, `seedModel`, `hasHorizontalScroll`
@@ -1551,9 +1551,11 @@ As in Steps 40 and 44 the layout is judged on the card's inside **minus `shellBo
 **Checks:** `pnpm check:changed --step 57b --e2e e2e/preset-settings.e2e.ts e2e/catalog.e2e.ts`
 **Done when:** a preset page with a long parent name and a model's edit form with an image don't scroll sideways at 360 px; at 1280 px both look as before; the tests pass
 **Commit:** `fix(catalog): a preset's layer chips and a catalog image row fit a phone`
-**Handoff:** -
+**Handoff:**
+-
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · clean · nothing
 
 ### Step 58 - Spools list: sort by number and by name, filter by brand and by name (the API)
 **Status:** todo
