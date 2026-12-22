@@ -380,17 +380,17 @@ test("estimated duration: button fills it, list shows ~, a real value clears it"
   await expect(page.getByLabel("Hours")).not.toHaveValue("");
   await page.getByRole("button", { name: "Save print" }).click();
   await expect(page).toHaveURL(/\/prints$/);
-  await expect(page.getByText(/^~\d/)).toBeVisible();
   expect(spool.id).toBeTruthy();
 
+  // The prints list has no Duration column (6.7.0 Step 36): the print's own page keeps the estimate.
   await page.getByRole("link", { name: "Estimated" }).click();
+  await expect(page.getByText(/^~\d/)).toBeVisible();
   await page.getByRole("link", { name: "Edit" }).click();
   await page.getByLabel("Hours").fill("2");
   await page.getByLabel("Minutes").fill("0");
   await page.getByRole("button", { name: "Save print" }).click();
-  await page.goto("/prints");
   await expect(page.getByText(/^~\d/)).toHaveCount(0);
-  await expect(page.getByText("2h")).toBeVisible();
+  await expect(page.getByText("2h", { exact: false }).first()).toBeVisible();
 });
 
 test("filament_review alert: raised by an automatic run, opens the queue, resolves when it is empty", async ({
