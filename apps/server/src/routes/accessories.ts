@@ -31,6 +31,7 @@ import {
 import { accessoryLabel, printerLabel } from "../lib/catalog.ts";
 import { commentRoutes } from "../lib/comments.ts";
 import { deleteItem } from "../lib/dependents.ts";
+import { withEntities } from "../lib/entityFilter.ts";
 import { imageRoutes } from "../lib/images.ts";
 import { assertPeriod } from "../lib/installs.ts";
 import { listPage, taggedWith } from "../lib/list.ts";
@@ -125,8 +126,12 @@ export const accessoriesRoutes =
           response: { 200: pageOf(accessorySchema) },
         },
       },
-      async (req) =>
-        listPage(db, accessories, req.query, {
+      async (req) => {
+        const q = withEntities(db, req.user, req.query, {
+          printerId: "printer",
+          tagId: "tag",
+        });
+        return listPage(db, accessories, q, {
           select: withPrinter,
           sort: {
             // The name starts with the number: sorting by it sorts the name as shown (2 before 10).
@@ -149,10 +154,11 @@ export const accessoriesRoutes =
             prints: usage.prints,
           },
           where: [
-            taggedWith(db, "accessory", accessories.id, req.query.tagId),
-            archivedWhere(accessories.archivedAt, req.query.archived),
+            taggedWith(db, "accessory", accessories.id, q.tagId),
+            archivedWhere(accessories.archivedAt, q.archived),
           ],
-        }) as Page<Accessory>,
+        }) as Page<Accessory>;
+      },
     );
 
     // Types already in use, for the form's suggestions.

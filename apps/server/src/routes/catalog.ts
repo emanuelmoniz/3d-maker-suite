@@ -51,6 +51,7 @@ import {
   presetSource,
 } from "../lib/catalog.ts";
 import { deleteItem, type ItemKind, presetUsed } from "../lib/dependents.ts";
+import { type EntityKind, withEntities } from "../lib/entityFilter.ts";
 import { imageRoutes } from "../lib/images.ts";
 import { type ListOptions, listPage } from "../lib/list.ts";
 
@@ -78,6 +79,8 @@ interface Entity {
   patch: z.ZodType;
   query: z.ZodType;
   list: ListOptions;
+  /** Query keys that take ids of another table (`withEntities` resolves a text into them). */
+  entities?: Record<string, EntityKind>;
   /** A filter no single column answers, built from the query. */
   where?: (q: { slicer?: string[] }) => SQL | undefined;
   /** `catalogSource`, and a preset's `presetUse`. */
@@ -112,10 +115,15 @@ const crud =
     };
 
     app.get("/", { schema: { querystring: o.query, response: { 200: pageOf(o.row) } } }, (req) => {
-      const q = req.query as Parameters<typeof listPage>[2] & {
-        archived?: string;
-        slicer?: string[];
-      };
+      const q = withEntities(
+        db,
+        req.user,
+        req.query as Parameters<typeof listPage>[2] & {
+          archived?: string;
+          slicer?: string[];
+        },
+        o.entities ?? {},
+      );
       return listPage(db, table, q, {
         ...o.list,
         select,
@@ -232,6 +240,7 @@ export const printerModelsRoutes = (db: Db, dataDir: string, adapters: Integrati
     patch: printerModelPatchSchema,
     query: listQuery(printerModelSortFields, { archived: archivedFilter }, printerModelFilters),
     source: importedSource("printerModels", printerModels.id, adapters),
+    entities: { brandId: "brand" },
     locked: ["brandId", "model"],
     where: hasSlicer(modelSlicers),
     list: {
@@ -261,6 +270,7 @@ export const machinePresetsRoutes = (db: Db, dataDir: string) =>
     query: listQuery(machinePresetSortFields, { archived: archivedFilter }, machinePresetFilters),
     source: presetSource(machinePresets.sourcePreset),
     use: presetUsed("machinePresets"),
+    entities: { printerModelId: "printerModel", brandId: "brand" },
     preset: true,
     list: {
       sort: {
@@ -289,6 +299,7 @@ export const processPresetsRoutes = (db: Db, dataDir: string) =>
     query: listQuery(processPresetSortFields, { archived: archivedFilter }, processPresetFilters),
     source: presetSource(processPresets.sourcePreset),
     use: presetUsed("processPresets"),
+    entities: { printerModelId: "printerModel", brandId: "brand" },
     preset: true,
     list: {
       sort: {

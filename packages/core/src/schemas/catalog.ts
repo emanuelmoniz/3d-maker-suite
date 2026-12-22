@@ -70,7 +70,7 @@ export const printerModelSortFields = [
 export const printerModelFilters = {
   model: { kind: "text" },
   source,
-  brandId: { kind: "select" },
+  brandId: { kind: "entity" },
   powerW: { kind: "number" },
   /** Slicer libraries (`bambu-studio`) of the model's presets. */
   slicer: { kind: "select" },
@@ -86,9 +86,9 @@ export const machinePresetSortFields = [
 ] as const;
 export const machinePresetFilters = {
   name: { kind: "text" },
-  printerModelId: { kind: "select" },
+  printerModelId: { kind: "entity" },
   /** The brand of the preset's model. */
-  brandId: { kind: "select" },
+  brandId: { kind: "entity" },
   nozzleDiameterMm: { kind: "number" },
   /** "hand", or `<library>:system` / `<library>:user`. */
   source,
@@ -106,8 +106,8 @@ export const processPresetSortFields = [
 ] as const;
 export const processPresetFilters = {
   name: { kind: "text" },
-  printerModelId: { kind: "select" },
-  brandId: { kind: "select" },
+  printerModelId: { kind: "entity" },
+  brandId: { kind: "entity" },
   nozzleDiameterMm: { kind: "number" },
   layerHeightMm: { kind: "number" },
   source,

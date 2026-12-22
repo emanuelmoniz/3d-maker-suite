@@ -33,6 +33,7 @@ import { projectVisible, type Rights } from "../lib/auth.ts";
 import { printLabel } from "../lib/catalog.ts";
 import { printCosts } from "../lib/cost.ts";
 import { deleteItem } from "../lib/dependents.ts";
+import { withEntities } from "../lib/entityFilter.ts";
 import { columnFilter, listPage, orderBy, taggedWith } from "../lib/list.ts";
 import { assertNumberFree, nextNumber } from "../lib/numbers.ts";
 import { readPreferences } from "../lib/preferences.ts";
@@ -406,7 +407,12 @@ export const printsRoutes =
         },
       },
       async (req) => {
-        const page = listPage(db, prints, req.query, {
+        const q = withEntities(db, req.user, req.query, {
+          printerId: "printer",
+          projectId: "project",
+          tagId: "tag",
+        });
+        const page = listPage(db, prints, q, {
           sort: {
             startedAt: prints.startedAt,
             // The name starts with the number: sorting by it sorts the name as shown.
@@ -429,15 +435,15 @@ export const printsRoutes =
             durationSec: prints.durationSec,
           },
           where: [
-            archivedWhere(prints.archivedAt, req.query.archived),
-            taggedWith(db, "print", prints.id, req.query.tagId),
-            req.query.spoolId &&
+            archivedWhere(prints.archivedAt, q.archived),
+            taggedWith(db, "print", prints.id, q.tagId),
+            q.spoolId &&
               inArray(
                 prints.id,
                 db
                   .select({ id: printFilamentUsages.printId })
                   .from(printFilamentUsages)
-                  .where(inArray(printFilamentUsages.spoolId, req.query.spoolId)),
+                  .where(inArray(printFilamentUsages.spoolId, q.spoolId)),
               ),
           ],
         });

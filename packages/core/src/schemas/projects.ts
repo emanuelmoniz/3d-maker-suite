@@ -318,7 +318,7 @@ export const projectSortFields = [
 /** `name` also searches the description; `material` matches any of the project's materials. */
 export const projectFilters = {
   name: { kind: "text" },
-  tagId: { kind: "select" },
+  tagId: { kind: "entity" },
   /** Projects with a print that took filament from the spool (set by the spool page). */
   spoolId: { kind: "select" },
   material: { kind: "select" },

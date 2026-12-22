@@ -52,6 +52,9 @@ export function columnFilter(column: SQLWrapper, v: unknown): SQL | undefined {
   if (v == null) return undefined;
   if (Array.isArray(v)) return inArray(column, v);
   if (typeof v === "string") return sql`instr(lower(${column}), lower(${v})) > 0`;
+  // An `entity` filter's text: its list must have gone through `withEntities` first.
+  if (typeof v === "object" && "contains" in v)
+    throw new Error("Entity filter text needs withEntities");
   if (typeof v === "object" && "min" in v) {
     const { min, max } = v as { min?: number; max?: number };
     return and(

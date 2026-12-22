@@ -547,11 +547,12 @@ function ColumnFilterButton<T>({
     onChange(
       spec.kind === "text"
         ? str("v")
-        : spec.kind === "select"
-          ? fd.getAll("v").join(",")
-          : spec.kind === "number"
-            ? range(num("min"), num("max"))
-            : range(dates.from, dates.to),
+        : spec.kind === "number"
+          ? range(num("min"), num("max"))
+          : spec.kind === "date"
+            ? range(dates.from, dates.to)
+            : // `select` and `entity` both pick ids; typing a text of one is Step 10.
+              fd.getAll("v").join(","),
     );
     document.getElementById(id)?.hidePopover();
   };
@@ -601,7 +602,8 @@ function ColumnFilterButton<T>({
               className={inputClass}
             />
           )}
-          {spec.kind === "select" && (
+          {/* `entity` is drawn as a `select` until its filter takes a text (Step 10). */}
+          {(spec.kind === "select" || spec.kind === "entity") && (
             <>
               <input
                 type="search"

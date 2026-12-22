@@ -22,6 +22,7 @@ import { archivedAtOf, archivedWhere, canReference, canReferenceProject } from "
 import type { Rights } from "../lib/auth.ts";
 import { printCosts } from "../lib/cost.ts";
 import { deleteItem } from "../lib/dependents.ts";
+import { withEntities } from "../lib/entityFilter.ts";
 import { listPage } from "../lib/list.ts";
 import { assertNumberFree, nextNumber } from "../lib/numbers.ts";
 import { setProjects } from "../lib/orders.ts";
@@ -106,7 +107,11 @@ export const ordersRoutes =
         },
       },
       async (req): Promise<Page<Order>> => {
-        const page = listPage(db, orders, req.query, {
+        const q = withEntities(db, req.user, req.query, {
+          clientId: "client",
+          projectId: "project",
+        });
+        const page = listPage(db, orders, q, {
           sort: {
             number: orders.number,
             client: sql`(SELECT ${clients.name} FROM ${clients} WHERE ${clients.id} = ${orders.clientId})`,
@@ -122,14 +127,14 @@ export const ordersRoutes =
             createdAt: orders.createdAt,
           },
           where: [
-            archivedWhere(orders.archivedAt, req.query.archived),
-            req.query.projectId &&
+            archivedWhere(orders.archivedAt, q.archived),
+            q.projectId &&
               inArray(
                 orders.id,
                 db
                   .select({ id: orderProjects.orderId })
                   .from(orderProjects)
-                  .where(inArray(orderProjects.projectId, req.query.projectId)),
+                  .where(inArray(orderProjects.projectId, q.projectId)),
               ),
           ],
         });

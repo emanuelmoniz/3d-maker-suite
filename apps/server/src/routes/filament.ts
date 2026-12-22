@@ -44,6 +44,7 @@ import {
   spoolName,
 } from "../lib/catalog.ts";
 import { deleteItem, presetUsed } from "../lib/dependents.ts";
+import { withEntities } from "../lib/entityFilter.ts";
 import { listPage, taggedWith } from "../lib/list.ts";
 import { assertNumberFree } from "../lib/numbers.ts";
 import { UNLOADED } from "../lib/spoolLoad.ts";
@@ -106,8 +107,12 @@ export const filamentRoutes =
           response: { 200: pageOf(filamentPresetSchema) },
         },
       },
-      async (req) =>
-        listPage(db, filamentPresets, req.query, {
+      async (req) => {
+        const q = withEntities(db, req.user, req.query, {
+          brandId: "filamentBrand",
+          materialId: "filamentMaterial",
+        });
+        return listPage(db, filamentPresets, q, {
           select: presetSelect,
           sort: {
             brand: sql`${presetBrand} COLLATE NOCASE`,
@@ -123,8 +128,9 @@ export const filamentRoutes =
             materialId: filamentPresets.materialId,
             ...presetExtra,
           },
-          where: [archivedWhere(filamentPresets.archivedAt, req.query.archived)],
-        }) as Page<FilamentPreset>,
+          where: [archivedWhere(filamentPresets.archivedAt, q.archived)],
+        }) as Page<FilamentPreset>;
+      },
     );
 
     app.get(
@@ -173,8 +179,9 @@ export const filamentRoutes =
           response: { 200: pageOf(spoolSchema) },
         },
       },
-      async (req) =>
-        listPage(db, spools, req.query, {
+      async (req) => {
+        const q = withEntities(db, req.user, req.query, { tagId: "tag" });
+        return listPage(db, spools, q, {
           select: spoolColumns,
           sort: {
             createdAt: spools.createdAt,
@@ -192,11 +199,12 @@ export const filamentRoutes =
             status: spools.status,
           },
           where: [
-            archivedWhere(spools.archivedAt, req.query.archived),
-            taggedWith(db, "spool", spools.id, req.query.tagId),
+            archivedWhere(spools.archivedAt, q.archived),
+            taggedWith(db, "spool", spools.id, q.tagId),
           ],
           // `spoolColumns` shapes the rows, not the table: names added, internal columns left out.
-        }) as unknown as Page<Spool>,
+        }) as unknown as Page<Spool>;
+      },
     );
 
     app.get(

@@ -125,8 +125,8 @@ export const spoolSortFields = [
 /** `filament` is the preset label ("brand material name"). */
 export const filamentPresetFilters = {
   filament: { kind: "text" },
-  brandId: { kind: "select" },
-  materialId: { kind: "select" },
+  brandId: { kind: "entity" },
+  materialId: { kind: "entity" },
   source: sourceFilter,
   use: useFilter,
 } as const satisfies Record<string, ColumnFilter>;
@@ -135,7 +135,7 @@ export const spoolFilters = {
   filament: { kind: "text" },
   remainingGrams: { kind: "number" },
   status: { kind: "select", options: SPOOL_STATUSES },
-  tagId: { kind: "select" },
+  tagId: { kind: "entity" },
 } as const satisfies Record<string, ColumnFilter>;
 
 export type FilamentBrandInput = z.infer<typeof filamentBrandInputSchema>;

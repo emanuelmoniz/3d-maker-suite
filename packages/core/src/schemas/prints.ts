@@ -78,12 +78,12 @@ export const printSortFields = ["startedAt", "title", "project", "outcome", "dur
 export const printFilters = {
   title: { kind: "text" },
   startedAt: { kind: "date" },
-  printerId: { kind: "select" },
-  projectId: { kind: "select" },
+  printerId: { kind: "entity" },
+  projectId: { kind: "entity" },
   /** No column: the order page sets it. */
   orderId: { kind: "select" },
   outcome: { kind: "select", options: PRINT_OUTCOMES },
-  tagId: { kind: "select" },
+  tagId: { kind: "entity" },
   /** Prints that took filament from the spool (no column: the spool page sets it). */
   spoolId: { kind: "select" },
   durationSec: { kind: "number" },

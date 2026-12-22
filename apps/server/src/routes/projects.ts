@@ -45,6 +45,7 @@ import { assertRootEditable, projectAccessOf, rootRule, visibleProjects } from "
 import { projectLabel } from "../lib/catalog.ts";
 import { projectSetupCosts, setupCostColumn } from "../lib/cost.ts";
 import { assertFree, deleteItem } from "../lib/dependents.ts";
+import { withEntities } from "../lib/entityFilter.ts";
 import type { HubChannel } from "../lib/hubChannel.ts";
 import { columnFilter, listPage, taggedWith } from "../lib/list.ts";
 import { assertNumberFree, nextNumber } from "../lib/numbers.ts";
@@ -400,7 +401,8 @@ export const projectsRoutes =
         },
       },
       async (req) => {
-        const { material } = req.query;
+        const q = withEntities(db, req.user, req.query, { tagId: "tag" });
+        const { material } = q;
         const slicerOf = slicerResolver(db, adapters);
         const slicing = slicingOf(
           capableRows(db, adapters, "slice").map((r) => r.row),
@@ -409,8 +411,8 @@ export const projectsRoutes =
           platePresets(db, adapters),
         );
         // The cost is worked out here, not stored: only a sort by it needs every project's.
-        const byCost = req.query.sort?.replace(/^-/, "") === "cost";
-        const page = listPage(db, projects, req.query, {
+        const byCost = q.sort?.replace(/^-/, "") === "cost";
+        const page = listPage(db, projects, q, {
           sort: {
             cost: byCost ? setupCostColumn(db) : sql`null`,
             // The name starts with the number: sorting by it sorts the name as shown.
@@ -428,19 +430,19 @@ export const projectsRoutes =
             slicing,
           },
           where: [
-            archivedWhere(projects.archivedAt, req.query.archived),
+            archivedWhere(projects.archivedAt, q.archived),
             visibleProjects(req.user),
             material &&
               sql`exists (select 1 from json_each(${projects.meta}, '$.materials') where ${columnFilter(sql`value`, material)})`,
-            taggedWith(db, "project", projects.id, req.query.tagId),
-            req.query.spoolId &&
+            taggedWith(db, "project", projects.id, q.tagId),
+            q.spoolId &&
               inArray(
                 projects.id,
                 db
                   .select({ id: prints.projectId })
                   .from(prints)
                   .innerJoin(printFilamentUsages, eq(printFilamentUsages.printId, prints.id))
-                  .where(inArray(printFilamentUsages.spoolId, req.query.spoolId)),
+                  .where(inArray(printFilamentUsages.spoolId, q.spoolId)),
               ),
           ],
         });

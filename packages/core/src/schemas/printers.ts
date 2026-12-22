@@ -114,7 +114,7 @@ export const printerFilters = {
   model: { kind: "text" },
   state: { kind: "select" },
   monitoring: { kind: "select", options: MONITORING_FILTERS },
-  tagId: { kind: "select" },
+  tagId: { kind: "entity" },
   powerW: { kind: "number" },
   prints: { kind: "number" },
   runtimeSec: { kind: "number" },

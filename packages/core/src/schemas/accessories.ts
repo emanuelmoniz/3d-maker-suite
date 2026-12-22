@@ -69,8 +69,8 @@ export const accessoryFilters = {
   name: { kind: "text" },
   type: { kind: "text" },
   state: { kind: "select" },
-  printerId: { kind: "select" },
-  tagId: { kind: "select" },
+  printerId: { kind: "entity" },
+  tagId: { kind: "entity" },
   powerW: { kind: "number" },
   prints: { kind: "number" },
 } as const satisfies Record<string, ColumnFilter>;

@@ -6,6 +6,7 @@ import {
   BUILT_IN_ROLE_IDS,
   effectiveRights,
   HIDDEN_PROJECT,
+  type Permissions,
   PROJECT_TRASH_DIR,
   type ProjectRights,
   type RoleBuiltIn,
@@ -15,8 +16,10 @@ import { eq } from "drizzle-orm";
 import { beforeAll, describe, expect, it, onTestFinished } from "vitest";
 import { buildApp } from "./app.ts";
 import { projectAccess, type RootRule } from "./lib/auth.ts";
+import { modelIdFor } from "./lib/catalog.ts";
 import { hashPassword } from "./lib/password.ts";
 import { setRoots } from "./testRoots.ts";
+import { QUOTE_BODY } from "./testSeed.ts";
 
 const PW = "password123";
 let hash: string;
@@ -178,7 +181,12 @@ describe("project access over HTTP", () => {
     const app = await buildApp(db, { stream: { write: () => true } }, dataDir);
     // Set up in the no-users mode, before anyone logs in.
     const [root] = await setRoots(app, dir);
-    const add = (role: RoleBuiltIn, name: string, s: Switches = {}) =>
+    const add = (
+      role: RoleBuiltIn,
+      name: string,
+      s: Switches = {},
+      permissions: Partial<Permissions> = {},
+    ) =>
       db
         .insert(schema.users)
         .values({
@@ -186,6 +194,7 @@ describe("project access over HTTP", () => {
           displayName: name,
           roleId: BUILT_IN_ROLE_IDS[role],
           passwordHash: hash,
+          permissions,
           projectRights: overrides(s),
         })
         .returning()
@@ -703,5 +712,52 @@ describe("project access over HTTP", () => {
       "projects.editOtherDevices": true,
       "projects.seeAll": false,
     });
+  });
+
+  it("a text filter matches only what the user may read", async () => {
+    const { add, as, db } = await setup();
+    const asAdmin = await as(add("admin", "admin"));
+    const asSolo = await as(add("editor", "solo", { projectsSeeAll: false }));
+    const asNoCosts = await as(add("viewer", "poor", {}, { costs: "none" }));
+
+    const theirs = (await asAdmin("POST", "/api/projects", { name: "Dragon" })).json();
+    const own = (await asSolo("POST", "/api/projects", { name: "Kitten" })).json();
+    const printer = (
+      await asAdmin("POST", "/api/printers", {
+        name: "X1",
+        modelId: modelIdFor(db, "Acme", "X1"),
+        powerW: 100,
+      })
+    ).json();
+    await asAdmin("POST", "/api/prints", {
+      printerId: printer.id,
+      projectId: theirs.id,
+      title: "Theirs",
+      startedAt: "2026-01-01T10:00:00.000Z",
+      durationSec: 3600,
+      outcome: "success",
+    });
+    await asAdmin("POST", "/api/prints", {
+      printerId: printer.id,
+      projectId: own.id,
+      title: "Own",
+      startedAt: "2026-01-01T10:00:00.000Z",
+      durationSec: 3600,
+      outcome: "success",
+    });
+    await asAdmin("POST", "/api/orders", { projectIds: [theirs.id], price: 10 });
+    await asAdmin("POST", "/api/orders", { projectIds: [own.id], price: 10 });
+    await asAdmin("POST", "/api/costs/quotes", { ...QUOTE_BODY, projectIds: [theirs.id] });
+    await asAdmin("POST", "/api/costs/quotes", { ...QUOTE_BODY, projectIds: [own.id] });
+
+    // A hidden project's name is not found by text, in any of the three lists.
+    for (const url of ["/api/prints", "/api/orders", "/api/costs/quotes"])
+      expect((await asSolo("GET", `${url}?projectId=~dragon`)).json().total, url).toBe(0);
+    // Their own project is, by its name and its number.
+    expect((await asSolo("GET", "/api/prints?projectId=~kitten")).json().total).toBe(1);
+    expect((await asSolo("GET", "/api/orders?projectId=~kitten")).json().total).toBe(1);
+    expect((await asSolo("GET", "/api/costs/quotes?projectId=~kitten")).json().total).toBe(1);
+    // Without costs read the orders list is 403, as it always was.
+    expect((await asNoCosts("GET", "/api/orders?clientId=~ana")).statusCode).toBe(403);
   });
 });

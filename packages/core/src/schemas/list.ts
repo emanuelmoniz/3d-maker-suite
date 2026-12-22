@@ -38,8 +38,12 @@ export const archivedFilter = z.enum(["true", "false", "all"]).default("false");
 export type ColumnFilter =
   | { kind: "text" } // ?title=benchy -> contains, case-insensitive
   | { kind: "select"; options?: readonly [string, ...string[]] } // ?outcome=a,b -> IN; no options = ids
+  | { kind: "entity" } // ?clientId=a,b -> ids; ?clientId=~ana -> the ids whose name holds it
   | { kind: "number" } // ?durationSec=600..3600, either side optional
   | { kind: "date" }; // ?startedAt=2026-01-01..2026-03-31, same rules as dateRangeQuery
+
+/** An `entity` filter's value: ids as they are, or the text of the names to match (`~ana`). */
+export type EntityFilter = string[] | { contains: string };
 
 /** `"a..b"` -> [a, b], an empty side is undefined. */
 const rangeParts = z
@@ -65,19 +69,41 @@ const dateRangeFilter = rangeParts
   .pipe(z.tuple([isoDay.optional(), isoDay.optional()]))
   .transform(([from, to]) => ({ from: from && toIso(from), to: to && toIso(to, true) }));
 
-type FilterSchema<C extends ColumnFilter> = C extends { kind: "text" }
-  ? typeof textFilter
-  : C extends { kind: "number" }
-    ? typeof numberRange
-    : C extends { kind: "date" }
-      ? typeof dateRangeFilter
-      : typeof idList;
+/** `~text`: the ids of every row whose name holds the text, any case (1 to 200 characters). */
+const entityFilter: z.ZodType<EntityFilter> = z.string().transform((v, ctx): EntityFilter => {
+  const s = v.trim();
+  if (s.startsWith("~")) {
+    const text = s.slice(1).trim();
+    if (!text || text.length > 200) {
+      ctx.addIssue({ code: "custom", message: "Text after ~ must be 1 to 200 characters" });
+      return z.NEVER;
+    }
+    return { contains: text };
+  }
+  const ids = idList.safeParse(s);
+  if (!ids.success) {
+    ctx.addIssue({ code: "custom", message: ids.error.issues[0]?.message ?? "Expected ids" });
+    return z.NEVER;
+  }
+  return ids.data;
+});
+
+type FilterSchema<C extends ColumnFilter> = C extends { kind: "entity" }
+  ? typeof entityFilter
+  : C extends { kind: "text" }
+    ? typeof textFilter
+    : C extends { kind: "number" }
+      ? typeof numberRange
+      : C extends { kind: "date" }
+        ? typeof dateRangeFilter
+        : typeof idList;
 
 export function filterSchema<C extends ColumnFilter>(f: C): FilterSchema<C> {
   const schemas = {
     text: textFilter,
     number: numberRange,
     date: dateRangeFilter,
+    entity: entityFilter,
     select: f.kind === "select" && f.options ? listOf(z.enum(f.options)) : idList,
   };
   return schemas[f.kind] as FilterSchema<C>;

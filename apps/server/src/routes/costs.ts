@@ -44,6 +44,7 @@ import { projectVisible, type Rights } from "../lib/auth.ts";
 import { projectLabel, quoteLabel } from "../lib/catalog.ts";
 import { costContext } from "../lib/cost.ts";
 import { deleteItem } from "../lib/dependents.ts";
+import { withEntities } from "../lib/entityFilter.ts";
 import { listPage } from "../lib/list.ts";
 import {
   quoteDocumentModel,
@@ -337,7 +338,11 @@ export const costsRoutes =
         },
       },
       async (req) => {
-        const page = listPage(db, quotes, req.query, {
+        const q = withEntities(db, req.user, req.query, {
+          clientId: "client",
+          projectId: "project",
+        });
+        const page = listPage(db, quotes, q, {
           sort: {
             // "2026/001": by year, then by number in the year.
             name: sql`${quotes.year} * 100000 + ${quotes.number}`,
@@ -358,14 +363,14 @@ export const costsRoutes =
             status: quotes.status,
           },
           where: [
-            archivedWhere(quotes.archivedAt, req.query.archived),
-            req.query.projectId &&
+            archivedWhere(quotes.archivedAt, q.archived),
+            q.projectId &&
               inArray(
                 quotes.id,
                 db
                   .select({ id: quoteProjects.quoteId })
                   .from(quoteProjects)
-                  .where(inArray(quoteProjects.projectId, req.query.projectId)),
+                  .where(inArray(quoteProjects.projectId, q.projectId)),
               ),
           ],
         });

@@ -51,6 +51,7 @@ import {
 import { DEFAULT_NOZZLE, machinePresetFor, modelName, printerLabel } from "../lib/catalog.ts";
 import { commentRoutes } from "../lib/comments.ts";
 import { deleteItem } from "../lib/dependents.ts";
+import { withEntities } from "../lib/entityFilter.ts";
 import { imageRoutes } from "../lib/images.ts";
 import { dateRange, listPage, taggedWith } from "../lib/list.ts";
 import { printerUsageColumns, usageRoutes } from "../lib/maintenance.ts";
@@ -169,6 +170,7 @@ export const printersRoutes =
         },
       },
       async (req) => {
+        const q = withEntities(db, req.user, req.query, { tagId: "tag" });
         // The state is in memory, the list in the database: the ids are worked out per request, so
         // the filter is an IN and the sort a CASE, and paging stays in SQL.
         const live = app.printerStatus.all();
@@ -190,7 +192,7 @@ export const printersRoutes =
               sql` `,
             )} ELSE 0 END`
           : sql`0`;
-        const page = listPage(db, printers, req.query, {
+        const page = listPage(db, printers, q, {
           select: { ...getTableColumns(printers), ...usage },
           sort: {
             // The name starts with the number: sorting by it sorts the name as shown (2 before 10).
@@ -215,8 +217,8 @@ export const printersRoutes =
             successRate: usage.successRate,
           },
           where: [
-            taggedWith(db, "printer", printers.id, req.query.tagId),
-            archivedWhere(printers.archivedAt, req.query.archived),
+            taggedWith(db, "printer", printers.id, q.tagId),
+            archivedWhere(printers.archivedAt, q.archived),
             matching && inArray(printers.id, matching),
           ],
         }) as Page<Omit<PrinterRow, "syncOnly">>;

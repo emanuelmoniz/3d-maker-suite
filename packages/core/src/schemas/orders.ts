@@ -53,9 +53,9 @@ export const orderSortFields = ["number", "client", "status", "price", "createdA
 /** Orders table column filters (see `listQuery`). */
 export const orderFilters = {
   number: { kind: "text" },
-  clientId: { kind: "select" },
+  clientId: { kind: "entity" },
   /** Orders that include the project. */
-  projectId: { kind: "select" },
+  projectId: { kind: "entity" },
   status: { kind: "select" },
   createdAt: { kind: "date" },
 } as const satisfies Record<string, ColumnFilter>;

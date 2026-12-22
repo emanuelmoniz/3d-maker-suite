@@ -34,4 +34,11 @@ describe("column filters", () => {
     ])
       expect(q.safeParse(bad).success, JSON.stringify(bad)).toBe(false);
   });
+
+  it("reads an entity filter as ids or as text", () => {
+    expect(q.parse({ printerId: "~ana" })).toMatchObject({ printerId: { contains: "ana" } });
+    expect(q.parse({ printerId: " a,b " })).toMatchObject({ printerId: ["a", "b"] });
+    for (const bad of [{ printerId: "~" }, { printerId: "~   " }])
+      expect(q.safeParse(bad).success, JSON.stringify(bad)).toBe(false);
+  });
 });

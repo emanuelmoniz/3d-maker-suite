@@ -46,6 +46,7 @@ flowchart LR
 - **Catalog:** brands, printer models and printer presets are hard-deleted, and only while nothing points at them (the API answers 409 `in_use` with the dependents). Imported printers keep sending brand/model strings; sync finds or creates the catalog rows.
 - **Archive and delete:** the 16 archivable entities have `archivedAt`; delete is real and refused while something depends on the item (ADR-0018, [the guide](https://emanuelmoniz.github.io/3d-maker-suite/Archive-and-Delete)). History rows keep `ON DELETE RESTRICT` as a backstop.
 - **Dates in queries:** stored as `toISOString()` text, so range filters compare as strings and use the date indexes (`prints.startedAt`).
+- **Filters by name:** a list column of `kind: "entity"` takes ids (`?clientId=a,b`) or `~text` (`?clientId=~ana`), the ids of every row whose shown name holds the text, any case and archived too (`apps/server/src/lib/entityFilter.ts` resolves them before the list runs). A text only matches rows the caller may read, so a filter can't guess a hidden name, and without the read of the entity's module it matches nothing.
 
 ## Domain glossary
 
