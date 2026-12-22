@@ -261,6 +261,10 @@ A change to a template shows on the next document you make. Documents made befor
 1. Open **Settings**, then **Documents**.
 2. Press the reset arrow on **Quote**. It is the shipped template again, and stays the default if it was.
 
+### Bring your templates from another server
+
+Export them there and import them here, see [Import and export](Import-and-Export.md#templates-from-a-file).
+
 ## Related settings
 
 - The company name, address and logo the templates show are in [Company branding](Settings-General.md#company-branding).

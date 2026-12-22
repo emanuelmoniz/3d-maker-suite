@@ -22,7 +22,7 @@ It works the same with or without a hub, and with or without user accounts. With
 
 The **Import** tab says **Data in another app or file? Download the template for what you want to import, copy your data into it, then upload it. Files you exported here earlier can be uploaded as they are.** Its (i) icons: next to **Download template** — **The template lists the columns and what to enter in each.**; next to **Upload a file** — **An .xlsx (the template), a .csv whose first row holds the column names, or a .json list of objects named like the columns. Nothing is saved until you confirm.**
 
-You can import 16 kinds of data. Pick one in **What to import**:
+You can import 18 kinds of data. Pick one in **What to import**:
 
 | Group | Kinds |
 |---|---|
@@ -30,6 +30,7 @@ You can import 16 kinds of data. Pick one in **What to import**:
 | Money | **Clients**, **Quotes**, **Orders**, **Order projects** |
 | Maintenance | **Maintenance types**, **Maintenance** |
 | Catalog | **Printer brands**, **Printer models**, **Filament brands**, **Filament materials** |
+| Templates | **Email templates**, **Document templates**, see [Templates from a file](#templates-from-a-file) |
 
 ### Steps on the tab
 
@@ -64,6 +65,17 @@ The review opens at once. If the file can't be read, the tab says **Couldn't rea
 | **Printer models** | **Picture** only says whether a model has one. A file can't add a picture |
 
 An unknown reference is an invalid row, and the message says which one is missing.
+
+### Templates from a file
+
+**Email templates** and **Document templates** are in the same **What to import** picker, as the files you export on the **Export** tab, see [Templates](#templates) below. Pick one, press **Upload a file** and pick the `.json`. Nothing is sent until you confirm, and a backup is taken first.
+
+- A table opens with one row per template: **Name** (a built-in is marked **Built-in**), **Type** and **What to do**.
+- **What to do** offers **Update mine**, **Create a new one** and **Skip** for a template you have, and **Create a new one** and **Skip** for one you don't. Every built-in is here, so it offers all three.
+- A template you have with the same values starts on **Skip**, with **The same as yours** under it. A built-in you changed starts on **Create a new one**.
+- **Update mine** writes the file's values over the template here; its place as the default for its type stays. A created template whose name one you have already has is imported as `<name> (imported)`.
+- The pictures a template uploaded come with it in the file. Your company logo isn't in the file: each server keeps its own.
+- The file works on another server too, to bring your templates over.
 
 ## Review rows
 
@@ -222,6 +234,7 @@ Only `.json` and `.png` files are read. The zip must be under 100 MB. **Upload a
 | What you see | What to do |
 |---|---|
 | **Couldn't read that file.** | Use the template, a CSV with a header row, or a JSON list |
+| **This isn't a file with these templates.** | Export one on the **Export** tab, then upload it |
 | **Couldn't build the template. Is the server running?** | Check that the server is up, then try again |
 | **Not found, or matches more than one** | Give the number or the exact name of a thing that exists once |
 | **This spool was opened after the print started** | Pick another spool, or none |

@@ -1,8 +1,12 @@
 import type {
   DocumentTemplateInput,
   DocumentTemplateRow,
+  DocumentTemplatesFile,
   EmailTemplateInput,
   EmailTemplateRow,
+  EmailTemplatesFile,
+  TemplateChoice,
+  TemplatesImportResult,
 } from "@3d-maker-suite/core";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "./api.ts";
@@ -60,6 +64,15 @@ function useTemplateActions<K extends Kind>(kind: K) {
     }),
     remove: useMutation({
       mutationFn: (id: string) => api("DELETE", `${path}/${id}`),
+      onSuccess: refresh,
+    }),
+    // The file this kind exports (6.7.0 Step 4b): one choice per template. The body's type is the
+    // same for both kinds, so a component holding both kinds' actions can call it.
+    importFile: useMutation({
+      mutationFn: (body: {
+        file: EmailTemplatesFile | DocumentTemplatesFile;
+        choices: TemplateChoice[];
+      }) => api<TemplatesImportResult>("POST", `${path}/import`, body),
       onSuccess: refresh,
     }),
   };

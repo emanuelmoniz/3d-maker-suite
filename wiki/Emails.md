@@ -276,6 +276,10 @@ A change typed in the **Send quote** window goes into that one email only.
 1. Press the copy button on a template, and edit the copy.
 2. Press the star on the one to use.
 
+### Bring your templates from another server
+
+Export them there and import them here, see [Import and export](Import-and-Export.md#templates-from-a-file).
+
 ## Limits and tips
 
 - Up to 100 email templates, the built-in ones counted, with a subject up to 300 characters and up to 50 sections.

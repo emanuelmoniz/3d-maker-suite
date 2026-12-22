@@ -306,9 +306,10 @@ const settingsTabs: AnyRoute[] = [
   }),
   ...DATA_TABS.map((tab) =>
     // filament + tags + printers: a print's review can add a spool (NewSpoolDialog) and its preset.
+    // settings + emails: the templates' table columns, badges and type labels (6.7.0 Step 4c).
     settingsTab(
       `data/${tab}`,
-      ["import", "integrations", "catalog", "filament", "tags", "printers"],
+      ["import", "integrations", "catalog", "filament", "tags", "printers", "settings", "emails"],
       () => <ImportPage tab={tab} />,
       on("integrations.manage"),
     ),

@@ -92,7 +92,26 @@
   "files": {
     "title": "File",
     "jsonNote": "One .json file with every template and its pictures.",
-    "exportHint": "Upload it on the Import tab, here or on another server. Your company logo isn't in the file."
+    "exportHint": "Upload it on the Import tab, here or on another server. Your company logo isn't in the file.",
+    "templates": {
+      "uploadHint": "The .json file you exported from this list. Nothing is saved until you confirm.",
+      "invalid": "This isn't a file with these templates. Use the .json file from the Export tab.",
+      "table": "Templates in the file",
+      "action": "What to do",
+      "actionOf": "What to do with {{name}}",
+      "create": "Create a new one",
+      "update": "Update mine",
+      "skip": "Skip",
+      "same": "The same as yours",
+      "importedName": "{{name}} (imported)",
+      "submit_one": "Import {{count, number}} template",
+      "submit_other": "Import {{count, number}} templates",
+      "confirmTitle": "Import the templates?",
+      "confirmBody": "Update mine replaces your template with the one in the file. Your default templates stay the default. A backup is taken first.",
+      "done": "Import finished: {{created, number}} created, {{updated, number}} updated.",
+      "view": "View templates",
+      "failed": "Couldn't import, so nothing was changed."
+    }
   },
   "hints": {
     "text": "Any text.",
