@@ -13,6 +13,7 @@ import { Cable, TriangleAlert } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AddDialog } from "../../components/AddDialog.tsx";
+import { Badge } from "../../components/Badge.tsx";
 import { Button } from "../../components/Button.tsx";
 import { DataTable } from "../../components/DataTable.tsx";
 import { EmptyState } from "../../components/EmptyState.tsx";
@@ -233,7 +234,6 @@ export function AccountSources({ type }: { type: AccountType }) {
 
 // One line only: in cards these wrap on their own (ADR-0028).
 const ROW_TEXT = "inline-block line:min-w-32";
-const BADGE = "inline-block shrink-0 rounded-full px-2 py-0.5 text-xs font-medium";
 
 /**
  * Who the source is, on two lines: its type, then its account or printer. What needs attention
@@ -284,18 +284,14 @@ function SourceCell({
         )}
         {signedOut && <SignedOutBadge integration={i} title={title} />}
         {error && (
-          <span title={reason} className={cx(BADGE, "bg-bad/15 text-bad")}>
+          <Badge tone="bad" title={reason}>
             {t("integrations:fold.error")}
             {reason && <span className="sr-only"> {reason}</span>}
-          </span>
+          </Badge>
         )}
-        {paused && (
-          <span className={cx(BADGE, "bg-warn/15 text-warn")}>{t("integrations:fold.paused")}</span>
-        )}
+        {paused && <Badge tone="warn">{t("integrations:fold.paused")}</Badge>}
         {p.pending > 0 && p.mode !== "off" && !paused && (
-          <span className={cx(BADGE, "bg-warn/15 text-warn")}>
-            {t("integrations:policies.pending", { count: p.pending })}
-          </span>
+          <Badge tone="warn">{t("integrations:policies.pending", { count: p.pending })}</Badge>
         )}
       </span>
       {(name || through) && (
@@ -430,12 +426,13 @@ function SignedOutBadge({ integration: i, title }: { integration: Integration; t
       to="/integrations/$id/edit"
       params={{ id: i.id }}
       aria-label={t("integrations:account.signedOutLink", { name: title })}
-      className={cx(BADGE, "bg-warn/15 text-warn underline-offset-2 hover:underline")}
     >
-      {t("integrations:account.signedOut")}
+      <Badge tone="warn" className="underline-offset-2 hover:underline">
+        {t("integrations:account.signedOut")}
+      </Badge>
     </Link>
   ) : (
-    <span className={cx(BADGE, "bg-warn/15 text-warn")}>{t("integrations:account.signedOut")}</span>
+    <Badge tone="warn">{t("integrations:account.signedOut")}</Badge>
   );
 }
 

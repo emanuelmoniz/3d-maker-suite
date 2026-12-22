@@ -3,6 +3,7 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { Plus, Printer, Server } from "lucide-react";
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Badge } from "../../components/Badge.tsx";
 import { Button } from "../../components/Button.tsx";
 import { ConfirmDialog } from "../../components/ConfirmDialog.tsx";
 import { Menu } from "../../components/Menu.tsx";
@@ -28,8 +29,6 @@ import { ERRORS } from "./integrationLabels.ts";
 import { ActionSwitches } from "./PolicyRow.tsx";
 import { RemoveIntegration } from "./RemoveIntegration.tsx";
 import { SyncSources } from "./Sources.tsx";
-
-const badgeClass = "inline-block shrink-0 rounded-full px-2 py-0.5 text-xs font-medium";
 
 /** One card per API (ADR-0021): a block per account, the Add button on the right while open. */
 export function AccountsCard({
@@ -198,24 +197,17 @@ function AccountBlock({ integration: i }: { integration: Integration }) {
                   to="/integrations/$id/edit"
                   params={{ id: i.id }}
                   aria-label={t("integrations:account.signedOutLink", { name: title })}
-                  className={cx(
-                    badgeClass,
-                    "bg-warn/15 text-warn underline-offset-2 hover:underline",
-                  )}
                 >
-                  {t("integrations:account.signedOut")}
+                  <Badge tone="warn" className="underline-offset-2 hover:underline">
+                    {t("integrations:account.signedOut")}
+                  </Badge>
                 </Link>
               ) : (
-                <span
-                  className={cx(
-                    badgeClass,
-                    signedOut ? "bg-warn/15 text-warn" : "bg-ok/15 text-ok",
-                  )}
-                >
+                <Badge tone={signedOut ? "warn" : "ok"}>
                   {signedOut
                     ? t("integrations:account.signedOut")
                     : t("integrations:card.signedIn")}
-                </span>
+                </Badge>
               ))}
           </div>
           {admin && (

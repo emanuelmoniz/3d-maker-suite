@@ -16,6 +16,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ApiError, api } from "../lib/api.ts";
 import { cx, textLink } from "../lib/cx.ts";
+import { Badge } from "./Badge.tsx";
 import { Button } from "./Button.tsx";
 import { ConfirmDialog } from "./ConfirmDialog.tsx";
 import type { Column } from "./DataTable.tsx";
@@ -94,11 +95,7 @@ const DEPENDENTS: Record<DependentType, { key: string; to?: string }> = {
 
 export function ArchivedBadge() {
   const { t } = useTranslation();
-  return (
-    <span className="inline-flex items-center whitespace-nowrap rounded-full bg-warn/15 px-2 py-0.5 text-xs font-medium text-warn">
-      {t("common:archive.archived")}
-    </span>
-  );
+  return <Badge tone="warn">{t("common:archive.archived")}</Badge>;
 }
 
 /** What keeps an item from being deleted, with links. Hidden rows are only counted (ADR-0018). */

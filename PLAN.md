@@ -42,7 +42,7 @@ Only the plan in progress lives here. Earlier plans: 6.6.0 is in its release com
 | 50 | Bare buttons: import, orders and presets | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 49 | The /design page shows every token and component | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 48d | Notice: one box for warnings and errors on a page | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
-| 48c | Badge: the other pills (catalog sources, accounts, archive, filament, quotes list) | todo | Qwen | low | Haiku | Low | Sonnet | Medium |
+| 48c | Badge: the other pills (catalog sources, accounts, archive, filament, quotes list) | ✅ verified | Qwen | low | Haiku | Low | Sonnet | Medium |
 | 48b | Badge: one pill for every state (printers, quotes, maintenance, project folders) | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 48 | Input, Textarea and IconButton | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 47c | The design system's docs: docs/design/, ADR-0030 | ✅ verified | Qwen | medium | Sonnet | Low | Sonnet | Medium |
@@ -1777,7 +1777,7 @@ As in Steps 40 and 44 the layout is judged on the card's inside **minus `shellBo
 - Round 1 · verified · clean · nothing
 
 ### Step 48c - Badge: the other pills (catalog sources, accounts, archive, filament, quotes list)
-**Status:** todo
+**Status:** verified
 **Local builder:** Qwen · low · **Claude builder:** Haiku · Low · **Verifier:** Sonnet · Medium
 **Needs:** Step 48b (Badge)
 **Read first:** `apps/web/src/components/Badge.tsx` · each line of Scope 1
@@ -1793,7 +1793,8 @@ As in Steps 40 and 44 the layout is judged on the card's inside **minus `shellBo
 **Commit:** `refactor(ui): Badge for every other status pill`
 **Handoff:** -
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · clean · nothing
 
 ### Step 48d - Notice: one box for warnings and errors on a page
 **Status:** todo

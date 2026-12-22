@@ -1,5 +1,6 @@
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
+import { Badge, type BadgeTone } from "../../components/Badge.tsx";
 import type { Column } from "../../components/DataTable.tsx";
 import { cx } from "../../lib/cx.ts";
 
@@ -25,18 +26,8 @@ export function SourceBadge({ source, preset }: { source?: string; preset?: bool
   const { t } = useTranslation();
   if (!source) return null;
   const hand = source === "hand";
-  return (
-    <span
-      className={cx(
-        "inline-flex items-center whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium",
-        !hand && "bg-accent-soft text-accent",
-        hand && !preset && "border border-border text-muted",
-        hand && preset && "bg-warn/15 text-warn",
-      )}
-    >
-      {sourceLabel(t, source, preset)}
-    </span>
-  );
+  const tone: BadgeTone = !hand ? "accent" : hand && !preset ? "outline" : "warn";
+  return <Badge tone={tone}>{sourceLabel(t, source, preset)}</Badge>;
 }
 
 /**

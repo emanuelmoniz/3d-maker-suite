@@ -10,6 +10,7 @@ import { Plus, Spool as SpoolIcon } from "lucide-react";
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { archiveColumn } from "../../components/ArchiveActions.tsx";
+import { Badge } from "../../components/Badge.tsx";
 import { ColorChip } from "../../components/ColorChip.tsx";
 import { DataTable } from "../../components/DataTable.tsx";
 import { EmptyState } from "../../components/EmptyState.tsx";
@@ -146,9 +147,9 @@ export function FilamentPage() {
                         {s.remainingGrams != null &&
                           s.remainingGrams <= (prefs?.lowSpoolGrams ?? 0) &&
                           s.status !== "empty" && (
-                            <span className="mr-2 rounded-full bg-warn/15 px-2 py-0.5 text-xs font-medium text-warn">
+                            <Badge tone="warn" className="mr-2">
                               {t("filament:spools.low")}
-                            </span>
+                            </Badge>
                           )}
                         {formatWeight(s.remainingGrams)}
                       </>

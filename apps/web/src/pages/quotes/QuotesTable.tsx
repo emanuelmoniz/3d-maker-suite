@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { Fragment } from "react";
 import { useTranslation } from "react-i18next";
 import { archiveColumn } from "../../components/ArchiveActions.tsx";
+import { Badge } from "../../components/Badge.tsx";
 import { DataTable } from "../../components/DataTable.tsx";
 import { ProjectRef } from "../../components/ProjectRef.tsx";
 import { useClients } from "../../lib/clients.ts";
@@ -62,13 +63,10 @@ export function QuotesTable({
               </Link>
               {/* Only while valid: the server leaves it empty after Valid until (6.5.0 Step 6b). */}
               {q.outdated.length > 0 && (
-                <span
-                  title={t("costs:saved.outdatedHint")}
-                  className="ml-2 inline-block whitespace-nowrap rounded-full bg-warn/15 px-2 py-0.5 text-xs font-medium text-warn"
-                >
+                <Badge tone="warn" title={t("costs:saved.outdatedHint")} className="ml-2">
                   {t("costs:saved.outdated")}
                   <span className="sr-only"> ({t("costs:saved.outdatedHint")})</span>
-                </span>
+                </Badge>
               )}
             </>
           ),
