@@ -51,7 +51,7 @@ Only the plan in progress lives here. Earlier plans: 6.6.0 is in its release com
 | 5c | Settings → Data: import emails | built | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 5b | Import emails, the server part | built | Qwen | xhigh | Sonnet | High | Opus | High |
 | 5 | Settings → Data: export the emails sent | built | Qwen | high | Sonnet | Medium | Opus | High |
-| 4c | Settings → Data: import templates, choosing per template | built | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 4c | Settings → Data: import templates, choosing per template | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 4b | Import templates, the server part: update a template you have, or create a new one | ✅ verified | Qwen | xhigh | Sonnet | High | Opus | High |
 | 4 | Settings → Data: export the email and document templates | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 3c | Document templates: "Use the default accent color" | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
@@ -250,7 +250,7 @@ Worked example: a file with `builtin-quote` (changed) and `a1b2` "Christmas", on
 - Round 1 · verified · small fixes · the import's JSDoc moved from its store type onto `importTemplates`
 
 ### Step 4c - Settings → Data: import templates, choosing per template
-**Status:** built
+**Status:** verified
 **Builder:** Qwen · high · **Verifier:** Sonnet · Medium
 **Needs:** Step 4b
 **Read first:** `apps/web/src/pages/import/ImportPage.tsx` · `apps/web/src/pages/import/ImportFlow.tsx` · `apps/web/src/pages/import/fileKinds.ts` (Step 4) · `apps/web/src/lib/templates.ts` · `apps/web/src/lib/same.ts` · `packages/core/src/schemas/templateFiles.ts`
@@ -268,12 +268,10 @@ Worked example: a file with `builtin-quote` (changed) and `a1b2` "Christmas", on
 **Checks:** `pnpm check:changed --step 4c --e2e e2e/import-templates.e2e.ts e2e/settings-tabs.e2e.ts`
 **Done when:** a file exported in Step 4 is imported from the Import tab, on the same or another server; each built-in in it asks update or create new; nothing changes before the confirm
 **Commit:** `feat(data): import templates, updating yours or creating new ones`
-**Handoff:**
-- Changed: `apps/web/src/pages/import/ImportPage.tsx` - the picker lists the file kinds and renders `TemplatesImport` for them · `apps/web/src/pages/import/TemplatesImport.tsx` - new: reads the exported `.json` in the browser, a choice per template, confirm, `POST …/import` · `apps/web/src/lib/templates.ts` - the new `importFile` mutation · `apps/web/src/router.tsx` - the Data tab loads `settings` and `emails` · `apps/web/src/locales/en/import.json` - the 16 `files.templates` keys · `apps/web/src/pages/import/TemplatesImport.test.tsx` - new component test (3) · `e2e/import-templates.e2e.ts` - new e2e (2) · `wiki/Import-and-Export.md` - "Templates from a file", 18 kinds, a Problems row · `wiki/Emails.md`, `wiki/Documents.md` - a Common tasks line · `README.md` - the Import bullet
-- Checks: `pnpm check:changed --step 4c --e2e e2e/import-templates.e2e.ts e2e/settings-tabs.e2e.ts` → lint PASS · typecheck PASS · i18n:check PASS · wiki:check PASS · vitest related (27 tests) PASS · web build PASS · e2e PASS (10 tests, default timeouts)
-- Doubts: the wiki section under "Import" is "### Templates from a file", not the step's "### Templates": the Export section already owns the `#templates` anchor, and `Emails.md`/`Documents.md` link there for exporting, so a second "Templates" heading would re-point those links to the Import section. Screenshots not re-run: the default Import view is spools, so `import.png` is unchanged.
+**Handoff:** -
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · clean · nothing
 
 ### Step 5 - Settings → Data: export the emails sent
 **Status:** built
