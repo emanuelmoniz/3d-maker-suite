@@ -54,7 +54,7 @@ Only the plan in progress lives here. Earlier plans: 6.6.0 is in its release com
 | 57b | Two pages that scroll sideways on a phone: a preset's layer chips and a catalog image row | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 57 | No word split mid-letter: `break-all` goes, setting names wrap at their `_` | todo | Qwen | medium | Sonnet | Low | Sonnet | Medium |
 | 56b | Filters & Order: Order moves to the next line first, the filters wrap only after | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
-| 56 | Filters & Order: the rule that moves Order first, and its measure (the maths) | todo | Qwen | xhigh | Sonnet | High | Sonnet | Medium |
+| 56 | Filters & Order: the rule that moves Order first, and its measure (the maths) | ✅ verified | Qwen | xhigh | Sonnet | High | Sonnet | Medium |
 | 55 | Cards: a card's fields per row follow the window, so a resize never takes them back | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 54 | Process presets table: "Nozzle" and "Layer" as column names | ✅ verified | Qwen | low | Haiku | Low | Sonnet | Medium |
 | 53b | The default favicon takes the accent color | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
@@ -1394,7 +1394,7 @@ The fix: judge the fields per row on the same width as the layout (the box minus
 - Round 1 · verified · clean · nothing
 
 ### Step 56 - Filters & Order: the rule that moves Order first, and its measure (the maths)
-**Status:** todo
+**Status:** verified
 **Local builder:** Qwen · xhigh · **Claude builder:** Sonnet · High · **Verifier:** Sonnet · Medium
 **Needs:** none
 **Read first:** `apps/web/src/lib/cardLayout.ts` (all: `shellBonus`, and `useCardLayout`'s `measure`, which draws a moment in another layout and puts it back, its `ResizeObserver`, `MutationObserver` and `document.fonts` effects: the hook below is built the same way) · `apps/web/src/lib/cardLayout.test.ts` (the test style) · `apps/web/src/components/ListBar.tsx` lines 150-260 (the card's body: the Filters group, its row, the search's wrapper, the Order group; Step 56b gives them the `data-bar-*` attributes this hook reads)
@@ -1460,9 +1460,11 @@ As in Steps 40 and 44 the layout is judged on the card's inside **minus `shellBo
 **Checks:** `pnpm check:changed --step 56`
 **Done when:** `barLayout` gives the 9 values of Scope 1; its result never goes back to a wider layout as the room shrinks; `useBarLayout` measures as Scope 2 says; nothing uses it yet; the tests pass
 **Commit:** `feat(lists): the Filters & Order card's layout rule, Order moving first`
-**Handoff:** -
+**Handoff:**
+-
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · clean · nothing
 
 ### Step 56b - Filters & Order: Order moves to the next line first, the filters wrap only after
 **Status:** todo
