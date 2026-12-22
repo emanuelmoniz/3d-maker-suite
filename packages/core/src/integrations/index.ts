@@ -17,6 +17,7 @@ import type {
 } from "../schemas/integrations.ts";
 import type { PresetSetting, SlicerPresetKind } from "../schemas/presets.ts";
 import type { SlicerCatalog } from "../schemas/slicerCatalog.ts";
+import type { FilamentCatalog } from "../services/filamentCatalog.ts";
 
 // The contract a vendor package implements (ADR-0003, docs/architecture.md).
 // Adapters return DTOs and never touch the database; the server validates and stores them.
@@ -46,6 +47,11 @@ export interface IntegrationAdapter {
   create?(ctx: IntegrationContext): IntegrationInstance;
   /** The vendor's desktop slicer presets. */
   library?: FilamentLibrary;
+  /**
+   * The copy of the filament catalog shipped with the app, used until a newer one is fetched;
+   * works without internet (ADR-0029). `null` when the vendor has none.
+   */
+  bundledCatalog?(): FilamentCatalog | null;
   /** An account's user presets belong to this slicer library (Catalog → Sources groups them there). */
   presetsLibrary?: string;
   /** Slices a 3MF plate with the vendor's slicer program (ADR-0007). Needs the `slice` capability. */
@@ -131,6 +137,7 @@ export interface IntegrationInstance {
   status?: PrinterStatusSource;
   spools?: SpoolInventorySource;
   spoolUsage?: SpoolUsageTarget;
+  filamentCatalog?: FilamentCatalogSource;
   userPresets?: UserPresetSource;
   /** Who the account is, for its card. Read at sign-in and on each sync; a failure keeps the last. */
   profile?(): Promise<AccountProfile>;
@@ -241,6 +248,17 @@ export interface SpoolUsageTarget {
    * material, name and colour). Asked again for the same `appSpoolId`, it finds the one it made.
    */
   createSpool(s: SpoolToCreate): Promise<{ spoolId: string }>;
+}
+
+/**
+ * A filament catalog source (ADR-0029): the source's current version and the whole catalog. Both
+ * throw `IntegrationError` on failure.
+ */
+export interface FilamentCatalogSource {
+  /** The source's current version, to compare with the stored one before fetching. */
+  version(): Promise<string>;
+  /** The whole catalog, in the bundled format (`filamentCatalogSchema`). */
+  fetch(): Promise<FilamentCatalog>;
 }
 
 /** A slicer's local presets and catalog. Read-only, no account; the server never writes to it. */

@@ -31,7 +31,7 @@ Only the plan in progress lives here. Earlier plans: 6.6.0 is in its release com
 | 20c | Spool form: pick the filament from the Catalog's colors | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 20b | Catalog → Filament: the Filament names and Filament colors tables, entered by hand | todo | Qwen | xhigh | Sonnet | High | Sonnet | Medium |
 | 20 | Catalog: filament names, filament colors and their codes (tables, API, rights) | todo | none | - | Sonnet | High | Opus | High |
-| 19 | Filament codes and the filament catalog format (core) | todo | Qwen | xhigh | Sonnet | High | Opus | High |
+| 19 | Filament codes and the filament catalog format (core) | ✅ verified | Qwen | xhigh | Sonnet | High | Opus | High |
 
 <!-- steps:end -->
 
@@ -55,7 +55,7 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 ## Steps
 
 ### Step 19 - Filament codes and the filament catalog format (core)
-**Status:** todo
+**Status:** verified
 **Local builder:** Qwen · xhigh · **Claude builder:** Sonnet · High · **Verifier:** Opus · High
 **Needs:** Release 6.7.0 (the 6.8.0 steps are built after it)
 **Read first:** `packages/core/src/services/spoolImportMatch.ts` (a pure service with its test, how core is written) · `packages/core/src/integrations/index.ts` lines 1-95 (the adapter contract) · `packages/core/src/index.ts` (exports)
@@ -88,7 +88,8 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 **Commit:** `feat(filament): filament codes and the filament catalog format`
 **Handoff:** -
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · small fixes · the brand index pushes in place instead of copying its list per color; `parseCode("", "UPC-E")` gives null like any empty text (test added)
 
 
 ### Step 20 - Catalog: filament names, filament colors and their codes (tables, API, rights)

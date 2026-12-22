@@ -55,6 +55,8 @@ export * from "./services/duration.ts";
 export * from "./services/email.ts";
 export * from "./services/emailEditing.ts";
 export * from "./services/emailRender.ts";
+export * from "./services/filamentCatalog.ts";
+export * from "./services/filamentCodes.ts";
 export * from "./services/import.ts";
 export * from "./services/importBulk.ts";
 export * from "./services/importMatch.ts";
