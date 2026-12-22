@@ -54,7 +54,7 @@ Only the plan in progress lives here. Earlier plans: 6.6.0 is in its release com
 | 4c | Settings → Data: import templates, choosing per template | built | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 4b | Import templates, the server part: update a template you have, or create a new one | built | Qwen | xhigh | Sonnet | High | Opus | High |
 | 4 | Settings → Data: export the email and document templates | built | Qwen | high | Sonnet | Medium | Sonnet | Medium |
-| 3c | Document templates: "Use the default accent color" | built | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 3c | Document templates: "Use the default accent color" | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 3b | Email templates: "Use the default accent color" | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 3 | The default accent for emails and documents: the app's, or the company's with user accounts | ✅ verified | Qwen | high | Sonnet | Medium | Opus | High |
 | 2 | Settings: pick your own accent color | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
@@ -181,7 +181,7 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 - Round 1 · verified · clean · nothing
 
 ### Step 3c - Document templates: "Use the default accent color"
-**Status:** built
+**Status:** verified
 **Builder:** Qwen · high · **Verifier:** Sonnet · Medium
 **Needs:** Step 3b
 **Read first:** `packages/core/src/schemas/documentSections.ts` lines 310-345 · `apps/server/src/lib/quoteDocument.ts` (`documentModel` at line 204 and its two callers at 339 and 459) · `apps/server/src/lib/document/renderDocument.ts` line 96 · `apps/web/src/pages/settings/documents/PageSettings.tsx` (the accent's `ColorField`)
@@ -197,12 +197,10 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 **Checks:** `pnpm check:changed --step 3c --e2e e2e/document-templates.e2e.ts`
 **Done when:** a document template with the switch on previews and prints in the default accent; one with it off prints exactly as before (the golden document tests pass unchanged)
 **Commit:** `feat(documents): a template can use the default accent color`
-**Handoff:**
-- Changed: `packages/core/src/schemas/documentSections.ts` - the content's `page.accent` is `hex.nullable()` · `apps/server/src/lib/quoteDocument.ts` - `documentModel` takes `accent: string` and fills the content's page accent; both callers pass `defaultAccent(db)` · `apps/server/src/lib/document/renderDocument.ts` - `accent: c.page.accent ?? "#111111"` · `apps/web/src/pages/settings/documents/PageSettings.tsx` - the accent `ColorField` with `fallback={useDefaultAccent()}` and the switch · `apps/web/src/locales/en/settings.json` - `templates.accentDefault`, the new `accentHint` · `packages/core/src/schemas/documentTemplates.test.ts`, `apps/server/src/quoteDocument.test.ts`, `apps/web/src/pages/settings/documents/DocumentTemplatePage.test.tsx`, `e2e/document-templates.e2e.ts` - the tests above (the e2e's first test needed `getByLabel("Accent color", { exact: true })`: the switch's label contains it) · `wiki/Documents.md`, `docs/adr/0026-templates-built-from-sections.md` - the docs above; README line 23 reads fine, unchanged
-- Checks: `pnpm check:changed --step 3c --e2e e2e/document-templates.e2e.ts` → lint PASS · typecheck PASS · i18n:check PASS · wiki:check PASS · vitest related (7 files) PASS · web build PASS · e2e FAIL (2 of 3 pass; the first fails pre-existing, see Doubts)
-- Doubts: the e2e's first test ("a template built from empty…") fails at the lines-table **Print time** pick (`e2e/document-templates.e2e.ts:123`, `waitForResponse` never answered): it fails the same on dev before this step and at `cc4b668c` (before every wip step), deterministically at 30 s, 60 s and 120 s, so it is pre-existing and outside this step's scope; not fixed. The other two tests pass, including the new accent switch. The unit test of the same pick (`DocumentTemplatePage.test.tsx`, "Text with variables") passes.
+**Handoff:** -
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · clean · nothing
 
 ### Step 4 - Settings → Data: export the email and document templates
 **Status:** built
