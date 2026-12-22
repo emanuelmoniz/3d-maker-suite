@@ -233,8 +233,9 @@
       "title": "Process presets",
       "name": "Name",
       "model": "Printer model",
-      "nozzle": "Nozzle diameter (mm)",
-      "layer": "Layer height (mm)"
+      "nozzle": "Nozzle",
+      "layer": "Layer",
+      "layerHeight": "Layer height (mm)"
     }
   },
   "status": {

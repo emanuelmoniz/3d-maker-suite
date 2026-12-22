@@ -82,6 +82,11 @@ test("old catalog and Presets addresses land on their Catalog tab and table", as
   ]);
   for (const name of ["Brands", "Printer models", "Printer presets", "Process presets"])
     await expect(page.getByRole("heading", { name, level: 2 })).toBeVisible();
+  // The process presets table names its columns without the unit; the cells carry it.
+  const process = page.locator("#process-presets");
+  for (const name of ["Nozzle", "Layer"])
+    await expect(process.getByRole("columnheader", { name, exact: true })).toBeVisible();
+  await expect(process.getByRole("columnheader", { name: /diameter|height/i })).toHaveCount(0);
   await page.getByRole("link", { name: "Q1 0.4" }).click();
   await expect(page).toHaveURL(`/catalog/printer-presets/${machine.id}`);
   await expect(page.getByRole("heading", { name: "Q1 0.4", level: 1 })).toBeVisible();

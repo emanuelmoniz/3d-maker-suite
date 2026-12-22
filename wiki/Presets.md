@@ -55,7 +55,7 @@ The table **Printer presets** under **Catalog → Printers**.
 
 ![A process preset page](../docs/images/wiki-process-preset.png)
 
-The table **Process presets** under **Catalog → Printers**. It has the same columns as printer presets, with **Layer height (mm)** after the nozzle.
+The table **Process presets** under **Catalog → Printers**. It has the same columns as printer presets, but the nozzle's is called **Nozzle**, and **Layer** (the layer height) comes after it.
 
 ## Filament presets
 

@@ -56,7 +56,7 @@ Only the plan in progress lives here. Earlier plans: 6.6.0 is in its release com
 | 56b | Filters & Order: Order moves to the next line first, the filters wrap only after | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 56 | Filters & Order: the rule that moves Order first, and its measure (the maths) | todo | Qwen | xhigh | Sonnet | High | Sonnet | Medium |
 | 55 | Cards: a card's fields per row follow the window, so a resize never takes them back | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
-| 54 | Process presets table: "Nozzle" and "Layer" as column names | todo | Qwen | low | Haiku | Low | Sonnet | Medium |
+| 54 | Process presets table: "Nozzle" and "Layer" as column names | ✅ verified | Qwen | low | Haiku | Low | Sonnet | Medium |
 | 53b | The default favicon takes the accent color | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 53 | The default logo takes the accent color (sidebar and sign-in page) | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | Release 6.7.0-alpha.1 | - | ✅ verified | none | - | Haiku | Low | none | - |
@@ -1343,7 +1343,7 @@ Worked example (Clients: search, Mobile, VAT, Email, Not archived; Order 173 px)
 - Round 1 · verified · small fixes · moved shownAccent below readableAccent so its doc comment is back on it
 
 ### Step 54 - Process presets table: "Nozzle" and "Layer" as column names
-**Status:** todo
+**Status:** verified
 **Local builder:** Qwen · low · **Claude builder:** Haiku · Low · **Verifier:** Sonnet · Medium
 **Needs:** none
 **Read first:** `apps/web/src/pages/presets/PresetTables.tsx` `ProcessPresets` (lines ~102-150: the `nozzle` and `layer` columns) · `apps/web/src/pages/presets/PresetPage.tsx` lines ~84-92 (the preset page's Info rows) · `apps/web/src/locales/en/printers.json` `catalog.processPresets` (lines ~232-238)
@@ -1360,7 +1360,8 @@ Worked example (Clients: search, Mobile, VAT, Email, Not archived; Order 173 px)
 **Commit:** `feat(presets): the process presets table says Nozzle and Layer`
 **Handoff:** -
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · clean · nothing
 
 <!-- Resizing and wrapping, asked on 2026-12-22 and measured that day on a copy of the user's data (every page reached by a link, 1440 to 360 px and back, real 15 px scrollbars): Steps 55 to 57b ship in 6.7.0 after the 6.7.0-alpha.1 cut and before the design system; Step 52 closes them too. Steps 58 to 59 are the user's decisions on what the sweep reported (2026-12-22): spool titles become `NNN-Colour` with Brand and Name columns; file-style names wrap after `_`. Left as it is, agreed: a page's sections change height when the sidebar shrinks at 1024 and 768 px (the text uses the room). -->
 

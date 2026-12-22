@@ -87,7 +87,7 @@ function Fields({ kind, row }: { kind: keyof typeof KINDS; row: Row }) {
       </Info>
       <Info label={t("printers:catalog.presets.nozzle")}>{mm(p.nozzleDiameterMm)}</Info>
       {"layerHeightMm" in p && (
-        <Info label={t("printers:catalog.processPresets.layer")}>{mm(p.layerHeightMm)}</Info>
+        <Info label={t("printers:catalog.processPresets.layerHeight")}>{mm(p.layerHeightMm)}</Info>
       )}
     </>
   );
