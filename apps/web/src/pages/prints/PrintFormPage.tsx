@@ -13,6 +13,7 @@ import { PageHeader } from "../../components/PageHeader.tsx";
 import { PickerWithAdd } from "../../components/PickerWithAdd.tsx";
 import { SaveBar, useBack, useChanged, useFormDirty } from "../../components/SaveBar.tsx";
 import { TagPicker } from "../../components/TagPicker.tsx";
+import { Textarea } from "../../components/Textarea.tsx";
 import { useCan } from "../../lib/auth.ts";
 import { isConflict, useCatalogItem, useMachinePresets } from "../../lib/catalog.ts";
 import { spoolName, useFilamentPresets, useSpools } from "../../lib/filament.ts";
@@ -480,14 +481,7 @@ function PrintForm({ print }: { print?: PrintDetail }) {
         </FormField>
         <TagPicker value={tags.value} onChange={tags.onChange} className={fullRow} />
         <FormField label={t("prints:form.notes")} wide>
-          {(p) => (
-            <textarea
-              {...p}
-              name="notes"
-              className={`${inputClass} h-24 py-2`}
-              defaultValue={print?.notes ?? ""}
-            />
-          )}
+          {(p) => <Textarea {...p} name="notes" size="lg" defaultValue={print?.notes ?? ""} />}
         </FormField>
         {save.isError && (
           <p role="alert" className={`text-bad ${fullRow}`}>

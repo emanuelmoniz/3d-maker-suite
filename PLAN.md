@@ -36,7 +36,7 @@ Only the plan in progress lives here. Earlier plans: 6.6.0 is in its release com
 | 52 | Closing: the default logo, the process presets' headers, the resize and wrapping fixes and the design system's screens, the tests again, and new screenshots | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 51 | pnpm design:check: the design system's rules, checked | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 50e | Retired shapes: small corners and small shadows | todo | Qwen | low | Haiku | Low | Sonnet | Medium |
-| 50d | Textareas: every one is a Textarea | todo | Qwen | low | Haiku | Low | Sonnet | Medium |
+| 50d | Textareas: every one is a Textarea | ✅ verified | Qwen | low | Haiku | Low | Sonnet | Medium |
 | 50c | Bare buttons: projects, the shell and the design page | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 50b | Bare buttons: settings, documents and emails | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 50 | Bare buttons: import, orders and presets | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
@@ -1912,7 +1912,7 @@ Keep every behaviour, test id and accessible name: a test that finds a button by
 - Round 1 · verified · small fixes · ThemeToggle `rounded-[5px]` → `rounded-md`
 
 ### Step 50d - Textareas: every one is a Textarea
-**Status:** todo
+**Status:** verified
 **Local builder:** Qwen · low · **Claude builder:** Haiku · Low · **Verifier:** Sonnet · Medium
 **Needs:** Step 50c (the same files: OrderFormPage, DescriptionEditor, EmailPreview), Step 48d (QuoteFormPage)
 **Read first:** `apps/web/src/components/Textarea.tsx` · each `<textarea` below with five lines around it
@@ -1926,9 +1926,10 @@ Keep every behaviour, test id and accessible name: a test that finds a button by
 **Checks:** `pnpm check:changed --step 50d --e2e e2e/clients.e2e.ts e2e/maintenance-history.e2e.ts e2e/orders.e2e.ts e2e/accessories.e2e.ts e2e/record-prints.e2e.ts e2e/quotes.e2e.ts`
 **Done when:** no bare `<textarea>` is left; the fields look as before, with the stronger edge of Step 47
 **Commit:** `refactor(ui): every textarea is a Textarea`
-**Handoff:** -
-**Fix list:** -
-**Verify log:** -
+**Handoff:**
+- Changed: `apps/web/src/pages/clients/ClientFormPage.tsx` · `pages/maintenance/MaintenanceHistory.tsx` · `pages/maintenance/MaintenancePage.tsx` · `pages/orders/OrderFormPage.tsx` · `pages/printers/AccessoryFormPage.tsx` · `pages/printers/Comments.tsx` · `pages/printers/PrinterFormPage.tsx` · `pages/prints/PrintFormPage.tsx` · `pages/projects/DescriptionEditor.tsx` · `pages/quotes/QuoteFormPage.tsx` · `pages/settings/ConfigPages.tsx` (two textareas, both `size="lg"`) · `pages/settings/emails/EmailPreview.tsx` - bare `<textarea>` → `<Textarea>`, `size="lg"` where it was `h-24`; `inputClass` import dropped in Comments and EmailPreview
+- Checks: `pnpm check:changed --step 50d --e2e e2e/clients.e2e.ts e2e/maintenance-history.e2e.ts e2e/orders.e2e.ts e2e/accessories.e2e.ts e2e/record-prints.e2e.ts e2e/quotes.e2e.ts` → PASS (lint, typecheck, i18n:check, vitest related 12 files, web build, e2e 28 tests)
+- Doubts: `grep -rn "<textarea" apps/web/src --include=*.tsx` still finds the test-file mocks (`DocumentTemplatePage.test.tsx`, `EmailTemplatePage.test.tsx`) that stand in for the rich-text editors; they are not app code, so left as they are
 
 ### Step 50e - Retired shapes: small corners and small shadows
 **Status:** todo

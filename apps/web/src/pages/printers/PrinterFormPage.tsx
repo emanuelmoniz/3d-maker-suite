@@ -10,6 +10,7 @@ import { PageHeader } from "../../components/PageHeader.tsx";
 import { ReviewLevelField } from "../../components/ReviewLevelField.tsx";
 import { SaveBar, useBack, useFormDirty } from "../../components/SaveBar.tsx";
 import { TagPicker } from "../../components/TagPicker.tsx";
+import { Textarea } from "../../components/Textarea.tsx";
 import { isConflict, useCatalogPicker, useModelInfo } from "../../lib/catalog.ts";
 import { dateInputToIso, formatNumber, isoToDateInput } from "../../lib/format.ts";
 import { useAdapterName } from "../../lib/integrations.ts";
@@ -264,12 +265,7 @@ function PrinterForm({ printer }: { printer?: PrinterDetail }) {
       </FormField>
       <FormField label={t("printers:form.warrantyNotes")}>
         {(p) => (
-          <textarea
-            {...p}
-            name="warrantyNotes"
-            className={`${inputClass} h-20 py-2`}
-            defaultValue={printer?.warrantyNotes ?? ""}
-          />
+          <Textarea {...p} name="warrantyNotes" defaultValue={printer?.warrantyNotes ?? ""} />
         )}
       </FormField>
       <TagPicker value={tags.value} onChange={tags.onChange} className={fullRow} />

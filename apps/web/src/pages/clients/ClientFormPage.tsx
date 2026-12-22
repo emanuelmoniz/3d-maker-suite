@@ -9,6 +9,7 @@ import { HintIcon } from "../../components/HintIcon.tsx";
 import { ItemMissing } from "../../components/ItemMissing.tsx";
 import { PageHeader } from "../../components/PageHeader.tsx";
 import { SaveBar, useBack, useFormDirty } from "../../components/SaveBar.tsx";
+import { Textarea } from "../../components/Textarea.tsx";
 import { ApiError } from "../../lib/api.ts";
 import { useClient, useSaveClient } from "../../lib/clients.ts";
 
@@ -90,14 +91,7 @@ export function ClientForm({
       </div>
       {input("country", t("clients:form.country"))}
       <FormField label={t("clients:form.notes")}>
-        {(p) => (
-          <textarea
-            {...p}
-            name="notes"
-            className={`${inputClass} h-20 py-2`}
-            defaultValue={client?.notes ?? ""}
-          />
-        )}
+        {(p) => <Textarea {...p} name="notes" defaultValue={client?.notes ?? ""} />}
       </FormField>
       <fieldset className="grid gap-2 border-t border-border pt-4">
         <legend className="float-left font-medium">

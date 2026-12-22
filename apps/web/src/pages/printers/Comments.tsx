@@ -1,7 +1,8 @@
 import { CircleCheck, Pin, PinOff, RotateCcw, Trash2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Button } from "../../components/Button.tsx";
-import { FormField, inputClass } from "../../components/FormField.tsx";
+import { FormField } from "../../components/FormField.tsx";
+import { Textarea } from "../../components/Textarea.tsx";
 import { Write } from "../../components/Write.tsx";
 import { cx } from "../../lib/cx.ts";
 import { formatDateTime } from "../../lib/format.ts";
@@ -104,11 +105,10 @@ export function Comments({ base }: { base: string }) {
         >
           <FormField label={t("printers:comments.label")}>
             {(p) => (
-              <textarea
+              <Textarea
                 {...p}
                 name="body"
                 required
-                className={`${inputClass} h-20 py-2`}
                 placeholder={t("printers:comments.placeholder")}
               />
             )}

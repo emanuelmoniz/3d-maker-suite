@@ -69,6 +69,7 @@ import {
   type SliceSetupFile,
   useNewPlates,
 } from "../../components/SliceSetup.tsx";
+import { Textarea } from "../../components/Textarea.tsx";
 import { Write } from "../../components/Write.tsx";
 import { api } from "../../lib/api.ts";
 import { useCan } from "../../lib/auth.ts";
@@ -1505,14 +1506,7 @@ function QuoteForm({ ctx, editing }: { ctx: CostContext; editing?: Quote }) {
             }}
           >
             <FormField label={t("costs:saved.notes")}>
-              {(p) => (
-                <textarea
-                  {...p}
-                  className={`${inputClass} h-20 py-2`}
-                  value={notes}
-                  onChange={(e) => setNotes(e.target.value)}
-                />
-              )}
+              {(p) => <Textarea {...p} value={notes} onChange={(e) => setNotes(e.target.value)} />}
             </FormField>
             {mayWrite && (
               // Both buttons stay on one line, from 375 px up.

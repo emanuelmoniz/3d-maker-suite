@@ -1,8 +1,8 @@
 import { Monitor, Smartphone } from "lucide-react";
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { inputClass } from "../../../components/FormField.tsx";
 import { HintIcon } from "../../../components/HintIcon.tsx";
+import { Textarea } from "../../../components/Textarea.tsx";
 import { cx } from "../../../lib/cx.ts";
 
 /**
@@ -97,10 +97,11 @@ export function EmailPreview({
             {t("emails:editor.plainText")}
             <HintIcon text={t("emails:editor.plainTextHint")} />
           </label>
-          <textarea
+          <Textarea
             id={textId}
             readOnly
-            className={cx(inputClass, "h-40 resize-y py-2 font-mono text-sm")}
+            size="xl"
+            className="resize-y font-mono text-sm"
             value={text}
           />
         </div>

@@ -9,6 +9,7 @@ import { ItemMissing } from "../../components/ItemMissing.tsx";
 import { PageHeader } from "../../components/PageHeader.tsx";
 import { SaveBar, useBack, useFormDirty } from "../../components/SaveBar.tsx";
 import { TagPicker } from "../../components/TagPicker.tsx";
+import { Textarea } from "../../components/Textarea.tsx";
 import {
   useAccessory,
   useAccessoryTypes,
@@ -237,12 +238,7 @@ function AccessoryForm({ accessory, prefill = {} }: { accessory?: Accessory; pre
       </FormField>
       <FormField label={t("printers:form.warrantyNotes")}>
         {(p) => (
-          <textarea
-            {...p}
-            name="warrantyNotes"
-            className={`${inputClass} h-20 py-2`}
-            defaultValue={accessory?.warrantyNotes ?? ""}
-          />
+          <Textarea {...p} name="warrantyNotes" defaultValue={accessory?.warrantyNotes ?? ""} />
         )}
       </FormField>
       <TagPicker value={tags.value} onChange={tags.onChange} className={fullRow} />

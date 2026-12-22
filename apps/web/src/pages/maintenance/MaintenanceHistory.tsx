@@ -9,6 +9,7 @@ import { DateInput } from "../../components/DateInput.tsx";
 import { FormDialog } from "../../components/FormDialog.tsx";
 import { FormField, inputClass } from "../../components/FormField.tsx";
 import { Section } from "../../components/Section.tsx";
+import { Textarea } from "../../components/Textarea.tsx";
 import { useCan, useMe } from "../../lib/auth.ts";
 import {
   dateInputToIso,
@@ -203,14 +204,7 @@ export function MaintenanceHistory({
               )}
             </FormField>
             <FormField label={t("maintenance:log.notes")}>
-              {(p) => (
-                <textarea
-                  {...p}
-                  name="notes"
-                  className={`${inputClass} h-20 py-2`}
-                  defaultValue={editing.notes ?? ""}
-                />
-              )}
+              {(p) => <Textarea {...p} name="notes" defaultValue={editing.notes ?? ""} />}
             </FormField>
           </div>
         )}

@@ -13,6 +13,7 @@ import { FormField, inputClass } from "../../components/FormField.tsx";
 import { HintIcon } from "../../components/HintIcon.tsx";
 import { REVIEW_LEVEL_LABELS } from "../../components/ReviewLevelField.tsx";
 import { cardGrid, Section } from "../../components/Section.tsx";
+import { Textarea } from "../../components/Textarea.tsx";
 import { useAlertCoverage } from "../../lib/alerts.ts";
 import { useCan } from "../../lib/auth.ts";
 import { textLink } from "../../lib/cx.ts";
@@ -129,9 +130,9 @@ export function PrintsConfigPage() {
               </FormField>
               <FormField label={t("settings:prints.label")} hint={t("settings:prints.hint")}>
                 {(p) => (
-                  <textarea
+                  <Textarea
                     {...p}
-                    className={`${inputClass} h-24 py-2`}
+                    size="lg"
                     key={`reasons-${reasons}`}
                     defaultValue={reasons}
                     onChange={(e) => set({ failureReasons: toLines(e.target.value) })}
@@ -415,9 +416,9 @@ function LinesInput({
 }) {
   const text = lines.join("\n");
   return (
-    <textarea
+    <Textarea
       {...p}
-      className={`${inputClass} h-24 py-2`}
+      size="lg"
       key={text}
       defaultValue={text}
       required

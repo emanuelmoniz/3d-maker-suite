@@ -14,6 +14,7 @@ import { DataTable } from "../../components/DataTable.tsx";
 import { DateInput } from "../../components/DateInput.tsx";
 import { EmptyState } from "../../components/EmptyState.tsx";
 import { FormField, inputClass } from "../../components/FormField.tsx";
+import { Textarea } from "../../components/Textarea.tsx";
 import { Write } from "../../components/Write.tsx";
 import { textLink } from "../../lib/cx.ts";
 import { dateInputToIso, formatDate, formatDuration, formatNumber } from "../../lib/format.ts";
@@ -136,7 +137,7 @@ export function LogDialog({
             )}
           </FormField>
           <FormField label={t("maintenance:log.notes")}>
-            {(p) => <textarea {...p} name="notes" className={`${inputClass} h-20 py-2`} />}
+            {(p) => <Textarea {...p} name="notes" />}
           </FormField>
           {log.isError && (
             <p role="alert" className="text-bad">

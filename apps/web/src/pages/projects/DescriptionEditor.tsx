@@ -5,6 +5,7 @@ import { Combobox } from "../../components/Combobox.tsx";
 import { ConfirmDialog } from "../../components/ConfirmDialog.tsx";
 import { FormField, inputClass } from "../../components/FormField.tsx";
 import { Markdown } from "../../components/Markdown.tsx";
+import { Textarea } from "../../components/Textarea.tsx";
 import { isConflict } from "../../lib/catalog.ts";
 import { cx } from "../../lib/cx.ts";
 import { uploadProjectFile, useProjectFolders } from "../../lib/projectFiles.ts";
@@ -150,15 +151,12 @@ export function DescriptionEditor({
             {t("projects:form.description")}
           </label>
           <h3 className="hidden font-medium lg:block">{t("projects:form.descriptionPreview")}</h3>
-          <textarea
+          <Textarea
             id={editorId}
+            size="editor"
             aria-label={t("projects:form.description")}
             disabled={loading}
-            className={cx(
-              inputClass,
-              "mt-1 h-96 resize-y py-2 font-mono",
-              view === "preview" && "hidden lg:block",
-            )}
+            className={cx("mt-1 resize-y font-mono", view === "preview" && "hidden lg:block")}
             value={value.text}
             placeholder={loading ? t("projects:form.descriptionLoading") : undefined}
             onChange={(e) => onChange({ ...value, text: e.target.value })}

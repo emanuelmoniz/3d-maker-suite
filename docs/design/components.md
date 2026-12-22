@@ -202,7 +202,7 @@ Source: `apps/web/src/components/Input.tsx`.
 
 A styled textarea, the same border and error tint as an `Input`, with its own padding.
 
-- `size` is `"md"` (a note, `h-20`) or `"lg"` (a longer answer, `h-24`). A textarea is always `Textarea`; the height comes from `size`, never a stacked class on `className`.
+- `size` is `"md"` (a note, `h-20`), `"lg"` (a longer answer, `h-24`), `"xl"` (a read-only text, `h-40`) or `"editor"` (a full editor, `h-96`). A textarea is always `Textarea`; the height comes from `size`, never a stacked class on `className`.
 - Use it in a `FormField` render prop, as `Input`.
 
 Source: `apps/web/src/components/Textarea.tsx`.

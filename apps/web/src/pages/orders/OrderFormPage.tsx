@@ -10,6 +10,7 @@ import { ItemMissing } from "../../components/ItemMissing.tsx";
 import { PageHeader } from "../../components/PageHeader.tsx";
 import { PickerWithAdd } from "../../components/PickerWithAdd.tsx";
 import { SaveBar, useBack, useChanged, useFormDirty } from "../../components/SaveBar.tsx";
+import { Textarea } from "../../components/Textarea.tsx";
 import { ApiError } from "../../lib/api.ts";
 import { useClient, useClients } from "../../lib/clients.ts";
 import { quoteName, useQuote, useQuotes } from "../../lib/cost.ts";
@@ -211,14 +212,7 @@ function OrderForm({ order, quote }: { order?: OrderDetail; quote?: Quote }) {
           )}
         </FormField>
         <FormField label={t("orders:form.notes")} wide>
-          {(p) => (
-            <textarea
-              {...p}
-              name="notes"
-              className={`${inputClass} h-20 py-2`}
-              defaultValue={order?.notes ?? ""}
-            />
-          )}
+          {(p) => <Textarea {...p} name="notes" defaultValue={order?.notes ?? ""} />}
         </FormField>
         {!projectIds.length && (
           <p className={`text-muted ${fullRow}`}>{t("orders:form.needsProject")}</p>
