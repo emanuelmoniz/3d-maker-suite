@@ -212,7 +212,7 @@ const initial = (ctx: CostContext): Form => ({
   laborHours: 0,
   laborRate: ctx.quoteDefaults.laborRatePerHour / 100,
   projectLaborHours: 0,
-  projectLaborRate: ctx.quoteDefaults.laborRatePerHour / 100,
+  projectLaborRate: ctx.quoteDefaults.projectLaborRatePerHour / 100,
   failureMarginPct: ctx.quoteDefaults.failureMarginPct,
   markupPct: ctx.quoteDefaults.markupPct,
   discounts: NO_DISCOUNTS,

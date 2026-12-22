@@ -27,6 +27,7 @@ export type NumKey =
   | "accessoryLifetimeHours"
   | "gramsPerHour"
   | "laborRatePerHour"
+  | "projectLaborRatePerHour"
   | "failureMarginPct"
   | "markupPct"
   | "lowSpoolGrams"
@@ -138,7 +139,9 @@ export function ConfigPage({
             : undefined
       }
       step={
-        key === "energyCostPerKwh" || key === "laborRatePerHour"
+        key === "energyCostPerKwh" ||
+        key === "laborRatePerHour" ||
+        key === "projectLaborRatePerHour"
           ? 0.01
           : key.endsWith("Pct")
             ? 0.1

@@ -8,6 +8,7 @@ import {
   openFilter,
   openSections,
   pick,
+  saveChanges,
   seedFilament,
   seedProject,
   uploadQuoteFile,
@@ -627,6 +628,26 @@ test("quotes: labor for the whole quote is added to the labor per print", async 
   const made = page.waitForEvent("download");
   await doc.getByRole("button", { name: "Generate" }).click();
   expect((await made).suggestedFilename()).toBe(`${Y}-001.pdf`);
+});
+
+test("quotes settings: both labor rates start a new quote", async ({ page }) => {
+  await page.goto("/quotes/settings");
+  const labor = page.getByLabel("Labor rate (per hour)", { exact: true });
+  const project = page.getByLabel("Project labor rate (per hour)");
+  await expect(labor).toHaveValue("10");
+  await expect(project).toHaveValue("35");
+  await labor.fill("12");
+  await project.fill("40");
+  await saveChanges(page);
+  await page.reload();
+  await expect(labor).toHaveValue("12");
+  await expect(project).toHaveValue("40");
+
+  // A new quote starts from them, each from its own (6.7.0 Step 32b).
+  await page.goto("/quotes/new");
+  await openSections(page, "Print by hand");
+  await expect(page.getByLabel("Labor rate per hour")).toHaveValue("12");
+  await expect(page.getByLabel("Project labor rate (per hour)")).toHaveValue("40");
 });
 
 test("quotes: number fields can be emptied, and take a comma or a period", async ({

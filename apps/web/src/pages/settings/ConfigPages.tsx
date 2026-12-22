@@ -52,8 +52,17 @@ export function CostsConfigPage() {
           <>
             <div className={cardGrid}>
               <Section title={t("settings:sections.costs")}>
-                <FormField label={t("settings:costs.laborRate")}>
+                <FormField
+                  label={t("settings:costs.laborRate")}
+                  hint={t("settings:costs.laborRateHint")}
+                >
                   {(p) => num("laborRatePerHour", p)}
+                </FormField>
+                <FormField
+                  label={t("settings:costs.projectLaborRate")}
+                  hint={t("settings:costs.projectLaborRateHint")}
+                >
+                  {(p) => num("projectLaborRatePerHour", p)}
                 </FormField>
                 <FormField label={t("settings:costs.failureMargin")}>
                   {(p) => num("failureMarginPct", p)}

@@ -131,9 +131,9 @@ The **Pricing** card starts with **Prints** and its hint, **How many times the w
 |---|---|---|---|
 | **Prints** | How many prints the client wants. It multiplies everything above | Yes | `3` |
 | **Labor (hours per print)** | Your time for one print | No | `0.5` |
-| **Labor rate per hour** | Starts at the default of the settings | No | `12.00` |
+| **Labor rate per hour** | Starts at **Labor rate (per hour)** in [Quotes settings](Quotes-Settings.md#costs) | No | `12.00` |
 | **Project labor (hours)** | Work done once for the whole quote, such as design or setup. The number of prints doesn't multiply it; it is added to the labor per print | No | `1.5` |
-| **Project labor rate (per hour)** | Starts at the default of the settings | No | `12.00` |
+| **Project labor rate (per hour)** | Starts at **Project labor rate (per hour)** in [Quotes settings](Quotes-Settings.md#costs) | No | `12.00` |
 | **Failure margin (%)** | Covers failed prints. Added on production cost only, so a quote with nothing produced has none | No | `5` |
 | **Markup on production cost (%)** | Your profit. Added on production cost only | No | `30` |
 

@@ -36,7 +36,7 @@ Only the plan in progress lives here. Earlier plans: 6.6.0 is in its release com
 | 34 | Cards with a checkbox: the box in the middle, the second line under the name | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 33b | Spool color: a bigger tile with a color card, a click copies the HEX | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 33 | No pictures in list cards: thumbnails, logos and model pictures go | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
-| 32b | Quotes settings: "Labor rate (per hour)" and "Project labor rate (per hour)" | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 32b | Quotes settings: "Labor rate (per hour)" and "Project labor rate (per hour)" | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 32 | Quote settings: a labor rate and a project labor rate of their own (the setting and the server) | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 29 | Filters & Order: a slim card, closed at first, with Filters and Order labels | ✅ verified | Qwen | high | Sonnet | Medium | Opus | High |
 | 28b | Server lists name the order the API sends | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
@@ -780,7 +780,7 @@ Worked example: a file with `builtin-quote` (changed) and `a1b2` "Christmas", on
 - Round 1 · verified · clean · nothing
 
 ### Step 32b - Quotes settings: "Labor rate (per hour)" and "Project labor rate (per hour)"
-**Status:** todo
+**Status:** verified
 **Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
 **Needs:** Step 32
 **Read first:** `apps/web/src/pages/settings/ConfigPages.tsx` lines 35-65 (`CostsConfigPage`, the Costs `Section`) · `apps/web/src/pages/settings/ConfigPage.tsx` lines 20-40 (the number keys) and 115-150 (`num`) · `apps/web/src/pages/quotes/QuoteFormPage.tsx` lines 205-225 (the new quote's start values) · `e2e/accounting-settings.e2e.ts` line 62
@@ -795,9 +795,11 @@ Worked example: a file with `builtin-quote` (changed) and `a1b2` "Christmas", on
 **Checks:** `pnpm check:changed --step 32b --e2e e2e/quotes.e2e.ts e2e/accounting-settings.e2e.ts`
 **Done when:** Quotes settings shows **Labor rate (per hour)** (10) and **Project labor rate (per hour)** (35) in Costs; a new quote's **Labor rate per hour** and **Project labor rate (per hour)** start from them, each from its own
 **Commit:** `feat(quotes): a project labor rate in Quotes settings`
-**Handoff:** -
+**Handoff:**
+-
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · clean · nothing
 
 ### Step 33 - No pictures in list cards: thumbnails, logos and model pictures go
 **Status:** todo

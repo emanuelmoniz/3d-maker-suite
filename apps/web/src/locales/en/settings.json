@@ -299,7 +299,10 @@
     "accessoryCount": "Count accessories in costs",
     "accessoryCountHint": "Prints made while an accessory was on the printer pay its wear and maintenance too.",
     "accessoryMaintenanceHint": "Spreads what you logged on an accessory's maintenance tasks over its runtime.",
-    "laborRate": "Labor rate per hour (pricing calculator)",
+    "laborRate": "Labor rate (per hour)",
+    "laborRateHint": "Where a new quote's labor rate per print starts.",
+    "projectLaborRate": "Project labor rate (per hour)",
+    "projectLaborRateHint": "Where a new quote's project labor rate starts: work done once for the whole quote, such as design or setup.",
     "failureMargin": "Failure margin % (pricing calculator)",
     "markup": "Markup % on production cost (quotes)",
     "lifetimes": "Printer and accessory lifetimes are in <printers>Printers settings</printers>."

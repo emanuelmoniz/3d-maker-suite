@@ -59,7 +59,7 @@ test("accounting: the switch hides the module and brings it back", async ({ page
   await expect(page.getByLabel("Currency")).toBeVisible();
   await page.getByRole("link", { name: "Cost settings: wear and pricing" }).click();
   await expect(page).toHaveURL(/\/quotes\/settings$/);
-  await expect(page.getByLabel("Labor rate per hour (pricing calculator)")).toBeVisible();
+  await expect(page.getByLabel("Labor rate (per hour)", { exact: true })).toBeVisible();
 
   // Project and print pages drop their accounting parts; saving the print keeps its order.
   await page.goto(`/projects/${project.id}`);

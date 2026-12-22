@@ -27,11 +27,12 @@ The first card holds the rates a new quote starts from. Your currency and the en
 
 | Field | What it means | Required | Example |
 |---|---|---|---|
-| **Labor rate per hour (pricing calculator)** | The labor rate a new quote starts with: both of its labor rates, the one per print and the [project labor](Quotes.md#pricing), start with it | No | `12.00` |
+| **Labor rate (per hour)** | The rate a new quote's labor per print starts with | No | `10.00` |
+| **Project labor rate (per hour)** | The rate a new quote's [project labor](Quotes.md#pricing) starts with: work done once, such as design or setup | No | `35.00` |
 | **Failure margin % (pricing calculator)** | The failure margin a new quote starts with | No | `5` |
 | **Markup % on production cost (quotes)** | The markup a new quote starts with | No | `30` |
 
-The last three are only starting values. Each quote has its own, and a saved quote keeps its own. See [Pricing](Quotes.md#pricing) for how they are used.
+Out of the box they are `10` and `35`. All four are only starting values. Each quote has its own, and a saved quote keeps its own. See [Pricing](Quotes.md#pricing) for how they are used.
 
 ## Printers
 
@@ -61,7 +62,7 @@ These switches, and the lifetimes, are where each plate's [Production cost](Proj
 
 | Value | Where it shows |
 |---|---|
-| **Labor rate**, **Failure margin**, **Markup** | The starting values of a new quote's **Pricing** |
+| **Labor rate**, **Project labor rate**, **Failure margin**, **Markup** | The starting values of a new quote's **Pricing** |
 | **Count printers in costs**, maintenance, and **Printer lifetime** ([Printers settings](Printers-Settings.md#general)) | **Printer wear** and **Maintenance** in a print, a project and a quote. A project's estimate and a quote use the printer's rate with the accessories on it now, unless a plate's [Production cost](Projects.md#production-cost) changes it |
 | Accessory settings | The same lines, for prints made with the accessory installed |
 
@@ -78,7 +79,7 @@ A change applies to costs worked out from now on. A print's cost, and the cost o
 ### Change what a new quote starts with
 
 1. Open the gear, then **Costs**.
-2. Set **Labor rate per hour**, **Failure margin %** and **Markup %**.
+2. Set **Labor rate (per hour)**, **Project labor rate (per hour)**, **Failure margin %** and **Markup %**.
 3. Open **New quote**. The **Pricing** fields have the new values.
 
 ## Related settings
