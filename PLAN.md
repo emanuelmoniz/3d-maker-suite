@@ -49,7 +49,7 @@ Only the plan in progress lives here. Earlier plans: 6.6.0 is in its release com
 | 47b | Dialogs: three named widths | todo | Qwen | low | Haiku | Low | Sonnet | Medium |
 | 47 | Colors: text on a red fill, a darker warning yellow, and stronger input edges | todo | Qwen | low | Haiku | Low | Sonnet | Medium |
 | 59 | Long names wrap after an underscore, not mid-word | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
-| 58b | Spools list: the title is the number and the colour, with Brand and Name columns | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 58b | Spools list: the title is the number and the colour, with Brand and Name columns | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 58 | Spools list: sort by number and by name, filter by brand and by name (the API) | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 57b | Two pages that scroll sideways on a phone: a preset's layer chips and a catalog image row | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 57 | No word split mid-letter: `break-all` goes, setting names wrap at their `_` | ✅ verified | Qwen | medium | Sonnet | Low | Sonnet | Medium |
@@ -1587,7 +1587,7 @@ As in Steps 40 and 44 the layout is judged on the card's inside **minus `shellBo
 - Round 1 · verified · clean · nothing
 
 ### Step 58b - Spools list: the title is the number and the colour, with Brand and Name columns
-**Status:** todo
+**Status:** verified
 **Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
 **Needs:** Step 58
 **Read first:** `apps/web/src/pages/filament/FilamentPage.tsx` (all, 190 lines: the columns) · `apps/web/src/lib/filament.ts` lines 100-116 (`spoolName`) · `apps/web/src/pages/presets/PresetTables.tsx` lines 46-54 (a Brand column with `filter: "brandId"` and `filterOptions`) · `wiki/Filament.md` lines 34-46 (the Columns table and the paragraph under it) · `e2e/list-cards.e2e.ts` the `"filament: a spool's color tile…"` test
@@ -1617,7 +1617,8 @@ As in Steps 40 and 44 the layout is judged on the card's inside **minus `shellBo
 **Commit:** `feat(filament): a spool's title is its number and colour, with Brand and Name columns`
 **Handoff:** -
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · clean · nothing
 
 ### Step 59 - Long names wrap after an underscore, not mid-word
 **Status:** todo

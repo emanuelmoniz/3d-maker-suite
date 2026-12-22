@@ -6,6 +6,7 @@ import {
   filamentOf,
   hasHorizontalScroll,
   openListBar,
+  searchList,
   seedFilament,
   seedModel,
   seedPrinter,
@@ -475,6 +476,40 @@ test("filament: a spool's color tile opens its card and copies the HEX", async (
   await page.setViewportSize(phone);
   const narrow = await tile.boundingBox();
   expect(Math.abs((narrow?.width ?? 0) - 40)).toBeLessThanOrEqual(1);
+});
+
+// Step 58b: the Spools list's title is the spool's number and colour; Brand and Name are columns
+// after it, and the Spool search still finds any word of the whole name.
+test("filament: a spool's title is its number and colour, with Brand and Name", async ({
+  page,
+  app,
+}) => {
+  const preset = await seedFilament(app.api);
+  await app.api("POST", "/api/filament/spools", {
+    ...filamentOf(preset),
+    name: "Basic",
+    colorHex: "#950051",
+    colorName: "Plum",
+    initialGrams: 1000,
+  });
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/filament");
+  const spools = table(page, "Spools");
+  const link = page.getByRole("link", { name: "001-Plum", exact: true });
+  await expect(link).toBeVisible();
+  await expect(spools.getByRole("columnheader", { name: "Spool" })).toBeVisible();
+  await expect(spools.getByRole("columnheader", { name: "Brand" })).toBeVisible();
+  await expect(spools.getByRole("columnheader", { name: "Name" })).toBeVisible();
+  const row = spools.getByRole("row").filter({ has: link });
+  await expect(row).toContainText("Acme");
+  await expect(row).toContainText("PLA Basic");
+  await searchList(page, "Spool", "acme");
+  await expect(link).toBeVisible();
+  await page.setViewportSize(phone);
+  const card = spools.getByRole("row").filter({ hasText: "Plum" });
+  await expect(titleLink(card)).toHaveText("001-Plum");
+  await expect(labels(card, "Brand")).toBeVisible();
+  await expect(labels(card, "Name")).toBeVisible();
 });
 
 // Step 41: in the one-line layout every header sits on the header row's middle - a plain

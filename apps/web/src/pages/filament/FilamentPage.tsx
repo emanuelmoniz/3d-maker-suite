@@ -1,4 +1,10 @@
-import { SPOOL_STATUSES, type Spool, spoolFilters, spoolPricePerKg } from "@3d-maker-suite/core";
+import {
+  SPOOL_STATUSES,
+  type Spool,
+  spoolFilament,
+  spoolFilters,
+  spoolPricePerKg,
+} from "@3d-maker-suite/core";
 import { Link } from "@tanstack/react-router";
 import { Plus, Spool as SpoolIcon } from "lucide-react";
 import { useEffect } from "react";
@@ -13,7 +19,7 @@ import { SyncButton } from "../../components/SyncButton.tsx";
 import { Write } from "../../components/Write.tsx";
 import { useCatalogWithArchived } from "../../lib/catalog.ts";
 import { textLink } from "../../lib/cx.ts";
-import { spoolName } from "../../lib/filament.ts";
+import { spoolName, spoolTitle } from "../../lib/filament.ts";
 import { formatCurrency, formatWeight } from "../../lib/format.ts";
 import { useListPage, useUrlListQuery } from "../../lib/list.ts";
 import { usePreferences } from "../../lib/preferences.ts";
@@ -51,6 +57,7 @@ export function FilamentPage() {
   );
   // Archived ones too: a spool keeps the material it has.
   const materials = useCatalogWithArchived("filament-materials").data;
+  const brands = useCatalogWithArchived("filament-brands").data;
   const tagColumn = useTagColumn<Spool>("spool");
   const spoolPrice = (s: Spool) => {
     const perKg = spoolPricePerKg(
@@ -103,17 +110,32 @@ export function FilamentPage() {
                 columns={[
                   {
                     id: "filament",
-                    header: t("filament:spools.filament"),
+                    header: t("filament:spools.spool"),
                     cell: (s) => (
                       <span className="flex items-center gap-2">
                         <ColorChip hex={s.colorHex} name={s.colorName} />
                         <Link to="/filament/spools/$id" params={{ id: s.id }} className={textLink}>
-                          {spoolName(t, s)}
+                          {spoolTitle(t, s)}
                         </Link>
                       </span>
                     ),
-                    sort: "filament",
+                    sort: "number",
                     filter: "filament",
+                  },
+                  {
+                    id: "brand",
+                    header: t("filament:spools.brand"),
+                    cell: (s) => s.brand,
+                    sort: "filament",
+                    filter: "brandId",
+                    filterOptions: (brands ?? []).map((b) => ({ value: b.id, label: b.name })),
+                  },
+                  {
+                    id: "name",
+                    header: t("filament:spools.filamentName"),
+                    cell: (s) => spoolFilament({ material: s.material, name: s.name }),
+                    sort: "name",
+                    filter: "name",
                   },
                   {
                     id: "remaining",

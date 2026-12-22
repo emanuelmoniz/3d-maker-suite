@@ -114,6 +114,13 @@ export const spoolName = (t: TFunction, s: Spool) =>
     color: s.colorName || s.colorHex,
   });
 
+/** A spool's title in the Spools list: "012-Scarlet Red", its number and colour (6.7.0 Step 58b). */
+export const spoolTitle = (t: TFunction, s: Spool) =>
+  t("filament:spools.shortName", {
+    number: String(s.number).padStart(3, "0"),
+    color: s.colorName || s.colorHex,
+  });
+
 /**
  * The spools by id, with their names and what is left: a printer's live status shows the spool
  * matched to each slot (6.4.0 Step 15). Empty without the right to read filament.

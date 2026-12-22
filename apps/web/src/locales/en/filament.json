@@ -48,6 +48,8 @@
     "low": "Low",
     "error": "Couldn't save the spool.",
     "name": "{{number}}-{{filament}} {{color}}",
+    "spool": "Spool",
+    "shortName": "{{number}}-{{color}}",
     "number": "Number",
     "numberHint": "Leave empty for the next free number.",
     "numberTaken": "Another spool already has this number. It may be archived.",
