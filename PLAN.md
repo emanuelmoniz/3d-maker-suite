@@ -48,7 +48,7 @@ Only the plan in progress lives here. Earlier plans: 6.6.0 is in its release com
 | 8 | Projects: one layout, the list | built | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 7 | Search, filters and sort in a bar above every list | built | none | - | Sonnet | High | Opus | High |
 | 6 | Filters by client, project, printer… also take text (the API part) | built | none | - | Opus | High | Opus | High |
-| 5c | Settings → Data: import emails | built | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 5c | Settings → Data: import emails | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 5b | Import emails, the server part | ✅ verified | Qwen | xhigh | Sonnet | High | Opus | High |
 | 5 | Settings → Data: export the emails sent | ✅ verified | Qwen | high | Sonnet | Medium | Opus | High |
 | 4c | Settings → Data: import templates, choosing per template | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
@@ -318,7 +318,7 @@ Worked example: a file with `builtin-quote` (changed) and `a1b2` "Christmas", on
 - Round 1 · verified · small fixes · the import reads the zip twice (JSON first, then each needed file stored as it comes) instead of holding every file in memory; an email's entry name must match its id, once (else 400, not a 500 on the insert), with a test
 
 ### Step 5c - Settings → Data: import emails
-**Status:** built
+**Status:** verified
 **Builder:** Qwen · high · **Verifier:** Sonnet · Medium
 **Needs:** Step 5b
 **Read first:** `apps/web/src/pages/import/TemplatesImport.tsx` (Step 4c) · `apps/web/src/pages/import/ImportPage.tsx` · `apps/web/src/pages/import/fileKinds.ts` · `apps/web/src/lib/emails.ts` · `apps/web/src/pages/settings/BackupSection.tsx` lines 140-200 (an upload with progress)
@@ -334,19 +334,10 @@ Worked example: a file with `builtin-quote` (changed) and `a1b2` "Christmas", on
 **Checks:** `pnpm check:changed --step 5c --e2e e2e/emails.e2e.ts e2e/settings-tabs.e2e.ts`
 **Done when:** a zip from Step 5 is imported from the Import tab, on the same or another server, and its emails show in the history with their messages and files
 **Commit:** `feat(data): import emails into the history`
-**Handoff:**
-- Changed: `apps/web/src/pages/import/fileKinds.ts` - the Emails kind is importable; the Import tab offers it with `settings.emails` and `costs` at Write (the API's rule), the Export tab unchanged
-- Changed: `apps/web/src/lib/emails.ts` - `useImportEmails(onProgress)`: `uploadWithProgress` to `POST /api/emails/import` as `application/zip`, invalidates `["emails"]`
-- Changed: `apps/web/src/pages/import/EmailsImport.tsx` - new: the card (picker, **Upload a file** `accept=".zip"`), the `ConfirmDialog` with the file's name and the progress bar, the errors in the dialog (`invalid_file`, `zip_too_large`, `file_too_large`), the `role="status"` done line with the **View emails** link
-- Changed: `apps/web/src/pages/import/ImportPage.tsx` - renders `EmailsImport` for the `emails` kind
-- Changed: `apps/web/src/locales/en/import.json` - `files.emails.*` keys (uploadHint, confirm, added/skipped plurals, done, view, invalid, tooLarge, failed)
-- Changed: `e2e/emails.e2e.ts` - the history test ends with: export the zip, Clean the last email, import it back (history shows it, sink got nothing new), import again (already there), a non-export `.zip` shows its message
-- Changed: `e2e/settings-tabs.e2e.ts` - the Import tab offers Emails now
-- Changed: `wiki/Import-and-Export.md` - 19 kinds, the History row and **Emails from a file** (adds only, never sends, the rights, links on another server), two **Problems and fixes** rows · `wiki/Emails.md` - the history bullet links the import · README line 27 - emails in the Import bullet
-- Checks: `pnpm check:changed --step 5c --e2e e2e/emails.e2e.ts e2e/settings-tabs.e2e.ts` → lint PASS, typecheck PASS, i18n:check PASS, wiki:check PASS, vitest related (4 files) PASS, web build PASS, e2e (21 tests) PASS
-- Doubts: the progress bar's aria-label reuses `projects:files.uploading` ("Uploading {{name}}…") since the step's key list has none; the "too large" row's fix ("clean older emails, then export and import again") is my wording, not the step's
+**Handoff:** -
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · clean · nothing
 
 <!-- Steps 6 to 18: every list becomes cards. The design all of them share, approved by the user on 2026-12-21:
 - A list is a set of cards. One line per card, with column headers on top, when every card fits on one line without wrapping; else all cards of the page show several lines: the title without a label, every other field under its label. The list measures itself, no screen sizes.
