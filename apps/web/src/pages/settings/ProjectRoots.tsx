@@ -72,7 +72,8 @@ export function ProjectRoots() {
     },
     {
       id: "remove",
-      header: "",
+      header: t("common:table.actions"),
+      rowActions: "corner",
       cell: (r) => (
         <Button
           variant="ghost"

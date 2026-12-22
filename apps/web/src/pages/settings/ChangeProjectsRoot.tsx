@@ -1,18 +1,14 @@
-import type { ProjectFolderRow, ProjectRelinkResult } from "@3d-maker-suite/core";
+import type { ProjectFolderRow, ProjectRelinkResult, Root } from "@3d-maker-suite/core";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import type { TFunction } from "i18next";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AddDialog } from "../../components/AddDialog.tsx";
+import type { BulkRow } from "../../components/ArchiveActions.tsx";
 import { Button } from "../../components/Button.tsx";
 import { Combobox } from "../../components/Combobox.tsx";
 import { ConfirmDialog } from "../../components/ConfirmDialog.tsx";
-import {
-  type Column,
-  DataTable,
-  filtersOf,
-  type ListQuery,
-  viewOf,
-} from "../../components/DataTable.tsx";
+import { type Column, DataTable, type ListQuery } from "../../components/DataTable.tsx";
 import { FormDialog } from "../../components/FormDialog.tsx";
 import { FormField } from "../../components/FormField.tsx";
 import { HintIcon } from "../../components/HintIcon.tsx";
@@ -44,8 +40,17 @@ type Skipped = {
 /** What Change folder or Unlink did; `skipped` stay selected. */
 type Outcome = { done: string; skipped: Skipped[] };
 
+/** A folder as the list names it: its path, or its path and the machine it is on. */
+const rootLabel = (t: TFunction, roots: Root[], id: string | null) => {
+  const r = roots.find((x) => x.id === id);
+  if (!r) return "";
+  return r.deviceName
+    ? t("settings:projects.relink.rootOn", { path: r.path, device: r.deviceName })
+    : r.path;
+};
+
 /** What the last change did: how many were done, and each skipped project with its reason. */
-function RelinkSummary({ result, rows }: { result: Outcome; rows: ProjectFolderRow[] }) {
+function RelinkSummary({ result, rows }: { result: Outcome; rows: BulkRow[] }) {
   const { t } = useTranslation();
   return (
     <>
@@ -61,7 +66,7 @@ function RelinkSummary({ result, rows }: { result: Outcome; rows: ProjectFolderR
             return (
               <li key={s.id} className="wrap-anywhere">
                 {t("settings:projects.relink.skip", {
-                  project: row ? projectName(t, row) : s.id,
+                  project: row?.name ?? s.id,
                   reason: s.usedBy
                     ? t("settings:projects.relink.skips.used_by", {
                         project: projectName(t, s.usedBy),
@@ -77,19 +82,29 @@ function RelinkSummary({ result, rows }: { result: Outcome; rows: ProjectFolderR
   );
 }
 
-/** The table: filter and select projects, then Change root… on the bar. Mounted while the dialog is open. */
-function RelinkForm({ onClose }: { onClose: () => void }) {
+/**
+ * The bar over ticked projects: Change root… and Unlink, each asking first. The skipped ones stay
+ * selected, listed with why.
+ */
+function RelinkBar({
+  rows,
+  clear,
+  done,
+  roots,
+}: {
+  rows: BulkRow[];
+  clear: () => void;
+  done: (blocked: string[]) => void;
+  roots: Root[];
+}) {
   const { t } = useTranslation();
-  const rows = useProjectFolders().data ?? [];
-  const roots = useRoots();
-  const relink = useRelinkProjects();
   const qc = useQueryClient();
-  const [query, setQuery] = useState<ListQuery>({});
-  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const relink = useRelinkProjects();
   const [rootId, setRootId] = useState("");
   const [move, setMove] = useState(false);
   const [editing, setEditing] = useState(false);
   const [unlinking, setUnlinking] = useState(false);
+  const [outcome, setOutcome] = useState<Outcome | null>(null);
   // Unlink and keep: nothing on disk changes, and scans leave the folders alone (`release`).
   const unlink = useMutation({
     mutationFn: async (ids: string[]) => {
@@ -102,35 +117,127 @@ function RelinkForm({ onClose }: { onClose: () => void }) {
       return { count: ids.length - skipped.length, skipped };
     },
     onSuccess: (r) => {
-      setSelected(new Set(r.skipped.map((s) => s.id)));
+      setOutcome({
+        done: t("settings:projects.relink.unlinked", { count: r.count }),
+        skipped: r.skipped,
+      });
+      done(r.skipped.map((s) => s.id));
       setUnlinking(false);
       void qc.invalidateQueries({ queryKey: ["projects"] });
     },
   });
-  const outcome: Outcome | undefined = relink.data
-    ? {
-        done: t("settings:projects.relink.moved", { count: relink.data.moved.length }),
-        skipped: relink.data.skipped,
-      }
-    : unlink.data && {
-        done: t("settings:projects.relink.unlinked", { count: unlink.data.count }),
-        skipped: unlink.data.skipped,
-      };
   const dismiss = () => {
     relink.reset();
     unlink.reset();
   };
-  const endSelection = () => {
-    setSelected(new Set());
-    dismiss();
-  };
-  const rootLabel = (id: string | null) => {
-    const r = roots.find((x) => x.id === id);
-    if (!r) return "";
-    return r.deviceName
-      ? t("settings:projects.relink.rootOn", { path: r.path, device: r.deviceName })
-      : r.path;
-  };
+
+  return (
+    <>
+      <SelectionBar count={rows.length} onClear={clear}>
+        <Button
+          onClick={() => {
+            dismiss();
+            setRootId("");
+            setMove(false);
+            setEditing(true);
+          }}
+        >
+          {t("settings:projects.relink.action")}
+        </Button>
+        <Button
+          variant="danger"
+          onClick={() => {
+            dismiss();
+            setUnlinking(true);
+          }}
+        >
+          {t("settings:projects.relink.unlink", { count: rows.length })}
+        </Button>
+      </SelectionBar>
+      <SelectionResult open={!!outcome} onDismiss={() => setOutcome(null)}>
+        {outcome && <RelinkSummary result={outcome} rows={rows} />}
+      </SelectionResult>
+      <FormDialog
+        open={editing}
+        title={t("settings:projects.relink.submit", { count: rows.length })}
+        submitLabel={t("settings:projects.relink.confirmLabel")}
+        busy={relink.isPending}
+        error={relink.isError ? t("settings:projects.relink.error") : undefined}
+        onCancel={() => setEditing(false)}
+        onSubmit={() =>
+          relink.mutate(
+            { ids: rows.map((r) => r.id), rootId, move },
+            {
+              // Done ones leave the selection; skipped ones stay, listed with why.
+              onSuccess: (result) => {
+                setOutcome({
+                  done: t("settings:projects.relink.moved", { count: result.moved.length }),
+                  skipped: result.skipped,
+                });
+                done(result.skipped.map((s) => s.id));
+                setEditing(false);
+              },
+            },
+          )
+        }
+      >
+        <FormField label={t("settings:projects.relink.newRoot")}>
+          {(p) => (
+            <Combobox
+              {...p}
+              required
+              placeholder={t("settings:projects.relink.pickRoot")}
+              value={rootId}
+              onChange={setRootId}
+              options={roots
+                .filter((r) => r.canEdit)
+                .map((r) => ({ value: r.id, label: rootLabel(t, roots, r.id) }))}
+            />
+          )}
+        </FormField>
+        <div className="flex items-center gap-1.5">
+          <label className="flex items-center gap-2">
+            <input type="checkbox" checked={move} onChange={(e) => setMove(e.target.checked)} />
+            {t("settings:projects.relink.moveFiles")}
+          </label>
+          <HintIcon text={t("settings:projects.relink.hint")} />
+        </div>
+        {/* Says what Change root will do, so no second confirm is needed. */}
+        {rootId && (
+          <p className="text-muted wrap-anywhere">
+            {t(move ? "settings:projects.relink.confirmMove" : "settings:projects.relink.confirm", {
+              count: rows.length,
+              path: rootLabel(t, roots, rootId),
+            })}
+          </p>
+        )}
+      </FormDialog>
+      <ConfirmDialog
+        open={unlinking}
+        title={t("settings:projects.relink.unlinkTitle", { count: rows.length })}
+        description={t("settings:projects.relink.unlinkBody")}
+        confirmLabel={unlink.isPending ? t("common:bulk.working") : t("projects:folder.unlink")}
+        onCancel={() => setUnlinking(false)}
+        onConfirm={() => {
+          if (!unlink.isPending) unlink.mutate(rows.map((r) => r.id));
+        }}
+      >
+        {unlink.isError && (
+          <p role="alert" className="text-bad">
+            {t("projects:folder.error")}
+          </p>
+        )}
+      </ConfirmDialog>
+    </>
+  );
+}
+
+/** The table: filter and select projects, then Change root… on the bar. Mounted while the dialog is open. */
+function RelinkForm({ onClose }: { onClose: () => void }) {
+  const { t } = useTranslation();
+  const rows = useProjectFolders().data ?? [];
+  const roots = useRoots();
+  const [query, setQuery] = useState<ListQuery>({});
 
   const dataColumns: Column<ProjectFolderRow>[] = [
     {
@@ -144,10 +251,10 @@ function RelinkForm({ onClose }: { onClose: () => void }) {
     {
       id: "root",
       header: t("settings:projects.relink.root"),
-      cell: (r) => rootLabel(r.rootId),
-      sortValue: (r) => rootLabel(r.rootId),
+      cell: (r) => rootLabel(t, roots, r.rootId),
+      sortValue: (r) => rootLabel(t, roots, r.rootId),
       filterValue: (r) => r.rootId ?? "",
-      filterOptions: roots.map((r) => ({ value: r.id, label: rootLabel(r.id) })),
+      filterOptions: roots.map((r) => ({ value: r.id, label: rootLabel(t, roots, r.id) })),
       filterEntity: true,
     },
     {
@@ -175,165 +282,25 @@ function RelinkForm({ onClose }: { onClose: () => void }) {
       ],
     },
   ];
-  // Filters and sort cover every row, then it is paged: "select all" acts on all the filtered ones.
-  const visible = viewOf(dataColumns, rows, query).filter((r) => r.canEdit);
-  const allSelected = visible.length > 0 && visible.every((r) => selected.has(r.id));
-  const someSelected = visible.some((r) => selected.has(r.id));
-  const columns: Column<ProjectFolderRow>[] = [
-    {
-      id: "select",
-      header: "",
-      headerCell: (
-        <input
-          type="checkbox"
-          aria-label={t("settings:projects.relink.selectAll", { count: visible.length })}
-          checked={allSelected}
-          disabled={!visible.length}
-          ref={(el) => {
-            if (el) el.indeterminate = someSelected && !allSelected;
-          }}
-          onChange={() =>
-            setSelected((s) => {
-              const next = new Set(s);
-              for (const r of visible) allSelected ? next.delete(r.id) : next.add(r.id);
-              return next;
-            })
-          }
-        />
-      ),
-      cell: (r) => (
-        <input
-          type="checkbox"
-          aria-label={t("settings:projects.relink.select", { project: projectName(t, r) })}
-          checked={selected.has(r.id)}
-          disabled={!r.canEdit}
-          onChange={() =>
-            setSelected((s) => {
-              const next = new Set(s);
-              if (!next.delete(r.id)) next.add(r.id);
-              return next;
-            })
-          }
-        />
-      ),
-    },
-    ...dataColumns,
-  ];
-
   return (
     <div className="grid gap-4">
       <DataTable
         label={t("settings:projects.relink.table")}
-        // Sticks with the list bar, so both stay in sight on a long table.
-        notice={
-          <>
-            <SelectionResult open={!!outcome} onDismiss={dismiss}>
-              {outcome && <RelinkSummary result={outcome} rows={rows} />}
-            </SelectionResult>
-            <SelectionBar count={selected.size} onClear={endSelection}>
-              <Button
-                onClick={() => {
-                  dismiss();
-                  setRootId("");
-                  setMove(false);
-                  setEditing(true);
-                }}
-              >
-                {t("settings:projects.relink.action")}
-              </Button>
-              <Button
-                variant="danger"
-                onClick={() => {
-                  dismiss();
-                  setUnlinking(true);
-                }}
-              >
-                {t("settings:projects.relink.unlink", { count: selected.size })}
-              </Button>
-            </SelectionBar>
-          </>
-        }
-        columns={columns}
+        select={{
+          can: true,
+          name: (r) => projectName(t, r),
+          // Select all takes every row the filters leave that you can edit.
+          when: (r) => r.canEdit,
+          bar: (s) => <RelinkBar {...s} roots={roots} />,
+        }}
+        columns={dataColumns}
         rows={rows}
         rowKey={(r) => r.id}
-        client={{
-          query,
-          onQueryChange: (q) => {
-            if (filtersOf(q) !== filtersOf(query)) endSelection();
-            setQuery(q);
-          },
-        }}
+        client={{ query, onQueryChange: setQuery }}
       />
       <div>
         <Button onClick={onClose}>{t("common:actions.close")}</Button>
       </div>
-      <FormDialog
-        open={editing}
-        title={t("settings:projects.relink.submit", { count: selected.size })}
-        submitLabel={t("settings:projects.relink.confirmLabel")}
-        busy={relink.isPending}
-        error={relink.isError ? t("settings:projects.relink.error") : undefined}
-        onCancel={() => setEditing(false)}
-        onSubmit={() =>
-          relink.mutate(
-            { ids: [...selected], rootId, move },
-            {
-              // Done ones leave the selection; skipped ones stay, listed with why.
-              onSuccess: (result) => {
-                setSelected(new Set(result.skipped.map((s) => s.id)));
-                setEditing(false);
-              },
-            },
-          )
-        }
-      >
-        <FormField label={t("settings:projects.relink.newRoot")}>
-          {(p) => (
-            <Combobox
-              {...p}
-              required
-              placeholder={t("settings:projects.relink.pickRoot")}
-              value={rootId}
-              onChange={setRootId}
-              options={roots
-                .filter((r) => r.canEdit)
-                .map((r) => ({ value: r.id, label: rootLabel(r.id) }))}
-            />
-          )}
-        </FormField>
-        <div className="flex items-center gap-1.5">
-          <label className="flex items-center gap-2">
-            <input type="checkbox" checked={move} onChange={(e) => setMove(e.target.checked)} />
-            {t("settings:projects.relink.moveFiles")}
-          </label>
-          <HintIcon text={t("settings:projects.relink.hint")} />
-        </div>
-        {/* Says what Change root will do, so no second confirm is needed. */}
-        {rootId && (
-          <p className="text-muted wrap-anywhere">
-            {t(move ? "settings:projects.relink.confirmMove" : "settings:projects.relink.confirm", {
-              count: selected.size,
-              path: rootLabel(rootId),
-            })}
-          </p>
-        )}
-      </FormDialog>
-      <ConfirmDialog
-        open={unlinking}
-        title={t("settings:projects.relink.unlinkTitle", { count: selected.size })}
-        description={t("settings:projects.relink.unlinkBody")}
-        confirmLabel={unlink.isPending ? t("common:bulk.working") : t("projects:folder.unlink")}
-        onCancel={() => setUnlinking(false)}
-        onConfirm={() => {
-          if (!unlink.isPending) unlink.mutate([...selected]);
-        }}
-      >
-        {unlink.isError && (
-          <p role="alert" className="text-bad">
-            {t("projects:folder.error")}
-          </p>
-        )}
-      </ConfirmDialog>
     </div>
   );
 }

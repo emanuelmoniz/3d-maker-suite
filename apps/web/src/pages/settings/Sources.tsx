@@ -252,7 +252,7 @@ export function StateLines({
           id: "item",
           header: t("settings:sources.columns.item"),
           width: LINE_COLUMNS.item,
-          cell: (r) => <span className="inline-block min-w-44 font-medium">{r.item}</span>,
+          cell: (r) => <span className="inline-block line:min-w-44 font-medium">{r.item}</span>,
         },
         {
           id: "on",
@@ -283,6 +283,7 @@ export function StateLines({
           header: t("settings:sources.columns.actions"),
           headerCell: <span className="sr-only">{t("settings:sources.columns.actions")}</span>,
           width: LINE_COLUMNS.actions,
+          rowActions: "corner",
           cell: (r: StateLine) => <span className="flex justify-end">{r.menu}</span>,
         },
       ]}

@@ -39,7 +39,7 @@ Only the plan in progress lives here. Earlier plans: 6.6.0 is in its release com
 | 16 | Filament review as cards | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 15 | A file's versions as cards | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 14b | Cards: users, roles, templates, emails, logs, hub and stats | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
-| 14 | Cards: sources, integrations and project folders | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 14 | Cards: sources, integrations and project folders | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 13 | Cards: titles and labels of the main lists | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 12 | Lists are cards: one line when they fit, several lines when they don't | ✅ verified | none | - | Opus | High | Opus | High |
 | 11 | The filter and sort bar stays in view while scrolling | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
@@ -609,7 +609,7 @@ Worked example: a file with `builtin-quote` (changed) and `a1b2` "Christmas", on
 - Round 1 · verified · clean · nothing
 
 ### Step 14 - Cards: sources, integrations and project folders
-**Status:** todo
+**Status:** verified
 **Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
 **Needs:** Step 12
 **Read first:** `apps/web/src/pages/settings/AccountSources.tsx` lines 55-70 (`COL`), 170-240 and 540-665 · `apps/web/src/pages/settings/Sources.tsx` lines 225-290 · `e2e/sources-table.e2e.ts`
@@ -625,9 +625,11 @@ Worked example: a file with `builtin-quote` (changed) and `a1b2` "Christmas", on
 **Checks:** `pnpm check:changed --step 14 --e2e e2e/sources-table.e2e.ts e2e/project-folder.e2e.ts e2e/integrations-edit.e2e.ts e2e/consumers.e2e.ts`
 **Done when:** the Sources and Consumers tabs, an integration's runs and the project folders are cards that never scroll sideways; every switch, Edit and `⋯` works in both layouts
 **Commit:** `feat(settings): sources and project folders as cards`
-**Handoff:** -
+**Handoff:**
+-
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · clean · nothing
 
 ### Step 14b - Cards: users, roles, templates, emails, logs, hub and stats
 **Status:** todo

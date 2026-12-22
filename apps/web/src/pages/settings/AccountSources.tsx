@@ -58,11 +58,11 @@ const EMPTY: Record<AccountType, { title: string; body: string }> = {
 };
 // Each block is its own table: the same widths keep the columns in line from one to the next.
 export const COL = {
-  item: "min-w-44",
-  // Cells never wrap (DataTable), so the schedule wraps itself: else it runs over the next column.
-  when: "min-w-48 whitespace-normal",
-  what: "inline-block min-w-44",
-  how: "inline-block min-w-48",
+  // One line only: in cards the list's own widths take over, and the list decides what fits.
+  item: "line:min-w-44",
+  when: "line:min-w-48",
+  what: "inline-block line:min-w-44",
+  how: "inline-block line:min-w-48",
 };
 /**
  * Another line, of any source, that also sets the weight of the spools a line tracks usage for
@@ -223,6 +223,7 @@ export function AccountSources({ type }: { type: AccountType }) {
           header: t("settings:sources.columns.actions"),
           headerCell: <span className="sr-only">{t("settings:sources.columns.actions")}</span>,
           width: LINE_COLUMNS.actions,
+          rowActions: "corner",
           cell: (r) => <SourceActions row={r} />,
         },
       ]}
@@ -230,8 +231,8 @@ export function AccountSources({ type }: { type: AccountType }) {
   );
 }
 
-// Cells never wrap (DataTable); these do, so the table fits a laptop.
-const ROW_TEXT = "inline-block min-w-32 whitespace-normal";
+// One line only: in cards these wrap on their own (ADR-0028).
+const ROW_TEXT = "inline-block line:min-w-32";
 const BADGE = "inline-block shrink-0 rounded-full px-2 py-0.5 text-xs font-medium";
 
 /**
@@ -645,6 +646,7 @@ export function PolicyLines({
             header: t("settings:sources.columns.actions"),
             headerCell: <span className="sr-only">{t("settings:sources.columns.actions")}</span>,
             width: LINE_COLUMNS.actions,
+            rowActions: "corner",
             cell: (r) => (
               <span className="flex items-center justify-end gap-1">
                 {admin && (

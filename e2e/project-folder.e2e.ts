@@ -144,7 +144,7 @@ test("change projects' root: moves the selection, reports a conflict, touches no
   await folder.getByLabel(from).check();
   await folder.getByRole("button", { name: "Apply" }).click();
   await expect(dialog.getByRole("row")).toHaveCount(3); // header + 2
-  const all = dialog.getByRole("checkbox", { name: "Select all 2 projects shown" });
+  const all = dialog.getByRole("checkbox", { name: "Select all matching rows, on every page" });
   await all.focus();
   await page.keyboard.press("Space");
   await expect(all).toBeChecked();
