@@ -23,6 +23,7 @@ import { useNavigate, useParams, useRouterState, useSearch } from "@tanstack/rea
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ItemMissing } from "../../../components/ItemMissing.tsx";
+import { Notice } from "../../../components/Notice.tsx";
 import { PageHeader } from "../../../components/PageHeader.tsx";
 import { SaveBar } from "../../../components/SaveBar.tsx";
 import { documentLabels, useDocumentPreview } from "../../../lib/cost.ts";
@@ -368,10 +369,7 @@ function Editor({ row, start }: { row: DocumentTemplateRow | null; start: StartF
             }}
           >
             {warnings.length > 0 && (
-              <div
-                role="status"
-                className="grid gap-1 rounded-md border border-warn/40 bg-warn/10 px-3 py-2"
-              >
+              <Notice tone="warn" role="status" className="grid gap-1">
                 <p className="font-medium">{t("settings:documents.editor.warnings.title")}</p>
                 <ul className="grid gap-1">
                   {warnings.map((w) => {
@@ -392,7 +390,7 @@ function Editor({ row, start }: { row: DocumentTemplateRow | null; start: StartF
                     );
                   })}
                 </ul>
-              </div>
+              </Notice>
             )}
           </TemplatePreview>
         </div>

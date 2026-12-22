@@ -217,6 +217,12 @@ An icon-only button: one lucide icon as its child, no text of its own.
 
 Source: `apps/web/src/components/IconButton.tsx`.
 
-## Notice (coming in 6.7.0)
+## Notice
 
-A message box on a page with a `tone` (`info`, `warn`, `bad`): a tinted box with the text and any buttons (Step 48d).
+A message box on a page: one bordered, tinted box with the text and any buttons inside it. The tone is `info` (a border on the surface), `warn` or `bad` (the state colour at 40% under a 10% tint), like the `Badge` tones but for a whole box.
+
+- A message about the page: a state the user must act on, a warning while something runs, an explanation with a link. A list's bulk result stays `SelectionResult` in `DataTable`'s `notice`.
+- The layout classes of the box (a `grid gap-3`, a `flex` row, an `mb-5`) go in `className`; the content stays as it is.
+- No `role` of its own: a caller passes `role="alert"` or `role="status"` when the box had one.
+
+Source: `apps/web/src/components/Notice.tsx`.

@@ -5,6 +5,7 @@ import { Download } from "lucide-react";
 import { useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { Button } from "../../components/Button.tsx";
+import { Notice } from "../../components/Notice.tsx";
 import { api } from "../../lib/api.ts";
 import { withBreaks } from "../../lib/breaks.tsx";
 import { cx, textLink } from "../../lib/cx.ts";
@@ -133,7 +134,7 @@ export function AllSettings({ path, name }: { path: string; name: string }) {
   return (
     <div className="grid gap-3">
       {data.waiting && (
-        <p role="status" className="rounded-md border border-warn/40 bg-warn/10 p-3">
+        <Notice tone="warn" role="status">
           <Trans
             t={t}
             i18nKey="catalog:settings.waiting"
@@ -152,12 +153,12 @@ export function AllSettings({ path, name }: { path: string; name: string }) {
               ),
             }}
           />
-        </p>
+        </Notice>
       )}
       {data.missing && (
-        <p role="status" className="rounded-md border border-warn/40 bg-warn/10 p-3">
+        <Notice tone="warn" role="status">
           {t("catalog:settings.missing", { parent: data.missing, slicer })}
-        </p>
+        </Notice>
       )}
 
       <div className="flex flex-wrap items-center gap-2">

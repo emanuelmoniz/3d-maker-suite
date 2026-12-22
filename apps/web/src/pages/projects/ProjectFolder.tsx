@@ -10,6 +10,7 @@ import { Trans, useTranslation } from "react-i18next";
 import { Button } from "../../components/Button.tsx";
 import { Combobox } from "../../components/Combobox.tsx";
 import { ConfirmDialog } from "../../components/ConfirmDialog.tsx";
+import { Notice } from "../../components/Notice.tsx";
 import { PathPicker } from "../../components/PathPicker.tsx";
 import { Write } from "../../components/Write.tsx";
 import { ApiError } from "../../lib/api.ts";
@@ -263,11 +264,7 @@ export function MissingFolderBanner({ project }: { project: ProjectDetail }) {
   const roots = useRoots().map((r) => r.path);
   if (project.folderState !== "missing") return null;
   return (
-    <section
-      role="alert"
-      aria-labelledby="missing-folder"
-      className="mb-4 grid gap-3 rounded-lg border border-warn bg-warn/10 p-4"
-    >
+    <Notice tone="warn" role="alert" aria-labelledby="missing-folder" className="mb-4 grid gap-3">
       <h2 id="missing-folder" className="font-semibold">
         {t("projects:folder.missingTitle")}
       </h2>
@@ -277,6 +274,6 @@ export function MissingFolderBanner({ project }: { project: ProjectDetail }) {
       <Write can="projects" when={project.canEdit}>
         <FolderActions project={project} />
       </Write>
-    </section>
+    </Notice>
   );
 }

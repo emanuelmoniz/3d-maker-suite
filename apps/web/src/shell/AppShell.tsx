@@ -15,6 +15,7 @@ import { useEffect, useRef, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { Button } from "../components/Button.tsx";
 import { Menu } from "../components/Menu.tsx";
+import { Notice } from "../components/Notice.tsx";
 import { unreadCount, useAlertAction, useAlerts } from "../lib/alerts.ts";
 import { FORBIDDEN_EVENT } from "../lib/api.ts";
 import { useCan, useMe, useMyRole, useSignOut } from "../lib/auth.ts";
@@ -168,10 +169,7 @@ function RollbackBanner() {
   const { cancel } = useDockerRollback();
   if (!r) return null;
   return (
-    <div
-      role="status"
-      className="mb-5 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border border-warn/40 bg-surface-2 px-4 py-2.5"
-    >
+    <Notice tone="warn" role="status" className="mb-5 flex flex-wrap items-center gap-x-4 gap-y-2">
       <History className="size-4 shrink-0 text-warn" aria-hidden />
       <span className="min-w-0 flex-1 font-medium">
         {t("common:rollbackBanner.waiting", { version: r.version, tag: r.tag })}
@@ -182,7 +180,7 @@ function RollbackBanner() {
       <Button busy={cancel.isPending} onClick={() => cancel.mutate()}>
         {t("common:rollbackBanner.cancel")}
       </Button>
-    </div>
+    </Notice>
   );
 }
 
@@ -200,10 +198,7 @@ function ForbiddenBanner() {
   }, []);
   if (!message) return null;
   return (
-    <div
-      role="alert"
-      className="mb-5 flex items-center gap-x-4 rounded-lg border border-bad/40 bg-surface-2 px-4 py-2.5"
-    >
+    <Notice tone="bad" role="alert" className="mb-5 flex items-center gap-x-4">
       <ShieldAlert className="size-4 shrink-0 text-bad" aria-hidden />
       <span className="min-w-0 flex-1 font-medium">{t(message)}</span>
       <button
@@ -214,7 +209,7 @@ function ForbiddenBanner() {
       >
         <X className="size-4" aria-hidden />
       </button>
-    </div>
+    </Notice>
   );
 }
 

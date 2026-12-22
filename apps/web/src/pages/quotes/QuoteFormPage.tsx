@@ -57,6 +57,7 @@ import { FoldHeader } from "../../components/FoldHeader.tsx";
 import { FormField, inputClass } from "../../components/FormField.tsx";
 import { HintIcon } from "../../components/HintIcon.tsx";
 import { ItemMissing } from "../../components/ItemMissing.tsx";
+import { Notice } from "../../components/Notice.tsx";
 import { PageHeader } from "../../components/PageHeader.tsx";
 import { PickerWithAdd } from "../../components/PickerWithAdd.tsx";
 import { PlateCostFields } from "../../components/PlateCostFields.tsx";
@@ -1046,7 +1047,7 @@ function QuoteForm({ ctx, editing }: { ctx: CostContext; editing?: Quote }) {
     <div className="grid gap-6">
       {/* The notice first on the page: the changed projects, or the prices' date, with Update. */}
       {changed.length > 0 ? (
-        <div role="status" className="grid gap-3 rounded-lg border border-warn/40 bg-warn/10 p-4">
+        <Notice tone="warn" role="status" className="grid gap-3">
           <p>
             {t("costs:stored.changed", {
               count: changed.length,
@@ -1059,7 +1060,7 @@ function QuoteForm({ ctx, editing }: { ctx: CostContext; editing?: Quote }) {
             </Button>
             <Button onClick={() => setDismissed(true)}>{t("costs:stored.keep")}</Button>
           </div>
-        </div>
+        </Notice>
       ) : (
         stored && (
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-surface p-4">

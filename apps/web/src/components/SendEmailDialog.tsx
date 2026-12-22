@@ -26,6 +26,7 @@ import { EmailListInput, invalidAddresses } from "./EmailListInput.tsx";
 import { FormDialog } from "./FormDialog.tsx";
 import { FormField, inputClass } from "./FormField.tsx";
 import { HintIcon } from "./HintIcon.tsx";
+import { Notice } from "./Notice.tsx";
 import { LazyRichTextEditor } from "./richText/index.tsx";
 
 const tab =
@@ -259,12 +260,12 @@ export function SendEmailDialog({
       }}
     >
       {!info.smtp && (
-        <p role="status" className="rounded-md border border-warn p-3">
+        <Notice tone="warn" role="status">
           {texts.noSmtp}{" "}
           <Link to="/settings/emails" className={textLink}>
             {t("costs:send.openEmails")}
           </Link>
-        </p>
+        </Notice>
       )}
       {info.from.address && (
         <div className="grid gap-2">
@@ -329,10 +330,7 @@ export function SendEmailDialog({
         </button>
       )}
       {asking && picked && (
-        <div
-          role="status"
-          className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md border border-warn p-3"
-        >
+        <Notice tone="warn" role="status" className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <span>{t("costs:send.recipientsAsk", { name: picked.name })}</span>
           <button type="button" className={textLink} onClick={() => fillRecipients(picked)}>
             {t("costs:send.useRecipients")}
@@ -340,7 +338,7 @@ export function SendEmailDialog({
           <button type="button" className={textLink} onClick={() => setAsking(false)}>
             {t("costs:send.keepRecipients")}
           </button>
-        </div>
+        </Notice>
       )}
       <div className="flex flex-wrap items-end gap-2">
         <div className="min-w-48 flex-1">

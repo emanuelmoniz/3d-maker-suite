@@ -41,7 +41,7 @@ Only the plan in progress lives here. Earlier plans: 6.6.0 is in its release com
 | 50b | Bare buttons: settings, documents and emails | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 50 | Bare buttons: import, orders and presets | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 49 | The /design page shows every token and component | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
-| 48d | Notice: one box for warnings and errors on a page | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 48d | Notice: one box for warnings and errors on a page | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | Release 6.7.0-alpha.2 | - | ✅ verified | none | - | Haiku | Low | none | - |
 | 48c | Badge: the other pills (catalog sources, accounts, archive, filament, quotes list) | ✅ verified | Qwen | low | Haiku | Low | Sonnet | Medium |
 | 48b | Badge: one pill for every state (printers, quotes, maintenance, project folders) | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
@@ -1804,7 +1804,7 @@ As in Steps 40 and 44 the layout is judged on the card's inside **minus `shellBo
 **Done when:** every step above is `verified`; `dev` and the tag `v6.7.0-alpha.2` are pushed; the workflow is green; the pre-release is published.
 
 ### Step 48d - Notice: one box for warnings and errors on a page
-**Status:** todo
+**Status:** verified
 **Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
 **Needs:** Step 48c (the same docs file), Step 47 (AppShell)
 **Read first:** each line of Scope 2 and the element it opens (to keep its content and layout) · `apps/web/src/components/Badge.tsx` (the tone-map form)
@@ -1819,9 +1819,11 @@ As in Steps 40 and 44 the layout is judged on the card's inside **minus `shellBo
 **Checks:** `pnpm check:changed --step 48d --e2e e2e/emails.e2e.ts e2e/presets.e2e.ts e2e/project-folder.e2e.ts e2e/quotes.e2e.ts e2e/restore.e2e.ts e2e/document-templates.e2e.ts e2e/updates.e2e.ts`
 **Done when:** the thirteen boxes are `Notice`s with the same content and layout; `grep -rnE "bg-(warn|bad)/10" apps/web/src --include=*.tsx` finds only Notice.tsx
 **Commit:** `refactor(ui): one Notice for every warning and error box`
-**Handoff:** -
+**Handoff:**
+-
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · clean · nothing
 
 ### Step 49 - The /design page shows every token and component
 **Status:** todo
