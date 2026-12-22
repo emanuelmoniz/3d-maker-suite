@@ -32,7 +32,7 @@ Only the plan in progress lives here. Earlier plans: 6.6.0 is in its release com
 | 20b | Catalog → Filament: the Filament names and Filament colors tables, entered by hand | todo | Qwen | xhigh | Sonnet | High | Sonnet | Medium |
 | 20 | Catalog: filament names, filament colors and their codes (tables, API, rights) | todo | none | - | Sonnet | High | Opus | High |
 | 19 | Filament codes and the filament catalog format (core) | todo | Qwen | xhigh | Sonnet | High | Opus | High |
-| Release 6.7.0 | Docs, push & stable release | todo | none | - | Haiku | Low | none | - |
+| Release 6.7.0 | Docs, push & stable release | ✅ verified | none | - | Haiku | Low | none | - |
 | 52 | Closing: the default logo, the process presets' headers, the resize and wrapping fixes and the design system's screens, the tests again, and new screenshots | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 51 | pnpm design:check: the design system's rules, checked | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 50e | Retired shapes: small corners and small shadows | ✅ verified | Qwen | low | Haiku | Low | Sonnet | Medium |
@@ -2009,7 +2009,7 @@ Keep every behaviour, test id and accessible name: a test that finds a button by
 - Round 1 · verified · clean · nothing
 
 ### Release 6.7.0 - Docs, push & stable release
-**Status:** todo
+**Status:** verified
 **Local builder:** none · **Claude builder:** Haiku · Low · **Verifier:** none (the release checks are its verification)
 **Scope:** `/release stable 6.7.0`: CHANGELOG (only what changed since the last 6.7.0 pre-release, on top of its entry), version `6.7.0` in root, `apps/*` and `packages/*`, README Status line, docs naming the version, `pnpm version:check`, the full suite by the timeout rules. Commit on `dev`, fast-forward `main` to `dev`, push both, tag `v6.7.0` on `main`. Check the run, the release and the wiki.
 **Done when:** steps 1 to 18, 27 to 29, 32 to 44, 46, 46b, 53, 53b, 54, 55 to 59, 47 to 47c, 48 to 48d, 49, 50 to 50e, 51 and 52 are `verified` (steps 19 to 26b are the 6.8.0 plan: they stay out of this release, verified or not); `main`, `dev` and the tag are pushed; the workflow is green; the release is the latest.
