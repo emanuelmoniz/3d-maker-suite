@@ -125,6 +125,7 @@ Quotes, orders and clients are always in the menu, also for someone who only pri
 
 ### Labor for the whole quote (6.6.0 Step 20)
 - **Two new quote settings** (`quoteSettingsSchema`): `projectLaborHours` and `projectLaborRatePerHour` (minor units), work done once for the whole quote — design, setup — not multiplied by the prints. `computeQuote` adds `round(hours × rate)` to the labour total only (the breakdown's `projectLabor`, `laborTotalOf`), never to `labor` or `unitPrice`; a typed labour total (`QuotePriceOverrides.labor`) replaces both kinds. A discount or tax on labour counts it, those on production don't. No migration: the settings and the breakdown are JSON, and quotes saved before have none of the fields and give the same results.
+- A new quote's project labor rate starts from its own preference, `projectLaborRatePerHour` (default 35), and the rate per print from `laborRatePerHour` (default 10, was 0) (6.7.0 Step 32).
 - **The document keeps one labor line** with both kinds added together: in hours when each kind's hours × rate still gives its amount and all the rates are the same, else flat — Qty `quantity` at the labour per print without project labor, else Qty `1` at the total. The totals' subtotal follows the same maths (`laborTotalOf` with the quote's lines, else `unitPrice` × `quantity` + `projectLabor`).
 
 ### Sending a quote (amended, Step 23)

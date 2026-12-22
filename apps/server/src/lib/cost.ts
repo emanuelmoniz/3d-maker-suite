@@ -213,6 +213,7 @@ export function costContext(db: Db): CostContext {
     rates: { energyPerKwh: toMinor(prefs.energyCostPerKwh) },
     quoteDefaults: {
       laborRatePerHour: toMinor(prefs.laborRatePerHour),
+      projectLaborRatePerHour: toMinor(prefs.projectLaborRatePerHour),
       failureMarginPct: prefs.failureMarginPct,
       markupPct: prefs.markupPct,
       taxProductionIncluded: prefs.taxProductionIncluded,

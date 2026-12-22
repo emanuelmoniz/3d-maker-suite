@@ -81,6 +81,8 @@ const shape = {
   accessoryCountInCosts: z.boolean(),
   /** Pricing calculator defaults. Money in major units, like energyCostPerKwh. */
   laborRatePerHour: z.number().nonnegative(),
+  /** Where a new quote's project labor rate starts (6.7.0 Step 32); `laborRatePerHour` starts the rate per print. */
+  projectLaborRatePerHour: z.number().nonnegative(),
   failureMarginPct: z.number().nonnegative(),
   markupPct: z.number().nonnegative(),
   /** Off only hides the Accounting module (quotes, orders, clients) in the UI; the API stays. */
@@ -189,7 +191,8 @@ export const PREFERENCE_DEFAULTS: z.infer<typeof preferencesSchema> = {
   accessoryLifetimeHours: 0,
   accessoryIncludeMaintenanceCost: false,
   accessoryCountInCosts: true,
-  laborRatePerHour: 0,
+  laborRatePerHour: 10,
+  projectLaborRatePerHour: 35,
   failureMarginPct: 5,
   markupPct: 20,
   accountingEnabled: true,

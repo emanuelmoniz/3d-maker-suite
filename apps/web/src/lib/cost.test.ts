@@ -15,6 +15,7 @@ const ctx: CostContext = {
   rates: { energyPerKwh: 0 },
   quoteDefaults: {
     laborRatePerHour: 0,
+    projectLaborRatePerHour: 0,
     failureMarginPct: 0,
     markupPct: 0,
     taxProductionIncluded: false,

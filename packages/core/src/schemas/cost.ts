@@ -390,6 +390,7 @@ export const costContextSchema = z.object({
   rates: z.object({ energyPerKwh: z.number() }),
   quoteDefaults: z.object({
     laborRatePerHour: z.number().int(),
+    projectLaborRatePerHour: z.number().int(),
     failureMarginPct: z.number(),
     markupPct: z.number(),
     taxProductionIncluded: z.boolean(),

@@ -582,6 +582,8 @@ describe("permissions", () => {
     // A user's own accent leaves the default alone (Step 3): accounts on, shared teal, null company.
     expect((await editor.get("/api/preferences")).json().defaultAccent).toBe("#007d71");
     expect((await patch(editor, { currency: "USD" })).statusCode).toBe(403);
+    // A labor rate needs Manage on costs, which the seeded roles don't have (6.7.0 Step 32).
+    expect((await patch(editor, { projectLaborRatePerHour: 40 })).statusCode).toBe(403);
     expect((await patch(editor, { appName: "Shop" })).statusCode).toBe(403);
     expect((await patch(admin, { appName: "Shop" })).statusCode).toBe(200);
     // The company accent (Step 3): with accounts, emails and documents take the company's.

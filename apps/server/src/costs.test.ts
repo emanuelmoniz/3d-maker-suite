@@ -419,4 +419,17 @@ describe("costs", () => {
     await send("PATCH", "/api/preferences", { taxes: [{ ...vat, percent: 6 }] });
     expect((await app.inject(`/api/costs/quotes/${taxed.id}`)).json().quote).toEqual(taxed.quote);
   });
+
+  it("the labor rates start at 10 and 35, each from its own setting (6.7.0 Step 32)", async () => {
+    const defaults = (await app.inject("/api/costs/context")).json().quoteDefaults;
+    expect(defaults).toMatchObject({ laborRatePerHour: 1000, projectLaborRatePerHour: 3500 });
+    await send("PATCH", "/api/preferences", {
+      laborRatePerHour: 12,
+      projectLaborRatePerHour: 40,
+    });
+    expect((await app.inject("/api/costs/context")).json().quoteDefaults).toMatchObject({
+      laborRatePerHour: 1200,
+      projectLaborRatePerHour: 4000,
+    });
+  });
 });

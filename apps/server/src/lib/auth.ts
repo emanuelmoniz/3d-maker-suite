@@ -261,6 +261,7 @@ const KEYS: Record<string, Need> = Object.fromEntries([
     "currency",
     "energyCostPerKwh",
     "laborRatePerHour",
+    "projectLaborRatePerHour",
     "failureMarginPct",
     "markupPct",
     "printerCountInCosts",

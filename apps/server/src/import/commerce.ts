@@ -246,14 +246,14 @@ const typedCost = (unitCost: number): CostBreakdown => ({
   total: unitCost,
   unpricedGrams: 0,
 });
-/** The pricing cells (empty = the Costs defaults) as the calculator's settings. */
+/** The pricing cells (empty = the Quotes settings defaults) as the calculator's settings. */
 function settingsOf(db: Db, v: ImportValues): QuoteSettings {
   const prefs = readPreferences(db);
   return {
     laborHours: num(v.laborHours) ?? 0,
     laborRatePerHour: num(v.laborRate) ?? minor(prefs.laborRatePerHour),
     projectLaborHours: num(v.projectLaborHours) ?? 0,
-    projectLaborRatePerHour: num(v.projectLaborRate) ?? minor(prefs.laborRatePerHour),
+    projectLaborRatePerHour: num(v.projectLaborRate) ?? minor(prefs.projectLaborRatePerHour),
     failureMarginPct: num(v.failureMarginPct) ?? prefs.failureMarginPct,
     markupPct: num(v.markupPct) ?? prefs.markupPct,
     quantity: num(v.quantity) ?? 1,

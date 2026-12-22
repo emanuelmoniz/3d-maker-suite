@@ -359,7 +359,8 @@ it("imports project labor on quotes: the whole quote's labor, counted once", asy
   const after = (await get("/api/costs/quotes")).items;
   expect(after.map((x: { number: number }) => x.number)).toEqual([2, 1]);
   expect(after[0].quote).toEqual(quote.quote);
-  // A file without the columns imports as before: no project labor, the same total without it.
+  // A file without the labor columns takes the Quotes settings defaults (6.7.0 Step 32): the
+  // rates 10 and 35, and with no hours they add nothing to the same total without it.
   const plain = await load(
     "quotes",
     "client,project,unitCost,quantity,failureMarginPct,markupPct\nAna,1-Box,10,2,0,0\n",
@@ -368,7 +369,11 @@ it("imports project labor on quotes: the whole quote's labor, counted once", asy
   const items = (await get("/api/costs/quotes")).items;
   expect(items[0].quote).toMatchObject({ unitCost: 1000, total: 2000 });
   expect(items[0].quote.projectLabor).toBeUndefined();
-  expect(items[0].form).toMatchObject({ projectLaborHours: 0, projectLaborRate: 0 });
+  expect(items[0].form).toMatchObject({
+    projectLaborHours: 0,
+    projectLaborRate: 35,
+    laborRate: 10,
+  });
 });
 
 it("imports accessory installs: round trip, bad references and overlaps are invalid rows", async () => {

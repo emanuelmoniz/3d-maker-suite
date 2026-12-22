@@ -37,7 +37,7 @@ Only the plan in progress lives here. Earlier plans: 6.6.0 is in its release com
 | 33b | Spool color: a bigger tile with a color card, a click copies the HEX | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 33 | No pictures in list cards: thumbnails, logos and model pictures go | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 32b | Quotes settings: "Labor rate (per hour)" and "Project labor rate (per hour)" | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
-| 32 | Quote settings: a labor rate and a project labor rate of their own (the setting and the server) | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 32 | Quote settings: a labor rate and a project labor rate of their own (the setting and the server) | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 29 | Filters & Order: a slim card, closed at first, with Filters and Order labels | ✅ verified | Qwen | high | Sonnet | Medium | Opus | High |
 | 28b | Server lists name the order the API sends | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 28 | Sort always shows the order a list is in; "As listed" goes | ✅ verified | Qwen | high | Sonnet | Medium | Opus | High |
@@ -755,7 +755,7 @@ Worked example: a file with `builtin-quote` (changed) and `a1b2` "Christmas", on
 <!-- Steps 32 to 34 were added on 2026-12-22 for 6.7.0: they sit here, before Step 18, like 27 to 29. -->
 
 ### Step 32 - Quote settings: a labor rate and a project labor rate of their own (the setting and the server)
-**Status:** todo
+**Status:** verified
 **Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
 **Needs:** none
 **Read first:** `packages/core/src/schemas/preferences.ts` lines 80-90 and 185-200 (`laborRatePerHour`, `PREFERENCE_DEFAULTS`) · `packages/core/src/schemas/cost.ts` lines 388-400 (`costContextSchema.quoteDefaults`) · `apps/server/src/lib/cost.ts` lines 210-222 · `apps/server/src/import/commerce.ts` lines 249-262 (`settingsOf`) · `apps/server/src/lib/preferences.ts` (stored rows over the defaults)
@@ -773,9 +773,11 @@ Worked example: a file with `builtin-quote` (changed) and `a1b2` "Christmas", on
 **Checks:** `pnpm check:changed --step 32`
 **Done when:** `GET /api/costs/context` gives both rates, 10 and 35 by default; each can be set apart through `PATCH /api/preferences`; an imported quote without the rate columns takes them
 **Commit:** `feat(costs): a default project labor rate of its own`
-**Handoff:** -
+**Handoff:**
+-
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · clean · nothing
 
 ### Step 32b - Quotes settings: "Labor rate (per hour)" and "Project labor rate (per hour)"
 **Status:** todo
