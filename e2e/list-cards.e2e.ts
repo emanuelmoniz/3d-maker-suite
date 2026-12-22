@@ -126,6 +126,14 @@ test("prints: a card has its title, its fields' labels, and archives from it", a
   await expect(titleCell(card, titleLink(card)).locator("[aria-hidden]")).toHaveCount(0);
   await expect(labels(card, "Outcome")).toBeVisible();
   await expect(labels(card, "Started")).toBeVisible();
+  // Step 36: no Duration, Filament or Cost on the card, and the printer's name opens its page.
+  await expect(labels(card, "Duration")).toHaveCount(0);
+  await expect(labels(card, "Filament")).toHaveCount(0);
+  await expect(labels(card, "Cost")).toHaveCount(0);
+  await expect(card.getByRole("link", { name: "Test Printer" })).toHaveAttribute(
+    "href",
+    new RegExp(`/printers/${printer.id}$`),
+  );
   expect(await hasHorizontalScroll(page)).toBe(false);
 
   // Step 34: the box sits in the middle of the card's height at its left, and the fields start under the title.
@@ -155,6 +163,38 @@ test("prints: a card has its title, its fields' labels, and archives from it", a
   await page.getByRole("button", { name: "Archive", exact: true }).click();
   // It leaves the list (the Archived filter finds it again).
   await expect(prints.getByRole("link", { name: /Card print/ })).toHaveCount(0);
+});
+
+// Step 36: the prints list lost its Duration, Filament and Cost columns, and the printer is a link.
+test("prints: no Duration, Filament or Cost in the filters or the order, and the printer opens its page", async ({
+  page,
+  app,
+}) => {
+  const printer = await seedPrinter(app.api);
+  await app.api("POST", "/api/prints", {
+    printerId: printer.id,
+    startedAt: new Date().toISOString(),
+    usages: [],
+    title: "Card print",
+    outcome: "success",
+    durationSec: 3600,
+  });
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/prints");
+  await expect(page.getByRole("columnheader", { name: "Duration" })).toHaveCount(0);
+  await expect(page.getByRole("columnheader", { name: "Filament" })).toHaveCount(0);
+  await expect(page.getByRole("columnheader", { name: "Cost" })).toHaveCount(0);
+
+  await openListBar(page);
+  await expect(page.getByRole("button", { name: /Duration/ })).toHaveCount(0);
+  await page.getByRole("combobox", { name: "Order" }).click();
+  await expect(
+    page.getByRole("listbox").getByRole("option").filter({ hasText: "Duration" }),
+  ).toHaveCount(0);
+  await page.keyboard.press("Escape");
+
+  await table(page, "Prints").getByRole("link", { name: "Test Printer" }).click();
+  await expect(page).toHaveURL(new RegExp(`/printers/${printer.id}$`));
 });
 
 test("printers: a card has its title and its fields' labels", async ({ page, app }) => {

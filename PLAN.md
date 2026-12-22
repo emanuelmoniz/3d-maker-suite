@@ -35,7 +35,7 @@ Only the plan in progress lives here. Earlier plans: 6.6.0 is in its release com
 | 39 | Lists after Steps 35 to 38: the sideways test again, and new screenshots | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 38 | Cards: the title in the one-line size, and the same gap under it as between the lines | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 37 | Alerts history: no Last update; newest raised first | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
-| 36 | Prints list: no Duration, Filament or Cost, and the printer is a link | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 36 | Prints list: no Duration, Filament or Cost, and the printer is a link | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 35 | Projects list: no Files and no Last print | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 18 | No list scrolls sideways: the test, and new screenshots | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 34 | Cards with a checkbox: the box in the middle, the second line under the name | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
@@ -924,7 +924,7 @@ Worked example: a file with `builtin-quote` (changed) and `a1b2` "Christmas", on
 - Round 1 · verified · clean · nothing
 
 ### Step 36 - Prints list: no Duration, Filament or Cost, and the printer is a link
-**Status:** todo
+**Status:** verified
 **Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
 **Needs:** none
 **Read first:** `apps/web/src/pages/prints/PrintsPage.tsx` lines 1-180 (imports and `PrintsTable`) · `apps/web/src/locales/en/prints.json` lines 8-21 · `wiki/Prints.md` lines 34-48
@@ -951,7 +951,8 @@ Worked example: a file with `builtin-quote` (changed) and `a1b2` "Christmas", on
 **Commit:** `feat(prints): a leaner prints list whose printer opens its page`
 **Handoff:** -
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · clean · nothing
 
 ### Step 37 - Alerts history: no Last update; newest raised first
 **Status:** todo

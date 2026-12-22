@@ -13,11 +13,8 @@
       "startedAt": "Started",
       "printer": "Printer",
       "outcome": "Outcome",
-      "duration": "Duration",
-      "filament": "Filament",
       "cost": "Cost"
-    },
-    "durationUnit": "In minutes"
+    }
   },
   "outcomes": {
     "success": "Success",

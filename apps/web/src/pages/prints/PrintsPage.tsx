@@ -11,7 +11,6 @@ import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { ArchivedBadge, archiveColumn } from "../../components/ArchiveActions.tsx";
 import { Button } from "../../components/Button.tsx";
-import { CostBreakdown } from "../../components/CostBreakdown.tsx";
 import { type Column, DataTable, type ListQuery } from "../../components/DataTable.tsx";
 import { EmptyState } from "../../components/EmptyState.tsx";
 import { PageHeader } from "../../components/PageHeader.tsx";
@@ -20,15 +19,13 @@ import { SettingsLink } from "../../components/SettingsLink.tsx";
 import { SyncButton } from "../../components/SyncButton.tsx";
 import { Write } from "../../components/Write.tsx";
 import { useCan } from "../../lib/auth.ts";
-import { useMoney } from "../../lib/cost.ts";
 import { textLink } from "../../lib/cx.ts";
-import { formatDateTime, formatWeight } from "../../lib/format.ts";
+import { formatDateTime } from "../../lib/format.ts";
 import { useHasArchived, useUrlListQuery } from "../../lib/list.ts";
 import { printerName, usePrinters } from "../../lib/printers.ts";
 import { OUTCOME_TONE, printName, useFilamentReview, usePrints } from "../../lib/prints.ts";
 import { projectName, useProjects } from "../../lib/projects.ts";
 import { useTagColumn } from "../../lib/tags.ts";
-import { Duration } from "./Duration.tsx";
 
 const OUTCOMES = {
   success: "prints:outcomes.success",
@@ -57,12 +54,9 @@ export function PrintsTable({
   hideProject?: boolean;
 }) {
   const { t } = useTranslation();
-  const money = useMoney();
   const tagColumn = useTagColumn<PrintDetail>("print");
   const printers = usePrinters({ archived: "all" }).data?.items ?? [];
   const projects = useProjects().data?.items ?? [];
-  const grams = (p: { usages: { grams: number | null }[] }) =>
-    p.usages.reduce((n, u) => n + (u.grams ?? 0), 0);
   const projectColumn: Column<PrintDetail> = {
     id: "project",
     header: t("prints:list.columns.project"),
@@ -120,7 +114,9 @@ export function PrintsTable({
             return (
               printer && (
                 <span className="flex items-center gap-2">
-                  {printerName(t, printer)}
+                  <Link to="/printers/$id" params={{ id: printer.id }} className={textLink}>
+                    {printerName(t, printer)}
+                  </Link>
                   {printer.archivedAt && <ArchivedBadge />}
                 </span>
               )
@@ -143,38 +139,6 @@ export function PrintsTable({
           filterOptions: PRINT_OUTCOMES.map((o) => ({ value: o, label: t(OUTCOMES[o]) })),
         },
         ...tagColumn,
-        {
-          id: "duration",
-          header: t("prints:list.columns.duration"),
-          numeric: true,
-          cell: (p) =>
-            p.durationSec == null ? "" : <Duration print={{ ...p, durationSec: p.durationSec }} />,
-          sort: "durationSec",
-          filter: "durationSec",
-          filterScale: 60,
-          filterHint: t("prints:list.durationUnit"),
-        },
-        {
-          id: "filament",
-          header: t("prints:list.columns.filament"),
-          numeric: true,
-          cell: (p) => formatWeight(grams(p)),
-        },
-        {
-          id: "cost",
-          header: t("prints:list.columns.cost"),
-          numeric: true,
-          cell: (p) => (
-            <details className="text-left">
-              <summary className="cursor-pointer text-right tabular-nums several:text-left">
-                {money(p.cost.total)}
-              </summary>
-              <div className="mt-2 line:min-w-48">
-                <CostBreakdown cost={p.cost} />
-              </div>
-            </details>
-          ),
-        },
         actions
           ? { id: "actions", header: t("common:table.actions"), cell: actions }
           : archiveColumn<PrintDetail>(t, {
