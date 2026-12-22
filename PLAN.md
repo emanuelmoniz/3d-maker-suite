@@ -33,7 +33,7 @@ Only the plan in progress lives here. Earlier plans: 6.6.0 is in its release com
 | 20 | Catalog: filament names, filament colors and their codes (tables, API, rights) | todo | none | - | Sonnet | High | Opus | High |
 | 19 | Filament codes and the filament catalog format (core) | todo | Qwen | xhigh | Sonnet | High | Opus | High |
 | Release 6.7.0 | Docs, push & stable release | todo | none | - | Haiku | Low | none | - |
-| 52 | Closing: the default logo and the design system's screens, the tests again, and new screenshots | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 52 | Closing: the default logo, the process presets' headers and the design system's screens, the tests again, and new screenshots | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 51 | pnpm design:check: the design system's rules, checked | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 50e | Retired shapes: small corners and small shadows | todo | Qwen | low | Haiku | Low | Sonnet | Medium |
 | 50d | Textareas: every one is a Textarea | todo | Qwen | low | Haiku | Low | Sonnet | Medium |
@@ -48,6 +48,7 @@ Only the plan in progress lives here. Earlier plans: 6.6.0 is in its release com
 | 47c | The design system's docs: docs/design/, ADR-0030 | todo | Qwen | medium | Sonnet | Low | Sonnet | Medium |
 | 47b | Dialogs: three named widths | todo | Qwen | low | Haiku | Low | Sonnet | Medium |
 | 47 | Colors: text on a red fill, a darker warning yellow, and stronger input edges | todo | Qwen | low | Haiku | Low | Sonnet | Medium |
+| 54 | Process presets table: "Nozzle" and "Layer" as column names | todo | Qwen | low | Haiku | Low | Sonnet | Medium |
 | 53b | The default favicon takes the accent color | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 53 | The default logo takes the accent color (sidebar and sign-in page) | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | Release 6.7.0-alpha.1 | - | ✅ verified | none | - | Haiku | Low | none | - |
@@ -1330,6 +1331,26 @@ Worked example (Clients: search, Mobile, VAT, Email, Not archived; Order 173 px)
 **Fix list:** -
 **Verify log:** -
 
+### Step 54 - Process presets table: "Nozzle" and "Layer" as column names
+**Status:** todo
+**Local builder:** Qwen · low · **Claude builder:** Haiku · Low · **Verifier:** Sonnet · Medium
+**Needs:** none
+**Read first:** `apps/web/src/pages/presets/PresetTables.tsx` `ProcessPresets` (lines ~102-150: the `nozzle` and `layer` columns) · `apps/web/src/pages/presets/PresetPage.tsx` lines ~84-92 (the preset page's Info rows) · `apps/web/src/locales/en/printers.json` `catalog.processPresets` (lines ~232-238)
+**Copy from:** the `Info` row of `printers:catalog.presets.nozzle` in `PresetPage.tsx` (a page label of its own, next to the table's)
+**Scope:** The user's words: in the process presets table rename "Nozzle diameter (mm)" to "Nozzle" and "Layer height (mm)" to "Layer". The cells already say the unit (`0.4 mm`, key `printers:catalog.mm`), so the headers drop it. Only the **Process presets** table under **Catalog → Printers** changes: the Printer presets table and the preset's own page keep their labels. The Filters & Order card takes its labels from the column headers, so its **Nozzle** and **Layer** filters and sort follow with no code.
+1. `apps/web/src/locales/en/printers.json`, `catalog.processPresets`: `"nozzle": "Nozzle"`, `"layer": "Layer"`, and a new key after `layer`: `"layerHeight": "Layer height (mm)"`. Both old keys are used only by `ProcessPresets` in `PresetTables.tsx` (lines ~132 and ~140), apart from `layer` on the preset page (point 2), so the table needs no code change.
+2. `apps/web/src/pages/presets/PresetPage.tsx` line ~90: `t("printers:catalog.processPresets.layer")` → `t("printers:catalog.processPresets.layerHeight")`, so a process preset's page still says **Layer height (mm)**.
+3. Nothing else: `printers:catalog.presets.nozzle` (Printer presets table and the preset page) and `import:…layerHeightMm` (the import review) stay as they are.
+**i18n:** `printers:catalog.processPresets.nozzle` "Nozzle" (was "Nozzle diameter (mm)") · `printers:catalog.processPresets.layer` "Layer" (was "Layer height (mm)") · `printers:catalog.processPresets.layerHeight` "Layer height (mm)" (new)
+**Tests:** e2e `e2e/catalog.e2e.ts`, in the first test ("old catalog and Presets addresses…"; it already seeds the process preset "Fine"), after the `for (const name of ["Brands", …])` headings loop at 1280 px: `const process = page.locator("#process-presets");` then `for (const name of ["Nozzle", "Layer"]) await expect(process.getByRole("columnheader", { name, exact: true })).toBeVisible();` and `await expect(process.getByRole("columnheader", { name: /diameter|height/i })).toHaveCount(0);` (copy `e2e/hub.e2e.ts` ~line 139, the `columnheader` loop) · no unit test covers these labels
+**Docs:** `wiki/Presets.md` "Process presets" (line ~58): "It has the same columns as printer presets, with **Layer height (mm)** after the nozzle." → "It has the same columns as printer presets, but the nozzle's is called **Nozzle**, and **Layer** (the layer height) comes after it." The preset page's table in "What the app uses" (lines ~92-93) stays: that page keeps its labels · screenshots: no (Step 52 takes them all) · no other doc names these headers (`grep -rn "Nozzle diameter (mm)\|Layer height (mm)" wiki docs README.md`)
+**Checks:** `pnpm check:changed --step 54 --e2e e2e/catalog.e2e.ts`, then `pnpm wiki:check`
+**Done when:** under **Catalog → Printers** the Process presets table's headers read **Nozzle** and **Layer** (and its Filters & Order card too); the Printer presets table still says **Nozzle diameter (mm)**; a process preset's page still says **Layer height (mm)**; `pnpm i18n:check` reports no missing or unused key
+**Commit:** `feat(presets): the process presets table says Nozzle and Layer`
+**Handoff:** -
+**Fix list:** -
+**Verify log:** -
+
 <!-- The design system, agreed with the user on 2026-12-22 (the draft, with every decision applied, is in plans/design-draft/: README.md, foundations-tokens.json, components.md, patterns.md, decisions.md). Steps 47 to 51 build it; Step 52 is their closing step. ADR-0029 is taken by 6.8.0's Step 20, so the design system's ADR is 0030. -->
 
 ### Step 47 - Colors: text on a red fill, a darker warning yellow, and stronger input edges
@@ -1640,23 +1661,23 @@ Keep every behaviour, test id and accessible name: a test that finds a button by
 **Fix list:** -
 **Verify log:** -
 
-### Step 52 - Closing: the default logo and the design system's screens, the tests again, and new screenshots
+### Step 52 - Closing: the default logo, the process presets' headers and the design system's screens, the tests again, and new screenshots
 **Status:** todo
 **Closing step:** yes (6.7.0's last step, after the 6.7.0-alpha.1 cut: every new 6.7.0 step goes above it, into its Needs and its Scope)
 **Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
-**Needs:** Steps 53, 53b and 47 to 51 (53, 53b, 47, 47b, 47c, 48, 48b, 48c, 48d, 49, 50, 50b, 50c, 50d, 50e and 51)
-**Read first:** Step 39 (the form of a closing step) · `scripts/screenshots.shot.ts` lines 27-60 and 459-610 · the Docs lines of Steps 53, 53b and 47 to 51
+**Needs:** Steps 53, 53b, 54 and 47 to 51 (53, 53b, 54, 47, 47b, 47c, 48, 48b, 48c, 48d, 49, 50, 50b, 50c, 50d, 50e and 51)
+**Read first:** Step 39 (the form of a closing step) · `scripts/screenshots.shot.ts` lines 27-60 and 459-610 · the Docs lines of Steps 53, 53b, 54 and 47 to 51
 **Copy from:** Step 39 (Scope 1, 3 and 4)
-**Scope:** Steps 53 and 53b draw the app's own logo and favicon in the accent (with Teal, the sidebar icon is `#007d71` in light, darker than the old `#4ba09d`; in every picture with the sidebar or the sign-in card). Steps 47 to 51 change colors (the danger button and unread count in dark, light warn, input edges), dialog widths, every status pill (Badge), every warning box (Notice), the buttons and textareas of many pages, small corners and shadows, and add `pnpm design:check`. Step 47c and 51 change docs and tooling only. This step runs the tests over all of it once and photographs the result, so 6.7.0 ships pictures of the final look. No app change is planned: a fix is only what the tests find.
-1. Run `e2e/app.e2e.ts` (every route at several widths), `e2e/responsive.e2e.ts`, `e2e/list-cards.e2e.ts`, `e2e/list-bar.e2e.ts`, `e2e/accent.e2e.ts` and `e2e/archive.e2e.ts`. A failure: fix it in the page when it is a class; anything bigger goes in the Doubts.
+**Scope:** Steps 53 and 53b draw the app's own logo and favicon in the accent (with Teal, the sidebar icon is `#007d71` in light, darker than the old `#4ba09d`; in every picture with the sidebar or the sign-in card). Step 54 renames two headers of the Process presets table (**Nozzle**, **Layer**; e2e `e2e/catalog.e2e.ts`). Steps 47 to 51 change colors (the danger button and unread count in dark, light warn, input edges), dialog widths, every status pill (Badge), every warning box (Notice), the buttons and textareas of many pages, small corners and shadows, and add `pnpm design:check`. Step 47c and 51 change docs and tooling only. This step runs the tests over all of it once and photographs the result, so 6.7.0 ships pictures of the final look. No app change is planned: a fix is only what the tests find.
+1. Run `e2e/app.e2e.ts` (every route at several widths), `e2e/responsive.e2e.ts`, `e2e/list-cards.e2e.ts`, `e2e/list-bar.e2e.ts`, `e2e/accent.e2e.ts`, `e2e/archive.e2e.ts` and `e2e/catalog.e2e.ts` (Step 54). A failure: fix it in the page when it is a class; anything bigger goes in the Doubts.
 2. `pnpm design:check` and `pnpm i18n:check` pass.
 3. `pnpm screenshots`: every picture in `docs/images` again. Look at a page with badges (`printers.png`), a confirm dialog and one dark-theme picture if there is one: badges as before, the danger button readable, input edges visible, the sidebar's logo in the accent (not blank, not a grey box). Commit only the images that changed (`git status docs/images`).
 4. Stale text: `grep -rniE "design-busy|design-hints|92vw|text-white" wiki docs README.md` finds only the two pointer pages and CHANGELOG; fix a stale line where it is.
 **i18n:** none
 **Tests:** e2e of Scope 1, all passing
 **Docs:** what Scope 4 finds · screenshots: yes, all (`pnpm screenshots`)
-**Checks:** `pnpm check:changed --step 52 --e2e e2e/app.e2e.ts e2e/responsive.e2e.ts e2e/list-cards.e2e.ts e2e/list-bar.e2e.ts e2e/accent.e2e.ts e2e/archive.e2e.ts`, then `pnpm design:check` and `pnpm wiki:check`
-**Done when:** the e2e of Scope 1 pass; `pnpm design:check` passes; `docs/images` shows the final look of 6.7.0, the logo in the accent included
+**Checks:** `pnpm check:changed --step 52 --e2e e2e/app.e2e.ts e2e/responsive.e2e.ts e2e/list-cards.e2e.ts e2e/list-bar.e2e.ts e2e/accent.e2e.ts e2e/archive.e2e.ts e2e/catalog.e2e.ts`, then `pnpm design:check` and `pnpm wiki:check`
+**Done when:** the e2e of Scope 1 pass; `pnpm design:check` passes; `docs/images` shows the final look of 6.7.0, the logo in the accent and the Process presets table's **Nozzle** and **Layer** headers included
 **Commit:** `test(design): the app after the accent logo and the design system, and new screenshots`
 **Handoff:** -
 **Fix list:** -
@@ -1666,7 +1687,7 @@ Keep every behaviour, test id and accessible name: a test that finds a button by
 **Status:** todo
 **Local builder:** none · **Claude builder:** Haiku · Low · **Verifier:** none (the release checks are its verification)
 **Scope:** `/release stable 6.7.0`: CHANGELOG (only what changed since the last 6.7.0 pre-release, on top of its entry), version `6.7.0` in root, `apps/*` and `packages/*`, README Status line, docs naming the version, `pnpm version:check`, the full suite by the timeout rules. Commit on `dev`, fast-forward `main` to `dev`, push both, tag `v6.7.0` on `main`. Check the run, the release and the wiki.
-**Done when:** steps 1 to 18, 27 to 29, 32 to 44, 46, 46b, 53, 53b, 47 to 47c, 48 to 48d, 49, 50 to 50e, 51 and 52 are `verified` (steps 19 to 26b are the 6.8.0 plan: they stay out of this release, verified or not); `main`, `dev` and the tag are pushed; the workflow is green; the release is the latest.
+**Done when:** steps 1 to 18, 27 to 29, 32 to 44, 46, 46b, 53, 53b, 54, 47 to 47c, 48 to 48d, 49, 50 to 50e, 51 and 52 are `verified` (steps 19 to 26b are the 6.8.0 plan: they stay out of this release, verified or not); `main`, `dev` and the tag are pushed; the workflow is green; the release is the latest.
 
 <!-- 6.8.0 plan, steps 19 to 26b, built after Release 6.7.0 above: add spools by scanning the code on the box, with the Open Filament Database (OFD, https://openfilamentdatabase.org, MIT) as an integration. Design agreed with the user on 2026-12-22; the decisions are written into docs/adr/0029-filament-codes-and-ofd.md by Step 20. Facts checked that day against OFD 2026.12.21: all.json.gz is 3.7 MB, served as application/gzip with no content-encoding (unzip in code); tables brands, materials, filaments, variants, sizes linked by id (sizes.variant_id > variants.filament_id > filaments.brand_id, filaments.material_id); sizes.gtin (the old `ean` is gone), sizes.article_number, filament_weight, spool_refill; variants.name, color_hex, color_hexes, slug; 97 barcodes and 46 brand + filament code pairs point to more than one color; 784 barcodes are 12 digits; 16 have a wrong check digit; the OFD site's pages are /brands/<brand slug>/<material slug>/<filament slug>/<color slug> (Bambu Lab PLA Matte Plum = /brands/bambu_lab/PLA/matte/plum; names can't be turned into slugs); test case: GTIN 6977252427500 is not in OFD, Bambu Lab filament code 11204 = PLA / PLA Matte / Plum / #950051 / 1000 g. -->
 
