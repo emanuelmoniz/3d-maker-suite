@@ -36,7 +36,7 @@ Only the plan in progress lives here. Earlier plans: 6.6.0 is in its release com
 | 39 | Closing: the lists after Steps 35 to 44, the sideways test again, and new screenshots | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 44 | Lists: one line or cards follows the window, so a resize never takes it back | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 40 | Filters & Order: the card's layout follows the window, so a resize never takes it back | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
-| 42 | The page's content up to 7xl wide (1280 px) | todo | Qwen | medium | Sonnet | Low | Sonnet | Medium |
+| 42 | The page's content up to 7xl wide (1280 px) | ✅ verified | Qwen | medium | Sonnet | Low | Sonnet | Medium |
 | 41 | One-line lists: every header on the same middle line | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 43 | `pnpm step run` runs a step's Needs first, and keeps the closing step last | ✅ verified | none | - | Sonnet | High | Sonnet | Medium |
 | 38 | Cards: the title in the one-line size, and the same gap under it as between the lines | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
@@ -1055,7 +1055,7 @@ Worked example: a file with `builtin-quote` (changed) and `a1b2` "Christmas", on
 - Round 1 · verified · clean · nothing
 
 ### Step 42 - The page's content up to 7xl wide (1280 px)
-**Status:** todo
+**Status:** verified
 **Local builder:** Qwen · medium · **Claude builder:** Sonnet · Low · **Verifier:** Sonnet · Medium
 **Needs:** none
 **Read first:** `apps/web/src/shell/AppShell.tsx` lines 501-519 (`main` and its two centered boxes) · `e2e/app.e2e.ts` (its first test, for the imports and how it opens a page)
@@ -1071,9 +1071,11 @@ Worked example: a file with `builtin-quote` (changed) and `a1b2` "Christmas", on
 **Checks:** `pnpm check:changed --step 42 --e2e e2e/app.e2e.ts e2e/list-cards.e2e.ts`
 **Done when:** on a 1920 px window the page's content and its footer are 1280 px wide, centered; at 1440 px and below nothing moved; the new test passes
 **Commit:** `feat(shell): the page's content up to 1280 px wide`
-**Handoff:** -
+**Handoff:**
+-
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · clean · nothing
 
 ### Step 40 - Filters & Order: the card's layout follows the window, so a resize never takes it back
 **Status:** todo

@@ -11,6 +11,18 @@ import {
   seedSpool,
 } from "./helpers.ts";
 
+test("the page's content is at most 1280 px wide", async ({ page }) => {
+  await page.setViewportSize({ width: 1920, height: 900 });
+  await page.goto("/clients");
+  const wide = await page.locator("#main > div").first().boundingBox();
+  expect(wide?.width).toBeGreaterThan(1279);
+  expect(wide?.width).toBeLessThan(1281);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const narrow = await page.locator("#main > div").first().boundingBox();
+  expect(narrow?.width).toBeGreaterThan(1151);
+  expect(narrow?.width).toBeLessThan(1153);
+});
+
 test("cost settings persist across a reload", async ({ page }) => {
   await page.goto("/settings");
   const currency = page.getByRole("combobox", { name: "Currency" });

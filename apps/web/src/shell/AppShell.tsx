@@ -504,7 +504,7 @@ export function AppShell() {
         key={`${prefs?.dateFormat}${prefs?.timeFormat}`}
         className={cx("flex min-w-0 flex-1 flex-col px-4 pb-24 pt-5 md:px-8 md:pb-10 md:pt-8")}
       >
-        <div className="mx-auto w-full max-w-6xl flex-1">
+        <div className="mx-auto w-full max-w-7xl flex-1">
           <Brand mobile />
           <ForbiddenBanner />
           <RollbackBanner />
@@ -513,7 +513,7 @@ export function AppShell() {
             <Outlet />
           </RouteGuard>
         </div>
-        <div className="mx-auto w-full max-w-6xl">
+        <div className="mx-auto w-full max-w-7xl">
           <Footer />
         </div>
       </main>
