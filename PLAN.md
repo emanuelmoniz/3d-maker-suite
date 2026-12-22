@@ -1,6 +1,6 @@
 # 3D Maker Suite - Plan 6.7.0 (open plan), then 6.8.0
 
-Steps 1 to 18, 27 to 29 and 32 to 44 are 6.7.0 (27 to 29 and 32 to 34 sit before Step 18, 35 to 44 after it, Step 39 last: the closing step) and end with its release step; steps 19 to 26b are 6.8.0 (scan codes to add spools, the Open Filament Database) and end with the 6.8.0 release step. A 6.8.0 step is built only after 6.7.0 is released, so no 6.8.0 work lands in 6.7.0.
+Steps 1 to 18, 27 to 29, 32 to 44, 46 and 46b are 6.7.0 (27 to 29 and 32 to 34 sit before Step 18, 35 to 46b after it, Step 39 last: the closing step) and end with its release step; steps 19 to 26b are 6.8.0 (scan codes to add spools, the Open Filament Database) and end with the 6.8.0 release step. A 6.8.0 step is built only after 6.7.0 is released, so no 6.8.0 work lands in 6.7.0.
 
 Only the plan in progress lives here. Earlier plans: 6.6.0 is in its release commit, `git show 512acbd99bd3e7ae8ada7acb3c16fcfadc0124d0:PLAN.md`; 4.1.0 to 6.5.0 were removed on 2026-12-16, `git show b9acda840c26a709211436fe2c0b3498bfb273f0:PLAN.md`. Hardware tests still to run are in `plans/real-world-tests.md` (R1 to R16).
 
@@ -33,7 +33,9 @@ Only the plan in progress lives here. Earlier plans: 6.6.0 is in its release com
 | 20 | Catalog: filament names, filament colors and their codes (tables, API, rights) | todo | none | - | Sonnet | High | Opus | High |
 | 19 | Filament codes and the filament catalog format (core) | todo | Qwen | xhigh | Sonnet | High | Opus | High |
 | Release 6.7.0 | Docs, push & stable release | todo | none | - | Haiku | Low | none | - |
-| 39 | Closing: the lists after Steps 35 to 44, the sideways test again, and new screenshots | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 39 | Closing: the lists after Steps 35 to 46b, the sideways test again, and new screenshots | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 46b | Review screens: a row on Skip shows plain text, until you pick Create or Update | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 46 | Review screens: every editable cell looks like an input box | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 44 | Lists: one line or cards follows the window, so a resize never takes it back | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 40 | Filters & Order: the card's layout follows the window, so a resize never takes it back | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 42 | The page's content up to 7xl wide (1280 px) | ✅ verified | Qwen | medium | Sonnet | Low | Sonnet | Medium |
@@ -1136,15 +1138,73 @@ Worked example (Clients: search, Mobile, VAT, Email, Not archived; Order 173 px)
 **Fix list:** -
 **Verify log:** -
 
-### Step 39 - Closing: the lists after Steps 35 to 44, the sideways test again, and new screenshots
+### Step 46 - Review screens: every editable cell looks like an input box
+**Status:** todo
+**Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
+**Needs:** none
+**Read first:** `apps/web/src/pages/import/EditCell.tsx` (all, 150 lines: the idle render is lines 86-113) · `apps/web/src/pages/import/ReviewTable.tsx` lines 618-670 (`edit`, `shown`, `editor`, and its three call sites) · `apps/web/src/components/ColorChip.test.tsx` lines 1-35 (a small component test to copy)
+**Copy from:** the Combobox next to the cells (`selectClass` in `ReviewTable.tsx` line 164 = `inputClass` + `w-auto! min-w-28`, `inputClass` in `components/FormField.tsx` line 5-6) for the box's look; `ColorChip.test.tsx` for the test's `render` and `afterEach`; the `Lock` icon in `ReviewTable.tsx` line 626 for how an icon sits in a cell
+**Scope:** The user's words: "in the review screens, the changeable fields need to be clear where to input. Example: if an item is marked as update, the open date does not show the input box, so the user needs to guess and click the zone to edit it." Design agreed with the user on 2026-12-22 (option **A** of the mockup https://claude.ai/artifact/39YNsicSn5eDGKtZM1py4F). Today a review cell at rest is a bare text button (`hover:bg-surface-2` only): an empty cell shows nothing, and a value an update keeps from your record is muted text that reads as not editable. After this step every `EditCell` at rest is a box like the Combobox beside it, with a pencil, and an empty one says **Empty**. Only the look changes: the button, its accessible name, the click, Enter, Escape and the editing input stay as they are. The integration review (`SourceReviewPage`) uses the same `ReviewTable`, so it changes too; the prints review (`PrintReviewPage`) has real inputs already and doesn't change.
+1. `EditCell.tsx`, new prop `empty?: boolean` (doc comment: "Nothing to show: the box says Empty."), and `import { Pencil, RotateCcw } from "lucide-react";`.
+2. `EditCell.tsx`, the idle render (`if (!edit) return …`):
+   - outer `<span>`: `className="inline-flex flex-col gap-1"` (the edited cell's left bar `border-l-2 border-accent pl-1.5` goes: the box's border shows it now).
+   - the edit `<button>`: `className={cx("inline-flex min-h-8 min-w-28 items-center gap-1.5 rounded-md border bg-surface px-2 text-left hover:bg-surface-2", error ? "border-bad" : edited ? "border-accent" : "border-border hover:border-muted")}`. Exactly one `border-*` color class at a time (the ternary), so no two classes set the same property. Keep the two `sr-only` spans as they are.
+   - inside the button, after the first `sr-only` span: `{empty ? <span className="text-muted italic">{t("import:review.emptyCell")}</span> : children}`, then `<Pencil aria-hidden="true" className="ml-auto size-3.5 shrink-0 text-muted" />`, then the `edited` `sr-only` span.
+   - the Undo button and the error line stay as they are.
+3. `ReviewTable.tsx`, `editor` (line 621): `const editor = (view: ReactNode, empty: boolean) =>`; pass `empty={empty}` to `<EditCell>`. The locked Number branch ignores `empty` (no box, as today).
+4. `ReviewTable.tsx`, the three calls:
+   - line 651: `if (!target || now.error) return editor(shown, shown === "");` (`format` returns `""` for an empty value; a cell in error shows the raw text, `""` when there is none).
+   - line 666, the value an update writes: `editor(<ins …>{value}</ins>, value === "")`.
+   - line 669, the value an update keeps: compute `const kept = format(c, target.values[c.key]);` above the `return`, then `editor(<span className="text-muted">{kept}</span>, kept === "")`. The struck-out `<del>` (line 664) stays outside the box, as today.
+5. Widths: the box keeps `min-w-28`, as the Combobox; it doesn't stretch in cards (no `several:` class). Check `pnpm dev` → Import → a spools CSV with an Identical row, at 1280 px and at 390 px (cards): no list scrolls sideways (Step 18's rule), and the boxes line up with the Action Combobox.
+**i18n:** `import:review.emptyCell` "Empty" (in `apps/web/src/locales/en/import.json`, in `review`, next to `"edited"`)
+**Tests:** new `apps/web/src/pages/import/EditCell.test.tsx` (jsdom, copy `ColorChip.test.tsx`'s setup; load the `import` namespace with `loadNamespace("import")` from `../../i18n.ts` in a `beforeAll`, as `TemplatesImport.test.tsx` line 94): render `EditCell` with `col={{ key: "location", type: "text", label: "x" }}`, `label="Location"`, `row={2}`, `optionLabel={(o) => o}`, `errorText={(c) => c}`, `onCommit`/`onReset` as `vi.fn()`. Cases: (1) a value: the button's name starts with "Edit Location, row 2", it has `border-border`, holds the value and an `svg`; (2) `empty` with `text=""`: the button shows "Empty"; (3) `edited`: the button has `border-accent` and the "Undo the edit of Location, row 2" button is there; (4) `error="Not a date"` and `edited`: the button has `border-bad`, not `border-accent`, and "Not a date" shows; (5) a click on the button opens the input (`fieldset` named "Location, row 2") and Escape closes it without calling `onCommit` · e2e `e2e/import-edit.e2e.ts`: right before the `Edit Location, row 2` click, `await expect(page.getByRole("button", { name: /^Edit Location, row 2/ })).toContainText("Empty");` (the seeded spool has no location). The other specs that click review cells (`import-brands`, `import-maintenance`, `review-bulk-edit`, `sync-options`) find the button by the same name and must still pass.
+**Docs:** `wiki/Import-and-Export.md` line 105, **Edit a cell.**: replace "Click it." with "Every cell you can change is a box with a pencil, like the fields beside it; an empty one says **Empty**. Click it." and "An edited cell has a bar on its left and an undo button." with "An edited cell has a coloured border and an undo button." · screenshots: no (no shot shows the import review; Step 39 retakes them all) · `docs/`, README: none
+**Checks:** `pnpm check:changed --step 46 --e2e e2e/import-edit.e2e.ts e2e/import-brands.e2e.ts e2e/import-maintenance.e2e.ts e2e/review-bulk-edit.e2e.ts e2e/sync-options.e2e.ts`
+**Done when:** in the import review, every editable cell at rest shows a box with a pencil, on Create, Skip and Update rows alike; a value an update keeps from your record is muted text inside a box; an empty cell says Empty; an edited cell has an accent border and Undo, a cell in error a red border; the Number of an update row is still a lock with no box; the tests pass
+**Commit:** `feat(import): review cells you can change look like input boxes`
+**Handoff:** -
+**Fix list:** -
+**Verify log:** -
+
+### Step 46b - Review screens: a row on Skip shows plain text, until you pick Create or Update
+**Status:** todo
+**Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
+**Needs:** Step 46
+**Read first:** `apps/web/src/pages/import/ReviewTable.tsx` lines 492-520 (the cell function's start: `d`, the `TRACK` and folder branches) and 616-651 (`edit`, `shown`, `editor`, as Step 46 leaves them) · `packages/core/src/services/import.ts` line 197 (an invalid row starts on Skip)
+**Copy from:** the `TRACK` branch in `ReviewTable.tsx` lines 494-504 (`d.action === "skip"` → no control) for the rule
+**Scope:** Part of the same mockup (option A): a row on **Skip** imports nothing, so its cells show as plain muted text, not boxes, until you pick **Create** or **Update**. A bulk edit already refuses rows on Skip (`onSkip`); this makes the one-cell edit agree. **Exception: an Invalid row.** It starts on Skip (`import.ts` line 197) and its Action is disabled until its cells are fixed (`disabled={broken(r)}`, line 421), so its cells stay editable boxes, also after the fix. Edits made before a row was set to Skip are kept (in `edits`) and show again when it goes back to Create or Update, as today.
+1. `ReviewTable.tsx`, in the column cell function, right after `const shown = …` (line 620) and before `const editor`: 
+   ```tsx
+   // A row on Skip imports nothing: plain text until it's Create or Update. An invalid row starts
+   // on Skip and can't change action until it's fixed, so its cells stay editable.
+   if (d.action === "skip" && r.status !== "invalid")
+     return <span className="text-muted">{shown}</span>;
+   ```
+   Use `r.status` (fixed by the file), not `broken(r)`, so a fixed row's cells don't turn into text under the pointer.
+2. Nothing else changes: the pick Comboboxes only show on Create, the slot spool picker only on Update, the usage tick and the folder are already hidden on Skip.
+3. e2e specs that edit a cell of an Identical row (it starts on Skip) before picking Update: move the `pick(page.getByRole("combobox", { name: "Action for row 2" }), "Update")` line up to right after `await expect(page.getByRole("button", { name: "Identical (1)" })).toBeVisible();`, in `e2e/import-edit.e2e.ts` (line 42 → after line 25; Step 46's `"Empty"` check then sees a kept, empty cell of an update), `e2e/import-brands.e2e.ts` (line 30 → after line 26) and `e2e/import-maintenance.e2e.ts` (line 42 → after line 38). The test's purpose is unchanged: the edit is imported.
+4. `e2e/sync-options.e2e.ts` line 175-177 checks a review cell's button of the prints offered again; those rows are Identical, so on Skip. Replace it with `await expect(page.getByRole("row").filter({ hasText: "Mock print 1" }).first()).toBeVisible();` (the point is that the review lists them again, not that the cell can be edited).
+5. `e2e/review-bulk-edit.e2e.ts` line 354: run it first. If row 2 starts on Skip there, add `await pick(card.getByRole("combobox", { name: "Action for row 2" }), "Update");` before the Name edit (the test later sets Update by a bulk edit anyway); say in the Handoff whether it was needed.
+**i18n:** none
+**Tests:** e2e `e2e/import-edit.e2e.ts`: new test `"a row on Skip shows its cells as text, an invalid one stays editable"`: upload `buffer: Buffer.from("Brand;Material;Name;Opened\nAcme;PLA;Basic;2026-01-01\nAcme;PLA;Bad;31/02/2026\n")` as `spools.csv` (`mimeType: "text/csv"`, as `review-bulk-edit.e2e.ts` line 347); pick **Skip** in "Action for row 2" → `page.getByRole("button", { name: /^Edit Name, row 2/ })` has count 0 and the row contains "Basic"; pick **Create** → the button is visible again; row 3 (Invalid, on Skip) → `page.getByRole("button", { name: /^Edit Opened, row 3/ })` is visible · plus the specs moved in Scope 3 to 5, passing
+**Docs:** `wiki/Import-and-Export.md` line 105, **Edit a cell.** (after Step 46's text): add after "Click it.": "A row on **Skip** shows its cells as plain text, as it imports nothing: pick **Create** or **Update** to change them. An **Invalid** row stays editable, to fix it." · screenshots: no · `docs/`, README: none
+**Checks:** `pnpm check:changed --step 46b --e2e e2e/import-edit.e2e.ts e2e/import-brands.e2e.ts e2e/import-maintenance.e2e.ts e2e/review-bulk-edit.e2e.ts e2e/sync-options.e2e.ts`
+**Done when:** a row on Skip shows its cells as muted text with no box; Create or Update brings the boxes back, with any earlier edits; an Invalid row's cells stay boxes on Skip, also after the fix; the moved specs and the new test pass
+**Commit:** `feat(import): a row on Skip shows its cells as text until it's Create or Update`
+**Handoff:** -
+**Fix list:** -
+**Verify log:** -
+
+### Step 39 - Closing: the lists after Steps 35 to 46b, the sideways test again, and new screenshots
 **Status:** todo
 **Closing step:** yes (6.7.0's last step: every new 6.7.0 step goes above it, into its Needs and its Scope)
 **Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
-**Needs:** Steps 18, 35, 36, 37, 38, 40, 41, 42, 43 and 44 (this re-runs Step 18's test on the lists they change, and photographs them)
+**Needs:** Steps 18, 35, 36, 37, 38, 40, 41, 42, 43, 44, 46 and 46b (this re-runs Step 18's test on the lists they change, and photographs them)
 **Read first:** `e2e/list-cards.e2e.ts` lines 380-515 (`LIST_ROUTES`, `seedLong`, the `for (const width of WIDTHS)` test Step 18 added) · `scripts/screenshots.shot.ts` lines 27-60 (README shots) and 459-610 (wiki shots, `wiki-list-phone.png`) · the Docs lines of Steps 35 to 44 above
 **Copy from:** Step 18 (its Scope 1, 4 and 5): the same test, the same `pnpm screenshots`, the same stale-text grep, for what Steps 35 to 44 changed
-**Scope:** Steps 35 to 38 change the Projects, Prints and Alerts history lists (columns gone, a link in a card) and every card's title size and spacing (Step 38); Step 40 the Filters & Order card's layout; Step 41 the one-line lists' headers (all on one middle line); Step 42 the page's width (up to 1280 px); Step 44 when a list turns into cards (it follows the window). Step 43 changes only the step runner. Step 18 proved no list scrolls sideways and took every list's picture before them; this step does the same after them, once, so the 6.7.0 release ships tests and pictures of the final lists. No app change is planned: a fix is only what the tests find.
-1. Run `e2e/list-cards.e2e.ts` (Step 18's four widths, 390, 768, 1280 and 1440, plus the tests Steps 35 to 44 added), `e2e/list-bar.e2e.ts` (Step 40's sweep) and `e2e/app.e2e.ts` (every route at several widths, Step 42's width test). A failure: fix it in the page or in `DataTable.tsx` when it is a class or a column setting; anything bigger goes in the Doubts, not fixed here.
+**Scope:** Steps 35 to 38 change the Projects, Prints and Alerts history lists (columns gone, a link in a card) and every card's title size and spacing (Step 38); Step 40 the Filters & Order card's layout; Step 41 the one-line lists' headers (all on one middle line); Step 42 the page's width (up to 1280 px); Step 44 when a list turns into cards (it follows the window); Steps 46 and 46b the import review's cells (a box with a pencil, plain text on a Skip row), which must not make the review scroll sideways in cards. Step 43 changes only the step runner. Step 18 proved no list scrolls sideways and took every list's picture before them; this step does the same after them, once, so the 6.7.0 release ships tests and pictures of the final lists. No app change is planned: a fix is only what the tests find.
+1. Run `e2e/list-cards.e2e.ts` (Step 18's four widths, 390, 768, 1280 and 1440, plus the tests Steps 35 to 44 added), `e2e/list-bar.e2e.ts` (Step 40's sweep), `e2e/app.e2e.ts` (every route at several widths, Step 42's width test) and `e2e/import-edit.e2e.ts` (Steps 46 and 46b). A failure: fix it in the page or in `DataTable.tsx` when it is a class or a column setting; anything bigger goes in the Doubts, not fixed here.
 2. `LIST_ROUTES` in `list-cards.e2e.ts` must still name every page with a list: `grep -rl "<DataTable\|<ProjectsTable\|<PrintsTable" apps/web/src/pages` and check each page's route is in `LIST_ROUTES` or in `seedLong`'s returned item pages; add a missing one. The pages that embed `PrintsTable` (a spool's, an order's, a project's) are reached through `seedLong`'s item pages: add `/spools/<id>` and `/orders/<id>` from the rows `seedLong` already creates, if they're missing (keep `return [...]` as the list of item pages).
 3. `pnpm screenshots`: every picture in `docs/images` again (README's and the wiki's, `wiki-list-phone.png` included). Look at `projects.png`, `prints.png`, `alerts.png`, `printers.png`, `wiki-list-phone.png` and one card list on a phone: no Files, Last print, Duration, Filament, Cost or Last update column; the cards' titles in the body size; on a one-line list the Actions and Tags headers level with the sortable ones. Commit only the images that changed (`git status docs/images`).
 4. Stale text, as Step 18's Scope 5: `grep -rniE "Last print|Last update|No folder|grams used|\*\*Duration\*\*|\*\*Filament\*\*|\*\*Files\*\*|\*\*Cost\*\*|larger" wiki docs/adr/0028-card-lists.md README.md` finds no line that describes one of those three lists' columns or a card's title as larger. Lines about an item's own page (a project's plate **Last print**, a print's duration, filament and cost) stay. Fix a stale line in the page it is in.
@@ -1152,8 +1212,8 @@ Worked example (Clients: search, Mobile, VAT, Email, Not archived; Order 173 px)
 **i18n:** none
 **Tests:** e2e `e2e/list-cards.e2e.ts` (all of it, at the four widths), `e2e/list-bar.e2e.ts` and `e2e/app.e2e.ts`, all passing; new routes in `LIST_ROUTES` or `seedLong`'s item pages if Scope 2 finds any
 **Docs:** what Scope 4 and 5 find in `wiki/`, `docs/` and README · screenshots: yes, all (`pnpm screenshots`)
-**Checks:** `pnpm check:changed --step 39 --e2e e2e/list-cards.e2e.ts e2e/list-bar.e2e.ts e2e/app.e2e.ts`, then `pnpm wiki:check`
-**Done when:** the sideways test passes for every list at 390, 768, 1280 and 1440 px after Steps 35 to 44; `docs/images` shows the Projects, Prints and Alerts lists without their removed columns, cards with the one-line title size and one-line headers on one middle line; no doc describes a removed column or a larger card title
+**Checks:** `pnpm check:changed --step 39 --e2e e2e/list-cards.e2e.ts e2e/list-bar.e2e.ts e2e/app.e2e.ts e2e/import-edit.e2e.ts`, then `pnpm wiki:check`
+**Done when:** the sideways test passes for every list at 390, 768, 1280 and 1440 px after Steps 35 to 46b; the import review's tests pass with its boxed cells; `docs/images` shows the Projects, Prints and Alerts lists without their removed columns, cards with the one-line title size and one-line headers on one middle line; no doc describes a removed column or a larger card title
 **Commit:** `test(lists): the lists after 6.7.0's last changes, and new screenshots`
 **Handoff:** -
 **Fix list:** -
@@ -1163,7 +1223,7 @@ Worked example (Clients: search, Mobile, VAT, Email, Not archived; Order 173 px)
 **Status:** todo
 **Local builder:** none · **Claude builder:** Haiku · Low · **Verifier:** none (the release checks are its verification)
 **Scope:** `/release stable 6.7.0`: CHANGELOG (only what changed since the last 6.7.0 pre-release, on top of its entry), version `6.7.0` in root, `apps/*` and `packages/*`, README Status line, docs naming the version, `pnpm version:check`, the full suite by the timeout rules. Commit on `dev`, fast-forward `main` to `dev`, push both, tag `v6.7.0` on `main`. Check the run, the release and the wiki.
-**Done when:** steps 1 to 18, 27 to 29 and 32 to 44 are `verified` (steps 19 to 26b are the 6.8.0 plan: they stay out of this release, verified or not); `main`, `dev` and the tag are pushed; the workflow is green; the release is the latest.
+**Done when:** steps 1 to 18, 27 to 29, 32 to 44, 46 and 46b are `verified` (steps 19 to 26b are the 6.8.0 plan: they stay out of this release, verified or not); `main`, `dev` and the tag are pushed; the workflow is green; the release is the latest.
 
 <!-- 6.8.0 plan, steps 19 to 26b, built after Release 6.7.0 above: add spools by scanning the code on the box, with the Open Filament Database (OFD, https://openfilamentdatabase.org, MIT) as an integration. Design agreed with the user on 2026-12-22; the decisions are written into docs/adr/0029-filament-codes-and-ofd.md by Step 20. Facts checked that day against OFD 2026.12.21: all.json.gz is 3.7 MB, served as application/gzip with no content-encoding (unzip in code); tables brands, materials, filaments, variants, sizes linked by id (sizes.variant_id > variants.filament_id > filaments.brand_id, filaments.material_id); sizes.gtin (the old `ean` is gone), sizes.article_number, filament_weight, spool_refill; variants.name, color_hex, color_hexes, slug; 97 barcodes and 46 brand + filament code pairs point to more than one color; 784 barcodes are 12 digits; 16 have a wrong check digit; the OFD site's pages are /brands/<brand slug>/<material slug>/<filament slug>/<color slug> (Bambu Lab PLA Matte Plum = /brands/bambu_lab/PLA/matte/plum; names can't be turned into slugs); test case: GTIN 6977252427500 is not in OFD, Bambu Lab filament code 11204 = PLA / PLA Matte / Plum / #950051 / 1000 g. -->
 
