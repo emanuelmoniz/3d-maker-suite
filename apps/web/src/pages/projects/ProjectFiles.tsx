@@ -26,12 +26,13 @@ import { Button } from "../../components/Button.tsx";
 import { Collapsible } from "../../components/Collapsible.tsx";
 import { Combobox } from "../../components/Combobox.tsx";
 import { ConfirmDialog } from "../../components/ConfirmDialog.tsx";
+import { DataTable } from "../../components/DataTable.tsx";
 import { FormField, inputClass } from "../../components/FormField.tsx";
 import { HintIcon } from "../../components/HintIcon.tsx";
 import { Write } from "../../components/Write.tsx";
 import { ApiError } from "../../lib/api.ts";
 import { useCan } from "../../lib/auth.ts";
-import { cx, textLink } from "../../lib/cx.ts";
+import { cx } from "../../lib/cx.ts";
 import { formatDateTime, formatRelative, formatSize } from "../../lib/format.ts";
 import { usePreferences } from "../../lib/preferences.ts";
 import {
@@ -177,53 +178,59 @@ function VersionsDialog({
 }) {
   const { t } = useTranslation();
   const versions = useFileVersions(projectId, file);
+  // The list's name is the dialog's title.
+  const title = t("projects:files.versions.title", { name: file?.split("/").pop() ?? "" });
   return (
-    <AddDialog
-      open={file !== null}
-      title={t("projects:files.versions.title", { name: file?.split("/").pop() ?? "" })}
-      onClose={onClose}
-    >
+    <AddDialog open={file !== null} title={title} onClose={onClose}>
       {versions.isError ? (
         <p role="alert" className="text-bad">
           {t("projects:files.versions.error")}
         </p>
       ) : versions.data?.length ? (
-        <table className="w-full text-left">
-          <thead>
-            <tr className="text-muted">
-              <th className="py-1 pr-3 font-medium">{t("projects:files.versions.version")}</th>
-              <th className="py-1 pr-3 font-medium">{t("projects:files.versions.by")}</th>
-              <th className="py-1 pr-3 font-medium">{t("projects:files.versions.date")}</th>
-              <th className="py-1 pr-3 font-medium">{t("projects:files.versions.size")}</th>
-              <th className="py-1">
-                <span className="sr-only">{t("projects:files.versions.download")}</span>
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {versions.data.map((v) => (
-              <tr key={v.version} className="border-border border-t">
-                <td className="py-1 pr-3">{v.version}</td>
-                <td className="py-1 pr-3 wrap-anywhere">
-                  {v.user
-                    ? t("projects:files.versions.userOnDevice", { user: v.user, device: v.device })
-                    : t("projects:files.versions.hub")}
-                </td>
-                <td className="py-1 pr-3">{formatDateTime(v.savedAt)}</td>
-                <td className="py-1 pr-3">{formatSize(v.size)}</td>
-                <td className="py-1">
-                  <a
-                    className={textLink}
-                    href={fileVersionUrl(projectId, file ?? "", v.version)}
-                    download
-                  >
-                    {t("projects:files.versions.download")}
-                  </a>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <DataTable
+          label={title}
+          rows={versions.data}
+          rowKey={(v) => String(v.version)}
+          columns={[
+            {
+              id: "version",
+              header: t("projects:files.versions.version"),
+              title: true,
+              cell: (v) => v.version,
+            },
+            {
+              id: "by",
+              header: t("projects:files.versions.by"),
+              cell: (v) =>
+                v.user
+                  ? t("projects:files.versions.userOnDevice", { user: v.user, device: v.device })
+                  : t("projects:files.versions.hub"),
+            },
+            {
+              id: "date",
+              header: t("projects:files.versions.date"),
+              cell: (v) => formatDateTime(v.savedAt),
+            },
+            {
+              id: "size",
+              header: t("projects:files.versions.size"),
+              numeric: true,
+              cell: (v) => formatSize(v.size),
+            },
+            {
+              id: "download",
+              header: t("projects:files.versions.download"),
+              headerCell: <span className="sr-only">{t("projects:files.versions.download")}</span>,
+              rowActions: "corner",
+              cell: (v) => (
+                <DownloadLink
+                  href={fileVersionUrl(projectId, file ?? "", v.version)}
+                  label={t("projects:files.versions.download")}
+                />
+              ),
+            },
+          ]}
+        />
       ) : (
         <p className="text-muted">{t("projects:files.versions.empty")}</p>
       )}
