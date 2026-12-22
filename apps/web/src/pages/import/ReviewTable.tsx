@@ -810,6 +810,7 @@ export function ReviewTable({
         columns={table}
         rows={byStatus}
         rowKey={(r) => String(r.row)}
+        defaultSort="row"
         client={{
           query: tableQuery,
           onQueryChange: (q) => {

@@ -40,7 +40,7 @@ Only the plan in progress lives here. Earlier plans: 6.6.0 is in its release com
 | 32 | Quote settings: a labor rate and a project labor rate of their own (the setting and the server) | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 29 | Filters & Order: a slim card, closed at first, with Filters and Order labels | todo | Qwen | high | Sonnet | Medium | Opus | High |
 | 28b | Server lists name the order the API sends | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
-| 28 | Sort always shows the order a list is in; "As listed" goes | todo | Qwen | high | Sonnet | Medium | Opus | High |
+| 28 | Sort always shows the order a list is in; "As listed" goes | ✅ verified | Qwen | high | Sonnet | Medium | Opus | High |
 | 27 | Alerts: the whole title in the history, and "has no open date" | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 17 | Import review as cards | ✅ verified | Qwen | xhigh | Sonnet | High | Opus | High |
 | 16 | Filament review as cards | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
@@ -679,7 +679,7 @@ Worked example: a file with `builtin-quote` (changed) and `a1b2` "Christmas", on
 - Round 1 · verified · clean · nothing
 
 ### Step 28 - Sort always shows the order a list is in; "As listed" goes
-**Status:** todo
+**Status:** verified
 **Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Opus · High
 **Needs:** Steps 12, 13, 14b and 17 (they change `DataTable.tsx`, `ListBar.tsx`, `StatsPage.tsx`, `MaintenancePage.tsx` and `ReviewTable.tsx`)
 **Read first:** `apps/web/src/components/ListBar.tsx` (`sortKey`, the Sort `Combobox` with its `asListed` option, the direction button's `disabled`) · `apps/web/src/components/DataTable.tsx` (`viewOf`, `currentSort`, the `<ListBar` props) · `apps/server/src/lib/stats.ts` lines 146 and 198 (the stats tables come sorted by total, highest first)
@@ -698,7 +698,8 @@ Worked example: a file with `builtin-quote` (changed) and `a1b2` "Christmas", on
 **Commit:** `feat(lists): sort always shows the order a list is in`
 **Handoff:** -
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · clean · nothing
 
 ### Step 28b - Server lists name the order the API sends
 **Status:** todo

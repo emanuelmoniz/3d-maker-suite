@@ -19,7 +19,8 @@ type BarProps = {
   columns: Column<Row>[];
   query?: ListQuery;
   onChange?: (patch: ListQuery) => void;
-  server?: { filters?: Record<string, ColumnFilter>; defaultSort?: string };
+  server?: { filters?: Record<string, ColumnFilter> };
+  defaultSort?: string;
   archived?: { value: string; onChange: (v: string) => void };
 };
 
@@ -316,6 +317,18 @@ describe("ListBar", () => {
       f.submit();
       expect(f.onChange).toHaveBeenCalledWith({ clientId: "~joa" });
     });
+  });
+
+  // Step 28: Sort names the order the list is in; "As listed" is gone, the direction is never off.
+  it("Sort offers only the sortable columns and names the start order", () => {
+    const columns = [col("name", "Name", { title: true, sortValue: (r) => r.id })];
+    const host = render({ columns, defaultSort: "name" });
+    // With no query.sort, the combobox shows the start order's column, not an "As listed" entry.
+    expect(host.querySelector<HTMLInputElement>('input[aria-label="Sort"]')?.value).toBe("Name");
+    expect([...host.querySelectorAll('[role="option"]')].map((o) => o.textContent?.trim())).toEqual(
+      ["Name"],
+    );
+    expect(byLabel(host, /^(Ascending|Descending)$/)?.disabled).toBe(false);
   });
 
   it("Clear filters sets Archived back to Not archived", () => {

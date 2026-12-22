@@ -18,6 +18,23 @@ export const filterKey = <T,>(c: Column<T>, server: boolean) =>
 export const sortKey = <T,>(c: Column<T>, server: boolean) =>
   server ? c.sort : c.sortValue && c.id;
 
+/**
+ * The order a list is in when `query.sort` is absent: `given`, else the title column's `sortKey`
+ * (`columns.find((c) => c.title) ?? columns[0]`), else the first column with one, else `""`.
+ * Ascending, so no `-`.
+ */
+export const startSort = <T,>(columns: Column<T>[], server: boolean, given?: string): string => {
+  if (given) return given;
+  const title = columns.find((c) => c.title) ?? columns[0];
+  const titleKey = title && sortKey(title, server);
+  if (titleKey) return titleKey;
+  for (const c of columns) {
+    const k = sortKey(c, server);
+    if (k) return k;
+  }
+  return "";
+};
+
 /** Filter buttons up to this many stay in the bar; more fold behind one Filters button at any width. */
 const MAX_INLINE = 8;
 
@@ -34,6 +51,7 @@ export function ListBar<T>({
   query,
   onChange,
   server,
+  defaultSort,
   archived,
   open: openProp,
   onOpenChange,
@@ -43,8 +61,10 @@ export function ListBar<T>({
   query: ListQuery;
   /** Merges a patch into the query and drops what is empty or only spaces (DataTable's `update`). */
   onChange: (patch: ListQuery) => void;
-  /** Server mode's filter declarations and default sort; absent in client mode. */
-  server?: { filters?: Record<string, ColumnFilter>; defaultSort?: string };
+  /** Server mode's filter declarations; absent in client mode. */
+  server?: { filters?: Record<string, ColumnFilter> };
+  /** The order the list is in when `query.sort` is absent (`startSort`, DataTable's `start`). */
+  defaultSort?: string;
   /** An `archivable` list's Archived filter: the query's `archived` ("" not archived, "true", "all"). */
   archived?: { value: string; onChange: (v: string) => void };
   /** Whether the folded Filters are open, when the caller keeps it (DataTable unsticks the bar then). */
@@ -84,7 +104,7 @@ export function ListBar<T>({
   const regionId = useId();
 
   const sortable = columns.filter((c) => sortKey(c, isServer));
-  const currentSort = query.sort ?? server?.defaultSort ?? "";
+  const currentSort = query.sort ?? defaultSort ?? "";
   const sortColumn = sortable.find((c) => sortKey(c, isServer) === currentSort.replace(/^-/, ""));
   const activeSort = sortColumn ? (sortKey(sortColumn, isServer) ?? "") : "";
   const dir = currentSort.startsWith("-") ? -1 : 1;
@@ -168,16 +188,12 @@ export function ListBar<T>({
           <Combobox
             aria-label={t("common:table.sort")}
             className={cx(inputClass, "w-auto!")}
-            value={sortColumn ? activeSort : ""}
+            value={activeSort}
             onChange={(v) => onChange({ sort: v })}
-            options={[
-              ...sortable.map((c) => ({ value: sortKey(c, isServer) ?? "", label: c.header })),
-              ...(sortColumn ? [] : [{ value: "", label: t("common:table.asListed") }]),
-            ]}
+            options={sortable.map((c) => ({ value: sortKey(c, isServer) ?? "", label: c.header }))}
           />
           <Button
             variant="ghost"
-            disabled={!sortColumn}
             aria-label={t(dir === 1 ? "common:table.ascending" : "common:table.descending")}
             onClick={() => onChange({ sort: dir === 1 ? `-${activeSort}` : activeSort })}
           >

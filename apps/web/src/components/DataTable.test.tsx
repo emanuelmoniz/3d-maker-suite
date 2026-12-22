@@ -183,3 +183,49 @@ describe("DataTable layouts", () => {
     expect(layoutOf(host)).toBe("several");
   });
 });
+
+// Step 28: the order the rows start in, when the query has no sort.
+describe("DataTable start order", () => {
+  const sortable: Column<Row>[] = [
+    {
+      id: "name",
+      header: "Name",
+      title: true,
+      cell: (r) => r.name,
+      sortValue: (r) => r.name.toLowerCase(),
+    },
+    { id: "id", header: "Id", numeric: true, cell: (r) => r.id, sortValue: (r) => Number(r.id) },
+  ];
+  // Rui first in the file, so the start order is what shows, not the file's.
+  const rows: Row[] = [rui, ana];
+
+  const draw = (defaultSort?: string) => {
+    const host = document.createElement("div");
+    document.body.append(host);
+    const root = createRoot(host);
+    roots.push(root);
+    const qc = new QueryClient();
+    act(() =>
+      root.render(
+        <QueryClientProvider client={qc}>
+          <DataTable
+            label="Rows"
+            columns={sortable}
+            rows={rows}
+            rowKey={(x) => x.id}
+            defaultSort={defaultSort}
+          />
+        </QueryClientProvider>,
+      ),
+    );
+    return [...host.querySelectorAll("tbody tr")].map((tr) => tr.querySelector("td")?.textContent);
+  };
+
+  it("a client list without a sort shows its rows by the title, ascending", () => {
+    expect(draw()).toEqual(["Ana", "Rui"]);
+  });
+
+  it("defaultSort picks the start, descending with a -", () => {
+    expect(draw("-id")).toEqual(["Rui", "Ana"]);
+  });
+});

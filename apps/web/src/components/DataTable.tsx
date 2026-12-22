@@ -11,7 +11,7 @@ import { ArchivedBadge, BulkBar, type BulkRow } from "./ArchiveActions.tsx";
 import { Button } from "./Button.tsx";
 import { Combobox } from "./Combobox.tsx";
 import { inputClass } from "./FormField.tsx";
-import { filterKey, ListBar, sortKey } from "./ListBar.tsx";
+import { filterKey, ListBar, sortKey, startSort } from "./ListBar.tsx";
 
 export type Column<T> = {
   id: string;
@@ -157,6 +157,7 @@ export function DataTable<T>({
   rows,
   rowKey,
   server,
+  defaultSort,
   client,
   select,
   notice,
@@ -167,6 +168,11 @@ export function DataTable<T>({
   rowKey: (row: T) => string;
   /** Paging, sorting and filtering happen on the server; omit to do them on the given rows. */
   server?: ServerProps;
+  /**
+   * Client mode: the order the rows start in, e.g. `-total`; without it the title column,
+   * ascending (`startSort`).
+   */
+  defaultSort?: string;
   /** Client mode: keep the list query yourself (e.g. to act on the rows it shows); see `viewOf`. */
   client?: { query: ListQuery; onQueryChange: (q: ListQuery) => void };
   /** Tick rows and act on them with the table's own bar, instead of `archiveColumn`'s. */
@@ -179,7 +185,9 @@ export function DataTable<T>({
   const [filtersOpen, setFiltersOpen] = useState(false);
   const query = server?.query ?? client?.query ?? ownQuery;
   const setQuery = server?.onQueryChange ?? client?.onQueryChange ?? setOwnQuery;
-  const view = server ? rows : viewOf(columns, rows, query);
+  const start = startSort(columns, !!server, server?.defaultSort ?? defaultSort);
+  // The URL and the query stay without the start; only the view sorts by it.
+  const view = server ? rows : viewOf(columns, rows, { ...query, sort: query.sort ?? start });
   const total = server ? server.total : view.length;
   const size = Number(query.pageSize) || 25; // the API default
   const sorted = server
@@ -194,7 +202,7 @@ export function DataTable<T>({
     setQuery(next);
   };
 
-  const currentSort = query.sort ?? server?.defaultSort ?? "";
+  const currentSort = query.sort ?? start;
   const sortOf = (c: Column<T>): { active: boolean; dir: 1 | -1 } | null => {
     const key = sortKey(c, !!server);
     if (!key) return null;
@@ -373,7 +381,8 @@ export function DataTable<T>({
           open={filtersOpen}
           onOpenChange={setFiltersOpen}
           sortInHeaders={layout === "line"}
-          server={server ? { filters: server.filters, defaultSort: server.defaultSort } : undefined}
+          defaultSort={start}
+          server={server ? { filters: server.filters } : undefined}
           archived={
             server?.archivable
               ? {

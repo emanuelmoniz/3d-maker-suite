@@ -201,6 +201,7 @@ export function MaintenanceTab() {
                 label={t("maintenance:due.table")}
                 rows={due.data}
                 rowKey={(i) => `${i.targetId}:${i.typeId}`}
+                defaultSort="due"
                 columns={[
                   {
                     id: "printer",

@@ -1,5 +1,5 @@
 import { expect, test } from "./fixtures.ts";
-import { openFilter, seedProject, sortBy } from "./helpers.ts";
+import { openFilter, seedModel, seedProject, sortBy } from "./helpers.ts";
 
 test("clients: search, filter, sort and clear in the bar, kept on reload", async ({
   page,
@@ -18,6 +18,10 @@ test("clients: search, filter, sort and clear in the bar, kept on reload", async
   await page.goto("/clients");
   const table = page.getByRole("table", { name: "Clients" });
   const search = page.getByRole("searchbox", { name: "Search by Name" });
+
+  // Sort names the order the list is in from the first view; "As listed" is gone.
+  await expect(page.getByRole("combobox", { name: "Sort" })).toHaveValue("Name");
+  await expect(page.getByRole("option", { name: "As listed" })).toHaveCount(0);
 
   // The search is the Name column's filter, and filters while typing.
   await search.fill("ana");
@@ -186,4 +190,37 @@ test("orders: type in Client, Apply without ticking lists every client with the 
   await expect(page).toHaveURL(new RegExp(`clientId=${joana.id}`));
   await expect(table.getByRole("link", { name: "Joana" })).toBeVisible();
   await expect(table.getByRole("link", { name: "Ana Pereira" })).toHaveCount(0);
+});
+
+test("stats: the Project table keeps its order, costliest first", async ({ page, app }) => {
+  // A printer that draws power, so the longer print's energy cost makes it the costliest.
+  const printer = await app.api<{ id: string }>("POST", "/api/printers", {
+    name: "Test Printer",
+    modelId: (await seedModel(app.api)).id,
+    state: "working",
+    powerW: 200,
+  });
+  const costly = await seedProject(app.api, "Costly");
+  const cheap = await seedProject(app.api, "Cheap");
+  const base = {
+    printerId: printer.id,
+    startedAt: new Date().toISOString(),
+    outcome: "success",
+    usages: [],
+  };
+  await app.api("POST", "/api/prints", {
+    ...base,
+    projectId: costly.id,
+    title: "Big",
+    durationSec: 3600,
+  });
+  await app.api("POST", "/api/prints", {
+    ...base,
+    projectId: cheap.id,
+    title: "Small",
+    durationSec: 60,
+  });
+  await page.goto("/stats");
+  const projects = page.getByRole("table", { name: "Project" });
+  await expect(projects.locator("tbody tr").first()).toContainText("Costly");
 });

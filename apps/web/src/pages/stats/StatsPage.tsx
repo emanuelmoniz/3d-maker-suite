@@ -390,6 +390,7 @@ export function StatsPage() {
                 label={t("stats:by.printer")}
                 rows={data.breakdowns.printer}
                 rowKey={(r) => r.key ?? ""}
+                defaultSort="-total"
                 columns={costColumns<Group>(
                   t("stats:by.printer"),
                   (r) => r.label ?? "",
@@ -401,6 +402,7 @@ export function StatsPage() {
                 label={t("stats:by.outcome")}
                 rows={data.breakdowns.outcome}
                 rowKey={(r) => r.key ?? ""}
+                defaultSort="-total"
                 columns={costColumns<Group>(t("stats:by.outcome"), (r) => outcomeLabel(r.key))}
               />
             </div>
@@ -408,6 +410,7 @@ export function StatsPage() {
               label={t("stats:by.project")}
               rows={data.breakdowns.project}
               rowKey={(r) => r.key ?? ""}
+              defaultSort="-total"
               client={{ query: projectQuery, onQueryChange: setProjectQuery }}
               columns={costColumns<Group>(
                 t("stats:by.project"),
@@ -423,6 +426,7 @@ export function StatsPage() {
               label={t("stats:by.filament")}
               rows={data.breakdowns.filament}
               rowKey={(r) => r.key ?? ""}
+              defaultSort="-material"
               client={{ query: filamentQuery, onQueryChange: setFilamentQuery }}
               columns={costColumns<Group>(
                 t("stats:by.filament"),

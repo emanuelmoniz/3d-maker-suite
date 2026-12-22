@@ -116,7 +116,6 @@
     "upTo": "up to {{value}}",
     "between": "{{from}} to {{to}}",
     "sort": "Sort",
-    "asListed": "As listed",
     "ascending": "Ascending",
     "descending": "Descending",
     "min": "Min",
