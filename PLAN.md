@@ -1,6 +1,6 @@
 # 3D Maker Suite - Plan 6.7.0 (open plan), then 6.8.0
 
-Steps 1 to 18, 27 to 29 and 32 to 40 are 6.7.0 (27 to 29 and 32 to 34 sit before Step 18, 35 to 40 after it) and end with its release step; steps 19 to 26b are 6.8.0 (scan codes to add spools, the Open Filament Database) and end with the 6.8.0 release step. A 6.8.0 step is built only after 6.7.0 is released, so no 6.8.0 work lands in 6.7.0.
+Steps 1 to 18, 27 to 29 and 32 to 42 are 6.7.0 (27 to 29 and 32 to 34 sit before Step 18, 35 to 42 after it) and end with its release step; steps 19 to 26b are 6.8.0 (scan codes to add spools, the Open Filament Database) and end with the 6.8.0 release step. A 6.8.0 step is built only after 6.7.0 is released, so no 6.8.0 work lands in 6.7.0.
 
 Only the plan in progress lives here. Earlier plans: 6.6.0 is in its release commit, `git show 512acbd99bd3e7ae8ada7acb3c16fcfadc0124d0:PLAN.md`; 4.1.0 to 6.5.0 were removed on 2026-12-16, `git show b9acda840c26a709211436fe2c0b3498bfb273f0:PLAN.md`. Hardware tests still to run are in `plans/real-world-tests.md` (R1 to R16).
 
@@ -34,6 +34,8 @@ Only the plan in progress lives here. Earlier plans: 6.6.0 is in its release com
 | Release 6.7.0 | Docs, push & stable release | todo | none | - | Haiku | Low | none | - |
 | 40 | Filters & Order: the card's layout follows the window, so a resize never takes it back | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 39 | Lists after Steps 35 to 38: the sideways test again, and new screenshots | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 42 | The page's content up to 7xl wide (1280 px) | todo | Qwen | medium | Sonnet | Low | Sonnet | Medium |
+| 41 | One-line lists: every header on the same middle line | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 38 | Cards: the title in the one-line size, and the same gap under it as between the lines | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 37 | Alerts history: no Last update; newest raised first | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 36 | Prints list: no Duration, Filament or Cost, and the printer is a link | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
@@ -1001,10 +1003,52 @@ Worked example: a file with `builtin-quote` (changed) and `a1b2` "Christmas", on
 **Fix list:** -
 **Verify log:** -
 
+### Step 41 - One-line lists: every header on the same middle line
+**Status:** todo
+**Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
+**Needs:** none (Step 38 also changes `DataTable.tsx`, in the cards' `tbody`; this step changes one class in the `thead`: plan for the file as Step 38 leaves it)
+**Read first:** `apps/web/src/components/DataTable.tsx` lines 454-505 (the `thead`, its `th` and the span inside it) · `e2e/list-cards.e2e.ts` lines 1-45 (imports, `table`, `layout`) and 423-454 (the color tile test: how it seeds a spool) · `docs/adr/0028-card-lists.md` line 28
+**Copy from:** the color tile test in `e2e/list-cards.e2e.ts` (`seedFilament`, `filamentOf`, the spool POST) for the seed; the sort button's `h-9` in `DataTable.tsx` line 490 for the fix
+**Scope:** The user's words: "in a table layout where the item cards have only one line, it shows headers before the table. Some of them are not vertically aligned; they need to be aligned with each other, e.g. the printers page's Actions header. Check all headers."
+1. **What is wrong (measured on 2026-12-22 at a 1600 px window, every list, the middle of each header's text or control against the middle of the header row):** a header with a sort button is centered (0 px), because the button is `h-9` like the `th`. Every other header sits at the top of its 36 px `th`: plain text **7.5 px** above the middle, the **Select all** checkbox **8.5 px** above. The plain headers found: Actions (every list with row actions), Tags (Printers, Spools, Prints, Projects), Price (Spools), Printer (Prints), Interval (Maintenance types), Materials and Slicing (Projects), Website and Slicer (Catalog brands and presets), Nozzle (°C) / Bed (°C) and Default price per kg (Catalog filament), Alert (Alerts), Enabled (Roles). Lists with only sort buttons (Stats, Logs, Users but Actions, Documents but Actions) were fine.
+2. **The fix (tried on 2026-12-22 and measured the same way: every header of every list at 0 px, checkbox included):** `DataTable.tsx`, the span inside the `th` (line 480): `"inline-flex items-center gap-1 several:hidden"` → `"inline-flex h-9 items-center gap-1 several:hidden"`. Add above the span the comment `{/* `h-9`, as a sort button: a plain header and a header control sit on the row's middle, not at its top. */}`.
+3. Nothing else changes: the `th` keeps `h-9`, the sort button keeps its own `h-9`, the `several` layout (headers `sr-only`) and the cells are untouched. Check the tailwindcss-intellisense diagnostics for `DataTable.tsx` (CLAUDE.md, canonical classes).
+4. No screenshots here: Step 39 retakes them all.
+**i18n:** none
+**Tests:** e2e `e2e/list-cards.e2e.ts`, new test `"line: every header sits on the header row's middle"`: seed a printer (`seedPrinter(app.api, "P1")`) and a spool as the color tile test does, `asAdmin(page)`, `page.setViewportSize({ width: 1600, height: 900 })`; for each of `"/printers"` (Select all, sort headers, Tags, Actions) and `"/filament"` (Price, Tags, Actions): `page.goto(route)`, wait until the first table's `data-layout` is `"line"` (`expect.poll`), then in one `page.evaluate` take the `thead tr` of `table[data-layout='line']` and, for each `th`, the box of its first visible text (a `TreeWalker` over `NodeFilter.SHOW_TEXT`, skipping blank nodes, `range.selectNodeContents(node)`, the first `getBoundingClientRect()` with `height > 0`; the hidden `several:inline` copy has no height), or, with no visible text, of its first visible `input`; return `{ header: th.textContent, off: boxMiddle - rowMiddle }`. Expect every `Math.abs(off) <= 1`, the failure message naming the route and the header. Before the fix this test fails on Actions (−7.5) and Select all (−8.5). Unit tests: none (jsdom doesn't lay out) · `e2e/list-cards.e2e.ts` and `e2e/review-tables.e2e.ts` still pass
+**Docs:** `docs/adr/0028-card-lists.md` line 28 (**line:**), after "…the rest `auto`.": add "Every header's content is a 36 px (`h-9`) box with its text centered, a plain header and the **Select all** box as a sort button, so all headers share the row's middle (6.7.0 Step 41)." · `wiki/`: none (no page describes the headers' alignment) · screenshots: in Step 39
+**Checks:** `pnpm check:changed --step 41 --e2e e2e/list-cards.e2e.ts e2e/review-tables.e2e.ts`
+**Done when:** on every list in the one-line layout the plain headers (Actions, Tags, Price…), the sort headers and the **Select all** box sit on one middle line (the Printers page's Actions level with Name); the new test passes
+**Commit:** `fix(lists): every header of a one-line list on the same middle line`
+**Handoff:** -
+**Fix list:** -
+**Verify log:** -
+
+### Step 42 - The page's content up to 7xl wide (1280 px)
+**Status:** todo
+**Local builder:** Qwen · medium · **Claude builder:** Sonnet · Low · **Verifier:** Sonnet · Medium
+**Needs:** none
+**Read first:** `apps/web/src/shell/AppShell.tsx` lines 501-519 (`main` and its two centered boxes) · `e2e/app.e2e.ts` (its first test, for the imports and how it opens a page)
+**Copy from:** none (two classes)
+**Scope:** The user's words: "expand the main content area of the page to 7xl or 8xl". Chosen: **7xl** (80rem, 1280 px), Tailwind's widest registered `max-w-*` token; `8xl` isn't one and would need a theme token of its own (CLAUDE.md: canonical classes).
+1. `AppShell.tsx` line 507: `"mx-auto w-full max-w-6xl flex-1"` → `"mx-auto w-full max-w-7xl flex-1"`.
+2. `AppShell.tsx` line 516 (the footer's box): `"mx-auto w-full max-w-6xl"` → `"mx-auto w-full max-w-7xl"`, so the footer lines up with the page.
+3. What it changes: the content is the window − 288 px (224 px sidebar + 2 × 32 px padding) from a 1024 px window; it used to stop at 1152 px (from a 1440 px window), now at 1280 px (from a 1568 px window). Below a 1440 px window nothing moves, so the 1280 px screenshots don't change from this step. Pages with their own `max-w-*` (forms, settings) keep it.
+4. Nothing else: no page's own classes, no `DataTable` change (its line/cards choice follows its own width by itself).
+**i18n:** none
+**Tests:** e2e `e2e/app.e2e.ts`, new test `"the page's content is at most 1280 px wide"`: `page.setViewportSize({ width: 1920, height: 900 })`, `page.goto("/clients")`, `page.locator("#main > div").first().boundingBox()`: width 1280 (±1); then at `{ width: 1440, height: 900 }` the width is 1152 (±1, 1440 − 288). Unit tests: none · `e2e/list-cards.e2e.ts` still passes (its sideways test at 1440 px is unchanged)
+**Docs:** `wiki/`: none (`grep -rniE "6xl|1152|max.width" wiki docs README.md` names no content width; if it finds one, change it to 1280 px) · screenshots: no (the shots are at 1280 and 390 px) · none
+**Checks:** `pnpm check:changed --step 42 --e2e e2e/app.e2e.ts e2e/list-cards.e2e.ts`
+**Done when:** on a 1920 px window the page's content and its footer are 1280 px wide, centered; at 1440 px and below nothing moved; the new test passes
+**Commit:** `feat(shell): the page's content up to 1280 px wide`
+**Handoff:** -
+**Fix list:** -
+**Verify log:** -
+
 ### Step 39 - Lists after Steps 35 to 38: the sideways test again, and new screenshots
 **Status:** todo
 **Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
-**Needs:** Steps 18, 35, 36, 37 and 38 (this re-runs Step 18's test on the lists they change, and photographs them)
+**Needs:** Steps 18, 35, 36, 37, 38, 41 and 42 (this re-runs Step 18's test on the lists they change, and photographs them; 41 moves the one-line lists' headers, 42 widens the page)
 **Read first:** `e2e/list-cards.e2e.ts` lines 380-515 (`LIST_ROUTES`, `seedLong`, the `for (const width of WIDTHS)` test Step 18 added) · `scripts/screenshots.shot.ts` lines 27-60 (README shots) and 459-610 (wiki shots, `wiki-list-phone.png`) · the Docs lines of Steps 35 to 38 above
 **Copy from:** Step 18 (its Scope 1, 4 and 5): the same test, the same `pnpm screenshots`, the same stale-text grep, for what Steps 35 to 38 changed
 **Scope:** Steps 35 to 38 change the Projects, Prints and Alerts history lists (columns gone, a link in a card) and every card's title size and spacing (Step 38). Step 18 proved no list scrolls sideways and took every list's picture before them; this step does the same after them, once, so the 6.7.0 release ships tests and pictures of the final lists. No app change is planned: a fix is only what the test finds.
@@ -1051,7 +1095,7 @@ Worked example (Clients: search, Mobile, VAT, Email, Not archived; Order 173 px)
 **Status:** todo
 **Local builder:** none · **Claude builder:** Haiku · Low · **Verifier:** none (the release checks are its verification)
 **Scope:** `/release stable 6.7.0`: CHANGELOG (only what changed since the last 6.7.0 pre-release, on top of its entry), version `6.7.0` in root, `apps/*` and `packages/*`, README Status line, docs naming the version, `pnpm version:check`, the full suite by the timeout rules. Commit on `dev`, fast-forward `main` to `dev`, push both, tag `v6.7.0` on `main`. Check the run, the release and the wiki.
-**Done when:** steps 1 to 18, 27 to 29 and 32 to 40 are `verified` (steps 19 to 26b are the 6.8.0 plan: they stay out of this release, verified or not); `main`, `dev` and the tag are pushed; the workflow is green; the release is the latest.
+**Done when:** steps 1 to 18, 27 to 29 and 32 to 42 are `verified` (steps 19 to 26b are the 6.8.0 plan: they stay out of this release, verified or not); `main`, `dev` and the tag are pushed; the workflow is green; the release is the latest.
 
 <!-- 6.8.0 plan, steps 19 to 26b, built after Release 6.7.0 above: add spools by scanning the code on the box, with the Open Filament Database (OFD, https://openfilamentdatabase.org, MIT) as an integration. Design agreed with the user on 2026-12-22; the decisions are written into docs/adr/0029-filament-codes-and-ofd.md by Step 20. Facts checked that day against OFD 2026.12.21: all.json.gz is 3.7 MB, served as application/gzip with no content-encoding (unzip in code); tables brands, materials, filaments, variants, sizes linked by id (sizes.variant_id > variants.filament_id > filaments.brand_id, filaments.material_id); sizes.gtin (the old `ean` is gone), sizes.article_number, filament_weight, spool_refill; variants.name, color_hex, color_hexes, slug; 97 barcodes and 46 brand + filament code pairs point to more than one color; 784 barcodes are 12 digits; 16 have a wrong check digit; the OFD site's pages are /brands/<brand slug>/<material slug>/<filament slug>/<color slug> (Bambu Lab PLA Matte Plum = /brands/bambu_lab/PLA/matte/plum; names can't be turned into slugs); test case: GTIN 6977252427500 is not in OFD, Bambu Lab filament code 11204 = PLA / PLA Matte / Plum / #950051 / 1000 g. -->
 
