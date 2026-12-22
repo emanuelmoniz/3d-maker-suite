@@ -40,16 +40,19 @@ function AuthBrand() {
   const logo = data?.logo == null ? undefined : `/api/branding/logo?v=${data.logo}`;
   const mark = brandMark({ logo, showName: data?.showName ?? true });
   const img = "max-h-37.5 max-w-full object-contain";
-  const fill = "h-auto max-h-16 w-full object-contain";
   return (
     <div className="mb-5 flex flex-wrap items-center justify-center gap-2.5 text-center font-semibold">
       {mark === "wordmark" ? (
-        <img src="/logo.svg" alt={name} className={fill} />
+        <span role="img" aria-label={name} className="brand-logo max-h-16 w-full" />
       ) : mark === "logo" ? (
-        <img src={logo} alt={name} className={fill} />
+        <img src={logo} alt={name} className="h-auto max-h-16 w-full object-contain" />
       ) : (
         <>
-          <img src={logo ?? "/icon.svg"} alt="" className={logo ? img : "size-8 object-contain"} />
+          {logo ? (
+            <img src={logo} alt="" className={img} />
+          ) : (
+            <span aria-hidden className="brand-icon size-8" />
+          )}
           <span className="min-w-0 wrap-anywhere">{name}</span>
         </>
       )}

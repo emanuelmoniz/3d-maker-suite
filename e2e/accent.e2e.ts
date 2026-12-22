@@ -34,6 +34,32 @@ test("settings: the accent selector shows the picked color at once and after a r
   await expect(page.getByRole("combobox", { name: "Accent colour" })).toHaveValue("Rose");
 });
 
+test("the app's own logo takes the accent", async ({ page }) => {
+  await page.goto("/");
+  const mark = page.getByRole("img", { name: "3D Maker Suite" }).first();
+  const paint = () =>
+    page.evaluate(() => {
+      const p = document.createElement("div");
+      p.style.backgroundColor = "var(--accent)";
+      document.body.append(p);
+      const c = getComputedStyle(p).backgroundColor;
+      p.remove();
+      return c;
+    });
+  const bg = () => mark.evaluate((el) => getComputedStyle(el).backgroundColor);
+  expect(await bg()).toBe(await paint());
+  expect(await mark.evaluate((el) => getComputedStyle(el).maskImage)).toContain("icon.svg");
+  const teal = await bg();
+  await page.goto("/settings");
+  const accent = page.getByRole("combobox", { name: "Accent colour" });
+  await accent.click();
+  await page.getByRole("option", { name: "Rose" }).click();
+  await expect(accent).toHaveValue("Rose");
+  await page.goto("/");
+  expect(await bg()).toBe(await paint());
+  expect(await bg()).not.toBe(teal);
+});
+
 test("settings: your own color applies at once, survives a reload, and a name hides the box", async ({
   page,
 }) => {

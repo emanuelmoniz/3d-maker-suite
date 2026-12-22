@@ -104,13 +104,13 @@ function Brand({ mobile = false }: { mobile?: boolean }) {
     // The horizontal logo replaces icon + name; the narrow sidebar keeps the icon.
     return (
       <Link to="/" aria-label={name} className={wrap}>
-        <img
-          src="/logo.svg"
-          alt={name}
-          className={cx("h-auto max-h-16 w-full object-contain", !mobile && "hidden lg:block")}
+        <span
+          role="img"
+          aria-label={name}
+          className={cx("brand-logo max-h-16 w-full", !mobile && "hidden lg:block")}
         />
         {!mobile && (
-          <img src="/icon.svg" alt={name} className="size-8 shrink-0 object-contain lg:hidden" />
+          <span role="img" aria-label={name} className="brand-icon size-8 shrink-0 lg:hidden" />
         )}
       </Link>
     );
@@ -120,7 +120,7 @@ function Brand({ mobile = false }: { mobile?: boolean }) {
       {mark === "logo+name" ? (
         <img src={logo} alt={name} className="size-8 shrink-0 rounded-md object-contain" />
       ) : (
-        <img src="/icon.svg" alt={name} className="size-8 shrink-0 object-contain" />
+        <span role="img" aria-label={name} className="brand-icon size-8 shrink-0" />
       )}
       <span className={cx("truncate", !mobile && "hidden lg:inline")}>{name}</span>
     </Link>

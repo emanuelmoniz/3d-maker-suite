@@ -58,7 +58,7 @@ Only the plan in progress lives here. Earlier plans: 6.6.0 is in its release com
 | 55 | Cards: a card's fields per row follow the window, so a resize never takes them back | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 54 | Process presets table: "Nozzle" and "Layer" as column names | todo | Qwen | low | Haiku | Low | Sonnet | Medium |
 | 53b | The default favicon takes the accent color | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
-| 53 | The default logo takes the accent color (sidebar and sign-in page) | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 53 | The default logo takes the accent color (sidebar and sign-in page) | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | Release 6.7.0-alpha.1 | - | ✅ verified | none | - | Haiku | Low | none | - |
 | 39 | Closing: the lists after Steps 35 to 46b, the sideways test again, and new screenshots | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 46b | Review screens: a row on Skip shows plain text, until you pick Create or Update | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
@@ -1264,7 +1264,7 @@ Worked example (Clients: search, Mobile, VAT, Email, Not archived; Order 173 px)
 <!-- The default logo and favicon in the accent color, asked on 2026-12-22: only the app's own marks (public/icon.svg, public/logo.svg, color #4ba09d / #47a19d), never an uploaded logo or favicon. Agreed: the color is the accent exactly as the app shows it, so it follows light and dark (Teal gets a little darker than #4ba09d in light). Steps 53 and 53b ship in 6.7.0, before the design system; Step 52 closes them too. -->
 
 ### Step 53 - The default logo takes the accent color (sidebar and sign-in page)
-**Status:** todo
+**Status:** verified
 **Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
 **Needs:** Step 39 (6.7.0-alpha.1 is cut first)
 **Read first:** `apps/web/src/shell/AppShell.tsx` `Brand` (lines ~86-128: the `wordmark` and `icon+name` branches) · `apps/web/src/pages/auth/AuthPages.tsx` `AuthBrand` (lines ~37-58) · `apps/web/src/styles.css` lines 1-70 (`--accent`, light, dark, `[data-accent=…]`, `custom`) and `.busy-spinner` (a plain class of its own) · `e2e/accent.e2e.ts` (the accent tests)
@@ -1305,9 +1305,11 @@ Worked example (Clients: search, Mobile, VAT, Email, Not archived; Order 173 px)
 **Checks:** `pnpm check:changed --step 53 --e2e e2e/accent.e2e.ts e2e/app.e2e.ts e2e/v11.e2e.ts`
 **Done when:** with Rose, Custom or any accent, the sidebar icon, the narrow sidebar's icon, the phone header's mark and the sign-in card's mark are that accent, in light and dark; with **Show app name** off the horizontal logo (text "3D MAKER SUITE" included) is the accent too; an uploaded logo looks as before; the marks keep their size and their accessible name
 **Commit:** `feat(branding): the app's own logo takes the accent color`
-**Handoff:** -
+**Handoff:**
+-
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · small fixes · moved the wiki sentence from Appearance to App branding
 
 ### Step 53b - The default favicon takes the accent color
 **Status:** todo

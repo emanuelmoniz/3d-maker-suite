@@ -162,3 +162,20 @@ button > .busy-spinner {
     animation-duration: 3s, 0s;
   }
 }
+
+/* The app's own marks (public/icon.svg, public/logo.svg) in the accent: the file is the shape, the accent the paint. An uploaded logo stays an <img>. */
+.brand-icon,
+.brand-logo {
+  background-color: var(--accent);
+  mask-position: center;
+  mask-repeat: no-repeat;
+  mask-size: contain;
+}
+.brand-icon {
+  mask-image: url("/icon.svg");
+  aspect-ratio: 1;
+}
+.brand-logo {
+  mask-image: url("/logo.svg");
+  aspect-ratio: 8954.615906 / 2048;
+}
