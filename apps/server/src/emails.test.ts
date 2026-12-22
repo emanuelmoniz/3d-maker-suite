@@ -832,6 +832,14 @@ describe("the import as one file (6.7.0 Step 5b)", () => {
       await nothing(
         await zipOf({ "manifest.json": manifest, [`emails/${ids.alert}.json`]: "{ broken" }),
       );
+      // An email under another id's name: two entries with one id would collide on the insert.
+      await nothing(
+        await zipOf({
+          "manifest.json": manifest,
+          [`emails/${ids.alert}.json`]: alert,
+          [`emails/${ids.test}.json`]: alert,
+        }),
+      );
       // An entry whose name is no path of the file: the zip is refused, nothing is added and
       // nothing lands outside `email-files`. Written by hand, because yazl refuses that name.
       const stray = await s.import(

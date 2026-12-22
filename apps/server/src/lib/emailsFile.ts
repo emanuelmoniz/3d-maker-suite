@@ -151,58 +151,77 @@ function entryBytes(zip: yauzl.ZipFile, e: yauzl.Entry, cap: number) {
   });
 }
 
-type EmailsZip = { manifest: EmailsManifest; emails: ExportedEmail[]; files: Map<string, Buffer> };
-
 /**
- * The zip's usable entries: the manifest, the emails' JSON and the files by their sha256. Only those
- * three names are read; every other one is ignored, and no name of the zip is used as a path.
+ * Walks the zip's entries one after the other, handing each to `onEntry`; a throw closes the zip and
+ * rejects with it (`invalid_file` for anything that isn't an `HttpError`).
  */
-function readZip(zipPath: string) {
-  return new Promise<EmailsZip>((resolve, reject) => {
+function walkZip(zipPath: string, onEntry: (zip: yauzl.ZipFile, e: yauzl.Entry) => Promise<void>) {
+  return new Promise<void>((resolve, reject) => {
     yauzl.open(zipPath, { lazyEntries: true }, (err, zip) => {
       if (err || !zip) return reject(invalid());
-      let manifest: EmailsManifest | null = null;
-      const emails: ExportedEmail[] = [];
-      const files = new Map<string, Buffer>();
-      let jsonBytes = 0;
-      const fail = (e: HttpError) => {
+      const fail = (e: unknown) => {
         zip.close();
-        reject(e);
+        reject(e instanceof HttpError ? e : invalid());
       };
-      const next = () => zip.readEntry();
-      zip.on("error", () => fail(invalid()));
-      zip.on("end", () => (manifest ? resolve({ manifest, emails, files }) : reject(invalid())));
+      zip.on("error", fail);
+      zip.on("end", () => resolve());
       zip.on("entry", (e: yauzl.Entry) => {
-        void (async () => {
-          try {
-            const name = e.fileName;
-            if (name === "manifest.json") {
-              if (e.uncompressedSize > MAX_EMAIL_JSON) throw tooLarge();
-              const parsed = emailsManifestSchema.safeParse(
-                JSON.parse((await entryBytes(zip, e, MAX_EMAIL_JSON)).toString("utf8")),
-              );
-              if (!parsed.success) throw invalid();
-              manifest = parsed.data;
-            } else if (EMAIL_NAME.test(name)) {
-              jsonBytes += e.uncompressedSize;
-              if (e.uncompressedSize > MAX_EMAIL_JSON || jsonBytes > MAX_ALL_JSON) throw tooLarge();
-              const parsed = exportedEmailSchema.safeParse(
-                JSON.parse((await entryBytes(zip, e, MAX_EMAIL_JSON)).toString("utf8")),
-              );
-              if (!parsed.success) throw invalid();
-              emails.push(parsed.data);
-            } else if (FILE_NAME.test(name)) {
-              if (e.uncompressedSize > MAX_FILE) throw tooLarge();
-              files.set(name.slice(6), await entryBytes(zip, e, MAX_FILE));
-            }
-            next();
-          } catch (err) {
-            fail(err instanceof HttpError ? err : invalid());
-          }
-        })();
+        onEntry(zip, e).then(() => zip.readEntry(), fail);
       });
-      next();
+      zip.readEntry();
     });
+  });
+}
+
+type EmailsZip = { manifest: EmailsManifest; emails: ExportedEmail[]; files: Set<string> };
+
+/**
+ * The zip's manifest and emails, and the sha256 of the files it holds (their bytes are read later,
+ * one at a time, by `storeFiles`). Only those three names are read; every other one is ignored, and
+ * no name of the zip is used as a path. Every limit is checked here, before anything changes.
+ */
+async function readZip(zipPath: string): Promise<EmailsZip> {
+  let manifest: EmailsManifest | null = null;
+  const emails: ExportedEmail[] = [];
+  const ids = new Set<string>();
+  const files = new Set<string>();
+  let jsonBytes = 0;
+  const json = async (zip: yauzl.ZipFile, e: yauzl.Entry) =>
+    JSON.parse((await entryBytes(zip, e, MAX_EMAIL_JSON)).toString("utf8")) as unknown;
+  await walkZip(zipPath, async (zip, e) => {
+    const name = e.fileName;
+    if (name === "manifest.json") {
+      if (e.uncompressedSize > MAX_EMAIL_JSON) throw tooLarge();
+      const parsed = emailsManifestSchema.safeParse(await json(zip, e));
+      if (!parsed.success) throw invalid();
+      manifest = parsed.data;
+    } else if (EMAIL_NAME.test(name)) {
+      jsonBytes += e.uncompressedSize;
+      if (e.uncompressedSize > MAX_EMAIL_JSON || jsonBytes > MAX_ALL_JSON) throw tooLarge();
+      const parsed = exportedEmailSchema.safeParse(await json(zip, e));
+      // An email is under its own id, once: two with one id would collide on the insert.
+      if (!parsed.success || name !== `emails/${parsed.data.id}.json` || ids.has(parsed.data.id))
+        throw invalid();
+      ids.add(parsed.data.id);
+      emails.push(parsed.data);
+    } else if (FILE_NAME.test(name)) {
+      if (e.uncompressedSize > MAX_FILE) throw tooLarge();
+      files.add(name.slice(6));
+    }
+  });
+  if (!manifest) throw invalid();
+  return { manifest, emails, files };
+}
+
+/** Stores the zip's files that `wanted` names, one at a time, each checked against its name. */
+function storeFiles(dataDir: string, zipPath: string, wanted: Set<string>) {
+  return walkZip(zipPath, async (zip, e) => {
+    const sha = e.fileName.slice(6);
+    if (!FILE_NAME.test(e.fileName) || !wanted.has(sha)) return;
+    const content = await entryBytes(zip, e, MAX_FILE);
+    if (createHash("sha256").update(content).digest("hex") !== sha) throw invalid();
+    storeFile(dataDir, sha, content);
+    wanted.delete(sha);
   });
 }
 
@@ -228,12 +247,8 @@ export async function importEmails(
   );
   const fresh = fromFile.filter((e) => !here.has(e.id));
   // The files the new emails name, stored under their sha256 and checked against their name.
-  for (const sha of new Set(fresh.flatMap((e) => e.attachments.map((a) => a.sha256)))) {
-    const content = files.get(sha);
-    if (!content) continue;
-    if (createHash("sha256").update(content).digest("hex") !== sha) throw invalid();
-    storeFile(dataDir, sha, content);
-  }
+  const wanted = new Set(fresh.flatMap((e) => e.attachments.map((a) => a.sha256)));
+  await storeFiles(dataDir, zipPath, new Set([...wanted].filter((sha) => files.has(sha))));
   const quotesHere = new Set(
     db
       .select({ id: quotes.id })
