@@ -33,7 +33,7 @@ Only the plan in progress lives here. Earlier plans: 6.6.0 is in its release com
 | 20 | Catalog: filament names, filament colors and their codes (tables, API, rights) | todo | none | - | Sonnet | High | Opus | High |
 | 19 | Filament codes and the filament catalog format (core) | todo | Qwen | xhigh | Sonnet | High | Opus | High |
 | Release 6.7.0 | Docs, push & stable release | todo | none | - | Haiku | Low | none | - |
-| 52 | Closing: the design system's screens, the tests again, and new screenshots | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 52 | Closing: the default logo and the design system's screens, the tests again, and new screenshots | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 51 | pnpm design:check: the design system's rules, checked | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 50e | Retired shapes: small corners and small shadows | todo | Qwen | low | Haiku | Low | Sonnet | Medium |
 | 50d | Textareas: every one is a Textarea | todo | Qwen | low | Haiku | Low | Sonnet | Medium |
@@ -48,7 +48,9 @@ Only the plan in progress lives here. Earlier plans: 6.6.0 is in its release com
 | 47c | The design system's docs: docs/design/, ADR-0030 | todo | Qwen | medium | Sonnet | Low | Sonnet | Medium |
 | 47b | Dialogs: three named widths | todo | Qwen | low | Haiku | Low | Sonnet | Medium |
 | 47 | Colors: text on a red fill, a darker warning yellow, and stronger input edges | todo | Qwen | low | Haiku | Low | Sonnet | Medium |
-| Release 6.7.0-alpha.1 | - | todo | none | - | Haiku | Low | none | - |
+| 53b | The default favicon takes the accent color | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 53 | The default logo takes the accent color (sidebar and sign-in page) | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| Release 6.7.0-alpha.1 | - | ✅ verified | none | - | Haiku | Low | none | - |
 | 39 | Closing: the lists after Steps 35 to 46b, the sideways test again, and new screenshots | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 46b | Review screens: a row on Skip shows plain text, until you pick Create or Update | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 46 | Review screens: every editable cell looks like an input box | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
@@ -1245,10 +1247,88 @@ Worked example (Clients: search, Mobile, VAT, Email, Not archived; Order 173 px)
 - Round 1 · verified · clean · nothing
 
 ### Release 6.7.0-alpha.1
-**Status:** todo
+**Status:** verified
 **Local builder:** none · **Claude builder:** Haiku · Low · **Verifier:** none (the release checks are its verification)
-**Scope:** `/release alpha 6.7.0-alpha.1`: the steps above it (1 to 18, 27 to 29, 32 to 44, 46, 46b and their closing Step 39). The design system steps below (47 to 52) stay out of it and ship in 6.7.0.
+**Scope:** `/release alpha 6.7.0-alpha.1`: the steps above it (1 to 18, 27 to 29, 32 to 44, 46, 46b and their closing Step 39). The steps below (53, 53b, the accent logo, and 47 to 52, the design system) stay out of it and ship in 6.7.0.
 **Done when:** every step above is `verified`; `dev` and the tag `v6.7.0-alpha.1` are pushed; the workflow is green; the pre-release is published.
+
+<!-- The default logo and favicon in the accent color, asked on 2026-12-22: only the app's own marks (public/icon.svg, public/logo.svg, color #4ba09d / #47a19d), never an uploaded logo or favicon. Agreed: the color is the accent exactly as the app shows it, so it follows light and dark (Teal gets a little darker than #4ba09d in light). Steps 53 and 53b ship in 6.7.0, before the design system; Step 52 closes them too. -->
+
+### Step 53 - The default logo takes the accent color (sidebar and sign-in page)
+**Status:** todo
+**Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
+**Needs:** Step 39 (6.7.0-alpha.1 is cut first)
+**Read first:** `apps/web/src/shell/AppShell.tsx` `Brand` (lines ~86-128: the `wordmark` and `icon+name` branches) · `apps/web/src/pages/auth/AuthPages.tsx` `AuthBrand` (lines ~37-58) · `apps/web/src/styles.css` lines 1-70 (`--accent`, light, dark, `[data-accent=…]`, `custom`) and `.busy-spinner` (a plain class of its own) · `e2e/accent.e2e.ts` (the accent tests)
+**Copy from:** `.busy-spinner` in `styles.css` (a plain CSS class outside Tailwind) · the custom-accent test in `e2e/accent.e2e.ts` (pick an accent, then read computed styles with `page.evaluate`)
+**Scope:** Today the sidebar, the phone header and the sign-in card show `/icon.svg` and `/logo.svg` as `<img>`, always light teal (`#4ba09d`), whatever accent the person picked. The files stay as they are and become CSS masks painted with `var(--accent)`, so the marks follow the accent name, Custom and light/dark with no JavaScript. An uploaded logo (`/api/branding/logo`) stays an `<img>` and keeps its own colors.
+1. `apps/web/src/styles.css`, after the `.busy-spinner` keyframes, add:
+   ```css
+   /* The app's own marks (public/icon.svg, public/logo.svg) in the accent: the file is the shape, the accent the paint. An uploaded logo stays an <img>. */
+   .brand-icon,
+   .brand-logo {
+     background-color: var(--accent);
+     mask-position: center;
+     mask-repeat: no-repeat;
+     mask-size: contain;
+   }
+   .brand-icon {
+     mask-image: url("/icon.svg");
+     aspect-ratio: 1;
+   }
+   .brand-logo {
+     mask-image: url("/logo.svg");
+     aspect-ratio: 8954.615906 / 2048;
+   }
+   ```
+   (`8954.615906 / 2048` is `logo.svg`'s viewBox, so the box has the logo's shape like the `<img>` had.)
+2. `apps/web/src/shell/AppShell.tsx`, `Brand`: replace only the three `<img>` that show `/logo.svg` or `/icon.svg` (the uploaded `logo` ones stay):
+   - wordmark: `<img src="/logo.svg" alt={name} className={cx("h-auto max-h-16 w-full object-contain", !mobile && "hidden lg:block")} />` → `<span role="img" aria-label={name} className={cx("brand-logo max-h-16 w-full", !mobile && "hidden lg:block")} />`
+   - wordmark, narrow sidebar: `<img src="/icon.svg" alt={name} className="size-8 shrink-0 object-contain lg:hidden" />` → `<span role="img" aria-label={name} className="brand-icon size-8 shrink-0 lg:hidden" />`
+   - icon + name: `<img src="/icon.svg" alt={name} className="size-8 shrink-0 object-contain" />` → `<span role="img" aria-label={name} className="brand-icon size-8 shrink-0" />`
+3. `apps/web/src/pages/auth/AuthPages.tsx`, `AuthBrand`:
+   - wordmark: `<img src="/logo.svg" alt={name} className={fill} />` → `<span role="img" aria-label={name} className="brand-logo max-h-16 w-full" />`
+   - the icon branch `<img src={logo ?? "/icon.svg"} alt="" className={logo ? img : "size-8 object-contain"} />` becomes `{logo ? <img src={logo} alt="" className={img} /> : <span aria-hidden className="brand-icon size-8" />}` (it was decorative, `alt=""`: the name is next to it).
+   - Drop `fill` if nothing uses it any more.
+4. Nothing else: no change to `brandMark`, the connector page (`apps/connector`, it has no person's accent) or the files in `public/`.
+**i18n:** none
+**Tests:** e2e `e2e/accent.e2e.ts`, a new test "the app's own logo takes the accent": `page.goto("/")`; `const mark = page.getByRole("img", { name: "3D Maker Suite" }).first()` (the sidebar's icon, shown at 1280 px); a helper in the test `const paint = () => page.evaluate(() => { const p = document.createElement("div"); p.style.backgroundColor = "var(--accent)"; document.body.append(p); const c = getComputedStyle(p).backgroundColor; p.remove(); return c; })` and `const bg = () => mark.evaluate((el) => getComputedStyle(el).backgroundColor)`; expect `await bg()` to be `await paint()` and `mark.evaluate((el) => getComputedStyle(el).maskImage)` to contain `icon.svg`; then in `/settings` pick **Rose** (as the test above), `page.goto("/")`, and expect `bg()` to equal `paint()` again and to differ from the Teal value read first · existing `e2e/app.e2e.ts` (every route) and `e2e/v11.e2e.ts` (an uploaded logo, "Current logo") still pass
+**Docs:** `wiki/Settings-General.md`: the **Accent colour** row says "The colour of buttons, highlights and the app's own logo: …" (rest of the row as it is); in "App branding", after the table's paragraph, one sentence: "Until you upload a logo, the app's own logo is drawn in your **Accent colour**, on the sign-in page too; an uploaded logo keeps its own colours." · `docs/architecture.md` line ~464 (the `brandMark` paragraph): "Without an uploaded logo the marks are `public/icon.svg` and `public/logo.svg` as CSS masks painted with `--accent` (`.brand-icon`, `.brand-logo` in `styles.css`, 6.7.0 Step 53)." · screenshots: no (Step 52 takes them all)
+**Checks:** `pnpm check:changed --step 53 --e2e e2e/accent.e2e.ts e2e/app.e2e.ts e2e/v11.e2e.ts`
+**Done when:** with Rose, Custom or any accent, the sidebar icon, the narrow sidebar's icon, the phone header's mark and the sign-in card's mark are that accent, in light and dark; with **Show app name** off the horizontal logo (text "3D MAKER SUITE" included) is the accent too; an uploaded logo looks as before; the marks keep their size and their accessible name
+**Commit:** `feat(branding): the app's own logo takes the accent color`
+**Handoff:** -
+**Fix list:** -
+**Verify log:** -
+
+### Step 53b - The default favicon takes the accent color
+**Status:** todo
+**Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
+**Needs:** Step 53 (both edit `AuthPages.tsx`, `e2e/accent.e2e.ts` and the same wiki lines)
+**Read first:** `packages/core/src/services/accent.ts` (`ACCENT_HEX`, `readableAccent`) · `apps/web/src/lib/theme.ts` (all: `apply`, `useTheme`, the `dark` media query) · `apps/web/src/lib/branding.ts` `useApplyBranding` · `apps/web/public/icon.svg` (one path, `style="fill: #4ba09d;"`)
+**Copy from:** `ACCENT_HEX` and its tests in `accent.test.ts` (a table of hexes) · `useBranding` in `branding.ts` (a `useQuery` with a fixed key)
+**Scope:** The tab's icon is `/icon.svg`, light teal, unless an admin uploaded a favicon. Without an upload it becomes `icon.svg` with its color swapped for the accent as the app shows it now (light or dark), set as a `data:` URL. A favicon can't use a CSS mask, so the color is worked out in code: a name's light and dark hex (the light ones are `ACCENT_HEX`; the dark ones were computed from `oklch(0.76 0.11 <hue>)` in `styles.css`, the same way), a `#rrggbb` through `readableAccent`.
+1. `packages/core/src/services/accent.ts`:
+   - after `ACCENT_HEX`: `/** What the dark theme shows for each name: oklch(0.76 0.11 <hue>) of styles.css. */ export const ACCENT_HEX_DARK: Record<string, string> = { teal: "#4dc8ba", blue: "#81b4f6", violet: "#b6a3f0", rose: "#ed93a1", amber: "#dea45f" };`
+   - `export function shownAccent(accent: string, mode: "light" | "dark"): string`: a `#rrggbb` → `readableAccent(accent, mode)`; a name in `ACCENT_HEX` → `(mode === "light" ? ACCENT_HEX : ACCENT_HEX_DARK)[accent]`; anything else → teal's of that mode. Worked examples: `("rose", "light")` → `#9d4b5a`; `("rose", "dark")` → `#ed93a1`; `("#ffff00", "light")` → `#737300`; `("#aa3300", "dark")` → `#c4704d`; `("red", "dark")` → `#4dc8ba`. It's exported from `packages/core/src/index.ts` the way `accentHex` is (check how: `export *` from the file, or by name).
+2. `apps/web/src/lib/theme.ts`:
+   - `export function shownMode(): "light" | "dark"`: `theme.mode === "system" ? (dark.matches ? "dark" : "light") : theme.mode`; `apply()` uses it for `el.dataset.theme`.
+   - `dark.addEventListener("change", apply)` → `dark.addEventListener("change", () => { theme = { ...theme }; apply(); for (const l of listeners) l(); })` (a new object, so `useSyncExternalStore` re-renders when the system theme flips).
+   - `useTheme()` also returns `shown: shownMode()`.
+3. `apps/web/src/lib/branding.ts`:
+   - `export const ICON_COLOR = "#4ba09d";` (the color in `public/icon.svg`) and a pure `export function tintedIcon(svg: string, color: string): string` returning `` `data:image/svg+xml,${encodeURIComponent(svg.replaceAll(ICON_COLOR, color).replaceAll(ICON_COLOR.toUpperCase(), color))}` ``.
+   - `export function useAccentIcon(): string`: `const { accent, shown } = useTheme();` `const svg = useQuery({ queryKey: ["brand-icon"], queryFn: () => fetch("/icon.svg").then((r) => (r.ok ? r.text() : Promise.reject(new Error(String(r.status))))), staleTime: Number.POSITIVE_INFINITY, retry: false }).data;` returns `svg ? tintedIcon(svg, shownAccent(accent, shown)) : "/icon.svg"` (until it loads, or if it fails, today's file).
+   - `export function useFavicon(href: string)`: the `useEffect` that today sets the `<link rel="icon">` (find it, `removeAttribute("type")`, set `href`), on `[href]`.
+   - `useApplyBranding`: its favicon effect becomes `useFavicon(favicon ?? accentIcon)` with `const accentIcon = useAccentIcon();`.
+4. `apps/web/src/pages/auth/AuthPages.tsx`, `AuthCard`: `useFavicon(useAccentIcon())` at the top (the sign-in page has no session, so an uploaded favicon isn't readable there; the default one follows the accent kept in the browser).
+**i18n:** none
+**Tests:** `packages/core/src/services/accent.test.ts`: `shownAccent`, every worked example of Scope 1, and each name of `ACCENT_HEX_DARK` in dark · `apps/web/src/lib/branding.test.ts`: `tintedIcon('<path style="fill: #4ba09d;"/>', "#9d4b5a")` starts with `data:image/svg+xml,`, and `decodeURIComponent` of the part after the comma is `<path style="fill: #9d4b5a;"/>`; the same with `#4BA09D` in the input · e2e `e2e/accent.e2e.ts`, new test "the tab's icon takes the accent": `/settings`, pick **Rose**; `await expect.poll(() => page.evaluate(() => { const href = document.querySelector<HTMLLinkElement>('link[rel="icon"]')?.href ?? ""; const dark = document.documentElement.dataset.theme === "dark"; return href.startsWith("data:image/svg+xml,") && decodeURIComponent(href).includes(dark ? "#ed93a1" : "#9d4b5a"); })).toBe(true)`; then Custom with `#aa3300` (as the custom test, wait for the PATCH) and poll the same for `#aa3300` (light) or `#c4704d` (dark)
+**Docs:** `wiki/Settings-General.md`: the **Accent colour** row (after Step 53): "…and the app's own logo and favicon: …"; Step 53's sentence in "App branding" becomes "Until you upload a logo or a favicon, the app's own is drawn in your **Accent colour**, on the sign-in page too; an uploaded one keeps its own colours." · `docs/architecture.md`, after Step 53's sentence: "The default favicon is `icon.svg` with its color swapped for the shown accent (`shownAccent` in core, `useAccentIcon` in `lib/branding.ts`), as a `data:` URL (Step 53b)." · screenshots: no
+**Checks:** `pnpm check:changed --step 53b --e2e e2e/accent.e2e.ts`
+**Done when:** without an uploaded favicon the browser tab's icon is the accent the app shows, changes at once on a new pick, on a light/dark switch and after a reload, and on the sign-in page too; an uploaded favicon still wins; with the network down for `/icon.svg` the tab shows today's icon
+**Commit:** `feat(branding): the app's own favicon takes the accent color`
+**Handoff:** -
+**Fix list:** -
+**Verify log:** -
 
 <!-- The design system, agreed with the user on 2026-12-22 (the draft, with every decision applied, is in plans/design-draft/: README.md, foundations-tokens.json, components.md, patterns.md, decisions.md). Steps 47 to 51 build it; Step 52 is their closing step. ADR-0029 is taken by 6.8.0's Step 20, so the design system's ADR is 0030. -->
 
@@ -1560,24 +1640,24 @@ Keep every behaviour, test id and accessible name: a test that finds a button by
 **Fix list:** -
 **Verify log:** -
 
-### Step 52 - Closing: the design system's screens, the tests again, and new screenshots
+### Step 52 - Closing: the default logo and the design system's screens, the tests again, and new screenshots
 **Status:** todo
 **Closing step:** yes (6.7.0's last step, after the 6.7.0-alpha.1 cut: every new 6.7.0 step goes above it, into its Needs and its Scope)
 **Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
-**Needs:** Steps 47 to 51 (47, 47b, 47c, 48, 48b, 48c, 48d, 49, 50, 50b, 50c, 50d, 50e and 51)
-**Read first:** Step 39 (the form of a closing step) · `scripts/screenshots.shot.ts` lines 27-60 and 459-610 · the Docs lines of Steps 47 to 51
+**Needs:** Steps 53, 53b and 47 to 51 (53, 53b, 47, 47b, 47c, 48, 48b, 48c, 48d, 49, 50, 50b, 50c, 50d, 50e and 51)
+**Read first:** Step 39 (the form of a closing step) · `scripts/screenshots.shot.ts` lines 27-60 and 459-610 · the Docs lines of Steps 53, 53b and 47 to 51
 **Copy from:** Step 39 (Scope 1, 3 and 4)
-**Scope:** Steps 47 to 51 change colors (the danger button and unread count in dark, light warn, input edges), dialog widths, every status pill (Badge), every warning box (Notice), the buttons and textareas of many pages, small corners and shadows, and add `pnpm design:check`. Step 47c and 51 change docs and tooling only. This step runs the tests over all of it once and photographs the result, so 6.7.0 ships pictures of the final look. No app change is planned: a fix is only what the tests find.
+**Scope:** Steps 53 and 53b draw the app's own logo and favicon in the accent (with Teal, the sidebar icon is `#007d71` in light, darker than the old `#4ba09d`; in every picture with the sidebar or the sign-in card). Steps 47 to 51 change colors (the danger button and unread count in dark, light warn, input edges), dialog widths, every status pill (Badge), every warning box (Notice), the buttons and textareas of many pages, small corners and shadows, and add `pnpm design:check`. Step 47c and 51 change docs and tooling only. This step runs the tests over all of it once and photographs the result, so 6.7.0 ships pictures of the final look. No app change is planned: a fix is only what the tests find.
 1. Run `e2e/app.e2e.ts` (every route at several widths), `e2e/responsive.e2e.ts`, `e2e/list-cards.e2e.ts`, `e2e/list-bar.e2e.ts`, `e2e/accent.e2e.ts` and `e2e/archive.e2e.ts`. A failure: fix it in the page when it is a class; anything bigger goes in the Doubts.
 2. `pnpm design:check` and `pnpm i18n:check` pass.
-3. `pnpm screenshots`: every picture in `docs/images` again. Look at a page with badges (`printers.png`), a confirm dialog and one dark-theme picture if there is one: badges as before, the danger button readable, input edges visible. Commit only the images that changed (`git status docs/images`).
+3. `pnpm screenshots`: every picture in `docs/images` again. Look at a page with badges (`printers.png`), a confirm dialog and one dark-theme picture if there is one: badges as before, the danger button readable, input edges visible, the sidebar's logo in the accent (not blank, not a grey box). Commit only the images that changed (`git status docs/images`).
 4. Stale text: `grep -rniE "design-busy|design-hints|92vw|text-white" wiki docs README.md` finds only the two pointer pages and CHANGELOG; fix a stale line where it is.
 **i18n:** none
 **Tests:** e2e of Scope 1, all passing
 **Docs:** what Scope 4 finds · screenshots: yes, all (`pnpm screenshots`)
 **Checks:** `pnpm check:changed --step 52 --e2e e2e/app.e2e.ts e2e/responsive.e2e.ts e2e/list-cards.e2e.ts e2e/list-bar.e2e.ts e2e/accent.e2e.ts e2e/archive.e2e.ts`, then `pnpm design:check` and `pnpm wiki:check`
-**Done when:** the e2e of Scope 1 pass; `pnpm design:check` passes; `docs/images` shows the final look of 6.7.0
-**Commit:** `test(design): the app after the design system, and new screenshots`
+**Done when:** the e2e of Scope 1 pass; `pnpm design:check` passes; `docs/images` shows the final look of 6.7.0, the logo in the accent included
+**Commit:** `test(design): the app after the accent logo and the design system, and new screenshots`
 **Handoff:** -
 **Fix list:** -
 **Verify log:** -
@@ -1586,7 +1666,7 @@ Keep every behaviour, test id and accessible name: a test that finds a button by
 **Status:** todo
 **Local builder:** none · **Claude builder:** Haiku · Low · **Verifier:** none (the release checks are its verification)
 **Scope:** `/release stable 6.7.0`: CHANGELOG (only what changed since the last 6.7.0 pre-release, on top of its entry), version `6.7.0` in root, `apps/*` and `packages/*`, README Status line, docs naming the version, `pnpm version:check`, the full suite by the timeout rules. Commit on `dev`, fast-forward `main` to `dev`, push both, tag `v6.7.0` on `main`. Check the run, the release and the wiki.
-**Done when:** steps 1 to 18, 27 to 29, 32 to 44, 46, 46b, 47 to 47c, 48 to 48d, 49, 50 to 50e, 51 and 52 are `verified` (steps 19 to 26b are the 6.8.0 plan: they stay out of this release, verified or not); `main`, `dev` and the tag are pushed; the workflow is green; the release is the latest.
+**Done when:** steps 1 to 18, 27 to 29, 32 to 44, 46, 46b, 53, 53b, 47 to 47c, 48 to 48d, 49, 50 to 50e, 51 and 52 are `verified` (steps 19 to 26b are the 6.8.0 plan: they stay out of this release, verified or not); `main`, `dev` and the tag are pushed; the workflow is green; the release is the latest.
 
 <!-- 6.8.0 plan, steps 19 to 26b, built after Release 6.7.0 above: add spools by scanning the code on the box, with the Open Filament Database (OFD, https://openfilamentdatabase.org, MIT) as an integration. Design agreed with the user on 2026-12-22; the decisions are written into docs/adr/0029-filament-codes-and-ofd.md by Step 20. Facts checked that day against OFD 2026.12.21: all.json.gz is 3.7 MB, served as application/gzip with no content-encoding (unzip in code); tables brands, materials, filaments, variants, sizes linked by id (sizes.variant_id > variants.filament_id > filaments.brand_id, filaments.material_id); sizes.gtin (the old `ean` is gone), sizes.article_number, filament_weight, spool_refill; variants.name, color_hex, color_hexes, slug; 97 barcodes and 46 brand + filament code pairs point to more than one color; 784 barcodes are 12 digits; 16 have a wrong check digit; the OFD site's pages are /brands/<brand slug>/<material slug>/<filament slug>/<color slug> (Bambu Lab PLA Matte Plum = /brands/bambu_lab/PLA/matte/plum; names can't be turned into slugs); test case: GTIN 6977252427500 is not in OFD, Bambu Lab filament code 11204 = PLA / PLA Matte / Plum / #950051 / 1000 g. -->
 
