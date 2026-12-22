@@ -172,9 +172,7 @@ test("review a period of print history: every print in it, imported or not", asy
   await dialog.getByRole("button", { name: "Review and import period" }).click();
   // A review, not a run: the prints already synced are offered again.
   await expect(page).toHaveURL(new RegExp(`/import/integration/${id}/prints\\?from=`));
-  await expect(
-    page.getByRole("button", { name: /^Edit Name, row \d+ Mock print 1$/ }),
-  ).toBeVisible();
+  await expect(page.getByRole("row").filter({ hasText: "Mock print 1" }).first()).toBeVisible();
   const runs = await app.api<{ items: { rangeFrom: string | null }[] }>(
     "GET",
     `/api/integrations/${id}/runs`,

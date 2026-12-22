@@ -23,6 +23,7 @@ test("export spools as CSV, upload it, edit a cell in the review and import the 
   await page.goto("/settings/data/import");
   await page.getByLabel("Upload a file").setInputFiles(file);
   await expect(page.getByRole("button", { name: "Identical (1)" })).toBeVisible();
+  await pick(page.getByRole("combobox", { name: "Action for row 2" }), "Update");
 
   // A bad value is caught while typing; Escape drops it.
   await page.getByRole("button", { name: /^Edit Price paid, row 2/ }).click();
@@ -39,10 +40,29 @@ test("export spools as CSV, upload it, edit a cell in the review and import the 
     page.getByRole("button", { name: "Undo the edit of Location, row 2" }),
   ).toBeVisible();
 
-  await pick(page.getByRole("combobox", { name: "Action for row 2" }), "Update");
   await page.getByRole("button", { name: "Import 1 row" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Import 1 row" }).click();
   await expect(page.getByText("Import finished: 0 created, 1 updated.")).toBeVisible();
   const spool = await app.api<{ location: string | null }>("GET", `/api/filament/spools/${id}`);
   expect(spool.location).toBe("Shelf 2");
+});
+
+test("a row on Skip shows its cells as text, an invalid one stays editable", async ({ page }) => {
+  await page.goto("/settings/data/import");
+  await page.getByLabel("Upload a file").setInputFiles({
+    name: "spools.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from(
+      "Brand;Material;Name;Opened\nAcme;PLA;Basic;2026-01-01\nAcme;PLA;Bad;31/02/2026\n",
+    ),
+  });
+  const row = page.getByRole("row").filter({ hasText: "Basic" });
+  await expect(row).toBeVisible();
+  await pick(page.getByRole("combobox", { name: "Action for row 2" }), "Skip");
+  await expect(page.getByRole("button", { name: /^Edit Name, row 2/ })).toHaveCount(0);
+  await expect(row).toContainText("Basic");
+  await pick(page.getByRole("combobox", { name: "Action for row 2" }), "Create");
+  await expect(page.getByRole("button", { name: /^Edit Name, row 2/ })).toBeVisible();
+  // An invalid row starts on Skip and its action is disabled until it's fixed: its cells stay boxes.
+  await expect(page.getByRole("button", { name: /^Edit Opened, row 3/ })).toBeVisible();
 });

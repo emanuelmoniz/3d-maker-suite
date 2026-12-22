@@ -618,6 +618,10 @@ export function ReviewTable({
           const edit = edits[r.row]?.[c.key];
           // A cell in error shows what the file (or the edit) says, to fix it.
           const shown = now.error ? String((now.edited ? edit : r.raw[c.key]) ?? "") : value;
+          // A row on Skip imports nothing: plain text until it's Create or Update. An invalid row
+          // starts on Skip and can't change action until it's fixed, so its cells stay editable.
+          if (d.action === "skip" && r.status !== "invalid")
+            return <span className="text-muted">{shown}</span>;
           const editor = (view: ReactNode, empty: boolean) =>
             // The number is the row an update writes to: it can't change.
             c.key === "number" && d.action === "update" ? (

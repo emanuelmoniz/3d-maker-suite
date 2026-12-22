@@ -36,10 +36,10 @@ test("export maintenance as CSV, edit the notes in the review and import it as a
   await pick(page.getByRole("combobox", { name: "What to import" }), "Maintenance");
   await page.getByLabel("Upload a file").setInputFiles(file);
   await expect(page.getByRole("button", { name: "Identical (1)" })).toBeVisible();
+  await pick(page.getByRole("combobox", { name: "Action for row 2" }), "Update");
   await page.getByRole("button", { name: /^Edit Notes, row 2/ }).click();
   await page.getByRole("textbox", { name: "Notes, row 2" }).fill("New nozzle");
   await page.keyboard.press("Enter");
-  await pick(page.getByRole("combobox", { name: "Action for row 2" }), "Update");
   await page.getByRole("button", { name: "Import 1 row" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Import 1 row" }).click();
   await expect(page.getByText("Import finished: 0 created, 1 updated.")).toBeVisible();

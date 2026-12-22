@@ -24,10 +24,10 @@ test("export brands as CSV on the Export tab, rename one in the review and impor
   await pick(page.getByRole("combobox", { name: "What to import" }), "Printer brands");
   await page.getByLabel("Upload a file").setInputFiles(file);
   await expect(page.getByRole("button", { name: "Identical (1)" })).toBeVisible();
+  await pick(page.getByRole("combobox", { name: "Action for row 2" }), "Update");
   await page.getByRole("button", { name: /^Edit Name, row 2/ }).click();
   await page.getByRole("combobox", { name: "Name, row 2" }).fill("Acme Labs");
   await page.keyboard.press("Enter");
-  await pick(page.getByRole("combobox", { name: "Action for row 2" }), "Update");
   await page.getByRole("button", { name: "Import 1 row" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Import 1 row" }).click();
   await expect(page.getByText("Import finished: 0 created, 1 updated.")).toBeVisible();

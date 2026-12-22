@@ -34,7 +34,7 @@ Only the plan in progress lives here. Earlier plans: 6.6.0 is in its release com
 | 19 | Filament codes and the filament catalog format (core) | todo | Qwen | xhigh | Sonnet | High | Opus | High |
 | Release 6.7.0 | Docs, push & stable release | todo | none | - | Haiku | Low | none | - |
 | 39 | Closing: the lists after Steps 35 to 46b, the sideways test again, and new screenshots | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
-| 46b | Review screens: a row on Skip shows plain text, until you pick Create or Update | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 46b | Review screens: a row on Skip shows plain text, until you pick Create or Update | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 46 | Review screens: every editable cell looks like an input box | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 44 | Lists: one line or cards follows the window, so a resize never takes it back | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 40 | Filters & Order: the card's layout follows the window, so a resize never takes it back | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
@@ -1173,7 +1173,7 @@ Worked example (Clients: search, Mobile, VAT, Email, Not archived; Order 173 px)
 - Round 1 · verified · clean · nothing
 
 ### Step 46b - Review screens: a row on Skip shows plain text, until you pick Create or Update
-**Status:** todo
+**Status:** verified
 **Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
 **Needs:** Step 46
 **Read first:** `apps/web/src/pages/import/ReviewTable.tsx` lines 492-520 (the cell function's start: `d`, the `TRACK` and folder branches) and 616-651 (`edit`, `shown`, `editor`, as Step 46 leaves them) · `packages/core/src/services/import.ts` line 197 (an invalid row starts on Skip)
@@ -1197,9 +1197,11 @@ Worked example (Clients: search, Mobile, VAT, Email, Not archived; Order 173 px)
 **Checks:** `pnpm check:changed --step 46b --e2e e2e/import-edit.e2e.ts e2e/import-brands.e2e.ts e2e/import-maintenance.e2e.ts e2e/review-bulk-edit.e2e.ts e2e/sync-options.e2e.ts`
 **Done when:** a row on Skip shows its cells as muted text with no box; Create or Update brings the boxes back, with any earlier edits; an Invalid row's cells stay boxes on Skip, also after the fix; the moved specs and the new test pass
 **Commit:** `feat(import): a row on Skip shows its cells as text until it's Create or Update`
-**Handoff:** -
+**Handoff:**
+-
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · clean · nothing
 
 ### Step 39 - Closing: the lists after Steps 35 to 46b, the sideways test again, and new screenshots
 **Status:** todo
