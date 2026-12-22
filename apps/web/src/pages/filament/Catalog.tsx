@@ -53,6 +53,7 @@ export function FilamentCatalog() {
     <>
       <Section<FilamentBrand>
         kind="filament-brands"
+        defaultSort="name"
         sync="filamentBrands"
         title={t("filament:catalog.brands.title")}
         name={(b) => b.name}
@@ -92,6 +93,7 @@ export function FilamentCatalog() {
       />
       <Section<FilamentMaterial>
         kind="filament-materials"
+        defaultSort="name"
         sync="filamentMaterials"
         title={t("filament:catalog.materials.title")}
         name={(m) => m.name}

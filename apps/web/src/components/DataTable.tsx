@@ -71,8 +71,11 @@ type ServerProps = {
   total: number;
   /** The same declaration the API validates with (e.g. `printFilters`). */
   filters?: Record<string, ColumnFilter>;
-  /** The API's sort when `query.sort` is absent. */
-  defaultSort?: string;
+  /**
+   * The API's sort when `query.sort` is absent: the route's `defaultSort`, else the first key of
+   * its `sort` (`listPage`).
+   */
+  defaultSort: string;
   /** Adds the Archived filter: Not archived (default), Archived (`?archived=true`) or All (`?archived=all`). */
   archivable?: boolean;
   /** What else the list is limited to, outside `query` (a client's orders): select all keeps to it. */

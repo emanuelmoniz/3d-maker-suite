@@ -301,6 +301,7 @@ export function MaintenanceTab() {
                 onQueryChange: setQuery,
                 total: types.data.total,
                 filters: maintenanceTypeFilters,
+                defaultSort: "name",
                 archivable: true,
               }}
               columns={[

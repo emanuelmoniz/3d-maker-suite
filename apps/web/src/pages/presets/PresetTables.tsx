@@ -66,6 +66,7 @@ export function MachinePresets() {
   return (
     <Section<MachinePreset>
       kind="machine-presets"
+      defaultSort="name"
       sync="machinePresets"
       title={t("printers:catalog.presets.title")}
       name={(p) => p.name}
@@ -107,6 +108,7 @@ export function ProcessPresets() {
   return (
     <Section<ProcessPreset>
       kind="process-presets"
+      defaultSort="name"
       sync="processPresets"
       title={t("printers:catalog.processPresets.title")}
       name={(p) => p.name}
@@ -186,6 +188,7 @@ export function FilamentPresets() {
               onQueryChange: setPresetQuery,
               total: presets.data.total,
               filters: filamentPresetFilters,
+              defaultSort: "brand",
               archivable: true,
             }}
             columns={[

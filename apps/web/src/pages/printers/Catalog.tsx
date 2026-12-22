@@ -54,6 +54,8 @@ export function Section<T extends { id: string; archivedAt: string | null }>(pro
   intro?: string;
   filters: Record<string, ColumnFilter>;
   columns: Column<T>[];
+  /** The API's sort when `query.sort` is absent: the route's `defaultSort`, else its first sort key. */
+  defaultSort: string;
 }) {
   const { t } = useTranslation();
   const [query, setQuery] = useUrlListQuery(`${props.kind}.`);
@@ -97,6 +99,7 @@ export function Section<T extends { id: string; archivedAt: string | null }>(pro
             onQueryChange: setQuery,
             total: data.total,
             filters: props.filters,
+            defaultSort: props.defaultSort,
             archivable: true,
           }}
           columns={[
@@ -190,6 +193,7 @@ export function Catalog() {
     <div className="grid gap-10">
       <Section<Brand>
         kind="brands"
+        defaultSort="name"
         sync="brands"
         title={t("printers:catalog.brands.title")}
         name={(b) => b.name}
@@ -229,6 +233,7 @@ export function Catalog() {
       />
       <Section<PrinterModel>
         kind="printer-models"
+        defaultSort="model"
         sync="printerModels"
         title={t("printers:catalog.models.title")}
         name={(m) => info.get(m.id)?.label ?? m.model}

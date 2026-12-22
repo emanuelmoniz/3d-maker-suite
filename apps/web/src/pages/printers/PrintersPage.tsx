@@ -174,6 +174,7 @@ function PrintersTable() {
               onQueryChange: setQuery,
               total: data.total,
               filters: printerFilters,
+              defaultSort: "name",
               archivable: true,
             }}
             columns={[
@@ -303,6 +304,7 @@ function AccessoriesTable({ add }: { add: ReactNode }) {
               onQueryChange: setQuery,
               total: data.total,
               filters: accessoryFilters,
+              defaultSort: "name",
               archivable: true,
             }}
             columns={[

@@ -39,7 +39,7 @@ Only the plan in progress lives here. Earlier plans: 6.6.0 is in its release com
 | 32b | Quotes settings: "Labor rate (per hour)" and "Project labor rate (per hour)" | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 32 | Quote settings: a labor rate and a project labor rate of their own (the setting and the server) | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 29 | Filters & Order: a slim card, closed at first, with Filters and Order labels | todo | Qwen | high | Sonnet | Medium | Opus | High |
-| 28b | Server lists name the order the API sends | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 28b | Server lists name the order the API sends | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 28 | Sort always shows the order a list is in; "As listed" goes | ✅ verified | Qwen | high | Sonnet | Medium | Opus | High |
 | 27 | Alerts: the whole title in the history, and "has no open date" | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 17 | Import review as cards | ✅ verified | Qwen | xhigh | Sonnet | High | Opus | High |
@@ -702,7 +702,7 @@ Worked example: a file with `builtin-quote` (changed) and `a1b2` "Christmas", on
 - Round 1 · verified · clean · nothing
 
 ### Step 28b - Server lists name the order the API sends
-**Status:** todo
+**Status:** verified
 **Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
 **Needs:** Step 28
 **Read first:** `apps/server/src/lib/list.ts` lines 68-112 (`listPage`: the route's `defaultSort`, else the first key of `sort`) · `apps/web/src/components/DataTable.tsx` (`ServerProps`) · `apps/web/src/pages/printers/Catalog.tsx` (`Section`'s props and its `<DataTable server={…}>`)
@@ -720,7 +720,8 @@ Worked example: a file with `builtin-quote` (changed) and `a1b2` "Christmas", on
 **Commit:** `feat(lists): server lists name the order the API sends`
 **Handoff:** -
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · clean · nothing
 
 ### Step 29 - Filters & Order: a slim card, closed at first, with Filters and Order labels
 **Status:** todo

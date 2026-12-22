@@ -62,6 +62,7 @@ export function ClientsPage() {
               onQueryChange: setQuery,
               total: data.total,
               filters: clientFilters,
+              defaultSort: "name",
               archivable: true,
             }}
             columns={[

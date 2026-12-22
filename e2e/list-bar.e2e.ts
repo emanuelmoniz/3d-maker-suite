@@ -192,6 +192,21 @@ test("orders: type in Client, Apply without ticking lists every client with the 
   await expect(table.getByRole("link", { name: "Ana Pereira" })).toHaveCount(0);
 });
 
+test("catalog and printers: Sort names the order the API sends at first", async ({ page, app }) => {
+  // The filament presets route starts by its first sort key, brand; the name column is not first.
+  await page.goto("/catalog/filament");
+  await expect(
+    page.locator("#filament-presets").getByRole("combobox", { name: "Sort" }),
+  ).toHaveValue("Brand");
+  // The printers page's empty state has no table, so one printer makes it draw.
+  await app.api("POST", "/api/printers", {
+    name: "Test Printer",
+    modelId: (await seedModel(app.api)).id,
+  });
+  await page.goto("/printers");
+  await expect(page.getByRole("combobox", { name: "Sort" })).toHaveValue("Name");
+});
+
 test("stats: the Project table keeps its order, costliest first", async ({ page, app }) => {
   // A printer that draws power, so the longer print's energy cost makes it the costliest.
   const printer = await app.api<{ id: string }>("POST", "/api/printers", {

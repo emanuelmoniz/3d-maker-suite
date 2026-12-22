@@ -59,7 +59,7 @@ The table **Process presets** under **Catalog → Printers**. It has the same co
 
 ## Filament presets
 
-The table **Filament presets** under **Catalog → Filament**.
+The table **Filament presets** under **Catalog → Filament**. The list starts sorted by **Brand**.
 
 | Column | What it shows |
 |---|---|
