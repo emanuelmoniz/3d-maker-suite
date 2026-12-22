@@ -5,6 +5,7 @@ import {
   openListBar,
   searchList,
   seedModel,
+  seedPrinter,
   seedProject,
   sortBy,
 } from "./helpers.ts";
@@ -103,9 +104,10 @@ test("clients: the Filters & Order card, closed at first, counting the filters o
   const wide = await page.getByRole("group", { name: "Filters" }).boundingBox();
   const wideOrder = await page.getByText("Order", { exact: true }).boundingBox();
   expect(wide && wideOrder && Math.abs(wideOrder.y - wide.y) <= 1).toBe(true);
+  await expect(page.locator("[data-bar]")).toHaveAttribute("data-bar", "one");
 });
 
-test("clients: resizing the window, the card's layout changes once, at 1024 px", async ({
+test("clients: resizing the window, Order moves under Filters before the filters wrap, and never back", async ({
   page,
   app,
 }) => {
@@ -115,56 +117,86 @@ test("clients: resizing the window, the card's layout changes once, at 1024 px",
     ["Joana Silva", "933333333", "joana@example.com"],
   ])
     await app.api("POST", "/api/clients", { name, mobile, email });
-  await page.setViewportSize({ width: 1400, height: 800 });
-  await page.goto("/clients");
-  await openListBar(page);
+  const printer = await seedPrinter(app.api, "P1");
+  await app.api("POST", "/api/prints", {
+    printerId: printer.id,
+    startedAt: new Date().toISOString(),
+    usages: [],
+    title: "Bar print",
+    outcome: "success",
+  });
 
   const widths: number[] = [];
   for (let w = 1400; w >= 360; w -= 16) widths.push(w);
   widths.push(1030, 1024, 1023, 1018, 774, 768, 767, 762);
   widths.sort((a, b) => b - a);
 
-  let prevLines = 0;
-  for (const width of widths) {
-    await page.setViewportSize({ width, height: 800 });
-    const group = await page.getByRole("group", { name: "Filters" }).elementHandle();
-    const order = await page.getByText("Order", { exact: true }).elementHandle();
-    const search = await page.getByRole("searchbox", { name: "Search by Name" }).elementHandle();
-    expect(group && order && search).toBeTruthy();
-    const m = await page.evaluate(
-      ({ group, order, search }: { group: Element; order: Element; search: Element }) => {
-        const body = group.parentElement;
-        const r = (el: Element) => el.getBoundingClientRect();
-        // The card body's visible controls; the hidden popovers have height 0 or are fixed.
-        const controls = [...body.querySelectorAll("button, input")].filter(
-          (el) => r(el).height > 0 && getComputedStyle(el).position !== "fixed",
+  /** The card's layout and its lines in one evaluate: the bar's `data-bar`, the two groups' tops,
+   * the Filters controls' lines and the body's visible controls' lines, by their rounded middles
+   * (the search box and the buttons differ by a pixel in height, so tops count one line as two). */
+  const read = () =>
+    page.evaluate(() => {
+      const bar = document.querySelector<HTMLElement>("[data-bar]");
+      const group = document.querySelector<HTMLElement>('[role="group"]');
+      const order = document.querySelector<HTMLElement>("[data-bar-order]");
+      if (!bar || !group || !order) throw new Error("no card");
+      const r = (el: Element) => el.getBoundingClientRect();
+      // The visible controls only; the hidden popovers have height 0 or are fixed.
+      const middles = (els: Element[]) =>
+        new Set(
+          els
+            .filter((el) => r(el).height > 0 && getComputedStyle(el).position !== "fixed")
+            .map((el) => Math.round(r(el).top + r(el).height / 2)),
+        ).size;
+      return {
+        bar: bar.getAttribute("data-bar") ?? "",
+        filtersTop: r(group).top,
+        orderTop: r(order).top,
+        controlLines: middles([...document.querySelectorAll("[data-bar-filters] > *")]),
+        lines: middles([...bar.querySelectorAll("button, input")]),
+      };
+    });
+
+  for (const route of ["/clients", "/prints", "/printers"]) {
+    await page.setViewportSize({ width: 1400, height: 800 });
+    await page.goto(route);
+    await openListBar(page);
+    let prevIndex = -1;
+    let prevLines = 0;
+    for (const [run, down] of [
+      [widths, true],
+      [[...widths].reverse(), false],
+    ] as [number[], boolean][]) {
+      for (const width of run) {
+        await page.setViewportSize({ width, height: 800 });
+        // Two frames, so the hook has measured the new width before the test reads it.
+        await page.evaluate(
+          () =>
+            new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))),
         );
-        return {
-          filtersTop: r(group).top,
-          orderTop: r(order).top,
-          filtersWidth: r(group).width,
-          searchWidth: r(search.parentElement).width,
-          lines: new Set(controls.map((el) => Math.round(r(el).top))).size,
-        };
-      },
-      { group: group as Element, order: order as Element, search: search as Element },
-    );
-    if (width >= 1024) {
-      expect(
-        Math.abs(m.orderTop - m.filtersTop) <= 1 && m.searchWidth < m.filtersWidth,
-        `at ${width} px, from 1024 px Order sits at Filters' top and the search is narrower than the Filters group`,
-      ).toBe(true);
-    } else {
-      expect(
-        m.orderTop > m.filtersTop && Math.abs(m.searchWidth - m.filtersWidth) <= 1,
-        `at ${width} px, below 1024 px Order is under Filters and the search takes the Filters group's width`,
-      ).toBe(true);
+        const m = await read();
+        const way = down ? "narrowing" : "widening";
+        if (m.controlLines > 1)
+          expect(
+            m.orderTop > m.filtersTop,
+            `${route} at ${width} px, ${way}: the filters wrapped, so Order moved first`,
+          ).toBe(true);
+        if (m.bar === "one")
+          expect(
+            Math.abs(m.orderTop - m.filtersTop) <= 1 && m.controlLines === 1,
+            `${route} at ${width} px, ${way}: one line, Order beside the Filters group`,
+          ).toBe(true);
+        const index = ["one", "below", "wrap"].indexOf(m.bar);
+        expect(
+          down
+            ? index >= prevIndex && m.lines >= prevLines
+            : index <= prevIndex && m.lines <= prevLines,
+          `${route} at ${width} px, ${way}: the layout went backwards (was ${prevIndex}/${prevLines} lines, now ${index}/${m.lines})`,
+        ).toBe(true);
+        prevIndex = index;
+        prevLines = m.lines;
+      }
     }
-    expect(
-      m.lines >= prevLines,
-      `at ${width} px, the line count went down (${prevLines} → ${m.lines})`,
-    ).toBe(true);
-    prevLines = m.lines;
   }
 });
 

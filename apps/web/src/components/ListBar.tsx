@@ -1,7 +1,8 @@
 import type { ColumnFilter } from "@3d-maker-suite/core";
 import { ArrowDown, ArrowUp, ChevronDown, Search, SlidersHorizontal } from "lucide-react";
-import { type FormEvent, useId, useState } from "react";
+import { type FormEvent, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useBarLayout } from "../lib/barLayout.ts";
 import { cx } from "../lib/cx.ts";
 import { formatDate, formatNumber } from "../lib/format.ts";
 import { placePopover } from "../lib/placePopover.ts";
@@ -40,10 +41,11 @@ export const startSort = <T,>(columns: Column<T>[], server: boolean, given?: str
  * slim toggle, closed at first, that counts the filters on. Open, it shows only its icon and the
  * body holds the **Filters** group (the title column's search, one filter button per other column
  * with a filter, an `archivable` list's **Archived**, **Clear**) and the **Order** group (the order
- * combobox and its direction); from a 1024 px window Order sits at the right of the Filters group and
- * the search before the filter buttons; below it the search has a line of its own and Order is under
- * Filters, left-aligned. The window decides, not the list's width: the sidebar gives the list more
- * room when the window narrows past 1024 and 768 px, so a width rule would flip back (6.7.0 Step 40).
+ * combobox and its direction); Order sits at the right of the Filters group while both fit on one
+ * line; when they don't, Order moves to the next line first, and only when the filters don't fit on
+ * one line even alone does the search take a line of its own and the buttons wrap (`useBarLayout`,
+ * 6.7.0 Step 56). It is judged minus `shellBonus`, so narrowing the window never brings a wider
+ * layout back.
  * A list with nothing to search, filter,
  * sort or archive has no card.
  */
@@ -106,6 +108,8 @@ export function ListBar<T>({
   const bodyId = useId();
   const filtersLabelId = useId();
   const orderInputId = useId();
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const layout = useBarLayout(bodyRef, open, JSON.stringify(query));
 
   const sortable = columns.filter((c) => sortKey(c, isServer));
   const currentSort = query.sort ?? defaultSort ?? "";
@@ -150,7 +154,9 @@ export function ListBar<T>({
       {/* The body stays mounted while hidden, so typed text and open popovers keep their state. */}
       <div
         id={bodyId}
+        ref={bodyRef}
         hidden={!open}
+        data-bar={layout}
         className="flex flex-wrap items-start gap-x-6 gap-y-3 px-3 pb-3"
       >
         {anyFilter && (
@@ -158,14 +164,24 @@ export function ListBar<T>({
           <div
             role="group"
             aria-labelledby={filtersLabelId}
-            className="flex min-w-48 grow basis-full flex-col gap-1 lg:basis-0"
+            className={cx(
+              "flex min-w-0 flex-col gap-1",
+              layout === "one" ? "grow basis-0" : "basis-full",
+              layout === "wrap" && "max-w-(--bar-room)",
+            )}
           >
             <span id={filtersLabelId} className="text-sm font-medium text-muted">
               {t("common:table.filters")}
             </span>
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2" data-bar-filters>
               {search && (
-                <div className="relative min-w-48 grow basis-full lg:max-w-xs lg:basis-0">
+                <div
+                  data-bar-search
+                  className={cx(
+                    "relative min-w-48 grow",
+                    layout === "wrap" ? "basis-full" : "max-w-xs basis-0",
+                  )}
+                >
                   <Search
                     className="pointer-events-none absolute left-2.5 top-2.5 size-4 text-muted"
                     aria-hidden
@@ -215,7 +231,7 @@ export function ListBar<T>({
           </div>
         )}
         {sortable.length > 0 && (
-          <div className="flex flex-col gap-1">
+          <div className="flex flex-col gap-1" data-bar-order>
             <label htmlFor={orderInputId} className="text-sm font-medium text-muted">
               {t("common:table.order")}
             </label>

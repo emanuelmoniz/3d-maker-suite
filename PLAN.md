@@ -53,7 +53,7 @@ Only the plan in progress lives here. Earlier plans: 6.6.0 is in its release com
 | 58 | Spools list: sort by number and by name, filter by brand and by name (the API) | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 57b | Two pages that scroll sideways on a phone: a preset's layer chips and a catalog image row | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 57 | No word split mid-letter: `break-all` goes, setting names wrap at their `_` | todo | Qwen | medium | Sonnet | Low | Sonnet | Medium |
-| 56b | Filters & Order: Order moves to the next line first, the filters wrap only after | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 56b | Filters & Order: Order moves to the next line first, the filters wrap only after | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 56 | Filters & Order: the rule that moves Order first, and its measure (the maths) | ✅ verified | Qwen | xhigh | Sonnet | High | Sonnet | Medium |
 | 55 | Cards: a card's fields per row follow the window, so a resize never takes them back | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 54 | Process presets table: "Nozzle" and "Layer" as column names | ✅ verified | Qwen | low | Haiku | Low | Sonnet | Medium |
@@ -1467,7 +1467,7 @@ As in Steps 40 and 44 the layout is judged on the card's inside **minus `shellBo
 - Round 1 · verified · clean · nothing
 
 ### Step 56b - Filters & Order: Order moves to the next line first, the filters wrap only after
-**Status:** todo
+**Status:** verified
 **Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
 **Needs:** Step 56
 **Read first:** `apps/web/src/lib/barLayout.ts` (Step 56: `BarLayout`, `useBarLayout`, the `data-bar-*` attributes it reads, `--bar-room`) · `apps/web/src/components/ListBar.tsx` lines 38-50 (the doc comment) and 150-260 (the body, the Filters group, its row, the search's wrapper, the Order group) · `e2e/list-bar.e2e.ts` lines 64-181 (the "placing Order" test and Step 40's sweep test, which this step rewrites) · `docs/adr/0028-card-lists.md` line 18
@@ -1491,9 +1491,11 @@ As in Steps 40 and 44 the layout is judged on the card's inside **minus `shellBo
 **Checks:** `pnpm check:changed --step 56b --e2e e2e/list-bar.e2e.ts e2e/list-cards.e2e.ts`
 **Done when:** with the card open, narrowing the window slowly from 1400 to 360 px on Clients, Prints and Printers, Order moves under Filters before any filter wraps, the filters wrap only after, and no step comes back; Printers at 1440 px shows its filters on one line and Order under them, not 2 lines with Order beside; the tests pass
 **Commit:** `fix(lists): Order moves to the next line before the filters wrap`
-**Handoff:** -
+**Handoff:**
+-
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · clean · nothing
 
 ### Step 57 - No word split mid-letter: `break-all` goes, setting names wrap at their `_`
 **Status:** todo
