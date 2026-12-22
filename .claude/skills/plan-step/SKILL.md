@@ -99,7 +99,9 @@ For each step, find with Grep/Glob and short reads:
 
 ## 5. Write the step
 
-Insert it after the last step, before `## Release`, replacing nothing, in exactly this form:
+Insert it in the release it ships in, above that release's **closing step** (below), replacing
+nothing; with no closing step, after the release's last step, before its `### Release` line. Use
+exactly this form:
 
 ```
 ### Step N - <title, in the user's words>
@@ -122,10 +124,35 @@ Insert it after the last step, before `## Release`, replacing nothing, in exactl
 **Verify log:** -
 ```
 
+### The closing step: always the release's last step
+
+Each release's steps end with one **closing step**: the sideways test and the route tests again, and
+`pnpm screenshots`, once, after everything the release changes (copy Step 39 of 6.7.0 or Step 45 of
+6.8.0). It is marked with a line under its Status, `**Closing step:** yes (<release>'s last step: …)`,
+its title starts with `Closing:`, and `pnpm step run` makes it stand on every step above it
+(Step 43 of 6.7.0), so a pipeline that names it runs the whole release first.
+
+- **New steps go above it.** Never put a step of that release after its closing step, nor between it
+  and its `### Release` line (`pnpm step` warns when one is).
+- **Change it in the same edit** when you add steps to its release, while it is still `todo` or
+  `rework`: add the new ids to its `**Needs**` (`Steps 18, 35 to 38 and 41`), its title's step range,
+  its Scope (one clause per new step: what it changes that the tests and pictures must cover, and the
+  e2e specs it added to Scope 1's run and to **Checks**), its Done when, and the release's Done when
+  (`steps … to N are verified`).
+- **Built or verified already:** don't touch it. Plan a new closing step (`Step M - Closing: …`, a
+  copy covering only the new steps) as the release's last step; take the old one's marker off only if
+  it's still `todo`.
+- **A release without one** (its steps change what users see, and none closes them): add it with the
+  steps you plan, at the end, before `### Release`.
+- A step needed only by the tooling (scripts, skills) still goes above the closing step; its Scope
+  then says it changes nothing the closing step tests.
+
 ## 6. Finish
 
 - Several steps: check the list from section 1 against them. Every requirement is in a step's Scope, or
   is named in the summary as left out, with the reason. Every `Needs` names a step that comes earlier.
+- The release's closing step is still its last step, and names every new step in its `Needs` and
+  Scope (section 5, "The closing step").
 - If a requirement came from a backlog item, add its row to `plans/backlog-map.md` (local, gitignored).
 - Run `pnpm step --table`: it rewrites the Summary table at the top of `PLAN.md` from the steps. Run
   it after any other edit of a step too. Never edit the table by hand.
