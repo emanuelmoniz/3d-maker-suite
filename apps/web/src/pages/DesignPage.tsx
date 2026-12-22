@@ -1,16 +1,23 @@
 import { DOCUMENT_TYPES, type RichDoc } from "@3d-maker-suite/core";
-import { Printer } from "lucide-react";
+import { Pencil, Printer } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Badge } from "../components/Badge.tsx";
 import { Button } from "../components/Button.tsx";
+import { Combobox, type ComboOption } from "../components/Combobox.tsx";
 import { ConfirmDialog } from "../components/ConfirmDialog.tsx";
 import { DataTable } from "../components/DataTable.tsx";
 import { type DateRange, DateRangePicker } from "../components/DateRangePicker.tsx";
 import { EmptyState } from "../components/EmptyState.tsx";
 import { FormField, inputClass } from "../components/FormField.tsx";
+import { IconButton } from "../components/IconButton.tsx";
+import { Input } from "../components/Input.tsx";
+import { Notice } from "../components/Notice.tsx";
 import { PageHeader } from "../components/PageHeader.tsx";
 import { LazyRichTextEditor } from "../components/richText/index.tsx";
 import { StatCard } from "../components/StatCard.tsx";
+import { Switch } from "../components/Switch.tsx";
+import { Textarea } from "../components/Textarea.tsx";
 import {
   formatCurrency,
   formatDate,
@@ -70,6 +77,49 @@ const ACCENT_LABEL = {
   amber: "design:accents.amber",
 };
 
+/** Every colour token, with its full class name written out so Tailwind sees it. */
+const TOKENS = [
+  { name: "bg", cls: "bg-bg" },
+  { name: "surface", cls: "bg-surface" },
+  { name: "surface-2", cls: "bg-surface-2" },
+  { name: "border", cls: "bg-border" },
+  { name: "border-strong", cls: "bg-border-strong" },
+  { name: "fg", cls: "bg-fg" },
+  { name: "muted", cls: "bg-muted" },
+  { name: "accent", cls: "bg-accent" },
+  { name: "accent-fg", cls: "bg-accent-fg" },
+  { name: "accent-soft", cls: "bg-accent-soft" },
+  { name: "ok", cls: "bg-ok" },
+  { name: "warn", cls: "bg-warn" },
+  { name: "bad", cls: "bg-bad" },
+  { name: "bad-fg", cls: "bg-bad-fg" },
+];
+
+/** Every type style, with its sample text's key. */
+const TYPE = [
+  {
+    name: "page-title",
+    cls: "text-xl font-semibold tracking-tight",
+    sample: "design:samples.pageTitle",
+  },
+  {
+    name: "stat-value",
+    cls: "text-2xl font-semibold tracking-tight",
+    sample: "design:samples.statValue",
+  },
+  { name: "subpage-title", cls: "text-lg font-semibold", sample: "design:samples.subpageTitle" },
+  { name: "section-title", cls: "text-base font-semibold", sample: "design:samples.sectionTitle" },
+  { name: "body", cls: "text-sm", sample: "design:samples.body" },
+  { name: "label", cls: "font-medium", sample: "design:samples.label" },
+  { name: "small", cls: "text-xs", sample: "design:samples.small" },
+];
+
+const FILAMENTS: ComboOption[] = [
+  { value: "pla", label: "PLA" },
+  { value: "petg", label: "PETG" },
+  { value: "abs", label: "ABS" },
+];
+
 /** A short quote text for the rich-text editor's sample. */
 const SAMPLE_RICH: RichDoc = {
   type: "doc",
@@ -104,6 +154,7 @@ export function DesignPage() {
   const [confirm, setConfirm] = useState(false);
   const [name, setName] = useState("");
   const [rich, setRich] = useState<RichDoc>(SAMPLE_RICH);
+  const [filament, setFilament] = useState("pla");
 
   return (
     <>
@@ -129,6 +180,104 @@ export function DesignPage() {
           </fieldset>
         }
       />
+
+      <Section title={t("design:sections.colors")}>
+        <div className="grid grid-cols-7 gap-3">
+          {TOKENS.map((tok) => (
+            <div key={tok.name} className="flex flex-col items-center gap-1">
+              <div className={`size-10 rounded-md border border-border ${tok.cls}`} />
+              <span className="text-xs text-muted">{tok.name}</span>
+            </div>
+          ))}
+        </div>
+      </Section>
+
+      <Section title={t("design:sections.type")}>
+        <div className="flex flex-col gap-2">
+          {TYPE.map((row) => (
+            <div key={row.name} className="flex items-baseline gap-4">
+              <span className="w-32 shrink-0 text-xs text-muted">{row.name}</span>
+              <span className={row.cls}>{t(row.sample)}</span>
+            </div>
+          ))}
+        </div>
+      </Section>
+
+      <Section title={t("design:sections.buttons")}>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button variant="primary">{t("design:samples.primary")}</Button>
+          <Button variant="secondary">{t("design:samples.secondary")}</Button>
+          <Button variant="ghost">{t("design:samples.ghost")}</Button>
+          <Button variant="danger">{t("design:samples.danger")}</Button>
+          <Button busy>{t("design:samples.busy")}</Button>
+          <Button disabled>{t("design:samples.disabled")}</Button>
+          <IconButton label={t("design:samples.edit")}>
+            <Pencil aria-hidden />
+          </IconButton>
+          <IconButton label={t("design:samples.edit")} variant="secondary">
+            <Pencil aria-hidden />
+          </IconButton>
+          <IconButton label={t("design:samples.busy")} busy>
+            <Pencil aria-hidden />
+          </IconButton>
+        </div>
+      </Section>
+
+      <Section title={t("design:sections.fields")}>
+        <div className="grid items-start gap-4 sm:grid-cols-2">
+          <FormField label={t("design:samples.fieldName")} hint={t("design:samples.fieldHint")}>
+            {(p) => <Input {...p} />}
+          </FormField>
+          <FormField label={t("design:samples.fieldWeight")} error={t("design:samples.fieldError")}>
+            {(p) => <Input {...p} defaultValue="0" />}
+          </FormField>
+          <FormField label={t("design:samples.fieldName")}>{(p) => <Textarea {...p} />}</FormField>
+          <FormField label={t("design:samples.notes")}>
+            {(p) => <Textarea {...p} size="lg" />}
+          </FormField>
+          <FormField label={t("design:samples.label")}>
+            {(p) => <Combobox {...p} options={FILAMENTS} value={filament} onChange={setFilament} />}
+          </FormField>
+          <Switch label={t("design:samples.sectionTitle")} />
+        </div>
+      </Section>
+
+      <Section title={t("design:sections.badges")}>
+        <div className="flex flex-col gap-4">
+          <div className="flex flex-wrap gap-2">
+            <Badge>{t("design:samples.badgeNeutral")}</Badge>
+            <Badge tone="accent">{t("design:samples.badgeAccent")}</Badge>
+            <Badge tone="ok">{t("design:samples.badgeOk")}</Badge>
+            <Badge tone="warn">{t("design:samples.badgeWarn")}</Badge>
+            <Badge tone="bad">{t("design:samples.badgeBad")}</Badge>
+            <Badge tone="outline">{t("design:samples.badgeOutline")}</Badge>
+          </div>
+          <Notice>{t("design:samples.noticeInfo")}</Notice>
+          <Notice tone="warn">{t("design:samples.noticeWarn")}</Notice>
+          <Notice tone="bad">{t("design:samples.noticeBad")}</Notice>
+        </div>
+      </Section>
+
+      <Section title={t("design:sections.shapes")}>
+        <div className="flex flex-wrap items-end gap-6">
+          {(
+            [
+              { name: "rounded-md", cls: "size-16 rounded-md" },
+              { name: "rounded-lg", cls: "size-16 rounded-lg" },
+              { name: "rounded-full", cls: "size-16 rounded-full" },
+            ] as const
+          ).map((s) => (
+            <div key={s.name} className="flex flex-col items-center gap-1">
+              <div className={`border border-border bg-surface ${s.cls}`} />
+              <span className="text-xs text-muted">{s.name}</span>
+            </div>
+          ))}
+          <div className="flex flex-col items-center gap-1">
+            <div className="rounded-lg border border-border bg-surface px-4 py-3 shadow-lg" />
+            <span className="text-xs text-muted">shadow-lg</span>
+          </div>
+        </div>
+      </Section>
 
       <Section title={t("design:sections.stats")}>
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">

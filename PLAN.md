@@ -40,7 +40,7 @@ Only the plan in progress lives here. Earlier plans: 6.6.0 is in its release com
 | 50c | Bare buttons: projects, the shell and the design page | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 50b | Bare buttons: settings, documents and emails | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 50 | Bare buttons: import, orders and presets | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
-| 49 | The /design page shows every token and component | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 49 | The /design page shows every token and component | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 48d | Notice: one box for warnings and errors on a page | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | Release 6.7.0-alpha.2 | - | ✅ verified | none | - | Haiku | Low | none | - |
 | 48c | Badge: the other pills (catalog sources, accounts, archive, filament, quotes list) | ✅ verified | Qwen | low | Haiku | Low | Sonnet | Medium |
@@ -1826,7 +1826,7 @@ As in Steps 40 and 44 the layout is judged on the card's inside **minus `shellBo
 - Round 1 · verified · clean · nothing
 
 ### Step 49 - The /design page shows every token and component
-**Status:** todo
+**Status:** verified
 **Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
 **Needs:** Step 48d (it shows Input, Textarea, IconButton, Badge and Notice)
 **Read first:** `apps/web/src/pages/DesignPage.tsx` (the dev-only page at `/design`, `router.tsx` `import.meta.env.DEV`) · `apps/web/src/locales/en/design.json` · `docs/design/foundations.md` (the token list)
@@ -1847,7 +1847,8 @@ As in Steps 40 and 44 the layout is judged on the card's inside **minus `shellBo
 **Commit:** `feat(design): the /design page shows every token and component`
 **Handoff:** -
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · clean · nothing
 
 ### Step 50 - Bare buttons: import, orders and presets
 **Status:** todo

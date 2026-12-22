@@ -4,7 +4,8 @@ The design system of 3D Maker Suite, the local-first manager for 3D printing: pr
 filament, projects, prints, costs and stats. It is a **workbench**: calm neutral surfaces, one accent
 the user picks, dense lists of cards, and nothing that competes with the data.
 
-The live components are on the `/design` page of a dev build (`pnpm dev`).
+The live components are on the `/design` page of a dev build (`pnpm dev`): every colour token and
+type style, the buttons, fields, badges, notices and shapes, with sample data, in both themes.
 
 ## Contents
 
