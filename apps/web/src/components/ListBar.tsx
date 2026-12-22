@@ -197,11 +197,16 @@ function ColumnFilterButton<T>({
   const scale = column.filterScale ?? 1;
   const [a = "", b = ""] = value.split("..");
   const [dates, setDates] = useState({ from: a, to: b });
-  const [q, setQ] = useState("");
-  const checkboxes = (from: Element) => [
+  // A typed filter (`~ana`, Step 10) opens with its text in the box and nothing ticked.
+  const typed = value.startsWith("~") ? value.slice(1) : "";
+  const [q, setQ] = useState(typed);
+  /** The form's checkboxes: the shown ones, or with `all` the hidden ones too. */
+  const checkboxes = (from: Element, all = false) => [
     ...(from
       .closest("form")
-      ?.querySelectorAll<HTMLInputElement>("fieldset label:not([hidden]) input") ?? []),
+      ?.querySelectorAll<HTMLInputElement>(
+        all ? "fieldset label input" : "fieldset label:not([hidden]) input",
+      ) ?? []),
   ];
 
   const submit = (e: FormEvent<HTMLFormElement>) => {
@@ -217,8 +222,7 @@ function ColumnFilterButton<T>({
           ? range(num("min"), num("max"))
           : spec.kind === "date"
             ? range(dates.from, dates.to)
-            : // `select` and `entity` both pick ids; typing a text of one is Step 10.
-              fd.getAll("v").join(","),
+            : pickOrTyped(fd.getAll("v").map(String)),
     );
     document.getElementById(id)?.hidePopover();
   };
@@ -226,7 +230,27 @@ function ColumnFilterButton<T>({
   const options =
     column.filterOptions ??
     (spec.kind === "select" ? (spec.options ?? []) : []).map((o) => ({ value: o, label: o }));
-  const selected = value.split(",");
+  const selected = typed ? [] : value.split(",");
+  // A filter by an entity (a client, a project…) takes the typed text itself; a fixed list (a
+  // status, an outcome) takes the values of the options the text leaves shown.
+  const isEntity = spec.kind === "entity" || !!column.filterEntity;
+  const needle = q.trim().toLowerCase();
+  const shown = options.filter((o) => o.label.toLowerCase().includes(needle));
+  const [ticked, setTicked] = useState(() => options.some((o) => selected.includes(o.value)));
+  const pickOrTyped = (picked: string[]) =>
+    picked.length
+      ? picked.join(",")
+      : !needle
+        ? ""
+        : isEntity
+          ? `~${q.trim()}`
+          : shown.map((o) => o.value).join(",");
+  const applyOff =
+    (spec.kind === "select" || spec.kind === "entity") &&
+    !ticked &&
+    !!needle &&
+    !isEntity &&
+    !shown.length;
 
   // What the button says for its value: the text, the picked name or their count, the range.
   // Only with a value: formatting an empty date or number would throw or say NaN.
@@ -236,15 +260,17 @@ function ColumnFilterButton<T>({
     ? ""
     : spec.kind === "text"
       ? value
-      : spec.kind === "select" || spec.kind === "entity"
-        ? selected.length > 1
-          ? String(selected.length)
-          : (options.find((o) => o.value === selected[0])?.label ?? selected[0] ?? "")
-        : a && b
-          ? t("common:table.between", { from: fmt(a), to: fmt(b) })
-          : a
-            ? t("common:table.from", { value: fmt(a) })
-            : t("common:table.upTo", { value: fmt(b) });
+      : typed
+        ? typed
+        : spec.kind === "select" || spec.kind === "entity"
+          ? selected.length > 1
+            ? String(selected.length)
+            : (options.find((o) => o.value === selected[0])?.label ?? selected[0] ?? "")
+          : a && b
+            ? t("common:table.between", { from: fmt(a), to: fmt(b) })
+            : a
+              ? t("common:table.from", { value: fmt(a) })
+              : t("common:table.upTo", { value: fmt(b) });
 
   return (
     <>
@@ -275,7 +301,13 @@ function ColumnFilterButton<T>({
         onToggle={(e) => {
           if (e.newState !== "open") return;
           setDates({ from: a, to: b });
-          setQ("");
+          setQ(typed);
+          // From the boxes, not the value: a box ticked and closed without Apply stays ticked.
+          setTicked(
+            [...e.currentTarget.querySelectorAll<HTMLInputElement>("fieldset label input")].some(
+              (c) => c.checked,
+            ),
+          );
           const anchor = document.querySelector(`[popovertarget="${id}"]`);
           if (anchor) placePopover(anchor, e.currentTarget);
         }}
@@ -294,7 +326,6 @@ function ColumnFilterButton<T>({
               className={inputClass}
             />
           )}
-          {/* `entity` is drawn as a `select` until its filter takes a text (Step 10). */}
           {(spec.kind === "select" || spec.kind === "entity") && (
             <>
               <input
@@ -314,6 +345,9 @@ function ColumnFilterButton<T>({
               {/* Non-matches are hidden, not unmounted, so their checked state still reaches FormData. */}
               <fieldset
                 className="flex max-h-60 flex-col gap-1 overflow-y-auto"
+                onChange={(e) =>
+                  setTicked(checkboxes(e.currentTarget, true).some((c) => c.checked))
+                }
                 onKeyDown={(e) => {
                   const d = e.key === "ArrowDown" ? 1 : e.key === "ArrowUp" ? -1 : 0;
                   if (!d || !(e.target instanceof HTMLInputElement)) return;
@@ -328,7 +362,7 @@ function ColumnFilterButton<T>({
                 {options.map((o) => (
                   <label
                     key={o.value}
-                    hidden={!o.label.toLowerCase().includes(q.trim().toLowerCase())}
+                    hidden={!o.label.toLowerCase().includes(needle)}
                     className="flex min-h-8 items-center gap-2 [[hidden]]:hidden"
                   >
                     <input
@@ -340,12 +374,17 @@ function ColumnFilterButton<T>({
                     {o.label}
                   </label>
                 ))}
-                {!options.some((o) => o.label.toLowerCase().includes(q.trim().toLowerCase())) && (
+                {!shown.length && (
                   <p role="status" className="text-muted">
                     {t("common:picker.none")}
                   </p>
                 )}
               </fieldset>
+              {needle && !ticked && (isEntity || shown.length > 0) && (
+                <p role="status" className="text-muted">
+                  {t("common:table.typedAll", { text: q.trim() })}
+                </p>
+              )}
             </>
           )}
           {spec.kind === "number" && (
@@ -390,7 +429,7 @@ function ColumnFilterButton<T>({
                 {t("common:table.clear")}
               </Button>
             )}
-            <Button type="submit" variant="primary">
+            <Button type="submit" variant="primary" disabled={applyOff}>
               {t("common:table.apply")}
             </Button>
           </span>

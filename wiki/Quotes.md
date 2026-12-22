@@ -45,7 +45,7 @@ The table is called **Saved quotes**:
 | **Total** | What the client pays for all the prints, after discounts and with tax included, in your currency. A quote with tax shows **Net** under it |
 | **Status** | Where the quote stands, as a pill: **Open**, **Sent**, **Accepted**, **Canceled** or **Expired**; see [Quote status](#quote-status). Sorts in that order, and filters by one or more statuses |
 
-The list starts with the newest number first. Search, filter and sort in the bar above the list. The **Archived** filter, archive, restore and delete work as on every list; see [Archive and delete](Archive-and-Delete.md). A quote can't be deleted while an order uses it. Archive it instead.
+The list starts with the newest number first. Search, filter and sort in the bar above the list. To filter by part of a name, type it in the **Client** or **Projects** filter and press **Apply** without ticking any: the list shows every quote whose client or project has that text in its name. The **Archived** filter, archive, restore and delete work as on every list; see [Archive and delete](Archive-and-Delete.md). A quote can't be deleted while an order uses it. Archive it instead.
 
 The same table, with its own filter, also shows on a client's page and a [project's page](Projects.md#saved-quotes-and-orders). A section there only shows when there are quotes. A quote with several projects shows on each of their pages.
 

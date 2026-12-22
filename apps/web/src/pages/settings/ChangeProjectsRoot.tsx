@@ -149,6 +149,7 @@ function RelinkForm({ onClose }: { onClose: () => void }) {
       sortValue: (r) => rootLabel(r.rootId),
       filterValue: (r) => r.rootId ?? "",
       filterOptions: roots.map((r) => ({ value: r.id, label: rootLabel(r.id) })),
+      filterEntity: true,
     },
     {
       id: "folder",

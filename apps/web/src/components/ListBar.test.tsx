@@ -203,6 +203,121 @@ describe("ListBar", () => {
     }
   });
 
+  // Step 10: Apply in a filter with options, with Ana Pereira (c1), Joana (c2) and Rui (c3).
+  describe("typed filter", () => {
+    const proto = HTMLElement.prototype as { hidePopover?: () => void };
+    proto.hidePopover ??= () => {};
+    const clients = [
+      { value: "c1", label: "Ana Pereira" },
+      { value: "c2", label: "Joana" },
+      { value: "c3", label: "Rui" },
+    ];
+    const outcomes = [
+      { value: "done", label: "Done" },
+      { value: "failed", label: "Failed" },
+    ];
+    const setup = (kind: "entity" | "select", value = "") => {
+      const onChange = vi.fn();
+      const isClient = kind === "entity";
+      const key = isClient ? "clientId" : "outcome";
+      const host = render({
+        columns: [
+          col("title", "Title"),
+          col(key, isClient ? "Client" : "Outcome", {
+            filter: key,
+            filterOptions: isClient ? clients : outcomes,
+          }),
+        ],
+        query: value ? { [key]: value } : {},
+        server: { filters: { [key]: { kind } } },
+        onChange,
+      });
+      const button = byLabel(host, /^Filter by (Client|Outcome)/);
+      const popover = host.querySelector<HTMLElement>(
+        `[id="${button?.getAttribute("popovertarget")}"]`,
+      );
+      if (!button || !popover) throw new Error("no filter button");
+      act(() => popover.dispatchEvent(Object.assign(new Event("toggle"), { newState: "open" })));
+      const box = popover.querySelector<HTMLInputElement>("input[type=search]");
+      if (!box) throw new Error("no search box");
+      const type = (text: string) =>
+        act(() => {
+          const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set;
+          set?.call(box, text);
+          box.dispatchEvent(new Event("input", { bubbles: true }));
+        });
+      const tick = (label: string) => {
+        const input = [...popover.querySelectorAll<HTMLInputElement>("input[type=checkbox]")].find(
+          (c) => c.parentElement?.textContent?.trim() === label,
+        );
+        if (!input) throw new Error(`no ${label}`);
+        act(() => input.click());
+      };
+      const apply = () => buttonsOf(popover).find((b) => b.textContent?.trim() === "Apply");
+      const status = () =>
+        [...popover.querySelectorAll('[role="status"]')].map((p) => p.textContent).join(" | ");
+      const submit = () =>
+        act(() =>
+          popover
+            .querySelector("form")
+            ?.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })),
+        );
+      return { onChange, button, box, type, tick, apply, status, submit };
+    };
+
+    it("1. something ticked: the ticked ids, whatever is typed", () => {
+      const f = setup("entity");
+      f.type("ana");
+      f.tick("Joana");
+      act(() => f.apply()?.click());
+      expect(f.onChange).toHaveBeenCalledWith({ clientId: "c2" });
+    });
+
+    it("2. an entity, nothing ticked, text typed: the text itself, says so", () => {
+      const f = setup("entity");
+      f.type("ana");
+      expect(f.status()).toBe('Apply shows everything with "ana".');
+      act(() => f.apply()?.click());
+      expect(f.onChange).toHaveBeenCalledWith({ clientId: "~ana" });
+      // Also with no option shown: the server knows more clients than the options.
+      const g = setup("entity");
+      g.type("zzz");
+      expect(g.apply()?.disabled).toBe(false);
+      act(() => g.apply()?.click());
+      expect(g.onChange).toHaveBeenCalledWith({ clientId: "~zzz" });
+    });
+
+    it("3. a fixed list: the values of the options shown; none shown, Apply is off", () => {
+      const f = setup("select");
+      f.type("fail");
+      act(() => f.apply()?.click());
+      expect(f.onChange).toHaveBeenCalledWith({ outcome: "failed" });
+      const g = setup("select");
+      g.type("zzz");
+      expect(g.apply()?.disabled).toBe(true);
+    });
+
+    it("4. nothing ticked, nothing typed: no filter", () => {
+      const f = setup("entity");
+      act(() => f.apply()?.click());
+      expect(f.onChange).toHaveBeenCalledWith({ clientId: "" });
+      expect(f.status()).toBe("");
+    });
+
+    it("5. a ~text value opens with the text typed and nothing ticked; Enter applies", () => {
+      const f = setup("entity", "~ana");
+      expect(f.button.textContent).toBe("Client: ana");
+      expect(f.box.value).toBe("ana");
+      const ticked = document.querySelectorAll<HTMLInputElement>("input[type=checkbox]:checked");
+      expect(ticked).toHaveLength(0);
+      expect(f.status()).toBe('Apply shows everything with "ana".');
+      // Enter in the box submits the form (the browser's implicit submission).
+      f.type("joa");
+      f.submit();
+      expect(f.onChange).toHaveBeenCalledWith({ clientId: "~joa" });
+    });
+  });
+
   it("Clear filters sets Archived back to Not archived", () => {
     const onChange = vi.fn();
     const host = render({

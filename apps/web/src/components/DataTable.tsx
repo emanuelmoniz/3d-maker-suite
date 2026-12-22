@@ -37,6 +37,12 @@ export type Column<T> = {
   filter?: string;
   /** Labels for a select filter (defaults to the declared options). */
   filterOptions?: { value: string; label: string }[];
+  /**
+   * Client mode: the options are entities (roles, folders), so a typed text with nothing ticked is
+   * applied as `~text` and keeps the rows whose option's label holds it; else the typed text picks
+   * the options it leaves shown, as in a fixed list.
+   */
+  filterEntity?: boolean;
   /** A number filter is entered in API units / scale, e.g. 60 = minutes for seconds. */
   filterScale?: number;
   /** Shown under a number filter, e.g. its unit. */
@@ -101,6 +107,11 @@ export function viewOf<T>(columns: Column<T>[], rows: T[], query: ListQuery): T[
         const v = Number(value(r));
         return (min == null || v >= min) && (max == null || v <= max);
       });
+    } else if (c.filterOptions && f.startsWith("~")) {
+      // Checked before splitting on commas: the text may hold one ("Pereira, Ana").
+      const text = f.slice(1).toLowerCase();
+      const labels = new Map(c.filterOptions.map((o) => [o.value, o.label.toLowerCase()]));
+      out = out.filter((r) => labels.get(String(value(r)))?.includes(text) ?? false);
     } else if (c.filterOptions) {
       const picked = f.split(",");
       out = out.filter((r) => picked.includes(String(value(r))));

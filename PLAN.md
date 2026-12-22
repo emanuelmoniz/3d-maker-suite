@@ -18,7 +18,7 @@ Only the plan in progress lives here. Earlier plans: 6.6.0 is in its release com
 | 13 | Cards: titles and labels of the main lists | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 12 | Lists are cards: one line when they fit, several lines when they don't | todo | none | - | Opus | High | Opus | High |
 | 11 | The filter and sort bar stays in view while scrolling | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
-| 10 | Type in a filter: "ana" lists every client with "ana" in the name | todo | Qwen | xhigh | Sonnet | High | Opus | High |
+| 10 | Type in a filter: "ana" lists every client with "ana" in the name | ✅ verified | Qwen | xhigh | Sonnet | High | Opus | High |
 | 9 | Archived is a filter: Not archived, Archived or All | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 8 | Projects: one layout, the list | built | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 7 | Search, filters and sort in a bar above every list | built | none | - | Sonnet | High | Opus | High |
@@ -488,7 +488,7 @@ Worked example: a file with `builtin-quote` (changed) and `a1b2` "Christmas", on
 - Round 1 · verified · clean · nothing
 
 ### Step 10 - Type in a filter: "ana" lists every client with "ana" in the name
-**Status:** todo
+**Status:** verified
 **Builder:** Qwen · xhigh · **Verifier:** Opus · High
 **Needs:** Step 9
 **Read first:** `apps/web/src/components/ListBar.tsx` (the filter's form: `q`, `submit`) · `apps/web/src/components/DataTable.tsx` (`viewOf`, `Column`) · `packages/core/src/schemas/list.ts` (the `entity` kind of Step 6)
@@ -508,7 +508,8 @@ Worked example: a file with `builtin-quote` (changed) and `a1b2` "Christmas", on
 **Commit:** `feat(lists): filter by typed text, not only by picked names`
 **Handoff:** -
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · small fixes · reopening a filter reads "ticked" from its boxes, so a box ticked and closed without Apply no longer gets the "Apply shows everything" line
 
 ### Step 11 - The filter and sort bar stays in view while scrolling
 **Status:** todo

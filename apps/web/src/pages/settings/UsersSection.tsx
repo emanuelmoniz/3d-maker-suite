@@ -167,6 +167,7 @@ export function UsersSection() {
               sortValue: (u) => roleOf(u.roleId)?.name ?? "",
               filterValue: (u) => u.roleId,
               filterOptions: roleList.map((r) => ({ value: r.id, label: r.name })),
+              filterEntity: true,
             },
             {
               id: "state",
