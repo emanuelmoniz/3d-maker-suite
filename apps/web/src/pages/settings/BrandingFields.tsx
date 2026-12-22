@@ -1,10 +1,13 @@
+import { ACCENT_HEX } from "@3d-maker-suite/core";
 import { useTranslation } from "react-i18next";
+import { AccentField } from "../../components/AccentField.tsx";
 import { Button } from "../../components/Button.tsx";
 import { FormField, inputClass } from "../../components/FormField.tsx";
 import { HintIcon } from "../../components/HintIcon.tsx";
 import { Switch } from "../../components/Switch.tsx";
+import { useMe } from "../../lib/auth.ts";
 import { type BrandingKind, useBrandingUrl, useSaveBranding } from "../../lib/branding.ts";
-import { usePrefsDraftContext } from "../../lib/preferences.ts";
+import { useDefaultAccent, usePrefsDraftContext } from "../../lib/preferences.ts";
 import { linkButton } from "../filament/SpoolDetailPage.tsx";
 
 /** All branding images take the same types; the company logo goes into PDF quotes, which pdfkit
@@ -147,7 +150,13 @@ export function AppBrandingFields() {
 /** The company on quote documents and emails, saved with the page; re-keyed by the saved value. */
 export function CompanyBrandingFields() {
   const { t } = useTranslation();
-  const { saved, set } = usePrefsDraftContext();
+  const { values, saved, set } = usePrefsDraftContext();
+  // The company's accent (6.7.0 Step 3): only with accounts, where each person's own accent in
+  // Appearance can't be "the" accent an email or document takes.
+  const me = useMe();
+  const defaultHex = useDefaultAccent();
+  const defaultAccentName =
+    Object.keys(ACCENT_HEX).find((name) => ACCENT_HEX[name] === defaultHex) ?? defaultHex;
   return (
     <>
       {COMPANY_FIELDS.map(({ key, label, max, type }) => {
@@ -168,6 +177,14 @@ export function CompanyBrandingFields() {
           </FormField>
         );
       })}
+      {me && (
+        <AccentField
+          label={t("settings:branding.company.accent")}
+          hint={t("settings:branding.company.accentHint")}
+          value={values?.companyAccent ?? defaultAccentName}
+          onChange={(a) => set({ companyAccent: a })}
+        />
+      )}
       <ImageField kind="company-logo" />
     </>
   );

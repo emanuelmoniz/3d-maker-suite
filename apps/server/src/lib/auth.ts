@@ -303,6 +303,7 @@ const KEYS: Record<string, Need> = Object.fromEntries([
     "companyPhone",
     "companyWebsite",
     "companyVat",
+    "companyAccent",
   ),
   ...keys(
     on("settings.alerts"),

@@ -61,6 +61,8 @@ const shape = {
   companyPhone: z.string().trim().max(60),
   companyWebsite: z.string().trim().max(200),
   companyVat: z.string().trim().max(40),
+  /** Used only with accounts on; null = the shared `accent` (6.7.0 Step 3). */
+  companyAccent: accentSchema.nullable(),
   currency: z.string().regex(/^[A-Z]{3}$/),
   energyCostPerKwh: z.number().nonnegative(),
   /** Printer wear: purchase price / these hours. 0 leaves wear out of the cost. Per-printer override. */
@@ -176,6 +178,7 @@ export const PREFERENCE_DEFAULTS: z.infer<typeof preferencesSchema> = {
   companyPhone: "",
   companyWebsite: "",
   companyVat: "",
+  companyAccent: null,
   currency: "EUR",
   energyCostPerKwh: 0.25,
   printerLifetimeHours: 0,
@@ -265,6 +268,8 @@ export const preferencesResponseSchema = z.object({
   values: preferencesSchema,
   /** Read-only info, shown on the settings page. */
   dataDir: z.string(),
+  /** Read-only: the `#rrggbb` emails and documents use (6.7.0 Step 3). */
+  defaultAccent: z.string(),
 });
 
 export type Tax = z.infer<typeof taxSchema>;

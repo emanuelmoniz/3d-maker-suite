@@ -38,6 +38,14 @@ export const savedRoots = async (api: Api) =>
 /** A page's statuses other than its Save bar's, for `getByRole("status").filter(...)`. */
 export const notSaveBar = { hasNotText: /^(Unsaved changes|No changes|Saved)$/ };
 
+/** The admin, signed in, with the hub and logging on so that every settings tab shows. */
+export async function asAdmin(page: Page) {
+  await page.request.post("/api/auth/setup", {
+    data: { displayName: "Ana Admin", email: "ana@example.com", password: "correct horse" },
+  });
+  await page.request.patch("/api/preferences", { data: { hubEnabled: true, logActive: true } });
+}
+
 /**
  * Presses the page's Save bar (6.4.0 Step 18b: settings and forms save only then) and waits until
  * nothing is left unsaved. `within`: where the bar is, when another Save is on the page.

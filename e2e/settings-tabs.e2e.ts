@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures.ts";
+import { asAdmin } from "./helpers.ts";
 
 const PASSWORD = "correct horse";
 // The seeded Viewer role (migration 0086).
@@ -7,14 +8,6 @@ const VIEWER = "00000000-0000-4000-8000-000000000003";
 const EDITOR = "00000000-0000-4000-8000-000000000002";
 
 const tabs = (page: Page) => page.getByRole("navigation", { name: "Settings sections" });
-
-/** The admin, signed in, with the hub and logging on so that every tab shows. */
-const asAdmin = async (page: Page) => {
-  await page.request.post("/api/auth/setup", {
-    data: { displayName: "Ana Admin", email: "ana@example.com", password: PASSWORD },
-  });
-  await page.request.patch("/api/preferences", { data: { hubEnabled: true, logActive: true } });
-};
 
 const ALL_TABS = [
   "General",

@@ -89,7 +89,7 @@ Nothing is deleted. Turn it on again and everything is back.
 | **Theme** | **Light**, **Dark** or **System**, which follows your device | System |
 | **Accent colour** | The colour of buttons and highlights: **Teal**, **Blue**, **Violet**, **Rose**, **Amber** or **Custom**, which shows **Your own color** to pick any color | Teal |
 
-The theme and the accent are remembered in your browser, and saved to your account when you have one. The app darkens or lightens your own color when it would be hard to read on the theme.
+The theme and the accent are remembered in your browser, and saved to your account when you have one. The app darkens or lightens your own color when it would be hard to read on the theme. Without user accounts, this accent is also the default of [emails](Emails.md) and documents; with accounts, [Company branding](#company-branding) sets one.
 
 ## App branding
 
@@ -120,6 +120,7 @@ For people with the **Branding** right. Your company's details, shown at the top
 | **Phone** | The company's phone number | No | `+351 220 000 000` |
 | **Website** | The company's website | No | `www.example.com` |
 | **NIF** | The tax number | No | `500000000` |
+| **Accent color of emails and documents** | What a template uses when set to the default accent color. Shown only with user accounts, where the accent in [Appearance](#appearance) is each person's own | No | Blue |
 | **Company logo** | Separate from the app's logo. **Upload image** picks a file, **Remove image** takes it away | No | An SVG |
 
 The company logo must be a PNG, JPEG or SVG of up to 5 MB — the same types as the [app logo and favicon](#app-branding) above. On the quote document it fits a box at the top left; an SVG is drawn sharp at any size, but pictures linked from inside it are left out (pictures embedded in it are kept). Otherwise the card says **Couldn't update the image. Use a PNG, JPEG or SVG up to 5 MB.** The details and the logo are part of [backups](Backups-and-Restore.md).

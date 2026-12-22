@@ -38,6 +38,8 @@ describe("api", () => {
       tagsEnabled: true,
       accountsEnabled: true,
     });
+    // No accounts: the default accent is the app's (Step 3), teal's hex on a new install.
+    expect((await get()).defaultAccent).toBe("#007d71");
     const patch = (payload: Record<string, unknown>) =>
       app.inject({ method: "PATCH", url: "/api/preferences", payload });
     expect((await patch({ currency: "USD", energyCostPerKwh: 0.3 })).statusCode).toBe(200);
@@ -46,6 +48,8 @@ describe("api", () => {
     // The accent takes a name or the person's own #rrggbb (6.7.0 Step 2).
     expect((await patch({ accent: "#aa3300" })).statusCode).toBe(200);
     expect((await get()).values).toMatchObject({ accent: "#aa3300" });
+    // The default accent follows the app's.
+    expect((await get()).defaultAccent).toBe("#aa3300");
     expect((await patch({ accent: "red" })).statusCode).toBe(400);
     expect((await patch({ currency: "usd" })).statusCode).toBe(400);
     expect((await patch({ nope: 1 })).statusCode).toBe(400);

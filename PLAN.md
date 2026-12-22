@@ -31,7 +31,7 @@ Only the plan in progress lives here. Earlier plans: 6.6.0 is in its release com
 | 4 | Settings → Data: export the email and document templates | todo | Qwen | high | Sonnet | Medium |
 | 3c | Document templates: "Use the default accent color" | todo | Qwen | high | Sonnet | Medium |
 | 3b | Email templates: "Use the default accent color" | todo | Qwen | high | Sonnet | Medium |
-| 3 | The default accent for emails and documents: the app's, or the company's with user accounts | todo | Qwen | high | Opus | High |
+| 3 | The default accent for emails and documents: the app's, or the company's with user accounts | built | Qwen | high | Opus | High |
 | 2 | Settings: pick your own accent color | built | Qwen | high | Sonnet | Medium |
 | 1 | App logo links to Home; on a phone, Quotes takes Home's place in the bottom bar | built | Qwen | high | Sonnet | Medium |
 
@@ -122,7 +122,7 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 **Verify log:** -
 
 ### Step 3 - The default accent for emails and documents: the app's, or the company's with user accounts
-**Status:** todo
+**Status:** built
 **Builder:** Qwen · high · **Verifier:** Opus · High
 **Needs:** Step 2
 **Read first:** `packages/core/src/schemas/preferences.ts` (after Step 2 it has `accentSchema`) · `packages/core/src/services/accent.ts` (Step 2: `accentHex`) · `apps/server/src/routes/preferences.ts` · `apps/server/src/lib/auth.ts` (`accountsOn`, and the `KEYS` list, `settings.branding`) · `apps/web/src/pages/settings/BrandingFields.tsx` (`CompanyBrandingFields`) · `apps/web/src/lib/preferences.ts`
@@ -140,7 +140,10 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 **Checks:** `pnpm check:changed --step 3 --e2e e2e/accent.e2e.ts`
 **Done when:** `GET /api/preferences` answers the right `defaultAccent` in each case above; an admin sets the company's accent in Company branding; nothing drawn in an email or a PDF has changed yet
 **Commit:** `feat(settings): a company accent, the default of emails and documents`
-**Handoff:** -
+**Handoff:**
+- Changed: `packages/core/src/schemas/preferences.ts` - `companyAccent` (nullable, default null) + read-only `defaultAccent` in the response schema · `apps/server/src/lib/accent.ts` - new: `defaultAccent(db)` (company's with accounts, the app's without) · `apps/server/src/routes/preferences.ts` - `defaultAccent` in the GET and PATCH responses · `apps/server/src/lib/auth.ts` - `companyAccent` in the `settings.branding` keys · `apps/web/src/lib/preferences.ts` - `Response.defaultAccent` + `useDefaultAccent()` (refetch on mount) · `apps/web/src/pages/settings/BrandingFields.tsx` - `AccentField` in Company branding, only with a user, before the logo · `apps/web/src/locales/en/settings.json` - `branding.company.accent` + `accentHint` · `apps/server/src/app.test.ts` - `defaultAccent` teal's hex, follows the accent patch · `apps/server/src/auth.test.ts` - the three examples, editor 403, own accent leaves it · `e2e/helpers.ts` - `asAdmin` moved here · `e2e/settings-tabs.e2e.ts` - imports it · `e2e/accent.e2e.ts` - new: hidden without accounts, Blue saved stays, app's accent unchanged · `wiki/Settings-General.md` - Company branding row + Appearance sentence · `docs/adr/0012-users-and-roles.md` - `companyAccent` in Preferences · `docs/architecture.md` - `defaultAccent` in Email
+- Checks: `pnpm check:changed --step 3 --e2e e2e/accent.e2e.ts` → lint PASS, typecheck PASS, i18n PASS, wiki PASS, vitest related PASS, web build PASS, e2e PASS (9)
+- Doubts: `apps/connector/src/sync.test.ts` ("holds a mass delete…") failed twice inside the parallel related run and passed alone and in the final full run — flaky under load, untouched by this step. Screenshots: none needed, `wiki-settings.png` is taken without accounts (confirmed in `scripts/screenshots.shot.ts`).
 **Fix list:** -
 **Verify log:** -
 

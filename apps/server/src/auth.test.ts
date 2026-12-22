@@ -579,11 +579,17 @@ describe("permissions", () => {
     expect((await values(viewer)).themeMode).toBe("dark");
 
     expect((await patch(editor, { accent: "rose" })).statusCode).toBe(200);
+    // A user's own accent leaves the default alone (Step 3): accounts on, shared teal, null company.
+    expect((await editor.get("/api/preferences")).json().defaultAccent).toBe("#007d71");
     expect((await patch(editor, { currency: "USD" })).statusCode).toBe(403);
     expect((await patch(editor, { appName: "Shop" })).statusCode).toBe(403);
     expect((await patch(admin, { appName: "Shop" })).statusCode).toBe(200);
+    // The company accent (Step 3): with accounts, emails and documents take the company's.
+    expect((await patch(admin, { companyAccent: "#aa3300" })).statusCode).toBe(200);
+    expect((await editor.get("/api/preferences")).json().defaultAccent).toBe("#aa3300");
     // The company details and logo need `settings.branding`.
     expect((await patch(editor, { companyName: "Acme" })).statusCode).toBe(403);
+    expect((await patch(editor, { companyAccent: "blue" })).statusCode).toBe(403);
     expect((await editor.send("DELETE", "/api/branding/company-logo")).statusCode).toBe(403);
     const brander = (
       await admin.send("POST", "/api/roles", {
@@ -616,6 +622,30 @@ describe("permissions", () => {
     expect((await patch(admin, { taxes: [{ ...vat, percent: 101 }] })).statusCode).toBe(400);
     expect((await values(admin)).taxes).toEqual([vat]);
     expect((await patch(editor, { currency: "EUR", backupKeep: 3 })).statusCode).toBe(403);
+  });
+
+  it("defaultAccent: the company's with accounts, the app's without (Step 3)", async () => {
+    const { db, app } = await setup();
+    const get = async () => (await app.inject("/api/preferences")).json();
+    // No accounts: the app's accent; a stored company accent is ignored.
+    await app.inject({
+      method: "PATCH",
+      url: "/api/preferences",
+      payload: { accent: "rose", companyAccent: "blue" },
+    });
+    expect((await get()).defaultAccent).toBe("#9d4b5a");
+    // Accounts on: the company's accent, over the shared one; reads need a session now.
+    addUser(db, "admin");
+    const admin = as(app, cookieOf(await login(app, "admin@x.io")));
+    expect(
+      (await admin.send("PATCH", "/api/preferences", { companyAccent: "violet" })).statusCode,
+    ).toBe(200);
+    expect((await admin.get("/api/preferences")).json().defaultAccent).toBe("#6e5ba1");
+    // Null: back to the shared accent, rose here.
+    expect(
+      (await admin.send("PATCH", "/api/preferences", { companyAccent: null })).statusCode,
+    ).toBe(200);
+    expect((await admin.get("/api/preferences")).json().defaultAccent).toBe("#9d4b5a");
   });
 });
 

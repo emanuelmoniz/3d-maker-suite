@@ -266,6 +266,8 @@
       "phone": "Phone",
       "website": "Website",
       "vat": "NIF",
+      "accent": "Accent color of emails and documents",
+      "accentHint": "What an email or document template uses when it is set to use the default accent color. Everyone's own accent, in Appearance, is only for the app.",
       "removeLogo": "Remove image",
       "logoError": "Couldn't update the image. Use a PNG, JPEG or SVG up to 5 MB.",
       "logo": {

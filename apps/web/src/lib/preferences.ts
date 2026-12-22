@@ -1,10 +1,10 @@
-import type { Preferences, PreferencesPatch } from "@3d-maker-suite/core";
+import { DEFAULT_EMAIL_PAGE, type Preferences, type PreferencesPatch } from "@3d-maker-suite/core";
 import { queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createContext, useContext } from "react";
 import { api } from "./api.ts";
 import { useDraft } from "./draft.ts";
 
-type Response = { values: Preferences; dataDir: string };
+type Response = { values: Preferences; dataDir: string; defaultAccent: string };
 
 const request = (method: "GET" | "PATCH", body?: PreferencesPatch) =>
   api<Response>(method, "/api/preferences", body);
@@ -15,6 +15,14 @@ export const preferencesQuery = queryOptions({
 });
 
 export const usePreferences = () => useQuery(preferencesQuery);
+
+/**
+ * The `#rrggbb` emails and documents use (6.7.0 Step 3). Refetched on mount: `setTheme` saves the
+ * accent without telling this query, so an editor opened right after would show the old color.
+ */
+export const useDefaultAccent = () =>
+  useQuery({ ...preferencesQuery, refetchOnMount: "always" }).data?.defaultAccent ??
+  DEFAULT_EMAIL_PAGE.accent;
 
 /** Whether the Accounting module (quotes, orders, clients) shows (ADR-0025). On while loading. */
 export const useAccounting = () => usePreferences().data?.values.accountingEnabled !== false;

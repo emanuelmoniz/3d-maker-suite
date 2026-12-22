@@ -8,6 +8,7 @@ import { type Db, schema } from "@3d-maker-suite/db";
 import { eq } from "drizzle-orm";
 import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { HttpError } from "../errors.ts";
+import { defaultAccent } from "../lib/accent.ts";
 import { hasUsers, mayPatchKey } from "../lib/auth.ts";
 import { readPreferences as read } from "../lib/preferences.ts";
 
@@ -25,6 +26,7 @@ export const preferencesRoutes =
     app.get("/", { schema: { response: { 200: preferencesResponseSchema } } }, async (req) => ({
       values: read(db, req.user?.id),
       dataDir,
+      defaultAccent: defaultAccent(db),
     }));
 
     app.patch(
@@ -69,7 +71,7 @@ export const preferencesRoutes =
           }
         });
         onSaved?.(read(db), req.body);
-        return { values: read(db, user?.id), dataDir };
+        return { values: read(db, user?.id), dataDir, defaultAccent: defaultAccent(db) };
       },
     );
   };
