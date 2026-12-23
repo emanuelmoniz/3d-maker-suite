@@ -541,6 +541,22 @@ test("filament: the Color column and a Number column", async ({ page, app }) => 
   await expect(labels(card, "Name")).toBeVisible();
 });
 
+// Step 55: the Printers list starts with a # column; the name column shows the name alone, and
+// both links open the printer's page.
+test("printers: the # column and the name alone", async ({ page, app }) => {
+  const printer = await seedPrinter(app.api);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/printers");
+  const printers = table(page, "Printers");
+  await expect(printers.getByRole("columnheader", { name: "#" })).toBeVisible();
+  const name = printers.getByRole("link", { name: "Test Printer", exact: true });
+  await expect(name).toBeVisible();
+  const number = printers.getByRole("link", { name: "1", exact: true });
+  await expect(number).toBeVisible();
+  await number.click();
+  await expect(page).toHaveURL(new RegExp(`/printers/${printer.id}$`));
+});
+
 // Step 41: in the one-line layout every header sits on the header row's middle - a plain
 // header, a sort button and the Select all box, all in an h-9 box, centered.
 test("line: every header sits on the header row's middle", async ({ page, app }) => {

@@ -23,7 +23,7 @@ Only the plan in progress lives here. Earlier plans: 6.6.0 is in its release com
 | 58 | Prints list: a "#" column, and the Print column shows the name alone | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 57 | Projects list: a "#" column, and the Project column shows the name alone | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 56 | Accessories list: a "#" column, and the Name column shows the name alone | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
-| 55 | Printers list: a "#" column, and the Name column shows the name alone | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 55 | Printers list: a "#" column, and the Name column shows the name alone | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 54 | The filament database's weight and refill reach the codes, also on codes synced before | ✅ verified | none | - | Sonnet | High | Opus | High |
 | 53 | Edit filament color: edit a code's weight and refill, and suggest the correction to the database | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 52 | Edit filament color: three columns, the save bar at the end, and a link to the color's database page | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
@@ -1177,7 +1177,7 @@ e2e `e2e/emails.e2e.ts` lines 880-887: replace the "Delete messages" block with 
 
 
 ### Step 55 - Printers list: a "#" column, and the Name column shows the name alone
-**Status:** todo
+**Status:** verified
 **Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
 **Needs:** none
 **Read first:** `apps/web/src/pages/printers/PrintersPage.tsx` lines 166-270 (the printers `DataTable`) · `apps/web/src/components/DataTable.tsx` lines 16-60 (`Column`: `title`, `numeric`, `width`, `sort`, `filter`) · `apps/web/src/components/ArchiveActions.tsx` lines 420-445 (`archiveColumn`, a column helper to copy) · `packages/core/src/schemas/printers.ts` lines 99-122 (`printerSortFields`, `printerFilters`) · `apps/server/src/routes/printers.ts` lines 195-225 (`GET /printers`: `sort`, `filters`) · `apps/server/src/lib/list.ts` line 104 (without `defaultSort` the first `sort` key is the default) · `wiki/Printers.md` lines 39-56
@@ -1226,7 +1226,8 @@ e2e `e2e/emails.e2e.ts` lines 880-887: replace the "Delete messages" block with 
 **Commit:** `feat(printers): a # column in the printers list, and the name column shows the name alone`
 **Handoff:** -
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · clean · nothing
 
 
 ### Step 56 - Accessories list: a "#" column, and the Name column shows the name alone

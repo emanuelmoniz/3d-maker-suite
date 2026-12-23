@@ -40,7 +40,8 @@ With no printers yet, the page says **No printers yet** and shows the same butto
 
 | Column | What it shows |
 |---|---|
-| **Name** | The printer. It opens the printer's page |
+| **#** | The printer's number, for example `1`. It opens the printer's page |
+| **Name** | The printer's name, for example `Bambu A1`. It opens the printer's page |
 | **Model** | Brand and model |
 | **State** | **Working**, **Maintenance**, **Out of order**, **Retired**, or a state you added |
 | **Monitoring** | Whether the app can see the printer right now. See [Connection and monitoring](#connection-and-monitoring) |
@@ -51,7 +52,7 @@ With no printers yet, the page says **No printers yet** and shows the same butto
 | **Power** | Typical power in watts |
 | The last column | **Archive** or **Restore** for the row, and the selection checkbox |
 
-Search, filter and sort in **Filters & Order** above the list. Each column has a filter too. **Monitoring** can be filtered by **Not monitored**, **Synced only**, **Idle**, **Printing**, **Paused**, **Offline**, **Machine offline** and **Source error**. **State** is filtered by your states.
+Search, filter and sort in **Filters & Order** above the list. The list starts sorted by **#**; **Name** sorts by the name. Each column has a filter too: **#** filters from one number to another, and the **Name** search finds a number or a word of the name. Elsewhere a printer keeps its number in its name, for example `01-Bambu A1`. **Monitoring** can be filtered by **Not monitored**, **Synced only**, **Idle**, **Printing**, **Paused**, **Offline**, **Machine offline** and **Source error**. **State** is filtered by your states.
 
 Rows never jump by themselves. While the list is sorted or filtered by **Monitoring** and a printer's state changes, a message says **Some printers' states changed.** Press **Refresh the list** to reload it.
 

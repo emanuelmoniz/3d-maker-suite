@@ -53,6 +53,22 @@ describe("printers", () => {
     ]);
   });
 
+  it("the list starts by #: number sorts by the number, name by the name alone", async () => {
+    const beta = await create({ name: "beta", number: 1 });
+    const alpha = await create({ name: "Alpha", number: 2 });
+    const gamma = await create({ name: "gamma", number: 10 });
+    const list = async (q: string) =>
+      (await app.inject(`/api/printers${q}`)).json().items.map((p: { id: string }) => p.id);
+    expect(await list("?sort=number")).toEqual([beta.id, alpha.id, gamma.id]);
+    expect(await list("?sort=name")).toEqual([alpha.id, beta.id, gamma.id]);
+    expect(await list("?sort=-name")).toEqual([gamma.id, beta.id, alpha.id]);
+    expect(await list("")).toEqual([beta.id, alpha.id, gamma.id]);
+    // The # filter takes a range; the name search still finds the number and the name.
+    expect(await list("?number=2..10")).toEqual([alpha.id, gamma.id]);
+    expect(await list("?name=10")).toEqual([gamma.id]);
+    expect(await list("?name=gam")).toEqual([gamma.id]);
+  });
+
   it("machine preset: by model and nozzle on its own, a pick sets the nozzle", async () => {
     const p1s = modelIdFor(db, "Bambu Lab", "P1S");
     const x1c = modelIdFor(db, "Bambu Lab", "X1C");

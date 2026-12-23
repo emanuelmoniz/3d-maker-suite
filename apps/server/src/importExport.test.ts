@@ -68,7 +68,7 @@ it("export → edit → import updates only the edited row and is logged", async
     decisions: first.rows.map((r) => ({ row: r.row, action: "create" })),
   });
   // Cost settings: set on A, empty (= the Costs defaults) on B.
-  const made = (await app.inject({ url: "/api/printers?sort=name" })).json().items;
+  const made = (await app.inject({ url: "/api/printers?sort=number" })).json().items;
   expect(made).toMatchObject([
     { name: "A", lifetimeHours: 1500, includeMaintenanceCost: false },
     { name: "B", lifetimeHours: null, includeMaintenanceCost: null },

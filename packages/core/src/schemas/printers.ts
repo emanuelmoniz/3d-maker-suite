@@ -97,6 +97,7 @@ export const printerRowSchema = printerSchema.extend({
 });
 
 export const printerSortFields = [
+  "number",
   "name",
   "createdAt",
   "model",
@@ -111,6 +112,7 @@ export const printerSortFields = [
 /** Printers table column filters (see `listQuery`). States are user-defined, so not an enum. */
 export const printerFilters = {
   name: { kind: "text" },
+  number: { kind: "number" },
   model: { kind: "text" },
   state: { kind: "select" },
   monitoring: { kind: "select", options: MONITORING_FILTERS },

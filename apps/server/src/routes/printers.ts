@@ -195,8 +195,9 @@ export const printersRoutes =
         const page = listPage(db, printers, q, {
           select: { ...getTableColumns(printers), ...usage },
           sort: {
-            // The name starts with the number: sorting by it sorts the name as shown (2 before 10).
-            name: printers.number,
+            // "#" sorts by the number, the name column by the name alone (6.8.0 Step 55).
+            number: printers.number,
+            name: sql`${printers.name} COLLATE NOCASE`,
             createdAt: printers.createdAt,
             model: brandModel,
             state: printers.state,
@@ -206,9 +207,11 @@ export const printersRoutes =
             prints: usage.prints,
             successRate: usage.successRate,
           },
+          defaultSort: "number",
           dateColumn: printers.createdAt,
           filters: {
             name: printerLabel,
+            number: printers.number,
             model: brandModel,
             state: printers.state,
             powerW: printers.powerW,

@@ -332,7 +332,7 @@ test("catalog and printers: Order names the order the API sends at first", async
   });
   await page.goto("/printers");
   await openListBar(page);
-  await expect(page.getByRole("combobox", { name: "Order" })).toHaveValue("Name");
+  await expect(page.getByRole("combobox", { name: "Order" })).toHaveValue("#");
 });
 
 test("stats: the Project table keeps its order, costliest first", async ({ page, app }) => {

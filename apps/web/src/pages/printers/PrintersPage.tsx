@@ -16,6 +16,7 @@ import { ArchivedBadge, archiveColumn } from "../../components/ArchiveActions.ts
 import { Button } from "../../components/Button.tsx";
 import { DataTable } from "../../components/DataTable.tsx";
 import { EmptyState } from "../../components/EmptyState.tsx";
+import { numberColumn } from "../../components/NumberColumn.tsx";
 import { PageHeader } from "../../components/PageHeader.tsx";
 import { SettingsLink } from "../../components/SettingsLink.tsx";
 import { SyncButton } from "../../components/SyncButton.tsx";
@@ -174,16 +175,23 @@ function PrintersTable() {
               onQueryChange: setQuery,
               total: data.total,
               filters: printerFilters,
-              defaultSort: "name",
+              defaultSort: "number",
               archivable: true,
             }}
             columns={[
+              numberColumn<PrinterRow>(t, (p, text) => (
+                <Link to="/printers/$id" params={{ id: p.id }} className={textLink}>
+                  {text}
+                </Link>
+              )),
               {
                 id: "name",
                 header: t("printers:list.columns.name"),
+                title: true,
+                archivedMark: true,
                 cell: (p) => (
                   <Link to="/printers/$id" params={{ id: p.id }} className={textLink}>
-                    {printerName(t, p)}
+                    {p.name}
                   </Link>
                 ),
                 sort: "name",
