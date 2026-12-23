@@ -467,6 +467,7 @@ export async function buildApp(
   // The newest copy of each filament database, beside the syncer (Step 22): the sync of Step 22c
   // and the scan's lookup of Step 23 use it too.
   const copies = createFilamentCopies(db, dataDir, syncer.adapters, syncer, logFor("integrations"));
+  syncer.useCopies(copies);
   // Printers a connector reaches for the hub (ADR-0015, LAN reach).
   const sourceBridge = createSourceBridge(db, hub, key, syncer.adapters);
   syncer.useBridge(sourceBridge);

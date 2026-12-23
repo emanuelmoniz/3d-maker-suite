@@ -1,4 +1,4 @@
-import { existsSync, realpathSync } from "node:fs";
+import { existsSync, mkdirSync, realpathSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import {
   accountConfigOf,
@@ -63,7 +63,7 @@ import { success } from "../lib/logSink.ts";
 import { readPreferences } from "../lib/preferences.ts";
 import { bookOrLink, learnTag } from "../lib/prints.ts";
 import { linkPrints, projectMatcher } from "../projects/linkPrints.ts";
-import { avatar, dropAvatar } from "./avatar.ts";
+import { avatar, dropAvatar, fetchImage } from "./avatar.ts";
 import {
   activeCapabilities,
   capableRow,
@@ -76,8 +76,10 @@ import {
   switchedOn,
   working,
 } from "./capabilities.ts";
+import { filamentCatalogRows, isFilamentCatalogType } from "./catalogRows.ts";
 import { catalogCards, catalogSource } from "./catalogSource.ts";
 import { deleteCloudCopy, fetchCloudPresets, placeCloudPresets } from "./cloudPresets.ts";
+import type { FilamentCopies } from "./filamentCopy.ts";
 import { libraryOf } from "./imports.ts";
 import { linkLibraries } from "./managedSlicer.ts";
 import { bridgeable, type SourceBridge } from "./sourceBridge.ts";
@@ -258,6 +260,10 @@ export function createSyncer(
   const review = createReview(db, dataDir);
   /** Printers reached through a connector (ADR-0015, LAN reach); set by the app (`useBridge`). */
   let bridge: SyncBridge | undefined;
+  /** The filament databases' copies (Step 22); set by the app (`useCopies`). */
+  let copies:
+    | { current: FilamentCopies["current"]; refresh: FilamentCopies["refresh"] }
+    | undefined;
 
   const rowOf = (id: string) => {
     const row = db.select().from(integrations).where(eq(integrations.id, id)).get();
@@ -356,6 +362,110 @@ export function createSyncer(
   };
 
   /**
+   * A filament database (ADR-0029): its adapter ships a catalog, or its instance fetches one. Its
+   * Catalog lines are read from the copy the server keeps, not from a slicer's folder.
+   */
+  function filamentDatabase(row: ReturnType<typeof rowOf>, instance?: IntegrationInstance) {
+    const adapter = adapterOf(row);
+    if (adapter.bundledCatalog) return true;
+    if (!adapter.create) return false;
+    try {
+      return !!(instance ?? instanceFor(row, AbortSignal.timeout(TIMEOUT_MS))).filamentCatalog;
+    } catch {
+      return false;
+    }
+  }
+
+  /**
+   * What each brand's snapshot of this source says of its logo: `set` once a run fetched it,
+   * `none` once you removed that one (so it is never fetched again).
+   */
+  const logoMarksOf = (id: string) =>
+    new Map(
+      db
+        .select({ rowId: importSnapshots.rowId, values: importSnapshots.values })
+        .from(importSnapshots)
+        .where(
+          and(eq(importSnapshots.integrationId, id), eq(importSnapshots.entity, "filamentBrands")),
+        )
+        .all()
+        .flatMap((s) => (typeof s.values.logo === "string" ? [[s.rowId, s.values.logo]] : [])),
+    );
+
+  /** Keeps a brand's logo mark in its snapshot of this source, whatever the write left there. */
+  function markLogo(id: string, brandId: string, name: string, logo: string) {
+    const key = and(
+      eq(importSnapshots.integrationId, id),
+      eq(importSnapshots.entity, "filamentBrands"),
+      eq(importSnapshots.rowId, brandId),
+    );
+    const cur = db.select().from(importSnapshots).where(key).get();
+    if (cur?.values.logo === logo) return;
+    const values = { ...(cur?.values ?? { name }), logo };
+    db.insert(importSnapshots)
+      .values({ integrationId: id, entity: "filamentBrands", rowId: brandId, values })
+      .onConflictDoUpdate({
+        target: [importSnapshots.integrationId, importSnapshots.entity, importSnapshots.rowId],
+        set: { values },
+      })
+      .run();
+  }
+
+  /**
+   * After a filament database's brands run: each brand of it with no logo gets the database's one
+   * (`fetchImage`), saved as the brand form's upload saves it. A logo you uploaded is kept, and one
+   * you removed is never fetched again. A failed download is a warning, never a failed run.
+   */
+  async function brandLogos(id: string, stored: Stored, marks: Map<string, string>) {
+    if (!dataDir) return;
+    const { filamentBrands } = schema;
+    const byName = new Map(
+      db
+        .select()
+        .from(filamentBrands)
+        .all()
+        .map((b) => [b.name.trim().toLowerCase(), b]),
+    );
+    for (const r of stored.rows) {
+      const name = String(r.raw.name ?? "");
+      const brand = byName.get(name.trim().toLowerCase());
+      const url = typeof r.raw.logo === "string" ? r.raw.logo : null;
+      if (!brand || !url) continue;
+      const mark = marks.get(brand.id);
+      if (brand.logoPath) {
+        if (mark) markLogo(id, brand.id, name, mark);
+        continue;
+      }
+      // Fetched by a run before and gone now: you removed it.
+      if (mark) {
+        markLogo(id, brand.id, name, "none");
+        continue;
+      }
+      try {
+        // SVG is never fetched: it is served from the app's own origin and could carry script.
+        const image = /\.svg(\?|#|$)/i.test(url) ? undefined : await fetchImage(url);
+        if (!image) {
+          log.warn({ integrationId: id, brandId: brand.id }, "brand logo not an image; skipped");
+          continue;
+        }
+        const path = `filament-brands/${brand.id}.${image.ext}`;
+        mkdirSync(join(dataDir, "filament-brands"), { recursive: true });
+        writeFileSync(join(dataDir, path), image.body);
+        db.update(filamentBrands)
+          .set({ logoPath: path })
+          .where(eq(filamentBrands.id, brand.id))
+          .run();
+        markLogo(id, brand.id, name, "set");
+      } catch (e) {
+        log.warn(
+          { integrationId: id, brandId: brand.id, err: (e as Error).name },
+          "brand logo not read",
+        );
+      }
+    }
+  }
+
+  /**
    * One run syncs one type. A `from`/`to` range (prints only) re-reads that window instead of
    * continuing from the cursor, and never moves it. Reviewed types apply what `pick` decided, or
    * without one only the rows that need no decision; the rest is counted as pending. Prints with
@@ -393,6 +503,12 @@ export function createSyncer(
       const instance = adapter.create && instanceFor(row, signal);
       if (instance) await refreshProfile(id, instance);
       const ranged = !!(req.from || req.to);
+      // A filament database's sync is when its copy is renewed; offline, the run goes on with the
+      // copy it has (a refresh never throws).
+      const database = isFilamentCatalogType(type) && filamentDatabase(row, instance);
+      if (database && !pick) await copies?.refresh(id);
+      // A brand's logo marks (`brandLogos`), read before the write renews its snapshot.
+      const logoMarks = database && type === "filamentBrands" ? logoMarksOf(id) : undefined;
       // An account's user presets: copied for slicing, and gone ones counted like a slicer's.
       const cloud =
         isUserPresetType(type) && instance?.userPresets
@@ -423,6 +539,7 @@ export function createSyncer(
         for (const w of done.written) note({ event: w.event, ...labelOf(w.values) });
         for (const r of done.invalid) note({ event: "invalid", ...labelOf(r.values) });
         for (const r of done.left) note(leftEntry(r));
+        if (logoMarks) await brandLogos(id, stored, logoMarks);
         // The sync log counts what was there already; rows left for review are not "skipped".
         skipped = Math.max(0, done.skipped - pending);
         // No run follows until the slicer's files change: what a review left out stays out, or its
@@ -452,7 +569,7 @@ export function createSyncer(
         ...(gone && { goneInUse: inUse(gone) }),
       };
       db.insert(syncPolicies)
-        .values({ integrationId: id, type, ...defaultPolicy(type), ...done })
+        .values({ integrationId: id, type, ...defaultPolicy(type, adapter), ...done })
         .onConflictDoUpdate({ target: [syncPolicies.integrationId, syncPolicies.type], set: done })
         .run();
       db.update(integrations)
@@ -1208,8 +1325,31 @@ export function createSyncer(
     range: Range = {},
     signal = AbortSignal.timeout(TIMEOUT_MS),
     review = false,
+    /**
+     * A filament database's rows of these brands only (lower-case names), or (`all`) of every
+     * brand whatever the scope: Choose brands' pick and its list.
+     */
+    pick: { brands?: Set<string>; all?: boolean } = {},
   ): Promise<Stored> {
     const from = { kind: "integration" as const, integrationId: row.id };
+    if (isFilamentCatalogType(type) && filamentDatabase(row, instance)) {
+      const catalog = copies?.current(row.id)?.catalog;
+      // "Only what I have" (the default): the brands the Catalog has; a pick names its own.
+      const brands =
+        pick.brands ??
+        (!pick.all && policyOf(db, row.id, type, adapterOf(row)).scope === "imported"
+          ? new Set(
+              db
+                .select({ name: schema.filamentBrands.name })
+                .from(schema.filamentBrands)
+                .all()
+                .map((b) => b.name.trim().toLowerCase()),
+            )
+          : undefined);
+      const rows = catalog ? filamentCatalogRows(db, catalog, type, { brands }) : [];
+      // The scope is applied here already: every new row of these counts.
+      return { entity: type, ignoredHeaders: [], from, rows, scoped: true };
+    }
     if (type === "printers") {
       const items = instance ? await readPrinters(row.id, instance) : [];
       return {
@@ -1248,8 +1388,8 @@ export function createSyncer(
       const rows = ownRows(db, row.id, entity, read, { take: !!cloud });
       return { entity, type, ignoredHeaders: [], from, dir, rows };
     }
-    // Filament names and colors come from a database integration's own rows (Step 22c reads
-    // them); a slicer never offers them, and no adapter declares them yet: nothing to offer.
+    // Filament names and colors come only from a filament database (above): a slicer never
+    // offers them.
     if (type === "filamentNames" || type === "filamentColors")
       return { entity: type, ignoredHeaders: [], from, rows: [] };
     const { lib, dir } = libraryOf(db, adapters, row.id, type, dataDir);
@@ -1260,8 +1400,13 @@ export function createSyncer(
     return { entity: type, ignoredHeaders: [], from, dir, rows };
   }
 
-  /** For the review: a vendor failure comes back as a 502 with its code. */
-  async function offer(id: string, type: ReviewedType, range: Range = {}): Promise<Stored> {
+  /** For the review: a vendor failure comes back as a 502 with its code. `pick`: see `offered`. */
+  async function offer(
+    id: string,
+    type: ReviewedType,
+    range: Range = {},
+    pick: { all?: boolean } = {},
+  ): Promise<Stored> {
     const { row, adapter } = capableRow(db, adapters, id, type);
     try {
       const signal = AbortSignal.timeout(TIMEOUT_MS);
@@ -1272,7 +1417,7 @@ export function createSyncer(
         (isUserPresetType(type) && !isSlicerKind(adapter.kind))
           ? instanceFor(row, signal)
           : undefined;
-      return await offered(row, type, instance, range, signal, true);
+      return await offered(row, type, instance, range, signal, true, pick);
     } catch (e) {
       if (e instanceof HttpError) throw e;
       throw new HttpError(502, codeOf(e), "Couldn't read the source");
@@ -1282,7 +1427,8 @@ export function createSyncer(
   /**
    * The card's brand pick: adds what the slicer offers for these printer and filament brands
    * (brands, models, machine and process presets; filament brands, materials, filament presets),
-   * one manual run per type after the one `backup`. It only adds: rows you have change in the review.
+   * or a filament database for these filament brands (brands, materials, names, colors), one
+   * manual run per type after the one `backup`. It only adds: rows you have change in the review.
    */
   async function importBrands(
     id: string,
@@ -1293,20 +1439,28 @@ export function createSyncer(
     const adapter = adapterOf(row);
     const lower = (names: string[]) => new Set(names.map((n) => n.trim().toLowerCase()));
     const [printer, filament] = [lower(pick.brands), lower(pick.filamentBrands)];
+    // A filament database offers only the picked brands' materials (`offered` with `brands`).
+    const database = filamentDatabase(row);
     // The column that holds a row's brand; materials name none, so a filament pick takes them all.
-    const types: [LibraryType, Set<string>, string | null][] = [
-      ["brands", printer, "name"],
-      ["printerModels", printer, "brand"],
-      ["machinePresets", printer, "brand"],
-      ["processPresets", printer, "brand"],
-      ["filamentBrands", filament, "name"],
-      ["filamentMaterials", filament, null],
-      ["filamentPresets", filament, "brand"],
-    ];
+    // In this order: a color needs its name, a name its brand and material.
+    const types: [LibraryType | "filamentNames" | "filamentColors", Set<string>, string | null][] =
+      [
+        ["brands", printer, "name"],
+        ["printerModels", printer, "brand"],
+        ["machinePresets", printer, "brand"],
+        ["processPresets", printer, "brand"],
+        ["filamentBrands", filament, "name"],
+        ["filamentMaterials", filament, null],
+        ["filamentPresets", filament, "brand"],
+        ["filamentNames", filament, "brand"],
+        ["filamentColors", filament, "brand"],
+      ];
     let created = 0;
     for (const [type, names, column] of types) {
       if (!names.size || !switchedOn(db, row, adapter, type)) continue;
-      const all = await offered(row, type);
+      const all = database
+        ? await offered(row, type, undefined, {}, undefined, false, { brands: filament })
+        : await offered(row, type);
       // `picked`: past the type's `scope`, a pick is a decision whatever "only what I already have" says.
       const stored: Stored = {
         ...all,
@@ -1432,6 +1586,10 @@ export function createSyncer(
     runTypes,
     runAll,
     runDue,
+    /** The filament databases' copies, which their Catalog lines read (Step 22); the app sets it once. */
+    useCopies: (c: NonNullable<typeof copies>) => {
+      copies = c;
+    },
     /** How a source reached through a connector is read (ADR-0015); the app sets it once. */
     useBridge: (b: SyncBridge) => {
       bridge = b;

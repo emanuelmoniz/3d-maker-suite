@@ -21,8 +21,16 @@ import { programExists } from "./slicerProgram.ts";
 const { syncPolicies } = schema;
 type Row = typeof schema.integrations.$inferSelect;
 
-/** One type's sync policy: the stored row, else its default. */
-export function policyOf(db: Db, integrationId: string, type: Capability) {
+/**
+ * One type's sync policy: the stored row, else its default (`adapter`: the source's, whose kind
+ * can change the default, as a filament database's scope does).
+ */
+export function policyOf(
+  db: Db,
+  integrationId: string,
+  type: Capability,
+  adapter?: { bundledCatalog?: unknown },
+) {
   const stored = db
     .select()
     .from(syncPolicies)
@@ -31,7 +39,7 @@ export function policyOf(db: Db, integrationId: string, type: Capability) {
   return (
     stored ?? {
       type,
-      ...defaultPolicy(type),
+      ...defaultPolicy(type, adapter),
       lastRunAt: null,
       cursor: null,
       pending: 0,

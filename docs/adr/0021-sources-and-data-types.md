@@ -417,6 +417,12 @@ The profile has no region; the card keeps the region from the integration's conf
 - Add pick: project folder, optional folder inside it, level (Edit to start), with the hint "WS-3 works as Ana Silva … if the machine's user changes, the new user's rights apply." The line's state column shows the level. Open on a machine and "New machines receive: every project folder" add picks at Edit.
 - Rejected: **keeping the list for a planned handover.** Change user is rare and done by an admin, who can adjust the picks then; a list that only matters after a handover is easy to get wrong before it. The "Picks with roles" risk above goes with it.
 
+## Amendment (2026-12-23, 6.8.0 Step 22c): a source can be a database with no account
+
+- **A source can be a database with no account** (the Open Filament Database, ADR-0029): adapter kind `host`, no secrets, its lines `filamentBrands`, `filamentMaterials`, `filamentNames` and `filamentColors` on **Catalog settings → Sources** like a slicer's. Its rows come from the copy the server keeps (6.8.0 Step 22), renewed when one of its lines syncs.
+- **Its lines start on "only what I have"** (`scope: imported`): `defaultPolicy(type, adapter)` answers it for an adapter with `bundledCatalog`, since a run with scope `all` would bring 192 brands and ~16,700 colors. The source itself leaves the other brands out, so the review takes every row it offers (`Stored.scoped`). **Choose brands** adds others.
+- **Its names and colors keep your edits** (`mergeOf` answers `keepEdits` for `filamentNames` and `filamentColors`), where a slicer's catalog rows only fill empty fields.
+
 ## Sources (checked 2026-11-10)
 - OpenBambuAPI, [cloud-http.md](https://github.com/Doridian/OpenBambuAPI/blob/main/cloud-http.md): `GET /v1/user-service/my/profile`, `GET /v1/design-user-service/my/preference`.
 - Bambu Studio, OrcaSlicer and PrusaSlicer: user-facing "preset" and the files' `type` (`machine`, `process`, `filament`).

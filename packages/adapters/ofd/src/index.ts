@@ -89,8 +89,8 @@ export function ofdAdapter(): IntegrationAdapter {
     id: "ofd",
     kind: "host",
     bundledCatalog,
-    // No capability lines yet: Step 22c adds the catalog lines once the server can sync them.
-    capabilities: [],
+    // The Catalog lines, synced from the copy the server keeps (6.8.0 Step 22c).
+    capabilities: ["filamentBrands", "filamentMaterials", "filamentNames", "filamentColors"],
     configSchema: ofdConfigSchema,
     secretsSchema: ofdSecretsSchema,
     create: (ctx) => {

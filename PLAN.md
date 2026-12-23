@@ -31,7 +31,7 @@ Only the plan in progress lives here. Earlier plans: 6.6.0 is in its release com
 | 23 | Look a code up: the Catalog first, then the filament database | todo | Qwen | xhigh | Sonnet | High | Opus | High |
 | 22e | The Open Filament Database's OrcaSlicer presets, imported as they are | todo | none | - | Sonnet | High | Opus | High |
 | 22d | Catalog settings → Sources: the Open Filament Database card | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
-| 22c | Sync brands, materials, filament names and colors from the Open Filament Database, with Choose brands and the brands' logos | todo | none | - | Opus | High | Opus | High |
+| 22c | Sync brands, materials, filament names and colors from the Open Filament Database, with Choose brands and the brands' logos | ✅ verified | none | - | Opus | High | Opus | High |
 | 22b | Filament names and colors become sync and import types | ✅ verified | Qwen | xhigh | Sonnet | High | Opus | High |
 | 22 | The server keeps the filament database's latest copy, and checks for a newer one | ✅ verified | Qwen | xhigh | Sonnet | High | Opus | High |
 | 21b | The Open Filament Database copy shipped with the app, refreshed at every release | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
@@ -299,7 +299,7 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 
 
 ### Step 22c - Sync brands, materials, filament names and colors from the Open Filament Database, with Choose brands and the brands' logos
-**Status:** todo
+**Status:** verified
 **Local builder:** none (the sync engine, ~1,450 lines, can't be pinned to one pattern) · **Claude builder:** Opus · High · **Verifier:** Opus · High
 **Needs:** Step 22, Step 22b
 **Read first:** `apps/server/src/integrations/sync.ts` (`run`, `offered` at line ~1204, `importBrands` at ~1283) · `apps/server/src/integrations/sourceRows.ts` lines 50-110 (`libraryRows`: what a slicer offers for a catalog type) · `apps/server/src/routes/import.ts` lines 240-280 (the Choose brands list and pick) · `packages/core/src/schemas/integrations.ts` `defaultPolicy` · `apps/server/src/integrations/avatar.ts` (a guarded image download) · `apps/server/src/routes/catalog.ts` `image` (where a brand's logo file lives)
@@ -324,7 +324,8 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 **Commit:** `feat(integrations): sync filament brands, materials, names and colors from the Open Filament Database`
 **Handoff:** -
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · small fixes · the wiki named the scope "Only already imported" (the UI says "Only what I already have"); a BOM removed from ofdSync.test.ts
 
 
 ### Step 22d - Catalog settings → Sources: the Open Filament Database card

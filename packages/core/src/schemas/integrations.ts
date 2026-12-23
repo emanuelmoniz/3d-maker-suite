@@ -522,6 +522,8 @@ const WEEKLY: readonly Capability[] = [
   "filamentNames",
   "filamentColors",
 ];
+/** The Catalog lines a filament database syncs. */
+const FILAMENT_LINES: readonly Capability[] = WEEKLY.slice(2);
 /**
  * What a type does until the user changes it (no stored row). Printers and prints sync on their
  * own, and a slicer's catalog and presets follow its files on their own; spools are imported by
@@ -530,6 +532,8 @@ const WEEKLY: readonly Capability[] = [
  */
 export const defaultPolicy = (
   type: Capability,
+  /** The source's adapter: a filament database (`bundledCatalog`) takes only the brands you have. */
+  adapter?: { bundledCatalog?: unknown },
 ): { mode: SyncMode; frequency: SyncFrequency; scope: SyncScope; merge: SyncMerge } => ({
   ...(type === "prints"
     ? { mode: "auto", frequency: "1h" }
@@ -537,7 +541,8 @@ export const defaultPolicy = (
         mode: type === "printers" || isCatalogType(type) ? "auto" : "manual",
         frequency: WEEKLY.includes(type) ? "1w" : "1d",
       }),
-  scope: "all",
+  // 192 brands and ~16,700 colors: "only what I have" until you choose otherwise (6.8.0 Step 22c).
+  scope: adapter?.bundledCatalog && FILAMENT_LINES.includes(type) ? "imported" : "all",
   merge: type === "printers" || type === "spools" ? "review" : "keepEdits",
 });
 

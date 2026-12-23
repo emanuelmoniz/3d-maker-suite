@@ -63,7 +63,8 @@ export const SLICER_CATALOG_ROW_TYPES = [
 export const SLICER_PRESET_TYPES = ["machinePresets", "processPresets", "filamentPresets"] as const;
 /**
  * How a run writes a change to a row you have. "How to sync" (`merge`) is only for printers and
- * spools (ADR-0020): a preset follows its file, the four catalog types only fill empty fields.
+ * spools (ADR-0020): a preset follows its file, the four catalog types only fill empty fields, and
+ * a filament database's names and colors keep your edits (6.8.0 Step 22c).
  */
 export const mergeOf = (
   type: string,
@@ -73,7 +74,9 @@ export const mergeOf = (
     ? merge
     : (SLICER_CATALOG_ROW_TYPES as readonly string[]).includes(type)
       ? "fill"
-      : "overwrite";
+      : type === "filamentNames" || type === "filamentColors"
+        ? "keepEdits"
+        : "overwrite";
 /** The rows a user preset type writes. */
 export const USER_PRESET_ENTITY = {
   userMachinePresets: "machinePresets",

@@ -24,10 +24,12 @@ export function dropAvatar(dataDir: string, id: string) {
     rmSync(fileOf(dataDir, id, type), { force: true });
 }
 
-/** The cached photo, else fetched from `url` (https only, an image of 1 MB at most). */
-export async function avatar(dataDir: string, id: string, url: string | undefined) {
-  const hit = dataDir ? cached(dataDir, id) : undefined;
-  if (hit || !url?.startsWith("https://")) return hit;
+/**
+ * An image from `url`: https only, PNG, JPEG or WebP (never SVG, which could carry script on the
+ * app's own origin), 1 MB at most, 15 s. Undefined when it isn't one; a network failure throws.
+ */
+export async function fetchImage(url: string | undefined) {
+  if (!url?.startsWith("https://")) return;
   const res = await fetch(url, { signal: AbortSignal.timeout(TIMEOUT_MS), redirect: "error" });
   // Bambu's CDN answers `image/jpg`, not the registered `image/jpeg`.
   const type = res.headers
@@ -38,6 +40,16 @@ export async function avatar(dataDir: string, id: string, url: string | undefine
   if (!res.ok || !(type in TYPES) || Number(res.headers.get("content-length")) > MAX_BYTES) return;
   const body = Buffer.from(await res.arrayBuffer());
   if (body.length > MAX_BYTES) return;
+  return { type, ext: TYPES[type], body };
+}
+
+/** The cached photo, else fetched from `url` (`fetchImage`). */
+export async function avatar(dataDir: string, id: string, url: string | undefined) {
+  const hit = dataDir ? cached(dataDir, id) : undefined;
+  if (hit) return hit;
+  const image = await fetchImage(url);
+  if (!image) return;
+  const { type, body } = image;
   if (dataDir) {
     mkdirSync(join(dataDir, "avatars"), { recursive: true });
     writeFileSync(fileOf(dataDir, id, type), body);

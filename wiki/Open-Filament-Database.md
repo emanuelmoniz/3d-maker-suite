@@ -27,7 +27,22 @@ Only one Open Filament Database can be set up. Once it is, the card has no add b
 
 ## What it adds
 
-The database feeds the Catalog with filament data: brands, materials, filament names and colors, and the codes on their boxes, so a scan can find a color. This update adds the database and its address and tests the connection; what each line does appears here as the updates that bring them in land.
+The database feeds the Catalog with filament data, so a scan can find a color by the code on its box. It is a source of the Catalog with four lines, each synced like any other [source](Sources-and-Sync.md):
+
+- **Filament brands**: the brands.
+- **Filament materials**: the materials the colors are made of.
+- **Filament names**: a brand's filaments, such as *Bambu Lab PLA Matte*.
+- **Filament colors**: each filament's colors with their hex color and the codes on their boxes (barcodes and filament codes).
+
+**Only the brands you have.** The database lists about 190 brands and over 16,000 colors, so its lines start on **Only what I already have**: a sync adds the names, colors and materials of the filament brands your Catalog has already, and no other brand. You can set a line to take everything, but it is never the default.
+
+**Choose brands** on its block adds other brands: tick the brands you want, and the app adds each one with its materials, filament names and colors, after one backup. It only adds; what you have already changes only through a sync.
+
+**Logos.** A brand that has no logo gets the database's one when its brands line syncs (PNG, JPEG or WebP only, never SVG). A logo you uploaded yourself is never replaced, and one you removed is not brought back.
+
+**How materials are matched.** A color goes to the Catalog material its filament's name names, when you have it: a filament called *PA6-CF*, listed in the database under material *PA6*, lands on your material *PA6-CF*; *TPU for AMS* lands on your *TPU AMS* (the word "for", spaces and punctuation are ignored). Without such a material, the database's own one is used and added.
+
+**Your edits are kept.** A color's hex or a filament name you changed stays as you set it at the next sync. A row you deleted doesn't come back. The names of an imported filament and color can't be changed, because the next sync finds them by their names.
 
 The app ships a copy of the database with it (refreshed at every release), so codes are found without internet; with internet the integration gets newer ones. The server keeps the newer of the shipped copy and a downloaded one in its data folder, refreshes it at most once a day, and offline keeps using its copy.
 

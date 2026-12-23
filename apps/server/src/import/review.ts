@@ -76,6 +76,11 @@ export type Stored = {
   columns?: string[];
   /** The rows were picked by hand: new ones count whatever the type's `scope` says. */
   picked?: boolean;
+  /**
+   * The source already left out what the type's `scope` doesn't take (a filament database keeps
+   * the brands you have, 6.8.0 Step 22c): every new row counts.
+   */
+  scoped?: boolean;
 };
 
 /** The row a write is for, with the references the user picked for it. */
@@ -293,7 +298,7 @@ export function createReview(db: Db, dataDir: string) {
     const policy = policyOf(db, integrationId, type);
     const { trackUsage } = policy;
     const merge = mergeOf(type, policy.merge);
-    const scope = stored.picked ? "all" : policy.scope;
+    const scope = stored.picked || stored.scoped ? "all" : policy.scope;
     const where = and(
       eq(importSnapshots.integrationId, integrationId),
       eq(importSnapshots.entity, stored.entity),

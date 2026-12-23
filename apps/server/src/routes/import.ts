@@ -238,7 +238,8 @@ export const importRoutes =
       },
     );
 
-    // A slicer's printer and filament brands, and which you have: the Catalog row's picker.
+    // A slicer's printer and filament brands, or a filament database's brands (every one, whatever
+    // the line's scope), and which you have: the Catalog row's picker.
     app.get(
       "/catalog/:id",
       {
@@ -253,12 +254,23 @@ export const importRoutes =
           const have = new Set(
             review.handlers[type].targets(db).map((t) => t.label.trim().toLowerCase()),
           );
-          return (await syncer.offer(id, type)).rows.map((r) => {
+          return (await syncer.offer(id, type, {}, { all: true })).rows.map((r) => {
             const name = String(r.raw.name);
             return { name, have: have.has(name.trim().toLowerCase()) };
           });
         };
-        return { brands: await list("brands"), filamentBrands: await list("filamentBrands") };
+        // A source without printer brands (a filament database) lists none.
+        const row = db
+          .select()
+          .from(schema.integrations)
+          .where(eq(schema.integrations.id, id))
+          .get();
+        const adapter = syncer.adapters.find((a) => a.id === row?.adapterId);
+        const printerBrands = !row || !!adapter?.capabilities.includes("brands");
+        return {
+          brands: printerBrands ? await list("brands") : [],
+          filamentBrands: await list("filamentBrands"),
+        };
       },
     );
 

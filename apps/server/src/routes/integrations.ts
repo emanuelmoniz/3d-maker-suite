@@ -255,7 +255,7 @@ export const integrationsRoutes =
         ...(isNetworkPrinter(adapter) && { printerId: linkedPrinter(db, row.id)?.id ?? null }),
         // A printer on the network has no printers line: it is one printer (ADR-0015).
         policies: (adapter ? syncTypes(adapter) : []).map((type) => {
-          const p = policyOf(db, row.id, type);
+          const p = policyOf(db, row.id, type, adapter);
           const { mode, frequency, lastRunAt, pending, alertSeverities, trackUsage } = p;
           const { scope, merge, newWeight, newOpenedAt, atMinute, atHour, atWeekday, atDay } = p;
           const { editorSync, editorReview, reviewPolicy, recordPrints } = p;
@@ -688,7 +688,7 @@ export const integrationsRoutes =
             const set = { ...change, ...(resumed && { cursor: new Date().toISOString() }) };
             if (Object.keys(set).length)
               db.insert(syncPolicies)
-                .values({ integrationId: cur.id, type, ...defaultPolicy(type), ...set })
+                .values({ integrationId: cur.id, type, ...defaultPolicy(type, adapter), ...set })
                 .onConflictDoUpdate({
                   target: [syncPolicies.integrationId, syncPolicies.type],
                   set,

@@ -17,6 +17,7 @@ A source is anything that can feed the app with data. You never have to use one.
 | An online account | [Bambu Cloud](Bambu-Cloud.md), [Spoolman](Spoolman.md) |
 | A printer on your network | [Bambu LAN](Bambu-LAN.md), [Moonraker](Moonraker.md), [PrusaLink](PrusaLink.md), [OctoPrint](OctoPrint.md) |
 | A slicer | Bambu Studio, OrcaSlicer, on the server or on a computer paired with a hub. See [Slicers](Slicers.md) |
+| A filament database | The [Open Filament Database](Open-Filament-Database.md): filament brands, materials, names and colors for the Catalog, with no account |
 | A computer paired with the hub | Its shared project folders and its slicers' presets |
 | A file you upload | A slicer zip, a spreadsheet on the **Import** page |
 
@@ -31,7 +32,7 @@ A data type is one kind of thing a source can bring in.
 | Printers | The printers of an account | **Printers → Settings → Sources** |
 | Prints | The print history of an account | **Prints → Settings → Sources** |
 | Spools | Spools and their weights | **Filament → Settings → Sources** |
-| Catalog | Printer brands and models, filament brands and materials | **Catalog → Catalog settings → Sources** |
+| Catalog | Printer brands and models, filament brands and materials, filament names and colors | **Catalog → Catalog settings → Sources** |
 | Presets | Printer, process and filament presets, system and user | **Catalog → Catalog settings → Sources** |
 | Projects | Project folders and their files | **Projects → Settings → Sources** |
 

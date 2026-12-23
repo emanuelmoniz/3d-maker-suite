@@ -177,17 +177,41 @@ const brandNameOf = (db: Db, brandId: string | null | undefined) =>
         .where(eq(filamentBrands.id, brandId))
         .get()?.name
     : null;
-/** A filament name's key: its brand and name (two brands may both have "PLA Matte", ADR-0029). */
+const materialNameOf = (db: Db, materialId: string | null | undefined) =>
+  materialId
+    ? db
+        .select({ name: filamentMaterials.name })
+        .from(filamentMaterials)
+        .where(eq(filamentMaterials.id, materialId))
+        .get()?.name
+    : null;
+/**
+ * A filament name's key: its brand, material and name (two brands may both have "PLA Matte",
+ * ADR-0029), as its import knows it (`filamentNameImport.deletedKey`).
+ */
 const byFilamentName = (db: Db, row: Row) =>
-  nameKey(brandNameOf(db, row.brandId as string | null), row.name as string);
+  nameKey(
+    brandNameOf(db, row.brandId as string | null),
+    materialNameOf(db, row.materialId as string | null),
+    row.name as string,
+  );
 /** A color's key: its name's key and the color's name (a color name repeats across names). */
 const byColor = (db: Db, row: Row) => {
   const name = db
-    .select({ brandId: filamentNames.brandId, name: filamentNames.name })
+    .select({
+      brandId: filamentNames.brandId,
+      materialId: filamentNames.materialId,
+      name: filamentNames.name,
+    })
     .from(filamentNames)
     .where(eq(filamentNames.id, row.nameId as string))
     .get();
-  return nameKey(brandNameOf(db, name?.brandId), name?.name, row.colorName as string);
+  return nameKey(
+    brandNameOf(db, name?.brandId),
+    materialNameOf(db, name?.materialId),
+    name?.name,
+    row.colorName as string,
+  );
 };
 const bySource = (_: Db, row: Row) =>
   row.integrationId && row.externalId ? `${row.integrationId}:${row.externalId}` : null;
