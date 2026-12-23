@@ -29,6 +29,7 @@ Only the plan in progress lives here. Earlier plans: 6.6.0 is in its release com
 | 50 | Filament page: the Spool column becomes Color, sorted by color name, and a Number column | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 49 | Catalog → Filament colors: a Color filter and order | todo | Qwen | medium | Sonnet | Low | Sonnet | Medium |
 | 48 | Scan: "Code not found" shows the code the app read, so the user can check it | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| Release 6.8.0-alpha.2 | Alpha release of the verified 6.8.0 steps | todo | none | - | Haiku | Low | none | - |
 | 47 | Email history: remove "Delete messages", keep Delete attachments and Delete emails | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 46g | Alert when the logs grow large while rotation is off: every N MB (100 by default), again after a dismiss | ✅ verified | none | - | Sonnet | High | Opus | High |
 | 46f | Logs statistics, and delete the filtered entries | ✅ verified | Qwen | xhigh | Sonnet | High | Sonnet | Medium |
@@ -963,6 +964,13 @@ e2e `e2e/emails.e2e.ts` lines 880-887: replace the "Delete messages" block with 
 **Verify log:**
 - Round 1 · verified · clean · nothing (the first verify run stopped on a dirty tree, not on the step)
 
+
+### Release 6.8.0-alpha.2 - Alpha release of the verified 6.8.0 steps
+**Status:** todo
+**Local builder:** none · **Claude builder:** Haiku · Low · **Verifier:** none
+**Needs:** none
+**Scope:** `/release alpha 6.8.0-alpha.2`: ships every verified step since alpha.1 (Steps 26 to 47); the steps still open stay for later.
+**Done when:** the alpha tag `v6.8.0-alpha.2` is pushed and the release workflow is green.
 
 ### Step 48 - Scan: "Code not found" shows the code the app read, so the user can check it
 **Status:** todo
