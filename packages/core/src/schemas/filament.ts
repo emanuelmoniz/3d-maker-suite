@@ -208,6 +208,72 @@ export const spoolInputSchema = spoolSchema
     presetId: true,
     colorId: true,
   });
+
+/**
+ * Several spools at once (Step 23b, the scan list's save): `lines` are saved in order, in one
+ * transaction. A line says where its color comes from (`source`), the `code` the scan read (added
+ * to that color), how many spools (`quantity`) and what to change on them (`spool`); the batch's
+ * purchase date, price (per spool) and location go on every spool.
+ */
+const scanSpoolFieldsSchema = z.object({
+  brandId: id.nullable().optional(),
+  materialId: id.optional(),
+  name: spoolSchema.shape.name.optional(),
+  colorName: spoolSchema.shape.colorName.optional(),
+  colorHex: spoolSchema.shape.colorHex.optional(),
+  initialGrams: spoolSchema.shape.initialGrams.optional(),
+});
+
+const spoolBatchLineSchema = z.object({
+  quantity: z.number().int().min(1).max(50),
+  code: z
+    .object({ kind: filamentCodeSchema.shape.kind, code: z.string().trim().min(1).max(200) })
+    .optional(),
+  source: z.union([
+    z.object({ colorId: id }),
+    z.object({
+      database: z.object({
+        integrationId: id,
+        brand: z.string().min(1),
+        material: z.string().min(1),
+        name: z.string().min(1),
+        colorName: z.string().min(1),
+      }),
+    }),
+    z.object({
+      manual: z.object({
+        brandId: id.nullable().optional(),
+        brandName: z.string().trim().min(1).optional(),
+        materialId: id.optional(),
+        materialName: z.string().trim().min(1).optional(),
+        name: z.string().trim().min(1),
+        colorName: z.string().trim().min(1),
+        colorHex: spoolSchema.shape.colorHex,
+      }),
+    }),
+    z.object({ none: z.literal(true) }),
+  ]),
+  spool: scanSpoolFieldsSchema.default({}),
+  saveToCatalog: z.boolean().optional(),
+});
+
+export const spoolBatchSchema = z.object({
+  purchasedAt: spoolSchema.shape.purchasedAt.unwrap().optional(),
+  pricePaid: spoolSchema.shape.pricePaid.unwrap().optional(),
+  location: z.string().trim().min(1).optional(),
+  lines: z.array(spoolBatchLineSchema).min(1).max(100),
+});
+
+export const spoolBatchResultSchema = z.object({
+  spools: z.array(spoolSchema),
+  /** Catalog colors this batch created (from the database or by hand). */
+  colorsCreated: z.number().int().nonnegative(),
+  /** Codes this batch added to a color. */
+  codesAdded: z.number().int().nonnegative(),
+  /** Catalog colors whose name, color name or hex a line changed (`saveToCatalog`). */
+  colorsUpdated: z.number().int().nonnegative(),
+});
+
 export const spoolPatchSchema = spoolInputSchema
   .omit({ remainingGrams: true })
   .partial()
@@ -288,6 +354,9 @@ export type FilamentCodeInput = z.infer<typeof filamentCodeInputSchema>;
 export type FilamentCodePatch = z.infer<typeof filamentCodePatchSchema>;
 export type SpoolInput = z.infer<typeof spoolInputSchema>;
 export type SpoolPatch = z.infer<typeof spoolPatchSchema>;
+export type SpoolBatch = z.infer<typeof spoolBatchSchema>;
+export type SpoolBatchLine = z.infer<typeof spoolBatchLineSchema>;
+export type SpoolBatchResult = z.infer<typeof spoolBatchResultSchema>;
 export type SpoolAdjust = z.infer<typeof spoolAdjustSchema>;
 export type SpoolLoad = z.infer<typeof spoolLoadSchema>;
 

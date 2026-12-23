@@ -159,6 +159,8 @@ const RULES: [RegExp, string, Need][] = [
   [/^\/api\/maintenance\/tasks\/[^/]+$/, "W", at("maintenance", "write")],
   [p("maintenance"), "W", at("maintenance", "manage")],
   [p("filament"), "R", at("filament", "read")],
+  // `POST /filament/spools/batch` (Step 23b) is this write too; the route itself checks `catalog`
+  // manage for a brand, material, name or color it would have to make (403 catalog_manage_needed).
   [p("filament"), "W", at("filament", "write")],
   // Changing the root of many projects; each project and the root are checked by the route too.
   [/^\/api\/projects\/(folders|relink)$/, "*", at("projects", "manage")],

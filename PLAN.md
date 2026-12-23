@@ -27,7 +27,7 @@ Only the plan in progress lives here. Earlier plans: 6.6.0 is in its release com
 | 25 | Scan with the phone's camera, or from a photo | todo | none | - | Opus | High | Opus | High |
 | 24b | Scan: pick one of several colors, or identify a code that isn't found | todo | Qwen | xhigh | Sonnet | High | Opus | High |
 | 24 | Scan codes to add spools: type a code, a list with quantities, save them all | todo | Qwen | xhigh | Sonnet | High | Opus | High |
-| 23b | Save several spools at once (the scan list's save) | todo | none | - | Sonnet | High | Opus | High |
+| 23b | Save several spools at once (the scan list's save) | ✅ verified | none | - | Sonnet | High | Opus | High |
 | 23 | Look a code up: the Catalog first, then the filament database | ✅ verified | Qwen | xhigh | Sonnet | High | Opus | High |
 | 22e | The Open Filament Database's OrcaSlicer presets, imported as they are | ✅ verified | none | - | Sonnet | High | Opus | High |
 | 22d | Catalog settings → Sources: the Open Filament Database card | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
@@ -410,7 +410,7 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 
 
 ### Step 23b - Save several spools at once (the scan list's save)
-**Status:** todo
+**Status:** verified
 **Local builder:** none (rights: what filament write may add to the Catalog) · **Claude builder:** Sonnet · High · **Verifier:** Opus · High
 **Needs:** Step 23
 **Read first:** `apps/server/src/lib/spools.ts` (`createSpool`: number, opening ledger entry, its own transaction) · `apps/server/src/routes/filament.ts` lines 210-235 (`POST /spools`, `checkFilament`, `assertNumberFree`) · `apps/server/src/import/filamentColors.ts` (Step 22b: creating a name and color with codes) · `apps/server/src/lib/auth.ts` (`hasLevel`) · `packages/core/src/services/spoolImportMatch.ts` (why identical spools from a sync aren't matched by themselves)
@@ -432,7 +432,8 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 **Commit:** `feat(filament): save several spools at once`
 **Handoff:** -
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · small fixes · `saveToCatalog` now keeps the name and color name of a database color (imported, or reached by a `database` line), as the Catalog's `name_locked` rule; a test for it; architecture line
 
 
 ### Step 24 - Scan codes to add spools: type a code, a list with quantities, save them all

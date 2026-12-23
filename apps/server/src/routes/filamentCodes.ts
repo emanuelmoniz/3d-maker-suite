@@ -22,7 +22,10 @@ const notFound = { 404: apiErrorSchema };
  * and without spaces, other text trimmed. A barcode that does not check out, or `gtin` given for
  * text that is no barcode, is refused.
  */
-function normalized(kind: FilamentCodeKind, raw: string): { kind: FilamentCodeKind; code: string } {
+export function normalized(
+  kind: FilamentCodeKind,
+  raw: string,
+): { kind: FilamentCodeKind; code: string } {
   const invalid = () => new HttpError(400, "invalid_code", "This code is not valid");
   if (kind === "article") {
     const code = articleKey(raw);

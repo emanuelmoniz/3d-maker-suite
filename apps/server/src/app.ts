@@ -83,6 +83,7 @@ import { filamentRoutes } from "./routes/filament.ts";
 import { filamentCodesRoutes } from "./routes/filamentCodes.ts";
 import { filamentDatabaseRoutes } from "./routes/filamentDatabases.ts";
 import { filamentScanRoutes } from "./routes/filamentScan.ts";
+import { spoolBatchRoutes } from "./routes/filamentSpoolBatch.ts";
 import { fsRoutes } from "./routes/fs.ts";
 import { healthRoutes } from "./routes/health.ts";
 import { hubRoutes } from "./routes/hub.ts";
@@ -475,6 +476,8 @@ export async function buildApp(
   await app.register(filamentRoutes(db), { prefix: "/api/filament" });
   // The scan's lookup (Step 23): the Catalog's codes, then a filament database copy's.
   await app.register(filamentScanRoutes(db, syncer, copies), { prefix: "/api/filament/scan" });
+  // Several spools at once, all or nothing (Step 23b); under the `filament` rule's write.
+  await app.register(spoolBatchRoutes(db, copies), { prefix: "/api/filament/spools" });
   // A hub's saved preset reaches the catalog at once (ADR-0019). A connector shares them one at a
   // time, so a batch is one check.
   let presetNudge: NodeJS.Timeout | undefined;
