@@ -175,7 +175,7 @@ test("save bar: it stays in view in the template editors", async ({ page }) => {
 for (const [path, label] of [
   ["/printers/new", "Name"],
   ["/printers/accessories/new", "Name"],
-  ["/filament/spools/new", "Color name"],
+  ["/filament/spools/new", "Location"],
   ["/orders/new", "Notes"],
   ["/prints/new", "Notes"],
   ["/projects/settings/folders/new", "Folder path"],
