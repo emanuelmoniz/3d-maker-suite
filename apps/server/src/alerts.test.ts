@@ -704,7 +704,7 @@ describe("alerts", () => {
 
 describe("delivery per user (ADR-0016)", () => {
   const key = randomBytes(32);
-  const log = { warn: vi.fn() };
+  const log = { warn: vi.fn(), info: vi.fn(), debug: vi.fn() };
   const t0 = new Date("2026-11-02T10:00:00.000Z");
   const later = (min: number) => new Date(t0.getTime() + min * 60_000);
   const run = (now = t0) => evaluateAlerts(db, key, log, undefined, now);
@@ -757,6 +757,29 @@ describe("delivery per user (ADR-0016)", () => {
   const mailedTo = () => (sendMail.mock.calls as unknown as [{ to: string }][]).map(([m]) => m.to);
 
   beforeEach(() => sendMail.mockClear());
+
+  it("a check that raises or resolves writes its counts", async () => {
+    log.info.mockClear();
+    // An open condition alert whose spool is gone: it resolves. A spool with no price: it raises.
+    raise(db, {
+      kind: "spool_low",
+      severity: "warning",
+      module: "filament",
+      task: "spool:gone",
+      entityType: "spool",
+      entityId: "gone",
+      context: { name: "Gone", grams: 10 },
+    });
+    const material = db.insert(schema.filamentMaterials).values({ name: "PLA" }).returning().get();
+    db.insert(schema.spools)
+      .values({ materialId: material.id, name: "S1", initialGrams: 1000, remainingGrams: 1000 })
+      .run();
+    await run();
+    expect(log.info.mock.calls).toContainEqual([
+      { tier: "normal", raised: 1, resolved: 1 },
+      "alerts checked",
+    ]);
+  });
 
   it("each user gets only their own notify kinds, on their own destinations", async () => {
     channelsOn();

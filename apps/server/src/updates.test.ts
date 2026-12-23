@@ -63,7 +63,7 @@ describe("update check", () => {
     const updater = createUpdater(
       db,
       dir,
-      { warn() {} },
+      { warn() {}, info() {} },
       {
         version: "1.0.0-alpha.9",
         install: "other",
@@ -85,7 +85,7 @@ describe("update check", () => {
     const again = createUpdater(
       db,
       dir,
-      { warn() {} },
+      { warn() {}, info() {} },
       {
         version: "1.0.0-alpha.9",
         install: "other",
@@ -97,7 +97,7 @@ describe("update check", () => {
     await createUpdater(
       db,
       dir,
-      { warn() {} },
+      { warn() {}, info() {} },
       {
         version: "1.0.0-alpha.9",
         install: "other",
@@ -111,7 +111,7 @@ describe("update check", () => {
     const updater = createUpdater(
       db,
       dir,
-      { warn() {} },
+      { warn() {}, info() {} },
       {
         version: "1.0.0-alpha.9",
         install: "other",
@@ -402,7 +402,7 @@ describe("a backup before migrations, rollback in Docker (Plan 6.3.0 Step 8)", (
     const updater = createUpdater(
       fileDb,
       d,
-      { warn() {} },
+      { warn() {}, info() {} },
       { install: "docker", version: "1.2.0" },
     );
     expect(updater.view().history).toMatchObject([

@@ -38,7 +38,7 @@ const PNG = Buffer.from(
 );
 const PASSWORD = "smtp-secret";
 const key = Buffer.alloc(32);
-const log = { warn: vi.fn() };
+const log = { warn: vi.fn(), info: vi.fn(), debug: vi.fn() };
 
 let db: ReturnType<typeof openDb>;
 let app: Awaited<ReturnType<typeof buildApp>>;

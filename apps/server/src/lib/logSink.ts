@@ -162,17 +162,22 @@ export function createLogSink(db: Db, out: { write(line: string): unknown }) {
   };
 }
 
-/** Removes lines older than the retention, then the oldest beyond the max. */
-export function pruneLogs(db: Db, p: Pick<Preferences, "logRetentionDays" | "logMaxEntries">) {
+/** Removes lines older than the retention, then the oldest beyond the max; returns how many went. */
+export function pruneLogs(
+  db: Db,
+  p: Pick<Preferences, "logRetentionDays" | "logMaxEntries">,
+): number {
   const cutoff = new Date(Date.now() - p.logRetentionDays * 86_400_000).toISOString();
-  db.delete(logs).where(lt(logs.time, cutoff)).run();
+  const old = db.delete(logs).where(lt(logs.time, cutoff)).run().changes;
   db.run(
     sql`DELETE FROM logs WHERE id <= (SELECT id FROM logs ORDER BY id DESC LIMIT 1 OFFSET ${p.logMaxEntries})`,
   );
+  const beyond = db.get<{ removed: number }>(sql`SELECT changes() AS removed`).removed;
+  return old + beyond;
 }
 
 /** The hourly prune: skipped while Log rotation is off (nothing is removed then). */
-export function pruneIfRotating(db: Db) {
+export function pruneIfRotating(db: Db): number {
   const p = readPreferences(db);
-  if (p.logRotation) pruneLogs(db, p);
+  return p.logRotation ? pruneLogs(db, p) : 0;
 }

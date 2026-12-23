@@ -187,15 +187,19 @@ export function listBackups(dataDir: string): BackupInfo[] {
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
 
-/** Scheduled run: does nothing when switched off, then drops the oldest automatic backups. */
-export async function runAutoBackup(db: Db, dataDir: string) {
+/**
+ * Scheduled run: does nothing when switched off, then drops the oldest automatic backups.
+ * Returns the backup's file name (nothing when Auto backup is off), for the caller's log line.
+ */
+export async function runAutoBackup(db: Db, dataDir: string): Promise<string | undefined> {
   const prefs = readPreferences(db);
   if (!prefs.backupAuto) return;
-  await createBackup(db, dataDir, "auto");
+  const { name } = await createBackup(db, dataDir, "auto");
   for (const old of listBackups(dataDir)
     .filter((b) => b.auto)
     .slice(prefs.backupKeep))
     rmSync(join(backupsDir(dataDir), old.name), { force: true });
+  return name;
 }
 
 /** Whitelisted, traversal-safe destination for a zip entry, or null to skip it. */

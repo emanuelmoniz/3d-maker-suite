@@ -215,9 +215,9 @@ describe("logs", () => {
         })),
       ])
       .run();
-    pruneLogs(db, { logRetentionDays: 14, logMaxEntries: 1000 });
+    expect(pruneLogs(db, { logRetentionDays: 14, logMaxEntries: 1000 })).toBe(1);
     expect(rows().map((r) => r.message)).toEqual(["m0", "m1", "m2", "m3", "m4"]);
-    pruneLogs(db, { logRetentionDays: 14, logMaxEntries: 2 });
+    expect(pruneLogs(db, { logRetentionDays: 14, logMaxEntries: 2 })).toBe(3);
     expect(rows().map((r) => r.message)).toEqual(["m3", "m4"]);
   });
 
@@ -227,10 +227,10 @@ describe("logs", () => {
       .values({ time: "2020-01-01T00:00:00.000Z", level: "info", module: "system", message: "old" })
       .run();
     await req("PATCH", "/api/preferences", { logRotation: false });
-    pruneIfRotating(db);
+    expect(pruneIfRotating(db)).toBe(0);
     expect(rows()).toHaveLength(1);
     await req("PATCH", "/api/preferences", { logRotation: true });
-    pruneIfRotating(db);
+    expect(pruneIfRotating(db)).toBe(1);
     expect(rows()).toHaveLength(0);
   });
 

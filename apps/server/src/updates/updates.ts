@@ -209,7 +209,7 @@ export const repoReleasesUrl = (repo: string) =>
 export function createUpdater(
   db: Db,
   dataDir: string,
-  log: { warn: (o: object, m: string) => void },
+  log: { warn: (o: object, m: string) => void; info: (o: object, m: string) => void },
   {
     root = ROOT,
     version = VERSION,
@@ -321,7 +321,8 @@ export function createUpdater(
     const l = latest();
     resolveAlerts((tag) => tag !== l?.tag);
     if (l && source === "user") markSeen(l.tag);
-    else if (l && !(seen && compareVersions(l.tag, seen) <= 0))
+    else if (l && !(seen && compareVersions(l.tag, seen) <= 0)) {
+      log.info({ version: l.tag.slice(1) }, "update available");
       raise(db, {
         kind: "update_available",
         severity: "success",
@@ -331,6 +332,7 @@ export function createUpdater(
         entityId: l.tag,
         context: { version: l.tag.slice(1) },
       });
+    }
   }
 
   /**

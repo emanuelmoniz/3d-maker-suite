@@ -51,11 +51,11 @@ Reading a page (`Read clients`) is kept only at **Debug** detail. **Normal** add
 
 ### What background jobs write
 
-Syncs, slicer installs, spool usage pushes, recorded prints and the server's start each leave their own lines, by the [Detail](#logs-settings) level:
+Syncs, slicer installs, spool usage pushes, recorded prints, project scans, slices, backups, alert checks and the server's start each leave their own lines, by the [Detail](#logs-settings) level:
 
-- **Minimum**: a run's end — `sync done` or `sync failed` with its reason — plus `print recorded`, `slicer installed`, `spool usage written` and the server's start.
-- **Normal**: also a job's start and recoveries, such as `sync started` and `printer status is read again`.
-- **Debug**: also each item a sync writes, one line per print, spool or printer it touched.
+- **Minimum**: a run's end — `sync done` or `sync failed` with its reason — plus `print recorded`, `slicer installed`, `spool usage written`, `projects scanned`, `plate sliced`, `automatic backup done` and the server's start.
+- **Normal**: also a job's start and recoveries, such as `sync started`, `slice started`, `automatic backup started`, `logs pruned`, `alerts checked` and `printer status is read again`.
+- **Debug**: also each item a sync writes, one line per print, spool or printer it touched, and each notification sent.
 
 ### Modules
 

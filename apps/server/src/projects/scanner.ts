@@ -25,6 +25,7 @@ import {
 import { and, eq, notInArray } from "drizzle-orm";
 import type { FastifyBaseLogger } from "fastify";
 import { HttpError } from "../errors.ts";
+import { success } from "../lib/logSink.ts";
 import { nextNumber } from "../lib/numbers.ts";
 import { readPreferences } from "../lib/preferences.ts";
 import { parseFolderName } from "./folderName.ts";
@@ -590,7 +591,12 @@ export function createProjectScanner(
         } else later.push(f);
       }
       ordered.push(...later);
+      const startedAt = Date.now();
+      const perRoot = new Map<string, { root: Root; projects: number }>();
       for (const place of ordered) {
+        const seen = perRoot.get(place.root.id) ?? { root: place.root, projects: 0 };
+        seen.projects++;
+        perRoot.set(place.root.id, seen);
         try {
           const result = await scanOne(place);
           if (result !== "unchanged") state[result]++;
@@ -600,6 +606,12 @@ export function createProjectScanner(
         }
         state.done++;
       }
+      for (const b of perRoot.values())
+        success(
+          log,
+          { root: b.root.path, projects: b.projects, ms: Date.now() - startedAt },
+          "projects scanned",
+        );
       linkPrints(db);
       for (const s of all) if (s.base) await indexPlace({ root: s.root, rel: "" });
     } catch (e) {
@@ -786,7 +798,7 @@ export function createProjectScanner(
         if (closed) stop();
         else stops.push(stop);
       } catch (err) {
-        log.warn({ err, root: root.path }, "project root not watched");
+        log.error({ err, root: root.path }, "project root not watched");
       }
     }
   }

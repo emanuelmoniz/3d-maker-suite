@@ -16,7 +16,7 @@ import { and, eq, inArray } from "drizzle-orm";
 import type { FastifyBaseLogger } from "fastify";
 import { capableRows, presetLibrary, slicerConfigDir } from "../integrations/capabilities.ts";
 import { usedPresets } from "../integrations/presetLibrary.ts";
-import { success } from "../lib/logSink.ts";
+import { NORMAL, success } from "../lib/logSink.ts";
 import { readPreferences } from "../lib/preferences.ts";
 import { fingerprint } from "./fingerprint.ts";
 import { projectFile } from "./rootFs.ts";
@@ -44,8 +44,14 @@ type PlateChoice = Pick<
 type FileInfo = Pick<ProjectModel, "printerModel" | "nozzleDiameter">;
 type SliceJobState = (typeof SLICE_JOB_STATES)[number];
 
-/** Anything the queue runs; `key` tells whether the same work is already waiting. */
-export type SliceJob = { key: string; run: (signal: AbortSignal) => Promise<void> };
+/**
+ * Anything the queue runs; `key` tells whether the same work is already waiting. `startedAt`: when
+ * the queue began it (for a line's `ms`).
+ */
+export type SliceJob = {
+  key: string;
+  run: (signal: AbortSignal, startedAt: number) => Promise<void>;
+};
 export type ProjectPlate = { projectId: string; file: string; plate: number };
 export const projectJobKey = (j: ProjectPlate) => `project:${j.projectId}#${j.file}#${j.plate}`;
 
@@ -261,7 +267,7 @@ export function projectSliceJob(
 ): SliceJob {
   return {
     key: projectJobKey(job),
-    async run(signal) {
+    async run(signal, startedAt) {
       const where = and(
         eq(projectSlicePlates.projectId, job.projectId),
         eq(projectSlicePlates.file, job.file),
@@ -309,7 +315,7 @@ export function projectSliceJob(
         .where(eq(projectSlicePlates.id, now.id))
         .run();
       if (error) onError?.(error);
-      else success(log, { job }, "plate sliced");
+      else success(log, { job, ms: Date.now() - startedAt }, "plate sliced");
     },
   };
 }
@@ -331,7 +337,9 @@ export function createSliceQueue(log: FastifyBaseLogger) {
       const job = queue.shift();
       if (!job) break;
       running = job;
-      await job.run(stop.signal).catch((err) => {
+      const startedAt = Date.now();
+      log.info({ ...NORMAL, job: job.key }, "slice started");
+      await job.run(stop.signal, startedAt).catch((err) => {
         if (err instanceof SliceWait) waiting.set(job.key, job);
         else log.error({ err }, "slice job crashed");
       });

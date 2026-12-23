@@ -578,7 +578,11 @@ describe("hub events", () => {
         .all()
         .filter((e) => e.type === "connector.update").length;
     const alerted = async (db: Db) => {
-      await evaluateAlerts(db, Buffer.alloc(32), { warn: () => {} });
+      await evaluateAlerts(db, Buffer.alloc(32), {
+        warn: () => {},
+        info: () => {},
+        debug: () => {},
+      });
       return db
         .select()
         .from(schema.alerts)

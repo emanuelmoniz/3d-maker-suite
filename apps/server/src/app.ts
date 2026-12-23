@@ -50,7 +50,14 @@ import { prunePrevious, type RestoreInfo } from "./backup/backup.ts";
 import { createWorkerSlicers } from "./integrations/workerSlicer.ts";
 import { authGuard } from "./lib/auth.ts";
 import { createHubChannel } from "./lib/hubChannel.ts";
-import { CUSTOM_LEVELS, createLogSink, moduleOf, pruneIfRotating, success } from "./lib/logSink.ts";
+import {
+  CUSTOM_LEVELS,
+  createLogSink,
+  moduleOf,
+  NORMAL,
+  pruneIfRotating,
+  success,
+} from "./lib/logSink.ts";
 import { readPreferences } from "./lib/preferences.ts";
 import { savedPublicUrl } from "./lib/publicUrl.ts";
 import { expireQuotes } from "./lib/quotes.ts";
@@ -422,7 +429,8 @@ export async function buildApp(
   if (opts.logRetentionSchedule) {
     const prune = () => {
       try {
-        pruneIfRotating(db);
+        const removed = pruneIfRotating(db);
+        if (removed > 0) app.log.info({ ...NORMAL, removed }, "logs pruned");
         pruneSessions(db);
         if (dataDir) prunePrevious(dataDir); // pre-restore after 7 days (6.3.0 Step 8f)
       } catch (err) {
@@ -437,7 +445,8 @@ export async function buildApp(
     // Open and Sent quotes past Valid until become Expired (6.5.0 Step 6c).
     const expire = () => {
       try {
-        expireQuotes(db);
+        const expired = expireQuotes(db);
+        if (expired > 0) app.log.info({ ...NORMAL, expired }, "quotes expired");
       } catch (err) {
         app.log.error({ err }, "quote expiry failed");
       }
@@ -745,11 +754,19 @@ export async function buildApp(
   await app.register(importRoutes(db, dataDir, syncer, scanner), { prefix: "/api/import" });
   if (opts.backupSchedule && dataDir) {
     const log = logFor("backups");
-    const backup = new Cron(opts.backupSchedule, { protect: true }, () =>
+    const backup = new Cron(opts.backupSchedule, { protect: true }, () => {
+      const startedAt = Date.now();
+      log.info({ ...NORMAL }, "automatic backup started");
       runAutoBackup(db, dataDir)
-        .then(() => success(log, {}, "automatic backup done"))
-        .catch((err) => log.error({ err }, "backup failed")),
-    );
+        .then((file) =>
+          success(
+            log,
+            { ms: Date.now() - startedAt, ...(file && { file }) },
+            "automatic backup done",
+          ),
+        )
+        .catch((err) => log.error({ err }, "backup failed"));
+    });
     app.addHook("onClose", async () => backup.stop());
   }
 

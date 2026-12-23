@@ -33,6 +33,7 @@ import { raisesSeverity } from "../integrations/capabilities.ts";
 import type { Silent } from "../integrations/printerStatus.ts";
 import { accountsOn, alertVisible } from "../lib/auth.ts";
 import { spoolName } from "../lib/catalog.ts";
+import { NORMAL } from "../lib/logSink.ts";
 import { dueItems } from "../lib/maintenance.ts";
 import { accessoryTitle, printerTitle } from "../lib/numbers.ts";
 import { readPreferences } from "../lib/preferences.ts";
@@ -584,6 +585,13 @@ async function messageOf(
   };
 }
 
+/** A logger a check writes its lines to (the app's `logFor("alerts")`). */
+export type CheckLog = {
+  warn: (o: object, m: string) => void;
+  info: (o: object, m: string) => void;
+  debug: (o: object, m: string) => void;
+};
+
 /**
  * Brings the alerts table in line with reality, then tells the channels about new alerts.
  * One open row per condition (unique index) = it alerts once; it resolves when the condition
@@ -592,7 +600,7 @@ async function messageOf(
 export async function evaluateAlerts(
   db: Db,
   key: Buffer,
-  log: { warn: (o: object, m: string) => void },
+  log: CheckLog,
   /** The app's address for links in notifications; none = no links. */
   baseUrl?: string,
   now = new Date(),
@@ -606,6 +614,8 @@ export async function evaluateAlerts(
   const stamp = now.toISOString();
   const found = conditions(db, now, offline, emptySlots);
 
+  let raised = 0;
+  let resolved = 0;
   db.transaction((tx) => {
     for (const a of tx.select().from(alerts).where(isNull(alerts.resolvedAt)).all()) {
       const hit =
@@ -627,10 +637,11 @@ export async function evaluateAlerts(
           .where(eq(alerts.id, a.id))
           .run();
       if (!hit)
-        tx.update(alerts)
+        resolved += tx
+          .update(alerts)
           .set({ resolvedAt: stamp, updatedAt: stamp })
           .where(eq(alerts.id, a.id))
-          .run();
+          .run().changes;
       else if (a.snoozedUntil && a.snoozedUntil <= stamp)
         tx.update(alerts)
           .set({ snoozedUntil: null, notifiedAt: null, readAt: null, updatedAt: stamp })
@@ -642,8 +653,10 @@ export async function evaluateAlerts(
       .set({ snoozedUntil: null, readAt: null, notifiedAt: OWED, updatedAt: stamp })
       .where(lte(alertStates.snoozedUntil, stamp))
       .run();
-    for (const f of found.values()) tx.insert(alerts).values(f).onConflictDoNothing().run();
+    for (const f of found.values())
+      raised += tx.insert(alerts).values(f).onConflictDoNothing().run().changes;
   });
+  if (raised || resolved) log.info({ ...NORMAL, raised, resolved }, "alerts checked");
 
   const targets = new Set(
     channels.filter((c) => readChannel(db, key, c.id).enabled).map((c) => c.id),
@@ -680,6 +693,7 @@ export async function evaluateAlerts(
     for (const id of targets)
       try {
         await sendVia(db, key, id, n, { type: "alert", dataDir, log });
+        log.debug({ alertId: a.id, channel: id }, "notification sent");
       } catch (e) {
         // ponytail: no retry; a failed delivery is logged and the alert stays in the app.
         log.warn({ err: e, channel: id }, "notification failed");
@@ -708,7 +722,7 @@ const failing = new Map<string, number>();
 async function notifyUsers(
   db: Db,
   key: Buffer,
-  log: { warn: (o: object, m: string) => void },
+  log: CheckLog,
   targets: Set<string>,
   now: Date,
   prefs: Preferences,
@@ -764,6 +778,7 @@ async function notifyUsers(
         try {
           const n = await messageOf(db, alert, prefs, baseUrl, dataDir);
           await sendVia(db, key, d.channel, n, { type: "alert", dataDir, log }, d);
+          log.debug({ alertId: alert.id, channel: d.channel }, "notification sent");
           next[d.channel] = stamp;
           failing.delete(k);
         } catch (e) {

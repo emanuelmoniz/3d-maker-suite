@@ -15,7 +15,7 @@ Only the plan in progress lives here. Earlier plans: 6.6.0 is in its release com
 | 47 | Email history: remove "Delete messages", keep Delete attachments and Delete emails | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 46g | Alert when the logs grow large while rotation is off: every N MB (100 by default), again after a dismiss | todo | none | - | Sonnet | High | Opus | High |
 | 46f | Logs statistics, and delete the filtered entries | todo | Qwen | xhigh | Sonnet | High | Sonnet | Medium |
-| 46e | Background jobs in the log: projects, slicing, backups, alerts, updates and pruning | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 46e | Background jobs in the log: projects, slicing, backups, alerts, updates and pruning | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 46d | Background jobs in the log: integrations, and the server's start | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 46c | API calls in the log: what was done, to which record, and why it failed | ✅ verified | none | - | Sonnet | High | Opus | High |
 | 46b | Logs settings in two columns: Types to keep, the Detail level, Log rotation or a size warning; the Logs page's Type column | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
@@ -798,7 +798,7 @@ Don't change what a message says unless listed; the sink adds an error's message
 
 
 ### Step 46e - Background jobs in the log: projects, slicing, backups, alerts, updates and pruning
-**Status:** todo
+**Status:** verified
 **Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
 **Needs:** Step 46 (and Step 46d, for the same rules: build after it)
 **Read first:** Step 46d's Scope (the rules for every line) · `apps/server/src/projects/sliceQueue.ts` lines 240-340 · `apps/server/src/projects/scanner.ts` lines 590-610, 665-675, 745-790 · `apps/server/src/app.ts` lines 360-395 (log pruning, quote expiry) and 675-695 (automatic backup) · `apps/server/src/alerts/evaluate.ts` lines 592-660 (`evaluateAlerts`) · `apps/server/src/updates/updates.ts` lines 260-320
@@ -822,7 +822,8 @@ Don't change what a message says unless listed; the sink adds an error's message
 **Commit:** `feat(logs): projects, slicing, backups, alerts and updates write useful lines`
 **Handoff:** -
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · small fixes · merged a duplicated doc comment on `runAutoBackup`
 
 
 ### Step 46f - Logs statistics, and delete the filtered entries

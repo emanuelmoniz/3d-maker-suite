@@ -347,7 +347,7 @@ describe("references to archived rows", () => {
 
 describe("alerts of an archived item", () => {
   const key = randomBytes(32);
-  const log = { warn: vi.fn() };
+  const log = { warn: vi.fn(), info: vi.fn(), debug: vi.fn() };
   const open = (id: string, task: string, entityType = "test") =>
     db
       .insert(schema.alerts)

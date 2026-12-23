@@ -679,7 +679,7 @@ describe("spools loaded by the printer (Step 19b)", () => {
     expect(app.autoLoad.unloaded()).toEqual([]);
     const later = Date.now() + 2 * 60_000;
     expect(app.autoLoad.unloaded(later)).toEqual([{ printerId: printerId(), count: 2 }]);
-    const log = { warn: () => {} };
+    const log = { warn: () => {}, info: () => {}, debug: () => {} };
     const key = Buffer.alloc(32);
     const open = () =>
       db
@@ -860,7 +860,7 @@ describe("printer alerts", () => {
 
   it("evaluate raises printer_offline for the printers given and resolves it when they answer", async () => {
     const printer = db.select().from(schema.printers).get();
-    const log = { warn: () => {} };
+    const log = { warn: () => {}, info: () => {}, debug: () => {} };
     const key = Buffer.alloc(32);
     const printerId = printer?.id ?? "";
     await evaluateAlerts(db, key, log, undefined, undefined, [{ printerId, reason: "printer" }]);
@@ -873,7 +873,7 @@ describe("printer alerts", () => {
 
   it("evaluate raises printer_unreachable, naming the connector, when the connector went away", async () => {
     const printerId = db.select().from(schema.printers).get()?.id ?? "";
-    const log = { warn: () => {} };
+    const log = { warn: () => {}, info: () => {}, debug: () => {} };
     const key = Buffer.alloc(32);
     const silent = [{ printerId, reason: "connector" as const, device: "WS-3" }];
     await evaluateAlerts(db, key, log, undefined, undefined, silent);
@@ -1058,7 +1058,8 @@ describe("accessories the printer reports (6.4.0 Step 13)", () => {
         },
       })
     ).json();
-  const evaluate = () => evaluateAlerts(db, Buffer.alloc(32), { warn: () => {} });
+  const evaluate = () =>
+    evaluateAlerts(db, Buffer.alloc(32), { warn: () => {}, info: () => {}, debug: () => {} });
 
   it("a new one: one alert per serial, with what Add fills in; another read adds none", async () => {
     await reads([idle()], [idle(10)]);
