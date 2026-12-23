@@ -50,6 +50,10 @@ The database feeds the Catalog with filament data, so a scan can find a color by
 
 The app ships a copy of the database with it (refreshed at every release), so codes are found without internet; with internet the integration gets newer ones. The server keeps the newer of the shipped copy and a downloaded one in its data folder, refreshes it at most once a day, and offline keeps using its copy.
 
+## Helping the database
+
+A code the database's copy doesn't have can be suggested back to it. On [Scan codes](Filament.md#scan-codes-to-add-spools), a line whose code is a barcode or a filament code offers **Suggest to the database** when the integration is on and the browser is online; on a color's page, each such code of the Codes card offers it too. The dialog says contributions are public, gives the details to copy (the barcode, the filament code, brand, material, name, color name, color, weight, and spool or refill — only what is known), and **Open the database** opens OFD's own editor page at the right brand, filament and color in a new tab. You sign in there — with GitHub, or without an account — and submit the filament yourself, under OFD's terms. The app never sends anything to the database and never suggests on its own: you press the button. Pressing **Open the database** marks the code suggested (the app remembers it and doesn't ask again; a saved code shows **Suggested on** its date).
+
 ## Limits and tips
 
 - Only one Open Filament Database can be set up, because its data is keyed by the source.

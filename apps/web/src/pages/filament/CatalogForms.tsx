@@ -6,7 +6,7 @@ import {
   type FilamentName,
 } from "@3d-maker-suite/core";
 import { useNavigate } from "@tanstack/react-router";
-import { Trash2 } from "lucide-react";
+import { Send, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "../../components/Button.tsx";
@@ -26,11 +26,14 @@ import {
   useAddFilamentCode,
   useDeleteFilamentCode,
   useFilamentCodes,
+  useSuggestFilamentCode,
 } from "../../lib/filamentCodes.ts";
-import { formatWeight } from "../../lib/format.ts";
+import { formatDate, formatWeight } from "../../lib/format.ts";
 import { usePreferences } from "../../lib/preferences.ts";
+import { useDatabaseOn } from "../../lib/scan.ts";
 import { CatalogForm, useLockHint } from "../printers/CatalogForms.tsx";
 import { CatalogSelect } from "./CatalogSelect.tsx";
+import { SuggestDialog } from "./SuggestDialog.tsx";
 
 // Static keys so `pnpm i18n:check` sees them.
 const KIND_TEXT = {
@@ -282,7 +285,7 @@ export function FilamentColorFormPage() {
           ...(hex ? { colorHex: hex } : {}),
         };
       }}
-      below={(row) => <ColorCodes colorId={row?.id} />}
+      below={(row) => <ColorCodes color={row} />}
     >
       {(c) => <FilamentColorFields c={c} />}
     </CatalogForm>
@@ -350,22 +353,28 @@ function FilamentColorFields({
  * The codes of one color, below its form (ADR-0029). A color that is not saved yet has no codes
  * to show: it says to save it first.
  */
-function ColorCodes({ colorId }: { colorId?: string }) {
+function ColorCodes({ color }: { color?: FilamentColor }) {
   const { t } = useTranslation();
-  if (!colorId)
+  if (!color?.id)
     return (
       <Section title={t("filament:catalog.codes.title")}>
         <p className="text-muted">{t("filament:catalog.codes.saveFirst")}</p>
       </Section>
     );
-  return <ColorCodeList colorId={colorId} />;
+  return <ColorCodeList colorId={color.id} color={color} />;
 }
 
-function ColorCodeList({ colorId }: { colorId: string }) {
+function ColorCodeList({ colorId, color }: { colorId: string; color?: FilamentColor }) {
   const { t } = useTranslation();
   const { data: codes, isError } = useFilamentCodes(colorId);
   const [deleting, setDeleting] = useState<FilamentCode | null>(null);
   const remove = useDeleteFilamentCode(colorId);
+  // The offer to suggest a code the database copy lacks (Step 26b).
+  const databaseOn = useDatabaseOn();
+  const [suggesting, setSuggesting] = useState<FilamentCode | null>(null);
+  const suggest = useSuggestFilamentCode(colorId);
+  const canSuggest = (c: FilamentCode) =>
+    (c.kind === "gtin" || c.kind === "article") && databaseOn && navigator.onLine && !c.suggestedAt;
   return (
     <Section title={t("filament:catalog.codes.title")} hint={t("filament:catalog.codes.hint")}>
       {isError && (
@@ -385,7 +394,16 @@ function ColorCodeList({ colorId }: { colorId: string }) {
               title: true,
               // A barcode is stored with 14 digits and shown without its first when that is 0, so
               // EAN-13 and UPC codes read as printed (ADR-0029).
-              cell: (c) => (c.kind === "gtin" && c.code.startsWith("0") ? c.code.slice(1) : c.code),
+              cell: (c) => (
+                <span>
+                  {c.kind === "gtin" && c.code.startsWith("0") ? c.code.slice(1) : c.code}
+                  {c.suggestedAt && (
+                    <span className="block text-xs text-muted">
+                      {t("filament:suggest.suggestedOn", { date: formatDate(c.suggestedAt) })}
+                    </span>
+                  )}
+                </span>
+              ),
               sortValue: (c) => c.code,
               filterValue: (c) => c.code,
             },
@@ -423,15 +441,25 @@ function ColorCodeList({ colorId }: { colorId: string }) {
               rowActions: "corner",
               cell: (c) => (
                 <Write can="filament" level="write">
-                  <IconButton
-                    label={t("common:archive.named.delete", { name: c.code })}
-                    onClick={() => {
-                      remove.reset();
-                      setDeleting(c);
-                    }}
-                  >
-                    <Trash2 className="size-4 text-bad" aria-hidden />
-                  </IconButton>
+                  <span className="flex gap-1">
+                    {canSuggest(c) && (
+                      <IconButton
+                        label={t("filament:suggest.action")}
+                        onClick={() => setSuggesting(c)}
+                      >
+                        <Send className="size-4" aria-hidden />
+                      </IconButton>
+                    )}
+                    <IconButton
+                      label={t("common:archive.named.delete", { name: c.code })}
+                      onClick={() => {
+                        remove.reset();
+                        setDeleting(c);
+                      }}
+                    >
+                      <Trash2 className="size-4 text-bad" aria-hidden />
+                    </IconButton>
+                  </span>
                 </Write>
               ),
             },
@@ -453,6 +481,40 @@ function ColorCodeList({ colorId }: { colorId: string }) {
         onConfirm={() =>
           deleting && remove.mutate(deleting.id, { onSuccess: () => setDeleting(null) })
         }
+      />
+      <SuggestDialog
+        open={suggesting !== null}
+        details={
+          suggesting
+            ? {
+                gtin: suggesting.kind === "gtin" ? suggesting.code : undefined,
+                article: suggesting.kind === "article" ? suggesting.code : undefined,
+                brand: color?.brand,
+                material: color?.material,
+                name: color?.name,
+                colorName: color?.colorName,
+                hex: color?.colorHex,
+                grams: suggesting.grams,
+                refill: suggesting.refill,
+              }
+            : {}
+        }
+        query={
+          suggesting
+            ? {
+                brand: color?.brand,
+                material: color?.material,
+                name: color?.name,
+                color: color?.colorName,
+                code: suggesting.code,
+              }
+            : {}
+        }
+        onSuggested={() => {
+          if (suggesting) suggest.mutate(suggesting.id);
+          setSuggesting(null);
+        }}
+        onCancel={() => setSuggesting(null)}
       />
     </Section>
   );

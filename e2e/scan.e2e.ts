@@ -240,6 +240,96 @@ test("scan: a code not found is identified once, and the next scan finds it", as
   }
 });
 
+// Suggest to the database (Step 26b): a code the copy lacks offers the action; the dialog shows the
+// public notice and the details, the editor page's link, and pressing it marks the code suggested.
+test("scan: suggest to the database opens its editor page and marks the code", async ({
+  page,
+  app,
+}) => {
+  const stub = await ofdStub();
+  try {
+    await app.api("POST", "/api/integrations", {
+      adapterId: "ofd",
+      config: { host: stub.host },
+    });
+    await scan(page, "6977252427500");
+    await expect(page.getByText("Code not found")).toBeVisible();
+    await pick(page.getByRole("combobox", { name: "Brand" }), "Bambu Lab");
+    await page.getByLabel("Filament code", { exact: true }).fill("11204");
+    await page.getByRole("button", { name: "Find", exact: true }).click();
+    const row = page.getByRole("row").filter({ hasText: "Plum" });
+    await expect(row).toHaveCount(1);
+    const suggest = row.getByRole("button", { name: "Suggest to the database", exact: true });
+    await expect(suggest).toBeVisible();
+    await suggest.click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog).toContainText("Contributions to the Open Filament Database are public.");
+    // The details: the barcode as printed and the color's hex.
+    const details = dialog.getByLabel("Details to copy");
+    await expect(details).toHaveValue(/Barcode: 6977252427500/);
+    await expect(details).toHaveValue(/Color: #950051/);
+    const link = dialog.getByRole("link", { name: "Open the database" });
+    // The stub's slugs: brand "bambu-lab", material "pla", name "matte", color "plum".
+    await expect(link).toHaveAttribute(
+      "href",
+      "https://openfilamentdatabase.org/brands/bambu-lab/pla/matte/plum",
+    );
+    await expect(link).toHaveAttribute("target", "_blank");
+    await expect(link).toHaveAttribute("rel", "noreferrer");
+    // Pressing it answers the page locally (never the real site), marks the code and closes.
+    await page.route("https://openfilamentdatabase.org/**", (r) =>
+      r.fulfill({ status: 200, body: "" }),
+    );
+    await link.click();
+    await expect(dialog).toHaveCount(0);
+    await expect(row.getByRole("button", { name: "Suggest to the database" })).toHaveCount(0);
+    await page.getByRole("button", { name: "Save 1 spool" }).click();
+    await expect(page).toHaveURL(/\/filament(\?.*)?$/);
+    const [spool] = (await app.api<{ items: { colorId: string }[] }>("GET", "/api/filament/spools"))
+      .items;
+    // The barcode is stored as 14 digits (ADR-0029); the save stamped it suggested.
+    const codes = await app.api<{ kind: string; code: string; suggestedAt: string | null }[]>(
+      "GET",
+      `/api/filament-codes?colorId=${spool.colorId}`,
+    );
+    expect(codes.find((c) => c.code === "06977252427500")?.suggestedAt).toBeTruthy();
+    // On the color's page the barcode shows "Suggested on …" and no longer offers the action
+    // (the color's other code, the filament code, is untouched).
+    await page.goto(`/filament/colors/${spool.colorId}/edit`);
+    const codeRow = page.getByRole("row").filter({ hasText: "6977252427500" });
+    await expect(codeRow).toContainText(/Suggested on/);
+    await expect(codeRow.getByRole("button", { name: "Suggest to the database" })).toHaveCount(0);
+  } finally {
+    await stub.close();
+  }
+});
+
+// Offline: the action isn't offered (there is no connection to suggest from).
+test("scan: offline, the suggest action isn't offered", async ({ page, app }) => {
+  const stub = await ofdStub();
+  try {
+    await app.api("POST", "/api/integrations", {
+      adapterId: "ofd",
+      config: { host: stub.host },
+    });
+    await scan(page, "6977252427500");
+    await expect(page.getByText("Code not found")).toBeVisible();
+    await pick(page.getByRole("combobox", { name: "Brand" }), "Bambu Lab");
+    await page.getByLabel("Filament code", { exact: true }).fill("11204");
+    await page.getByRole("button", { name: "Find", exact: true }).click();
+    await expect(page.getByRole("row").filter({ hasText: "Plum" })).toHaveCount(1);
+    await expect(page.getByRole("button", { name: "Suggest to the database" })).toBeVisible();
+    // Offline: the next render reads navigator.onLine, and the action is gone (no reload: the
+    // page itself is served from the local server).
+    await page.context().setOffline(true);
+    await page.getByLabel("Code", { exact: true }).fill(" ");
+    await expect(page.getByRole("button", { name: "Suggest to the database" })).toHaveCount(0);
+    await page.context().setOffline(false);
+  } finally {
+    await stub.close();
+  }
+});
+
 const PASSWORD = "correct horse";
 // The seeded Editor role (migration 0086).
 const EDITOR = "00000000-0000-4000-8000-000000000002";

@@ -32,8 +32,9 @@ import {
 import { textLink } from "../../lib/cx.ts";
 import { dateInputToIso, formatWeight } from "../../lib/format.ts";
 import { useCapable } from "../../lib/integrations.ts";
-import { databaseColors, lookupCode, useSaveBatch } from "../../lib/scan.ts";
+import { databaseColors, lookupCode, useDatabaseOn, useSaveBatch } from "../../lib/scan.ts";
 import { CatalogSelect } from "./CatalogSelect.tsx";
+import { SuggestDialog } from "./SuggestDialog.tsx";
 import { CameraScan, canUseCamera } from "./scan/CameraScan.tsx";
 import { PhotoScan } from "./scan/PhotoScan.tsx";
 
@@ -83,6 +84,8 @@ type ScanLine = Look & {
   /** What Edit changed on the color, only the changed fields. */
   spool?: SpoolBatchLine["spool"];
   saveToCatalog?: boolean;
+  /** The line's code was suggested to the database (Step 26b): the save stamps it. */
+  suggested?: boolean;
 };
 
 const STORE = "scan-list";
@@ -182,6 +185,7 @@ const toBatchLine = (l: ScanLine): SpoolBatchLine => ({
           : { none: true },
   spool: l.spool ?? {},
   ...(l.saveToCatalog === undefined ? {} : { saveToCatalog: l.saveToCatalog }),
+  ...(l.suggested ? { suggested: true } : {}),
 });
 
 /** A line from a lookup's hit: the Catalog's color, or the database's with the code to add. */
@@ -202,6 +206,7 @@ export function ScanPage() {
   const [hasDb, setHasDb] = useState(false);
   const [again, setAgain] = useState<ScanLine | null>(null);
   const [editing, setEditing] = useState<ScanLine | null>(null);
+  const [suggesting, setSuggesting] = useState<ScanLine | null>(null);
   const [clearing, setClearing] = useState(false);
   // The brand and material names Edit picked, for the line's title.
   const picked = useRef<{ brand?: string; material?: string }>({});
@@ -223,6 +228,7 @@ export function ScanPage() {
   const [pickName, setPickName] = useState("");
   const [pickColor, setPickColor] = useState("");
   const capable = useCapable("spools").length > 0;
+  const databaseOn = useDatabaseOn();
   const manage = useCan("catalog", "manage");
   const admin = useCan("integrations.manage");
   const lookup = useMutation({
@@ -472,6 +478,30 @@ export function ScanPage() {
     closePanel();
   };
 
+  /**
+   * The offer to suggest a line's code (Step 26b): a barcode or filament code of a line the user
+   * identified, a database on, the browser online, and not suggested yet. Never automatic: the
+   * dialog asks the server for the page, and a code the copy holds closes it.
+   */
+  const canSuggest = (l: ScanLine) =>
+    !!l.code &&
+    (l.code.kind === "gtin" || l.code.kind === "article") &&
+    l.source.kind !== "catalog" &&
+    databaseOn &&
+    navigator.onLine &&
+    !l.suggested;
+
+  const lineDetails = (l: ScanLine) => ({
+    gtin: l.code?.kind === "gtin" ? l.code.code : undefined,
+    article: l.code?.kind === "article" ? l.code.code : undefined,
+    brand: l.brand || undefined,
+    material: l.material || undefined,
+    name: l.name,
+    colorName: l.colorName,
+    hex: l.colorHex,
+    grams: l.grams,
+  });
+
   const total = lines.reduce((n, l) => n + l.quantity, 0);
   const onSave = () => {
     if (!lines.length) return;
@@ -570,6 +600,9 @@ export function ScanPage() {
           >
             {t("filament:scan.edit")}
           </Button>
+          {canSuggest(l) && (
+            <Button onClick={() => setSuggesting(l)}>{t("filament:suggest.action")}</Button>
+          )}
           <Button
             variant="danger"
             onClick={() => setLines((ls) => ls.filter((x) => x.key !== l.key))}
@@ -1030,6 +1063,29 @@ export function ScanPage() {
           </div>
         )}
       </FormDialog>
+      <SuggestDialog
+        open={suggesting !== null}
+        details={suggesting ? lineDetails(suggesting) : {}}
+        query={
+          suggesting
+            ? {
+                brand: suggesting.brand,
+                material: suggesting.material,
+                name: suggesting.name,
+                color: suggesting.colorName,
+                code: suggesting.code?.code,
+              }
+            : {}
+        }
+        onSuggested={() => {
+          if (suggesting)
+            setLines((ls) =>
+              ls.map((l) => (l.key === suggesting.key ? { ...l, suggested: true } : l)),
+            );
+          setSuggesting(null);
+        }}
+        onCancel={() => setSuggesting(null)}
+      />
     </>
   );
 }

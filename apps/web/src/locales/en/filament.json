@@ -118,6 +118,29 @@
     "credit": "Filament data from <0>Open Filament Database</0>",
     "empty": "Scan or type a code to add a line."
   },
+  "suggest": {
+    "action": "Suggest to the database",
+    "title": "Suggest to the Open Filament Database",
+    "public": "Contributions to the Open Filament Database are public. You add the filament on its site, where you can sign in with GitHub or send it without an account, and accept its terms.",
+    "details": "Details to copy",
+    "copy": "Copy",
+    "selectToCopy": "Select the text and copy it.",
+    "open": "Open the database",
+    "suggestedOn": "Suggested on {{date}}",
+    "fields": {
+      "gtin": "Barcode",
+      "article": "Filament code",
+      "brand": "Brand",
+      "material": "Material",
+      "name": "Name",
+      "colorName": "Color name",
+      "hex": "Color",
+      "weight": "Weight",
+      "kind": "Spool or refill"
+    },
+    "spool": "Spool",
+    "refill": "Refill"
+  },
   "presets": {
     "title": "Filament presets",
     "table": "Filament presets",

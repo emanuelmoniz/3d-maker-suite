@@ -27,3 +27,15 @@ export function useDeleteFilamentCode(colorId: string) {
     onSuccess: () => qc.invalidateQueries({ queryKey: ["filament-codes", colorId] }),
   });
 }
+
+/** Mark a code suggested to the filament database (its `suggestedAt`), then refresh its list. */
+export function useSuggestFilamentCode(colorId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) =>
+      api<FilamentCode>("PATCH", `/api/filament-codes/${id}`, {
+        suggestedAt: new Date().toISOString(),
+      }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["filament-codes", colorId] }),
+  });
+}

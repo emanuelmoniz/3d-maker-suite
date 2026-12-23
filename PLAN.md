@@ -22,7 +22,7 @@ Only the plan in progress lives here. Earlier plans: 6.6.0 is in its release com
 | 46 | Log types and detail levels: what is stored, and the upgrade to Error + Minimum | todo | none | - | Sonnet | High | Opus | High |
 | 31 | README: a Credits section | todo | Qwen | low | Haiku | Low | Sonnet | Medium |
 | 30 | Footer: credit the Open Filament Database while its integration is on | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
-| 26b | Suggest to the database: the dialog in the scan list and on the color's codes | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 26b | Suggest to the database: the dialog in the scan list and on the color's codes | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 26 | Suggest a missing code to the database: the server part | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | Release 6.8.0-alpha.1 | Alpha release of the verified 6.8.0 steps | ✅ verified | none | - | Haiku | Low | none | - |
 | 25 | Scan with the phone's camera, or from a photo | ✅ verified | none | - | Opus | High | Opus | High |
@@ -549,7 +549,7 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 
 
 ### Step 26b - Suggest to the database: the dialog in the scan list and on the color's codes
-**Status:** todo
+**Status:** verified
 **Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
 **Needs:** Step 25, Step 26
 **Read first:** `apps/web/src/pages/filament/ScanPage.tsx` (Steps 24-25: the list's row actions) · `apps/web/src/pages/filament/CatalogForms.tsx` (Step 20b: the color's Codes list) · `apps/web/src/components/CopyButton.tsx` (or wherever `CopyButton` lives: `AboutSection.tsx` uses it)
@@ -566,9 +566,11 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 **Checks:** `pnpm check:changed --step 26b --e2e e2e/scan.e2e.ts e2e/filament-catalog.e2e.ts`
 **Done when:** after identifying a code OFD lacks, the user can open OFD's editor at the right page with the details to copy, after a notice that it's public; the app remembers it and doesn't ask again
 **Commit:** `feat(filament): suggest a missing code to the Open Filament Database`
-**Handoff:** -
+**Handoff:**
+-
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · clean · nothing
 
 ## Release
 
