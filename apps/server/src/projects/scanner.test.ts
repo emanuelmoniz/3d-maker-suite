@@ -95,7 +95,7 @@ describe("project watcher", () => {
       await put("C/c.stl");
       await settle();
       expect(scanned).toEqual([join(root(), "C")]);
-      const items = (await app.inject("/api/projects?sort=name")).json().items;
+      const items = (await app.inject("/api/projects?sort=number")).json().items;
       expect(items.map((p: { name: string }) => p.name)).toEqual(["A", "B", "C"]);
     },
     testTimeout(15_000),
@@ -104,7 +104,7 @@ describe("project watcher", () => {
   it(
     "a write made by the app scans its folder once",
     async () => {
-      const { id } = (await app.inject("/api/projects?sort=name")).json().items[0];
+      const { id } = (await app.inject("/api/projects?sort=number")).json().items[0];
       const up = await app.inject({
         method: "PUT",
         url: `/api/projects/${id}/files/content?path=notes.txt`,

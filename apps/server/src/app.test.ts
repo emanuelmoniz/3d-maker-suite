@@ -58,7 +58,7 @@ describe("api", () => {
   it("list paginates and sorts", async () => {
     for (const name of ["a", "b", "c"])
       await app.inject({ method: "POST", url: "/api/projects", payload: { name } });
-    const res = (await app.inject("/api/projects?pageSize=2&page=2&sort=-name")).json();
+    const res = (await app.inject("/api/projects?pageSize=2&page=2&sort=-number")).json();
     expect(res).toMatchObject({ page: 2, pageSize: 2, total: 3 });
     expect(res.items.map((i: { name: string }) => i.name)).toEqual(["a"]);
   });

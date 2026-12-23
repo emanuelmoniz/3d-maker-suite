@@ -61,7 +61,7 @@ async function scan() {
     await new Promise((r) => setTimeout(r, 10));
   }
 }
-const list = async () => (await app.inject("/api/projects?sort=name")).json().items;
+const list = async () => (await app.inject("/api/projects?sort=number")).json().items;
 const byName = async (name: string) =>
   (await list()).find((p: { name: string }) => p.name === name);
 
@@ -86,8 +86,8 @@ describe("project scanner", () => {
     const status = await scan();
     expect(status).toMatchObject({ created: 3, failed: 0, total: 4 }); // Notes is not a project
     expect((await list()).map((p: { name: string }) => p.name)).toEqual(["Benchy", "Cat", "Vase"]);
-    // The pickers ask for `-name` (useProjects): newest number first.
-    const newest = (await app.inject("/api/projects?sort=-name")).json().items;
+    // The pickers ask for `-number` (useProjects): newest number first.
+    const newest = (await app.inject("/api/projects?sort=-number")).json().items;
     expect(newest.map((p: { name: string }) => p.name)).toEqual(["Vase", "Cat", "Benchy"]);
 
     const benchy = await byName("Benchy");
@@ -304,6 +304,23 @@ describe("manual projects", () => {
     expect(ok).toMatchObject({ number: 2, editedFields: ["name"] });
     // The display name leads the filter: 011 is "C".
     expect((await app.inject("/api/projects?name=011-c")).json().items).toHaveLength(1);
+  });
+
+  it("the list starts by #: number sorts by the number, name by the name alone", async () => {
+    const post = (payload: object) => app.inject({ method: "POST", url: "/api/projects", payload });
+    const beta = (await post({ name: "beta", number: 1 })).json().id;
+    const alpha = (await post({ name: "Alpha", number: 2 })).json().id;
+    const gamma = (await post({ name: "gamma", number: 10 })).json().id;
+    const list = async (q: string) =>
+      (await app.inject(`/api/projects${q}`)).json().items.map((p: { id: string }) => p.id);
+    // The list starts by #: the highest number first.
+    expect(await list("?sort=-number")).toEqual([gamma, alpha, beta]);
+    expect(await list("")).toEqual([gamma, alpha, beta]);
+    expect(await list("?sort=name")).toEqual([alpha, beta, gamma]);
+    // The # filter takes a range; the name search still finds the number and the name.
+    expect(await list("?number=2..10")).toEqual([gamma, alpha]);
+    expect(await list("?name=010")).toEqual([gamma]);
+    expect(await list("?name=gam")).toEqual([gamma]);
   });
 
   it("can be created without a folder and edited", async () => {

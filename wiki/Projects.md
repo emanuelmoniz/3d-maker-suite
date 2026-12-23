@@ -36,7 +36,7 @@ Open **Projects**. The page header has three buttons:
 
 With no projects yet, the page says **No projects yet** and **Add the folders that hold your models in Projects settings and scan them, or create a project by hand.** Its **Project folders** button opens Projects settings.
 
-A project is named by its number and name, for example `001-Dragon`.
+A project is named by its number and name, for example `001-Dragon`; the list shows them in two columns, **#** and **Project**.
 
 ### The list
 
@@ -44,7 +44,8 @@ The projects show as one list of cards. A project's pictures are on its page. On
 
 | Column | What it shows |
 |---|---|
-| **Project** | The name, which opens the project, and a link icon (**Open design page**) when the project has a design page. **Archived** and **Offline** labels show here too |
+| **#** | The project's number, for example `1`. It opens the project |
+| **Project** | The project's name, which opens the project, and a link icon (**Open design page**) when the project has a design page. **Archived** and **Offline** labels show here too |
 | **Materials** | The materials of the project's models, then **Multicolor** when it uses more than one color. A filter lists the materials found |
 | **Cost** | The estimated production cost of its print setup, as the slice results add up. **No print setup yet** when the project has no setup. Sorting by it puts those first going up, and last going down |
 | **Slicing** | **Needs slicing** (in orange) or **Sliced**. Empty when no print setup exists. The filter also has **Not set up** |
@@ -59,11 +60,12 @@ As in every list, the search, the filters and the order are in the **Filters & O
 
 | Control | What it does |
 |---|---|
-| **Search by Project** | Finds projects by name |
+| **Search by Project** | Finds projects by number, name or description |
+| **#** | From one number to another |
 | **Materials** | Only projects that use the materials you tick |
 | **Slicing** | **Needs slicing**, **Sliced** or **Not set up** |
 | **Tags** | Only projects with that tag. Shown when tags are on |
-| **Order** | By **Project** or **Cost**. It starts at **Project**, descending, so the highest number comes first |
+| **Order** | By **#**, **Project** or **Cost**. It starts at **#**, descending, so the highest number comes first; **Project** sorts by the name |
 | **Archived** | **Not archived** (the default), **Archived** for only the archived projects, or **All** for both |
 
 **Clear** resets them. When nothing matches, the table says **No results**.

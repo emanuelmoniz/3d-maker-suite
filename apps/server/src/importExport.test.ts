@@ -495,7 +495,7 @@ it("imports projects: folders picked, made or none, prints linked like the scan 
   });
   expect(res.statusCode, res.body).toBe(200);
   expect(res.json()).toMatchObject({ created: 4 });
-  const list = (await get("/api/projects?sort=name")).items;
+  const list = (await get("/api/projects?sort=number")).items;
   expect(
     list.map((x: { number: number; name: string; folderPath: string | null }) => [
       x.number,

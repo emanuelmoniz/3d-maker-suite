@@ -309,6 +309,7 @@ export const galleryImages = (p: {
 
 /** `cost`: the print setup's estimated cost; a project without a setup sorts as none. */
 export const projectSortFields = [
+  "number",
   "name",
   "createdAt",
   "multicolor",
@@ -318,6 +319,7 @@ export const projectSortFields = [
 /** `name` also searches the description; `material` matches any of the project's materials. */
 export const projectFilters = {
   name: { kind: "text" },
+  number: { kind: "number" },
   tagId: { kind: "entity" },
   /** Projects with a print that took filament from the spool (set by the spool page). */
   spoolId: { kind: "select" },

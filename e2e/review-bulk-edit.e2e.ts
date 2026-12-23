@@ -403,7 +403,7 @@ test("projects: Move to root keeps each row's last folder, and fixes a row outsi
   await importRows(page, 2);
   const projects = await app.api<{ items: { name: string; folderPath: string }[] }>(
     "GET",
-    "/api/projects?sort=name",
+    "/api/projects?sort=number",
   );
   expect(projects.items.map((p) => basename(p.folderPath)).sort()).toEqual(["cup", "sub"]);
 });

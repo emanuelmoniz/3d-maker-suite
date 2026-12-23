@@ -415,15 +415,17 @@ export const projectsRoutes =
         const page = listPage(db, projects, q, {
           sort: {
             cost: byCost ? setupCostColumn(db) : sql`null`,
-            // The name starts with the number: sorting by it sorts the name as shown.
-            name: projects.number,
+            // "#" sorts by the number, the name column by the name alone (6.8.0 Step 57).
+            number: projects.number,
+            name: sql`${projects.name} COLLATE NOCASE`,
             createdAt: projects.createdAt,
             multicolor: isMulticolor,
             lastPrintAt,
           },
-          defaultSort: "-name",
+          defaultSort: "-number",
           dateColumn: projects.createdAt,
           filters: {
+            number: projects.number,
             name: sql`${projectLabel} || ' ' || coalesce(${projects.description}, '')`,
             multicolor: isMulticolor,
             lastPrintAt,

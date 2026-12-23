@@ -63,7 +63,7 @@ test("import projects: pick a folder, create one, add a print in the review", as
 
   const projects = await app.api<{ items: { id: string; name: string; folderPath: string }[] }>(
     "GET",
-    "/api/projects?sort=name",
+    "/api/projects?sort=number",
   );
   expect(projects.items.map((p) => [p.name, p.folderPath])).toEqual([
     ["Mug", join(root, "cup")],

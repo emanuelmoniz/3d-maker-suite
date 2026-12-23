@@ -35,7 +35,7 @@ export const useProjects = (withArchived = false) =>
       for (let page = 1; ; page++) {
         const p = await api<Page<Project>>(
           "GET",
-          `/api/projects?pageSize=100&sort=-name&page=${page}${withArchived ? "&archived=all" : ""}`,
+          `/api/projects?pageSize=100&sort=-number&page=${page}${withArchived ? "&archived=all" : ""}`,
         );
         items.push(...p.items);
         if (!p.items.length || items.length >= p.total) return { ...p, items };

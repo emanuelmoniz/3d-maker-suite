@@ -6,6 +6,7 @@ import { ArchivedBadge, archiveColumn } from "../../components/ArchiveActions.ts
 import { Button } from "../../components/Button.tsx";
 import { DataTable, type ListQuery } from "../../components/DataTable.tsx";
 import { EmptyState } from "../../components/EmptyState.tsx";
+import { numberColumn } from "../../components/NumberColumn.tsx";
 import { PageHeader } from "../../components/PageHeader.tsx";
 import { RootStateBadge } from "../../components/RootStateBadge.tsx";
 import { SettingsLink, useCanSettings } from "../../components/SettingsLink.tsx";
@@ -100,13 +101,19 @@ export function ProjectsTable({
         onQueryChange,
         total,
         filters: projectFilters,
-        defaultSort: "-name",
+        defaultSort: "-number",
         archivable: true,
         scope,
       }}
       columns={[
+        numberColumn<ProjectListItem>(t, (p, text) => (
+          <Link to="/projects/$id" params={{ id: p.id }} className={textLink}>
+            {text}
+          </Link>
+        )),
         {
           id: "name",
+          title: true,
           archivedMark: "own",
           header: t("projects:list.columns.name"),
           cell: (p) => (
@@ -116,7 +123,7 @@ export function ProjectsTable({
                 params={{ id: p.id }}
                 className={`min-w-0 wrap-anywhere ${textLink}`}
               >
-                {withBreaks(projectName(t, p))}
+                {withBreaks(p.name)}
               </Link>
               {p.archivedAt && <ArchivedBadge />}
               {p.offline && <RootStateBadge state="offline" />}

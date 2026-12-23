@@ -276,7 +276,7 @@ test("projects: no Files or Last print in the cards, the filters or the order", 
   await openListBar(page);
   await expect(page.getByRole("button", { name: /Last print/ })).toHaveCount(0);
   await page.getByRole("combobox", { name: "Order" }).click();
-  await expect(page.getByRole("listbox").getByRole("option")).toHaveText(["Project", "Cost"]);
+  await expect(page.getByRole("listbox").getByRole("option")).toHaveText(["#", "Project", "Cost"]);
   await page.keyboard.press("Escape");
 
   await page.setViewportSize({ width: 1280, height: 800 });
@@ -574,6 +574,22 @@ test("accessories: the # column and the name alone", async ({ page, app }) => {
   await expect(number).toBeVisible();
   await number.click();
   await expect(page).toHaveURL(new RegExp(`/printers/accessories/${ams.id}$`));
+});
+
+// Step 57: the Projects list starts with a # column; the Project column shows the name alone,
+// and both links open the project's page.
+test("projects: the # column and the name alone", async ({ page, app }) => {
+  const project = await seedProject(app.api);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/projects");
+  const projects = table(page, "Projects");
+  await expect(projects.getByRole("columnheader", { name: "#" })).toBeVisible();
+  const name = projects.getByRole("link", { name: "Test Project", exact: true });
+  await expect(name).toBeVisible();
+  const number = projects.getByRole("link", { name: "1", exact: true });
+  await expect(number).toBeVisible();
+  await number.click();
+  await expect(page).toHaveURL(new RegExp(`/projects/${project.id}$`));
 });
 
 // Step 41: in the one-line layout every header sits on the header row's middle - a plain
