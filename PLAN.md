@@ -24,6 +24,7 @@ Only the plan in progress lives here. Earlier plans: 6.6.0 is in its release com
 | 30 | Footer: credit the Open Filament Database while its integration is on | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 26b | Suggest to the database: the dialog in the scan list and on the color's codes | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 26 | Suggest a missing code to the database: the server part | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| Release 6.8.0-alpha.1 | Alpha release of the verified 6.8.0 steps | todo | none | - | Haiku | Low | none | - |
 | 25 | Scan with the phone's camera, or from a photo | ✅ verified | none | - | Opus | High | Opus | High |
 | 24b | Scan: pick one of several colors, or identify a code that isn't found | ✅ verified | Qwen | xhigh | Sonnet | High | Opus | High |
 | 24 | Scan codes to add spools: type a code, a list with quantities, save them all | ✅ verified | Qwen | xhigh | Sonnet | High | Opus | High |
@@ -518,6 +519,12 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 **Verify log:**
 - Round 1 · verified · small fixes · the real label (a whole phone photo, out of focus) didn't decode: `decode` gained a gray, contrast-stretched, brightened second pass and `decodeBox` a Catmull-Rom ×2/×3 upscale (replacing the nearest ×2); the label tests follow the app's 2,000 px path; a slow lookup no longer counts as time out of view (`CameraScan`); a camera or photo read leaves the typed field alone; the fixture's EXIF removed
 
+
+### Release 6.8.0-alpha.1 - Alpha release of the verified 6.8.0 steps
+**Status:** todo
+**Local builder:** none · **Claude builder:** Haiku · Low · **Verifier:** none
+**Scope:** `/release alpha 6.8.0-alpha.1`: ships every verified step so far (Steps 19 to 25); the steps still open stay for later.
+**Done when:** the alpha tag `v6.8.0-alpha.1` is pushed and the release workflow is green.
 
 ### Step 26 - Suggest a missing code to the database: the server part
 **Status:** todo
