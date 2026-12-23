@@ -208,14 +208,14 @@ describe("the list and its statistics (6.6.0 Step 27b)", () => {
       attachmentSize: LOGO.length + PDF.length + SHEET.length,
       oldest: "2026-01-10T10:00:00.000Z",
       newest: "2026-04-10T10:00:00.000Z",
-      cleanable: { emails: 4, contents: 4, attachments: 2 },
+      cleanable: { emails: 4, attachments: 2 },
     });
     expect(await stats("type=quote")).toMatchObject({
       emails: 1,
       attachments: 1,
       contentSize: BYTES,
       attachmentSize: LOGO.length + PDF.length,
-      cleanable: { emails: 1, contents: 1, attachments: 1 },
+      cleanable: { emails: 1, attachments: 1 },
     });
     expect(await stats("subject=nothing")).toMatchObject({
       emails: 0,
@@ -290,24 +290,6 @@ describe("cleaning", () => {
     expect(quote()).toEqual(before);
   });
 
-  it("deletes the message and the pictures inside it, and keeps the line and its files", async () => {
-    const ids = await seed();
-    expect((await clean("content", 1, "type=alert")).statusCode).toBe(200);
-    expect(row(ids.alert)).toMatchObject({ html: null, text: null, contentSize: 0 });
-    expect(row(ids.alert)?.contentRemovedAt).not.toBeNull();
-    expect(gone(ids.alert, logo.filename)).toBe(true);
-    // The quote's message shows the same logo.
-    expect(stored()).toBe(3);
-    expect(row(ids.quote)?.text).toBe("hello");
-    expect((await stats()).cleanable.contents).toBe(3);
-
-    expect((await clean("content", 1, "type=quote")).statusCode).toBe(200);
-    expect(gone(ids.quote, pdf.filename)).toBe(false);
-    expect(stored()).toBe(2);
-    // Nothing left to delete in either.
-    expect((await clean("content", 0, "type=alert,quote")).json()).toEqual({ cleaned: 0 });
-  });
-
   it("deletes the filtered emails, and their files once no other uses them", async () => {
     const ids = await seed();
     expect((await clean("emails", 1, "type=order")).statusCode).toBe(200);
@@ -325,11 +307,12 @@ describe("cleaning", () => {
 
   it("deletes nothing when another number matches than was confirmed", async () => {
     const ids = await seed();
-    for (const action of ["emails", "content", "attachments"]) {
+    for (const action of ["emails", "attachments"]) {
       const res = await clean(action, 1);
       expect(res.statusCode, action).toBe(409);
       expect(res.json().error.code).toBe("emails_changed");
     }
+    expect((await clean("content", 0)).statusCode).toBe(400);
     expect(rows()).toHaveLength(4);
     expect(row(ids.alert)?.text).toBe("hello");
     expect(gone(ids.quote, pdf.filename)).toBe(false);
@@ -412,7 +395,11 @@ describe("sending an email again", () => {
       throw new Error("mailbox full");
     });
     expect(await code(ids.quote)).toEqual([502, "send_failed"]);
-    await clean("content", 1, "type=quote");
+    // An email cleaned by a version before this one: its message is gone.
+    db.update(schema.emails)
+      .set({ html: null, text: null, contentSize: 0, contentRemovedAt: new Date().toISOString() })
+      .where(eq(schema.emails.id, ids.quote))
+      .run();
     expect(await code(ids.quote)).toEqual([409, "email_content_removed"]);
     expect(rows()).toHaveLength(4);
     expect((await resend(ids.alert, { to: [] })).statusCode).toBe(400);
@@ -452,12 +439,12 @@ describe("who reaches which emails", () => {
     expect(await stats("", as.settings)).toMatchObject({
       emails: 2,
       attachments: 0,
-      cleanable: { emails: 2, contents: 2, attachments: 0 },
+      cleanable: { emails: 2, attachments: 0 },
     });
     expect(await stats("", as.writer)).toMatchObject({
       emails: 2,
       attachments: 3,
-      cleanable: { emails: 0, contents: 0, attachments: 0 },
+      cleanable: { emails: 0, attachments: 0 },
     });
 
     expect(await statusOf(`/api/emails/${ids.quote}`, as.settings)).toBe(404);

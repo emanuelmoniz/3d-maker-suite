@@ -19,12 +19,6 @@ const ACTIONS = [
     count: "attachments",
   },
   {
-    action: "content",
-    label: "emails:history.clean.content",
-    body: "emails:history.clean.contentBody",
-    count: "contents",
-  },
-  {
     action: "emails",
     label: "emails:history.clean.emails",
     body: "emails:history.clean.emailsBody",

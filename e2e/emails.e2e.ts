@@ -877,14 +877,10 @@ test("emails: a sent email is opened, downloaded and sent again", async ({ page,
     await expect.poll(() => sink.messages.length).toBe(3);
     expect(sink.messages[2]?.data).not.toContain("Content-Type: application/pdf");
 
-    // Delete messages: the email can't be sent again, and the button says why.
+    // The Clean up offers only Delete attachments and Delete emails.
     await page.goto("/settings/emails");
-    await history.getByRole("button", { name: "Delete messages (3)" }).click();
-    await page.getByRole("dialog").getByRole("button", { name: "Confirm" }).click();
-    await expect(page.getByRole("dialog")).toHaveCount(0);
-    await page.goto(`/emails/${first}`);
-    await expect(page.getByRole("button", { name: "Send again" })).toBeDisabled();
-    await expect(page.getByText(/The message was deleted on/).first()).toBeVisible();
+    await expect(history.getByRole("button", { name: /Delete messages/ })).toHaveCount(0);
+    await expect(history.getByRole("button", { name: /Delete emails/ })).toBeVisible();
   } finally {
     await sink.close().catch(() => {});
   }

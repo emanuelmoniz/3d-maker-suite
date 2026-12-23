@@ -12,7 +12,14 @@ Only the plan in progress lives here. Earlier plans: 6.6.0 is in its release com
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Release 6.8.0 | Docs, push & stable release | todo | none | - | Haiku | Low | none | - |
 | 45 | Closing: 6.8.0's screens, the sideways test again, and new screenshots | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
-| 47 | Email history: remove "Delete messages", keep Delete attachments and Delete emails | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 54 | The filament database's weight and refill reach the codes, also on codes synced before | todo | none | - | Sonnet | High | Opus | High |
+| 53 | Edit filament color: edit a code's weight and refill, and suggest the correction to the database | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 52 | Edit filament color: three columns, the save bar at the end, and a link to the color's database page | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 51 | Spool page: barcode and filament code, the color name linked, and Copy hex | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 50 | Filament page: the Spool column becomes Color, sorted by color name, and a Number column | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 49 | Catalog → Filament colors: a Color filter and order | todo | Qwen | medium | Sonnet | Low | Sonnet | Medium |
+| 48 | Scan: "Code not found" shows the code the app read, so the user can check it | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 47 | Email history: remove "Delete messages", keep Delete attachments and Delete emails | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 46g | Alert when the logs grow large while rotation is off: every N MB (100 by default), again after a dismiss | ✅ verified | none | - | Sonnet | High | Opus | High |
 | 46f | Logs statistics, and delete the filtered entries | ✅ verified | Qwen | xhigh | Sonnet | High | Sonnet | Medium |
 | 46e | Background jobs in the log: projects, slicing, backups, alerts, updates and pruning | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
@@ -911,7 +918,7 @@ Don't change what a message says unless listed; the sink adds an error's message
 
 
 ### Step 47 - Email history: remove "Delete messages", keep Delete attachments and Delete emails
-**Status:** todo
+**Status:** verified
 **Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
 **Needs:** none
 **Read first:** `apps/web/src/pages/emails/EmailHistory.tsx` (all: `ACTIONS`, the Clean up buttons and their dialog) · `packages/core/src/schemas/sentEmails.ts` lines 82-104 (`sentEmailStatsSchema.cleanable`, `CLEAN_EMAIL_ACTIONS`) · `apps/server/src/routes/emails.ts` lines 123-142 (`targets`) and 186-298 (`/stats`, `/clean`) · `apps/server/src/emails.test.ts` lines 201-226, 267-348, 403-419 and 450-462
@@ -941,6 +948,199 @@ e2e `e2e/emails.e2e.ts` lines 880-887: replace the "Delete messages" block with 
 **Checks:** `pnpm check:changed --step 47 --e2e e2e/emails.e2e.ts`
 **Done when:** Settings → Emails → Email history's Clean up shows only Delete attachments and Delete emails; `POST /api/emails/clean` refuses `action: "content"` with 400; an email whose message an older version deleted still says so and can't be sent again; `wiki/Emails.md` lists two actions
 **Commit:** `feat(emails): the history cleans attachments or whole emails, no longer messages alone`
+**Handoff:** -
+**Fix list:** -
+**Verify log:**
+- Round 1 · verified · clean · nothing (the first verify run stopped on a dirty tree, not on the step)
+
+
+### Step 48 - Scan: "Code not found" shows the code the app read, so the user can check it
+**Status:** todo
+**Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
+**Needs:** none
+**Read first:** `apps/web/src/pages/filament/ScanPage.tsx` lines 373-400 (`add`: `setPanel(scanned)`, `ScanCode` is `{ kind, code }`) and 682-690 (the **Code not found** panel's start) · `apps/web/src/pages/filament/CatalogForms.tsx` lines 405-420 (the Codes table's `code` cell: a barcode shown without its leading 0) · `apps/web/src/lib/filamentCodes.ts` · `e2e/scan.e2e.ts` lines 214-241
+**Copy from:** the `code` cell of `ColorCodeList` in `CatalogForms.tsx` (how a barcode is shown), moved into a helper both use
+**Scope:** A code the Catalog and the database don't have opens the **Code not found** panel, but today the panel never says which code was read; a camera or a photo can misread one. The panel now says it first, so the user can check it against the box (the user's rule).
+1. `apps/web/src/lib/filamentCodes.ts`: add and export
+   `/** A code as printed: a barcode is stored with 14 digits and shown without its first when that is 0 (ADR-0029). */ export const shownCode = (kind: string, code: string) => (kind === "gtin" && code.startsWith("0") ? code.slice(1) : code);`
+2. `CatalogForms.tsx`, `ColorCodeList`'s `code` cell: replace `{c.kind === "gtin" && c.code.startsWith("0") ? c.code.slice(1) : c.code}` with `{shownCode(c.kind, c.code)}` (move the comment to the helper; nothing else changes).
+3. `ScanPage.tsx`, the panel (`{panel && (<Section title={t("filament:scan.notFoundTitle")}>`): as the first child of its `grid gap-4` div, before the `notFoundBody` paragraph:
+   `<p><Trans i18nKey="filament:scan.readCode" values={{ code: shownCode(panel.kind, panel.code) }} components={{ code: <span className="font-mono font-semibold" /> }} /></p>` (`panel` is the `ScanCode`, `{ kind, code }`; copy how other `<Trans>` uses in the app are written: `grep -rn "<Trans" apps/web/src | head`), then `<p className="text-muted">{t("filament:scan.readCodeHint")}</p>`.
+   The `notFoundBody` paragraph stays after them.
+**i18n:** `filament:scan.readCode` "The app read <code>{{code}}</code>." · `filament:scan.readCodeHint` "Check it against the box: if it's wrong, scan it again or type it."
+**Tests:** e2e `e2e/scan.e2e.ts`, "scan: a code not found is identified once…" (line 214): after `Code not found` is visible, `await expect(page.getByText("The app read 6977252427500.")).toBeVisible();` (typed as 13 digits, stored as 14, shown as 13) and the hint line · `CatalogForms`' codes table still shows `6977252427500` (the existing check in `e2e/filament-catalog.e2e.ts` covers it)
+**Docs:** `wiki/Filament.md` "Scan codes to add spools", item 5: after "opens a panel under the field, **Code not found**", add that it first shows the code the app read (a barcode as printed, without the leading 0), to check against the box, with **Check it against the box: if it's wrong, scan it again or type it.** · screenshots: no (Step 45 retakes `wiki-scan.png`)
+**Checks:** `pnpm check:changed --step 48 --e2e e2e/scan.e2e.ts e2e/filament-catalog.e2e.ts`
+**Done when:** scanning or typing a code found nowhere shows "The app read 6977252427500." at the top of the Code not found panel, with the check-it hint; the color's Codes table shows barcodes as before
+**Commit:** `feat(filament): the Code not found panel shows the code that was read`
+**Handoff:** -
+**Fix list:** -
+**Verify log:** -
+
+
+### Step 49 - Catalog → Filament colors: a Color filter and order
+**Status:** todo
+**Local builder:** Qwen · medium · **Claude builder:** Sonnet · Low · **Verifier:** Sonnet · Medium
+**Needs:** none
+**Read first:** `apps/web/src/pages/filament/Catalog.tsx` lines 196-245 (the `Section<FilamentColor>`: its `color` column has `sort: "colorName"` and no `filter`) · `packages/core/src/schemas/filament.ts` lines 54-74 (`filamentColorSortFields`, `filamentColorFilters`: `colorName` is a text filter already) · `apps/server/src/routes/catalog.ts` lines 433-472 (`filamentColorsRoutes`: sorts and filters by `colorName` already) · `e2e/filament-catalog.e2e.ts` lines 54-63
+**Copy from:** the `name` column of the `Section<FilamentName>` in the same file (`sort: "name", filter: "name"`: the title column's text filter is the list's search box)
+**Scope:** The Filament colors list has no way to find a color by its name: its **Color** column (the title column, the first) has no filter, so the **Filters & Order** card has no search box. The API filters and sorts by `colorName` already; only the web column lacks it.
+1. `Catalog.tsx`, the `Section<FilamentColor>` `color` column: add `filter: "colorName",` after `sort: "colorName",`. It is the title column (first), so its text filter becomes the card's search box.
+2. Order: the column already sorts by `colorName`; check in the running app (`pnpm dev`, Catalog → Filament → Filament colors → Filters & Order) that **Order** offers **Color** with both directions. If it doesn't, the cause is in how `DataTable.tsx` lists the title column's sort: fix it there only if it is one line, else write it in the Handoff's Doubts.
+3. Nothing else: no server or core change.
+**i18n:** none
+**Tests:** e2e `e2e/filament-catalog.e2e.ts`, the first test, after the visit of `/catalog/filament` (line 59): add a second color under "PLA Matte" through the API (`page.request.post("/api/filament-colors", { data: { nameId, colorName: "Sky", colorHex: "#87ceeb" } })`, with `nameId` from `GET /api/filament-names`), then `await searchList(page, "Color", "plu")` (the helper `list-cards.e2e.ts` and other specs import; `grep -rn "export async function searchList" e2e`) scoped to `#filament-colors` if the helper takes a scope, and expect the `Plum` link visible and `Sky` gone; clear it, set Order to **Color** descending (copy how another spec picks an order: `grep -rn "Order" e2e/list-cards.e2e.ts | head`) and expect `Sky` before `Plum`
+**Docs:** `wiki/Catalog.md` "Filament colors": a line under the table, as other list sections have it: "Search, filter and sort in **Filters & Order** above the list: the search finds a color by its name; **Color**, **Name** and **Brand** sort and **Name**, **Brand** and **Source** filter." (check each claim against the columns) · screenshots: no
+**Checks:** `pnpm check:changed --step 49 --e2e e2e/filament-catalog.e2e.ts`
+**Done when:** Catalog → Filament → Filament colors' Filters & Order has a search box that finds colors by name, and its Order offers Color
+**Commit:** `feat(catalog): search and order filament colors by color name`
+**Handoff:** -
+**Fix list:** -
+**Verify log:** -
+
+
+### Step 50 - Filament page: the Spool column becomes Color, sorted by color name, and a Number column
+**Status:** todo
+**Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
+**Needs:** none
+**Read first:** `apps/web/src/pages/filament/FilamentPage.tsx` lines 120-150 (the `filament` column) · `apps/web/src/lib/filament.ts` lines 108-123 (`spoolName`, `spoolTitle`) · `packages/core/src/schemas/filament.ts` lines 346-372 (`spoolSortFields`, `spoolFilters`) · `apps/server/src/routes/filament.ts` lines 177-217 (`GET /spools`: `sort`, `filters`) · `apps/server/src/lib/catalog.ts` lines 288-304 (`spoolLabel`, `spoolLine`, `spoolName`) · `e2e/list-cards.e2e.ts` lines 505-540 · `wiki/Filament.md` lines 34-49
+**Copy from:** the `name` sort in `GET /spools` (`sql\`... COLLATE NOCASE\``) for the new sort key; the `remaining` column in `FilamentPage.tsx` for a `numeric` column
+**Scope:** The user's rules: the list's first column is called **Color** and sorts by the color's name; a **Number** column keeps the order by number (the user's choice, so number order isn't lost).
+1. `packages/core/src/schemas/filament.ts` `spoolSortFields`: add `"colorName"` after `"number"`.
+2. `apps/server/src/routes/filament.ts`, `GET /spools` `sort`: add, after `number`,
+   `// By the color's name as shown (its hex without one) (6.8.0 Step 50).` `colorName: sql\`coalesce(nullif(${spools.colorName}, ''), ${spools.colorHex}) COLLATE NOCASE\`,`.
+   `filters` stays: `filament` (the whole name with the number) is still the search box.
+3. `FilamentPage.tsx`, the `filament` column becomes:
+   - `header: t("filament:spools.color")` ("Color"), `sort: "colorName"`, `filter: "filament"` (unchanged);
+   - its cell keeps the `ColorChip` and the link to the spool, whose text is now the color alone: `{s.colorName || s.colorHex}`.
+   Right after it, a new column: `{ id: "number", header: t("filament:spools.number"), numeric: true, cell: (s) => String(s.number).padStart(3, "0"), sort: "number" }`.
+   `defaultSort` stays `remainingGrams`.
+4. `apps/web/src/lib/filament.ts`: remove `spoolTitle` (no other user: `grep -rn spoolTitle apps/web/src`), and its import in `FilamentPage.tsx`. `apps/web/src/locales/en/filament.json`: remove `spools.shortName`; remove `spools.spool` only if `pnpm i18n:check` reports it unused (`SliceSetup.tsx` uses `projects:` keys, not this one).
+5. The spool's page title, the archive dialogs and everything else keep `spoolName` ("012-Bambu Lab PLA Matte Scarlet Red").
+**i18n:** reused: `filament:spools.color` "Color", `filament:spools.number` "Number" · removed: `filament:spools.shortName` (and `filament:spools.spool` if unused)
+**Tests:** `apps/server/src/filament.test.ts`: `GET /api/filament/spools?sort=colorName` returns spools colored "Scarlet Red", "plum" and one without a color name (`#00ff00`) as `#00ff00`, `plum`, `Scarlet Red` (no case, the hex for a spool without a name), and `sort=-colorName` the other way; `sort=number` still works · e2e `e2e/list-cards.e2e.ts` lines 521-533: the link's name is `Plum` (not `001-Plum`), the headers `Color` and `Number` are visible (not `Spool`), `searchList(page, "Color", "acme")`, the card's title link reads `Plum` and the card has a `Number` label with `001`; `grep -rn "001-\|columnheader.*Spool" e2e/*.e2e.ts` for any other spec on the `/filament` list (e.g. `e2e/review-tables.e2e.ts` line 89 checks that a review table has no Spool header: leave it)
+**Docs:** `wiki/Filament.md` "Spools list" → "Columns": the **Spool** row becomes **Color** ("A colour tile and the colour's name, for example `Scarlet Red`. It opens the spool's page. …" keep the tile's hover and copy text), a new **Number** row ("The spool's number, for example `012`"); the paragraph under the table: **Color** sorts by the colour's name, **Number** by the number; the search (the **Color** filter) still finds a number such as `012` or a word of the whole name · screenshots: no (Step 45 retakes the Filament page's)
+**Checks:** `pnpm check:changed --step 50 --e2e e2e/list-cards.e2e.ts`
+**Done when:** the Filament page's spool list starts with a Color column (tile and color name, linking to the spool) that sorts by color name, then a Number column that sorts by number; searching `012` or `red` still finds the spool
+**Commit:** `feat(filament): the spool list's Color column sorts by color name, and a Number column`
+**Handoff:** -
+**Fix list:** -
+**Verify log:** -
+
+
+### Step 51 - Spool page: barcode and filament code, the color name linked, and Copy hex
+**Status:** todo
+**Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
+**Needs:** Step 48 (`shownCode` in `lib/filamentCodes.ts`)
+**Read first:** `apps/web/src/pages/filament/SpoolDetailPage.tsx` lines 200-245 (the details card's `dl`) · `apps/web/src/lib/filamentCodes.ts` (`useFilamentCodes`, and `shownCode` after Step 48) · `apps/web/src/components/CopyButton.tsx` · `apps/web/src/lib/auth.ts` line 34 (`useCan`) · `apps/web/src/router.tsx` line 569 (`/filament/colors/$id/edit`) · `e2e/filament-catalog.e2e.ts` lines 65-end (the second test: a spool made from a Catalog color)
+**Copy from:** `SpoolPreset` in `SpoolDetailPage.tsx` (a value linked to its page with `textLink`); `CopyButton` as `HubPage.tsx` line 276 uses it
+**Scope:** The **Spool details** card shows what the user asked for, all from data the app has: a spool made from a Catalog color keeps its `colorId` (ADR-0029), and that color's codes are `GET /api/filament-codes?colorId=` (readable with Filament read).
+1. **Color name linked:** the `colorName` `Info` shows, when `spool.colorId` is set and `useCan("catalog", "read")`, a `<Link to="/filament/colors/$id/edit" params={{ id: spool.colorId }} className={textLink}>` with `spool.colorName ?? spool.colorHex` as its text; else the text as today (`spool.colorName ?? none`).
+2. **Copy hex:** the `color` `Info` becomes `<span className="flex flex-wrap items-center gap-2"><span className="font-mono">{spool.colorHex}</span><CopyButton value={spool.colorHex} label={t("filament:detail.copyHex")} /></span>`. `CopyButton` already says Copied / failed in its own live region.
+3. **Codes:** a component `SpoolCodes({ colorId })` in the same file calls `useFilamentCodes(colorId ?? "")` (the hook is disabled for `""`). Two new `Info` rows right after **Color**:
+   - **Barcode** (`t("filament:catalog.codes.kinds.gtin")`): the color's `gtin` codes, each `shownCode(c.kind, c.code)`, joined with `formatList` (`lib/format.ts`);
+   - **Filament code** (`t("filament:catalog.codes.kinds.article")`): its `article` codes, as they are, joined the same way.
+   Either one shows `none` ("Not set") without a color or without such a code. `other` codes are not shown. Render both rows from one `SpoolCodes` returning a fragment of the two `Info`s, so the hook runs once.
+4. Nothing changes in the API.
+**i18n:** `filament:detail.copyHex` "Copy hex" · reused: `filament:catalog.codes.kinds.gtin` "Barcode", `filament:catalog.codes.kinds.article` "Filament code"
+**Tests:** e2e `e2e/filament-catalog.e2e.ts`, "a spool picks its filament from the Catalog's colors": before the spool is made, give its color a barcode `6977252427500` and a filament code `11204` through `POST /api/filament-codes` (body `{ colorId, kind, code }`); after the save, open the spool's page and check: `Barcode` row reads `6977252427500`, `Filament code` row `11204`, the color name is a link whose `href` ends with `/filament/colors/<colorId>/edit`, and **Copy hex** is a button (grant `clipboard-write` with `page.context().grantPermissions(["clipboard-read", "clipboard-write"])` as other specs do — `grep -rn grantPermissions e2e | head -2` — and expect `Copied` after a click, using the text of `common:copy.copied`)
+**Docs:** `wiki/Filament.md` "Spool details card" table: the **Color name** row says it opens the Catalog color the spool was made from (with the right to read the Catalog); **Color** says the hex code with **Copy hex**; new rows **Barcode** and **Filament code**: the codes of the spool's Catalog color (a barcode as printed), **Not set** for a spool without a Catalog color · screenshots: no (Step 45 retakes `spool.png`)
+**Checks:** `pnpm check:changed --step 51 --e2e e2e/filament-catalog.e2e.ts`
+**Done when:** a spool made from a Catalog color shows its barcodes and filament codes, its color name links to that color's page, and Copy hex copies the hex; a spool entered without a color shows Not set for both codes and no link
+**Commit:** `feat(filament): the spool page shows its codes, links its color and copies the hex`
+**Handoff:** -
+**Fix list:** -
+**Verify log:** -
+
+
+### Step 52 - Edit filament color: three columns, the save bar at the end, and a link to the color's database page
+**Status:** todo
+**Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
+**Needs:** Step 48 (it changes `CatalogForms.tsx` first)
+**Read first:** `apps/web/src/pages/printers/CatalogForms.tsx` lines 215-332 (`CatalogForm`: the form, its `SaveBar`, then `props.below`) · `apps/web/src/components/SaveBar.tsx` lines 52-112 (`onSave`: Save is then a plain button) and 241-260 (`useFormDirty`'s `ref` is the form's) · `apps/web/src/pages/filament/CatalogForms.tsx` lines 272-355 (`FilamentColorFormPage`, `FilamentColorFields`) · `apps/server/src/lib/scanLookup.ts` lines 226-260 (`suggest`: the database's page for a brand, material, name and color, `level: "color"` when the copy has the color) · `apps/web/src/lib/scan.ts` line 25 (`suggestCode`) · `apps/web/src/pages/catalog/sources.tsx` (`sourceLabel`)
+**Copy from:** `SuggestDialog.tsx`'s `useQuery({ queryKey: ["scan", "suggest", query], queryFn: () => suggestCode(query) })` for the link's lookup
+**Scope:** Three of the user's requests for the color's page (`/filament/colors/$id/edit`):
+1. **Save bar at the end** (all Catalog forms share `CatalogForm`, so all get it; a form with nothing `below` looks as before). In `printers/CatalogForms.tsx` `CatalogForm`:
+   - take the `<SaveBar … />` out of the `<form>` and render it after `{props.below?.(row)}`, with `onSave={() => form.ref.current?.requestSubmit()}` added (`requestSubmit` runs the form's checks and its `onSubmit`, as the old submit button did) and `className="mt-4"`;
+   - it stays a direct child of the page's fragment, never in a `div` of its own (CLAUDE.md: it must stay in view).
+   The Codes card's own fields are outside the form, so they never make the page dirty (as today).
+2. **Three columns:** `CatalogForm` gets a prop `columns?: 3` ("The fields side by side on a wide screen, a third each"). With it the form's class is `grid gap-4 lg:grid-cols-3` instead of `grid gap-4 sm:max-w-md`, and the error `<p>` gets `lg:col-span-3`. `FilamentColorFormPage` passes `columns={3}`: Filament name, Color name and Color then sit in one row from `lg` up, one under the other below it. No other form passes it.
+3. **Link to the database:** in `FilamentColorFormPage`, `below={(row) => (<>{row && <DatabaseLink color={row} />}<ColorCodes color={row} /></>)}`. `DatabaseLink` (same file):
+   - only when `color.source` is set and isn't `"hand"` (a color a filament database synced; names and colors come only from one, see `sync.ts` line 1411);
+   - `useQuery` on `suggestCode({ brand: color.brand, material: color.material, name: color.name, color: color.colorName })`, `retry: false`;
+   - shows, only when the answer's `level === "color"`, `<p className="mb-4"><a href={data.url} target="_blank" rel="noreferrer" className={textLink}>{t("filament:catalog.colors.databasePage", { source: sourceLabel(t, color.source) })}</a></p>`; anything else (another level, an error such as 403 or 404 `no_database`) shows nothing.
+   Brand-agnostic: no adapter id is named; `sourceLabel` gives the database's name.
+**i18n:** `filament:catalog.colors.databasePage` "View this color in {{source}}"
+**Tests:** e2e `e2e/filament-catalog.e2e.ts`, the first test: on the color's page at 1280 px, the three fields' boxes share one row (`boundingBox()` of `Filament name`, `Color name` and `Color`: same `y`, increasing `x`); the `Save` button sits below the Codes card (`boundingBox().y` of Save > the Codes heading's); change the color name, press Save, and the URL is back on `/catalog/filament#filament-colors` (save still works); at 390 px the fields are one under the other and nothing scrolls sideways. A hand-made color shows no "View this color in" link (`toHaveCount(0)`). The link itself with a database copy: in `e2e/scan.e2e.ts` the OFD stub (`ofdStub()`) gives one; after the test "a code not found is identified once…" saves its spool, the Plum color exists from the database: open it from Catalog → Filament colors and expect the link `View this color in Open Filament Database` with an `href` that ends in the color's slug path (check what `suggest` returns for the stub's Plum: `/brands/…/…/…/plum` or similar) · `apps/web` unit tests for `CatalogForm` if any (`grep -rln "CatalogForm" apps/web/src --include=*.test.tsx`)
+**Docs:** `wiki/Catalog.md` "Filament colors": the color's form puts **Filament name**, **Color name** and **Color** side by side on a wide screen; a color from the Open Filament Database has **View this color in Open Filament Database**, which opens its page there; the **Save** bar sits at the end of the page, under the Codes card ("Forms" section if it says where Save is) · screenshots: no (Step 45 retakes the Catalog shots)
+**Checks:** `pnpm check:changed --step 52 --e2e e2e/filament-catalog.e2e.ts e2e/scan.e2e.ts e2e/catalog.e2e.ts`
+**Done when:** on a filament color's page the three fields share a row on desktop; the save bar is the page's last element, under the Codes card, and still saves; a color from the database links to its page there; the other Catalog forms save as before
+**Commit:** `feat(catalog): the filament color form in three columns, its save bar last, and its database link`
+**Handoff:** -
+**Fix list:** -
+**Verify log:** -
+
+
+### Step 53 - Edit filament color: edit a code's weight and refill, and suggest the correction to the database
+**Status:** todo
+**Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
+**Needs:** Step 52 (same file, `CatalogForms.tsx`)
+**Read first:** `apps/web/src/pages/filament/CatalogForms.tsx` `ColorCodeList` (the actions column, `canSuggest`, the `SuggestDialog`) · `apps/web/src/lib/filamentCodes.ts` (`useSuggestFilamentCode`: a PATCH) · `apps/server/src/routes/filamentCodes.ts` lines 96-112 (`PATCH /:id` takes `grams`, `refill`, `suggestedAt`) · `apps/web/src/pages/filament/SuggestDialog.tsx` lines 1-70 (the dialog closes at once when `known`) · `packages/core/src/schemas/filament.ts` lines 160-182 (`scanSuggestQuerySchema`, `scanSuggestSchema`) · `apps/server/src/lib/scanLookup.ts` lines 216-260 (`knownCode`, `suggest`) · `apps/server/src/scanLookup.test.ts` line 293 on (`describe("the suggest link (Step 26)")`)
+**Copy from:** the `FormDialog` in `ScanPage.tsx` line 901 (a small form in a dialog with Save and Cancel); `AddCode` in `CatalogForms.tsx` (the weight field and the Refill checkbox)
+**Scope:** The user's choice: Edit changes a code's **Weight** and **Refill** (the code and its kind never change, ADR-0029). After an edit the code offers **Suggest to the database** again, and the dialog then works even for a code the database copy already has, when the copy's weight or refill differ: the user sends the correction.
+1. `lib/filamentCodes.ts`: `useEditFilamentCode(colorId)`, a mutation `({ id, grams, refill }) => api<FilamentCode>("PATCH", \`/api/filament-codes/${id}\`, { grams, refill, suggestedAt: null })` that invalidates `["filament-codes", colorId]` (copy `useSuggestFilamentCode`). Clearing `suggestedAt` brings the Suggest action back.
+2. `ColorCodeList`: an Edit icon button (`Pencil` from lucide, label `t("filament:catalog.codes.editNamed", { code: shownCode(c.kind, c.code) })`) before the Suggest and Delete buttons in the actions cell, inside the same `Write`. It opens a `FormDialog` (title `t("filament:catalog.codes.editTitle", { code })`) holding the **Weight (g)** number field (`name="grams"`, `defaultValue={c.grams ?? ""}`, min 0, step 0.01) and the **Refill** checkbox (`name="refill"`, `defaultChecked={c.refill}`), as `AddCode` draws them. Save: `grams` empty → `null`, else `Number`; `refill` = the box is ticked; on success the dialog closes. An error shows `common:archive.errors.generic` in the dialog's `error`.
+3. Core `scanSuggestQuerySchema`: add `grams: z.string().regex(/^\d+(\.\d+)?$/).optional()` and `refill: z.enum(["true", "false"]).optional()` (strings: `suggestCode` drops empty values, so `false` and `0` must not be booleans or numbers). `scanSuggestSchema`: add `/** The copy holds \`code\` with another weight or refill than the query's: a correction to suggest. */ differs: z.boolean()`.
+4. `scanLookup.ts`: `knownCode` becomes `hitsOf(catalog, q)` returning the hits (`findByCode` / `findByArticle`, `[]` when no code); `known = hits.length > 0`; `differs = known && (q.grams !== undefined || q.refill !== undefined) && !hits.some((h) => (q.grams === undefined || h.grams === Number(q.grams)) && (q.refill === undefined || h.refill === (q.refill === "true")))`. Every `return` of `suggest` carries `differs`.
+   Worked examples (the copy has gtin `06975337030089` with `1000` g, refill true):
+   - no grams, no refill → `known: true, differs: false` (as today: nothing to suggest);
+   - `grams=1000&refill=true` → `differs: false`;
+   - `grams=750&refill=true` → `differs: true`;
+   - `refill=false` → `differs: true`;
+   - a code the copy lacks → `known: false, differs: false`.
+5. `SuggestDialog.tsx`: it closes at once only when `known && !differs`. With `differs` it shows, first in the dialog, `<p>{t("filament:suggest.correction")}</p>`; the rest (details, Copy, Open the database) is as for a new code.
+6. `ColorCodeList`'s `SuggestDialog` `query` adds `grams: suggesting.grams == null ? undefined : String(suggesting.grams)` and `refill: String(suggesting.refill)`. The scan page's suggest stays as it is (no weight sent, so `differs` is false there).
+**i18n:** `filament:catalog.codes.editNamed` "Edit {{code}}" · `filament:catalog.codes.editTitle` "Edit code {{code}}" · `filament:suggest.correction` "The database has this code with another weight or refill. Suggest your correction."
+**Tests:** `apps/server/src/scanLookup.test.ts`, the suggest `describe`: give the test copy a barcode size (`["06975337030089", "11204", 1000, 1]`) and cover Scope 4's five examples through `GET /api/filament/scan/suggest?…&code=6975337030089` · `apps/server/src/filament*.test.ts` that covers `/api/filament-codes` (`grep -ln "filament-codes" apps/server/src/*.test.ts`): `PATCH` with `{ grams: 750, refill: false, suggestedAt: null }` sets them and clears `suggestedAt` · e2e `e2e/filament-catalog.e2e.ts`, the first test: press **Edit 6977252427500**, set Weight `750` and tick Refill, Save: the row shows `750 g` and Refill `Yes` (check `formatWeight`'s text in the table)
+**Docs:** `wiki/Catalog.md` "Filament colors", the Codes paragraph: the pencil on a row edits the code's weight and **Refill** (not the code itself: delete it and add it again); after an edit the code offers **Suggest to the database** again, and when the database has the code with another weight or refill the dialog says **The database has this code with another weight or refill. Suggest your correction.** · `wiki/Open-Filament-Database.md` "Helping the database": a corrected weight or refill can be suggested too · `docs/architecture.md`: where `GET /api/filament/scan/suggest` is described (`grep -n "scan/suggest" docs/architecture.md`), the `grams`/`refill` query and `differs` · `docs/adr/0029-filament-codes-and-ofd.md`: the suggest section, amended "6.8.0 Step 53" · screenshots: no
+**Checks:** `pnpm check:changed --step 53 --e2e e2e/filament-catalog.e2e.ts e2e/scan.e2e.ts`
+**Done when:** each code on a color's page has Edit for its weight and refill; an edited code offers Suggest again; for a code the database has with another weight or refill the dialog opens with the correction line; a code the database has with the same values still offers nothing; the scan page's suggest is unchanged
+**Commit:** `feat(catalog): edit a code's weight and refill, and suggest the correction`
+**Handoff:** -
+**Fix list:** -
+**Verify log:** -
+
+
+### Step 54 - The filament database's weight and refill reach the codes, also on codes synced before
+**Status:** todo
+**Local builder:** none (repairs codes already stored) · **Claude builder:** Sonnet · High · **Verifier:** Opus · High
+**Needs:** none
+**Read first:** `apps/server/src/import/filamentColors.ts` lines 115-165 (`canonCodes`: finds the row's color ids) and 196-245 (`codesOf`, `addCodes`) · `apps/server/src/integrations/catalogRows.ts` lines 27-36 and 60-85 (a color's row: `barcodes` and `articles` cells built from the sizes, plus `sizes`) · `apps/server/src/integrations/sync.ts` lines 1354-1371 (`offered`: a filament database's rows) and 1383-1387 (`repairGreySpools`: a repair during a read, and its log line) · `packages/db/src/schema.ts` lines 678-698 (`filament_codes_uq` on color, kind, code) · `apps/server/src/importFilamentColors.test.ts` line 205 (the sizes test) · `apps/server/src/ofdSync.test.ts`
+**Copy from:** `repairGreySpools` and its log line in `sync.ts` (a repair the sync does while it reads)
+**Scope:** **Why the codes have no weight (found while planning):** a database color's row carries each code twice: once in the `barcodes` / `articles` cells (built from the sizes, for the review) and once in `sizes` with its weight and refill. `codesOf` pushes the cells' codes first, with `grams: null, refill: false`, then the sizes' codes; `addCodes` inserts them all with `onConflictDoNothing`, so the first (empty) one wins and the size's is dropped. Every synced code lost its weight and refill: the dev database has 591 codes, all with `grams` null and none a refill; *Bambu Lab PLA Matte Marine Blue*'s `06975337030089` and `06975337031369` are refills of 1000 g in the database (bundle line 2817). The sizes test (line 205) passes only because its row has no cells. And a sync never writes a row it sees no change in (the compare looks at codes, not weights), so codes stored already stay empty even after the fix: they are repaired while the sync reads.
+1. **`codesOf`**: build a `Map` keyed `` `${kind}:${code}` ``. The cells' codes go in first (`grams: null, refill: false`). Then each size's code (gtin when it parses as one, and the article):
+   - not in the map, or put there by a cell → set to the size's `grams` and `refill`;
+   - put there by an earlier size → `grams` stays when it isn't null, else takes this one's; `refill` becomes `earlier.refill || size.refill`.
+   Return the map's values. Keep a `Set` of the keys a size set, to tell them from cell ones.
+   Worked example, Marine Blue: cells `barcodes: "06975337031369, 06975337030089"`, `articles: "11600"`; sizes `[["06975337031369","11600",1000,0], ["06975337031369","11600",1000,1], ["06975337030089",null,1000,1]]` → three codes: gtin `06975337031369` 1000 g refill; article `11600` 1000 g refill; gtin `06975337030089` 1000 g refill.
+2. **`addCodes`**: `.onConflictDoUpdate({ target: [filamentCodes.colorId, filamentCodes.kind, filamentCodes.code], set: { grams: sql\`coalesce(${filamentCodes.grams}, excluded.grams)\`, refill: sql\`CASE WHEN ${filamentCodes.grams} IS NULL AND excluded.grams IS NOT NULL THEN excluded.refill ELSE ${filamentCodes.refill} END\` } })`: a code stored without a weight takes the row's weight and refill; one with a weight (the user's, Step 53, or an earlier sync's) keeps both. A row without sizes (a file's cells only: `grams` null) changes nothing on a stored code.
+3. **Repair:** export `fillCodeWeights(db: Db, rows: StoredRow[]): number` from `filamentColors.ts`:
+   - move the color-ids query of `canonCodes` into `colorIdsOf(db, v: ImportValues): string[]` and use it in both;
+   - for each row with an array `sizes`, the codes of `codesOf(row.raw, row)` that have `grams !== null`: `UPDATE filament_codes SET grams = ?, refill = ? WHERE color_id IN (ids) AND kind = ? AND code = ? AND grams IS NULL`, adding up the changes;
+   - all in one `db.transaction`; returns how many codes were filled.
+   `sync.ts` `offered`, in the filament database branch, after `rows` is built: `if (type === "filamentColors") { const filled = fillCodeWeights(db, rows); if (filled) log.info({ ...NORMAL, integrationId: row.id, filled }, "filament codes took the database's weight and refill"); }`.
+   So the next sync of **Filament colors** (or Choose brands' read) fills every empty code of the colors it offers; a code with a weight is never touched.
+4. Nothing else: no migration (the repair needs the database copy, which only the sync reads), no API change. The scan then finds the Catalog's codes with their weight and refill (`catalogHits` already returns them), so a line says **The box says 1000 g** / Refill as it does for a database hit.
+**i18n:** none
+**Tests:** `apps/server/src/importFilamentColors.test.ts`:
+- a source row with the cells **and** the sizes (Scope 1's Marine Blue example) writes the three codes with `1000` and `true`;
+- the same row applied again over codes stored with `grams` null (insert them first) fills them; over a code stored with `750`/`false` keeps `750`/`false`;
+- a file row (cells only) over a stored `1000`/`true` code keeps it.
+`apps/server/src/ofdSync.test.ts`: a color already in the Catalog with its codes stored empty (as an older version left them) and a sync whose rows are otherwise unchanged → after the run the codes have the copy's weight and refill, the run reports no update for the color, and a code the user set to `750` is untouched.
+**Docs:** `wiki/Open-Filament-Database.md` "What it adds": the colors' codes come with the box's weight and whether it is a refill; codes synced before 6.8.0 get theirs at the next **Filament colors** sync (press **Sync** on its line if it isn't on Auto), and a weight you set yourself is kept · `docs/adr/0029-filament-codes-and-ofd.md`: a code's weight and refill from the sizes win over the cells; an empty stored code is filled, a set one kept (amended "6.8.0 Step 54") · screenshots: no
+**Checks:** `pnpm check:changed --step 54`
+**Done when:** a fresh sync of Filament colors stores Marine Blue's `6975337030089` and `6975337031369` as 1000 g refills; on an install with empty codes the next Filament colors sync fills them and logs how many; a weight the user set stays; scanning such a code shows the box's weight and Refill
+**Commit:** `fix(catalog): the database's weight and refill reach the colors' codes`
 **Handoff:** -
 **Fix list:** -
 **Verify log:** -

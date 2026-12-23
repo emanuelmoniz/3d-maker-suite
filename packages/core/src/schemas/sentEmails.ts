@@ -90,10 +90,10 @@ export const sentEmailStatsSchema = z.object({
   oldest: isoDate.nullable(),
   newest: isoDate.nullable(),
   /** For this caller. */
-  cleanable: z.object({ emails: count, contents: count, attachments: count }),
+  cleanable: z.object({ emails: count, attachments: count }),
 });
 
-export const CLEAN_EMAIL_ACTIONS = ["attachments", "content", "emails"] as const;
+export const CLEAN_EMAIL_ACTIONS = ["attachments", "emails"] as const;
 export type CleanEmailAction = (typeof CLEAN_EMAIL_ACTIONS)[number];
 
 export const cleanEmailsSchema = z.object({

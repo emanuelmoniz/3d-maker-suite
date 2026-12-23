@@ -204,7 +204,7 @@ Press a **Subject** in the history to open that email's page: what went where, t
 
 Under them, **Attachments** lists each file with its name and size and a **Download** button that saves it under its own name, or says **Deleted** once its file was removed. Below that, the **Preview** shows the message as it was sent, at a computer's and a phone's width.
 
-An email whose message was deleted says **The message was deleted on {date}.** One sent before version 6.6 says **Its message wasn't kept: it was sent before version 6.6.**
+An email whose message was deleted by a version before 6.8 says **The message was deleted on {date}.** One sent before version 6.6 says **Its message wasn't kept: it was sent before version 6.6.**
 
 **Send again** sends the same message and the same files to other people. It needs **Write** on **Quotes, orders and clients** for a quote's or an order's email, and the **Emails** right for alerts and tests; without the message it is disabled and says why. The window starts with the email's own **To**, **Cc** and **Bcc**, which you can change, and says that the same message and attachments go out again. Attachments already deleted are named and left out, and the email goes without them. Once sent, the page opens on the new email and says **Sent again.** Sending again changes nothing on the quote or the order.
 
@@ -214,12 +214,11 @@ Under the table, **Statistics** counts what the table's filters show: **Emails**
 
 ### Cleaning
 
-Below the statistics, **Clean up** offers three actions, each with the count it would touch and each asking first with what goes, how many, and that it can't be undone:
+Below the statistics, **Clean up** offers two actions, each with the count it would touch and each asking first with what goes, how many, and that it can't be undone:
 
 | Action | What it deletes | What stays |
 |---|---|---|
 | **Delete attachments** | The files the matched emails carry | Their messages and their lines |
-| **Delete messages** | The matched emails' message | Their lines and their attachments; the email can't be sent again |
 | **Delete emails** | The matched emails, message and files together | Nothing of them |
 
 Each acts on **every** email the table's filters match, on all its pages, and on no other: with a filter on, only those emails are touched. Without a filter, the action says this is the whole history. If the count changed in between, the dialog says the list changed, refreshes the counts and asks again.

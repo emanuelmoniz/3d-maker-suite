@@ -28,11 +28,9 @@ import {
   eq,
   getTableColumns,
   inArray,
-  isNotNull,
   isNull,
   max,
   min,
-  or,
   type SQL,
   sql,
 } from "drizzle-orm";
@@ -124,7 +122,6 @@ const among = (column: typeof emails.id | typeof emailAttachments.sha256, values
 function targets(db: Db, action: CleanEmailAction, where: SQL | undefined) {
   const touched = {
     emails: undefined,
-    content: or(isNotNull(emails.html), isNotNull(emails.text)),
     attachments: inArray(
       emails.id,
       db
@@ -225,7 +222,6 @@ export const emailsRoutes =
           newest: totals?.newest ?? null,
           cleanable: {
             emails: targets(db, "emails", mine).length,
-            contents: targets(db, "content", mine).length,
             attachments: targets(db, "attachments", mine).length,
           },
         };
@@ -267,14 +263,7 @@ export const emailsRoutes =
             .run();
         db.transaction(() => {
           if (action === "emails") db.delete(emails).where(among(emails.id, ids)).run();
-          else if (action === "attachments") removeFiles(isNull(emailAttachments.cid));
-          else {
-            db.update(emails)
-              .set({ html: null, text: null, contentSize: 0, contentRemovedAt: now })
-              .where(among(emails.id, ids))
-              .run();
-            removeFiles(isNotNull(emailAttachments.cid));
-          }
+          else removeFiles(isNull(emailAttachments.cid));
         });
         const used = new Set(
           db
