@@ -43,7 +43,8 @@ describe("prints", () => {
         startedAt: "2026-01-01T10:00:00.000Z",
         outcome: "success",
       });
-    expect((await post("A")).json().number).toBe(1);
+    const a = (await post("A")).json();
+    expect(a.number).toBe(1);
     expect((await post("B", 10)).json().number).toBe(10);
     const c = (await post("C")).json();
     expect(c.number).toBe(11);
@@ -52,11 +53,17 @@ describe("prints", () => {
     expect(taken.json().error.code).toBe("print_number_taken");
     expect((await send("PATCH", `/api/prints/${c.id}`, { number: 10 })).statusCode).toBe(409);
     expect((await send("PATCH", `/api/prints/${c.id}`, { number: 3 })).json().number).toBe(3);
-    // The display name leads the filter and the sort.
+    // The display name leads the filter; "#" and Print lead the sort (6.8.0 Step 58).
     const list = async (q: string) =>
       (await app.inject(`/api/prints${q}`)).json().items.map((p: { title: string }) => p.title);
     expect(await list("?title=3-c")).toEqual(["C"]);
-    expect(await list("?sort=-title")).toEqual(["B", "C", "A"]);
+    expect(await list("?sort=-number")).toEqual(["B", "C", "A"]);
+    expect(await list("?sort=title")).toEqual(["A", "B", "C"]);
+    expect(await list("")).toEqual(["B", "C", "A"]);
+    expect(await list("?number=3..10")).toEqual(["B", "C"]);
+    // Print sorts by the name without case.
+    expect((await send("PATCH", `/api/prints/${a.id}`, { title: "a" })).statusCode).toBe(200);
+    expect(await list("?sort=title")).toEqual(["a", "B", "C"]);
   });
 
   it("create, edit and delete keep spool weights and the ledger consistent", async () => {

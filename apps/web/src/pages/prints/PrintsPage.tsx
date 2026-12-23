@@ -13,6 +13,7 @@ import { ArchivedBadge, archiveColumn } from "../../components/ArchiveActions.ts
 import { Button } from "../../components/Button.tsx";
 import { type Column, DataTable, type ListQuery } from "../../components/DataTable.tsx";
 import { EmptyState } from "../../components/EmptyState.tsx";
+import { numberColumn } from "../../components/NumberColumn.tsx";
 import { PageHeader } from "../../components/PageHeader.tsx";
 import { ProjectRef } from "../../components/ProjectRef.tsx";
 import { SettingsLink } from "../../components/SettingsLink.tsx";
@@ -82,18 +83,24 @@ export function PrintsTable({
         onQueryChange,
         total: data.total,
         filters: printFilters,
-        defaultSort: "-title",
+        defaultSort: "-number",
         archivable: true,
         scope,
       }}
       columns={[
+        numberColumn<PrintDetail>(t, (p, text) => (
+          <Link to="/prints/$id" params={{ id: p.id }} className={textLink}>
+            {text}
+          </Link>
+        )),
         {
           id: "title",
           header: t("prints:list.columns.title"),
+          title: true,
           archivedMark: true,
           cell: (p) => (
             <Link to="/prints/$id" params={{ id: p.id }} className={textLink}>
-              {withBreaks(printName(t, p))}
+              {withBreaks(p.title)}
             </Link>
           ),
           sort: "title",

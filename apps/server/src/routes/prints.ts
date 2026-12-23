@@ -415,17 +415,19 @@ export const printsRoutes =
         const page = listPage(db, prints, q, {
           sort: {
             startedAt: prints.startedAt,
-            // The name starts with the number: sorting by it sorts the name as shown.
-            title: prints.number,
+            // "#" sorts by the number, the Print column by the name alone (6.8.0 Step 58).
+            number: prints.number,
+            title: sql`${prints.title} COLLATE NOCASE`,
             // By the project's number, so "no project" sorts first.
             project: sql`(select ${projects.number} from ${projects} where ${projects.id} = ${prints.projectId} and ${projectVisible(req.user)})`,
             outcome: prints.outcome,
             durationSec: prints.durationSec,
           },
-          defaultSort: "-title",
+          defaultSort: "-number",
           dateColumn: prints.startedAt,
           filters: {
             title: printLabel,
+            number: prints.number,
             startedAt: prints.startedAt,
             printerId: prints.printerId,
             // NO_PROJECT picks the prints without one.

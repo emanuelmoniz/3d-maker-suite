@@ -46,7 +46,7 @@ test("orders: create, statuses, prints from both sides, project and client pages
   await pick(page.getByLabel("A print of this order's projects"), "0001-Shade");
   await page.getByRole("button", { name: "Add print" }).click();
   const prints = page.getByRole("table", { name: "Prints" });
-  await expect(prints.getByRole("link", { name: "0001-Shade" })).toBeVisible();
+  await expect(prints.getByRole("link", { name: "Shade", exact: true })).toBeVisible();
   await expect(page.getByText("Cost of 1 print")).toBeVisible();
 
   // A print of another project, from the print form: that project joins the order.

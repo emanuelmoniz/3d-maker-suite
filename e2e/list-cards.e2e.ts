@@ -146,11 +146,8 @@ test("prints: a card has its title, its fields' labels, and archives from it", a
     .getByRole("cell")
     .filter({ hasText: /Card print/ })
     .boundingBox();
-  // The first field of the card (the seeded print has no project): the fields start under the name.
-  const firstFieldBox = await card
-    .getByRole("cell")
-    .filter({ hasText: "No project" })
-    .boundingBox();
+  // The first field of the card (Step 58: "#" comes first): the fields start under the name.
+  const firstFieldBox = await card.getByRole("cell").filter({ hasText: "#" }).boundingBox();
   expect(cardBox).not.toBeNull();
   expect(boxBox).not.toBeNull();
   expect(titleBox).not.toBeNull();
@@ -162,19 +159,20 @@ test("prints: a card has its title, its fields' labels, and archives from it", a
   expect((boxBox?.x ?? 0) + (boxBox?.width ?? 0)).toBeLessThan(titleBox?.x ?? 0);
 
   // Step 38: the title in the body size, and one 8 px gap from the title to the first field line
-  // and from that line to the next, as between the fields' lines. The seeded print's card has 4
-  // fields, 2 per line: Project and Started, then Printer and Outcome.
+  // and from that line to the next, as between the fields' lines. The seeded print's card has 5
+  // fields, 2 per line: # and Project, then Started and Printer, then Outcome.
   const projectCell = card.getByRole("cell").filter({ hasText: "No project" });
-  const printerCell = card.getByRole("cell").filter({ hasText: "Test Printer" });
+  const startedCell = card.getByRole("cell").filter({ hasText: "Started" });
   const projectBox = await projectCell.boundingBox();
-  const printerBox = await printerCell.boundingBox();
+  const startedBox = await startedCell.boundingBox();
   expect(projectBox).not.toBeNull();
-  expect(printerBox).not.toBeNull();
+  expect(startedBox).not.toBeNull();
   expect(
     Math.abs((projectBox?.y ?? 0) - ((titleBox?.y ?? 0) + (titleBox?.height ?? 0)) - 8),
   ).toBeLessThanOrEqual(1);
+  // The lines are 8 px apart from the line's tallest field: "#" (44 px) is taller than Project.
   expect(
-    Math.abs((printerBox?.y ?? 0) - ((projectBox?.y ?? 0) + (projectBox?.height ?? 0)) - 8),
+    Math.abs((startedBox?.y ?? 0) - ((firstFieldBox?.y ?? 0) + (firstFieldBox?.height ?? 0)) - 8),
   ).toBeLessThanOrEqual(1);
   const titleTd = card.getByRole("cell").filter({ hasText: /Card print/ });
   const titleFontSize = await titleTd.evaluate((el) => getComputedStyle(el).fontSize);
@@ -590,6 +588,29 @@ test("projects: the # column and the name alone", async ({ page, app }) => {
   await expect(number).toBeVisible();
   await number.click();
   await expect(page).toHaveURL(new RegExp(`/projects/${project.id}$`));
+});
+
+// Step 58: the Prints list starts with a # column; the Print column shows the name alone, and
+// both links open the print's page.
+test("prints: the # column and the name alone", async ({ page, app }) => {
+  const printer = await seedPrinter(app.api);
+  const print = await app.api<{ id: string }>("POST", "/api/prints", {
+    printerId: printer.id,
+    title: "Shade",
+    startedAt: new Date().toISOString(),
+    usages: [],
+    outcome: "success",
+  });
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/prints");
+  const prints = table(page, "Prints");
+  await expect(prints.getByRole("columnheader", { name: "#" })).toBeVisible();
+  const name = prints.getByRole("link", { name: "Shade", exact: true });
+  await expect(name).toBeVisible();
+  const number = prints.getByRole("link", { name: "1", exact: true });
+  await expect(number).toBeVisible();
+  await number.click();
+  await expect(page).toHaveURL(new RegExp(`/prints/${print.id}$`));
 });
 
 // Step 41: in the one-line layout every header sits on the header row's middle - a plain

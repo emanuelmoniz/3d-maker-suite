@@ -20,7 +20,7 @@ Only the plan in progress lives here. Earlier plans: 6.6.0 is in its release com
 | 61 | Project and print names without leading zeros: "3-Dragon", "42-Benchy" | todo | none | - | Sonnet | Medium | Sonnet | Medium |
 | 60 | Printer and accessory names without leading zeros: "1-Bambu A1", "1-AMS lite" | todo | none | - | Sonnet | Medium | Sonnet | Medium |
 | 59 | Filament page: the spool list's Number column becomes "#", first and linked, with a number filter | todo | Qwen | medium | Sonnet | Low | Sonnet | Medium |
-| 58 | Prints list: a "#" column, and the Print column shows the name alone | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 58 | Prints list: a "#" column, and the Print column shows the name alone | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 57 | Projects list: a "#" column, and the Project column shows the name alone | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 56 | Accessories list: a "#" column, and the Name column shows the name alone | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 55 | Printers list: a "#" column, and the Name column shows the name alone | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
@@ -1278,7 +1278,7 @@ e2e `e2e/emails.e2e.ts` lines 880-887: replace the "Delete messages" block with 
 
 
 ### Step 58 - Prints list: a "#" column, and the Print column shows the name alone
-**Status:** todo
+**Status:** verified
 **Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
 **Needs:** Step 55 (`numberColumn`, `common:table.number`)
 **Read first:** Step 55's Scope (the same rules) · `apps/web/src/pages/prints/PrintsPage.tsx` lines 39-150 (`PrintsTable`, `defaultSort: "-title"`, the `title` and `project` columns) · `packages/core/src/schemas/prints.ts` lines 75-90 (`printSortFields`, `printFilters`) · `apps/server/src/routes/prints.ts` lines 405-435 (`GET /prints`: `sort`, `defaultSort`, `filters`) · `wiki/Prints.md` lines 33-45
@@ -1294,9 +1294,11 @@ e2e `e2e/emails.e2e.ts` lines 880-887: replace the "Delete messages" block with 
 **Checks:** `pnpm check:changed --step 58 --e2e e2e/list-cards.e2e.ts e2e/orders.e2e.ts e2e/prints-project.e2e.ts`
 **Done when:** the Prints list (and the order and spool pages' prints tables) starts with `#` (highest first, linked) and the Print column shows the name alone (linked); Print sorts by name; the # filter works; the Project column still reads `003-Dragon` and the Printer column `01-Bambu A1`
 **Commit:** `feat(prints): a # column in the prints list, and the print column shows the name alone`
-**Handoff:** -
+**Handoff:**
+-
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · clean · nothing
 
 
 ### Step 59 - Filament page: the spool list's Number column becomes "#", first and linked, with a number filter

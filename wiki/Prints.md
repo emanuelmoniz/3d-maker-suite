@@ -34,7 +34,8 @@ When imported prints have filament slots that no one has matched to a spool, a l
 
 | Column | What it shows |
 |---|---|
-| **Print** | The print's number and name. It opens [the print's page](#print-details) |
+| **#** | The print's number, for example `42`. It opens [the print's page](#print-details) |
+| **Print** | The print's name. It opens [the print's page](#print-details) |
 | **Project** | The project, as a link, or **No project** |
 | **Started** | When the print began |
 | **Printer** | The printer's name, which opens its page, with an **Archived** label if it is archived |
@@ -42,7 +43,7 @@ When imported prints have filament slots that no one has matched to a spool, a l
 | **Tags** | The print's tags, when tags are on |
 | The last column | **Archive** or **Restore** for the row, and the selection checkbox |
 
-Search, filter and sort in **Filters & Order** above the list. The list is sorted by **Print**, highest first. **Print**, **Project**, **Started**, **Printer** and **Outcome** have filters too. To filter by part of a name, type it in the **Project** or **Printer** filter and press **Apply** without ticking any: the list shows every print whose project or printer has that text in its name. The **Archived** filter finds archived prints: **Archived** for only those, **All** for both. You can tick rows to archive, restore or delete many at once. How this works is on [Archive and delete](Archive-and-Delete.md).
+Search, filter and sort in **Filters & Order** above the list. The list is sorted by **#**, highest first. **Print** sorts by the name. **#**, **Print**, **Project**, **Started**, **Printer** and **Outcome** have filters too; **#** filters from one number to another, and the **Print** search finds a number or a word of the name. To filter by part of a name, type it in the **Project** or **Printer** filter and press **Apply** without ticking any: the list shows every print whose project or printer has that text in its name. The **Archived** filter finds archived prints: **Archived** for only those, **All** for both. You can tick rows to archive, restore or delete many at once. How this works is on [Archive and delete](Archive-and-Delete.md). Elsewhere a print keeps its number and name, for example `0042-Benchy`.
 
 ## Add or edit a print
 
