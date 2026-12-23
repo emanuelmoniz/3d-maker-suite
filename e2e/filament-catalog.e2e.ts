@@ -1,5 +1,5 @@
 import { expect, test } from "./fixtures.ts";
-import { asAdmin, hasHorizontalScroll, pick } from "./helpers.ts";
+import { asAdmin, clearFilters, hasHorizontalScroll, pick, searchList, sortBy } from "./helpers.ts";
 
 test("filament names and colors are entered by hand, with the color's codes", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
@@ -57,6 +57,24 @@ test("filament names and colors are entered by hand, with the color's codes", as
   await page.goto("/catalog/filament");
   await expect(page.locator("#filament-names").getByRole("cell", { name: /^1$/ })).toHaveCount(1);
   await expect(page.locator("#filament-colors").getByRole("cell", { name: /^1$/ })).toHaveCount(1);
+
+  // The Color column searches by color name and orders by it (the card's search box and Order).
+  const names = await (await page.request.get("/api/filament-names")).json();
+  const sky = await page.request.post("/api/filament-colors", {
+    data: { nameId: names.items[0].id, colorName: "Sky", colorHex: "#87ceeb" },
+  });
+  expect(sky.ok(), `color ${sky.status()}`).toBe(true);
+  const colors = page.locator("#filament-colors");
+  await searchList(colors, "Color", "plu");
+  await expect(colors.getByRole("link", { name: "Plum", exact: true })).toBeVisible();
+  await expect(colors.getByRole("link", { name: "Sky", exact: true })).toHaveCount(0);
+  await clearFilters(colors);
+  await sortBy(colors, "Color", "descending");
+  await expect(colors.getByRole("link").filter({ hasText: /^(Sky|Plum)$/ })).toHaveText([
+    "Sky",
+    "Plum",
+  ]);
+
   // Neither table scrolls sideways on a phone.
   await page.setViewportSize({ width: 390, height: 844 });
   expect(await hasHorizontalScroll(page)).toBe(false);

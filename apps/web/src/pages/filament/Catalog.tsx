@@ -199,6 +199,7 @@ export function FilamentCatalog() {
               </span>
             ),
             sort: "colorName",
+            filter: "colorName",
           },
           {
             id: "name",

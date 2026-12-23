@@ -135,6 +135,8 @@ One color of a filament name, for example `Plum`: what a spool is made from, and
 | **Source** | Where the row came from |
 | The last column | **Archive** or **Restore**, and the selection checkbox |
 
+Search, filter and sort in **Filters & Order** above the list: the search finds a color by its name; **Color**, **Name** and **Brand** sort and **Name**, **Brand** and **Source** filter.
+
 On a color's page, the **Codes** card lists the codes you entered: the barcode on the box (**Barcode**), the code printed on the label (**Filament code**), or anything else (**Other**). A code can carry the weight it came with, and say whether it is a **Refill**. **Add code** adds one below the list, and the trash icon on a row removes it. A barcode or filament code the database copy doesn't have and hasn't been suggested yet also offers **Suggest to the database** (the same dialog as on [Scan codes](Filament.md#scan-codes-to-add-spools)); pressing its **Open the database** marks the code suggested, and the code then reads **Suggested on** its date. A scan finds the color by its codes.
 
 ### Filament presets
