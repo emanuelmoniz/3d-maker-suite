@@ -21,7 +21,7 @@ Only the plan in progress lives here. Earlier plans: 6.6.0 is in its release com
 | 46b | Logs settings in two columns: Types to keep, the Detail level, Log rotation or a size warning; the Logs page's Type column | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 46 | Log types and detail levels: what is stored, and the upgrade to Error + Minimum | todo | none | - | Sonnet | High | Opus | High |
 | 31 | README: a Credits section | todo | Qwen | low | Haiku | Low | Sonnet | Medium |
-| 30 | Footer: credit the Open Filament Database while its integration is on | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 30 | Footer: credit the Open Filament Database while its integration is on | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 26b | Suggest to the database: the dialog in the scan list and on the color's codes | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 26 | Suggest a missing code to the database: the server part | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | Release 6.8.0-alpha.1 | Alpha release of the verified 6.8.0 steps | ✅ verified | none | - | Haiku | Low | none | - |
@@ -576,7 +576,7 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 
 
 ### Step 30 - Footer: credit the Open Filament Database while its integration is on
-**Status:** todo
+**Status:** verified
 **Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
 **Needs:** Step 21
 **Read first:** `apps/web/src/shell/AppShell.tsx` lines 403-433 (`Footer`) · `apps/web/src/lib/integrations.ts` lines 46-52 (`useIntegrations`) · `apps/web/src/locales/en/common.json` lines 263-269 (`footer`) · `e2e/updates.e2e.ts` lines 9-16 (the footer check)
@@ -591,9 +591,11 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 **Checks:** `pnpm check:changed --step 30 --e2e e2e/updates.e2e.ts`
 **Done when:** the footer ends with "| Filament data from Open Filament Database" (a link, new tab) only while the Open Filament Database integration exists and is enabled; with none or switched off the footer is as before
 **Commit:** `feat(shell): footer credits the Open Filament Database while its integration is on`
-**Handoff:** -
+**Handoff:**
+-
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · clean · nothing
 
 
 ### Step 31 - README: a Credits section

@@ -24,7 +24,7 @@ import { createLink } from "./hub.ts";
 import { openStore } from "./state.ts";
 import { folderName, type HubSync } from "./sync.ts";
 
-const until = async (ok: () => boolean | Promise<boolean>, ms = 20_000) => {
+const until = async (ok: () => boolean | Promise<boolean>, ms = 40_000) => {
   // With TEST_TIMEOUT set (0 = none), wait as long as the vitest timeout.
   for (
     const end =

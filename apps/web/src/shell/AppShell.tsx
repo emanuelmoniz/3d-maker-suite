@@ -23,6 +23,7 @@ import { useCan, useMe, useMyRole, useSignOut } from "../lib/auth.ts";
 import { brandMark, useApplyBranding, useAppName, useBrandingUrl } from "../lib/branding.ts";
 import { cx, textLink } from "../lib/cx.ts";
 import { setDateTimePrefs } from "../lib/format.ts";
+import { useIntegrations } from "../lib/integrations.ts";
 import { usePreferences } from "../lib/preferences.ts";
 import { useServerState, useSetServerState } from "../lib/serverState.ts";
 import { useDockerRollback, useUpdates, useVersion } from "../lib/updates.ts";
@@ -392,9 +393,11 @@ function Sidebar() {
 }
 
 /** Year, version and links at the foot of every page; the links open in a new tab. */
-function Footer() {
+export function Footer() {
   const { t } = useTranslation();
   const version = useVersion();
+  // The credit shows only while the Open Filament Database integration exists and is enabled.
+  const ofdOn = (useIntegrations().data ?? []).some((i) => i.adapterId === "ofd" && i.enabled);
 
   return (
     <footer className="mt-10 border-t border-border pt-4 text-center text-sm text-muted">
@@ -419,6 +422,27 @@ function Footer() {
           ),
         }}
       />
+      {ofdOn && (
+        <>
+          {" "}
+          <Trans
+            t={t}
+            i18nKey="common:footer.ofd"
+            components={{
+              ofd: (
+                <a
+                  href="https://openfilamentdatabase.org"
+                  target="_blank"
+                  rel="noreferrer"
+                  className={textLink}
+                >
+                  {t("common:footer.ofdName")}
+                </a>
+              ),
+            }}
+          />
+        </>
+      )}
     </footer>
   );
 }

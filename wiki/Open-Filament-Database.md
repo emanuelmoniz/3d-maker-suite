@@ -2,7 +2,7 @@
 
 Connects the app to the [Open Filament Database](https://openfilamentdatabase.org) (OFD), an open, MIT-licensed filament database kept by SimplyPrint and its contributors. The app reads its public files and keeps a copy of the filament data: brands, materials, filament names and colors, and the codes on their boxes.
 
-Filament data from [Open Filament Database](https://openfilamentdatabase.org).
+Filament data from [Open Filament Database](https://openfilamentdatabase.org). While the integration is on, the footer of every page credits the database.
 
 ## Who can use it
 

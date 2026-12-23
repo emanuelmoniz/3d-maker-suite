@@ -277,7 +277,9 @@
     "site": "AZSeashell",
     "github": "GitHub",
     "stable": "Stable",
-    "preRelease": "Pre-Release"
+    "preRelease": "Pre-Release",
+    "ofd": "| Filament data from <ofd/>",
+    "ofdName": "Open Filament Database"
   },
   "rollbackBanner": {
     "waiting": "A rollback to {{version}} waits for the image :{{tag}}",

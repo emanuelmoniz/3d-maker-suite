@@ -73,6 +73,30 @@ test("updates: version in the footer and About; Docker gets the command, git and
   await expect(about.getByRole("alert")).toContainText("Download its installer");
 });
 
+test("updates: the footer credits the Open Filament Database only while its integration is on", async ({
+  page,
+  app,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/settings");
+  await expect(page.locator("footer").getByText("Filament data from")).toHaveCount(0);
+
+  // The footer only reads the integration list, so the address is never contacted.
+  const created = await app.api<{ id: string }>("POST", "/api/integrations", {
+    adapterId: "ofd",
+    config: { host: "http://127.0.0.1:9" },
+  });
+  await page.reload();
+  const link = page.locator("footer").getByRole("link", { name: "Open Filament Database" });
+  await expect(link).toBeVisible();
+  await expect(link).toHaveAttribute("href", "https://openfilamentdatabase.org");
+  await expect(page.locator("footer")).toContainText("| Filament data from Open Filament Database");
+
+  await app.api("PATCH", `/api/integrations/${created.id}`, { enabled: false });
+  await page.reload();
+  await expect(page.locator("footer").getByText("Filament data from")).toHaveCount(0);
+});
+
 test("updates: an overlay blocks the page; a failed update closes it and About says why", async ({
   page,
 }) => {
