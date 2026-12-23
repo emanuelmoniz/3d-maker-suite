@@ -124,7 +124,7 @@ A product line of a brand and a material, for example `PLA Matte`. The (i) icon 
 
 ### Filament colors
 
-One color of a filament name, for example `Plum`: what a spool is made from, and what a scan finds. **Add color** opens the color's form: the **Filament name** it belongs to (you can add one from the list), the **Color name** and the **Color** swatch. A color can also come from a file or a source, see [Import and export](Import-and-Export.md); a file brings its barcodes and filament codes, and never removes one you added by hand.
+One color of a filament name, for example `Plum`: what a spool is made from, and what a scan finds. **Add color** opens the color's form: the **Filament name** it belongs to (you can add one from the list), the **Color name** and the **Color** swatch. On a wide screen the three fields sit side by side, one under the other on a narrow one; the **Save** bar sits at the end of the page, under the color's Codes card. A color a filament database synced has **View this color in Open Filament Database** below the form, which opens the color's page there. A color can also come from a file or a source, see [Import and export](Import-and-Export.md); a file brings its barcodes and filament codes, and never removes one you added by hand.
 
 | Column | What it shows |
 |---|---|

@@ -5,6 +5,7 @@ import {
   type FilamentColor,
   type FilamentName,
 } from "@3d-maker-suite/core";
+import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { Send, Trash2 } from "lucide-react";
 import { useState } from "react";
@@ -21,6 +22,7 @@ import { Section } from "../../components/Section.tsx";
 import { Write } from "../../components/Write.tsx";
 import { ApiError } from "../../lib/api.ts";
 import { useFilamentNames } from "../../lib/catalog.ts";
+import { textLink } from "../../lib/cx.ts";
 import { nameLabel } from "../../lib/filament.ts";
 import {
   shownCode,
@@ -31,7 +33,8 @@ import {
 } from "../../lib/filamentCodes.ts";
 import { formatDate, formatWeight } from "../../lib/format.ts";
 import { usePreferences } from "../../lib/preferences.ts";
-import { useDatabaseOn } from "../../lib/scan.ts";
+import { suggestCode, useDatabaseOn } from "../../lib/scan.ts";
+import { sourceLabel } from "../catalog/sources.tsx";
 import { CatalogForm, useLockHint } from "../printers/CatalogForms.tsx";
 import { CatalogSelect } from "./CatalogSelect.tsx";
 import { SuggestDialog } from "./SuggestDialog.tsx";
@@ -286,10 +289,48 @@ export function FilamentColorFormPage() {
           ...(hex ? { colorHex: hex } : {}),
         };
       }}
-      below={(row) => <ColorCodes color={row} />}
+      columns={3}
+      below={(row) => (
+        <>
+          {row && <DatabaseLink color={row} />}
+          <ColorCodes color={row} />
+        </>
+      )}
     >
       {(c) => <FilamentColorFields c={c} />}
     </CatalogForm>
+  );
+}
+
+/**
+ * The color's page on its filament database (Step 52), below the form: only a color a database
+ * synced (`source` set, never `"hand"` — names and colors come only from one), and only when the
+ * copy has this exact color (`level: "color"`). Nothing is sent: the link opens the database's
+ * own page. A brand-agnostic name comes from `sourceLabel`.
+ */
+function DatabaseLink({ color }: { color: FilamentColor }) {
+  const { t } = useTranslation();
+  const source = color.source;
+  const show = !!source && source !== "hand";
+  const query = {
+    brand: color.brand,
+    material: color.material,
+    name: color.name,
+    color: color.colorName,
+  };
+  const suggest = useQuery({
+    queryKey: ["scan", "suggest", query],
+    queryFn: () => suggestCode(query),
+    enabled: show,
+    retry: false,
+  });
+  if (!show || !source || suggest.data?.level !== "color") return null;
+  return (
+    <p className="mb-4">
+      <a href={suggest.data.url} target="_blank" rel="noreferrer" className={textLink}>
+        {t("filament:catalog.colors.databasePage", { source: sourceLabel(t, source) })}
+      </a>
+    </p>
   );
 }
 

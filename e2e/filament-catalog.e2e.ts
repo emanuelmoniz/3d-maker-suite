@@ -28,6 +28,25 @@ test("filament names and colors are entered by hand, with the color's codes", as
 
   // The color's page: its codes, added by hand below the form.
   await page.getByRole("link", { name: "Plum" }).click();
+  // Three fields side by side on a wide screen (Step 52): one row, increasing x.
+  const wide: { x: number; y: number }[] = [];
+  for (const label of ["Filament name", "Color name", "Color"]) {
+    const box = await page.getByLabel(label, { exact: true }).boundingBox();
+    expect(box, `the ${label} field has a box`).not.toBeNull();
+    wide.push(box!);
+  }
+  expect(Math.abs(wide[0].y - wide[1].y)).toBeLessThan(2);
+  expect(Math.abs(wide[1].y - wide[2].y)).toBeLessThan(2);
+  expect(wide[0].x).toBeLessThan(wide[1].x);
+  expect(wide[1].x).toBeLessThan(wide[2].x);
+  // The save bar is the page's last element: Save sits under the Codes card.
+  const save = await page.getByRole("button", { name: "Save", exact: true }).boundingBox();
+  const codes = await page.getByRole("heading", { name: "Codes" }).boundingBox();
+  expect(save).not.toBeNull();
+  expect(codes).not.toBeNull();
+  expect(save!.y).toBeGreaterThan(codes!.y);
+  // A hand-made color links to no database.
+  await expect(page.getByRole("link", { name: /View this color in/ })).toHaveCount(0);
   // A barcode reads as printed: stored with 14 digits, shown without its first when that is 0.
   await page.getByLabel("Code", { exact: true }).fill("6977252427500");
   await page.getByRole("button", { name: "Add code" }).click();
@@ -77,6 +96,24 @@ test("filament names and colors are entered by hand, with the color's codes", as
 
   // Neither table scrolls sideways on a phone.
   await page.setViewportSize({ width: 390, height: 844 });
+  expect(await hasHorizontalScroll(page)).toBe(false);
+
+  // The save bar sits outside the form (Step 52): it still saves, and goes back to the list.
+  await page.getByRole("link", { name: "Plum" }).click();
+  await page.getByLabel("Color name", { exact: true }).fill("Plum Two");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page).toHaveURL(/\/catalog\/filament#filament-colors$/);
+
+  // On the phone the fields sit one under the other, and nothing scrolls sideways.
+  await page.getByRole("link", { name: "Plum Two" }).click();
+  const narrow: number[] = [];
+  for (const label of ["Filament name", "Color name", "Color"]) {
+    const box = await page.getByLabel(label, { exact: true }).boundingBox();
+    expect(box, `the ${label} field has a box`).not.toBeNull();
+    narrow.push(box!.y);
+  }
+  expect(narrow[0]).toBeLessThan(narrow[1]);
+  expect(narrow[1]).toBeLessThan(narrow[2]);
   expect(await hasHorizontalScroll(page)).toBe(false);
 });
 

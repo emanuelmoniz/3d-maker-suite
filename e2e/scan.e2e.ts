@@ -217,9 +217,17 @@ test("scan: a code not found is identified once, and the next scan finds it", as
 }) => {
   const stub = await ofdStub();
   try {
-    await app.api("POST", "/api/integrations", {
+    const { id } = await app.api<{ id: string }>("POST", "/api/integrations", {
       adapterId: "ofd",
       config: { host: stub.host },
+    });
+    // The stub's copy (its version is newer than the bundled one), and its brand imported: the
+    // colors carry the source, as a sync would (Step 52's link keys on it; the scan's own save
+    // makes no snapshot of its own).
+    await app.api("POST", `/api/catalog/filament-databases/${id}/refresh`);
+    await app.api("POST", `/api/import/catalog/${id}`, {
+      brands: [],
+      filamentBrands: ["Bambu Lab"],
     });
     await scan(page, "6977252427500");
     await expect(page.getByText("Code not found")).toBeVisible();
@@ -240,6 +248,11 @@ test("scan: a code not found is identified once, and the next scan finds it", as
     // The next scan of the same code: the Catalog has it now, the line comes at once.
     await scan(page, "6977252427500");
     await expect(page.getByRole("row").filter({ hasText: "Plum" })).toHaveCount(1);
+    // The color the database made has its page there (Step 52).
+    await page.goto("/catalog/filament#filament-colors");
+    await page.getByRole("link", { name: "Plum" }).click();
+    const link = page.getByRole("link", { name: "View this color in Open Filament Database" });
+    await expect(link).toHaveAttribute("href", /\/brands\/bambu-lab\/pla\/matte\/plum$/);
   } finally {
     await stub.close();
   }

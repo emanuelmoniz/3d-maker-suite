@@ -26,6 +26,7 @@ import {
   useModelInfo,
   useSaveCatalog,
 } from "../../lib/catalog.ts";
+import { cx } from "../../lib/cx.ts";
 import { sourceLabel } from "../catalog/sources.tsx";
 
 const text = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
@@ -224,6 +225,8 @@ export function CatalogForm<K extends CatalogKind>(props: {
   deleteBody?: string;
   /** Below the form, outside it: the row's own lists (a color's codes), with its id once saved. */
   below?: (row: ReturnType<typeof useCatalogItem<K>>["data"]) => ReactNode;
+  /** `3`: the fields sit side by side on a wide screen, a third each (the filament color's form). */
+  columns?: 3;
 }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -280,7 +283,7 @@ export function CatalogForm<K extends CatalogKind>(props: {
         key={row?.updatedAt}
         ref={form.ref}
         onSubmit={onSubmit}
-        className="grid gap-4 sm:max-w-md"
+        className={cx("grid gap-4", props.columns === 3 ? "lg:grid-cols-3" : "sm:max-w-md")}
       >
         {props.children(row)}
         {props.imageLabel && (
@@ -314,19 +317,21 @@ export function CatalogForm<K extends CatalogKind>(props: {
           </FormField>
         )}
         {error && (
-          <p role="alert" className="text-bad">
+          <p role="alert" className={cx("text-bad", props.columns === 3 && "lg:col-span-3")}>
             {t(isConflict(error) ? "printers:catalog.duplicate" : "printers:catalog.error")}
           </p>
         )}
-        <SaveBar
-          dirty={form.dirty || !!file || removeImage}
-          busy={save.isPending || image.isPending}
-          isNew={!row}
-          saveLabel={t("printers:form.save")}
-          onCancel={cancel}
-        />
       </form>
       {props.below?.(row)}
+      <SaveBar
+        dirty={form.dirty || !!file || removeImage}
+        busy={save.isPending || image.isPending}
+        isNew={!row}
+        saveLabel={t("printers:form.save")}
+        onCancel={cancel}
+        onSave={() => form.ref.current?.requestSubmit()}
+        className="mt-4"
+      />
     </>
   );
 }

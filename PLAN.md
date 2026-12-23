@@ -24,7 +24,7 @@ Only the plan in progress lives here. Earlier plans: 6.6.0 is in its release com
 | 55 | Printers list: a "#" column, and the Name column shows the name alone | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 54 | The filament database's weight and refill reach the codes, also on codes synced before | todo | none | - | Sonnet | High | Opus | High |
 | 53 | Edit filament color: edit a code's weight and refill, and suggest the correction to the database | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
-| 52 | Edit filament color: three columns, the save bar at the end, and a link to the color's database page | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 52 | Edit filament color: three columns, the save bar at the end, and a link to the color's database page | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 51 | Spool page: barcode and filament code, the color name linked, and Copy hex | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 50 | Filament page: the Spool column becomes Color, sorted by color name, and a Number column | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 49 | Catalog → Filament colors: a Color filter and order | ✅ verified | Qwen | medium | Sonnet | Low | Sonnet | Medium |
@@ -1078,7 +1078,7 @@ e2e `e2e/emails.e2e.ts` lines 880-887: replace the "Delete messages" block with 
 
 
 ### Step 52 - Edit filament color: three columns, the save bar at the end, and a link to the color's database page
-**Status:** todo
+**Status:** verified
 **Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
 **Needs:** Step 48 (it changes `CatalogForms.tsx` first)
 **Read first:** `apps/web/src/pages/printers/CatalogForms.tsx` lines 215-332 (`CatalogForm`: the form, its `SaveBar`, then `props.below`) · `apps/web/src/components/SaveBar.tsx` lines 52-112 (`onSave`: Save is then a plain button) and 241-260 (`useFormDirty`'s `ref` is the form's) · `apps/web/src/pages/filament/CatalogForms.tsx` lines 272-355 (`FilamentColorFormPage`, `FilamentColorFields`) · `apps/server/src/lib/scanLookup.ts` lines 226-260 (`suggest`: the database's page for a brand, material, name and color, `level: "color"` when the copy has the color) · `apps/web/src/lib/scan.ts` line 25 (`suggestCode`) · `apps/web/src/pages/catalog/sources.tsx` (`sourceLabel`)
@@ -1100,9 +1100,11 @@ e2e `e2e/emails.e2e.ts` lines 880-887: replace the "Delete messages" block with 
 **Checks:** `pnpm check:changed --step 52 --e2e e2e/filament-catalog.e2e.ts e2e/scan.e2e.ts e2e/catalog.e2e.ts`
 **Done when:** on a filament color's page the three fields share a row on desktop; the save bar is the page's last element, under the Codes card, and still saves; a color from the database links to its page there; the other Catalog forms save as before
 **Commit:** `feat(catalog): the filament color form in three columns, its save bar last, and its database link`
-**Handoff:** -
+**Handoff:**
+-
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · clean · nothing
 
 
 ### Step 53 - Edit filament color: edit a code's weight and refill, and suggest the correction to the database

@@ -246,6 +246,7 @@
       "option": "{{brand}} · {{name}}",
       "colorName": "Color name",
       "color": "Color",
+      "databasePage": "View this color in {{source}}",
       "codes": "Codes",
       "deleteBody": "Its codes are deleted with it. A spool made from it keeps its brand, material, name and color; it only loses the link to this color."
     },
