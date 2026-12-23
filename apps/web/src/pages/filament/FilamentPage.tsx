@@ -14,6 +14,7 @@ import { Badge } from "../../components/Badge.tsx";
 import { ColorChip } from "../../components/ColorChip.tsx";
 import { DataTable } from "../../components/DataTable.tsx";
 import { EmptyState } from "../../components/EmptyState.tsx";
+import { numberColumn } from "../../components/NumberColumn.tsx";
 import { PageHeader } from "../../components/PageHeader.tsx";
 import { SettingsLink } from "../../components/SettingsLink.tsx";
 import { SyncButton } from "../../components/SyncButton.tsx";
@@ -132,9 +133,15 @@ export function FilamentPage() {
                   archivable: true,
                 }}
                 columns={[
+                  numberColumn<Spool>(t, (s, text) => (
+                    <Link to="/filament/spools/$id" params={{ id: s.id }} className={textLink}>
+                      {text}
+                    </Link>
+                  )),
                   {
                     id: "filament",
                     header: t("filament:spools.color"),
+                    title: true,
                     cell: (s) => (
                       <span className="flex items-center gap-2">
                         <ColorChip hex={s.colorHex} name={s.colorName} />
@@ -145,13 +152,6 @@ export function FilamentPage() {
                     ),
                     sort: "colorName",
                     filter: "filament",
-                  },
-                  {
-                    id: "number",
-                    header: t("filament:spools.number"),
-                    numeric: true,
-                    cell: (s) => String(s.number).padStart(3, "0"),
-                    sort: "number",
                   },
                   {
                     id: "brand",

@@ -206,6 +206,8 @@ export const filamentRoutes =
           dateColumn: spools.createdAt,
           filters: {
             filament: spoolName,
+            // The plain number, filtered from–to (6.8.0 Step 59).
+            number: spools.number,
             brandId: spools.brandId,
             name: spoolLine,
             remainingGrams: spools.remainingGrams,

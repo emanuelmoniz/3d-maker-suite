@@ -374,6 +374,7 @@ export const filamentPresetFilters = {
 
 export const spoolFilters = {
   filament: { kind: "text" },
+  number: { kind: "number" },
   brandId: { kind: "entity" },
   name: { kind: "text" },
   remainingGrams: { kind: "number" },

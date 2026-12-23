@@ -173,6 +173,18 @@ describe("filament", () => {
     ]);
   });
 
+  it("the spool list filters by the number from–to", async () => {
+    await send("POST", "/api/filament/spools", { ...galaxy(), colorName: "One", number: 1 });
+    await send("POST", "/api/filament/spools", { ...galaxy(), colorName: "Two", number: 2 });
+    await send("POST", "/api/filament/spools", { ...galaxy(), colorName: "Three", number: 12 });
+    const numbers = async (query: string) =>
+      (await app.inject(`/api/filament/spools${query}`))
+        .json()
+        .items.map((s: { number: number }) => s.number);
+    expect(await numbers("?number=2..10")).toEqual([2]);
+    expect(await numbers("?number=1..2&sort=number")).toEqual([1, 2]);
+  });
+
   it("every remaining-weight change is a ledger entry that sums to the weight", async () => {
     const spool = (
       await send("POST", "/api/filament/spools", {

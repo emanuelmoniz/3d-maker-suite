@@ -503,11 +503,12 @@ test("filament: a spool's color tile opens its card and copies the HEX", async (
   expect(Math.abs((narrow?.width ?? 0) - 40)).toBeLessThanOrEqual(1);
 });
 
-// Step 50: the Spools list starts on Color (the colour alone, linking to the spool), then Number;
-// Brand and Name follow, and the Color search still finds any word of the whole name.
-test("filament: the Color column and a Number column", async ({ page, app }) => {
+// Step 50: the Spools list starts on Color (the colour alone, linking to the spool); Step 59:
+// a # column (the plain number, linked to the spool) comes first, then Color; Brand and Name
+// follow, and the Color search still finds any word of the whole name.
+test("filament: the # column first, then the Color column", async ({ page, app }) => {
   const preset = await seedFilament(app.api);
-  await app.api("POST", "/api/filament/spools", {
+  const spool = await app.api<{ id: string }>("POST", "/api/filament/spools", {
     ...filamentOf(preset),
     name: "Basic",
     colorHex: "#950051",
@@ -517,24 +518,38 @@ test("filament: the Color column and a Number column", async ({ page, app }) => 
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/filament");
   const spools = table(page, "Spools");
-  const link = page.getByRole("link", { name: "Plum", exact: true });
-  await expect(link).toBeVisible();
-  await expect(spools.getByRole("columnheader", { name: "Color" })).toBeVisible();
-  await expect(spools.getByRole("columnheader", { name: "Number" })).toBeVisible();
+  await expect(spools.getByRole("columnheader", { name: "#" })).toBeVisible();
+  await expect(spools.getByRole("columnheader", { name: "Number" })).toHaveCount(0);
+  // innerText skips each header's hidden `several`-mode span, so it reads one text per header.
+  const headers = await spools
+    .getByRole("columnheader")
+    .evaluateAll((ths) => ths.map((th) => th.innerText.trim()));
+  expect(headers.indexOf("#")).toBeLessThan(headers.indexOf("Color"));
   await expect(spools.getByRole("columnheader", { name: "Spool" })).toHaveCount(0);
   await expect(spools.getByRole("columnheader", { name: "Brand" })).toBeVisible();
   await expect(spools.getByRole("columnheader", { name: "Name" })).toBeVisible();
+  const link = page.getByRole("link", { name: "Plum", exact: true });
+  await expect(link).toBeVisible();
   const row = spools.getByRole("row").filter({ has: link });
   await expect(row).toContainText("Acme");
   await expect(row).toContainText("PLA Basic");
-  await expect(row).toContainText("001");
+  await expect(row).not.toContainText("001");
+  const number = spools.getByRole("link", { name: "1", exact: true });
+  await expect(number).toBeVisible();
+  await number.click();
+  await expect(page).toHaveURL(new RegExp(`/filament/spools/${spool.id}$`));
+  await page.goto("/filament");
   await searchList(page, "Color", "acme");
   await expect(link).toBeVisible();
   await page.setViewportSize(phone);
   const card = spools.getByRole("row").filter({ hasText: "Plum" });
-  await expect(titleLink(card)).toHaveText("Plum");
-  await expect(labels(card, "Number")).toBeVisible();
-  await expect(card).toContainText("001");
+  // The title is the Color column, not the first link: the # column comes before it.
+  await expect(titleCell(card, page.getByRole("link", { name: "Plum", exact: true }))).toHaveText(
+    "Plum",
+  );
+  await expect(labels(card, "#")).toBeVisible();
+  await expect(card.getByRole("link", { name: "1", exact: true })).toBeVisible();
+  await expect(card).not.toContainText("001");
   await expect(labels(card, "Brand")).toBeVisible();
   await expect(labels(card, "Name")).toBeVisible();
 });

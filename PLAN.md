@@ -19,7 +19,7 @@ Only the plan in progress lives here. Earlier plans: 6.6.0 is in its release com
 | 62 | Spool names without leading zeros: "12-Bambu Lab PLA Matte Scarlet Red" | todo | none | - | Sonnet | Medium | Sonnet | Medium |
 | 61 | Project and print names without leading zeros: "3-Dragon", "42-Benchy" | todo | none | - | Sonnet | Medium | Sonnet | Medium |
 | 60 | Printer and accessory names without leading zeros: "1-Bambu A1", "1-AMS lite" | todo | none | - | Sonnet | Medium | Sonnet | Medium |
-| 59 | Filament page: the spool list's Number column becomes "#", first and linked, with a number filter | todo | Qwen | medium | Sonnet | Low | Sonnet | Medium |
+| 59 | Filament page: the spool list's Number column becomes "#", first and linked, with a number filter | ✅ verified | Qwen | medium | Sonnet | Low | Sonnet | Medium |
 | 58 | Prints list: a "#" column, and the Print column shows the name alone | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 57 | Projects list: a "#" column, and the Project column shows the name alone | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 56 | Accessories list: a "#" column, and the Name column shows the name alone | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
@@ -1302,7 +1302,7 @@ e2e `e2e/emails.e2e.ts` lines 880-887: replace the "Delete messages" block with 
 
 
 ### Step 59 - Filament page: the spool list's Number column becomes "#", first and linked, with a number filter
-**Status:** todo
+**Status:** verified
 **Local builder:** Qwen · medium · **Claude builder:** Sonnet · Low · **Verifier:** Sonnet · Medium
 **Needs:** Step 50 (the Color and Number columns), Step 55 (`numberColumn`, `common:table.number`)
 **Read first:** Step 50's Scope · Step 55's Scope (the same rules) · `apps/web/src/pages/filament/FilamentPage.tsx` lines 120-160 (after Step 50: the `filament` column, now **Color**, and the `number` column after it) · `packages/core/src/schemas/filament.ts` lines 346-372 (`spoolSortFields`, `spoolFilters`) · `apps/server/src/routes/filament.ts` lines 195-215 (`GET /spools`: `sort`, `filters`) · `wiki/Filament.md` "Columns" (after Step 50)
@@ -1320,8 +1320,8 @@ e2e `e2e/emails.e2e.ts` lines 880-887: replace the "Delete messages" block with 
 **Commit:** `feat(filament): the spool list's # column comes first, linked, with a number filter`
 **Handoff:** -
 **Fix list:** -
-**Verify log:** -
-
+**Verify log:**
+- Round 1 · verified · clean · nothing
 
 ### Step 60 - Printer and accessory names without leading zeros: "1-Bambu A1", "1-AMS lite"
 **Status:** todo
