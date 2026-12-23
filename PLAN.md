@@ -26,7 +26,7 @@ Only the plan in progress lives here. Earlier plans: 6.6.0 is in its release com
 | 53 | Edit filament color: edit a code's weight and refill, and suggest the correction to the database | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 52 | Edit filament color: three columns, the save bar at the end, and a link to the color's database page | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 51 | Spool page: barcode and filament code, the color name linked, and Copy hex | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
-| 50 | Filament page: the Spool column becomes Color, sorted by color name, and a Number column | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 50 | Filament page: the Spool column becomes Color, sorted by color name, and a Number column | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 49 | Catalog → Filament colors: a Color filter and order | ✅ verified | Qwen | medium | Sonnet | Low | Sonnet | Medium |
 | 48 | Scan: "Code not found" shows the code the app read, so the user can check it | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | Release 6.8.0-alpha.2 | Alpha release of the verified 6.8.0 steps | ✅ verified | none | - | Haiku | Low | none | - |
@@ -1020,7 +1020,7 @@ e2e `e2e/emails.e2e.ts` lines 880-887: replace the "Delete messages" block with 
 
 
 ### Step 50 - Filament page: the Spool column becomes Color, sorted by color name, and a Number column
-**Status:** todo
+**Status:** verified
 **Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
 **Needs:** none
 **Read first:** `apps/web/src/pages/filament/FilamentPage.tsx` lines 120-150 (the `filament` column) · `apps/web/src/lib/filament.ts` lines 108-123 (`spoolName`, `spoolTitle`) · `packages/core/src/schemas/filament.ts` lines 346-372 (`spoolSortFields`, `spoolFilters`) · `apps/server/src/routes/filament.ts` lines 177-217 (`GET /spools`: `sort`, `filters`) · `apps/server/src/lib/catalog.ts` lines 288-304 (`spoolLabel`, `spoolLine`, `spoolName`) · `e2e/list-cards.e2e.ts` lines 505-540 · `wiki/Filament.md` lines 34-49
@@ -1043,9 +1043,11 @@ e2e `e2e/emails.e2e.ts` lines 880-887: replace the "Delete messages" block with 
 **Checks:** `pnpm check:changed --step 50 --e2e e2e/list-cards.e2e.ts`
 **Done when:** the Filament page's spool list starts with a Color column (tile and color name, linking to the spool) that sorts by color name, then a Number column that sorts by number; searching `012` or `red` still finds the spool
 **Commit:** `feat(filament): the spool list's Color column sorts by color name, and a Number column`
-**Handoff:** -
+**Handoff:**
+-
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · clean · nothing
 
 
 ### Step 51 - Spool page: barcode and filament code, the color name linked, and Copy hex

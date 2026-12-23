@@ -349,6 +349,7 @@ export const spoolSortFields = [
   "purchasedAt",
   "filament",
   "number",
+  "colorName",
   "name",
   "status",
 ] as const;

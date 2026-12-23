@@ -35,7 +35,8 @@ The list starts on the spools in play: the **Status** filter is set to **New** a
 
 | Column | What it shows |
 |---|---|
-| **Spool** | A colour tile and the spool's number and colour, for example `012-Scarlet Red`. It opens the spool's page. Point at the tile, or Tab to it, for a card with the colour larger, its name and hex code; click or tap the tile to copy the hex code (the card then says **HEX copied**) |
+| **Color** | A colour tile and the colour's name, for example `Scarlet Red`. It opens the spool's page. Point at the tile, or Tab to it, for a card with the colour larger, its name and hex code; click or tap the tile to copy the hex code (the card then says **HEX copied**) |
+| **Number** | The spool's number, for example `012` |
 | **Brand** | The filament's brand |
 | **Name** | The filament's name, for example `PLA Matte`, or its material when it has none |
 | **Remaining** | The weight left. A **Low** label shows when it is at or under the low weight warning and the spool is not empty |
@@ -44,7 +45,7 @@ The list starts on the spools in play: the **Status** filter is set to **New** a
 | **Price** | What you paid. A grey price is an estimate from the material's **Default price per kg**, used when you gave no price paid |
 | The last column | **Archive** or **Restore** for the row, and the selection checkbox |
 
-Search, filter and sort in **Filters & Order** above the list. The list is sorted by **Remaining** at first; **Spool** sorts by the number, **Brand** by the brand, then the name and the colour, **Name** by the name and the colour. **Spool**, **Brand**, **Name**, **Remaining** and **Status** have filters; the **Spool** search finds a number such as `012` or a word of the whole name, such as `red` or `matte`.
+Search, filter and sort in **Filters & Order** above the list. The list is sorted by **Remaining** at first; **Color** sorts by the colour's name, **Number** by the number, **Brand** by the brand, then the name and the colour, **Name** by the name and the colour. **Color**, **Brand**, **Name**, **Remaining** and **Status** have filters; the **Color** search finds a number such as `012` or a word of the whole name, such as `red` or `matte`.
 
 The **Archived** filter finds archived spools: **Archived** for only those, **All** for both. You can tick rows to archive, restore or delete many at once. How this works, and what blocks a delete, is on [Archive and delete](Archive-and-Delete.md).
 

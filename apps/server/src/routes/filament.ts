@@ -197,6 +197,8 @@ export const filamentRoutes =
             // By the name as shown, without its number; two spools of the same name stay in the order they were added
             filament: sql`${spoolLabel} COLLATE NOCASE`,
             number: spools.number,
+            // By the color's name as shown (its hex without one) (6.8.0 Step 50).
+            colorName: sql`coalesce(nullif(${spools.colorName}, ''), ${spools.colorHex}) COLLATE NOCASE`,
             name: sql`${spoolLine} COLLATE NOCASE`,
             status: spools.status,
           },

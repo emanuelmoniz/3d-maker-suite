@@ -115,13 +115,6 @@ export const spoolName = (t: TFunction, s: Spool) =>
     color: s.colorName || s.colorHex,
   });
 
-/** A spool's title in the Spools list: "012-Scarlet Red", its number and colour (6.7.0 Step 58b). */
-export const spoolTitle = (t: TFunction, s: Spool) =>
-  t("filament:spools.shortName", {
-    number: String(s.number).padStart(3, "0"),
-    color: s.colorName || s.colorHex,
-  });
-
 /** A filament name's label in pickers and filters: its brand when it has one, else the name. */
 export const nameLabel = (t: TFunction, n: FilamentName) =>
   n.brand ? t("filament:catalog.colors.option", { brand: n.brand, name: n.name }) : n.name;

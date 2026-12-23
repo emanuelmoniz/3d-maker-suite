@@ -153,6 +153,26 @@ describe("filament", () => {
     expect(await nameOf({ name: null, brandId: null })).toBe("013-PLA #808080");
   });
 
+  it("the spool list sorts by the color's name (hex without one), no case, and by number", async () => {
+    await send("POST", "/api/filament/spools", { ...galaxy(), colorName: "Scarlet Red" });
+    await send("POST", "/api/filament/spools", { ...galaxy(), colorName: "plum" });
+    await send("POST", "/api/filament/spools", { ...galaxy(), colorHex: "#00ff00" });
+    const shown = async (sort: string) =>
+      (await app.inject(`/api/filament/spools?sort=${sort}`))
+        .json()
+        .items.map(
+          (s: { colorName: string | null; colorHex: string }) => s.colorName || s.colorHex,
+        );
+    expect(await shown("colorName")).toEqual(["#00ff00", "plum", "Scarlet Red"]);
+    expect(await shown("-colorName")).toEqual(["Scarlet Red", "plum", "#00ff00"]);
+    const byNumber = (await app.inject("/api/filament/spools?sort=number")).json();
+    expect(byNumber.items.map((s: { colorName: string | null }) => s.colorName)).toEqual([
+      "Scarlet Red",
+      "plum",
+      null,
+    ]);
+  });
+
   it("every remaining-weight change is a ledger entry that sums to the weight", async () => {
     const spool = (
       await send("POST", "/api/filament/spools", {

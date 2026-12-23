@@ -20,7 +20,7 @@ import { SyncButton } from "../../components/SyncButton.tsx";
 import { Write } from "../../components/Write.tsx";
 import { useCatalogWithArchived } from "../../lib/catalog.ts";
 import { textLink } from "../../lib/cx.ts";
-import { spoolName, spoolTitle } from "../../lib/filament.ts";
+import { spoolName } from "../../lib/filament.ts";
 import { formatCurrency, formatWeight } from "../../lib/format.ts";
 import { useListPage, useUrlListQuery } from "../../lib/list.ts";
 import { usePreferences } from "../../lib/preferences.ts";
@@ -134,17 +134,24 @@ export function FilamentPage() {
                 columns={[
                   {
                     id: "filament",
-                    header: t("filament:spools.spool"),
+                    header: t("filament:spools.color"),
                     cell: (s) => (
                       <span className="flex items-center gap-2">
                         <ColorChip hex={s.colorHex} name={s.colorName} />
                         <Link to="/filament/spools/$id" params={{ id: s.id }} className={textLink}>
-                          {spoolTitle(t, s)}
+                          {s.colorName || s.colorHex}
                         </Link>
                       </span>
                     ),
-                    sort: "number",
+                    sort: "colorName",
                     filter: "filament",
+                  },
+                  {
+                    id: "number",
+                    header: t("filament:spools.number"),
+                    numeric: true,
+                    cell: (s) => String(s.number).padStart(3, "0"),
+                    sort: "number",
                   },
                   {
                     id: "brand",
