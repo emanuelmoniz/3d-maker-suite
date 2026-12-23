@@ -84,6 +84,87 @@ export const filamentCodePatchSchema = filamentCodeSchema
   .strict();
 
 /**
+ * The scan's lookup (ADR-0029, Step 23): a scanned `code` (with its `format`), or a brand and its
+ * `article` filament code. The code is compared on this server only; nothing about it is sent
+ * anywhere.
+ */
+export const scanLookupQuerySchema = z.object({
+  code: z.string().optional(),
+  format: z.string().optional(),
+  brand: z.string().optional(),
+  article: z.string().optional(),
+});
+
+/** What the lookup made of the scan: a barcode, other text, a brand's filament code, or none. */
+const scanParsedSchema = z.union([
+  z.object({ kind: z.literal("gtin"), code: z.string() }),
+  z.object({ kind: z.literal("other"), code: z.string() }),
+  z.object({ kind: z.literal("article"), code: z.string() }),
+  z.object({ kind: z.literal("invalid") }),
+]);
+
+/** A Catalog color holding the code (empty brand = a generic name). */
+const scanCatalogHitSchema = z.object({
+  colorId: z.string(),
+  brandId: z.string().nullable(),
+  brand: z.string(),
+  materialId: z.string(),
+  material: z.string(),
+  name: z.string(),
+  colorName: z.string(),
+  colorHex: z.string(),
+  grams: z.number().nullable(),
+  refill: z.boolean(),
+});
+
+/** A hit in a filament database copy, resolved to the Catalog's rows where it has them. */
+const scanDatabaseHitSchema = z.object({
+  integrationId: z.string(),
+  brand: z.string(),
+  brandId: z.string().nullable(),
+  material: z.string(),
+  materialId: z.string().nullable(),
+  name: z.string(),
+  colorName: z.string(),
+  colorHex: z.string(),
+  grams: z.number().nullable(),
+  refill: z.boolean(),
+  colorId: z.string().nullable(),
+  slugs: z.object({ brand: z.string(), material: z.string(), name: z.string(), color: z.string() }),
+  codes: z.object({ gtin: z.array(z.string()), articles: z.array(z.string()) }),
+});
+
+export const scanLookupSchema = z.object({
+  parsed: scanParsedSchema,
+  catalog: z.array(scanCatalogHitSchema),
+  database: z.array(scanDatabaseHitSchema),
+  /** An enabled filament database integration exists. */
+  hasDatabase: z.boolean(),
+  /** This lookup asked for a newer copy. */
+  checkedOnline: z.boolean(),
+});
+
+/** The manual color pick (Step 24b): brand names, one brand's names, or its colors. */
+export const databaseColorsQuerySchema = z.object({
+  brand: z.string().optional(),
+  name: z.string().optional(),
+});
+
+export const databaseColorsSchema = z.union([
+  z.object({ brands: z.array(z.string()) }),
+  z.object({ names: z.array(z.string()) }),
+  z.object({ colors: z.array(scanDatabaseHitSchema) }),
+]);
+
+export type ScanLookupQuery = z.infer<typeof scanLookupQuerySchema>;
+export type ScanParsed = z.infer<typeof scanParsedSchema>;
+export type ScanCatalogHit = z.infer<typeof scanCatalogHitSchema>;
+export type ScanDatabaseHit = z.infer<typeof scanDatabaseHitSchema>;
+export type ScanLookup = z.infer<typeof scanLookupSchema>;
+export type DatabaseColorsQuery = z.infer<typeof databaseColorsQuerySchema>;
+export type DatabaseColors = z.infer<typeof databaseColorsSchema>;
+
+/**
  * `remainingGrams` defaults to `initialGrams` (a new spool). Afterwards only `adjust` changes it.
  * No `initialGrams` = weight not known yet. `number` defaults to the next free one.
  */

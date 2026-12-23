@@ -28,7 +28,7 @@ Only the plan in progress lives here. Earlier plans: 6.6.0 is in its release com
 | 24b | Scan: pick one of several colors, or identify a code that isn't found | todo | Qwen | xhigh | Sonnet | High | Opus | High |
 | 24 | Scan codes to add spools: type a code, a list with quantities, save them all | todo | Qwen | xhigh | Sonnet | High | Opus | High |
 | 23b | Save several spools at once (the scan list's save) | todo | none | - | Sonnet | High | Opus | High |
-| 23 | Look a code up: the Catalog first, then the filament database | todo | Qwen | xhigh | Sonnet | High | Opus | High |
+| 23 | Look a code up: the Catalog first, then the filament database | ✅ verified | Qwen | xhigh | Sonnet | High | Opus | High |
 | 22e | The Open Filament Database's OrcaSlicer presets, imported as they are | ✅ verified | none | - | Sonnet | High | Opus | High |
 | 22d | Catalog settings → Sources: the Open Filament Database card | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 22c | Sync brands, materials, filament names and colors from the Open Filament Database, with Choose brands and the brands' logos | ✅ verified | none | - | Opus | High | Opus | High |
@@ -378,7 +378,7 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 
 
 ### Step 23 - Look a code up: the Catalog first, then the filament database
-**Status:** todo
+**Status:** verified
 **Local builder:** Qwen · xhigh · **Claude builder:** Sonnet · High · **Verifier:** Opus · High
 **Needs:** Step 22c
 **Read first:** `packages/core/src/services/filamentCodes.ts` and `filamentCatalog.ts` (Step 19) · `apps/server/src/integrations/filamentCopy.ts` (Step 22: `current`, `refreshIfDue`) · `apps/server/src/routes/filamentCodes.ts` (Step 20) · `apps/server/src/routes/filament.ts` (routes under `/api/filament`, rights `filament` read / write)
@@ -405,7 +405,8 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 **Commit:** `feat(filament): look up a filament code in the Catalog and the filament database`
 **Handoff:** -
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · small fixes · `checkedOnline` is true for an offline try too (it asked), `database-colors` reads the material names once, tests: exact Catalog ids in the Bambu Lab case, `checkedOnline` offline, and a new brand + article code found in the Catalog for that brand only
 
 
 ### Step 23b - Save several spools at once (the scan list's save)
