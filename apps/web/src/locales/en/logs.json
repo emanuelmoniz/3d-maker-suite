@@ -5,9 +5,23 @@
   "offBody": "Turn on Log active in the Logs settings (top right) to record what the app does.",
   "emptyTitle": "No log entries",
   "emptyBody": "Entries appear here as the app works.",
-  "clear": "Clear logs",
-  "clearTitle": "Clear all logs?",
-  "clearConfirm": "Every log entry is deleted. This can't be undone.",
+  "stats": {
+    "title": "Statistics",
+    "filtered": "These figures are for the entries the filters match.",
+    "entries": "Entries",
+    "size": "Size",
+    "oldest": "Oldest",
+    "newest": "Newest"
+  },
+  "delete": {
+    "button_one": "Delete {{count, number}} entry",
+    "button_other": "Delete {{count, number}} entries",
+    "body_one": "{{count, number}} log entry is deleted. This can't be undone.",
+    "body_other": "{{count, number}} log entries are deleted. This can't be undone.",
+    "all": "No filter is on, so this deletes every entry.",
+    "changed": "The logs changed in the meantime. Check the new count and confirm again.",
+    "error": "Couldn't delete the entries."
+  },
   "columns": {
     "time": "Time",
     "level": "Type",

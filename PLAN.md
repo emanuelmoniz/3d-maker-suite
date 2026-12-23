@@ -14,7 +14,7 @@ Only the plan in progress lives here. Earlier plans: 6.6.0 is in its release com
 | 45 | Closing: 6.8.0's screens, the sideways test again, and new screenshots | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 47 | Email history: remove "Delete messages", keep Delete attachments and Delete emails | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 46g | Alert when the logs grow large while rotation is off: every N MB (100 by default), again after a dismiss | todo | none | - | Sonnet | High | Opus | High |
-| 46f | Logs statistics, and delete the filtered entries | todo | Qwen | xhigh | Sonnet | High | Sonnet | Medium |
+| 46f | Logs statistics, and delete the filtered entries | ✅ verified | Qwen | xhigh | Sonnet | High | Sonnet | Medium |
 | 46e | Background jobs in the log: projects, slicing, backups, alerts, updates and pruning | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 46d | Background jobs in the log: integrations, and the server's start | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 46c | API calls in the log: what was done, to which record, and why it failed | ✅ verified | none | - | Sonnet | High | Opus | High |
@@ -827,7 +827,7 @@ Don't change what a message says unless listed; the sink adds an error's message
 
 
 ### Step 46f - Logs statistics, and delete the filtered entries
-**Status:** todo
+**Status:** verified
 **Local builder:** Qwen · xhigh · **Claude builder:** Sonnet · High · **Verifier:** Sonnet · Medium
 **Needs:** Step 46 (the `size` column) and Step 46b (the Type labels)
 **Read first:** `apps/web/src/pages/emails/EmailHistory.tsx` (all: the statistics under the table, the clean button, its `ConfirmDialog` with the count) · `apps/server/src/routes/emails.ts` lines 165-300 (`/stats`, `/clean` with `expected` and 409 `emails_changed`) · `apps/web/src/lib/emails.ts` lines 18-86 (`filtersOf`, `useSentEmailStats`, `useCleanEmails`) · the `sentEmailStatsSchema` and `cleanEmailsSchema` in `packages/core/src/schemas/` (`grep -rn "sentEmailStatsSchema =" packages/core/src`) · `apps/server/src/routes/logs.ts` · `apps/web/src/pages/LogsPage.tsx`
@@ -858,9 +858,11 @@ Don't change what a message says unless listed; the sink adds an error's message
 **Checks:** `pnpm check:changed --step 46f --e2e e2e/logs.e2e.ts`
 **Done when:** the Logs page shows statistics for the filtered entries (count, size, oldest, newest, per type) and deletes exactly the entries the filters match after a confirmation with the count; the header's Clear logs is gone
 **Commit:** `feat(logs): statistics and delete the filtered entries`
-**Handoff:** -
+**Handoff:**
+-
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · small fixes · e2e locator regex (`entries?` never matched "entry"), a misplaced doc comment in schemas/logs.ts
 
 
 ### Step 46g - Alert when the logs grow large while rotation is off: every N MB (100 by default), again after a dismiss

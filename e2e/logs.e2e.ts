@@ -1,5 +1,5 @@
 import { expect, test } from "./fixtures.ts";
-import { pick, saveChanges } from "./helpers.ts";
+import { clearFilters, openFilter, pick, saveChanges } from "./helpers.ts";
 
 test("logs: settings in the gear page; off says so; on records entries by type and detail", async ({
   page,
@@ -44,6 +44,31 @@ test("logs: settings in the gear page; off says so; on records entries by type a
   const row = (text: string) => table.getByRole("row").filter({ hasText: text });
   await expect(row("refused (409")).toContainText("Warning");
   await expect(row("Created clients/")).toContainText("Clients");
+
+  // Statistics under the table follow the filters (6.8.0 Step 46f), and the delete takes
+  // exactly what they match: the warning entry, while the two info entries stay.
+  await expect(page.getByText("Statistics")).toBeVisible();
+  await expect(page.getByText("Entries", { exact: true })).toBeVisible();
+  const remove = page.getByRole("button", { name: /^Delete \d+ (entry|entries)$/ });
+  await expect(remove).toHaveText("Delete 3 entries");
+  await openFilter(page, "Type");
+  await page.getByRole("checkbox", { name: "Warning", exact: true }).check();
+  await page.getByRole("button", { name: "Apply" }).click();
+  await expect(remove).toHaveText("Delete 1 entry");
+  await remove.click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toContainText("1 log entry is deleted");
+  await dialog.getByRole("button", { name: "Confirm" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(row("refused (409")).toHaveCount(0);
+
+  // No filter: the dialog says the delete takes every entry. Cancel it; the info entries stay.
+  await clearFilters(page);
+  await expect(row("Created clients/")).toBeVisible();
+  await expect(remove).toHaveText("Delete 2 entries");
+  await remove.click();
+  await expect(dialog).toContainText("No filter is on, so this deletes every entry.");
+  await dialog.getByRole("button", { name: "Cancel" }).click();
 
   // Detail Minimum: the next POST's row holds no details, so it shows no arrow.
   await page.goto("/logs/settings");

@@ -9,14 +9,7 @@ import type {
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ListQuery } from "../components/DataTable.tsx";
 import { ApiError, api, uploadWithProgress } from "./api.ts";
-import { useListPage } from "./list.ts";
-
-/** What changes how a list shows, not what it lists (6.6.0 Step 27c). */
-const VIEW_ONLY = ["page", "pageSize", "sort"];
-
-/** The query without page and sort: what the statistics and cleaning share with the table. */
-export const filtersOf = (query: ListQuery): ListQuery =>
-  Object.fromEntries(Object.entries(query).filter(([k]) => !VIEW_ONLY.includes(k)));
+import { filtersOf, useListPage } from "./list.ts";
 
 /** The email history, a page at a time. */
 export const useSentEmails = (query: ListQuery) =>

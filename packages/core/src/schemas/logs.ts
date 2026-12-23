@@ -42,6 +42,30 @@ export type LogEntry = z.infer<typeof logEntrySchema>;
 
 export const logSortFields = ["time", "level", "module", "actor", "message"] as const;
 
+/** What the filtered entries hold, under the table's statistics (6.8.0 Step 46f). */
+export const logStatsSchema = z.object({
+  entries: z.number().int(),
+  /** Bytes of the stored lines, as the table holds them. */
+  size: z.number().int(),
+  oldest: z.string().nullable(),
+  newest: z.string().nullable(),
+  /** Every level, 0 when the filters match none of its entries. */
+  byLevel: z.object({
+    info: z.number().int(),
+    success: z.number().int(),
+    warn: z.number().int(),
+    error: z.number().int(),
+  }),
+});
+export type LogStats = z.infer<typeof logStatsSchema>;
+
+export const deleteLogsSchema = z.object({
+  /** The number of entries the person confirmed; another number now deletes nothing. */
+  expected: z.number().int().min(0),
+});
+export const deleteLogsResultSchema = z.object({ deleted: z.number().int() });
+export type DeleteLogsResult = z.infer<typeof deleteLogsResultSchema>;
+
 /** Logs table column filters (see `listQuery`). */
 export const logFilters = {
   time: { kind: "date" },

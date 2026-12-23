@@ -5,9 +5,8 @@ import {
   type LogLevel,
   logFilters,
 } from "@3d-maker-suite/core";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ScrollText } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "../components/Button.tsx";
 import { ConfirmDialog } from "../components/ConfirmDialog.tsx";
@@ -15,10 +14,11 @@ import { DataTable } from "../components/DataTable.tsx";
 import { EmptyState } from "../components/EmptyState.tsx";
 import { PageHeader } from "../components/PageHeader.tsx";
 import { SettingsLink } from "../components/SettingsLink.tsx";
-import { api } from "../lib/api.ts";
+import { ApiError } from "../lib/api.ts";
 import { useCan } from "../lib/auth.ts";
-import { formatDateTime } from "../lib/format.ts";
-import { useListPage, useUrlListQuery } from "../lib/list.ts";
+import { formatBytes, formatDateTime, formatNumber } from "../lib/format.ts";
+import { filtersOf, useListPage, useUrlListQuery } from "../lib/list.ts";
+import { useDeleteLogs, useLogStats } from "../lib/logs.ts";
 import { usePreferences } from "../lib/preferences.ts";
 import { LEVEL_LABELS, MODULE_LABELS } from "./settings/LogSection.tsx";
 
@@ -31,33 +31,36 @@ const LEVEL_CLASS: Record<LogLevel, string> = {
 
 export function LogsPage() {
   const { t } = useTranslation();
-  const qc = useQueryClient();
   const [query, setQuery] = useUrlListQuery();
   const admin = useCan("settings.logs");
   const { data, isError } = useListPage<LogEntry>(["logs"], "/api/logs", query, 10_000, admin);
   const active = usePreferences().data?.values.logActive;
+  const stats = useLogStats(query);
+  const del = useDeleteLogs(query);
   const [confirming, setConfirming] = useState(false);
-  const clear = useMutation({
-    mutationFn: () => api("DELETE", "/api/logs"),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["logs"] }),
-  });
+  const hasFilters = Object.keys(filtersOf(query)).length > 0;
+  const changed = del.error instanceof ApiError && del.error.code === "logs_changed";
+  const s = stats.data;
+  // A delete that went through: the dialog closes and the refreshed statistics show.
+  useEffect(() => {
+    if (del.isSuccess) {
+      setConfirming(false);
+      del.reset();
+    }
+  }, [del.isSuccess, del]);
   const moduleLabel = (m: string) =>
     m in MODULE_LABELS ? t(MODULE_LABELS[m as keyof typeof MODULE_LABELS]) : m;
+  const figure = (label: string, value: string) => (
+    <div key={label}>
+      <dt className="text-muted text-sm">{label}</dt>
+      <dd className="font-medium tabular-nums">{value}</dd>
+    </div>
+  );
 
   return (
     <>
-      <PageHeader
-        title={t("nav:items.logs.label")}
-        actions={
-          <>
-            <Button variant="danger" disabled={!data?.total} onClick={() => setConfirming(true)}>
-              {t("logs:clear")}
-            </Button>
-            <SettingsLink module="logs" />
-          </>
-        }
-      />
-      {(isError || clear.isError) && (
+      <PageHeader title={t("nav:items.logs.label")} actions={<SettingsLink module="logs" />} />
+      {isError && (
         <p role="alert" className="text-bad">
           {t("logs:loadError")}
         </p>
@@ -138,18 +141,57 @@ export function LogsPage() {
           />
         )
       )}
-      <ConfirmDialog
-        open={confirming}
-        title={t("logs:clearTitle")}
-        description={t("logs:clearConfirm")}
-        confirmLabel={t("logs:clear")}
-        destructive
-        onCancel={() => setConfirming(false)}
-        onConfirm={() => {
-          setConfirming(false);
-          clear.mutate();
-        }}
-      />
+      {s && (
+        <div className="grid gap-2">
+          <h3 className="text-sm font-semibold">{t("logs:stats.title")}</h3>
+          {hasFilters && <p className="text-sm text-muted">{t("logs:stats.filtered")}</p>}
+          <dl className="grid grid-cols-2 gap-x-6 gap-y-2 sm:grid-cols-3">
+            {figure(t("logs:stats.entries"), formatNumber(s.entries))}
+            {figure(t("logs:stats.size"), formatBytes(s.size))}
+            {figure(t("logs:stats.oldest"), s.oldest ? formatDateTime(s.oldest) : "—")}
+            {figure(t("logs:stats.newest"), s.newest ? formatDateTime(s.newest) : "—")}
+            {LOG_LEVELS.map((l) => figure(t(LEVEL_LABELS[l]), formatNumber(s.byLevel[l])))}
+          </dl>
+        </div>
+      )}
+      {s && (
+        <Button
+          variant="danger"
+          disabled={s.entries === 0}
+          onClick={() => {
+            del.reset();
+            setConfirming(true);
+          }}
+        >
+          {t("logs:delete.button", { count: s.entries })}
+        </Button>
+      )}
+      {confirming && s && (
+        <ConfirmDialog
+          open
+          title={t("logs:delete.button", { count: s.entries })}
+          destructive
+          busy={del.isPending}
+          description={[
+            t("logs:delete.body", { count: s.entries }),
+            !hasFilters && t("logs:delete.all"),
+            changed && t("logs:delete.changed"),
+          ]
+            .filter(Boolean)
+            .join("\n")}
+          onConfirm={() => del.mutate(s.entries)}
+          onCancel={() => {
+            del.reset();
+            setConfirming(false);
+          }}
+        >
+          {del.isError && !changed && (
+            <p role="alert" className="text-bad">
+              {t("logs:delete.error")}
+            </p>
+          )}
+        </ConfirmDialog>
+      )}
     </>
   );
 }

@@ -8,7 +8,7 @@ Open it from **Settings**, on the **Logs** tab. The gear at the top right opens 
 
 ## Who can use it
 
-People with the **Logs** right. It lets them read the log, clear it and change what is logged. Without the right, the tab is hidden. It works the same with or without a hub, and with or without user accounts.
+People with the **Logs** right. It lets them read the log, delete entries and change what is logged. Without the right, the tab is hidden. It works the same with or without a hub, and with or without user accounts.
 
 ## Before you start
 
@@ -61,9 +61,11 @@ Syncs, slicer installs, spool usage pushes, recorded prints, project scans, slic
 
 **System**, **Printers**, **Accessories**, **Maintenance**, **Filament**, **Projects**, **Prints**, **Quotes**, **Orders**, **Clients**, **Stats**, **Alerts**, **Import**, **Integrations**, **Backups** and **Settings**.
 
-### Clear logs
+### Statistics and delete
 
-**Clear logs** at the top right asks **Clear all logs?** and says **Every log entry is deleted. This can't be undone.** The button is off while the table is empty. Clearing doesn't turn logging off.
+**Statistics** under the table show how many entries there are, how much they take, their oldest and newest time, and how many of each type. The figures follow the filters: with a filter on, a line **These figures are for the entries the filters match.** appears under the title.
+
+**Delete N entries** under the figures asks first, with the same count, and deletes exactly the entries the filters match. It can't be undone, and it is off when no entry matches. With no filter on, the dialog says **No filter is on, so this deletes every entry.** If the logs changed between opening the dialog and confirming, it shows the new count and asks again. Deleting doesn't turn logging off.
 
 ## Logs settings
 
@@ -111,8 +113,10 @@ Entries live in the app's database, so they are kept with your data and included
 
 ### Keep the log small
 
-1. Open the gear.
-2. Keep only the types you need ticked, untick the modules you don't need, keep **Log rotation** on, and lower **Keep for (days)** or **Maximum entries**.
+1. Filter the list to what you want to remove, such as **Type** = **Info** or an older **Time**.
+2. Press **Delete N entries** under the table and confirm.
+
+The gear also helps: keep only the types you need ticked, untick the modules you don't need, keep **Log rotation** on, and lower **Keep for (days)** or **Maximum entries**.
 
 ## Related settings
 

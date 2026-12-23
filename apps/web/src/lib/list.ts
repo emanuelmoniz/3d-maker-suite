@@ -5,6 +5,13 @@ import type { ListQuery } from "../components/DataTable.tsx";
 import { api } from "./api.ts";
 import { useTagsEnabled } from "./tags.ts";
 
+/** What changes how a list shows, not what it lists (6.6.0 Step 27c). */
+const VIEW_ONLY = ["page", "pageSize", "sort"];
+
+/** The query without page and sort: what the statistics and actions share with the table. */
+export const filtersOf = (query: ListQuery): ListQuery =>
+  Object.fromEntries(Object.entries(query).filter(([k]) => !VIEW_ONLY.includes(k)));
+
 /** One page of a list endpoint. `key` is the invalidation prefix, e.g. ["printers", "list"]. */
 export const useListPage = <T>(
   key: readonly unknown[],

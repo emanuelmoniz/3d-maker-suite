@@ -5,9 +5,9 @@ import { Button } from "../../components/Button.tsx";
 import { ConfirmDialog } from "../../components/ConfirmDialog.tsx";
 import { Section } from "../../components/Section.tsx";
 import { ApiError } from "../../lib/api.ts";
-import { filtersOf, useCleanEmails, useSentEmailStats } from "../../lib/emails.ts";
+import { useCleanEmails, useSentEmailStats } from "../../lib/emails.ts";
 import { formatBytes, formatDate, formatNumber } from "../../lib/format.ts";
-import { useUrlListQuery } from "../../lib/list.ts";
+import { filtersOf, useUrlListQuery } from "../../lib/list.ts";
 import { EmailsTable } from "./EmailsTable.tsx";
 
 /** Each clean action: its keys and the `cleanable` count it reads. */

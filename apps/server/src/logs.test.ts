@@ -180,24 +180,61 @@ describe("logs", () => {
     expect(all).not.toContain("a@b.co");
   });
 
-  it("lists with filters and sort, and clears", async () => {
-    const { req } = await setup();
-    await req("PATCH", "/api/preferences", {
-      logActive: true,
-      logLevels: allTypes,
-      logDetail: "normal",
+  it("statistics and delete follow the filters", async () => {
+    const { db, req, rows } = await setup();
+    db.insert(schema.logs)
+      .values([
+        {
+          time: "2026-01-01T00:00:00.000Z",
+          level: "info",
+          module: "clients",
+          message: "a",
+          size: 10,
+        },
+        {
+          time: "2026-01-02T00:00:00.000Z",
+          level: "error",
+          module: "system",
+          message: "b",
+          size: 20,
+        },
+        {
+          time: "2026-01-03T00:00:00.000Z",
+          level: "error",
+          module: "system",
+          message: "c",
+          size: 30,
+        },
+      ])
+      .run();
+    const all = (await req("GET", "/api/logs/stats")).json();
+    expect(all).toMatchObject({
+      entries: 3,
+      size: 60,
+      oldest: "2026-01-01T00:00:00.000Z",
+      newest: "2026-01-03T00:00:00.000Z",
+      byLevel: { info: 1, success: 0, warn: 0, error: 2 },
     });
-    await req("POST", "/api/clients", { name: "Ana", mobile: "911" });
-    await req("POST", "/api/clients", { name: "" });
-    const warn = (await req("GET", "/api/logs?level=warn")).json();
-    expect(warn.items.map((r: { message: string }) => r.message)).toEqual([
-      "POST clients refused (400 validation_error): Invalid request",
-    ]);
-    const bySeverity = (await req("GET", "/api/logs?sort=-level")).json();
-    expect(bySeverity.items[0].level).toBe("warn");
-    expect((await req("GET", "/api/logs?message=Created")).json().total).toBe(1);
-    expect((await req("DELETE", "/api/logs")).statusCode).toBe(204);
-    expect((await req("GET", "/api/logs")).json().total).toBe(0);
+    const errs = (await req("GET", "/api/logs/stats?level=error")).json();
+    expect(errs).toMatchObject({
+      entries: 2,
+      size: 50,
+      byLevel: { info: 0, success: 0, warn: 0, error: 2 },
+    });
+
+    const gone = await req("POST", "/api/logs/delete?level=error", { expected: 2 });
+    expect(gone.statusCode).toBe(200);
+    expect(gone.json()).toEqual({ deleted: 2 });
+    expect(rows().map((r) => r.message)).toEqual(["a"]);
+
+    // Another number matches than was confirmed: nothing is deleted.
+    const refused = await req("POST", "/api/logs/delete", { expected: 5 });
+    expect(refused.statusCode).toBe(409);
+    expect(refused.json().error.code).toBe("logs_changed");
+    expect(refused.json().error.details).toEqual({ count: 1 });
+    expect(rows()).toHaveLength(1);
+
+    expect((await req("DELETE", "/api/logs")).statusCode).toBe(404);
   });
 
   it("prunes by age, then by count", async () => {
