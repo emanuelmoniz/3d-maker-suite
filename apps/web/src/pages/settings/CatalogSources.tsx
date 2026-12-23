@@ -356,7 +356,7 @@ function AccountPresets({
 
 /**
  * A filament database (ADR-0029): the copy the app has and where it came from, the check for a
- * newer one (catalog manage), Choose brands, its four catalog lines and the credit.
+ * newer one (catalog manage), Choose brands, its four catalog lines, its OrcaSlicer presets and the credit.
  */
 function FilamentDatabaseBlock({
   integration: i,
@@ -368,7 +368,8 @@ function FilamentDatabaseBlock({
   const { t } = useTranslation();
   const manage = useCan("catalog", "manage");
   const admin = useCan("integrations.manage");
-  const name = useAdapterName()(i.adapterId);
+  const adapterName = useAdapterName();
+  const name = adapterName(i.adapterId);
   const refresh = useRefreshFilamentDatabase(i.id);
   const result = refresh.data;
   return (
@@ -417,6 +418,12 @@ function FilamentDatabaseBlock({
       <PolicyLines integration={i} types={FILAMENT_DB_TYPES} title={name} how={false} />
       {i.policies.some((p) => FILAMENT_DB_TYPES.includes(p.type) && p.scope === "all") && (
         <p className="max-w-prose text-muted">{t("settings:sources.filamentDb.allHint")}</p>
+      )}
+      {i.capabilities.includes("userFilamentPresets") && (
+        <SlicerGroup id={`filament-db-${i.id}-orca-slicer`} name={adapterName("orca-slicer")}>
+          <PolicyLines integration={i} types={["userFilamentPresets"]} title={name} how={false} />
+          <p className="max-w-prose text-muted">{t("settings:sources.filamentDb.presetsHint")}</p>
+        </SlicerGroup>
       )}
       <p className="max-w-prose text-muted">
         <Trans

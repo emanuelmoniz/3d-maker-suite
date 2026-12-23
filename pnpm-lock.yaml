@@ -521,9 +521,22 @@ importers:
       '@3d-maker-suite/core':
         specifier: workspace:*
         version: link:../../core
+      yauzl:
+        specifier: ^3.4.0
+        version: 3.4.0
       zod:
         specifier: ^4.6.5
         version: 4.6.5
+    devDependencies:
+      '@types/yauzl':
+        specifier: ^3.4.0
+        version: 3.4.0
+      '@types/yazl':
+        specifier: ^3.3.1
+        version: 3.3.1
+      yazl:
+        specifier: ^3.3.1
+        version: 3.3.1
 
   packages/adapters/orca:
     dependencies:

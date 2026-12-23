@@ -1,11 +1,13 @@
 import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { orcaSlicerAdapter, orcaSlicerServerAdapter } from "@3d-maker-suite/adapter-orca";
 import {
   type FilamentCatalog,
   filamentCatalogSchema,
   type IntegrationAdapter,
   IntegrationError,
+  type UserPresetEntry,
 } from "@3d-maker-suite/core";
 import { openDb, schema } from "@3d-maker-suite/db";
 import { eq } from "drizzle-orm";
@@ -46,10 +48,39 @@ const catalog: FilamentCatalog = filamentCatalogSchema.parse({
 
 const state = { versions: 0, fail: false };
 
+// The database's OrcaSlicer presets (Step 22e): one of a Catalog brand, one of another.
+const presetFiles: Record<string, { brand: string; json: Record<string, unknown> }> = {
+  "Bambu Lab PLA Matte (OFD).json": {
+    brand: "Bambu Lab",
+    json: {
+      name: "Bambu Lab PLA Matte (OFD)",
+      from: "User",
+      filament_vendor: ["Bambu Lab"],
+      filament_type: ["PLA"],
+      nozzle_temperature: ["220"],
+    },
+  },
+  "Other Brand PLA Basic (OFD).json": {
+    brand: "Other Brand",
+    json: {
+      name: "Other Brand PLA Basic (OFD)",
+      from: "User",
+      filament_vendor: ["Other Brand"],
+      filament_type: ["PLA"],
+    },
+  },
+};
+
 const adapter: IntegrationAdapter = {
   id: "testdb",
   kind: "host",
-  capabilities: ["filamentBrands", "filamentMaterials", "filamentNames", "filamentColors"],
+  capabilities: [
+    "filamentBrands",
+    "filamentMaterials",
+    "filamentNames",
+    "filamentColors",
+    "userFilamentPresets",
+  ],
   configSchema: z.object({}),
   secretsSchema: z.object({}),
   bundledCatalog: () => catalog,
@@ -62,6 +93,18 @@ const adapter: IntegrationAdapter = {
         return catalog.version;
       },
       fetch: async () => catalog,
+    },
+    userPresets: {
+      library: "orca-slicer",
+      list: async (): Promise<UserPresetEntry[]> =>
+        Object.entries(presetFiles).map(([id, f]) => ({
+          id,
+          kind: "filament",
+          name: String(f.json.name),
+          updatedAt: "2026.12.22",
+          brand: f.brand,
+        })),
+      get: async (id) => structuredClone(presetFiles[id]?.json ?? {}),
     },
   }),
 };
@@ -94,7 +137,10 @@ beforeEach(async () => {
   );
   db = openDb(":memory:");
   dataDir = mkdtempSync(join(tmpdir(), "ofd-sync-"));
-  app = await buildApp(db, false, dataDir, { adapters: [adapter] });
+  app = await buildApp(db, false, dataDir, {
+    adapters: [adapter, orcaSlicerAdapter(), orcaSlicerServerAdapter()],
+  });
+  db.insert(schema.settings).values({ key: "hubEnabled", value: true }).run();
   bambu = db.insert(schema.filamentBrands).values({ name: "Bambu Lab" }).returning().get().id;
   db.insert(schema.filamentMaterials).values({ name: "PA6-CF" }).run();
   const res = await app.inject({
@@ -163,6 +209,7 @@ describe("a filament database's Catalog lines (6.8.0 Step 22c)", () => {
       "filamentMaterials imported",
       "filamentNames imported",
       "filamentColors imported",
+      "userFilamentPresets imported",
     ]);
   });
 
@@ -292,5 +339,68 @@ describe("a filament database's Catalog lines (6.8.0 Step 22c)", () => {
     expect(run.status).toBe("ok");
     expect(state.versions).toBe(2);
     expect(colors()).toHaveLength(2);
+  });
+});
+
+describe("a filament database's OrcaSlicer presets (6.8.0 Step 22e)", () => {
+  const TYPE = "userFilamentPresets";
+  const presets = () =>
+    db
+      .select({ name: schema.slicerPresets.name, library: schema.slicerPresets.library })
+      .from(schema.slicerPresets)
+      .all()
+      .map((p) => `${p.library}: ${p.name}`)
+      .sort();
+  const run = async () => {
+    const res = await app.inject({
+      method: "PATCH",
+      url: `/api/integrations/${id}`,
+      payload: { policies: [{ type: TYPE, mode: "auto" }] },
+    });
+    expect(res.statusCode).toBe(200);
+    return sync(TYPE);
+  };
+  const scope = async (value: "all" | "imported") =>
+    app.inject({
+      method: "PATCH",
+      url: `/api/integrations/${id}`,
+      payload: { policies: [{ type: TYPE, scope: value }] },
+    });
+
+  it("starts manual and only for your brands", async () => {
+    const res = await app.inject({ method: "GET", url: "/api/integrations" });
+    const line = (
+      res.json() as { id: string; policies: { type: string; mode: string; scope: string }[] }[]
+    )
+      .find((i) => i.id === id)
+      ?.policies.find((p) => p.type === TYPE);
+    expect(line).toMatchObject({ mode: "manual", scope: "imported" });
+    const row = db
+      .select()
+      .from(schema.syncPolicies)
+      .all()
+      .find((p) => p.integrationId === id && p.type === TYPE);
+    expect(row).toMatchObject({ mode: "manual", scope: "imported" });
+  });
+
+  it("scope imported places only the presets of a Catalog brand in the OrcaSlicer library", async () => {
+    expect((await run()).status).toBe("ok");
+    expect(presets()).toEqual(["orca-slicer: Bambu Lab PLA Matte (OFD)"]);
+    // The scope stays what it was after a run saved its cursor.
+    const row = db
+      .select()
+      .from(schema.syncPolicies)
+      .all()
+      .find((p) => p.integrationId === id && p.type === TYPE);
+    expect(row?.scope).toBe("imported");
+  });
+
+  it("scope all places both", async () => {
+    expect((await scope("all")).statusCode).toBe(200);
+    expect((await run()).status).toBe("ok");
+    expect(presets()).toEqual([
+      "orca-slicer: Bambu Lab PLA Matte (OFD)",
+      "orca-slicer: Other Brand PLA Basic (OFD)",
+    ]);
   });
 });

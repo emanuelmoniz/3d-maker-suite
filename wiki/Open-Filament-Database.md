@@ -27,7 +27,7 @@ Only one Open Filament Database can be set up. Once it is, the card has no add b
 
 ## What it adds
 
-The database feeds the Catalog with filament data, so a scan can find a color by the code on its box. It is a source of the Catalog with four lines, each synced like any other [source](Sources-and-Sync.md):
+The database feeds the Catalog with filament data, so a scan can find a color by the code on its box. It is a source of the Catalog with four lines and one line of presets, each synced like any other [source](Sources-and-Sync.md):
 
 - **Filament brands**: the brands.
 - **Filament materials**: the materials the colors are made of.
@@ -37,6 +37,8 @@ The database feeds the Catalog with filament data, so a scan can find a color by
 **Only the brands you have.** The database lists about 190 brands and over 16,000 colors, so its lines start on **Only what I already have**: a sync adds the names, colors and materials of the filament brands your Catalog has already, and no other brand. You can set a line to take everything, but it is never the default.
 
 **Choose brands** on its card in [Catalog settings](Catalog-Settings.md) → **Sources** adds other brands (it lists only filament brands): tick the brands you want, and the app adds each one with its materials, filament names and colors, after one backup. It only adds; what you have already changes only through a sync. That card also says which copy the app has and has **Check for a newer version**, which answers with the latest version or the updated one.
+
+**OrcaSlicer presets.** Under an **OrcaSlicer** heading its card has a fifth line, **Filament user presets**: a filament preset for each filament in the database, such as *Bambu Lab PLA Matte (OFD)*. Each one sets the filament's temperatures and density, and says which of OrcaSlicer's generic presets it builds on. Retraction and pressure advance are not in them: they come from that generic preset, as OFD says. They are imported as they are, with no conversion, so they work in OrcaSlicer only: Bambu Studio has none of the system presets they build on. Like an account's user presets, the line is read when you ask (**Manual**), and it starts on **Only what I already have**, so a sync imports the presets of your Catalog's filament brands and no others. A preset that builds on a system preset the server can't read waits for you in the review, as any user preset does.
 
 **Logos.** A brand that has no logo gets the database's one when its brands line syncs (PNG, JPEG or WebP only, never SVG). A logo you uploaded yourself is never replaced, and one you removed is not brought back.
 

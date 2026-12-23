@@ -5,6 +5,7 @@ import {
   type IntegrationInstance,
 } from "@3d-maker-suite/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import yazl from "yazl";
 import { baseUrl, ofdAdapter } from "./index.ts";
 
 // The faked fetch serves OFD's three paths: the index, the gzipped catalog and the logo index.
@@ -44,6 +45,39 @@ const all = {
   ],
 };
 
+// OrcaSlicer's bundle: every preset is one `<Brand> <Name> (OFD).json`; `zipDown` fails the zip.
+const orca = {
+  "Bambu Lab PLA Matte (OFD).json": {
+    name: "Bambu Lab PLA Matte (OFD)",
+    from: "User",
+    inherits: "Generic PLA @System",
+    filament_vendor: ["Bambu Lab"],
+    filament_type: ["PLA"],
+    nozzle_temperature: ["220"],
+  },
+  "3DEA PETG (OFD).json": {
+    name: "3DEA PETG (OFD)",
+    from: "User",
+    inherits: "Generic PETG @System",
+    filament_vendor: ["3DEA"],
+    filament_type: ["PETG"],
+  },
+};
+let zipDown = false;
+const goodZip = (): Promise<Buffer> =>
+  new Promise((resolve, reject) => {
+    const z = new yazl.ZipFile();
+    for (const [file, json] of Object.entries(orca))
+      z.addBuffer(Buffer.from(JSON.stringify(json)), file);
+    z.addBuffer(Buffer.from("read me"), "README.txt");
+    z.end();
+    const chunks: Buffer[] = [];
+    z.outputStream.on("data", (c: Buffer) => chunks.push(c));
+    z.outputStream.on("end", () => resolve(Buffer.concat(chunks)));
+    z.outputStream.on("error", reject);
+  });
+
+let zipBytes = goodZip;
 let mode: "gzip" | "plain" | "gzip-as-json" = "gzip";
 let down = false;
 let badIndex = false;
@@ -76,6 +110,11 @@ async function handle(input: string, init: RequestInit = {}): Promise<Response> 
       },
     });
   }
+  if (url.pathname === "/orcaslicer/index.json") return Response.json({ version: "2026.12.22" });
+  if (url.pathname === "/orcaslicer/bundles/all.zip")
+    return zipDown
+      ? new Response("no", { status: 503 })
+      : new Response(new Uint8Array(await zipBytes()));
   if (url.pathname === "/api/v1/brands/logo/index.json") {
     if (logoFail) return new Response("nope", { status: 500 });
     return Response.json({
@@ -91,6 +130,8 @@ beforeEach(() => {
   down = false;
   badIndex = false;
   logoFail = false;
+  zipDown = false;
+  zipBytes = goodZip;
   calls.length = 0;
   infos.length = 0;
   vi.stubGlobal("fetch", vi.fn(handle));
@@ -163,5 +204,56 @@ describe("ofdAdapter", () => {
       "GET /json/all.json.gz",
       "GET /api/v1/brands/logo/index.json",
     ]);
+  });
+});
+
+describe("ofdAdapter user presets (6.8.0 Step 22e)", () => {
+  const presets = () => {
+    const p = instance().userPresets;
+    if (!p) throw new Error("no userPresets");
+    return p;
+  };
+
+  it("lists one entry per preset file with its brand, for OrcaSlicer", async () => {
+    expect(ofdAdapter().capabilities).toContain("userFilamentPresets");
+    const source = presets();
+    expect(source.library).toBe("orca-slicer");
+    const list = await source.list();
+    expect(list.sort((a, b) => a.id.localeCompare(b.id))).toEqual([
+      {
+        id: "3DEA PETG (OFD).json",
+        kind: "filament",
+        name: "3DEA PETG (OFD)",
+        updatedAt: "2026.12.22",
+        brand: "3DEA",
+      },
+      {
+        id: "Bambu Lab PLA Matte (OFD).json",
+        kind: "filament",
+        name: "Bambu Lab PLA Matte (OFD)",
+        updatedAt: "2026.12.22",
+        brand: "Bambu Lab",
+      },
+    ]);
+  });
+
+  it("gets a preset as the file has it, with the zip downloaded once", async () => {
+    const source = presets();
+    await source.list();
+    expect(await source.get("Bambu Lab PLA Matte (OFD).json")).toEqual(
+      orca["Bambu Lab PLA Matte (OFD).json"],
+    );
+    expect(calls.filter((c) => c.path.endsWith("all.zip"))).toHaveLength(1);
+    await expect(source.get("nothing.json")).rejects.toMatchObject({ code: "api_changed" });
+  });
+
+  it("a failed or unreadable download throws, never a short list", async () => {
+    zipDown = true;
+    await expect(presets().list()).rejects.toMatchObject({ code: "unreachable" });
+    zipDown = false;
+    zipBytes = async () => Buffer.from("not a zip");
+    await expect(presets().list()).rejects.toMatchObject({ code: "api_changed" });
+    down = true;
+    await expect(presets().list()).rejects.toMatchObject({ code: "unreachable" });
   });
 });

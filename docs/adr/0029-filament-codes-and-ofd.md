@@ -15,7 +15,7 @@ Adding many spools from one order is slow: each spool needs its brand, material,
 - **Codes are a product's**, not a spool's: a spool count per line, with no code table beside each spool.
 - **Open Filament Database.** Steps 21 to 22e add the OFD integration (an adapter that only downloads OFD's public files), its sync into these tables, and a copy of OFD bundled with the app and refreshed at every release. The scan looks a code up in this order: the Catalog's codes, then the bundled OFD copy, then by hand. The code a person scans is never sent anywhere.
 - **Rights.** Names and colors are Catalog tables: adding or changing one by hand needs `catalog` manage, like brands and materials. A code is the filament's: filament write adds, changes or removes one (a scan does it). A color found in OFD is imported with filament write, as a sync would do it. Reading follows the other Catalog tables (printers, filament or catalog read; codes: filament or catalog read).
-- **OFD's OrcaSlicer presets** are imported as they are, with no conversion for Bambu Studio. A multi-color OFD color keeps its first hex. A new spool keeps 1000 g.
+- **OFD's OrcaSlicer presets** are imported as they are, with no conversion for Bambu Studio (Step 22e: the source's `userFilamentPresets` line, manual, scope `imported` by default, into the OrcaSlicer library like an account's user presets, ADR-0019). A multi-color OFD color keeps its first hex. A new spool keeps 1000 g.
 - **Deleting.** A name with colors can't be deleted (409 `in_use`); a color's codes go with it, and its spools only lose the link. A brand or material with names can't be deleted either.
 
 ## Rejected options

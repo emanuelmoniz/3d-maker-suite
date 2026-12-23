@@ -33,6 +33,8 @@ Presets come only from a slicer. There is no add button. Under the preset tables
 
 **Where is the config folder, and what do I zip?** opens the steps for each slicer on Windows, macOS and Linux.
 
+The [Open Filament Database](Open-Filament-Database.md) is a source of OrcaSlicer user filament presets: one for each filament of the brands you have, imported as they are. They need OrcaSlicer, because Bambu Studio can't use them.
+
 After the first import, the app re-reads the files when the slicer's files change, or when you press **Sync**. A slicer update that adds new system presets is picked up the same way.
 
 ## Printer presets

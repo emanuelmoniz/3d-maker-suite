@@ -64,10 +64,16 @@ function readCursor(db: Db, integrationId: string, type: UserPresetType): Cursor
   }
 }
 
-function saveCursor(db: Db, integrationId: string, type: UserPresetType, c: Cursor) {
+function saveCursor(
+  db: Db,
+  integrationId: string,
+  type: UserPresetType,
+  c: Cursor,
+  adapter?: IntegrationAdapter,
+) {
   const cursor = JSON.stringify(c);
   db.insert(syncPolicies)
-    .values({ integrationId, type, ...defaultPolicy(type), mode: "manual", cursor })
+    .values({ integrationId, type, ...defaultPolicy(type, adapter), mode: "manual", cursor })
     .onConflictDoUpdate({
       target: [syncPolicies.integrationId, syncPolicies.type],
       set: { cursor },
@@ -133,7 +139,24 @@ export async function fetchCloudPresets(
   const dir = cloudPresetsDir(dataDir, row.id);
   const folder = folderOf(dir, kind);
   const cursor = readCursor(db, row.id, type);
-  const listed = (await source.list()).filter((e) => e.kind === kind);
+  const adapter = adapters.find((a) => a.id === row.adapterId);
+  // "Only what I have": a source that names each preset's brand (a filament database) keeps the
+  // ones of a Catalog brand; a preset with no brand (an account's own) is always kept.
+  const brands =
+    policyOf(db, row.id, type, adapter).scope === "imported"
+      ? new Set(
+          db
+            .select({ name: schema.filamentBrands.name })
+            .from(schema.filamentBrands)
+            .all()
+            .map((b) => b.name.trim().toLowerCase()),
+        )
+      : undefined;
+  const listed = (await source.list()).filter(
+    (e) =>
+      e.kind === kind &&
+      (!brands || e.brand === undefined || brands.has(e.brand.trim().toLowerCase())),
+  );
   const fresh: [string, Record<string, unknown>][] = [];
   for (const e of listed) {
     const file = join(folder, presetFileName(e.name));
@@ -145,10 +168,13 @@ export async function fetchCloudPresets(
   for (const [file, json] of fresh) writeFileSync(file, presetText(json, "    "));
   const keep = new Set(listed.map((e) => presetFileName(e.name)));
   for (const f of readdirSync(folder)) if (!keep.has(f)) rmSync(join(folder, f), { force: true });
-  saveCursor(db, row.id, type, {
-    ...cursor,
-    ids: Object.fromEntries(listed.map((e) => [e.id, e.updatedAt])),
-  });
+  saveCursor(
+    db,
+    row.id,
+    type,
+    { ...cursor, ids: Object.fromEntries(listed.map((e) => [e.id, e.updatedAt])) },
+    adapter,
+  );
   return { lib, dir };
 }
 
@@ -276,7 +302,13 @@ export async function placeCloudPresets(
     if (hold) placed[name] = { ...p, held: true };
     else if (removeCopy(db, dataDir, adapters, library, kind, name, p, by)) delete placed[name];
   }
-  saveCursor(db, row.id, type, { ...cursor, placed });
+  saveCursor(
+    db,
+    row.id,
+    type,
+    { ...cursor, placed },
+    adapters.find((a) => a.id === row.adapterId),
+  );
 }
 
 /**
@@ -298,5 +330,11 @@ export function deleteCloudCopy(
   if (!removeCopy(db, dataDir, adapters, library, kindOf(type), name, p, { device: row.adapterId }))
     return;
   const { [name]: _, ...placed } = cursor.placed;
-  saveCursor(db, row.id, type, { ...cursor, placed });
+  saveCursor(
+    db,
+    row.id,
+    type,
+    { ...cursor, placed },
+    adapters.find((a) => a.id === row.adapterId),
+  );
 }

@@ -482,7 +482,7 @@ export const integrationsRoutes =
               .values({
                 integrationId: row.id,
                 type,
-                ...defaultPolicy(type),
+                ...defaultPolicy(type, adapter),
                 mode: accountMode(type),
               })
               .run();

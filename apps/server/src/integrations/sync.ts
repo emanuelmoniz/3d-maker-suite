@@ -793,15 +793,16 @@ export function createSyncer(
    * marks the change as seen, or the alert would be lost for good.
    */
   function holdForReview(
-    integrationId: string,
+    row: ReturnType<typeof rowOf>,
     type: SyncType,
     rows: ImportPreviewRow[],
     gone: ImportGone[],
     at: string,
   ) {
+    const integrationId = row.id;
     const set = { pending: rows.length + gone.length, goneInUse: inUse(gone) };
     db.insert(syncPolicies)
-      .values({ integrationId, type, ...defaultPolicy(type), ...set })
+      .values({ integrationId, type, ...defaultPolicy(type, adapterOf(row)), ...set })
       .onConflictDoUpdate({ target: [syncPolicies.integrationId, syncPolicies.type], set })
       .run();
     logLeft(integrationId, type, [...rows.map(leftEntry), ...gone.map(goneEntry)], at);
@@ -913,7 +914,7 @@ export function createSyncer(
         }
         const at = new Date().toISOString();
         db.transaction(() => {
-          for (const { type, left, gone } of waiting) holdForReview(row.id, type, left, gone, at);
+          for (const { type, left, gone } of waiting) holdForReview(row, type, left, gone, at);
           db.update(integrations)
             .set({ catalogFingerprint: now })
             .where(eq(integrations.id, row.id))
@@ -1035,7 +1036,7 @@ export function createSyncer(
           } else {
             const gone = goneRows(db, review, stored);
             db.transaction(() => {
-              holdForReview(row.id, type, left, gone, new Date().toISOString());
+              holdForReview(row, type, left, gone, new Date().toISOString());
               see();
             });
           }

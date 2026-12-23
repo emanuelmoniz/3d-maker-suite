@@ -85,7 +85,8 @@
       "offline": "Couldn't reach the database. The app keeps using its copy.",
       "credit": "Filament data from <0>Open Filament Database</0>",
       "creditName": "Open Filament Database",
-      "allHint": "Everything adds every brand and color of the database, about 16,700 colors. Only what I have keeps your Catalog to your brands."
+      "allHint": "Everything adds every brand and color of the database, about 16,700 colors. Only what I have keeps your Catalog to your brands.",
+      "presetsHint": "OrcaSlicer presets made from the database's temperatures and density. They need OrcaSlicer: Bambu Studio can't use them."
     },
     "catalog": {
       "source": "Server's slicer",

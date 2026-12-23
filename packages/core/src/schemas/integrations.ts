@@ -522,8 +522,8 @@ const WEEKLY: readonly Capability[] = [
   "filamentNames",
   "filamentColors",
 ];
-/** The Catalog lines a filament database syncs. */
-const FILAMENT_LINES: readonly Capability[] = WEEKLY.slice(2);
+/** The lines a filament database syncs: the Catalog's four and its OrcaSlicer filament presets. */
+const FILAMENT_LINES: readonly Capability[] = [...WEEKLY.slice(2), "userFilamentPresets"];
 /**
  * What a type does until the user changes it (no stored row). Printers and prints sync on their
  * own, and a slicer's catalog and presets follow its files on their own; spools are imported by
@@ -538,7 +538,12 @@ export const defaultPolicy = (
   ...(type === "prints"
     ? { mode: "auto", frequency: "1h" }
     : {
-        mode: type === "printers" || isCatalogType(type) ? "auto" : "manual",
+        // A filament database's presets are read when you ask, like an account's (ADR-0019).
+        mode:
+          (type === "printers" || isCatalogType(type)) &&
+          !(adapter?.bundledCatalog && isUserPresetType(type))
+            ? "auto"
+            : "manual",
         frequency: WEEKLY.includes(type) ? "1w" : "1d",
       }),
   // 192 brands and ~16,700 colors: "only what I have" until you choose otherwise (6.8.0 Step 22c).

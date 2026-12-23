@@ -7,6 +7,7 @@ import {
   type IntegrationContext,
   IntegrationError,
 } from "@3d-maker-suite/core";
+import yauzl from "yauzl";
 import { z } from "zod";
 import { convert, type LogoEntry } from "./convert.ts";
 
@@ -66,6 +67,52 @@ async function versionOf(scope: Scope): Promise<string> {
   return r.data.version;
 }
 
+/** A preset file in the zip is a few KB; one over this is not one. */
+const MAX_PRESET_BYTES = 1024 * 1024;
+const CACHE_MS = 60_000;
+
+const presetIndexSchema = z.object({ version: z.string() });
+
+/** Every `.json` of the zip as parsed JSON, by file name. Anything unreadable is `api_changed`. */
+function readPresets(bytes: Buffer): Promise<Map<string, Record<string, unknown>>> {
+  return new Promise((resolve, reject) => {
+    const files = new Map<string, Record<string, unknown>>();
+    const fail = () => reject(new IntegrationError("api_changed"));
+    yauzl.fromBuffer(bytes, { lazyEntries: true }, (err, zip) => {
+      if (err || !zip) return fail();
+      zip.on("error", fail);
+      zip.on("end", () => resolve(files));
+      zip.on("entry", (entry: yauzl.Entry) => {
+        if (/\/$/.test(entry.fileName) || !/\.json$/i.test(entry.fileName)) return zip.readEntry();
+        if (entry.uncompressedSize > MAX_PRESET_BYTES) return fail();
+        zip.openReadStream(entry, (e, stream) => {
+          if (e || !stream) return fail();
+          const chunks: Buffer[] = [];
+          stream.on("data", (c: Buffer) => chunks.push(c));
+          stream.on("error", fail);
+          stream.on("end", () => {
+            try {
+              const json: unknown = JSON.parse(Buffer.concat(chunks).toString("utf8"));
+              if (!json || typeof json !== "object" || Array.isArray(json)) return fail();
+              files.set(entry.fileName, json as Record<string, unknown>);
+              zip.readEntry();
+            } catch {
+              fail();
+            }
+          });
+        });
+      });
+      zip.readEntry();
+    });
+  });
+}
+
+/** `filament_vendor` is a list in a preset ("Bambu Lab"), sometimes plain text. */
+const vendorOf = (json: Record<string, unknown>) => {
+  const v = Array.isArray(json.filament_vendor) ? json.filament_vendor[0] : json.filament_vendor;
+  return typeof v === "string" && v.trim() ? v.trim() : undefined;
+};
+
 /** The copy of the catalog shipped with the app (Step 21b): read once, kept in memory; missing or
  * invalid gives null and a warning, never a crash. `pnpm filaments:update` refreshes the file. */
 let bundled: FilamentCatalog | null | undefined;
@@ -90,12 +137,43 @@ export function ofdAdapter(): IntegrationAdapter {
     kind: "host",
     bundledCatalog,
     // The Catalog lines, synced from the copy the server keeps (6.8.0 Step 22c).
-    capabilities: ["filamentBrands", "filamentMaterials", "filamentNames", "filamentColors"],
+    capabilities: [
+      "filamentBrands",
+      "filamentMaterials",
+      "filamentNames",
+      "filamentColors",
+      // OrcaSlicer filament presets, imported as they are (6.8.0 Step 22e).
+      "userFilamentPresets",
+    ],
     configSchema: ofdConfigSchema,
     secretsSchema: ofdSecretsSchema,
     create: (ctx) => {
       const scope = ctx as Scope;
       const { log } = scope;
+      // The zip of every preset, read once per run and kept for `get` (a minute).
+      let loaded: { at: number; version: string; files: Map<string, Record<string, unknown>> };
+      const presets = async () => {
+        if (loaded && Date.now() - loaded.at < CACHE_MS) return loaded;
+        const index = presetIndexSchema.safeParse(
+          await (await request(scope, "/orcaslicer/index.json", REQUEST_MS))
+            .json()
+            .catch(() => undefined),
+        );
+        if (!index.success) throw new IntegrationError("api_changed");
+        const res = await request(scope, "/orcaslicer/bundles/all.zip", FETCH_MS);
+        let bytes: Buffer;
+        try {
+          bytes = Buffer.from(await res.arrayBuffer());
+        } catch {
+          throw new IntegrationError("unreachable");
+        }
+        loaded = {
+          at: Date.now(),
+          version: index.data.version,
+          files: await readPresets(bytes),
+        };
+        return loaded;
+      };
       return {
         test: async () => {
           try {
@@ -142,6 +220,30 @@ export function ofdAdapter(): IntegrationAdapter {
             // The count only, never the data.
             log.info({ dropped }, "ofd catalog converted");
             return catalog;
+          },
+        },
+        userPresets: {
+          library: "orca-slicer",
+          list: async () => {
+            const { version, files } = await presets();
+            return [...files].flatMap(([id, json]) =>
+              typeof json.name === "string" && json.name
+                ? [
+                    {
+                      id,
+                      kind: "filament" as const,
+                      name: json.name,
+                      updatedAt: version,
+                      brand: vendorOf(json),
+                    },
+                  ]
+                : [],
+            );
+          },
+          get: async (id) => {
+            const json = (await presets()).files.get(id);
+            if (!json) throw new IntegrationError("api_changed");
+            return json;
           },
         },
       };

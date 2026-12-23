@@ -168,6 +168,8 @@ export interface UserPresetEntry {
   name: string;
   /** Changes when the preset may have; compared, never read as a date. */
   updatedAt: string;
+  /** The filament's brand, when the source knows it: a scope of `imported` keeps your brands' presets. */
+  brand?: string;
 }
 
 export interface PrinterInventorySource {

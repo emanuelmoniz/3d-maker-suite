@@ -29,7 +29,7 @@ Only the plan in progress lives here. Earlier plans: 6.6.0 is in its release com
 | 24 | Scan codes to add spools: type a code, a list with quantities, save them all | todo | Qwen | xhigh | Sonnet | High | Opus | High |
 | 23b | Save several spools at once (the scan list's save) | todo | none | - | Sonnet | High | Opus | High |
 | 23 | Look a code up: the Catalog first, then the filament database | todo | Qwen | xhigh | Sonnet | High | Opus | High |
-| 22e | The Open Filament Database's OrcaSlicer presets, imported as they are | todo | none | - | Sonnet | High | Opus | High |
+| 22e | The Open Filament Database's OrcaSlicer presets, imported as they are | ✅ verified | none | - | Sonnet | High | Opus | High |
 | 22d | Catalog settings → Sources: the Open Filament Database card | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 22c | Sync brands, materials, filament names and colors from the Open Filament Database, with Choose brands and the brands' logos | ✅ verified | none | - | Opus | High | Opus | High |
 | 22b | Filament names and colors become sync and import types | ✅ verified | Qwen | xhigh | Sonnet | High | Opus | High |
@@ -354,7 +354,7 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 
 
 ### Step 22e - The Open Filament Database's OrcaSlicer presets, imported as they are
-**Status:** todo
+**Status:** verified
 **Local builder:** none (the user preset route of an account, ADR-0019, applied to a new kind of source) · **Claude builder:** Sonnet · High · **Verifier:** Opus · High
 **Needs:** Step 22d
 **Read first:** `packages/core/src/integrations/index.ts` (`UserPresetSource`, `UserPresetEntry`) · `apps/server/src/integrations/cloudPresets.ts` (`fetchCloudPresets`, `placeCloudPresets`: how an account's user presets are copied and routed to a slicer library) · how Bambu Cloud implements `userPresets` in `packages/adapters/bambu/src/cloud.ts` · `packages/3mf/src` (how yauzl reads a zip) · `CatalogSources.tsx` `AccountPresets`
@@ -373,7 +373,8 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 **Commit:** `feat(integrations): import the Open Filament Database's OrcaSlicer presets`
 **Handoff:** -
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · clean · nothing
 
 
 ### Step 23 - Look a code up: the Catalog first, then the filament database
