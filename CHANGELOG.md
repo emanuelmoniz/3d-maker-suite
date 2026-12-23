@@ -2,6 +2,31 @@
 
 All notable changes are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [6.8.0-alpha.2] - 2026-12-23
+
+Pre-release of 6.8.0. Lists what changed since 6.8.0-alpha.1. Back up before updating. Migrations 0182 and 0183 run on update: they rebuild the logs and alerts tables. Updating keeps all other data. Connectors update to the hub's version. This pre-release does not publish the wiki or the documentation site.
+
+### Added
+- **Log types and detail levels**: the logs keep info, success, warn and error entries, with a detail level for how much each records
+- **Logs settings in two columns**: Types to keep, the Detail level, and Log rotation or a size warning; the Logs page has a Type column
+- **API calls in the log**: say what was done, to which record, and why it failed
+- **Background jobs in the log**: integrations, projects, slicing, backups, alerts, updates, pruning and the server's start write useful lines
+- **Logs statistics**, and delete the filtered entries
+- **Size alert for the logs**: while log rotation is off, an alert warns at each size step (every 100 MB by default, again after a dismiss) for the Admin role
+
+### Changed
+- **Log levels reset**: every install starts again at Error + Minimum; the debug type is gone, and its existing entries are deleted
+- **Email history**: "Delete messages" is removed; "Delete attachments" and "Delete emails" stay
+
+### Filament data
+Filament data: Open Filament Database 2026.12.22.
+
+### Not tested on real hardware
+- Scanning boxes with a phone's camera, live and from a photo (R17)
+- A short spool's print on the review, and a slot that ran empty mid-print (R16)
+- The items still open from 6.7.0 (R1 to R15), as listed in `plans/real-world-tests.md`
+- The log size alert and the log statistics on a real install that has grown large
+
 ## [6.8.0-alpha.1] - 2026-12-23
 
 Pre-release of 6.8.0. Lists everything since 6.7.0. Back up before updating. No migrations. Updating keeps all data. Connectors update to the hub's version. This pre-release does not publish the wiki or the documentation site.

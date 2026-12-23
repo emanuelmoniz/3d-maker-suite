@@ -31,7 +31,10 @@ test("roles: viewer and editor see only what they can do; logs show the actor", 
     email: "ana@example.com",
     password: PASSWORD,
   });
-  await page.request.patch("/api/preferences", { data: { logActive: true } });
+  // Successful calls are kept at Info and above, not at the Error + Minimum default.
+  await page.request.patch("/api/preferences", {
+    data: { logActive: true, logLevels: ["info", "success", "warn", "error"] },
+  });
   for (const [displayName, email, roleId] of [
     ["Eva Editor", "eva@example.com", EDITOR],
     ["Vic Viewer", "vic@example.com", VIEWER],
@@ -228,7 +231,7 @@ test("roles: viewer and editor see only what they can do; logs show the actor", 
   await tabs.getByRole("link", { name: "Logs" }).click();
   const table = page.getByRole("table", { name: "Logs" });
   await expect(
-    table.getByRole("row").filter({ hasText: "POST /api/clients 201" }).filter({
+    table.getByRole("row").filter({ hasText: "Created clients" }).filter({
       hasText: "Eva Editor",
     }),
   ).toBeVisible();

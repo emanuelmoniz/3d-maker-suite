@@ -450,19 +450,23 @@ test("import: 20 columns don't scroll sideways at any width", async ({ page }) =
 
 test("logs: a card has its title and its fields' labels", async ({ page }) => {
   await asAdmin(page);
+  // Successful calls are kept at Info and above, not at the Error + Minimum default.
+  await page.request.patch("/api/preferences", {
+    data: { logActive: true, logLevels: ["info", "success", "warn", "error"] },
+  });
   await page.request.post("/api/clients", { data: { name: "Ana", mobile: "911" } });
   await page.setViewportSize(phone);
   await page.goto("/settings/logs");
   const logs = table(page, "Logs");
-  await expect(logs.getByText("POST /api/clients 201")).toBeVisible();
+  await expect(logs.getByText(/^Created clients\//)).toBeVisible();
   await expect.poll(() => layout(logs)).toBe("several");
-  const card = logs.getByRole("row").filter({ hasText: "POST /api/clients" });
+  const card = logs.getByRole("row").filter({ hasText: "Created clients" });
   // The title is the message, with no label of its own.
   await expect(
-    card.getByRole("cell").filter({ hasText: "POST /api/clients" }).locator("[aria-hidden]"),
+    card.getByRole("cell").filter({ hasText: "Created clients" }).locator("[aria-hidden]"),
   ).toHaveCount(0);
   await expect(labels(card, "Time")).toBeVisible();
-  await expect(labels(card, "Level")).toBeVisible();
+  await expect(labels(card, "Type")).toBeVisible();
   await expect(labels(card, "Module")).toBeVisible();
   await expect(labels(card, "User")).toBeVisible();
   expect(await hasHorizontalScroll(page)).toBe(false);
