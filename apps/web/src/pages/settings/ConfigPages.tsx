@@ -450,17 +450,18 @@ export function OrdersConfigPage() {
   );
 }
 
-/** Logs settings (6.1.0 Step 16): on/off, what is kept and for how long. */
+/**
+ * Logs settings (6.1.0 Step 16): on/off, what is kept and for how long.
+ * One full-width card (6.8.0 Step 64): its two columns hold enough for a half-width card.
+ */
 export function LogsConfigPage() {
   const { t } = useTranslation();
   return (
     <ConfigPage module="logs">
       {(ctx) => (
-        <div className={cardGrid}>
-          <Section title={t("settings:sections.logs")} help={{ page: "Logs", section: "logs-tab" }}>
-            <LogSection {...ctx} />
-          </Section>
-        </div>
+        <Section title={t("settings:sections.logs")} help={{ page: "Logs", section: "logs-tab" }}>
+          <LogSection {...ctx} />
+        </Section>
       )}
     </ConfigPage>
   );

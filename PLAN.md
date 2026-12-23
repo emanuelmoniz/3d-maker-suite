@@ -14,7 +14,7 @@ Only the plan in progress lives here. Earlier plans: 6.6.0 is in its release com
 | 45 | Closing: 6.8.0's screens, the sideways test again, and new screenshots | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 66 | Spool form: Barcode and Filament code filled from the Catalog color, and a new code offered to it | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 65 | Spool form: Name and Color name picked from the Catalog, with Add buttons | todo | Qwen | xhigh | Sonnet | High | Opus | High |
-| 64 | Logs settings: one full-width card, still in two columns | todo | Qwen | medium | Sonnet | Low | Sonnet | Medium |
+| 64 | Logs settings: one full-width card, still in two columns | ✅ verified | Qwen | medium | Sonnet | Low | Sonnet | Medium |
 | 63 | Quote and order numbers without leading zeros: "2026/1", "Order 1" | ✅ verified | none | - | Sonnet | Medium | Sonnet | Medium |
 | 62 | Spool names without leading zeros: "12-Bambu Lab PLA Matte Scarlet Red" | ✅ verified | none | - | Sonnet | Medium | Sonnet | Medium |
 | 61 | Project and print names without leading zeros: "3-Dragon", "42-Benchy" | ✅ verified | none | - | Sonnet | Medium | Sonnet | Medium |
@@ -1423,7 +1423,7 @@ e2e `e2e/emails.e2e.ts` lines 880-887: replace the "Delete messages" block with 
 
 
 ### Step 64 - Logs settings: one full-width card, still in two columns
-**Status:** todo
+**Status:** verified
 **Local builder:** Qwen · medium · **Claude builder:** Sonnet · Low · **Verifier:** Sonnet · Medium
 **Needs:** none
 **Read first:** `apps/web/src/pages/settings/ConfigPages.tsx` lines 449-462 (`LogsConfigPage`: its one `Section` inside `cardGrid`, which makes it half wide) · `apps/web/src/components/Section.tsx` lines 7-17 (`cardGrid` is for half-width cards; a `Section` outside it is full width) · `apps/web/src/pages/settings/LogSection.tsx` line 98 (the two columns, `md:grid-cols-2`) · `e2e/logs.e2e.ts` lines 15-30 · `wiki/Logs.md` line 72
@@ -1439,7 +1439,8 @@ e2e `e2e/emails.e2e.ts` lines 880-887: replace the "Delete messages" block with 
 **Commit:** `fix(logs): Logs settings is one full-width card`
 **Handoff:** -
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · clean · nothing
 
 
 ### Step 65 - Spool form: Name and Color name picked from the Catalog, with Add buttons

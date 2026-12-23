@@ -69,7 +69,7 @@ Syncs, slicer installs, spool usage pushes, recorded prints, project scans, slic
 
 ## Logs settings
 
-The gear opens **Logs settings**, a card with two columns on a wide screen. Changes wait for **Save** at the bottom of the page, see [Save your changes](Settings-General.md#save-your-changes).
+The gear opens **Logs settings**, a card the full width of the page, with two columns on a wide screen. Changes wait for **Save** at the bottom of the page, see [Save your changes](Settings-General.md#save-your-changes).
 
 | Field | What it means | Default |
 |---|---|---|

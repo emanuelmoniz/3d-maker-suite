@@ -15,12 +15,22 @@ test("logs: settings in the gear page; off says so; on records entries by type a
   await logsLink.click();
   await expect(page.getByText("Logging is off")).toBeVisible();
 
-  // The gear page: two columns on a wide screen (default width 1280 px).
+  // The gear page: one card the full width of the page, its two columns side by side on a wide
+  // screen (default width 1280 px), and one column on a phone.
   await page.getByRole("link", { name: "Logs settings" }).click();
   await expect(page).toHaveURL(/\/logs\/settings$/);
+  const card = page.getByRole("region", { name: "Logs" });
+  const cardBox = (await card.boundingBox()) ?? { width: 0 };
+  const contentBox = (await page.locator("main > div").first().boundingBox()) ?? { width: 0 };
+  expect(cardBox.width).toBeGreaterThanOrEqual(contentBox.width * 0.9);
   const activeX = (await page.getByLabel("Log active").boundingBox())?.x ?? -1;
   const modulesX = (await page.getByText("Modules to log").boundingBox())?.x ?? -1;
   expect(modulesX).toBeGreaterThan(activeX);
+  await page.setViewportSize({ width: 390, height: 844 });
+  const activeBox = (await page.getByLabel("Log active").boundingBox()) ?? { y: 0 };
+  const modulesBox = (await page.getByText("Modules to log").boundingBox()) ?? { y: 0 };
+  expect(modulesBox.y).toBeGreaterThan(activeBox.y);
+  await page.setViewportSize({ width: 1280, height: 900 });
 
   // Log active is switched on the gear page; Info and Warning ticked (default is Error only),
   // Detail Normal so the rows carry details.
