@@ -14,6 +14,9 @@ Pre-release of 6.8.0. Lists everything since 6.7.0. Back up before updating. No 
 - **Spool form**: pick a spool's filament from the Catalog's colors
 - **Scanning codes to add spools**: look a code up in the Catalog first, then in the filament database; type a code, save several spools at once, pick one of several colors, or identify a code that isn't found
 - **Scanning with the phone's camera, or from a photo**
+- **Suggest a missing code to the Open Filament Database**: a dialog in the scan list and on a color's codes sends a suggestion for a code the database lacks
+- **Footer credit**: the footer credits the Open Filament Database while its integration is on
+- **README credits**: the Open Filament Database and the projects the app builds on
 
 ### Changed
 - Filament names and filament colors are import and sync types
