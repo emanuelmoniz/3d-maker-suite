@@ -28,7 +28,7 @@ Only the plan in progress lives here. Earlier plans: 6.6.0 is in its release com
 | 51 | Spool page: barcode and filament code, the color name linked, and Copy hex | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 50 | Filament page: the Spool column becomes Color, sorted by color name, and a Number column | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 49 | Catalog → Filament colors: a Color filter and order | todo | Qwen | medium | Sonnet | Low | Sonnet | Medium |
-| 48 | Scan: "Code not found" shows the code the app read, so the user can check it | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 48 | Scan: "Code not found" shows the code the app read, so the user can check it | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | Release 6.8.0-alpha.2 | Alpha release of the verified 6.8.0 steps | ✅ verified | none | - | Haiku | Low | none | - |
 | 47 | Email history: remove "Delete messages", keep Delete attachments and Delete emails | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 46g | Alert when the logs grow large while rotation is off: every N MB (100 by default), again after a dismiss | ✅ verified | none | - | Sonnet | High | Opus | High |
@@ -973,7 +973,7 @@ e2e `e2e/emails.e2e.ts` lines 880-887: replace the "Delete messages" block with 
 **Done when:** the alpha tag `v6.8.0-alpha.2` is pushed and the release workflow is green.
 
 ### Step 48 - Scan: "Code not found" shows the code the app read, so the user can check it
-**Status:** todo
+**Status:** verified
 **Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
 **Needs:** none
 **Read first:** `apps/web/src/pages/filament/ScanPage.tsx` lines 373-400 (`add`: `setPanel(scanned)`, `ScanCode` is `{ kind, code }`) and 682-690 (the **Code not found** panel's start) · `apps/web/src/pages/filament/CatalogForms.tsx` lines 405-420 (the Codes table's `code` cell: a barcode shown without its leading 0) · `apps/web/src/lib/filamentCodes.ts` · `e2e/scan.e2e.ts` lines 214-241
@@ -993,7 +993,8 @@ e2e `e2e/emails.e2e.ts` lines 880-887: replace the "Delete messages" block with 
 **Commit:** `feat(filament): the Code not found panel shows the code that was read`
 **Handoff:** -
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · clean · nothing
 
 
 ### Step 49 - Catalog → Filament colors: a Color filter and order

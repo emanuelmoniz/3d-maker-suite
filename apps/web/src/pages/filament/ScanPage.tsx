@@ -30,6 +30,7 @@ import {
   useFilamentNames,
 } from "../../lib/catalog.ts";
 import { textLink } from "../../lib/cx.ts";
+import { shownCode } from "../../lib/filamentCodes.ts";
 import { dateInputToIso, formatWeight } from "../../lib/format.ts";
 import { useCapable } from "../../lib/integrations.ts";
 import { databaseColors, lookupCode, useDatabaseOn, useSaveBatch } from "../../lib/scan.ts";
@@ -682,6 +683,14 @@ export function ScanPage() {
         {panel && (
           <Section title={t("filament:scan.notFoundTitle")}>
             <div className="grid gap-4">
+              <p>
+                <Trans
+                  i18nKey="filament:scan.readCode"
+                  values={{ code: shownCode(panel.kind, panel.code) }}
+                  components={{ code: <span className="font-mono font-semibold" /> }}
+                />
+              </p>
+              <p className="text-muted">{t("filament:scan.readCodeHint")}</p>
               <p className="text-muted">{t("filament:scan.notFoundBody")}</p>
               {!hasDb && (
                 <div className="grid gap-2">

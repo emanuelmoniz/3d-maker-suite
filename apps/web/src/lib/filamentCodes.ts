@@ -2,6 +2,10 @@ import type { FilamentCode, FilamentCodeInput } from "@3d-maker-suite/core";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "./api.ts";
 
+/** A code as printed: a barcode is stored with 14 digits and shown without its first when that is 0 (ADR-0029). */
+export const shownCode = (kind: string, code: string) =>
+  kind === "gtin" && code.startsWith("0") ? code.slice(1) : code;
+
 /** A color's codes, one list (the API has no paging for them). */
 export const useFilamentCodes = (colorId: string) =>
   useQuery({

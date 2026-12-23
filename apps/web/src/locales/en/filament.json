@@ -83,6 +83,8 @@
     "invalid": "This barcode's check digit is wrong.",
     "notFoundTitle": "Code not found",
     "notFoundBody": "Tell the app what it is once; the next scan finds it.",
+    "readCode": "The app read <code>{{code}}</code>.",
+    "readCodeHint": "Check it against the box: if it's wrong, scan it again or type it.",
     "brand": "Brand",
     "onlyInDatabase": "From the database",
     "articleCode": "Filament code",

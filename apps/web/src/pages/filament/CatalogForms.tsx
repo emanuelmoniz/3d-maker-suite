@@ -23,6 +23,7 @@ import { ApiError } from "../../lib/api.ts";
 import { useFilamentNames } from "../../lib/catalog.ts";
 import { nameLabel } from "../../lib/filament.ts";
 import {
+  shownCode,
   useAddFilamentCode,
   useDeleteFilamentCode,
   useFilamentCodes,
@@ -392,11 +393,9 @@ function ColorCodeList({ colorId, color }: { colorId: string; color?: FilamentCo
               id: "code",
               header: t("filament:catalog.codes.code"),
               title: true,
-              // A barcode is stored with 14 digits and shown without its first when that is 0, so
-              // EAN-13 and UPC codes read as printed (ADR-0029).
               cell: (c) => (
                 <span>
-                  {c.kind === "gtin" && c.code.startsWith("0") ? c.code.slice(1) : c.code}
+                  {shownCode(c.kind, c.code)}
                   {c.suggestedAt && (
                     <span className="block text-xs text-muted">
                       {t("filament:suggest.suggestedOn", { date: formatDate(c.suggestedAt) })}

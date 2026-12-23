@@ -223,6 +223,11 @@ test("scan: a code not found is identified once, and the next scan finds it", as
     });
     await scan(page, "6977252427500");
     await expect(page.getByText("Code not found")).toBeVisible();
+    // Typed as 13 digits, stored as 14, shown as 13 (ADR-0029).
+    await expect(page.getByText("The app read 6977252427500.")).toBeVisible();
+    await expect(
+      page.getByText("Check it against the box: if it's wrong, scan it again or type it."),
+    ).toBeVisible();
     await expect(
       page.getByText("Tell the app what it is once; the next scan finds it."),
     ).toBeVisible();
