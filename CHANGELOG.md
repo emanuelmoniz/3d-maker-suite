@@ -2,6 +2,30 @@
 
 All notable changes are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [6.8.0-alpha.1] - 2026-12-23
+
+Pre-release of 6.8.0. Lists everything since 6.7.0. Back up before updating. No migrations. Updating keeps all data. Connectors update to the hub's version. This pre-release does not publish the wiki or the documentation site.
+
+### Added
+- **The Catalog's Filament tab**: filament names and filament colors, with their codes, entered by hand or synced
+- **Open Filament Database integration**: brands, materials, filament names and colors, with the brands' logos, kept as a copy shipped with the app and refreshed at every release; the latest copy is checked for in the background
+- **Catalog sources: the Open Filament Database card**, with Choose brands and a sync
+- **Import of the Open Filament Database's OrcaSlicer presets**, as they are
+- **Spool form**: pick a spool's filament from the Catalog's colors
+- **Scanning codes to add spools**: look a code up in the Catalog first, then in the filament database; type a code, save several spools at once, pick one of several colors, or identify a code that isn't found
+- **Scanning with the phone's camera, or from a photo**
+
+### Changed
+- Filament names and filament colors are import and sync types
+
+### Filament data
+Filament data: Open Filament Database 2026.12.22.
+
+### Not tested on real hardware
+- Scanning boxes with a phone's camera, live and from a photo (R17)
+- A short spool's print on the review, and a slot that ran empty mid-print (R16)
+- The items still open from 6.7.0 (R1 to R15), as listed in `plans/real-world-tests.md`
+
 ## [6.7.0] - 2026-12-22
 
 Stable release of 6.7.0. Lists everything since 6.6.0; the notes merge the sections of its two pre-releases (6.7.0-alpha.1 and alpha.2). Back up before updating. No migrations. Updating keeps all data. Connectors update to the hub's version. This release publishes the wiki and the documentation site.

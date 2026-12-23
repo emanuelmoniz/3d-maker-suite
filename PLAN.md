@@ -24,7 +24,7 @@ Only the plan in progress lives here. Earlier plans: 6.6.0 is in its release com
 | 30 | Footer: credit the Open Filament Database while its integration is on | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 26b | Suggest to the database: the dialog in the scan list and on the color's codes | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 26 | Suggest a missing code to the database: the server part | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
-| Release 6.8.0-alpha.1 | Alpha release of the verified 6.8.0 steps | todo | none | - | Haiku | Low | none | - |
+| Release 6.8.0-alpha.1 | Alpha release of the verified 6.8.0 steps | ✅ verified | none | - | Haiku | Low | none | - |
 | 25 | Scan with the phone's camera, or from a photo | ✅ verified | none | - | Opus | High | Opus | High |
 | 24b | Scan: pick one of several colors, or identify a code that isn't found | ✅ verified | Qwen | xhigh | Sonnet | High | Opus | High |
 | 24 | Scan codes to add spools: type a code, a list with quantities, save them all | ✅ verified | Qwen | xhigh | Sonnet | High | Opus | High |
@@ -521,7 +521,7 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 
 
 ### Release 6.8.0-alpha.1 - Alpha release of the verified 6.8.0 steps
-**Status:** todo
+**Status:** verified
 **Local builder:** none · **Claude builder:** Haiku · Low · **Verifier:** none
 **Scope:** `/release alpha 6.8.0-alpha.1`: ships every verified step so far (Steps 19 to 25); the steps still open stay for later.
 **Done when:** the alpha tag `v6.8.0-alpha.1` is pushed and the release workflow is green.
