@@ -48,6 +48,28 @@ test("README screenshots", async ({ page, app }) => {
       }),
     );
   }
+  // Steps 20c and 66: the first spool is made from the Catalog's color, with a barcode and a
+  // filament code, so the spool page and its form show the codes (spool.png, spool-edit).
+  const catalogName = await app.api<{ id: string }>("POST", "/api/filament-names", {
+    materialId: preset.materialId,
+    name: "PLA Basic",
+  });
+  const catalogColor = await app.api<{ id: string }>("POST", "/api/filament-colors", {
+    nameId: catalogName.id,
+    colorName: "Red",
+    colorHex: "#e53935",
+  });
+  await app.api("POST", "/api/filament-codes", {
+    colorId: catalogColor.id,
+    kind: "gtin",
+    code: "69012345678908",
+  });
+  await app.api("POST", "/api/filament-codes", {
+    colorId: catalogColor.id,
+    kind: "article",
+    code: "AC-PLA-RED-01",
+  });
+  await app.api("PATCH", `/api/filament/spools/${spools[0]?.id}`, { colorId: catalogColor.id });
 
   // Dragon is the fully set up project: a 3MF with a sliced plate, gallery images and prints.
   const root = join(app.dataDir, "models");
@@ -460,6 +482,11 @@ test("hub screenshots", async ({ page, app }) => {
 test("wiki screenshots", async ({ page, app }) => {
   test.setTimeout(300_000);
   const api = app.api;
+  // Steps 46b and 46f: the Logs shot's statistics show figures, so the calls below are stored.
+  await api("PATCH", "/api/preferences", {
+    logActive: true,
+    logLevels: ["info", "success", "warn", "error"],
+  });
   const preset = await seedPreset(app);
   const spool = await api<{ id: string }>("POST", "/api/filament/spools", {
     ...filamentOf(preset),
@@ -468,6 +495,28 @@ test("wiki screenshots", async ({ page, app }) => {
     initialGrams: 1000,
     pricePaid: 2000,
   });
+  // Steps 20c and 66: the spool is made from the Catalog's color, with a barcode and a filament
+  // code, so the spool page and its form (spool-edit) show the codes.
+  const catalogName = await api<{ id: string }>("POST", "/api/filament-names", {
+    materialId: preset.materialId,
+    name: "PLA Basic",
+  });
+  const catalogColor = await api<{ id: string }>("POST", "/api/filament-colors", {
+    nameId: catalogName.id,
+    colorName: "Red",
+    colorHex: "#e53935",
+  });
+  await api("POST", "/api/filament-codes", {
+    colorId: catalogColor.id,
+    kind: "gtin",
+    code: "69012345678908",
+  });
+  await api("POST", "/api/filament-codes", {
+    colorId: catalogColor.id,
+    kind: "article",
+    code: "AC-PLA-RED-01",
+  });
+  await api("PATCH", `/api/filament/spools/${spool.id}`, { colorId: catalogColor.id });
   const printer = await seedPrinter(api, "Workshop X1");
   const model = await seedModel(api);
   const brands = await api<{ items: { id: string }[] }>("GET", "/api/brands");
@@ -555,8 +604,6 @@ test("wiki screenshots", async ({ page, app }) => {
     ["accessory-edit", `/printers/accessories/${accessory.id}/edit`],
     ["maintenance-new", "/maintenance/new"],
     ["maintenance-type-edit", `/maintenance/types/${task.id}/edit`],
-    ["spool-new", "/filament/spools/new"],
-    ["spool-edit", `/filament/spools/${spool.id}/edit`],
     ["scan", "/filament/spools/scan"],
     ["filament-settings", "/filament/settings"],
     ["catalog-printers", "/catalog/printers"],
@@ -599,6 +646,15 @@ test("wiki screenshots", async ({ page, app }) => {
     ["hub-off", "/settings/hub"],
     ["hub-settings-off", "/hub/settings"],
   ]);
+  // The spool form in full (Steps 65 and 66): the Name and Color name pickers with their Add
+  // buttons, and the Barcode and Filament code fields, below the viewport shot's fold.
+  await shoot(
+    [
+      ["spool-new", "/filament/spools/new"],
+      ["spool-edit", `/filament/spools/${spool.id}/edit`],
+    ],
+    true,
+  );
   // The list on a phone (Step 18): the Prints list at 390 x 844, its cards in several lines.
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/prints");

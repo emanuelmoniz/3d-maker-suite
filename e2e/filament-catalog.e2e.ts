@@ -222,6 +222,7 @@ test("a spool picks its filament from the Catalog's colors", async ({ page }) =>
 
   // A second edit: a filament code the color lacks, answered Not now — the spool saves, no code added.
   await page.goto(`/filament/spools/${spoolId}/edit`);
+  await expect(page.getByLabel("Color name", { exact: true })).toHaveValue("Grape");
   await page.getByLabel("Filament code", { exact: true }).fill("G1");
   await page.getByRole("button", { name: "Save spool" }).click();
   const skip = page.getByRole("dialog", { name: "Add the codes to the Catalog?" });
@@ -237,6 +238,7 @@ test("a spool picks its filament from the Catalog's colors", async ({ page }) =>
 
   // A barcode with a wrong check digit shows its message on the field and saves nothing.
   await page.goto(`/filament/spools/${spoolId}/edit`);
+  await expect(page.getByLabel("Color name", { exact: true })).toHaveValue("Grape");
   await page.getByLabel("Barcode", { exact: true }).fill("6977252427501");
   await page.getByRole("button", { name: "Save spool" }).click();
   await expect(page.getByText("This isn't a valid barcode: check the digits.")).toBeVisible();

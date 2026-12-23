@@ -696,6 +696,8 @@ test("line: every header sits on the header row's middle", async ({ page, app })
 const WIDTHS = [390, 768, 1280, 1440] as const;
 const LONG = "a".repeat(60);
 const LONG_MAIL = `${"b".repeat(40)}@${"c".repeat(30)}.example.com`;
+/** A valid gtin on the seeded color, so the scan list's Code field types it and finds it. */
+const SCAN_GTIN = "69012345678908";
 
 // Every page with a list (a `<DataTable`), by route. Seeded with long values below.
 const LIST_ROUTES = [
@@ -704,7 +706,9 @@ const LIST_ROUTES = [
   "/printers/accessories",
   "/printers/maintenance",
   "/filament",
+  "/filament/spools/scan",
   "/prints",
+  "/prints/review",
   "/projects",
   "/quotes",
   "/orders",
@@ -769,6 +773,22 @@ const seedLong = async <T = unknown>(api: (m: string, p: string, b?: unknown) =>
   });
   await api("POST", "/api/brands", { name: LONG });
   await api("POST", "/api/maintenance/types", { name: LONG, intervalDays: 10, warnLeadDays: 10 });
+  // Steps 20 and 22b: the Catalog's Filament names and colors tables get long rows too, and the
+  // color carries the gtin the scan list's Code field types below, so its line is long as well.
+  const longName = await api<{ id: string }>("POST", "/api/filament-names", {
+    materialId: preset.materialId,
+    name: LONG,
+  });
+  const longColor = await api<{ id: string }>("POST", "/api/filament-colors", {
+    nameId: longName.id,
+    colorName: LONG,
+    colorHex: "#ff0000",
+  });
+  await api("POST", "/api/filament-codes", {
+    colorId: longColor.id,
+    kind: "gtin",
+    code: SCAN_GTIN,
+  });
   // An item's own page has lists too: a printer's maintenance history, a project's files, a
   // spool's prints, an order's prints.
   return [
@@ -801,6 +821,10 @@ const seedLongAdmin = async (page: Page) => {
     subject: "Hi",
     content: emptyEmailContent(),
   });
+  // No mock integration here: its account gives the printers' and spools' Sources tables rows,
+  // and a table of a few rows without filters draws no bar (DataTable), which the sweep below
+  // requires of every `several` section. /prints/review stays page-checked; the review specs
+  // (review-tables, review-bulk-edit, review-fixes) cover its rows.
 };
 
 for (const width of WIDTHS) {
@@ -814,6 +838,14 @@ for (const width of WIDTHS) {
     for (const route of [...LIST_ROUTES, ...itemPages]) {
       await page.goto(route);
       await page.waitForLoadState("networkidle");
+      // The scan list lives in the browser: type the seeded color's gtin so its line has long values.
+      if (route === "/filament/spools/scan") {
+        await page.getByLabel("Code").fill(SCAN_GTIN);
+        await page.getByRole("button", { name: "Add", exact: true }).click();
+        await expect
+          .poll(() => table(page, "Scan codes").getByRole("row").count())
+          .toBeGreaterThan(1);
+      }
       if (await hasHorizontalScroll(page)) bad.push(`${route}: the page`);
       for (const section of await page.locator("section[data-layout]").all()) {
         const name = (await section.getAttribute("aria-label")) ?? "?";

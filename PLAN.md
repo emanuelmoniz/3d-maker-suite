@@ -11,7 +11,7 @@ Only the plan in progress lives here. Earlier plans: 6.6.0 is in its release com
 | Step | Title | Status | Local builder | Effort | Claude builder | Effort | Verifier | Effort |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Release 6.8.0 | Docs, push & stable release | todo | none | - | Haiku | Low | none | - |
-| 45 | Closing: 6.8.0's screens, the sideways test again, and new screenshots | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 45 | Closing: 6.8.0's screens, the sideways test again, and new screenshots | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 66 | Spool form: Barcode and Filament code filled from the Catalog color, and a new code offered to it | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 65 | Spool form: Name and Color name picked from the Catalog, with Add buttons | ✅ verified | Qwen | xhigh | Sonnet | High | Opus | High |
 | 64 | Logs settings: one full-width card, still in two columns | ✅ verified | Qwen | medium | Sonnet | Low | Sonnet | Medium |
@@ -1515,7 +1515,7 @@ e2e `e2e/emails.e2e.ts` lines 880-887: replace the "Delete messages" block with 
 
 
 ### Step 45 - Closing: 6.8.0's screens, the sideways test again, and new screenshots
-**Status:** todo
+**Status:** verified
 **Closing step:** yes (6.8.0's last step: every new 6.8.0 step goes above it, into its Needs and its Scope)
 **Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
 **Needs:** Steps 19 to 26b, 30, 31, 46 to 46g, 47 and 48 to 66 (this re-runs the list and route tests on the screens they add, and photographs them)
@@ -1532,9 +1532,11 @@ e2e `e2e/emails.e2e.ts` lines 880-887: replace the "Delete messages" block with 
 **Checks:** `pnpm check:changed --step 45 --e2e e2e/list-cards.e2e.ts e2e/app.e2e.ts e2e/logs.e2e.ts e2e/filament-catalog.e2e.ts e2e/scan.e2e.ts e2e/accessories.e2e.ts e2e/orders.e2e.ts e2e/prints-project.e2e.ts e2e/import-projects.e2e.ts e2e/review-bulk-edit.e2e.ts e2e/import-installs.e2e.ts e2e/network-printer.e2e.ts e2e/printer-status.e2e.ts e2e/quote-slicing.e2e.ts e2e/project-folder.e2e.ts e2e/project-slicing.e2e.ts e2e/quotes.e2e.ts e2e/review-fixes.e2e.ts e2e/review-tables.e2e.ts`, then `pnpm wiki:check`
 **Done when:** the sideways test passes for every list, the new ones included, at 390, 768, 1280 and 1440 px; `e2e/logs.e2e.ts` passes; `docs/images` shows 6.8.0's screens, the Logs tab, Logs settings, the Emails tab (two Clean up buttons), the Filament page's # and Color columns, the # column of the Printers, Accessories, Projects and Prints lists, names and quote numbers without leading zeros, the full-width Logs settings card, the spool form's Name and Color name pickers and code fields, and the spool page's codes included; `e2e/filament-catalog.e2e.ts`, `e2e/scan.e2e.ts` and Steps 55 to 66's specs pass; `pnpm wiki:check` passes
 **Commit:** `test(lists): 6.8.0's screens, the sideways test and new screenshots`
-**Handoff:** -
+**Handoff:**
+-
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · small fixes · filament-catalog.e2e.ts waits for the edit form to load (Color name) before filling, in two places (a race made it fail at 5 s and 30 s)
 
 
 ### Release 6.8.0 - Docs, push & stable release

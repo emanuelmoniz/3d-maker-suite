@@ -363,7 +363,11 @@ test("on a phone: edit a title and a date in a card, pick another record, bulk e
   const target = page.getByRole("combobox", { name: "Row to update for row 2" });
   await pick(target, "Other…");
   await target.click();
-  await page.getByRole("listbox").getByText(/002-/).click();
+  // Step 62: the option carries the spool's number without leading zeros ("2-Acme …").
+  await page
+    .getByRole("listbox")
+    .getByText(/2-Acme/)
+    .click();
   const form = await openBulkEdit(page);
   await pick(field(form, "Action"), "Update");
   await apply(form);
