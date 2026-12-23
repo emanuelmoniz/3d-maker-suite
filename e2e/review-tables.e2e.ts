@@ -331,11 +331,7 @@ test("print review: on a phone a card is picked and assigned without scrolling s
   // The picked spool's whole name shows in the card, whole on a phone.
   // The closed listbox holds the same text; only the card's line is visible.
   await expect(
-    rows
-      .nth(1)
-      .getByText("001-Acme PLA Basic #ff0000 · 100 g left")
-      .locator("visible=true")
-      .first(),
+    rows.nth(1).getByText("1-Acme PLA Basic #ff0000 · 100 g left").locator("visible=true").first(),
   ).toBeVisible();
 
   await rows.nth(1).getByRole("button", { name: "Assign" }).click();

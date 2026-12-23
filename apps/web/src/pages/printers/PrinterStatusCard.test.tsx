@@ -130,10 +130,10 @@ test("a slot's matched spool shows by name, linked, with what is left; an unmatc
   };
   const extra = { loaded: [{ slot: 0, spoolId: "s-1", by: "printer" as const }] };
   const spools = new Map([
-    ["s-1", { name: "031-Bambu Lab PLA Matte Nardo Gray", remainingGrams: 493 }],
+    ["s-1", { name: "31-Bambu Lab PLA Matte Nardo Gray", remainingGrams: 493 }],
   ]);
   expect(render(snapshot, new Map(), true, extra, spools)).toContain('href="/filament/spools/s-1"');
   const text = render(snapshot, new Map(), false, extra, spools);
-  expect(text).toContain("031-Bambu Lab PLA Matte Nardo Gray 493 g left");
+  expect(text).toContain("31-Bambu Lab PLA Matte Nardo Gray 493 g left");
   expect(text).toContain("PETG");
 });

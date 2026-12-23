@@ -1651,7 +1651,7 @@ describe("filament matching of imported prints", () => {
     });
     expect(res.json().error).toMatchObject({
       code: "insufficient_filament",
-      message: expect.stringMatching(/Spool \d{3}-.* has 1 g left, but ".*" needs \d+(\.\d+)? g/),
+      message: expect.stringMatching(/Spool \d+-.* has 1 g left, but ".*" needs \d+(\.\d+)? g/),
     });
     expect(await queue()).toHaveLength(3);
   });

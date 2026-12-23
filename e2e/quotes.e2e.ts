@@ -566,7 +566,7 @@ test("quotes: a print by hand takes a spool or a typed material", async ({ page,
   await expect(price).toContainText("Price per print€20.00");
   // The cost card names the spool: 1,500 g of it.
   const cost = page.getByRole("region", { name: "Production cost of one print" });
-  await expect(cost).toContainText("001-Acme PLA Basic #ff0000");
+  await expect(cost).toContainText("1-Acme PLA Basic #ff0000");
   await expect(cost).toContainText("1,500 g");
   await page.getByRole("button", { name: "Save quote" }).click();
   await expect(page.getByRole("heading", { name: `${Y}/001`, level: 1 })).toBeVisible();
@@ -574,7 +574,7 @@ test("quotes: a print by hand takes a spool or a typed material", async ({ page,
   const row = page.getByRole("row").filter({ hasText: `${Y}/001` });
   await row.getByRole("link", { name: `${Y}/001` }).click();
   // Reopened, the same: the spool's line keeps its spool, the typed one its name.
-  await expect(combo.first()).toHaveValue(/001-Acme PLA Basic/);
+  await expect(combo.first()).toHaveValue(/1-Acme PLA Basic/);
   await expect(combo.nth(1)).toHaveValue("Resin");
   await expect(price).toContainText("Price per print€20.00");
 });

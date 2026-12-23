@@ -41,7 +41,7 @@ for (const { name, width, height } of WIDTHS) {
     await expect(combo).toHaveValue(/Acme/);
     // The closed listbox holds the same text; only the card's line is visible.
     await expect(
-      page.getByText("001-Acme PLA Basic #ff8800 · 1,000 g left").locator("visible=true").first(),
+      page.getByText("1-Acme PLA Basic #ff8800 · 1,000 g left").locator("visible=true").first(),
     ).toBeVisible();
 
     // Started: a usable date field next to the time, which has its own name.

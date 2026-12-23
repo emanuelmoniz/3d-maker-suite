@@ -268,14 +268,8 @@ describe("delete", () => {
       (id) => preset({ materialId: id }),
       /Basic/,
     ],
-    ["filamentBrands", "spool", urls.spools, (id) => spool({ brandId: id }), /^\d{3}-.*Basic/],
-    [
-      "filamentMaterials",
-      "spool",
-      urls.spools,
-      (id) => spool({ materialId: id }),
-      /^\d{3}-.*Basic/,
-    ],
+    ["filamentBrands", "spool", urls.spools, (id) => spool({ brandId: id }), /^\d+-.*Basic/],
+    ["filamentMaterials", "spool", urls.spools, (id) => spool({ materialId: id }), /^\d+-.*Basic/],
     [
       "spools",
       "print",

@@ -298,10 +298,10 @@ export const spoolLabel = sql<string>`${filamentName(spoolBrand, spoolMaterial, 
 export const spoolLine = sql<string>`${filamentName(sql`''`, spoolMaterial, spools.name)} || ' ' || coalesce(nullif(${spools.colorName}, ''), ${spools.colorHex})`;
 
 /**
- * A spool's display name, "012-Bambu Lab PLA Matte Scarlet Red" (the hex without a colour name),
+ * A spool's display name, "12-Bambu Lab PLA Matte Scarlet Red" (the hex without a colour name),
  * as the web's `spoolName()` builds it in English. Fixed here: import files match spools by it.
  */
-export const spoolName = sql<string>`printf('%03d', ${spools.number}) || '-' || ${spoolLabel}`;
+export const spoolName = sql<string>`${spools.number} || '-' || ${spoolLabel}`;
 
 /** The libraries a spool row is linked to, as the API returns them (`Spool.sources`). */
 const spoolLibraries = sql<{ library: string; linkedAt: string | null }[]>`(

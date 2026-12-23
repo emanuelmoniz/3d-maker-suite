@@ -211,12 +211,12 @@ describe("listPage filters", () => {
     expect(await names("/api/filament/spools?sort=-filament", "initialGrams")).toEqual([
       500, 750, 1000,
     ]);
-    // The spool's display name: "002-Zed PETG #808080".
-    expect(
-      await names("/api/filament/spools?filament=002-zed%20petg%20%23808080", "number"),
-    ).toEqual([2]);
-    // The filter keeps the number: "002" still finds spool 2.
-    expect(await names("/api/filament/spools?filament=002", "number")).toEqual([2]);
+    // The spool's display name: "2-Zed PETG #808080".
+    expect(await names("/api/filament/spools?filament=2-zed%20petg%20%23808080", "number")).toEqual(
+      [2],
+    );
+    // The filter keeps the number: "2-z" finds spool 2.
+    expect(await names("/api/filament/spools?filament=2-z", "number")).toEqual([2]);
     // The number column sorts by the spool's number; the name column by its filament and colour,
     // without the brand ("PETG #808080" sorts before "PLA Basic #808080").
     expect(await names("/api/filament/spools?sort=number", "initialGrams")).toEqual([

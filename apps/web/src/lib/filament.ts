@@ -104,13 +104,13 @@ export const filamentLabel = (p?: FilamentPreset) =>
   p ? p.name || [p.brand, p.material].filter(Boolean).join(" ") : "";
 
 /**
- * The name a spool goes by everywhere: "012-Bambu Lab PLA Matte Scarlet Red" (the hex without a
+ * The name a spool goes by everywhere: "12-Bambu Lab PLA Matte Scarlet Red" (the hex without a
  * colour name). The server builds the same in `lib/catalog.ts` `spoolName`, for sort, filter and
  * imports.
  */
 export const spoolName = (t: TFunction, s: Spool) =>
   t("filament:spools.name", {
-    number: String(s.number).padStart(3, "0"),
+    number: String(s.number),
     filament: spoolFilament(s),
     color: s.colorName || s.colorHex,
   });

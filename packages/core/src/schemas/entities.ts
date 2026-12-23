@@ -534,7 +534,7 @@ export const spoolSchema = z.object({
   material: z.string().min(1),
   /** "PLA Basic"; null = the material alone. */
   name: z.string().trim().min(1).nullable(),
-  /** Short unique number the spool goes by ("012-Bambu Lab PLA Matte Scarlet Red"). */
+  /** Short unique number the spool goes by ("12-Bambu Lab PLA Matte Scarlet Red"). */
   number: z.number().int().positive(),
   colorHex: hexColor,
   /** e.g. "Scarlet Red"; the display name falls back to the hex without it. */

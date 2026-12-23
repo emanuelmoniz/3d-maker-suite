@@ -146,7 +146,7 @@ test("slicing a project with the mock slicer: results, estimate, list filter, re
   await expect(page.getByRole("heading", { name: "Material usage" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Aggregated cost" })).toBeVisible();
   await expect(
-    page.getByRole("term").filter({ hasText: /^001-Acme PLA Basic #ff0000$/ }),
+    page.getByRole("term").filter({ hasText: /^1-Acme PLA Basic #ff0000$/ }),
   ).toBeVisible();
   await expect(page.getByRole("term").filter({ hasText: /^Total PLA$/ })).toBeVisible();
   await expect(page.getByText(/^Left out on some plates/)).toHaveCount(0);

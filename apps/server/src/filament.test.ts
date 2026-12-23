@@ -136,9 +136,9 @@ describe("filament", () => {
         .all()
         .map((s) => s.name),
     ).toEqual([
-      "001-Prusament PLA Galaxy #808080",
-      "010-Prusament PLA Galaxy Starlight",
-      "011-Prusament PLA Galaxy #808080",
+      "1-Prusament PLA Galaxy #808080",
+      "10-Prusament PLA Galaxy Starlight",
+      "11-Prusament PLA Galaxy #808080",
     ]);
     // The material leads unless the name starts with it; no name is the material alone.
     const nameOf = async (over: object) => {
@@ -149,8 +149,8 @@ describe("filament", () => {
         .where(eq(schema.spools.id, id))
         .get()?.name;
     };
-    expect(await nameOf({ name: "PLA Basic" })).toBe("012-Prusament PLA Basic #808080");
-    expect(await nameOf({ name: null, brandId: null })).toBe("013-PLA #808080");
+    expect(await nameOf({ name: "PLA Basic" })).toBe("12-Prusament PLA Basic #808080");
+    expect(await nameOf({ name: null, brandId: null })).toBe("13-PLA #808080");
   });
 
   it("the spool list sorts by the color's name (hex without one), no case, and by number", async () => {

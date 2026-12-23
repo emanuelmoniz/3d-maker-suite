@@ -16,7 +16,7 @@ Only the plan in progress lives here. Earlier plans: 6.6.0 is in its release com
 | 65 | Spool form: Name and Color name picked from the Catalog, with Add buttons | todo | Qwen | xhigh | Sonnet | High | Opus | High |
 | 64 | Logs settings: one full-width card, still in two columns | todo | Qwen | medium | Sonnet | Low | Sonnet | Medium |
 | 63 | Quote and order numbers without leading zeros: "2026/1", "Order 1" | todo | none | - | Sonnet | Medium | Sonnet | Medium |
-| 62 | Spool names without leading zeros: "12-Bambu Lab PLA Matte Scarlet Red" | todo | none | - | Sonnet | Medium | Sonnet | Medium |
+| 62 | Spool names without leading zeros: "12-Bambu Lab PLA Matte Scarlet Red" | ✅ verified | none | - | Sonnet | Medium | Sonnet | Medium |
 | 61 | Project and print names without leading zeros: "3-Dragon", "42-Benchy" | ✅ verified | none | - | Sonnet | Medium | Sonnet | Medium |
 | 60 | Printer and accessory names without leading zeros: "1-Bambu A1", "1-AMS lite" | ✅ verified | none | - | Sonnet | Medium | Sonnet | Medium |
 | 59 | Filament page: the spool list's Number column becomes "#", first and linked, with a number filter | ✅ verified | Qwen | medium | Sonnet | Low | Sonnet | Medium |
@@ -1373,7 +1373,7 @@ e2e `e2e/emails.e2e.ts` lines 880-887: replace the "Delete messages" block with 
 
 
 ### Step 62 - Spool names without leading zeros: "12-Bambu Lab PLA Matte Scarlet Red"
-**Status:** todo
+**Status:** verified
 **Local builder:** none (the same string change in about 12 files, tests and docs: over Qwen's size limit) · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
 **Needs:** Step 61 (the same files), Steps 50 and 59 (their tests and wiki lines name `012-…`)
 **Read first:** Step 60's Scope · `apps/server/src/lib/catalog.ts` lines 298-305 (`spoolName`; import files match spools by it) · `apps/web/src/lib/filament.ts` lines 105-125 (`spoolName`; Step 50 removed `spoolTitle`) · `apps/server/src/import/spools.ts` lines 55-70 (`spoolLabels`) and its `refOf` use (line 20: rows carry `number`, so `012-…` and `12-…` both match)
@@ -1392,7 +1392,8 @@ e2e `e2e/emails.e2e.ts` lines 880-887: replace the "Delete messages" block with 
 **Commit:** `feat(filament): spool names without leading zeros`
 **Handoff:** -
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · clean · nothing
 
 
 ### Step 63 - Quote and order numbers without leading zeros: "2026/1", "Order 1"

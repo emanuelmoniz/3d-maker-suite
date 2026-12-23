@@ -49,11 +49,10 @@ export function assertNumberFree(
 
 /**
  * Digits each number is padded to for display only; the DB keeps plain numbers. Printers,
- * accessories, projects and prints show no zeros (Steps 60, 61); the widths left go in Steps 62
- * and 63. `PAD.project` stays only for the folder names on disk (`projects/newFolder.ts`).
+ * accessories, projects, prints and spools show no zeros (Steps 60-62); the widths left go in Step 63.
+ * `PAD.project` stays only for the folder names on disk (`projects/newFolder.ts`).
  */
 export const PAD = {
-  spool: 3,
   project: 3,
   quote: 3,
   order: 3,

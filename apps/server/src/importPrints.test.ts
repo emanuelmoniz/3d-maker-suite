@@ -308,7 +308,16 @@ describe("print import", () => {
     const spool = await setup();
     await applySuggested("prints", await preview("prints", FILE.replace("001-Basic #000000", "1")));
     expect(remaining(spool.id)).toBe(987.5);
-    expect(printImport.refs(db).spools).toEqual(["001-Acme PLA Basic #000000"]);
+    expect(printImport.refs(db).spools).toEqual(["1-Acme PLA Basic #000000"]);
+  });
+
+  it("finds a spool by the old zero-padded display name too", async () => {
+    const spool = await setup();
+    await applySuggested(
+      "prints",
+      await preview("prints", FILE.replace("001-Basic #000000", "001-Acme PLA Basic #000000")),
+    );
+    expect(remaining(spool.id)).toBe(987.5);
   });
 
   it("a changed duration updates the print and leaves the spool alone", async () => {
