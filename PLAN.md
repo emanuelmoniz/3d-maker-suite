@@ -24,7 +24,7 @@ Only the plan in progress lives here. Earlier plans: 6.6.0 is in its release com
 | 30 | Footer: credit the Open Filament Database while its integration is on | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 26b | Suggest to the database: the dialog in the scan list and on the color's codes | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 26 | Suggest a missing code to the database: the server part | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
-| 25 | Scan with the phone's camera, or from a photo | todo | none | - | Opus | High | Opus | High |
+| 25 | Scan with the phone's camera, or from a photo | ✅ verified | none | - | Opus | High | Opus | High |
 | 24b | Scan: pick one of several colors, or identify a code that isn't found | ✅ verified | Qwen | xhigh | Sonnet | High | Opus | High |
 | 24 | Scan codes to add spools: type a code, a list with quantities, save them all | ✅ verified | Qwen | xhigh | Sonnet | High | Opus | High |
 | 23b | Save several spools at once (the scan list's save) | ✅ verified | none | - | Sonnet | High | Opus | High |
@@ -496,7 +496,7 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 
 
 ### Step 25 - Scan with the phone's camera, or from a photo
-**Status:** todo
+**Status:** verified
 **Local builder:** none (browser camera APIs and a wasm decoder; no phone to try on) · **Claude builder:** Opus · High · **Verifier:** Opus · High
 **Needs:** Step 24b
 **Read first:** `apps/web/src/pages/filament/ScanPage.tsx` (Step 24: the add-a-code path every decode goes through) · zxing-wasm 3.1.9's README (`readBarcodes`, `ReaderOptions` with `minLineCount`, `prepareZXingModule` with `overrides.locateFile`, `writeBarcode`) through Context7 or `node_modules/zxing-wasm/README.md` · `apps/web/vite.config.ts` · `pdfjs-dist` in `apps/web` (another worker or wasm file the app serves itself, if it does)
@@ -515,7 +515,8 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 **Commit:** `feat(filament): scan codes with the camera or from a photo`
 **Handoff:** -
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · small fixes · the real label (a whole phone photo, out of focus) didn't decode: `decode` gained a gray, contrast-stretched, brightened second pass and `decodeBox` a Catmull-Rom ×2/×3 upscale (replacing the nearest ×2); the label tests follow the app's 2,000 px path; a slow lookup no longer counts as time out of view (`CameraScan`); a camera or photo read leaves the typed field alone; the fixture's EXIF removed
 
 
 ### Step 26 - Suggest a missing code to the database: the server part

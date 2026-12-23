@@ -1,4 +1,6 @@
+import { readFileSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
+import { createRequire } from "node:module";
 import type { AddressInfo } from "node:net";
 import { gzipSync } from "node:zlib";
 import type { Page } from "@playwright/test";
@@ -328,4 +330,24 @@ test("scan: no sideways scroll at 390 px", async ({ page, app }) => {
   await scan(page, "6977252427500");
   await expect(page.getByRole("spinbutton").first()).toBeVisible();
   expect(await hasHorizontalScroll(page)).toBe(false);
+});
+
+// Take a photo (Step 25): a picture of the box's Code 128 adds its line, as typing it does.
+test("scan: a photo of the barcode adds the line", async ({ page, app }) => {
+  await seedColor(app.api);
+  // The writer lives in the web app's dependencies; its wasm loads from node_modules.
+  const web = createRequire(new URL("../apps/web/package.json", import.meta.url));
+  const writer = web("zxing-wasm/writer");
+  const wasm = readFileSync(web.resolve("zxing-wasm/writer/zxing_writer.wasm"));
+  writer.prepareZXingModule({ overrides: { wasmBinary: wasm } });
+  const out = await writer.writeBarcode("6977252427500", { format: "Code128", scale: 3 });
+  const file = test.info().outputPath("code128.png");
+  writeFileSync(file, Buffer.from(await (out.image as Blob).arrayBuffer()));
+  await page.goto("/filament/spools/scan");
+  await expect(page.getByRole("button", { name: "Take a photo" })).toBeVisible();
+  // The button opens a hidden file input; Playwright hands the file to that input.
+  await page.locator("input[type=file]").setInputFiles(file);
+  const row = page.getByRole("row").filter({ hasText: "Plum" });
+  await expect(row).toHaveCount(1);
+  await expect(row).toContainText("Acme · PLA Basic · Plum");
 });

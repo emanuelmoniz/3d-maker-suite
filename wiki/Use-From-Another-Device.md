@@ -62,6 +62,7 @@ An address like `192.168.1.20` can change. Give the machine a fixed address in y
 - Changes to host and port apply after a restart. **Settings → Network** shows when a command-line flag or an environment variable is overriding the saved value.
 - Links in alert emails and ntfy messages follow **Public address** in **Settings → Network**. See [Public access](Public-Access.md).
 - In Docker, change the port in the `ports:` line of the compose file, not in the app. See [Docker](Docker.md).
+- Browsers start a phone's live camera only on a secure address (HTTPS). On a plain LAN address such as `http://192.168.1.20:4300`, **Scan codes** offers **Take a photo** only, not **Scan with camera**. For the live camera, open the app at its HTTPS address: [Public access](Public-Access.md). See [Scan codes](Filament.md#scan-codes-to-add-spools).
 
 ## Problems and fixes
 

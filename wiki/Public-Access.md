@@ -116,6 +116,7 @@ To reach the app from outside without a public address at all, put the server on
 - After five wrong passwords or pairing codes, the account, or pairing, is locked for 15 minutes. Behind a proxy without `APP_TRUST_PROXY`, that lock hits everybody.
 - Behind a proxy, alert emails and ntfy messages carry no link until you set `APP_PUBLIC_URL`, or **Public address** in **Settings → Network**.
 - Back up before updating. Updating is described on the [Docker](Docker.md) page.
+- The HTTPS address is what lets a phone use its live camera on **Scan codes** (**Scan with camera**). On the plain LAN address only **Take a photo** works. See [Scan codes](Filament.md#scan-codes-to-add-spools).
 
 ## Problems and fixes
 

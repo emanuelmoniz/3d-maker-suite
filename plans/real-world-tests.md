@@ -28,6 +28,7 @@ How to use this file:
 | [ ] | **R14** The filament preset an AMS slot reports, for a spool without a tag | The A1 with its AMS, Bambu Studio, two spools without a tag | Open (6.5.0 Step 12f) |
 | [ ] | **R15** Envelope windows on paper, and a real spool swap in the AMS | A printer, EU DL and US #10 window envelopes, the A1 with its AMS, a new Bambu spool, a Bambu Cloud source | Open (6.5.0 Step 13) |
 | [ ] | **R16** A short spool's print on the review, and a slot that ran empty mid-print | The A1 with its AMS and a Bambu LAN source, two spools of different colours, one nearly empty | Open (6.6.0 Steps 10, 10b, 11) |
+| [ ] | **R17** Scanning boxes with a phone's camera, live and from a photo | An Android phone with Chrome, an iPhone with Safari, the app on an HTTPS address and on a plain LAN address, a Bambu Lab refill box and a box with an EAN-13 | Open (6.8.0 Step 25) |
 
 The Phase 67b and Hub scenarios of 6.3.0 Step 9 (backups before migrations, restore on a new install, **Uninstall…**, the first admin from another device, the hub moved to a new address, a connector replaced or removed) stay in Step 9: they depend on steps not built yet, and Step 9 lists them. Two additions to Step 9 from this file: the first-admin check in Docker (R5, step 9) and the `PUID` check on a real NAS (R5).
 
@@ -289,3 +290,15 @@ docker run --rm --network host -v "$PWD/listen.mjs:/listen.mjs:ro" node:22-trixi
 - [ ] **A slot that ran empty mid-print.** Run a print where the spool in slot 2 runs out and a new spool finishes the job. Pass: the review row for slot 2 keeps its material and colour (no **Unknown filament**, no empty dot), also after an app restart in the middle of the print.
 
 **Write down:** a line in the CHANGELOG's next entry ("Tested by hand: a short spool's split and a slot that ran empty"), or the failure as a fix or plan step.
+
+## R17 - Scanning boxes with a phone's camera, live and from a photo
+
+**Why open:** Step 25 of 6.8.0 was built without a phone. The decoder is tested on generated codes and the user's phone photo of a Bambu Lab label (slightly out of focus: it reads only after the decoder's gray, brightened pass), and the photo path by an e2e test with a generated picture; the live camera, the browsers' camera prompts and real photos are not.
+
+**Have ready:** the app on 6.8.0 with a Catalog color (or the Open Filament Database) that knows both boxes' codes, reachable at its HTTPS public address and at its plain LAN address (`http://<LAN address>:4300`), an Android phone with Chrome, an iPhone with Safari, a Bambu Lab refill box (its barcode is a Code 128) and a filament box with an EAN-13.
+
+- [ ] **Live, over HTTPS, on both phones.** Open **Filament → Scan codes** at the public address, press **Scan with camera**, allow the camera, and hold each box's barcode in the frame. Pass: each box adds its right line, with a short vibration on Android; a box held in view adds one spool, not more; taken away and shown again, it asks **Add one more spool?**. **Stop**, leaving the page or switching apps turns the camera off (the phone's camera indicator goes out).
+- [ ] **Photo, over plain HTTP, on both phones.** Open the same page at the LAN address. Pass: there is no **Scan with camera**, the hint about HTTPS shows, and **Take a photo** of each box adds its right line; a photo where nothing is found lets you drag a box around the barcode and **Decode** reads it.
+- [ ] **Camera refused.** Deny the camera prompt once. Pass: the page says **The camera couldn't start…**, and **Take a photo** still works.
+
+**Write down:** a line in the CHANGELOG's next entry ("Tested by hand: scanning boxes with Android Chrome and iPhone Safari"), or the failure as a fix or plan step.

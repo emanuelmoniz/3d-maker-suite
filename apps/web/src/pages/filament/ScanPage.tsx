@@ -4,8 +4,10 @@ import type {
   ScanLookupQuery,
   SpoolBatchLine,
 } from "@3d-maker-suite/core";
+import { docsUrl } from "@3d-maker-suite/core";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
+import { ScanBarcode } from "lucide-react";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { Button } from "../../components/Button.tsx";
@@ -32,6 +34,8 @@ import { dateInputToIso, formatWeight } from "../../lib/format.ts";
 import { useCapable } from "../../lib/integrations.ts";
 import { databaseColors, lookupCode, useSaveBatch } from "../../lib/scan.ts";
 import { CatalogSelect } from "./CatalogSelect.tsx";
+import { CameraScan, canUseCamera } from "./scan/CameraScan.tsx";
+import { PhotoScan } from "./scan/PhotoScan.tsx";
 
 /** The scanned code a line adds to its color (a catalog hit's color already has it: no code). */
 type ScanCode = NonNullable<SpoolBatchLine["code"]>;
@@ -206,6 +210,8 @@ export function ScanPage() {
   const [location, setLocation] = useState("");
   // Step 24b: a code the lookup found nowhere is identified here, once.
   const [panel, setPanel] = useState<ScanCode | null>(null);
+  const [camera, setCamera] = useState(false);
+  const cameraOk = canUseCamera();
   const [which, setWhich] = useState<{
     hits: (ScanCatalogHit | ScanDatabaseHit)[];
     code: ScanCode;
@@ -358,8 +364,9 @@ export function ScanPage() {
     setPickColor("");
   };
 
-  const add = async () => {
-    const q = code.trim();
+  /** Step 24's add path: the typed code, or one the camera or a photo read (Step 25). */
+  const add = async (raw?: string) => {
+    const q = (raw ?? code).trim();
     if (!q || lookup.isPending) return;
     setError(undefined);
     const res = await lookup.mutateAsync({ code: q }).catch(() => undefined);
@@ -382,7 +389,8 @@ export function ScanPage() {
     const hit = hits[0];
     if (!hit) return;
     addLine(lineFor(hit, scanned));
-    setCode("");
+    // A code the camera or a photo read leaves what is typed in the field alone.
+    if (raw === undefined) setCode("");
   };
 
   /** The panel's Find: the brand's filament code, in the Catalog then the database. */
@@ -615,6 +623,29 @@ export function ScanPage() {
             )}
           </FormField>
         </form>
+        <div className="flex flex-wrap items-center gap-2">
+          {cameraOk && !camera && (
+            <Button onClick={() => setCamera(true)}>
+              <ScanBarcode aria-hidden="true" className="size-4" />
+              {t("filament:scan.camera")}
+            </Button>
+          )}
+          <PhotoScan onCode={add} />
+        </div>
+        {!cameraOk && (
+          <p className="text-muted">
+            {t("filament:scan.httpsHint")}{" "}
+            <a
+              href={docsUrl("Public-Access")}
+              target="_blank"
+              rel="noreferrer"
+              className={textLink}
+            >
+              {t("filament:scan.httpsLink")}
+            </a>
+          </p>
+        )}
+        {camera && <CameraScan onCode={add} onClose={() => setCamera(false)} />}
         {panel && (
           <Section title={t("filament:scan.notFoundTitle")}>
             <div className="grid gap-4">

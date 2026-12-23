@@ -1,0 +1,163 @@
+import { Camera } from "lucide-react";
+import { type PointerEvent, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { Button } from "../../../components/Button.tsx";
+
+/** A photo is read at most this many pixels on its long side. */
+const MAX_SIDE = 2000;
+
+type Box = { x0: number; y0: number; x1: number; y1: number };
+
+/** A point of the pointer as fractions (0..1) of the element it is over. */
+const fractionOf = (e: PointerEvent<HTMLElement>) => {
+  const r = e.currentTarget.getBoundingClientRect();
+  const clamp = (v: number) => Math.min(1, Math.max(0, v));
+  return { x: clamp((e.clientX - r.left) / r.width), y: clamp((e.clientY - r.top) / r.height) };
+};
+
+/** The photo's pixels, scaled to at most `MAX_SIDE` on the long side. */
+async function pixelsOf(file: File): Promise<{ image: ImageData; url: string } | null> {
+  const bitmap = await createImageBitmap(file).catch(() => null);
+  if (!bitmap) return null;
+  const scale = Math.min(1, MAX_SIDE / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+  canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return null;
+  ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  bitmap.close();
+  return {
+    image: ctx.getImageData(0, 0, canvas.width, canvas.height),
+    url: canvas.toDataURL("image/jpeg", 0.85),
+  };
+}
+
+/**
+ * Take a photo (Step 25, item 4), the one camera on plain HTTP: the photo is searched whole, in
+ * bands and in its center; nothing found, the user drags a box around the barcode and Decode
+ * reads just that box.
+ */
+export function PhotoScan({ onCode }: { onCode: (text: string) => Promise<void> }) {
+  const { t } = useTranslation();
+  const input = useRef<HTMLInputElement>(null);
+  const [busy, setBusy] = useState(false);
+  const [photo, setPhoto] = useState<{ image: ImageData; url: string } | null>(null);
+  const [box, setBox] = useState<Box | null>(null);
+  const [missed, setMissed] = useState(false);
+  const dragging = useRef(false);
+
+  const onFile = async (file: File) => {
+    setBusy(true);
+    setMissed(false);
+    setPhoto(null);
+    setBox(null);
+    try {
+      const read = await pixelsOf(file);
+      if (!read) return setMissed(true);
+      const { decodePhoto } = await import("./decode.ts");
+      const hit = await decodePhoto(read.image).catch(() => null);
+      if (hit) await onCode(hit.text);
+      else setPhoto(read);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const onDecode = async () => {
+    if (!photo || !box) return;
+    const { image } = photo;
+    const x = Math.min(box.x0, box.x1) * image.width;
+    const y = Math.min(box.y0, box.y1) * image.height;
+    const w = Math.abs(box.x1 - box.x0) * image.width;
+    const h = Math.abs(box.y1 - box.y0) * image.height;
+    if (w < 4 || h < 4) return;
+    setBusy(true);
+    setMissed(false);
+    try {
+      const { crop, decodeBox } = await import("./decode.ts");
+      const hit = await decodeBox(crop(image, x, y, w, h)).catch(() => null);
+      if (!hit) return setMissed(true);
+      setPhoto(null);
+      setBox(null);
+      await onCode(hit.text);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const shown = box && {
+    left: `${Math.min(box.x0, box.x1) * 100}%`,
+    top: `${Math.min(box.y0, box.y1) * 100}%`,
+    width: `${Math.abs(box.x1 - box.x0) * 100}%`,
+    height: `${Math.abs(box.y1 - box.y0) * 100}%`,
+  };
+
+  return (
+    <>
+      <Button onClick={() => input.current?.click()} busy={busy && !photo}>
+        <Camera aria-hidden="true" className="size-4" />
+        {t("filament:scan.photo")}
+      </Button>
+      <input
+        ref={input}
+        type="file"
+        accept="image/*"
+        capture="environment"
+        className="sr-only"
+        tabIndex={-1}
+        aria-hidden
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          e.target.value = "";
+          if (file) void onFile(file);
+        }}
+      />
+      {photo && (
+        <div className="grid w-full gap-3 sm:max-w-md">
+          <p>{t("filament:scan.markBox")}</p>
+          <div
+            className="relative cursor-crosshair touch-none select-none overflow-hidden rounded-md border border-border"
+            onPointerDown={(e) => {
+              e.currentTarget.setPointerCapture(e.pointerId);
+              dragging.current = true;
+              const p = fractionOf(e);
+              setBox({ x0: p.x, y0: p.y, x1: p.x, y1: p.y });
+            }}
+            onPointerMove={(e) => {
+              if (!dragging.current) return;
+              const p = fractionOf(e);
+              setBox((b) => b && { ...b, x1: p.x, y1: p.y });
+            }}
+            onPointerUp={() => {
+              dragging.current = false;
+            }}
+          >
+            <img src={photo.url} alt="" draggable={false} className="block h-auto w-full" />
+            {shown && (
+              <div
+                aria-hidden="true"
+                style={shown}
+                className="pointer-events-none absolute border-2 border-accent bg-accent/10"
+              />
+            )}
+          </div>
+          <Button
+            variant="primary"
+            onClick={() => void onDecode()}
+            busy={busy}
+            disabled={!box}
+            className="justify-self-start"
+          >
+            {t("filament:scan.decode")}
+          </Button>
+        </div>
+      )}
+      {missed && (
+        <p role="alert" className="w-full text-bad">
+          {t("filament:scan.noCodeInPhoto")}
+        </p>
+      )}
+    </>
+  );
+}
