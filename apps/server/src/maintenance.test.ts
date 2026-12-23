@@ -192,7 +192,7 @@ describe("maintenance", () => {
       expect(await row()).toMatchObject({
         target: "accessory",
         targetId: ams.id,
-        targetName: "01-AMS",
+        targetName: "1-AMS",
         remainingPrints: 3,
       });
 

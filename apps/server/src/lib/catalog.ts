@@ -319,8 +319,8 @@ export const spoolColumns = {
   loadedBy: sql<SpoolLoader | null>`CASE WHEN ${spools.loadedPrinterId} IS NULL THEN NULL ELSE ${spools.loadedBy} END`,
 };
 
-/** A printer's display name, "02-Bambu A1". Fixed here: import files match printers by it. */
-export const printerLabel = sql<string>`printf('%02d', ${printers.number}) || '-' || ${printers.name}`;
+/** A printer's display name, "2-Bambu A1". Fixed here: import files match printers by it. */
+export const printerLabel = sql<string>`${printers.number} || '-' || ${printers.name}`;
 
 /** A print's display name, "0042-Benchy". */
 export const printLabel = sql<string>`printf('%04d', ${prints.number}) || '-' || ${prints.title}`;
@@ -328,8 +328,8 @@ export const printLabel = sql<string>`printf('%04d', ${prints.number}) || '-' ||
 /** A project's display name, "001-aquaterrario" (the number padded like the folders). */
 export const projectLabel = sql<string>`printf('%03d', ${projects.number}) || '-' || ${projects.name}`;
 
-/** "01-AMS", the same as the web's `accessoryName`. */
-export const accessoryLabel = sql<string>`printf('%02d', ${accessories.number}) || '-' || ${accessories.name}`;
+/** "1-AMS", the same as the web's `accessoryName`. */
+export const accessoryLabel = sql<string>`${accessories.number} || '-' || ${accessories.name}`;
 
 /** "2026/001", the same as the web's `quoteName` (6.4.0 Step 22). */
 export const quoteLabel = sql<string>`${quotes.year} || '/' || printf('%03d', ${quotes.number})`;

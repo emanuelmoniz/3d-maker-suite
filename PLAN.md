@@ -18,7 +18,7 @@ Only the plan in progress lives here. Earlier plans: 6.6.0 is in its release com
 | 63 | Quote and order numbers without leading zeros: "2026/1", "Order 1" | todo | none | - | Sonnet | Medium | Sonnet | Medium |
 | 62 | Spool names without leading zeros: "12-Bambu Lab PLA Matte Scarlet Red" | todo | none | - | Sonnet | Medium | Sonnet | Medium |
 | 61 | Project and print names without leading zeros: "3-Dragon", "42-Benchy" | todo | none | - | Sonnet | Medium | Sonnet | Medium |
-| 60 | Printer and accessory names without leading zeros: "1-Bambu A1", "1-AMS lite" | todo | none | - | Sonnet | Medium | Sonnet | Medium |
+| 60 | Printer and accessory names without leading zeros: "1-Bambu A1", "1-AMS lite" | ✅ verified | none | - | Sonnet | Medium | Sonnet | Medium |
 | 59 | Filament page: the spool list's Number column becomes "#", first and linked, with a number filter | ✅ verified | Qwen | medium | Sonnet | Low | Sonnet | Medium |
 | 58 | Prints list: a "#" column, and the Print column shows the name alone | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 57 | Projects list: a "#" column, and the Project column shows the name alone | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
@@ -1324,7 +1324,7 @@ e2e `e2e/emails.e2e.ts` lines 880-887: replace the "Delete messages" block with 
 - Round 1 · verified · clean · nothing
 
 ### Step 60 - Printer and accessory names without leading zeros: "1-Bambu A1", "1-AMS lite"
-**Status:** todo
+**Status:** verified
 **Local builder:** none (the same string change in about 25 files, tests and docs: over Qwen's size limit) · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
 **Needs:** Steps 55 and 56 (their tests and wiki lines name `01-…`; this step changes them too)
 **Read first:** `apps/server/src/lib/numbers.ts` lines 50-76 (`PAD`, `padded`, `printerTitle`, `accessoryTitle`) · `apps/server/src/lib/catalog.ts` lines 320-333 (`printerLabel`, `accessoryLabel`) · `apps/web/src/lib/printers.ts` lines 146-150 (`printerName`) · `apps/web/src/lib/accessories.ts` lines 90-94 (`accessoryName`) · `apps/server/src/import/prints.ts` lines 50-100 (`leadingNumber`, `refOf`, `candidates`: an import cell's leading number matches with or without zeros)
@@ -1341,9 +1341,11 @@ e2e `e2e/emails.e2e.ts` lines 880-887: replace the "Delete messages" block with 
 **Checks:** `pnpm check:changed --step 60 --e2e e2e/accessories.e2e.ts e2e/import-installs.e2e.ts e2e/network-printer.e2e.ts e2e/printer-status.e2e.ts e2e/quote-slicing.e2e.ts`
 **Done when:** a printer reads `1-Bambu A1` and an accessory `1-AMS lite` everywhere (titles, pick lists, other lists' columns, alerts, import review); an import file naming `01-Bambu A1` still finds printer 1; `grep -rnE "\b0[1-9]-[A-Z]" apps/web/src apps/server/src/lib wiki` finds no printer or accessory name
 **Commit:** `feat(printers): printer and accessory names without leading zeros`
-**Handoff:** -
+**Handoff:**
+-
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · clean · nothing
 
 
 ### Step 61 - Project and print names without leading zeros: "3-Dragon", "42-Benchy"

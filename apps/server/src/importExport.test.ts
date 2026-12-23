@@ -389,8 +389,8 @@ it("imports accessory installs: round trip, bad references and overlaps are inva
   const accessory = (await get("/api/accessories")).items[0];
   const installs = await get(`/api/accessories/${accessory.id}/installs`);
   expect(installs).toMatchObject([
-    { printerLabel: "02-B", removedAt: null },
-    { printerLabel: "01-A", removedAt: "2026-02-01T12:00:00.000Z" },
+    { printerLabel: "2-B", removedAt: null },
+    { printerLabel: "1-A", removedAt: "2026-02-01T12:00:00.000Z" },
   ]);
 
   // What the export writes comes back identical (the open install overlaps nothing but itself).
@@ -667,7 +667,7 @@ it("maintenance types, maintenance and order projects: updates, and wrong target
   await seedAll();
   await load("accessories", "name,type\nHub,Hub\n");
   const [type] = await download("maintenanceTypes", "export", "json");
-  expect(type).toMatchObject({ intervalHours: 100.5, warnEnabled: "no", printers: "01-A" });
+  expect(type).toMatchObject({ intervalHours: 100.5, warnEnabled: "no", printers: "1-A" });
   expect((await get("/api/maintenance/types")).items[0]).toMatchObject({
     intervalSec: 361800,
     warnEnabled: false,

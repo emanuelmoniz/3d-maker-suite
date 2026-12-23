@@ -56,7 +56,7 @@ describe("accessories", () => {
       "S1",
     );
     expect((await req("GET", "/api/accessories/types")).json()).toEqual(["AMS", "Hotend"]);
-    expect((await req("GET", "/api/accessories?name=01-ams")).json().items).toHaveLength(1);
+    expect((await req("GET", "/api/accessories?name=1-ams")).json().items).toHaveLength(1);
     expect((await req("PATCH", `/api/accessories/${a.id}`, { powerW: 25 })).json().powerW).toBe(25);
     expect((await req("GET", "/api/accessories?powerW=20..30")).json().items).toHaveLength(1);
     expect((await req("GET", "/api/accessories?sort=-powerW")).json().items[0].id).toBe(a.id);
@@ -91,7 +91,7 @@ describe("accessories", () => {
 
     const first = await install(p1.id, 10);
     expect(first.statusCode).toBe(201);
-    expect(first.json()).toMatchObject({ removedAt: null, printerLabel: "01-A" });
+    expect(first.json()).toMatchObject({ removedAt: null, printerLabel: "1-A" });
     expect((await req("GET", `/api/accessories/${a.id}`)).json().printerId).toBe(p1.id);
     expect((await req("GET", `/api/accessories?printerId=${p1.id}`)).json().total).toBe(1);
     // Still on p1: a second install anywhere overlaps.
@@ -117,7 +117,7 @@ describe("accessories", () => {
     expect((await install(p1.id, 1)).statusCode).toBe(409);
 
     const history = (await req("GET", base)).json();
-    expect(history.map((h: { printerLabel: string }) => h.printerLabel)).toEqual(["02-B", "01-A"]);
+    expect(history.map((h: { printerLabel: string }) => h.printerLabel)).toEqual(["2-B", "1-A"]);
     expect((await req("DELETE", `${base}/${first.json().id}`)).statusCode).toBe(204);
     expect((await req("GET", base)).json()).toHaveLength(1);
     expect((await install(p1.id, 1)).statusCode).toBe(409); // still covers the 15th-20th

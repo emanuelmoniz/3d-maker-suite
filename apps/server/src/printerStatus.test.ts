@@ -1077,7 +1077,7 @@ describe("accessories the printer reports (6.4.0 Step 13)", () => {
           serial: "AMS-SN-1",
           firmware: "00.00.08.15",
           printerId: printerId(),
-          printer: "01-Mock printer",
+          printer: "1-Mock printer",
         },
       },
     ]);
@@ -1114,7 +1114,7 @@ describe("accessories the printer reports (6.4.0 Step 13)", () => {
     // Reconnected: the same alert, now a move.
     await reads([], [idle(10)]);
     expect(found()).toHaveLength(1);
-    expect(found()[0]?.context).toMatchObject({ case: "moved", from: "02-P1S" });
+    expect(found()[0]?.context).toMatchObject({ case: "moved", from: "2-P1S" });
   });
 
   it("dismissed: that serial isn't asked about again", async () => {

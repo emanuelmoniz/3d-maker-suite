@@ -13,7 +13,7 @@ test("accessories: create, install, remove, install again, delete a record", asy
   await page.getByLabel("Name", { exact: true }).fill("AMS Unit");
   await page.getByLabel("Type", { exact: true }).fill("AMS");
   await page.getByRole("button", { name: "Save" }).click();
-  await expect(page.getByRole("heading", { name: "01-AMS Unit" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "1-AMS Unit" })).toBeVisible();
 
   await page.goto(`/printers/${printer.id}`);
   const dialog = page.getByRole("dialog");
@@ -23,10 +23,10 @@ test("accessories: create, install, remove, install again, delete a record", asy
     await dialog.getByRole("button", { name: "Add" }).click();
   };
   await install("2026-01-10");
-  const row = page.getByRole("link", { name: "01-AMS Unit" });
+  const row = page.getByRole("link", { name: "1-AMS Unit" });
   await expect(row).toBeVisible();
 
-  await page.getByRole("button", { name: "Remove 01-AMS Unit" }).click();
+  await page.getByRole("button", { name: "Remove 1-AMS Unit" }).click();
   await dialog.getByLabel("Removed on").fill("2026-01-05");
   await dialog.getByRole("button", { name: "Remove" }).click();
   await expect(dialog.getByRole("alert")).toContainText("can't be before");
@@ -47,7 +47,7 @@ test("accessories: create, install, remove, install again, delete a record", asy
   await dialog.getByRole("button", { name: "Cancel" }).click();
 
   await row.click();
-  const history = page.getByRole("listitem").filter({ hasText: "01-Test Printer" });
+  const history = page.getByRole("listitem").filter({ hasText: "1-Test Printer" });
   await expect(history).toHaveCount(2);
   await history.last().getByRole("button", { name: "Delete record" }).click();
   await dialog.getByRole("button", { name: "Delete record" }).click();
@@ -104,7 +104,7 @@ test("accessory usage and maintenance: due from its prints, logging resets it", 
   const row = page
     .getByRole("table", { name: "Maintenance due" })
     .getByRole("row")
-    .filter({ hasText: "01-AMS Unit" });
+    .filter({ hasText: "1-AMS Unit" });
   await expect(row).toContainText("Overdue");
   await row.getByRole("button", { name: "Log done" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Save" }).click();
@@ -148,7 +148,7 @@ test("an AMS the printer reports: the alert's Add creates it on that printer", a
 
   await page.goto("/alerts");
   const alert = page.getByRole("link", {
-    name: "New accessory found: AMS Lite (serial E2E-AMS-1) on 01-Mock printer",
+    name: "New accessory found: AMS Lite (serial E2E-AMS-1) on 1-Mock printer",
   });
   // The server looks for new sources every 10 s; the list refreshes on each visit.
   await expect(async () => {
@@ -162,24 +162,24 @@ test("an AMS the printer reports: the alert's Add creates it on that printer", a
   await expect(page.getByLabel("Name", { exact: true })).toHaveValue("AMS Lite");
   await expect(page.getByLabel("Type", { exact: true })).toHaveValue("AMS");
   await expect(page.getByLabel("Serial number")).toHaveValue("E2E-AMS-1");
-  await expect(page.getByLabel("Printer", { exact: true })).toHaveValue("01-Mock printer");
+  await expect(page.getByLabel("Printer", { exact: true })).toHaveValue("1-Mock printer");
   // Today, in the date format the person picked.
   const [y, m, d] = new Date().toISOString().slice(0, 10).split("-");
   await expect(page.getByLabel("Installed on")).toHaveValue(new RegExp(`^${y}\\D${m}\\D${d}$`));
   await page.getByRole("button", { name: "Save" }).click();
 
-  await expect(page.getByRole("heading", { level: 1, name: "01-AMS Lite" })).toBeVisible();
-  await expect(page.getByRole("listitem").filter({ hasText: "01-Mock printer" })).toHaveCount(1);
+  await expect(page.getByRole("heading", { level: 1, name: "1-AMS Lite" })).toBeVisible();
+  await expect(page.getByRole("listitem").filter({ hasText: "1-Mock printer" })).toHaveCount(1);
   await expect(page.getByText("00.00.08.15")).toBeVisible();
   // 6.4.0 Step 15: its printer's live status here, the AMS under its own name, linked.
-  const card = page.getByRole("article", { name: "01-Mock printer" });
-  const unit = card.getByRole("region", { name: "01-AMS Lite" });
+  const card = page.getByRole("article", { name: "1-Mock printer" });
+  const unit = card.getByRole("region", { name: "1-AMS Lite" });
   await expect(unit).toContainText("32%");
   await expect(unit.getByRole("list", { name: "Filament" })).toContainText("PLA");
-  await card.getByRole("link", { name: "01-Mock printer" }).click();
+  await card.getByRole("link", { name: "1-Mock printer" }).click();
   await expect(page).toHaveURL(/\/printers\/[0-9a-f-]+$/);
-  await unit.getByRole("link", { name: "01-AMS Lite" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "01-AMS Lite" })).toBeVisible();
+  await unit.getByRole("link", { name: "1-AMS Lite" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "1-AMS Lite" })).toBeVisible();
   // On its printer now: the alert resolved.
   await expect
     .poll(async () =>

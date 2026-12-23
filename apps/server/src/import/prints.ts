@@ -335,7 +335,7 @@ export const printImport = {
 
   /**
    * Each printer, project and spool cell that resolves becomes that row's display name, the
-   * spelling the targets use: "box", "1" and "1-Box" all read "01-Box", so matching and the
+   * spelling the targets use: "box", "01" and "1-Box" all read "1-Box", so matching and the
    * diff see one spelling. A cell that doesn't resolve stays as written.
    */
   canon(db: Db, v: ImportValues): ImportValues {

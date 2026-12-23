@@ -181,7 +181,7 @@ describe("delete", () => {
     RegExp,
   ][] = [
     ["brands", "printerModel", urls.printerModels, (id) => model(id), /X/],
-    ["printerModels", "printer", urls.printers, (id) => printer(id), /^\d\d-P/],
+    ["printerModels", "printer", urls.printers, (id) => printer(id), /^\d+-P/],
     ["printerModels", "machinePreset", urls.machinePresets, (id) => machine(id), /Machine/],
     ["printerModels", "processPreset", urls.processPresets, (id) => processPreset(id), /Fine/],
     [
@@ -211,7 +211,7 @@ describe("delete", () => {
         await send("PATCH", `/api/accessories/${a}/installs/${row?.id}`, { removedAt: startedAt });
         return a;
       },
-      /^\d\d-AMS/,
+      /^\d+-AMS/,
     ],
     [
       "printers",
@@ -238,7 +238,7 @@ describe("delete", () => {
         await send("PATCH", `/api/accessories/${id}/installs/${row?.id}`, { removedAt: startedAt });
         return p;
       },
-      /^\d\d-P/,
+      /^\d+-P/,
     ],
     [
       "accessories",

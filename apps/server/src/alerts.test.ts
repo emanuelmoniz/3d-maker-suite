@@ -265,7 +265,7 @@ describe("alerts", () => {
         module: "maintenance",
         task: `maintenance:${ams.id}:${type.id}`,
         entityId: `${ams.id}:${type.id}`,
-        context: { printer: "01-AMS", task: "Rollers" },
+        context: { printer: "1-AMS", task: "Rollers" },
       },
     ]);
     await send("POST", "/api/maintenance/tasks", { accessoryId: ams.id, typeId: type.id });

@@ -88,9 +88,9 @@ export const useDeleteInstall = (accessoryId: string) =>
     api("DELETE", `/api/accessories/${accessoryId}/installs/${installId}`),
   );
 
-/** The name an accessory goes by everywhere: "01-AMS". The server builds the same in `accessoryLabel`. */
+/** The name an accessory goes by everywhere: "1-AMS". The server builds the same in `accessoryLabel`. */
 export const accessoryName = (t: TFunction, a: Pick<Accessory, "number" | "name">) =>
-  t("common:accessoryName", { number: String(a.number).padStart(2, "0"), name: a.name });
+  t("common:accessoryName", { number: String(a.number), name: a.name });
 
 /**
  * The accessories by their serial, lower case, with their names: a printer's live status names the

@@ -296,12 +296,12 @@ describe("print import", () => {
 
   it("finds a printer by its display name, its number or its name", async () => {
     await setup();
-    for (const printer of ["01-Box", "1", "01", "box"])
+    for (const printer of ["1-Box", "01-Box", "1", "01", "box"])
       expect(statuses(await preview("prints", FILE.replace("box,", `${printer},`)))).toEqual([
         "new",
       ]);
     expect(statuses(await preview("prints", FILE.replace("box,", "9,")))).toEqual(["invalid"]);
-    expect(printImport.refs(db).printers).toEqual(["01-Box", "02-Shelf"]);
+    expect(printImport.refs(db).printers).toEqual(["1-Box", "2-Shelf"]);
   });
 
   it("finds a spool by its number alone, and the template lists spools by display name", async () => {

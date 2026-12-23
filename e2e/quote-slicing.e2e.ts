@@ -406,7 +406,7 @@ test("a project, a file and a print by hand count their own number of times", as
   await expect(energy).toHaveText(/5[.,]00/);
   // The print typed in by hand: an hour on Main, twice.
   await openSections(page, "Print by hand");
-  await pick(setup.getByRole("combobox", { name: "Printer", exact: true }), "01-Main");
+  await pick(setup.getByRole("combobox", { name: "Printer", exact: true }), "1-Main");
   await page.getByLabel("Print time (minutes)").fill("60");
   await expect(energy).toHaveText(/6[.,]00/);
   await page.getByLabel("Number of prints of Print by hand", { exact: true }).fill("2");

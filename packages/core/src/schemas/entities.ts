@@ -277,7 +277,7 @@ export const processPresetSchema = z.object({
 
 export const printerSchema = z.object({
   id,
-  /** Short unique number the printer goes by ("02-Bambu A1"). */
+  /** Short unique number the printer goes by ("2-Bambu A1"). */
   number: z.number().int().positive(),
   name: z.string().min(1),
   modelId: id,
@@ -329,7 +329,7 @@ export const printerCommentSchema = z.object({
 
 export const accessorySchema = z.object({
   id,
-  /** Short unique number the accessory goes by ("01-AMS"). */
+  /** Short unique number the accessory goes by ("1-AMS"). */
   number: z.number().int().positive(),
   name: z.string().min(1),
   /** Free text ("AMS", "Hotend", …). */
@@ -372,7 +372,7 @@ export const accessoryInstallSchema = z.object({
   printerId: id,
   installedAt: isoDate,
   removedAt: isoDate.nullable(),
-  /** "02-Bambu A1", for the history list. Not a column. */
+  /** "2-Bambu A1", for the history list. Not a column. */
   printerLabel: z.string(),
   ...timestamps,
 });

@@ -45,7 +45,7 @@ test("import accessory installs; an unknown reference and an overlap show in the
     `/api/accessories/${ams.id}/installs`,
   );
   expect(installs).toMatchObject([
-    { printerLabel: "01-Alpha", removedAt: "2026-03-10T12:00:00.000Z" },
-    { printerLabel: "01-Alpha", removedAt: "2026-02-01T12:00:00.000Z" },
+    { printerLabel: "1-Alpha", removedAt: "2026-03-10T12:00:00.000Z" },
+    { printerLabel: "1-Alpha", removedAt: "2026-02-01T12:00:00.000Z" },
   ]);
 });

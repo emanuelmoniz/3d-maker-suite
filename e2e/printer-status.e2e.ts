@@ -14,7 +14,7 @@ test("the mock printer shows live and its print lands when it ends", async ({ pa
   await app.api("POST", `/api/integrations/${id}/sync`, { type: "printers" });
 
   await page.goto("/");
-  const card = page.getByRole("article", { name: "01-Mock printer" });
+  const card = page.getByRole("article", { name: "1-Mock printer" });
   // The server looks for new sources every 10 s.
   await expect(card).toBeVisible({ timeout: testTimeout(20_000, 0) });
   await expect(card.getByText("Printing")).toBeVisible({ timeout: testTimeout(25_000, 0) });
@@ -48,10 +48,10 @@ test("the mock printer shows live and its print lands when it ends", async ({ pa
     .toBeGreaterThan(0);
 
   // The printer's own page has the same card; keyboard reaches its link from the dashboard.
-  await card.getByRole("link", { name: "01-Mock printer" }).focus();
+  await card.getByRole("link", { name: "1-Mock printer" }).focus();
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/printers\/[0-9a-f-]+$/);
-  await expect(page.getByRole("article", { name: "01-Mock printer" })).toBeVisible();
+  await expect(page.getByRole("article", { name: "1-Mock printer" })).toBeVisible();
   await expect(unit).toContainText("24°C");
 });
 
@@ -85,7 +85,7 @@ test("a spool loaded in a slot is charged for the next print there", async ({ pa
 
   // The spool page says where it is, and links back.
   await page.goto(`/filament/spools/${spool.id}`);
-  await page.getByRole("link", { name: "01-Mock printer · slot 1" }).click();
+  await page.getByRole("link", { name: "1-Mock printer · slot 1" }).click();
   await page.getByRole("button", { name: "Clear Slot 1" }).click();
   await expect.poll(async () => (await spoolOf()).loadedSlot).toBeNull();
 });

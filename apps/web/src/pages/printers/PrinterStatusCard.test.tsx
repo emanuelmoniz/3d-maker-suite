@@ -114,11 +114,11 @@ test("each unit has its own section with its spools, named and linked as its acc
       { type: "AMS", name: "AMS Lite", serial: "SN-B", unit: 1 },
     ],
   };
-  const known = new Map([["sn-a", { id: "acc-1", name: "02-AMS Pro 2" }]]);
+  const known = new Map([["sn-a", { id: "acc-1", name: "2-AMS Pro 2" }]]);
   const html = render(snapshot, known, true);
   expect(html).toContain('href="/printers/accessories/acc-1"');
   const text = render(snapshot, known);
-  expect(text).toMatch(/A1 .*TPU .*02-AMS Pro 2 Idle Humidity 39% PLA AMS Lite Idle PETG/);
+  expect(text).toMatch(/A1 .*TPU .*2-AMS Pro 2 Idle Humidity 39% PLA AMS Lite Idle PETG/);
 });
 
 test("a slot's matched spool shows by name, linked, with what is left; an unmatched one as before", () => {

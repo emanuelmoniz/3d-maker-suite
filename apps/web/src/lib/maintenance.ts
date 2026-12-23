@@ -67,7 +67,7 @@ export const usePatchTask = () =>
 export const useDeleteTask = () =>
   useInvalidating((id: string) => api("DELETE", `/api/maintenance/tasks/${id}`));
 
-/** "P1S, 01-X1C" / "AMS, 02-Hotend": what a type applies to, or "All printers/accessories". */
+/** "P1S, 1-X1C" / "AMS, 2-Hotend": what a type applies to, or "All printers/accessories". */
 export function useAppliesTo() {
   const { t } = useTranslation();
   const printers = usePrinters({ archived: "all" }).data?.items ?? [];

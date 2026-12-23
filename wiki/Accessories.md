@@ -42,7 +42,7 @@ The **Add accessory** button at the top right opens [the add form](#add-or-edit-
 | **Power** | Its typical power in watts |
 | The last column | **Archive** or **Restore** for the row, and the selection checkbox |
 
-Search, filter and sort in **Filters & Order** above the list. **State** is filtered by your states and **Printer** by your printers. The list is sorted by **#** at first; **Name** sorts by the name. **#** filters from one number to another, and the **Name** search finds a number or a word of the name. Everywhere else an accessory keeps its number and name, for example `01-AMS lite`.
+Search, filter and sort in **Filters & Order** above the list. **State** is filtered by your states and **Printer** by your printers. The list is sorted by **#** at first; **Name** sorts by the name. **#** filters from one number to another, and the **Name** search finds a number or a word of the name. Everywhere else an accessory keeps its number and name, for example `1-AMS lite`.
 
 The **Archived** filter finds archived accessories: **Archived** for only those, **All** for both. A person with **Manage** can tick rows to archive, restore or delete many at once. How this works, and what blocks a delete, is on [Archive and delete](Archive-and-Delete.md).
 
@@ -67,7 +67,7 @@ The **Archived** filter finds archived accessories: **Archived** for only those,
 | **Warranty ends** | The date the warranty ends. Like a printer's, it raises a **Warranty ending** alert 30 days before (see [Alerts](Alerts.md)); the alert names the printer the accessory is on, and opens the accessory | No | `2028-03-14` |
 | **Warranty notes** | Where the receipt is, who to call | No | `Shop receipt in the drawer` |
 | **Tags** | Your own labels | No | `spare` |
-| **Printer** | Only when you add one. The printer it goes on, or **Not installed**. Later moves are in its [install history](#install-history) | No | `01-A1` |
+| **Printer** | Only when you add one. The printer it goes on, or **Not installed**. Later moves are in its [install history](#install-history) | No | `1-A1` |
 | **Installed on** | Only when you add one and pick a printer. The day it went on. It starts as today | Yes, with a printer | `2026-12-02` |
 
 The **Costs** group has three fields. Each one starts as **Default (…)**, which uses the value in [Quotes settings](Quotes-Settings.md), or in [Printers settings](Printers-Settings.md#accessories) for the lifetime. Pick another value to change it for this accessory only.
@@ -176,9 +176,9 @@ Some printers report their parts with a serial number. A [Bambu LAN](Bambu-LAN.m
 
 | What the alert says | Button | What it does |
 |---|---|---|
-| **New accessory found: AMS Lite (serial …) on 01-A1** | **Add** | Opens [the add form](#add-or-edit-an-accessory) with **Name**, **Type**, **Serial number**, **Printer** and **Installed on** (today) filled in. Change what you want, then **Save** |
-| **… is on 01-A1, not on 02-P1S** | **Move** | Opens the accessory's page with the install dialog on the printer that reported it. Saving moves it |
-| **… is on 01-A1 but not installed there** | **Install** | The same, for an accessory that is on no printer |
+| **New accessory found: AMS Lite (serial …) on 1-A1** | **Add** | Opens [the add form](#add-or-edit-an-accessory) with **Name**, **Type**, **Serial number**, **Printer** and **Installed on** (today) filled in. Change what you want, then **Save** |
+| **… is on 1-A1, not on 2-P1S** | **Move** | Opens the accessory's page with the install dialog on the printer that reported it. Saving moves it |
+| **… is on 1-A1 but not installed there** | **Install** | The same, for an accessory that is on no printer |
 
 The alert closes by itself once the accessory is on that printer. **Dismiss** means it is never asked about again for that serial number. An archived accessory with that serial number is not suggested again; restore it to install it.
 
@@ -200,7 +200,7 @@ The alert closes by itself once the accessory is on that printer. **Dismiss** me
 - An accessory with install history or maintenance records can't be deleted. Archive it instead.
 - Archiving is blocked while the accessory is on a printer. Take it off first.
 - An archived accessory can't be put on a printer, and its page shows no **Put on a printer** button. Restore it first.
-- The number is shown before the name with two digits, for example `01-AMS lite`. Keep the same type words so the type filter and maintenance tasks find them all, for example always `AMS`.
+- The number is shown before the name, for example `1-AMS lite`. Keep the same type words so the type filter and maintenance tasks find them all, for example always `AMS`.
 
 ## Problems and fixes
 
