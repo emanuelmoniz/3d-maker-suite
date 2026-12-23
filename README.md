@@ -23,7 +23,7 @@ A local-first manager for your 3D printing: printers, accessories, maintenance, 
 - **Documents**: the document templates in one Settings tab, a table with search, a type filter and sorting (A4 or Letter, a layout for EU DL or US #10 window envelopes or a blank page, colour; each template built in its own editor page from sections in a header, body and footer, added, ordered by dragging or keyboard and styled, with rich text, tables and variables as chips, a lines table whose columns, widths, formats and look you choose, and totals whose rows you order, hide and rename, pictures you upload, sections placed at a set spot on the first page, and page numbers in the header or footer, beside a live PDF preview that shows the envelope window and warns when boxes overlap or cover it, where a click selects a section; templates saved earlier draw the same as before) ([the guide](https://emanuelmoniz.github.io/3d-maker-suite/Documents))
 - **Costs and stats**: cost per print from today's prices and settings (printer, the accessories counted on it then, filament, energy), charts by period, filters by material and outcome
 - **Live printers** (optional): status on the dashboard, each printer's page and an AMS's own page (each AMS on its own, named after its accessory, with its humidity and temperature where it measures them, the time left while it dries, and the spools loaded in it; a spool swapped in the AMS leaves its slot, and an alert names a slot with none), and prints recorded by themselves when a job ends, from Klipper (Moonraker), Bambu Lab (cloud or your network), Prusa (PrusaLink) and OctoPrint printers; a printer that reads its trays (Bambu LAN) loads its spools by itself, and **Read from printer** asks it again; see the [support matrix](#supported-printers)
-- **Integrations** (optional): Bambu Cloud, Bambu Studio and OrcaSlicer (on your PC, or installed on a server or NAS from the app), and Spoolman (import spools, write usage back), with a sync mode and frequency per data type, cards fold (a card with an error opens by itself), and a **Sync** button on Printers, Filament, Prints and Catalog for the sources on Auto
+- **Integrations** (optional): Bambu Cloud, Bambu Studio and OrcaSlicer (on your PC, or installed on a server or NAS from the app), Spoolman (import spools, write usage back), and the Open Filament Database (brands, colors and codes), with a sync mode and frequency per data type, cards fold (a card with an error opens by itself), and a **Sync** button on Printers, Filament, Prints and Catalog for the sources on Auto
 - **Import**: 16 types as spreadsheets (your things, money, maintenance, printer and filament catalogs) and slicer catalogs from a zip, reviewed row by row before anything is saved; every type exports in the same format, and the email and document templates export as one `.json` file each, with their pictures, and import back from it, updating yours or creating new ones; the sent emails export as one `.zip` file, with their messages and files, and import back from it, adding only the emails the history doesn't have yet
 - **Backups**: scheduled online SQLite backups, restore (also on a fresh install, from the first-run page) with 7 days to undo it, CSV, JSON and spreadsheet export
 - **Uninstall from the app**: an installed app removes itself, with or without its data; Docker and source installs get the commands
@@ -128,6 +128,21 @@ The user guide is at [emanuelmoniz.github.io/3d-maker-suite](https://emanuelmoni
 | Architecture and decisions | [docs/architecture.md](docs/architecture.md), [docs/adr](docs/adr/) |
 | Contributing, adapters, languages | [CONTRIBUTING.md](CONTRIBUTING.md) |
 | Changes | [CHANGELOG.md](CHANGELOG.md) |
+
+## Credits
+
+This app stands on the work of these projects. Each keeps its own licence.
+
+| Project | What we use it for | Licence |
+|---|---|---|
+| [Open Filament Database](https://openfilamentdatabase.org) (SimplyPrint ApS and its contributors) | Filament brands, colors and the codes on their boxes, when you switch on the Open Filament Database integration (a copy also ships with the app). Filament data from [Open Filament Database](https://openfilamentdatabase.org). | MIT ([notice](licenses/open-filament-database.txt)) |
+| [Spoolman](https://github.com/Donkie/Spoolman), [SpoolmanDB](https://github.com/donkie/SpoolmanDB) | The Spoolman integration talks to its API; the design of vendor, filament and spool followed it (ADR-0020). | MIT |
+| [OrcaSlicer](https://github.com/OrcaSlicer/OrcaSlicer), [Bambu Studio](https://github.com/bambulab/BambuStudio) | The slicers the app drives, installs on a server, and whose preset formats it reads. The app doesn't bundle their code. | AGPL-3.0 |
+| [OpenBambuAPI](https://github.com/Doridian/OpenBambuAPI), [ha-bambulab](https://github.com/greghesp/ha-bambulab) | The unofficial Bambu Cloud API notes the integration was written from (ADR-0006). | GFDL-1.3 / MIT |
+| [Home Assistant core](https://github.com/home-assistant/core), [Prusa-Link-Web](https://github.com/prusa3d/Prusa-Link-Web) | PrusaLink's test data and OpenAPI spec (`packages/adapters/prusalink/fixtures/SOURCE.md`). | Apache-2.0 / GPL-3.0 |
+| [BambuMate](https://github.com/MichaelDanCurtis/BambuMate) | The sign-in finding on slicer presets (ADR-0017). | No licence stated; used as a reference only |
+
+The npm packages the app builds on (React, Fastify, Drizzle, Three.js and others) are listed with their licences in each `package.json`.
 
 ## Status
 

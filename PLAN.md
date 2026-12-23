@@ -20,7 +20,7 @@ Only the plan in progress lives here. Earlier plans: 6.6.0 is in its release com
 | 46c | API calls in the log: what was done, to which record, and why it failed | todo | none | - | Sonnet | High | Opus | High |
 | 46b | Logs settings in two columns: Types to keep, the Detail level, Log rotation or a size warning; the Logs page's Type column | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 46 | Log types and detail levels: what is stored, and the upgrade to Error + Minimum | todo | none | - | Sonnet | High | Opus | High |
-| 31 | README: a Credits section | todo | Qwen | low | Haiku | Low | Sonnet | Medium |
+| 31 | README: a Credits section | ✅ verified | Qwen | low | Haiku | Low | Sonnet | Medium |
 | 30 | Footer: credit the Open Filament Database while its integration is on | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 26b | Suggest to the database: the dialog in the scan list and on the color's codes | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 26 | Suggest a missing code to the database: the server part | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
@@ -599,7 +599,7 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 
 
 ### Step 31 - README: a Credits section
-**Status:** todo
+**Status:** verified
 **Local builder:** Qwen · low · **Claude builder:** Haiku · Low · **Verifier:** Sonnet · Medium
 **Needs:** none
 **Read first:** `README.md` lines 87-140 (the end: Supported printers, Documentation, Status, License) · `docs/adr/0006-bambu-cloud-first.md` line 37 · `packages/adapters/prusalink/fixtures/SOURCE.md` · `docs/adr/0020-catalog-module.md` line 174
@@ -623,9 +623,10 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 **Done when:** the README has a Credits section crediting the Open Filament Database as its credit page asks and every other project used or followed, each with its licence; the OFD licence text is in `licenses/`; CONTRIBUTING says where new credits go
 **Commit:** `docs(readme): credits for the Open Filament Database and the projects the app builds on`
 **Handoff:** -
-**Fix list:** -
-**Verify log:** -
 
+**Fix list:** -
+**Verify log:**
+- Round 1 · verified · small fixes · repo URLs and licences corrected from the repos (Spoolman/SpoolmanDB MIT, slicers AGPL-3.0, OpenBambuAPI GFDL-1.3, BambuMate none), OFD row worded as its credit page asks
 
 ### Step 46 - Log types and detail levels: what is stored, and the upgrade to Error + Minimum
 **Status:** todo

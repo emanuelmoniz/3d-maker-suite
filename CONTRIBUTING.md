@@ -50,6 +50,7 @@ An adapter is a vendor package in `packages/adapters/<vendor>`. It implements in
 4. Add `"@3d-maker-suite/adapter-<vendor>": "workspace:*"` to `apps/server/package.json`, then register it in `apps/server/src/integrations/registry.ts`. That file is the only place that imports adapters.
 5. Add the UI name under `integrations:adapters.<id>.name` in `apps/web/src/locales/en/integrations.json`.
 6. Add tests for the adapter with recorded or fake responses. No live calls in CI.
+7. An adapter that uses another project's data or code adds it to the README's Credits, with its licence's notice in `licenses/` when the licence asks for it.
 
 ## How to add a language
 

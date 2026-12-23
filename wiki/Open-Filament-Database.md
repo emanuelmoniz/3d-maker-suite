@@ -72,3 +72,4 @@ A code the database's copy doesn't have can be suggested back to it. On [Scan co
 - [Integrations](Integrations.md)
 - [Catalog settings](Catalog-Settings.md)
 - [Sources and sync](Sources-and-Sync.md)
+- [Credits](https://github.com/emanuelmoniz/3d-maker-suite#credits)
