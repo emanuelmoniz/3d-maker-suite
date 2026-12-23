@@ -289,3 +289,81 @@ describe("the scan's lookup (Step 23)", () => {
     expect(can(viewer, "/api/filament/scan/database-colors", "GET")).toBe(true);
   });
 });
+
+describe("the suggest link (Step 26)", () => {
+  // The copy as OFD has it: real slugs, and the color's filament code but no barcode.
+  const ofd = filamentCatalogSchema.parse({
+    source: "test",
+    version: "2026.12.20",
+    license: "",
+    notice: "",
+    attribution: "",
+    url: "https://ofd.test",
+    brands: [["bambu_lab", "Bambu Lab", null]],
+    colors: [
+      [
+        0,
+        "PLA",
+        "PLA",
+        "PLA Matte",
+        "matte",
+        "Plum",
+        "plum",
+        "#950051",
+        [[null, "11204", 1000, 0]],
+      ],
+    ],
+  });
+
+  const suggest = async (query: string) => {
+    const res = await app.inject({ method: "GET", url: `/api/filament/scan/suggest?${query}` });
+    return { status: res.statusCode, body: res.json() };
+  };
+
+  it("a color the copy has links to its editor page, level color", async () => {
+    seedIntegration(true);
+    state.bundled = ofd;
+    const { status, body } = await suggest(
+      "brand=Bambu%20Lab&material=PLA&name=PLA%20Matte&color=Plum",
+    );
+    expect(status).toBe(200);
+    expect(body).toEqual({
+      url: "https://ofd.test/brands/bambu_lab/PLA/matte/plum",
+      level: "color",
+      known: false,
+    });
+  });
+
+  it("an unknown color of a known name links to the name's page, level name", async () => {
+    seedIntegration(true);
+    state.bundled = ofd;
+    const { body } = await suggest("brand=Bambu%20Lab&material=PLA&name=PLA%20Matte&color=Maroon");
+    expect(body).toEqual({
+      url: "https://ofd.test/brands/bambu_lab/PLA/matte",
+      level: "name",
+      known: false,
+    });
+  });
+
+  it("an unknown brand links to /brands", async () => {
+    seedIntegration(true);
+    state.bundled = ofd;
+    const { body } = await suggest("brand=Acme&material=PLA&name=Silk&color=Gold");
+    expect(body).toEqual({ url: "https://ofd.test/brands", level: "brands", known: false });
+  });
+
+  it("known: the copy's filament code is known, a barcode it lacks is not", async () => {
+    seedIntegration(true);
+    state.bundled = ofd;
+    const article = await suggest("brand=Bambu%20Lab&code=11204");
+    expect(article.body.known).toBe(true);
+    const gtin = await suggest("brand=Bambu%20Lab&code=6977252427500");
+    expect(gtin.body.known).toBe(false);
+  });
+
+  it("no database answers 404 no_database", async () => {
+    const { status, body } = await suggest("brand=Bambu%20Lab");
+    expect(status).toBe(404);
+    expect(body.error.code).toBe("no_database");
+  });
+});

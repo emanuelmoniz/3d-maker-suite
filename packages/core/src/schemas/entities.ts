@@ -493,6 +493,8 @@ export const filamentCodeSchema = z.object({
   grams: grams.nullable(),
   /** The box holds a refill (no spool). */
   refill: z.boolean(),
+  /** When the user suggested this code to the filament database; null = never. */
+  suggestedAt: isoDate.nullable(),
   ...timestamps,
 });
 

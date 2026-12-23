@@ -77,9 +77,9 @@ export const filamentCodeInputSchema = filamentCodeSchema
   .pick({ colorId: true, kind: true, code: true, grams: true, refill: true })
   .partial({ grams: true, refill: true })
   .extend({ code: z.string().trim().min(1).max(200) });
-/** A code itself never changes; its weight and refill flag do. */
+/** A code itself never changes; its weight, refill flag and suggestion mark do. */
 export const filamentCodePatchSchema = filamentCodeSchema
-  .pick({ grams: true, refill: true })
+  .pick({ grams: true, refill: true, suggestedAt: true })
   .partial()
   .strict();
 
@@ -156,6 +156,30 @@ export const databaseColorsSchema = z.union([
   z.object({ colors: z.array(scanDatabaseHitSchema) }),
 ]);
 
+/**
+ * Suggest a missing code to the filament database (Step 26): the brand, material, name and color
+ * the user identified, and the code itself to check whether the copy already holds it. Nothing is
+ * sent anywhere: the answer is a link to the database's own editor page.
+ */
+export const scanSuggestQuerySchema = z.object({
+  brand: z.string().optional(),
+  material: z.string().optional(),
+  name: z.string().optional(),
+  color: z.string().optional(),
+  code: z.string().optional(),
+});
+
+/** The deepest path the copy has slugs for: color, name, material, brand, or none of them. */
+export const suggestLevels = ["color", "name", "material", "brand", "brands"] as const;
+
+export const scanSuggestSchema = z.object({
+  /** The database's editor page for the deepest path its slugs reach. */
+  url: z.string(),
+  level: z.enum(suggestLevels),
+  /** The copy already holds `code`: the app doesn't offer to suggest. */
+  known: z.boolean(),
+});
+
 export type ScanLookupQuery = z.infer<typeof scanLookupQuerySchema>;
 export type ScanParsed = z.infer<typeof scanParsedSchema>;
 export type ScanCatalogHit = z.infer<typeof scanCatalogHitSchema>;
@@ -163,6 +187,9 @@ export type ScanDatabaseHit = z.infer<typeof scanDatabaseHitSchema>;
 export type ScanLookup = z.infer<typeof scanLookupSchema>;
 export type DatabaseColorsQuery = z.infer<typeof databaseColorsQuerySchema>;
 export type DatabaseColors = z.infer<typeof databaseColorsSchema>;
+export type ScanSuggestQuery = z.infer<typeof scanSuggestQuerySchema>;
+export type ScanSuggest = z.infer<typeof scanSuggestSchema>;
+export type SuggestLevel = (typeof suggestLevels)[number];
 
 /**
  * `remainingGrams` defaults to `initialGrams` (a new spool). Afterwards only `adjust` changes it.
@@ -255,6 +282,8 @@ const spoolBatchLineSchema = z.object({
   ]),
   spool: scanSpoolFieldsSchema.default({}),
   saveToCatalog: z.boolean().optional(),
+  /** The line's code was suggested to the filament database: stamp `suggestedAt` on it. */
+  suggested: z.boolean().optional(),
 });
 
 export const spoolBatchSchema = z.object({

@@ -254,12 +254,24 @@ export const spoolBatchRoutes =
           return color;
         };
 
-        /** Adds the scanned code to the color when it doesn't have it (filament write is enough). */
-        const addCode = (colorId: string, code: NonNullable<SpoolBatchLine["code"]>) => {
+        /**
+         * Adds the scanned code to the color when it doesn't have it (filament write is enough).
+         * A `suggested` line stamps `suggestedAt` on the code it adds (Step 26).
+         */
+        const addCode = (
+          colorId: string,
+          code: NonNullable<SpoolBatchLine["code"]>,
+          suggested: boolean,
+        ) => {
           const { kind, code: key } = normalized(code.kind, code.code);
           const added = db
             .insert(filamentCodes)
-            .values({ colorId, kind, code: key })
+            .values({
+              colorId,
+              kind,
+              code: key,
+              suggestedAt: suggested ? new Date().toISOString() : null,
+            })
             .onConflictDoNothing()
             .returning({ id: filamentCodes.id })
             .get();
@@ -335,7 +347,7 @@ export const spoolBatchRoutes =
             if (!materialId) throw invalid("Filament material");
 
             if (color) {
-              if (line.code) addCode(color.id, line.code);
+              if (line.code) addCode(color.id, line.code, line.suggested === true);
               // Ignored without the right: the spool still gets the changed fields.
               if (line.saveToCatalog && manage) saveToCatalog(color, spool, "database" in source);
             }

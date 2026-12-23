@@ -203,6 +203,38 @@ describe("POST /api/filament/spools/batch (Step 23b)", () => {
     ]);
   });
 
+  it("a suggested line stamps suggestedAt on the code it adds; PATCH sets it on a saved code", async () => {
+    const { color } = galaxy();
+    const res = await post({
+      lines: [
+        {
+          quantity: 1,
+          code: { kind: "gtin", code: "6977252427500" },
+          suggested: true,
+          source: { colorId: color.id },
+        },
+        { quantity: 1, code: { kind: "gtin", code: GTIN }, source: { colorId: color.id } },
+      ],
+    });
+    expect(res.statusCode, res.body).toBe(201);
+    const rows = db
+      .select()
+      .from(schema.filamentCodes)
+      .where(eq(schema.filamentCodes.colorId, color.id))
+      .all();
+    expect(rows.find((r) => r.code === "06977252427500")?.suggestedAt).toBeTruthy();
+    expect(rows.find((r) => r.code === GTIN)?.suggestedAt).toBeNull();
+
+    const plain = rows.find((r) => r.code === GTIN);
+    const patch = await app.inject({
+      method: "PATCH",
+      url: `/api/filament-codes/${plain?.id}`,
+      payload: { suggestedAt: "2026-12-23T00:00:00.000Z" },
+    });
+    expect(patch.statusCode, patch.body).toBe(200);
+    expect(patch.json()).toMatchObject({ suggestedAt: "2026-12-23T00:00:00.000Z" });
+  });
+
   it("a scanned code the color already has is not added twice; a bad code refuses the batch", async () => {
     const { color } = galaxy();
     db.insert(schema.filamentCodes)

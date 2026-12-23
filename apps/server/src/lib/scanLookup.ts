@@ -4,6 +4,7 @@ import {
   colorsOf,
   type DatabaseColors,
   type DatabaseColorsQuery,
+  type FilamentCatalog,
   findByArticle,
   findByCode,
   materialFor,
@@ -12,9 +13,12 @@ import {
   type ScanDatabaseHit,
   type ScanLookup,
   type ScanLookupQuery,
+  type ScanSuggest,
+  type ScanSuggestQuery,
 } from "@3d-maker-suite/core";
 import { type Db, schema } from "@3d-maker-suite/db";
 import { and, eq, isNull, sql } from "drizzle-orm";
+import { HttpError } from "../errors.ts";
 import type { FilamentCopies } from "../integrations/filamentCopy.ts";
 import type { Syncer } from "../integrations/sync.ts";
 import { idByName } from "./catalog.ts";
@@ -208,6 +212,51 @@ export async function lookup(
     if (checkedOnline) database = searchCopies(db, copies, parsed, q.brand, ids);
   }
   return { parsed, catalog: [], database, hasDatabase, checkedOnline };
+}
+
+/** The copy already holds the code: a gtin through `findByCode`, a filament code through `findByArticle`. */
+function knownCode(catalog: FilamentCatalog, q: ScanSuggestQuery): boolean {
+  if (!q.code) return false;
+  const parsed = parseCode(q.code);
+  if (!parsed || parsed.kind === "invalid") return false;
+  if (parsed.kind === "gtin") return findByCode(catalog, parsed).length > 0;
+  return findByArticle(catalog, q.brand ?? "", parsed.code).length > 0;
+}
+
+/**
+ * The database's own editor page for the identified filament (Step 26): the deepest path whose
+ * slugs the first enabled copy has, for that brand (ignoring case), its material (the color whose
+ * material name matches, or the name's own color's), name and color; `/brands` when the brand
+ * isn't there. Nothing is sent to the database: the user opens the page and submits there.
+ */
+export function suggest(db: Db, copies: FilamentCopies, q: ScanSuggestQuery): ScanSuggest {
+  let catalog: FilamentCatalog | null = null;
+  for (const row of db.select().from(integrations).where(eq(integrations.enabled, true)).all()) {
+    const copy = copies.current(row.id);
+    if (copy) {
+      catalog = copy.catalog;
+      break;
+    }
+  }
+  if (!catalog) throw new HttpError(404, "no_database", "No filament database copy");
+
+  const known = knownCode(catalog, q);
+  const same = (a: string, b: string | undefined) =>
+    b !== undefined && a.toLowerCase() === b.toLowerCase();
+  const brand = catalog.brands.find(([, name]) => same(name, q.brand));
+  if (!brand) return { url: `${catalog.url}/brands`, level: "brands", known };
+  const base = `${catalog.url}/brands/${brand[0]}`;
+  const colors = catalog.colors.filter((c) => catalog.brands[c[0]] === brand);
+  const material =
+    colors.find((c) => same(c[1], q.material)) ?? colors.find((c) => same(c[3], q.name));
+  if (!material) return { url: base, level: "brand", known };
+  const name = colors.find((c) => same(c[1], material[1]) && same(c[3], q.name));
+  if (!name) return { url: `${base}/${material[2]}`, level: "material", known };
+  const color = colors.find(
+    (c) => same(c[1], name[1]) && same(c[3], name[3]) && same(c[5], q.color),
+  );
+  if (!color) return { url: `${base}/${material[2]}/${name[4]}`, level: "name", known };
+  return { url: `${base}/${material[2]}/${name[4]}/${color[6]}`, level: "color", known };
 }
 
 /** The database's brands, one brand's names, or its colors, for picking one by hand (Step 24b). */

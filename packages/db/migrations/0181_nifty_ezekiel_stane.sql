@@ -1,0 +1,1 @@
+ALTER TABLE `filament_codes` ADD `suggested_at` text;

@@ -688,6 +688,8 @@ export const filamentCodes = sqliteTable(
     // The box's weight; null = not known.
     grams: real(),
     refill: integer({ mode: "boolean" }).notNull().default(false),
+    // When the user suggested this code to the filament database, if they did (Step 26).
+    suggestedAt: text(),
     ...timestamps,
   },
   (t) => [
