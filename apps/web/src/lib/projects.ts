@@ -312,6 +312,6 @@ export const useFileVersions = (id: string, file: string | null) =>
 export const fileVersionUrl = (id: string, file: string, version: number) =>
   `/api/projects/${id}/versions/download?${new URLSearchParams({ file, version: String(version) })}`;
 
-/** The name a project goes by everywhere: "001-aquaterrario" (the number padded like the folders). */
+/** The name a project goes by everywhere: "1-aquaterrario". */
 export const projectName = (t: TFunction, p: Pick<Project, "number" | "name">) =>
-  t("common:projectName", { number: String(p.number).padStart(3, "0"), name: p.name });
+  t("common:projectName", { number: String(p.number), name: p.name });

@@ -93,10 +93,10 @@ test("quote from a project: filled, preset changed, sliced, file added, saved, r
   const energy = cost.getByText("Energy", { exact: true }).locator("xpath=following-sibling::dd");
   const plate = page.getByRole("checkbox", { name: /^Use / });
   await expect(page.getByLabel("Print time (minutes)")).toBeVisible();
-  await pick(page.getByRole("combobox", { name: "Select a project", exact: true }), "001-Benchy");
+  await pick(page.getByRole("combobox", { name: "Select a project", exact: true }), "1-Benchy");
   await page.getByRole("button", { name: "Add project" }).click();
   // The project is a folding card, closed at first; open it, then its Add files picker.
-  await openSections(page, "(Project) 001-Benchy", "Add files");
+  await openSections(page, "(Project) 1-Benchy", "Add files");
   await expandPlates(page);
   await expect(plate).toBeChecked();
   await expect(page.getByText(/^1h · \d+ g$/).first()).toBeVisible();
@@ -133,7 +133,7 @@ test("quote from a project: filled, preset changed, sliced, file added, saved, r
   await uploadQuoteFile(page, "Second.3mf", readFileSync(fixture));
   await openSections(page, "(File) Second.3mf");
   // A project's file card has the tint of an uploaded file's card, not the project's (Step 34).
-  const projectCard = page.getByRole("region", { name: "(Project) 001-Benchy", exact: true });
+  const projectCard = page.getByRole("region", { name: "(Project) 1-Benchy", exact: true });
   const [projectFileBg, projectBg, uploadedBg] = await Promise.all([
     projectCard
       .getByRole("group", { name: "benchy.3mf", exact: true })
@@ -393,10 +393,10 @@ test("a project, a file and a print by hand count their own number of times", as
     return page.locator(`section[aria-labelledby="${id}"]`);
   };
   // The project is printed twice per print: the number goes with the pick (Step 26b).
-  await pick(page.getByRole("combobox", { name: "Select a project", exact: true }), "001-Benchy");
+  await pick(page.getByRole("combobox", { name: "Select a project", exact: true }), "1-Benchy");
   await (await section("Project")).getByLabel("Nr. of prints", { exact: true }).fill("2");
   await page.getByRole("button", { name: "Add project" }).click();
-  await openSections(page, "(Project) 001-Benchy", "Add files");
+  await openSections(page, "(Project) 1-Benchy", "Add files");
   await expect(energy).toHaveText(/2[.,]00/);
   // A file outside the project: its plate 1 adds 1 h, ticked at once, printed three times.
   await uploadQuoteFile(page, "Second.3mf", readFileSync(fixture), 3);
@@ -412,8 +412,8 @@ test("a project, a file and a print by hand count their own number of times", as
   await page.getByLabel("Number of prints of Print by hand", { exact: true }).fill("2");
   await expect(energy).toHaveText(/7[.,]00/);
   // Each part is a line at its own price, and they add up to the price per print.
-  await expect(lines.getByLabel("Name of 001-Benchy", { exact: true })).toHaveValue("001-Benchy");
-  await expect(lines.getByLabel("Price of 001-Benchy", { exact: true })).toHaveValue("2");
+  await expect(lines.getByLabel("Name of 1-Benchy", { exact: true })).toHaveValue("1-Benchy");
+  await expect(lines.getByLabel("Price of 1-Benchy", { exact: true })).toHaveValue("2");
   await expect(lines.getByLabel("Name of Second.3mf", { exact: true })).toHaveValue("Second.3mf");
   await expect(lines.getByLabel("Price of Second.3mf", { exact: true })).toHaveValue("3");
   await expect(lines.getByLabel("Name of Print by hand", { exact: true })).toHaveValue(
@@ -433,7 +433,7 @@ test("a project, a file and a print by hand count their own number of times", as
   await expect(heading).toBeVisible();
   await expect(energy).toHaveText(/7[.,]00/);
   await expect(perPrint).toHaveText(/7[.,]00/);
-  await expect(page.getByLabel("Number of prints of 001-Benchy", { exact: true })).toHaveValue("2");
+  await expect(page.getByLabel("Number of prints of 1-Benchy", { exact: true })).toHaveValue("2");
   await expect(page.getByLabel("Number of prints of Second.3mf", { exact: true })).toHaveValue("3");
   await expect(page.getByLabel("Number of prints of Print by hand", { exact: true })).toHaveValue(
     "2",
@@ -463,7 +463,7 @@ test("the Print Setup sections: a project and a file with their number of prints
     /bg-accent/,
   );
   // A project with 2 and a file with 3, printed with them (Step 26b).
-  await pick(page.getByRole("combobox", { name: "Select a project", exact: true }), "001-Benchy");
+  await pick(page.getByRole("combobox", { name: "Select a project", exact: true }), "1-Benchy");
   await (await section("Project")).getByLabel("Nr. of prints", { exact: true }).fill("2");
   await page.getByRole("button", { name: "Add project" }).click();
   // Until a file is picked, Select a 3MF file is the primary one and Upload file is not (Step 33).
@@ -486,13 +486,13 @@ test("the Print Setup sections: a project and a file with their number of prints
   );
   await uploadQuoteFile(page, "Second.3mf", readFileSync(fixture), 3);
   // Both cards show their number of prints, and every plate of the file is ticked at once.
-  await openSections(page, "(Project) 001-Benchy", "(File) Second.3mf");
-  await expect(page.getByLabel("Number of prints of 001-Benchy", { exact: true })).toHaveValue("2");
+  await openSections(page, "(Project) 1-Benchy", "(File) Second.3mf");
+  await expect(page.getByLabel("Number of prints of 1-Benchy", { exact: true })).toHaveValue("2");
   await expect(page.getByLabel("Number of prints of Second.3mf", { exact: true })).toHaveValue("3");
   // The cards are tinted with the accent color and tagged (Step 32): a project stands out more.
-  const projectCard = page.getByRole("region", { name: "(Project) 001-Benchy", exact: true });
+  const projectCard = page.getByRole("region", { name: "(Project) 1-Benchy", exact: true });
   const fileCard = page.getByRole("region", { name: "(File) Second.3mf" });
-  await expect(projectCard.getByRole("heading").first()).toHaveText(/^\(Project\) 001-Benchy/);
+  await expect(projectCard.getByRole("heading").first()).toHaveText(/^\(Project\) 1-Benchy/);
   await expect(fileCard.getByRole("heading").first()).toHaveText(/^\(File\) Second.3mf/);
   const setup = page.getByRole("region", { name: "Print Setup" });
   const [projectBg, fileBg, surfaceBg] = await Promise.all([
@@ -514,7 +514,7 @@ test("the Print Setup sections: a project and a file with their number of prints
   ).toHaveCount(0);
   await expect(
     page
-      .getByRole("region", { name: "(Project) 001-Benchy" })
+      .getByRole("region", { name: "(Project) 1-Benchy" })
       .getByRole("button", { name: "Add files" }),
   ).toHaveCount(1);
   // The same file again: it is not added twice; a line says so.
@@ -530,8 +530,8 @@ test("the Print Setup sections: a project and a file with their number of prints
     .getByRole("button", { name: "Remove Second.3mf", exact: true })
     .click();
   await page
-    .getByRole("region", { name: "001-Benchy" })
-    .getByRole("button", { name: "Remove 001-Benchy", exact: true })
+    .getByRole("region", { name: "1-Benchy" })
+    .getByRole("button", { name: "Remove 1-Benchy", exact: true })
     .click();
   await expect(page.getByRole("heading", { name: "Files and plates", exact: true })).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "Print by hand", exact: true })).toBeVisible();
@@ -556,19 +556,19 @@ test("quotes: project, file and plate cards keep their names readable on a phone
   await page.goto("/quotes/new");
   await pick(
     page.getByRole("combobox", { name: "Select a project", exact: true }),
-    "001-Robot arm for the workshop shelf",
+    "1-Robot arm for the workshop shelf",
   );
   await page.getByRole("button", { name: "Add project" }).click();
   await uploadQuoteFile(page, "keychain_holder_large_v2.3mf", readFileSync(fixture));
   await openSections(
     page,
-    "(Project) 001-Robot arm for the workshop shelf",
+    "(Project) 1-Robot arm for the workshop shelf",
     "(File) keychain_holder_large_v2.3mf",
   );
   await expandPlates(page.getByRole("region", { name: "(File) keychain_holder_large_v2.3mf" }));
 
   const project = page.getByRole("region", {
-    name: "(Project) 001-Robot arm for the workshop shelf",
+    name: "(Project) 1-Robot arm for the workshop shelf",
     exact: true,
   });
   const file = page.getByRole("region", {
@@ -576,13 +576,13 @@ test("quotes: project, file and plate cards keep their names readable on a phone
   });
   const projectHeader = await box(
     project.getByRole("button", {
-      name: "(Project) 001-Robot arm for the workshop shelf",
+      name: "(Project) 1-Robot arm for the workshop shelf",
       exact: true,
     }),
   );
   const projectRemove = await box(
     project.getByRole("button", {
-      name: "Remove 001-Robot arm for the workshop shelf",
+      name: "Remove 1-Robot arm for the workshop shelf",
       exact: true,
     }),
   );
@@ -620,13 +620,13 @@ test("quotes: project, file and plate cards keep their names readable on a phone
   await page.setViewportSize({ width: 1280, height: 900 });
   const wideProjectHeader = await box(
     project.getByRole("button", {
-      name: "(Project) 001-Robot arm for the workshop shelf",
+      name: "(Project) 1-Robot arm for the workshop shelf",
       exact: true,
     }),
   );
   const wideProjectRemove = await box(
     project.getByRole("button", {
-      name: "Remove 001-Robot arm for the workshop shelf",
+      name: "Remove 1-Robot arm for the workshop shelf",
       exact: true,
     }),
   );

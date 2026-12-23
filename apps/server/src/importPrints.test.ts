@@ -249,7 +249,7 @@ describe("print import", () => {
     // A leading number is the identity, padded or not, however the rest is spelled.
     for (const cell of ["005-bucket", "5", "05", "BUCKET", "5-Bucket Big", "005 whatever"])
       expect((await preview("prints", proj(cell))).missing).toEqual({});
-    expect(printImport.refs(db).projects).toEqual(["005-bucket"]);
+    expect(printImport.refs(db).projects).toEqual(["5-bucket"]);
   });
 
   it("announces and creates a new numbered project once, however the rows spell it", async () => {

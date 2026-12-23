@@ -543,7 +543,7 @@ describe("project access over HTTP", () => {
       expect.objectContaining({ key: HIDDEN_PROJECT, label: null }),
     );
     expect(all.breakdowns.project).toContainEqual(
-      expect.objectContaining({ key: secret.id, label: `001-${secret.name}` }),
+      expect.objectContaining({ key: secret.id, label: `1-${secret.name}` }),
     );
     expect((await asSolo("GET", "/api/prints?pageSize=100")).json().total).toBe(
       (await asAdmin("GET", "/api/prints?pageSize=100")).json().total,

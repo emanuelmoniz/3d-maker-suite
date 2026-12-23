@@ -196,7 +196,7 @@ describe("delete", () => {
       "print",
       urls.prints,
       async (id) => print({ machinePresetId: id }),
-      /^\d{4}-Body/,
+      /^\d+-Body/,
     ],
     ["printers", "print", urls.prints, (id) => print({ printerId: id }), /Body/],
     ["printers", "maintenanceTask", null, (id) => task({}, { printerId: id }), /Oil/],

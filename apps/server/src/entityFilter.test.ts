@@ -60,8 +60,8 @@ describe("entity filters", () => {
   });
 
   it("prints take a project by its name or its number, and a printer", async () => {
-    const kitten = await made("/api/projects", { name: "Kitten" }); // 001-Kitten
-    const dragon = await made("/api/projects", { name: "Dragon" }); // 002-Dragon
+    const kitten = await made("/api/projects", { name: "Kitten" }); // 1-Kitten
+    const dragon = await made("/api/projects", { name: "Dragon" }); // 2-Dragon
     const x1 = await made("/api/printers", {
       name: "X1",
       modelId: modelIdFor(db, "Acme", "X1"),
@@ -76,7 +76,7 @@ describe("entity filters", () => {
     const onA1 = await print(a1.id, dragon.id);
 
     expect(await ids("/api/prints?projectId=~dragon")).toEqual([onA1.id]);
-    expect(await ids("/api/prints?projectId=~001")).toEqual([onX1.id]);
+    expect(await ids("/api/prints?projectId=~1-kitten")).toEqual([onX1.id]);
     expect(await ids("/api/prints?printerId=~x1")).toEqual([onX1.id]);
     expect((await send("GET", "/api/prints?projectId=~zzz")).json().total).toBe(0);
   });

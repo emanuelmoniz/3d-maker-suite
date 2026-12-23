@@ -858,7 +858,7 @@ describe("every value of a line (6.5.0 Step 6)", () => {
       expect(values[c.key as QuoteLineColumnKey], c.key).toMatchObject({ kind: c.kind });
       expect(c.label, c.key).toMatch(/^costs:document\./);
     }
-    expect(values.projectNumber).toEqual({ kind: "text", value: "007" });
+    expect(values.projectNumber).toEqual({ kind: "text", value: "7" });
     expect(values.materials).toEqual({ kind: "list", value: ["PLA", "PETG"] });
     expect(values.colors).toEqual({
       kind: "colors",

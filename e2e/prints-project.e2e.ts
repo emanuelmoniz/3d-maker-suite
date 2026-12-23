@@ -17,7 +17,7 @@ test("prints: project column links to the project, sorts and filters", async ({ 
   const table = page.getByRole("table", { name: "Prints" });
   // After the selection column, "#" and the print name.
   await expect(table.getByRole("columnheader").nth(3)).toContainText("Project");
-  await expect(table.getByRole("link", { name: "001-Dragon" })).toHaveAttribute(
+  await expect(table.getByRole("link", { name: "1-Dragon" })).toHaveAttribute(
     "href",
     `/projects/${project.id}`,
   );

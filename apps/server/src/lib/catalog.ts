@@ -322,11 +322,11 @@ export const spoolColumns = {
 /** A printer's display name, "2-Bambu A1". Fixed here: import files match printers by it. */
 export const printerLabel = sql<string>`${printers.number} || '-' || ${printers.name}`;
 
-/** A print's display name, "0042-Benchy". */
-export const printLabel = sql<string>`printf('%04d', ${prints.number}) || '-' || ${prints.title}`;
+/** A print's display name, "42-Benchy". */
+export const printLabel = sql<string>`${prints.number} || '-' || ${prints.title}`;
 
-/** A project's display name, "001-aquaterrario" (the number padded like the folders). */
-export const projectLabel = sql<string>`printf('%03d', ${projects.number}) || '-' || ${projects.name}`;
+/** A project's display name, "1-aquaterrario". */
+export const projectLabel = sql<string>`${projects.number} || '-' || ${projects.name}`;
 
 /** "1-AMS", the same as the web's `accessoryName`. */
 export const accessoryLabel = sql<string>`${accessories.number} || '-' || ${accessories.name}`;

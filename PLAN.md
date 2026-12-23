@@ -17,7 +17,7 @@ Only the plan in progress lives here. Earlier plans: 6.6.0 is in its release com
 | 64 | Logs settings: one full-width card, still in two columns | todo | Qwen | medium | Sonnet | Low | Sonnet | Medium |
 | 63 | Quote and order numbers without leading zeros: "2026/1", "Order 1" | todo | none | - | Sonnet | Medium | Sonnet | Medium |
 | 62 | Spool names without leading zeros: "12-Bambu Lab PLA Matte Scarlet Red" | todo | none | - | Sonnet | Medium | Sonnet | Medium |
-| 61 | Project and print names without leading zeros: "3-Dragon", "42-Benchy" | todo | none | - | Sonnet | Medium | Sonnet | Medium |
+| 61 | Project and print names without leading zeros: "3-Dragon", "42-Benchy" | ✅ verified | none | - | Sonnet | Medium | Sonnet | Medium |
 | 60 | Printer and accessory names without leading zeros: "1-Bambu A1", "1-AMS lite" | ✅ verified | none | - | Sonnet | Medium | Sonnet | Medium |
 | 59 | Filament page: the spool list's Number column becomes "#", first and linked, with a number filter | ✅ verified | Qwen | medium | Sonnet | Low | Sonnet | Medium |
 | 58 | Prints list: a "#" column, and the Print column shows the name alone | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
@@ -1349,7 +1349,7 @@ e2e `e2e/emails.e2e.ts` lines 880-887: replace the "Delete messages" block with 
 
 
 ### Step 61 - Project and print names without leading zeros: "3-Dragon", "42-Benchy"
-**Status:** todo
+**Status:** verified
 **Local builder:** none (the same string change in about 20 files, tests and docs: over Qwen's size limit) · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
 **Needs:** Step 60 (the same files, `numbers.ts` and `catalog.ts`), Steps 57 and 58 (their tests and wiki lines name `003-…`, `0042-…`)
 **Read first:** Step 60's Scope · `apps/server/src/lib/catalog.ts` lines 325-330 (`printLabel`, `projectLabel`) · `apps/server/src/lib/numbers.ts` (`printTitle`, `PAD`) · `apps/server/src/projects/newFolder.ts` lines 8-11 (`folderName`: keeps `PAD.project`) · `apps/web/src/lib/projects.ts` lines 314-318 (`projectName`) · `apps/web/src/lib/prints.ts` lines 95-99 (`printName`)
@@ -1368,7 +1368,8 @@ e2e `e2e/emails.e2e.ts` lines 880-887: replace the "Delete messages" block with 
 **Commit:** `feat(projects): project and print names without leading zeros`
 **Handoff:** -
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · small fixes · the quote document's project number column still padded to `007` (now `7`, test too)
 
 
 ### Step 62 - Spool names without leading zeros: "12-Bambu Lab PLA Matte Scarlet Red"

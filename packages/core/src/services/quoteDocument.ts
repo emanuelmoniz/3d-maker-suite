@@ -508,11 +508,9 @@ export function quoteLineValues(
     discount: money(l.discount?.amount),
     discountPercent: percent(l.discount?.percent),
     projectName: text(l.project?.name),
-    // As the app writes it: "001".
+    // As the app writes it: "1" (no leading zeros).
     projectNumber:
-      l.project?.number == null
-        ? null
-        : { kind: "text", value: String(l.project.number).padStart(3, "0") },
+      l.project?.number == null ? null : { kind: "text", value: String(l.project.number) },
     projectDescription: text(l.project?.description),
     projectTags: list(l.project?.tags),
     clientReference: text(l.clientReference),

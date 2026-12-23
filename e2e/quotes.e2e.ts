@@ -44,18 +44,18 @@ test("quotes: list, new quote page with a client made in place, edit page, shown
   const picker = page.getByRole("combobox", { name: "Select a project", exact: true });
   const add = page.getByRole("button", { name: "Add project" });
   await expect(add).toBeDisabled();
-  for (const name of ["001-Lamp", "002-Shade"]) {
+  for (const name of ["1-Lamp", "2-Shade"]) {
     await pick(picker, name);
     await add.click();
     await expect(page.getByRole("region", { name: `(Project) ${name}` })).toBeVisible();
   }
   // An added project isn't offered again; a removed one is.
   await picker.click();
-  await expect(page.getByRole("listbox").getByRole("option", { name: "002-Shade" })).toHaveCount(0);
+  await expect(page.getByRole("listbox").getByRole("option", { name: "2-Shade" })).toHaveCount(0);
   await picker.press("Escape");
-  await page.getByRole("button", { name: "Remove 002-Shade" }).click();
-  await expect(page.getByRole("region", { name: "(Project) 002-Shade" })).toHaveCount(0);
-  await pick(picker, "002-Shade");
+  await page.getByRole("button", { name: "Remove 2-Shade" }).click();
+  await expect(page.getByRole("region", { name: "(Project) 2-Shade" })).toHaveCount(0);
+  await pick(picker, "2-Shade");
   await add.click();
   await uploadQuoteFile(page, "Hook.3mf", readFileSync(fixture));
   // One card per uploaded file, named after the file (Step 25b).
@@ -87,20 +87,20 @@ test("quotes: list, new quote page with a client made in place, edit page, shown
   await expect(table.getByRole("link", { name: "Ana Silva" }).first()).toBeVisible();
   // The Projects column shows both.
   const row = table.getByRole("row").filter({ hasText: `${Y}/001` });
-  await expect(row.getByRole("link", { name: "001-Lamp" })).toBeVisible();
-  await expect(row.getByRole("link", { name: "002-Shade" })).toBeVisible();
+  await expect(row.getByRole("link", { name: "1-Lamp" })).toBeVisible();
+  await expect(row.getByRole("link", { name: "2-Shade" })).toBeVisible();
   await table.getByRole("link", { name: `${Y}/001` }).click();
   await expect(page.getByRole("heading", { name: `${Y}/001`, level: 1 })).toBeVisible();
   await expect(page.getByLabel("Notes")).toHaveValue("Matte white");
   await expect(page.getByLabel("Client reference")).toHaveValue("PO-1042");
   await expect(page.getByLabel("Prints", { exact: true })).toHaveValue("3");
-  for (const name of ["(Project) 001-Lamp", "(Project) 002-Shade", "(File) Hook.3mf"])
+  for (const name of ["(Project) 1-Lamp", "(Project) 2-Shade", "(File) Hook.3mf"])
     await expect(page.getByRole("region", { name })).toBeVisible();
 
   // An order from it takes every project.
   await page.getByRole("link", { name: "Create order" }).click();
   await expect(page.getByLabel("Quote", { exact: true })).toHaveValue(`${Y}/001`);
-  for (const name of ["001-Lamp", "002-Shade"])
+  for (const name of ["1-Lamp", "2-Shade"])
     await expect(page.getByRole("listitem").filter({ hasText: name })).toBeVisible();
 
   await page.goto("/quotes");

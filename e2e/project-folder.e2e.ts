@@ -144,7 +144,7 @@ test("change projects' root: moves the selection, reports a conflict, touches no
   await page.getByRole("button", { name: "Change project folder…" }).click();
   const dialog = page.getByRole("dialog", { name: "Change project folder", exact: true });
   const row = (name: string) => dialog.getByRole("row").filter({ hasText: name });
-  await expect(row("001-One")).toContainText("Missing");
+  await expect(row("1-One")).toContainText("Missing");
 
   // Only the old root's projects, selected from the keyboard.
   const folder = await openFilter(dialog, "Project folder");
@@ -169,10 +169,10 @@ test("change projects' root: moves the selection, reports a conflict, touches no
 
   const summary = dialog.getByRole("status").filter({ hasText: "skipped" });
   await expect(summary).toContainText("1 project changed.");
-  await expect(summary).toContainText("002-Two: 003-Holder already uses that folder.");
+  await expect(summary).toContainText("2-Two: 3-Holder already uses that folder.");
   // The one it couldn't do stays selected.
   await expect(dialog.getByText("1 selected")).toBeVisible();
-  await expect(dialog.getByRole("checkbox", { name: "Select 002-Two" })).toBeChecked();
+  await expect(dialog.getByRole("checkbox", { name: "Select 2-Two" })).toBeChecked();
 
   // The message can go; the selection stays until a new filter ends it.
   await dialog.getByRole("button", { name: "Dismiss this message" }).click();
@@ -182,21 +182,21 @@ test("change projects' root: moves the selection, reports a conflict, touches no
   // One now reads OK on the new root; Two stayed. Files are where the user left them.
   await clearFilters(dialog);
   await expect(dialog.getByText("1 selected")).toHaveCount(0);
-  await expect(row("001-One")).toContainText(to);
-  await expect(row("001-One")).toContainText("OK");
-  await expect(row("002-Two")).toContainText(from);
+  await expect(row("1-One")).toContainText(to);
+  await expect(row("1-One")).toContainText("OK");
+  await expect(row("2-Two")).toContainText(from);
   expect(existsSync(join(to, "One", "part.stl"))).toBe(true);
   expect(existsSync(join(from, "Two", "part.stl"))).toBe(true);
   expect(existsSync(join(from, "One"))).toBe(false);
 
   // Unlink folders: the project leaves the table, its folder stays on disk.
-  await dialog.getByRole("checkbox", { name: "Select 002-Two" }).check();
+  await dialog.getByRole("checkbox", { name: "Select 2-Two" }).check();
   await dialog.getByRole("button", { name: "Unlink 1 folder" }).click();
   const ask = dialog.getByRole("dialog");
   await expect(ask).toContainText("Unlink the folder of 1 project?");
   await ask.getByRole("button", { name: "Unlink folder" }).click();
   await expect(dialog.getByRole("status").filter({ hasText: "1 project unlinked." })).toBeVisible();
-  await expect(row("002-Two")).toHaveCount(0);
+  await expect(row("2-Two")).toHaveCount(0);
   expect(existsSync(join(from, "Two", "part.stl"))).toBe(true);
 
   // Phone: the table scrolls inside the dialog, not the page.
@@ -219,7 +219,7 @@ test("change project folder: Move files takes the files to the new root", async 
   await page.goto("/projects/settings");
   await page.getByRole("button", { name: "Change project folder…" }).click();
   const dialog = page.getByRole("dialog", { name: "Change project folder", exact: true });
-  await dialog.getByRole("checkbox", { name: "Select 001-Part" }).check();
+  await dialog.getByRole("checkbox", { name: "Select 1-Part" }).check();
   await dialog.getByRole("button", { name: "Change folder…" }).click();
   const form = page.getByRole("dialog", { name: "Change folder of 1 project" });
   await pick(form.getByRole("combobox", { name: "New project folder" }), to);
@@ -231,7 +231,7 @@ test("change project folder: Move files takes the files to the new root", async 
     "1 project changed.",
   );
   await expect(dialog.getByText(/\d+ selected/)).toHaveCount(0);
-  const row = dialog.getByRole("row").filter({ hasText: "001-Part" });
+  const row = dialog.getByRole("row").filter({ hasText: "1-Part" });
   await expect(row).toContainText(to);
   await expect(row).toContainText("OK");
   expect(existsSync(join(to, "sub", "Part", "part.stl"))).toBe(true);

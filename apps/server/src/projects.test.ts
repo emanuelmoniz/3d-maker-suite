@@ -303,7 +303,7 @@ describe("manual projects", () => {
     const ok = (await patch({ number: 2 })).json();
     expect(ok).toMatchObject({ number: 2, editedFields: ["name"] });
     // The display name leads the filter: 011 is "C".
-    expect((await app.inject("/api/projects?name=011-c")).json().items).toHaveLength(1);
+    expect((await app.inject("/api/projects?name=11-c")).json().items).toHaveLength(1);
   });
 
   it("the list starts by #: number sorts by the number, name by the name alone", async () => {
@@ -319,7 +319,7 @@ describe("manual projects", () => {
     expect(await list("?sort=name")).toEqual([alpha, beta, gamma]);
     // The # filter takes a range; the name search still finds the number and the name.
     expect(await list("?number=2..10")).toEqual([gamma, alpha]);
-    expect(await list("?name=010")).toEqual([gamma]);
+    expect(await list("?name=10-")).toEqual([gamma]);
     expect(await list("?name=gam")).toEqual([gamma]);
   });
 

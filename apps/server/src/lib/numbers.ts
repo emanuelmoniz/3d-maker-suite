@@ -48,15 +48,13 @@ export function assertNumberFree(
 }
 
 /**
- * Digits each number is padded to for display only; the DB keeps plain numbers. Printers and
- * accessories show no zeros (Step 60); the widths left go in Steps 61 to 63. `PAD.project` stays
- * for the folder names on disk. The SQL labels in `lib/catalog.ts` and the web's name helpers use
- * the same widths.
+ * Digits each number is padded to for display only; the DB keeps plain numbers. Printers,
+ * accessories, projects and prints show no zeros (Steps 60, 61); the widths left go in Steps 62
+ * and 63. `PAD.project` stays only for the folder names on disk (`projects/newFolder.ts`).
  */
 export const PAD = {
   spool: 3,
   project: 3,
-  print: 4,
   quote: 3,
   order: 3,
 } as const;
@@ -69,5 +67,4 @@ export const printerTitle = (p: { number: number | null; name: string }) => `${p
 export const accessoryTitle = (a: { number: number; name: string }) => `${a.number}-${a.name}`;
 
 /** A print's display name in JS, the same as the `printLabel` SQL. */
-export const printTitle = (p: { number: number | null; title: string }) =>
-  `${padded(p.number, PAD.print)}-${p.title}`;
+export const printTitle = (p: { number: number | null; title: string }) => `${p.number}-${p.title}`;

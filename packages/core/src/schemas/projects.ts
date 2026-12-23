@@ -95,7 +95,7 @@ export const projectGallerySchema = z.object({
 
 export const projectSchema = z.object({
   id,
-  /** Short unique number the project goes by ("001-aquaterrario"); from the folder prefix if any. */
+  /** Short unique number the project goes by ("1-aquaterrario"); from the folder prefix if any. */
   number: z.number().int().positive(),
   name: z.string().min(1),
   description: nullableText,

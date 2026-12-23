@@ -36,7 +36,7 @@ Open **Projects**. The page header has three buttons:
 
 With no projects yet, the page says **No projects yet** and **Add the folders that hold your models in Projects settings and scan them, or create a project by hand.** Its **Project folders** button opens Projects settings.
 
-A project is named by its number and name, for example `001-Dragon`; the list shows them in two columns, **#** and **Project**.
+A project is named by its number and name, for example `1-Dragon`; the list shows them in two columns, **#** and **Project**. Its folder on disk keeps three digits, `001_Dragon`, so file explorers list the folders in order.
 
 ### The list
 
