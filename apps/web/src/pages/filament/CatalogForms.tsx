@@ -7,13 +7,14 @@ import {
 } from "@3d-maker-suite/core";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { Send, Trash2 } from "lucide-react";
+import { Pencil, Send, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "../../components/Button.tsx";
 import { Combobox } from "../../components/Combobox.tsx";
 import { ConfirmDialog } from "../../components/ConfirmDialog.tsx";
 import { DataTable } from "../../components/DataTable.tsx";
+import { FormDialog } from "../../components/FormDialog.tsx";
 import { FormField, inputClass } from "../../components/FormField.tsx";
 import { HintIcon } from "../../components/HintIcon.tsx";
 import { IconButton } from "../../components/IconButton.tsx";
@@ -28,6 +29,7 @@ import {
   shownCode,
   useAddFilamentCode,
   useDeleteFilamentCode,
+  useEditFilamentCode,
   useFilamentCodes,
   useSuggestFilamentCode,
 } from "../../lib/filamentCodes.ts";
@@ -411,6 +413,9 @@ function ColorCodeList({ colorId, color }: { colorId: string; color?: FilamentCo
   const { data: codes, isError } = useFilamentCodes(colorId);
   const [deleting, setDeleting] = useState<FilamentCode | null>(null);
   const remove = useDeleteFilamentCode(colorId);
+  // The code's weight and refill (Step 53): the code and its kind never change.
+  const [editing, setEditing] = useState<FilamentCode | null>(null);
+  const edit = useEditFilamentCode(colorId);
   // The offer to suggest a code the database copy lacks (Step 26b).
   const databaseOn = useDatabaseOn();
   const [suggesting, setSuggesting] = useState<FilamentCode | null>(null);
@@ -482,6 +487,17 @@ function ColorCodeList({ colorId, color }: { colorId: string; color?: FilamentCo
               cell: (c) => (
                 <Write can="filament" level="write">
                   <span className="flex gap-1">
+                    <IconButton
+                      label={t("filament:catalog.codes.editNamed", {
+                        code: shownCode(c.kind, c.code),
+                      })}
+                      onClick={() => {
+                        edit.reset();
+                        setEditing(c);
+                      }}
+                    >
+                      <Pencil className="size-4" aria-hidden />
+                    </IconButton>
                     {canSuggest(c) && (
                       <IconButton
                         label={t("filament:suggest.action")}
@@ -522,6 +538,49 @@ function ColorCodeList({ colorId, color }: { colorId: string; color?: FilamentCo
           deleting && remove.mutate(deleting.id, { onSuccess: () => setDeleting(null) })
         }
       />
+      <FormDialog
+        open={editing !== null}
+        title={t("filament:catalog.codes.editTitle", {
+          code: editing ? shownCode(editing.kind, editing.code) : "",
+        })}
+        busy={edit.isPending}
+        error={edit.error ? t("common:archive.errors.generic") : undefined}
+        onSubmit={(f) => {
+          if (!editing) return;
+          const grams = text(f, "grams");
+          edit.mutate(
+            {
+              id: editing.id,
+              grams: grams ? Number(grams) : null,
+              refill: f.get("refill") !== null,
+            },
+            { onSuccess: () => setEditing(null) },
+          );
+        }}
+        onCancel={() => setEditing(null)}
+      >
+        {editing && (
+          <div className="grid gap-4 sm:grid-cols-2">
+            <FormField label={`${t("filament:catalog.codes.weight")} (g)`}>
+              {(p) => (
+                <input
+                  {...p}
+                  name="grams"
+                  type="number"
+                  min={0}
+                  step={0.01}
+                  defaultValue={editing.grams ?? ""}
+                  className={inputClass}
+                />
+              )}
+            </FormField>
+            <label className="flex items-center gap-2">
+              <input name="refill" type="checkbox" defaultChecked={editing.refill} />
+              {t("filament:catalog.codes.refill")}
+            </label>
+          </div>
+        )}
+      </FormDialog>
       <SuggestDialog
         open={suggesting !== null}
         details={
@@ -547,6 +606,8 @@ function ColorCodeList({ colorId, color }: { colorId: string; color?: FilamentCo
                 name: color?.name,
                 color: color?.colorName,
                 code: suggesting.code,
+                grams: suggesting.grams == null ? undefined : String(suggesting.grams),
+                refill: suggesting.refill ? "true" : "false",
               }
             : {}
         }

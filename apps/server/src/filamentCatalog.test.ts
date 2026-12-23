@@ -143,6 +143,17 @@ describe("filament names, colors and codes (ADR-0029)", () => {
       refill: true,
     });
     expect(patched.json()).toMatchObject({ grams: 250, refill: true });
+    // An edit sets the weight and refill and clears the suggestion mark (Step 53).
+    const stamped = await send("PATCH", `/api/filament-codes/${first.json().id}`, {
+      suggestedAt: "2026-12-20T10:00:00.000Z",
+    });
+    expect(stamped.json().suggestedAt).toBe("2026-12-20T10:00:00.000Z");
+    const edited = await send("PATCH", `/api/filament-codes/${first.json().id}`, {
+      grams: 750,
+      refill: false,
+      suggestedAt: null,
+    });
+    expect(edited.json()).toMatchObject({ grams: 750, refill: false, suggestedAt: null });
     // The code itself is not editable.
     const code = await send("PATCH", `/api/filament-codes/${first.json().id}`, { code: "1" });
     expect(code.statusCode).toBe(400);

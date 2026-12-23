@@ -126,6 +126,7 @@
     "copy": "Copy",
     "selectToCopy": "Select the text and copy it.",
     "open": "Open the database",
+    "correction": "The database has this code with another weight or refill. Suggest your correction.",
     "suggestedOn": "Suggested on {{date}}",
     "fields": {
       "gtin": "Barcode",
@@ -265,6 +266,8 @@
       "yes": "Yes",
       "no": "No",
       "add": "Add code",
+      "editNamed": "Edit {{code}}",
+      "editTitle": "Edit code {{code}}",
       "saveFirst": "Save the color first to add its codes.",
       "invalid": "This barcode's check digit is wrong: check the digits.",
       "duplicate": "This color already has this code."

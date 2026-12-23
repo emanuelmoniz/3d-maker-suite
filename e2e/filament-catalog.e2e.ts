@@ -71,6 +71,16 @@ test("filament names and colors are entered by hand, with the color's codes", as
   await dialog.getByRole("button", { name: "Delete", exact: true }).click();
   await expect(page.getByRole("cell", { name: "11204", exact: true })).toHaveCount(0);
   await expect(page.getByRole("cell", { name: "6977252427500", exact: true })).toBeVisible();
+  // The pencil edits the code's weight and refill (Step 53); the code itself never changes.
+  await page.getByRole("button", { name: "Edit 6977252427500" }).click();
+  const edit = page.getByRole("dialog", { name: "Edit code 6977252427500" });
+  await expect(edit).toBeVisible();
+  await edit.getByLabel("Weight (g)", { exact: true }).fill("750");
+  await edit.getByLabel("Refill", { exact: true }).check();
+  await edit.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(edit).toHaveCount(0);
+  await expect(page.getByRole("cell", { name: "750 g", exact: true })).toBeVisible();
+  await expect(page.getByRole("cell", { name: "Yes", exact: true })).toBeVisible();
 
   // The two tables count what hangs under them: one color, one code left.
   await page.goto("/catalog/filament");

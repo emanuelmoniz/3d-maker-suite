@@ -23,7 +23,7 @@ Only the plan in progress lives here. Earlier plans: 6.6.0 is in its release com
 | 56 | Accessories list: a "#" column, and the Name column shows the name alone | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 55 | Printers list: a "#" column, and the Name column shows the name alone | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 54 | The filament database's weight and refill reach the codes, also on codes synced before | todo | none | - | Sonnet | High | Opus | High |
-| 53 | Edit filament color: edit a code's weight and refill, and suggest the correction to the database | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 53 | Edit filament color: edit a code's weight and refill, and suggest the correction to the database | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 52 | Edit filament color: three columns, the save bar at the end, and a link to the color's database page | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 51 | Spool page: barcode and filament code, the color name linked, and Copy hex | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 50 | Filament page: the Spool column becomes Color, sorted by color name, and a Number column | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
@@ -1108,7 +1108,7 @@ e2e `e2e/emails.e2e.ts` lines 880-887: replace the "Delete messages" block with 
 
 
 ### Step 53 - Edit filament color: edit a code's weight and refill, and suggest the correction to the database
-**Status:** todo
+**Status:** verified
 **Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
 **Needs:** Step 52 (same file, `CatalogForms.tsx`)
 **Read first:** `apps/web/src/pages/filament/CatalogForms.tsx` `ColorCodeList` (the actions column, `canSuggest`, the `SuggestDialog`) · `apps/web/src/lib/filamentCodes.ts` (`useSuggestFilamentCode`: a PATCH) · `apps/server/src/routes/filamentCodes.ts` lines 96-112 (`PATCH /:id` takes `grams`, `refill`, `suggestedAt`) · `apps/web/src/pages/filament/SuggestDialog.tsx` lines 1-70 (the dialog closes at once when `known`) · `packages/core/src/schemas/filament.ts` lines 160-182 (`scanSuggestQuerySchema`, `scanSuggestSchema`) · `apps/server/src/lib/scanLookup.ts` lines 216-260 (`knownCode`, `suggest`) · `apps/server/src/scanLookup.test.ts` line 293 on (`describe("the suggest link (Step 26)")`)
@@ -1134,7 +1134,8 @@ e2e `e2e/emails.e2e.ts` lines 880-887: replace the "Delete messages" block with 
 **Commit:** `feat(catalog): edit a code's weight and refill, and suggest the correction`
 **Handoff:** -
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · clean · nothing
 
 
 ### Step 54 - The filament database's weight and refill reach the codes, also on codes synced before

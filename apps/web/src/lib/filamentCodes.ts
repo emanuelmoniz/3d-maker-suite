@@ -32,6 +32,20 @@ export function useDeleteFilamentCode(colorId: string) {
   });
 }
 
+/** Change a code's weight and refill (Step 53); clearing `suggestedAt` brings Suggest back. */
+export function useEditFilamentCode(colorId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { id: string; grams: number | null; refill: boolean }) =>
+      api<FilamentCode>("PATCH", `/api/filament-codes/${v.id}`, {
+        grams: v.grams,
+        refill: v.refill,
+        suggestedAt: null,
+      }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["filament-codes", colorId] }),
+  });
+}
+
 /** Mark a code suggested to the filament database (its `suggestedAt`), then refresh its list. */
 export function useSuggestFilamentCode(colorId: string) {
   const qc = useQueryClient();

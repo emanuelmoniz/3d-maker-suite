@@ -291,7 +291,8 @@ describe("the scan's lookup (Step 23)", () => {
 });
 
 describe("the suggest link (Step 26)", () => {
-  // The copy as OFD has it: real slugs, and the color's filament code but no barcode.
+  // The copy as OFD has it: real slugs, and one size with the color's barcode and filament code
+  // (1000 g, a refill) — the color's weight and refill (Step 53).
   const ofd = filamentCatalogSchema.parse({
     source: "test",
     version: "2026.12.20",
@@ -310,7 +311,7 @@ describe("the suggest link (Step 26)", () => {
         "Plum",
         "plum",
         "#950051",
-        [[null, "11204", 1000, 0]],
+        [["06975337030089", "11204", 1000, 1]],
       ],
     ],
   });
@@ -331,6 +332,7 @@ describe("the suggest link (Step 26)", () => {
       url: "https://ofd.test/brands/bambu_lab/PLA/matte/plum",
       level: "color",
       known: false,
+      differs: false,
     });
   });
 
@@ -342,6 +344,7 @@ describe("the suggest link (Step 26)", () => {
       url: "https://ofd.test/brands/bambu_lab/PLA/matte",
       level: "name",
       known: false,
+      differs: false,
     });
   });
 
@@ -349,7 +352,12 @@ describe("the suggest link (Step 26)", () => {
     seedIntegration(true);
     state.bundled = ofd;
     const { body } = await suggest("brand=Acme&material=PLA&name=Silk&color=Gold");
-    expect(body).toEqual({ url: "https://ofd.test/brands", level: "brands", known: false });
+    expect(body).toEqual({
+      url: "https://ofd.test/brands",
+      level: "brands",
+      known: false,
+      differs: false,
+    });
   });
 
   it("known: the copy's filament code is known, a barcode it lacks is not", async () => {
@@ -359,6 +367,26 @@ describe("the suggest link (Step 26)", () => {
     expect(article.body.known).toBe(true);
     const gtin = await suggest("brand=Bambu%20Lab&code=6977252427500");
     expect(gtin.body.known).toBe(false);
+  });
+
+  it("differs: the copy's weight and refill say whether a correction is to suggest (Step 53)", async () => {
+    seedIntegration(true);
+    state.bundled = ofd;
+    // No grams, no refill: nothing to compare, so nothing differs.
+    const plain = await suggest("brand=Bambu%20Lab&code=6975337030089");
+    expect(plain.body).toMatchObject({ known: true, differs: false });
+    // The copy's weight and refill, given the same: nothing differs.
+    const same = await suggest("brand=Bambu%20Lab&code=6975337030089&grams=1000&refill=true");
+    expect(same.body).toMatchObject({ known: true, differs: false });
+    // Another weight: the correction differs.
+    const weight = await suggest("brand=Bambu%20Lab&code=6975337030089&grams=750&refill=true");
+    expect(weight.body).toMatchObject({ known: true, differs: true });
+    // Another refill: the correction differs.
+    const kind = await suggest("brand=Bambu%20Lab&code=6975337030089&refill=false");
+    expect(kind.body).toMatchObject({ known: true, differs: true });
+    // A code the copy lacks: nothing to suggest, and nothing differs.
+    const missing = await suggest("brand=Bambu%20Lab&code=6977252427500&grams=750&refill=false");
+    expect(missing.body).toMatchObject({ known: false, differs: false });
   });
 
   it("no database answers 404 no_database", async () => {

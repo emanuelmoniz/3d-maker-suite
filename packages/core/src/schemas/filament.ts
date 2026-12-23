@@ -158,8 +158,10 @@ export const databaseColorsSchema = z.union([
 
 /**
  * Suggest a missing code to the filament database (Step 26): the brand, material, name and color
- * the user identified, and the code itself to check whether the copy already holds it. Nothing is
- * sent anywhere: the answer is a link to the database's own editor page.
+ * the user identified, and the code itself to check whether the copy already holds it. The `grams`
+ * and `refill` (Step 53) say what the Catalog holds, to answer whether a correction is to suggest:
+ * strings, because `suggestCode` drops empty values, so `false` and `0` must not be booleans or
+ * numbers. Nothing is sent anywhere: the answer is a link to the database's own editor page.
  */
 export const scanSuggestQuerySchema = z.object({
   brand: z.string().optional(),
@@ -167,6 +169,11 @@ export const scanSuggestQuerySchema = z.object({
   name: z.string().optional(),
   color: z.string().optional(),
   code: z.string().optional(),
+  grams: z
+    .string()
+    .regex(/^\d+(\.\d+)?$/)
+    .optional(),
+  refill: z.enum(["true", "false"]).optional(),
 });
 
 /** The deepest path the copy has slugs for: color, name, material, brand, or none of them. */
@@ -178,6 +185,8 @@ export const scanSuggestSchema = z.object({
   level: z.enum(suggestLevels),
   /** The copy already holds `code`: the app doesn't offer to suggest. */
   known: z.boolean(),
+  /** The copy holds `code` with another weight or refill than the query's: a correction to suggest. */
+  differs: z.boolean(),
 });
 
 export type ScanLookupQuery = z.infer<typeof scanLookupQuerySchema>;

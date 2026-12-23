@@ -28,7 +28,8 @@ export type SuggestDetails = {
  * The offer to suggest a code the database copy lacks (Step 26b): the public notice, the details to
  * copy as plain text, the database's editor page, and Cancel. Nothing is sent anywhere: the user
  * submits on the database's own site. Opening it asks the server for the page and whether the copy
- * already holds the code (`known`): then there is nothing to suggest and the dialog closes.
+ * already holds the code (`known`): then it closes, unless the copy holds it with another weight or
+ * refill (`differs`, Step 53), which the dialog says at its top.
  */
 export function SuggestDialog({
   open,
@@ -50,9 +51,10 @@ export function SuggestDialog({
     queryFn: () => suggestCode(query),
     enabled: open,
   });
-  // The copy already holds the code: nothing to suggest, so the dialog never opens.
+  // The copy holds the code with the same weight and refill: nothing to suggest, so the dialog
+  // never opens.
   useEffect(() => {
-    if (open && suggest.data?.known) onCancel();
+    if (open && suggest.data?.known && !suggest.data.differs) onCancel();
   }, [open, suggest.data, onCancel]);
 
   const [copied, setCopied] = useState(false);
@@ -106,11 +108,12 @@ export function SuggestDialog({
 
   return (
     <AddDialog
-      open={open && !!suggest.data && !suggest.data.known}
+      open={open && !!suggest.data && !(suggest.data.known && !suggest.data.differs)}
       title={t("filament:suggest.title")}
       onClose={onCancel}
     >
       <div className="grid gap-4">
+        {suggest.data?.differs && <p>{t("filament:suggest.correction")}</p>}
         <p className="text-muted">{t("filament:suggest.public")}</p>
         <FormField label={t("filament:suggest.details")}>
           {(p) => (

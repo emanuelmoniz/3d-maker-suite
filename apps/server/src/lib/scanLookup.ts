@@ -214,13 +214,27 @@ export async function lookup(
   return { parsed, catalog: [], database, hasDatabase, checkedOnline };
 }
 
-/** The copy already holds the code: a gtin through `findByCode`, a filament code through `findByArticle`. */
-function knownCode(catalog: FilamentCatalog, q: ScanSuggestQuery): boolean {
-  if (!q.code) return false;
+/** The copy's colors holding the code: a gtin through `findByCode`, a filament code through `findByArticle`. */
+function hitsOf(catalog: FilamentCatalog, q: ScanSuggestQuery) {
+  if (!q.code) return [];
   const parsed = parseCode(q.code);
-  if (!parsed || parsed.kind === "invalid") return false;
-  if (parsed.kind === "gtin") return findByCode(catalog, parsed).length > 0;
-  return findByArticle(catalog, q.brand ?? "", parsed.code).length > 0;
+  if (!parsed || parsed.kind === "invalid") return [];
+  if (parsed.kind === "gtin") return findByCode(catalog, parsed);
+  return findByArticle(catalog, q.brand ?? "", parsed.code);
+}
+
+/**
+ * The copy holds `code` with another weight or refill than the query's (Step 53): a correction the
+ * user can suggest. The query without `grams` and `refill` says nothing about them, so nothing
+ * differs; a query with them matches a hit when both given values are the same.
+ */
+function differsFrom(hits: ReturnType<typeof hitsOf>, q: ScanSuggestQuery): boolean {
+  if (q.grams === undefined && q.refill === undefined) return false;
+  return !hits.some(
+    (h) =>
+      (q.grams === undefined || h.grams === Number(q.grams)) &&
+      (q.refill === undefined || h.refill === (q.refill === "true")),
+  );
 }
 
 /**
@@ -240,23 +254,25 @@ export function suggest(db: Db, copies: FilamentCopies, q: ScanSuggestQuery): Sc
   }
   if (!catalog) throw new HttpError(404, "no_database", "No filament database copy");
 
-  const known = knownCode(catalog, q);
+  const hits = hitsOf(catalog, q);
+  const known = hits.length > 0;
+  const differs = known && differsFrom(hits, q);
   const same = (a: string, b: string | undefined) =>
     b !== undefined && a.toLowerCase() === b.toLowerCase();
   const brand = catalog.brands.find(([, name]) => same(name, q.brand));
-  if (!brand) return { url: `${catalog.url}/brands`, level: "brands", known };
+  if (!brand) return { url: `${catalog.url}/brands`, level: "brands", known, differs };
   const base = `${catalog.url}/brands/${brand[0]}`;
   const colors = catalog.colors.filter((c) => catalog.brands[c[0]] === brand);
   const material =
     colors.find((c) => same(c[1], q.material)) ?? colors.find((c) => same(c[3], q.name));
-  if (!material) return { url: base, level: "brand", known };
+  if (!material) return { url: base, level: "brand", known, differs };
   const name = colors.find((c) => same(c[1], material[1]) && same(c[3], q.name));
-  if (!name) return { url: `${base}/${material[2]}`, level: "material", known };
+  if (!name) return { url: `${base}/${material[2]}`, level: "material", known, differs };
   const color = colors.find(
     (c) => same(c[1], name[1]) && same(c[3], name[3]) && same(c[5], q.color),
   );
-  if (!color) return { url: `${base}/${material[2]}/${name[4]}`, level: "name", known };
-  return { url: `${base}/${material[2]}/${name[4]}/${color[6]}`, level: "color", known };
+  if (!color) return { url: `${base}/${material[2]}/${name[4]}`, level: "name", known, differs };
+  return { url: `${base}/${material[2]}/${name[4]}/${color[6]}`, level: "color", known, differs };
 }
 
 /** The database's brands, one brand's names, or its colors, for picking one by hand (Step 24b). */
