@@ -13,7 +13,7 @@ Only the plan in progress lives here. Earlier plans: 6.6.0 is in its release com
 | Release 6.8.0 | Docs, push & stable release | todo | none | - | Haiku | Low | none | - |
 | 45 | Closing: 6.8.0's screens, the sideways test again, and new screenshots | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 66 | Spool form: Barcode and Filament code filled from the Catalog color, and a new code offered to it | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
-| 65 | Spool form: Name and Color name picked from the Catalog, with Add buttons | todo | Qwen | xhigh | Sonnet | High | Opus | High |
+| 65 | Spool form: Name and Color name picked from the Catalog, with Add buttons | ✅ verified | Qwen | xhigh | Sonnet | High | Opus | High |
 | 64 | Logs settings: one full-width card, still in two columns | ✅ verified | Qwen | medium | Sonnet | Low | Sonnet | Medium |
 | 63 | Quote and order numbers without leading zeros: "2026/1", "Order 1" | ✅ verified | none | - | Sonnet | Medium | Sonnet | Medium |
 | 62 | Spool names without leading zeros: "12-Bambu Lab PLA Matte Scarlet Red" | ✅ verified | none | - | Sonnet | Medium | Sonnet | Medium |
@@ -1444,7 +1444,7 @@ e2e `e2e/emails.e2e.ts` lines 880-887: replace the "Delete messages" block with 
 
 
 ### Step 65 - Spool form: Name and Color name picked from the Catalog, with Add buttons
-**Status:** todo
+**Status:** verified
 **Local builder:** Qwen · xhigh · **Claude builder:** Sonnet · High · **Verifier:** Opus · High
 **Needs:** none
 **Read first:** `apps/web/src/pages/filament/SpoolFormPage.tsx` (all: `SpoolForm`, `pickFilament`, the `Fragment key={picked?.id}` block, `usePresetPick`) · `apps/web/src/pages/filament/CatalogSelect.tsx` (a picker with `PickerWithAdd` and `CatalogAddDialog`, only with `useCan("catalog", "manage")`) · `apps/web/src/components/PickerWithAdd.tsx` · `apps/web/src/pages/printers/CatalogForms.tsx` lines 76-114 (`CatalogAddDialog`) · `apps/web/src/lib/catalog.ts` (`useFilamentNames`, `useFilamentColors`; `useSaveCatalog` refreshes the lists) · `packages/core/src/schemas/entities.ts` lines 452-484 (a name has `brandId`, `materialId`, `name`; a color has `nameId`, `colorName`, `colorHex`) · `e2e/filament-catalog.e2e.ts` lines 130-190 (the test "a spool picks its filament from the Catalog's colors") · `e2e/printer-status.e2e.ts` lines 193-202 and 286-296 (the Add spool dialog types a color name "Navy")
@@ -1474,7 +1474,8 @@ e2e `e2e/emails.e2e.ts` lines 880-887: replace the "Delete messages" block with 
 **Commit:** `feat(filament): the spool form picks its name and color name from the Catalog`
 **Handoff:** -
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · clean · nothing (also ran quick-add, app, alert-settings and v12 e2e: pass)
 
 
 ### Step 66 - Spool form: Barcode and Filament code filled from the Catalog color, and a new code offered to it

@@ -55,7 +55,9 @@
     "number": "Number",
     "numberHint": "Leave empty for the next free number.",
     "numberTaken": "Another spool already has this number. It may be archived.",
-    "colorName": "Color name"
+    "colorName": "Color name",
+    "nameNeedsMaterial": "Choose the material first to see its names.",
+    "colorNeedsName": "Pick a name from the Catalog to add a color to it."
   },
   "scan": {
     "title": "Scan codes",

@@ -45,10 +45,10 @@ test("print form: add a spool; no printer preset is made here", async ({ page, a
   await page.getByRole("button", { name: "New spool" }).click();
   const spool = page.getByRole("dialog", { name: "Add spool" });
   await pick(spool.getByLabel("Material", { exact: true }), "PLA");
-  await spool.getByLabel("Color name").fill("Teal");
   await spool.getByRole("button", { name: "Save spool" }).click();
   await expect(spool).toBeHidden();
-  await expect(page.getByLabel("Spool", { exact: true })).toHaveValue(/Teal/);
+  // No color name picked: the spool goes by its material.
+  await expect(page.getByLabel("Spool", { exact: true })).toHaveValue(/PLA/);
   await expect(page).toHaveURL(/\/prints\/new$/);
 });
 
@@ -69,7 +69,13 @@ test("spool form: add a new brand and material, no preset needed", async ({ page
   await expect(material).toBeHidden();
   await expect(page.getByLabel("Material", { exact: true })).toHaveValue("PETG");
 
-  await page.getByLabel("Name", { exact: true }).fill("Tough");
+  // The name comes from the Catalog: add one for the brand and material just added.
+  await page.getByRole("button", { name: "Add filament name" }).click();
+  const nameDialog = page.getByRole("dialog", { name: "Add filament name" });
+  await nameDialog.getByLabel("Name", { exact: true }).fill("Tough");
+  await nameDialog.getByRole("button", { name: "Save" }).click();
+  await expect(nameDialog).toBeHidden();
+  await expect(page.getByLabel("Name", { exact: true })).toHaveValue("Tough");
   await page.getByRole("button", { name: "Save spool" }).click();
   await expect(page).toHaveURL(/\/filament(\?|$)/);
   await expect(page.getByRole("cell", { name: "Zeta", exact: true })).toBeVisible();

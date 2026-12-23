@@ -142,6 +142,12 @@ test("a spool picks its filament from the Catalog's colors", async ({ page }) =>
   });
   expect(color.ok(), `color ${color.status()}`).toBe(true);
   const colorId = (await color.json()).id;
+  // A second color of the same name: the edit picks it from the picker.
+  const grape = await page.request.post("/api/filament-colors", {
+    data: { nameId: (await name.json()).id, colorName: "Grape", colorHex: "#6f2da8" },
+  });
+  expect(grape.ok(), `grape ${grape.status()}`).toBe(true);
+  const grapeId = (await grape.json()).id;
 
   // The color's codes: a barcode and a filament code; the spool's page shows them.
   const gtin = await page.request.post("/api/filament-codes", {
@@ -169,23 +175,78 @@ test("a spool picks its filament from the Catalog's colors", async ({ page }) =>
   expect(saved.colorId).toBe(colorId);
   const spoolId = saved.id as string;
 
-  // Edit: change the color name, save; the link to the Catalog color is kept.
-  await page.goto(`/filament/spools/${spoolId}/edit`);
-  await page.getByLabel("Color name", { exact: true }).fill("Purple");
-  await page.getByRole("button", { name: "Save spool" }).click();
-  await page.waitForURL(/\/filament\/spools\/[^/]+$/);
-  const after = await (await page.request.get(`/api/filament/spools/${spoolId}`)).json();
-  expect(after.colorId).toBe(colorId);
-  expect(after.colorName).toBe("Purple");
-
   // The spool's page: the color's codes, the color name linked to the Catalog color, and the hex copied.
+  await page.goto(`/filament/spools/${spoolId}`);
   await expect(page.getByText("6977252427500", { exact: true })).toBeVisible();
   await expect(page.getByText("11204", { exact: true })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Purple", exact: true })).toHaveAttribute(
+  await expect(page.getByRole("link", { name: "Plum", exact: true })).toHaveAttribute(
     "href",
     new RegExp(`/filament/colors/${colorId}/edit$`),
   );
   await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
   await page.getByRole("button", { name: "Copy hex" }).click();
   await expect(page.getByText("Copied", { exact: true })).toBeVisible();
+
+  // Edit: pick the other color from the Catalog; the spool takes its hex and its link.
+  await page.goto(`/filament/spools/${spoolId}/edit`);
+  await pick(page.getByLabel("Color name", { exact: true }), "Grape");
+  await expect(page.getByLabel("Color", { exact: true })).toHaveValue("#6f2da8");
+  await page.getByRole("button", { name: "Save spool" }).click();
+  await page.waitForURL(/\/filament\/spools\/[^/]+$/);
+  const after = await (await page.request.get(`/api/filament/spools/${spoolId}`)).json();
+  expect(after.colorId).toBe(grapeId);
+  expect(after.colorName).toBe("Grape");
+  await expect(page.getByRole("link", { name: "Grape", exact: true })).toHaveAttribute(
+    "href",
+    new RegExp(`/filament/colors/${grapeId}/edit$`),
+  );
+});
+
+test("the spool form adds a name and a color to the Catalog", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await asAdmin(page);
+  const material = await page.request.post("/api/filament-materials", { data: { name: "PLA" } });
+  expect(material.ok(), `material ${material.status()}`).toBe(true);
+  const materialId = (await material.json()).id as string;
+
+  await page.goto("/filament/spools/new");
+  // No material picked: the Add buttons are greyed out.
+  await expect(page.getByRole("button", { name: "Add filament name" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Add color" })).toBeDisabled();
+
+  await pick(page.getByLabel("Material", { exact: true }), "PLA");
+  await expect(page.getByRole("button", { name: "Add filament name" })).toBeEnabled();
+
+  // Add a name to the Catalog: the picker shows it, and the API has it under PLA.
+  await page.getByRole("button", { name: "Add filament name" }).click();
+  const nameDialog = page.getByRole("dialog", { name: "Add filament name" });
+  await nameDialog.getByLabel("Name", { exact: true }).fill("PLA Silk");
+  await nameDialog.getByRole("button", { name: "Save" }).click();
+  await expect(nameDialog).toBeHidden();
+  await expect(page.getByLabel("Name", { exact: true })).toHaveValue("PLA Silk");
+  const names = await (await page.request.get("/api/filament-names")).json();
+  const silk = names.items.find((n: { name: string; materialId: string }) => n.name === "PLA Silk");
+  expect(silk?.materialId).toBe(materialId);
+
+  // Add a color under it: the picker and the swatch show it.
+  await page.getByRole("button", { name: "Add color" }).click();
+  const colorDialog = page.getByRole("dialog", { name: "Add filament color" });
+  await colorDialog.getByLabel("Color name", { exact: true }).fill("Gold");
+  await colorDialog.getByLabel("Color", { exact: true }).evaluate((el) => {
+    (el as HTMLInputElement).value = "#d4af37";
+  });
+  await colorDialog.getByRole("button", { name: "Save" }).click();
+  await expect(colorDialog).toBeHidden();
+  await expect(page.getByLabel("Color name", { exact: true })).toHaveValue("Gold");
+  await expect(page.getByLabel("Color", { exact: true })).toHaveValue("#d4af37");
+
+  // Save spool: it keeps the name and the new color's link.
+  await page.getByRole("button", { name: "Save spool" }).click();
+  await page.waitForURL(/\/filament$/);
+  const spools = await (await page.request.get("/api/filament/spools")).json();
+  const saved = spools.items[0];
+  expect(saved.name).toBe("PLA Silk");
+  const colors = await (await page.request.get("/api/filament-colors")).json();
+  const gold = colors.items.find((c: { colorName: string }) => c.colorName === "Gold");
+  expect(saved.colorId).toBe(gold?.id);
 });

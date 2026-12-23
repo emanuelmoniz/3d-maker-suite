@@ -60,13 +60,13 @@ The **Archived** filter finds archived spools: **Archived** for only those, **Al
 | Field | What it means | Required | Example |
 |---|---|---|---|
 | **Number** | The spool's number, shown before its name. Leave it empty for the next free number. Each number is used once, archived spools too | No | `12` |
-| **Filament** | A color from the [Catalog's Filament tab](Catalog.md#filament-colors). Picking one fills Brand, Material, Name, Color and Color name with its values; the fields stay editable, and the spool keeps its own values with a link saying where it came from. **None** clears only the link | No | `Bambu Lab · PLA Matte · Plum` |
+| **Filament** | A color from the [Catalog's Filament tab](Catalog.md#filament-colors). Picking one fills Brand, Material, Name, Color name and Color with its values; you can still change them by picking again, and the spool keeps its own values with a link saying where it came from. **None** clears only the link | No | `Bambu Lab · PLA Matte · Plum` |
 | **Brand** | The filament brand. **Add brand** next to it adds one | No | `Bambu Lab` |
 | **Material** | The material. **Add material** next to it adds one | Yes | `PLA` |
-| **Name** | The filament line. Leave it empty for the material alone | No | `PLA Basic` |
+| **Name** | The filament line: a list of the Catalog's names of the Brand and Material above. **Add filament name** beside it (with the right to manage the Catalog) adds one to the Catalog for that brand and material; a spool's own older name stays in the list. Leave it empty for the material alone | No | `PLA Basic` |
 | **Filament preset** | The slicer preset you print this spool with. The list shows the presets of the spool's material, grouped by slicer. **Automatic** (empty) lets the [slice setup](Projects.md#print-setup) find one from the brand, material and name, as it always did, and the (i) icon next to the field names what it finds. A preset you pick is offered first for this spool in the slice setup. Changing the material empties it, and deleting the preset sets it back to **Automatic** | No | `Bambu PLA Matte` |
 | **Color** | The colour, picked on a colour chooser. It starts grey | Yes | Red |
-| **Color name** | What you call the colour | No | `Jade White` |
+| **Color name** | What you call the colour: a list of the Catalog's colors of the Name above, with swatches; picking one sets **Color** too. **Add color** beside it adds one to the Catalog under that name, and needs a name from the Catalog | No | `Jade White` |
 | **Initial weight (g)** | The filament on a full spool. It starts at `1000`. Leave it empty if you don't know it yet: nothing is taken from the spool until you set it. Once you set it, it can't be emptied again | No | `1000` |
 | **Remaining weight (g)** | Only on a new spool. Leave it empty for a full spool | No | `640` |
 | **Status** | Only when editing: **New**, **In use** or **Empty** | Yes | **In use** |
@@ -168,7 +168,7 @@ The **History** list under the form has a line for each change with its date, th
 
 1. Open **Filament**.
 2. Press **Add spool**.
-3. Pick a **Filament** color from the Catalog: it fills the Brand, Material, Name and Color fields, which stay editable. Or pick the **Material**, the **Brand** and the **Color** by hand.
+3. Pick a **Filament** color from the Catalog: it fills the Brand, Material, Name, Color name and Color fields. Or pick the **Material**, the **Name** and the **Color name** from the Catalog lists, and the **Color** by hand.
 4. Fill in the weights and the price if you want costs and a low warning.
 5. Press **Save spool**.
 
@@ -216,6 +216,8 @@ The spool stays, with its weight and history, and stays linked to its other libr
 | **Couldn't load filament. Is the server running?** | Check that the app is running and reload |
 | The list is empty but you have spools | The **Status** filter hides **Empty** spools. Clear it. Archived spools need the **Archived** filter |
 | No **Add spool** button | Adding needs **Filament** with **Write** |
+| No **Add filament name** / **Add color** button | It needs **Catalog** with **Manage** |
+| **Add color** is greyed out | Pick a Name from the Catalog first |
 | A print is not taken from a spool | The spool is not loaded in the printer's slot. See [Printers](Printers.md#loaded-spools) |
 | **Another spool already has this number. It may be archived.** | Use another number, or leave the field empty |
 | **Couldn't save the spool.** | Check the required fields and try again. If it keeps failing, see [Troubleshooting](Troubleshooting.md) |

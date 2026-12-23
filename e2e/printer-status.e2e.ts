@@ -75,9 +75,7 @@ test("a spool loaded in a slot is charged for the next print there", async ({ pa
   await page.goto(`/printers/${printer?.id}`);
   await pick(page.getByRole("combobox", { name: "Spool in Slot 1" }), 1);
   // Opened straight on the printer: the picked spool reads by name, not by its translation key.
-  await expect(page.getByRole("combobox", { name: "Spool in Slot 1" })).toHaveValue(
-    /^\d{3}.* left$/,
-  );
+  await expect(page.getByRole("combobox", { name: "Spool in Slot 1" })).toHaveValue(/^\d+.* left$/);
   await expect.poll(async () => (await spoolOf()).loadedSlot).toBe(0);
   await expect
     .poll(async () => (await spoolOf()).remainingGrams, { timeout: testTimeout(60_000, 0) })
@@ -196,10 +194,10 @@ test("a spool swapped in a tray leaves its slot, and the slot asks", async ({ pa
   await addNew.click();
   const form = page.getByRole("dialog", { name: "Add spool" });
   await expect(form.getByLabel("Material", { exact: true })).toHaveValue("PLA");
-  await form.getByLabel("Color name").fill("Navy");
   await form.getByRole("button", { name: "Save spool" }).click();
   await expect(form).toBeHidden();
-  await expect(card.getByRole("combobox", { name: "Spool in Slot 2" })).toHaveValue(/Navy/);
+  // No color name picked: the spool goes by its hex.
+  await expect(card.getByRole("combobox", { name: "Spool in Slot 2" })).toHaveValue(/#123456/);
 });
 
 // Plan 6.5.0 Step 12f: a spool loads by itself only when its filament preset is the one set for
@@ -288,8 +286,8 @@ test("a slot's filament preset picks the spool of that preset", async ({ page, a
   const form = page.getByRole("dialog", { name: "Add spool" });
   await expect(form.getByLabel("Material", { exact: true })).toHaveValue("PLA");
   await expect(form.getByLabel("Filament preset", { exact: true })).toHaveValue("Basic");
-  await form.getByLabel("Color name").fill("Navy");
   await form.getByRole("button", { name: "Save spool" }).click();
   await expect(form).toBeHidden();
-  await expect(card.getByRole("combobox", { name: "Spool in Slot 2" })).toHaveValue(/Navy/);
+  // No color name picked: the spool goes by its hex.
+  await expect(card.getByRole("combobox", { name: "Spool in Slot 2" })).toHaveValue(/#123456/);
 });

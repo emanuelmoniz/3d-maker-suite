@@ -111,7 +111,7 @@ Works like the printer brands. **Add brand** opens [the filament brand form](#fi
 
 ### Filament names
 
-A product line of a brand and a material, for example `PLA Matte`. The (i) icon next to the title says **A product line of a brand, like PLA Matte. Its colors are in Filament colors.** **Add filament name** opens the name's form: the **Brand** (optional), the **Material** and the **Name**. A name can also come from a file or a source, see [Import and export](Import-and-Export.md); a file adds the brand and material it names.
+A product line of a brand and a material, for example `PLA Matte`. The (i) icon next to the title says **A product line of a brand, like PLA Matte. Its colors are in Filament colors.** **Add filament name** opens the name's form: the **Brand** (optional), the **Material** and the **Name**. A name can also be added from the [spool form](Filament.md#add-or-edit-a-spool) (**Add filament name** beside its **Name** field), for the brand and material the form has; it can also come from a file or a source, see [Import and export](Import-and-Export.md); a file adds the brand and material it names.
 
 | Column | What it shows |
 |---|---|
@@ -124,7 +124,7 @@ A product line of a brand and a material, for example `PLA Matte`. The (i) icon 
 
 ### Filament colors
 
-One color of a filament name, for example `Plum`: what a spool is made from, and what a scan finds. **Add color** opens the color's form: the **Filament name** it belongs to (you can add one from the list), the **Color name** and the **Color** swatch. On a wide screen the three fields sit side by side, one under the other on a narrow one; the **Save** bar sits at the end of the page, under the color's Codes card. A color a filament database synced has **View this color in Open Filament Database** below the form, which opens the color's page there. A color can also come from a file or a source, see [Import and export](Import-and-Export.md); a file brings its barcodes and filament codes, and never removes one you added by hand.
+One color of a filament name, for example `Plum`: what a spool is made from, and what a scan finds. **Add color** opens the color's form: the **Filament name** it belongs to (you can add one from the list), the **Color name** and the **Color** swatch. A color can also be added from the [spool form](Filament.md#add-or-edit-a-spool) (**Add color** beside its **Color name** field), under the name the form has. On a wide screen the three fields sit side by side, one under the other on a narrow one; the **Save** bar sits at the end of the page, under the color's Codes card. A color a filament database synced has **View this color in Open Filament Database** below the form, which opens the color's page there. A color can also come from a file or a source, see [Import and export](Import-and-Export.md); a file brings its barcodes and filament codes, and never removes one you added by hand.
 
 | Column | What it shows |
 |---|---|

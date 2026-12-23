@@ -9,9 +9,16 @@ import { DateInput } from "../../components/DateInput.tsx";
 import { FormField, formGrid, fullRow, inputClass } from "../../components/FormField.tsx";
 import { ItemMissing } from "../../components/ItemMissing.tsx";
 import { PageHeader } from "../../components/PageHeader.tsx";
+import { PickerWithAdd } from "../../components/PickerWithAdd.tsx";
 import { SaveBar, useBack, useFormDirty } from "../../components/SaveBar.tsx";
 import { TagPicker } from "../../components/TagPicker.tsx";
-import { isConflict, useCatalogWithArchived, useFilamentColors } from "../../lib/catalog.ts";
+import { useCan } from "../../lib/auth.ts";
+import {
+  isConflict,
+  useCatalogWithArchived,
+  useFilamentColors,
+  useFilamentNames,
+} from "../../lib/catalog.ts";
 import { textLink } from "../../lib/cx.ts";
 import {
   useCreateSpool,
@@ -23,12 +30,15 @@ import {
 import { dateInputToIso, formatList, isoToDateInput } from "../../lib/format.ts";
 import { usePreferences } from "../../lib/preferences.ts";
 import { useTagEditor } from "../../lib/tags.ts";
+import { CatalogAddDialog } from "../printers/CatalogForms.tsx";
 import { CatalogSelect } from "./CatalogSelect.tsx";
 import { STATUS } from "./FilamentPage.tsx";
 
 const text = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 const num = (v: string, scale = 1) => (v ? Math.round(Number(v) * scale) : null);
 const float = (v: string) => (v ? Number(v) : null);
+/** The Color name picker's value for a name the Catalog doesn't list; never sent (hidden inputs carry the link). */
+const KEPT = "kept";
 
 /**
  * Create, or edit `spool`. The remaining weight only changes through "Adjust weight". With
@@ -70,17 +80,40 @@ export function SpoolForm({
   const prefs = usePreferences().data?.values;
   const preset = usePresetPick(spool, { brandId, materialId, presetId });
   const colors = useFilamentColors().data ?? [];
+  const names = useFilamentNames().data ?? [];
+  const canAdd = useCan("catalog", "manage");
+  // The Catalog link on Save: the hidden inputs below carry it; the pickers fill it.
+  const [colorId, setColorId] = useState(spool?.colorId ?? "");
+  const [colorName, setColorName] = useState(spool?.colorName ?? "");
+  const [hex, setHex] = useState(spool?.colorHex ?? colorHex ?? "#808080");
   // The Catalog color the five fields were filled from; it fills the block's defaults and its key,
   // so a pick remounts them with the color's values. None keeps it: only colorId goes away.
   const [picked, setPicked] = useState<FilamentColor | undefined>(undefined);
+  const [addingName, setAddingName] = useState(false);
+  const [addingColor, setAddingColor] = useState(false);
   const pickFilament = (id: string) => {
     const color = colors.find((c) => c.id === id);
-    if (!color) return;
+    if (!color) {
+      // None: only the link goes away; the fields keep the color's values.
+      setColorId("");
+      return;
+    }
     setPicked(color);
     preset.setBrandId(color.brandId ?? "");
     preset.setMaterialId(color.materialId);
     preset.setName(color.name);
+    setColorId(color.id);
+    setColorName(color.colorName);
+    setHex(color.colorHex);
   };
+  // The pickers' rows: the names of the brand and material above, and the colors of the picked name.
+  const nameRows = names
+    .filter((n) => n.materialId === preset.materialId && (n.brandId ?? "") === preset.brandId)
+    .sort((a, b) => a.name.localeCompare(b.name));
+  const nameRow = nameRows.find((n) => n.name === preset.name);
+  const colorRows = (nameRow ? colors.filter((c) => c.nameId === nameRow.id) : []).sort((a, b) =>
+    a.colorName.localeCompare(b.colorName),
+  );
   const onSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const form = e.currentTarget;
@@ -155,6 +188,9 @@ export function SpoolForm({
       onSubmit={onSubmit}
       className={twoColumns ? formGrid : "grid gap-4 sm:max-w-md"}
     >
+      {/* The Catalog link on Save; the pickers fill it, the form carries it. */}
+      <input type="hidden" name="colorId" value={colorId} />
+      <input type="hidden" name="colorName" value={colorName} />
       <FormField
         label={t("filament:spools.filament")}
         hint={t("filament:spools.filamentHint")}
@@ -163,8 +199,7 @@ export function SpoolForm({
         {(p) => (
           <Combobox
             {...p}
-            name="colorId"
-            defaultValue={spool?.colorId ?? ""}
+            value={colorId}
             onChange={pickFilament}
             options={[
               { value: "", label: t("filament:spools.filamentNone") },
@@ -192,7 +227,7 @@ export function SpoolForm({
         { type: "number", min: 1, step: 1, defaultValue: spool?.number },
         spool ? undefined : t("filament:spools.numberHint"),
       )}
-      {/* key: the fields are uncontrolled, so a pick remounts them with the color's values. */}
+      {/* key: Brand and Material are uncontrolled, so a pick remounts them with the color's values. */}
       <Fragment key={picked?.id ?? "none"}>
         <CatalogSelect
           kind="filament-brands"
@@ -200,7 +235,11 @@ export function SpoolForm({
           label={t("filament:spools.brand")}
           addLabel={t("filament:catalog.brands.add")}
           defaultValue={picked?.brandId ?? spool?.brandId ?? brandId}
-          onPick={(r) => preset.setBrandId(r?.id ?? "")}
+          // The linked color is of another brand now: only the link goes away.
+          onPick={(r) => {
+            preset.setBrandId(r?.id ?? "");
+            setColorId("");
+          }}
         />
         <CatalogSelect
           kind="filament-materials"
@@ -209,17 +248,75 @@ export function SpoolForm({
           addLabel={t("filament:catalog.materials.add")}
           required
           defaultValue={picked?.materialId ?? spool?.materialId ?? materialId}
-          onPick={(r) => preset.setMaterialId(r?.id ?? "")}
+          // The linked color is of another material now: only the link goes away.
+          onPick={(r) => {
+            preset.setMaterialId(r?.id ?? "");
+            setColorId("");
+          }}
         />
-        {field(
-          "filamentName",
-          "filament:spools.filamentName",
-          {
-            defaultValue: picked?.name ?? spool?.name ?? "",
-            onChange: (e) => preset.setName(e.target.value),
-          },
-          t("filament:spools.filamentNameHint"),
-        )}
+        <FormField
+          label={t("filament:spools.filamentName")}
+          hint={
+            preset.materialId
+              ? t("filament:spools.filamentNameHint")
+              : t("filament:spools.nameNeedsMaterial")
+          }
+        >
+          {(p) => {
+            const picker = (
+              <Combobox
+                {...p}
+                name="filamentName"
+                value={preset.name}
+                // A color belongs to its name: picking a name drops the link.
+                onChange={(v) => {
+                  preset.setName(v);
+                  setColorId("");
+                  setColorName("");
+                }}
+                options={[
+                  { value: "", label: t("filament:spools.filamentNone") },
+                  ...nameRows.map((n) => ({ value: n.name, label: n.name })),
+                  // The spool's own older name stays shown until the Catalog lists it.
+                  ...(preset.name && !nameRows.some((n) => n.name === preset.name)
+                    ? [{ value: preset.name, label: preset.name }]
+                    : []),
+                ]}
+              />
+            );
+            return canAdd ? (
+              <PickerWithAdd
+                label={t("filament:catalog.names.add")}
+                onAdd={() => setAddingName(true)}
+                disabled={!preset.materialId}
+              >
+                {picker}
+              </PickerWithAdd>
+            ) : (
+              picker
+            );
+          }}
+        </FormField>
+        <CatalogAddDialog
+          kind="filament-names"
+          open={addingName}
+          title={t("filament:catalog.names.addTitle")}
+          toBody={(f) => ({
+            brandId: preset.brandId || null,
+            materialId: preset.materialId,
+            name: text(f, "name"),
+          })}
+          onClose={() => setAddingName(false)}
+          onSaved={(row) => {
+            preset.setName(row.name);
+            setColorId("");
+            setColorName("");
+          }}
+        >
+          <FormField label={t("filament:catalog.names.name")}>
+            {(p) => <input {...p} name="name" required className={inputClass} />}
+          </FormField>
+        </CatalogAddDialog>
         <FormField label={t("filament:spools.preset")} hint={preset.hint}>
           {(p) => (
             <Combobox
@@ -237,14 +334,89 @@ export function SpoolForm({
               {...p}
               name="color"
               type="color"
-              defaultValue={picked?.colorHex ?? spool?.colorHex ?? colorHex ?? "#808080"}
+              value={hex}
+              onChange={(e) => setHex(e.target.value)}
               className={inputClass}
             />
           )}
         </FormField>
-        {field("colorName", "filament:spools.colorName", {
-          defaultValue: picked?.colorName ?? spool?.colorName ?? "",
-        })}
+        <FormField
+          label={t("filament:spools.colorName")}
+          hint={nameRow ? undefined : t("filament:spools.colorNeedsName")}
+        >
+          {(p) => {
+            // The link's color, or the spool's own kept name ("kept" is never sent).
+            const current = colorId || (colorName ? KEPT : "");
+            const picker = (
+              <Combobox
+                {...p}
+                value={current}
+                onChange={(v) => {
+                  const row = colorRows.find((c) => c.id === v);
+                  if (!v) {
+                    setColorId("");
+                    setColorName("");
+                  } else if (row) {
+                    setColorId(row.id);
+                    setColorName(row.colorName);
+                    setHex(row.colorHex);
+                  }
+                }}
+                options={[
+                  { value: "", label: t("filament:spools.filamentNone") },
+                  ...colorRows.map((c) => ({ value: c.id, label: c.colorName, color: c.colorHex })),
+                  // An archived color, or the spool's own name, stays shown.
+                  ...(current && !colorRows.some((c) => c.id === current)
+                    ? [{ value: current, label: colorName }]
+                    : []),
+                ]}
+              />
+            );
+            return canAdd ? (
+              <PickerWithAdd
+                label={t("filament:catalog.colors.add")}
+                onAdd={() => setAddingColor(true)}
+                disabled={!nameRow}
+              >
+                {picker}
+              </PickerWithAdd>
+            ) : (
+              picker
+            );
+          }}
+        </FormField>
+        <CatalogAddDialog
+          kind="filament-colors"
+          open={addingColor}
+          title={t("filament:catalog.colors.addTitle")}
+          // The Add button is disabled without a name, so nameRow is there when this runs.
+          toBody={(f) => ({
+            nameId: nameRow?.id ?? "",
+            colorName: text(f, "colorName"),
+            colorHex: text(f, "colorHex"),
+          })}
+          onClose={() => setAddingColor(false)}
+          onSaved={(row) => {
+            setColorId(row.id);
+            setColorName(row.colorName);
+            setHex(row.colorHex);
+          }}
+        >
+          <FormField label={t("filament:catalog.colors.colorName")}>
+            {(p) => <input {...p} name="colorName" required className={inputClass} />}
+          </FormField>
+          <FormField label={t("filament:catalog.colors.color")}>
+            {(p) => (
+              <input
+                {...p}
+                name="colorHex"
+                type="color"
+                defaultValue={hex}
+                className={inputClass}
+              />
+            )}
+          </FormField>
+        </CatalogAddDialog>
       </Fragment>
       {field(
         "initial",
@@ -399,7 +571,18 @@ function usePresetPick(
         : names.length > 3
           ? t("filament:spools.presetAutoMany", { count: names.length })
           : t("filament:spools.presetAutoHint", { names: formatList(names) });
-  return { options, value, hint, setBrandId, setMaterialId, setName, setPresetId };
+  return {
+    options,
+    value,
+    hint,
+    brandId,
+    materialId: material,
+    name,
+    setBrandId,
+    setMaterialId,
+    setName,
+    setPresetId,
+  };
 }
 
 export function SpoolCreatePage() {
