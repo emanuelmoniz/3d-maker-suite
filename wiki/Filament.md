@@ -84,6 +84,22 @@ On an existing spool the remaining weight is not on the form. Change it with [**
 
 If the number is taken, the form says **Another spool already has this number. It may be archived.** Any other failure says **Couldn't save the spool.**
 
+## Scan codes to add spools
+
+![The scan page](../docs/images/wiki-scan.png)
+
+**Scan codes** opens a page where you type the codes on the boxes of several spools and save them all at once. It sits beside **Add spool** on the Filament page, and at the top of the add form (**Adding several? Scan their codes**). It needs **Filament** with **Write**, as adding a spool does.
+
+1. Type a code in **Code** — the barcode on the box, or the filament code printed on the label — and press **Add** (Enter adds too). The code is looked up in your Catalog's colors first, then in the [Open Filament Database](Open-Filament-Database.md) if you added it. Nothing about the code leaves your server.
+2. One hit makes one line: the color's tile, its brand, name and color name, a **Quantity** field (1–50) and its **Weight**, which starts at `1,000 g` whatever the box says; when the box's weight differs, the line says **The box says …**.
+3. The same code again asks **This code is already in the list. Add one more spool?** — confirming adds one to that line's quantity.
+4. Several hits, nothing found, or a wrong check digit say so under the field: **Several colors have this code.**, **Code not found.**, **This barcode's check digit is wrong.**
+5. **Edit** on a line corrects its brand, material, name, color, color name and initial weight; with the right to manage the Catalog it also has **Save to the Catalog too** (on by default), which puts the change on the color. **Remove** drops the line.
+6. **For all spools** sets the **Purchased** day, the **Price per spool** and the **Location** every spool of the list gets.
+7. **Save … spools** (the count is in the button) saves every line in one go, and the Filament page says how many spools were added. The list stays in the browser until you save or press **Clear list**, so a reload keeps it.
+
+A line that came from the database credits the Open Filament Database under the list. When an account can sync spools, a note next to the title says a Bambu Cloud or Spoolman sync may offer these spools again — link them to these ones in its review ([Sources and sync](Sources-and-Sync.md)).
+
 ## Spool details
 
 ![A spool's page](../docs/images/spool.png)

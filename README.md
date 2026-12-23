@@ -9,7 +9,7 @@ A local-first manager for your 3D printing: printers, accessories, maintenance, 
 - **Printers**: inventory, timeline, comments, warranty and purchase info, lifetime and maintenance cost
 - **Accessories**: install on a printer with dates, usage, photos, tags, maintenance and cost; a Bambu LAN printer's AMS is suggested by its serial, added and installed in one click
 - **Maintenance**: reusable tasks for printers and accessories, due by hours, prints or days (a tab of Printers)
-- **Filament**: spools with numbers and colour names, remaining grams, low-spool alerts
+- **Filament**: spools with numbers and colour names, remaining grams, low-spool alerts; add many spools at once by scanning the codes on their boxes, with the Open Filament Database's codes built in
 - **Catalog and presets**: printer and filament brands, models and materials, and the slicer's printer, process and filament presets, by hand or from a slicer
 - **Hub and connector**: workstations, a NAS or a file server join your server with a small connector app (Windows, macOS, Linux x64 and ARM64; with nobody signed in on a Raspberry Pi, a Linux server or Windows Server x64; in Docker on a NAS or server, x64 and ARM64); each machine page shows its CPU, memory, disks and addresses; connectors follow the hub to a new address without pairing again, and unpairing or removing one takes it off the hub, and a new computer can take an old one's place with its projects, printers and settings ([the guide](https://emanuelmoniz.github.io/3d-maker-suite/Hub-Setup))
 - **Users and roles**: accounts for a LAN, NAS or Docker install, with viewer, editor and admin roles and a log of who changed what ([the guide](https://emanuelmoniz.github.io/3d-maker-suite/Users))

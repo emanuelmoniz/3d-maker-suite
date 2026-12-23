@@ -111,6 +111,7 @@ export const WIKI_ROUTES = {
   "/maintenance/types/$id/edit": { page: "Maintenance", section: "add-or-edit-a-task" },
 
   "/filament": { page: "Filament", section: "spools-list" },
+  "/filament/spools/scan": { page: "Filament", section: "scan-codes-to-add-spools" },
   "/filament/spools/new": { page: "Filament", section: "add-or-edit-a-spool" },
   "/filament/spools/$id": { page: "Filament", section: "spool-details" },
   "/filament/spools/$id/edit": { page: "Filament", section: "add-or-edit-a-spool" },

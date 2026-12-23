@@ -26,7 +26,7 @@ Only the plan in progress lives here. Earlier plans: 6.6.0 is in its release com
 | 26 | Suggest a missing code to the database: the server part | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 25 | Scan with the phone's camera, or from a photo | todo | none | - | Opus | High | Opus | High |
 | 24b | Scan: pick one of several colors, or identify a code that isn't found | todo | Qwen | xhigh | Sonnet | High | Opus | High |
-| 24 | Scan codes to add spools: type a code, a list with quantities, save them all | todo | Qwen | xhigh | Sonnet | High | Opus | High |
+| 24 | Scan codes to add spools: type a code, a list with quantities, save them all | ✅ verified | Qwen | xhigh | Sonnet | High | Opus | High |
 | 23b | Save several spools at once (the scan list's save) | ✅ verified | none | - | Sonnet | High | Opus | High |
 | 23 | Look a code up: the Catalog first, then the filament database | ✅ verified | Qwen | xhigh | Sonnet | High | Opus | High |
 | 22e | The Open Filament Database's OrcaSlicer presets, imported as they are | ✅ verified | none | - | Sonnet | High | Opus | High |
@@ -437,7 +437,7 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 
 
 ### Step 24 - Scan codes to add spools: type a code, a list with quantities, save them all
-**Status:** todo
+**Status:** verified
 **Local builder:** Qwen · xhigh · **Claude builder:** Sonnet · High · **Verifier:** Opus · High
 **Needs:** Step 12, Step 20c, Step 23b
 **Read first:** `apps/web/src/pages/filament/FilamentPage.tsx` lines 74-82 (the Add spool link) · `apps/web/src/router.tsx` lines 492-499 (`/filament/spools/new`) · `apps/web/src/pages/filament/SpoolFormPage.tsx` (field layout, defaults) · `apps/web/src/pages/clients/ClientsPage.tsx` (a `DataTable` in client mode with row actions) · `docs/dev/builder.md` (the save bar, `busy`, hints) · `packages/core/src/wikiRoutes.ts` lines 110-120
@@ -461,7 +461,8 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 **Commit:** `feat(filament): scan codes to add several spools at once`
 **Handoff:** -
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · small fixes · Edit kept the lookup's values (a second Edit dropped the first, the title didn't change): the line now shows its edits and diffs against the hit; page spacing (a grid); the code field clears after Yes; the add form's link is a text link; the OFD wiki paragraph moved below its list; an e2e for Edit
 
 
 ### Step 24b - Scan: pick one of several colors, or identify a code that isn't found

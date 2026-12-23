@@ -6,8 +6,8 @@ import {
   spoolPricePerKg,
 } from "@3d-maker-suite/core";
 import { Link } from "@tanstack/react-router";
-import { Plus, Spool as SpoolIcon } from "lucide-react";
-import { useEffect } from "react";
+import { Plus, ScanBarcode, Spool as SpoolIcon } from "lucide-react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { archiveColumn } from "../../components/ArchiveActions.tsx";
 import { Badge } from "../../components/Badge.tsx";
@@ -46,6 +46,18 @@ const AddLink = ({ to, children }: { to: string; children: string }) => (
 export function FilamentPage() {
   const { t } = useTranslation();
   const prefs = usePreferences().data?.values;
+  // The scan page's save hands the count back through storage: the default status filter below
+  // replaces the location, which would drop a router state. Read once, then gone.
+  const [added] = useState(() => {
+    try {
+      const value = sessionStorage.getItem("scan-saved");
+      if (value === null) return null;
+      sessionStorage.removeItem("scan-saved");
+      return Number(value);
+    } catch {
+      return null;
+    }
+  });
   const [spoolQuery, setSpoolQuery] = useUrlListQuery("spools.");
   // A fresh visit starts on the spools in play; clearing the filter later shows all.
   useEffect(() => {
@@ -79,6 +91,11 @@ export function FilamentPage() {
           {t("filament:loadError")}
         </p>
       )}
+      {added != null && (
+        <p role="status" className="font-medium text-ok">
+          {t("filament:scan.saved", { count: added })}
+        </p>
+      )}
       <div className="grid gap-8">
         <section className="grid gap-3">
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -86,6 +103,12 @@ export function FilamentPage() {
             <span className="flex flex-wrap gap-2">
               <SyncButton types={["spools"]} readPrinters />
               <AddLink to="/filament/spools/new">{t("filament:spools.add")}</AddLink>
+              <Write can="filament">
+                <Link to="/filament/spools/scan" className={addClass}>
+                  <ScanBarcode className="size-4" aria-hidden />
+                  {t("filament:scan.link")}
+                </Link>
+              </Write>
             </span>
           </div>
           {spools.data && !spools.data.total && !Object.keys(spoolQuery).length ? (

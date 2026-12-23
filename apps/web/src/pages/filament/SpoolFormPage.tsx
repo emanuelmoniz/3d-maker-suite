@@ -1,5 +1,6 @@
 import { type FilamentColor, SPOOL_STATUSES, type Spool, spoolPresets } from "@3d-maker-suite/core";
-import { useNavigate, useParams } from "@tanstack/react-router";
+import { Link, useNavigate, useParams } from "@tanstack/react-router";
+import { ScanBarcode } from "lucide-react";
 import { Fragment, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "../../components/Button.tsx";
@@ -11,6 +12,7 @@ import { PageHeader } from "../../components/PageHeader.tsx";
 import { SaveBar, useBack, useFormDirty } from "../../components/SaveBar.tsx";
 import { TagPicker } from "../../components/TagPicker.tsx";
 import { isConflict, useCatalogWithArchived, useFilamentColors } from "../../lib/catalog.ts";
+import { textLink } from "../../lib/cx.ts";
 import {
   useCreateSpool,
   useFilamentPreset,
@@ -401,6 +403,12 @@ export function SpoolCreatePage() {
   return (
     <>
       <PageHeader title={t("filament:spools.addTitle")} backTo={{ to: "/filament" }} />
+      <p className="mb-4">
+        <Link to="/filament/spools/scan" className={`inline-flex items-center gap-2 ${textLink}`}>
+          <ScanBarcode className="size-4" aria-hidden />
+          {t("filament:scan.linkHint")}
+        </Link>
+      </p>
       <SpoolForm twoColumns />
     </>
   );

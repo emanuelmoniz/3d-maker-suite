@@ -34,6 +34,8 @@ The database feeds the Catalog with filament data, so a scan can find a color by
 - **Filament names**: a brand's filaments, such as *Bambu Lab PLA Matte*.
 - **Filament colors**: each filament's colors with their hex color and the codes on their boxes (barcodes and filament codes).
 
+**The scan uses it.** On [Scan codes](Filament.md#scan-codes-to-add-spools), a code your Catalog doesn't have is looked up in the database's copy — the shipped one first, and a newer one when the day's check runs. One hit makes a line from that color; saving the list makes the color in the Catalog with its codes, so the next scan finds it there.
+
 **Only the brands you have.** The database lists about 190 brands and over 16,000 colors, so its lines start on **Only what I already have**: a sync adds the names, colors and materials of the filament brands your Catalog has already, and no other brand. You can set a line to take everything, but it is never the default.
 
 **Choose brands** on its card in [Catalog settings](Catalog-Settings.md) → **Sources** adds other brands (it lists only filament brands): tick the brands you want, and the app adds each one with its materials, filament names and colors, after one backup. It only adds; what you have already changes only through a sync. That card also says which copy the app has and has **Check for a newer version**, which answers with the latest version or the updated one.

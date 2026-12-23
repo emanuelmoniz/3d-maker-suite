@@ -557,6 +557,7 @@ test("wiki screenshots", async ({ page, app }) => {
     ["maintenance-type-edit", `/maintenance/types/${task.id}/edit`],
     ["spool-new", "/filament/spools/new"],
     ["spool-edit", `/filament/spools/${spool.id}/edit`],
+    ["scan", "/filament/spools/scan"],
     ["filament-settings", "/filament/settings"],
     ["catalog-printers", "/catalog/printers"],
     ["catalog-filament", "/catalog/filament"],

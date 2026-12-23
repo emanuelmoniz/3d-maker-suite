@@ -39,6 +39,7 @@ import {
   FilamentNameFormPage,
 } from "./pages/filament/CatalogForms.tsx";
 import { FilamentPage } from "./pages/filament/FilamentPage.tsx";
+import { ScanPage } from "./pages/filament/ScanPage.tsx";
 import { SpoolDetailPage } from "./pages/filament/SpoolDetailPage.tsx";
 import { SpoolCreatePage, SpoolEditPage } from "./pages/filament/SpoolFormPage.tsx";
 import { HomePage } from "./pages/HomePage.tsx";
@@ -501,6 +502,13 @@ const routes: AnyRoute[] = [
     // printers: quick-add modals (preset, brand, material) share the catalog forms.
     loader: () => Promise.all(["filament", "tags", "printers"].map(loadNamespace)),
     component: SpoolCreatePage,
+  }),
+  createRoute({
+    getParentRoute: () => root,
+    path: "/filament/spools/scan",
+    ...access(form(at("filament", "write"), at("filament", "read"), "/filament")),
+    loader: () => loadNamespace("filament"),
+    component: ScanPage,
   }),
   ...(
     [
