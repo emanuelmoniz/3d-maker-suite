@@ -167,6 +167,9 @@ test("a spool picks its filament from the Catalog's colors", async ({ page }) =>
   await expect(page.getByLabel("Name", { exact: true })).toHaveValue("PLA Matte");
   await expect(page.getByLabel("Color", { exact: true })).toHaveValue("#950051");
   await expect(page.getByLabel("Color name", { exact: true })).toHaveValue("Plum");
+  // The pick fills the code fields from the color's codes (Step 66), shown without leading zeros.
+  await expect(page.getByLabel("Barcode", { exact: true })).toHaveValue("6977252427500");
+  await expect(page.getByLabel("Filament code", { exact: true })).toHaveValue("11204");
   await page.getByRole("button", { name: "Save spool" }).click();
   // A new spool saves back to the list.
   await page.waitForURL(/\/filament$/);
@@ -187,19 +190,57 @@ test("a spool picks its filament from the Catalog's colors", async ({ page }) =>
   await page.getByRole("button", { name: "Copy hex" }).click();
   await expect(page.getByText("Copied", { exact: true })).toBeVisible();
 
-  // Edit: pick the other color from the Catalog; the spool takes its hex and its link.
+  // Edit: pick the other color from the Catalog; the spool takes its hex and its link, and the
+  // code fields empty: Grape has no codes of its own yet.
   await page.goto(`/filament/spools/${spoolId}/edit`);
   await pick(page.getByLabel("Color name", { exact: true }), "Grape");
   await expect(page.getByLabel("Color", { exact: true })).toHaveValue("#6f2da8");
+  await expect(page.getByLabel("Barcode", { exact: true })).toHaveValue("");
+  await expect(page.getByLabel("Filament code", { exact: true })).toHaveValue("");
+
+  // A barcode the color lacks is offered on Save: Add codes adds it to Grape, and the spool saves.
+  await page.getByLabel("Barcode", { exact: true }).fill("6975337030089");
   await page.getByRole("button", { name: "Save spool" }).click();
+  const offer = page.getByRole("dialog", { name: "Add the codes to the Catalog?" });
+  await expect(offer).toBeVisible();
+  await expect(offer.getByText("Barcode: 6975337030089", { exact: true })).toBeVisible();
+  await offer.getByRole("button", { name: "Add codes" }).click();
   await page.waitForURL(/\/filament\/spools\/[^/]+$/);
   const after = await (await page.request.get(`/api/filament/spools/${spoolId}`)).json();
   expect(after.colorId).toBe(grapeId);
   expect(after.colorName).toBe("Grape");
+  const grapeCodes = (await (
+    await page.request.get(`/api/filament-codes?colorId=${grapeId}`)
+  ).json()) as {
+    code: string;
+  }[];
+  expect(grapeCodes.map((c) => c.code)).toContain("06975337030089");
   await expect(page.getByRole("link", { name: "Grape", exact: true })).toHaveAttribute(
     "href",
     new RegExp(`/filament/colors/${grapeId}/edit$`),
   );
+
+  // A second edit: a filament code the color lacks, answered Not now — the spool saves, no code added.
+  await page.goto(`/filament/spools/${spoolId}/edit`);
+  await page.getByLabel("Filament code", { exact: true }).fill("G1");
+  await page.getByRole("button", { name: "Save spool" }).click();
+  const skip = page.getByRole("dialog", { name: "Add the codes to the Catalog?" });
+  await expect(skip).toBeVisible();
+  await skip.getByRole("button", { name: "Not now" }).click();
+  await page.waitForURL(/\/filament\/spools\/[^/]+$/);
+  const codesAfter = (await (
+    await page.request.get(`/api/filament-codes?colorId=${grapeId}`)
+  ).json()) as {
+    code: string;
+  }[];
+  expect(codesAfter.map((c) => c.code)).not.toContain("G1");
+
+  // A barcode with a wrong check digit shows its message on the field and saves nothing.
+  await page.goto(`/filament/spools/${spoolId}/edit`);
+  await page.getByLabel("Barcode", { exact: true }).fill("6977252427501");
+  await page.getByRole("button", { name: "Save spool" }).click();
+  await expect(page.getByText("This isn't a valid barcode: check the digits.")).toBeVisible();
+  await expect(page).toHaveURL(new RegExp(`/filament/spools/${spoolId}/edit$`));
 });
 
 test("the spool form adds a name and a color to the Catalog", async ({ page }) => {

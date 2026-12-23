@@ -12,7 +12,7 @@ Only the plan in progress lives here. Earlier plans: 6.6.0 is in its release com
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Release 6.8.0 | Docs, push & stable release | todo | none | - | Haiku | Low | none | - |
 | 45 | Closing: 6.8.0's screens, the sideways test again, and new screenshots | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
-| 66 | Spool form: Barcode and Filament code filled from the Catalog color, and a new code offered to it | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 66 | Spool form: Barcode and Filament code filled from the Catalog color, and a new code offered to it | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 65 | Spool form: Name and Color name picked from the Catalog, with Add buttons | ✅ verified | Qwen | xhigh | Sonnet | High | Opus | High |
 | 64 | Logs settings: one full-width card, still in two columns | ✅ verified | Qwen | medium | Sonnet | Low | Sonnet | Medium |
 | 63 | Quote and order numbers without leading zeros: "2026/1", "Order 1" | ✅ verified | none | - | Sonnet | Medium | Sonnet | Medium |
@@ -1479,7 +1479,7 @@ e2e `e2e/emails.e2e.ts` lines 880-887: replace the "Delete messages" block with 
 
 
 ### Step 66 - Spool form: Barcode and Filament code filled from the Catalog color, and a new code offered to it
-**Status:** todo
+**Status:** verified
 **Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
 **Needs:** Step 65 (the same form: its `colorId` state)
 **Read first:** `apps/web/src/pages/filament/SpoolFormPage.tsx` as Step 65 leaves it (`colorId` state, `onSubmit`, the comment on `mutateAsync`: the edit page remounts the form after a save) · `apps/web/src/lib/filamentCodes.ts` (`shownCode`, `useFilamentCodes`) · `packages/core/src/services/filamentCodes.ts` lines 45-72 (`parseCode`: a barcode → `{ kind: "gtin", code }` 14 digits, a wrong check digit → `invalid`; `articleKey`) · `apps/web/src/components/ConfirmDialog.tsx` (props) · `apps/server/src/lib/auth.ts` line 147 (adding a code needs Filament Write, as saving a spool does)
@@ -1510,7 +1510,8 @@ e2e `e2e/emails.e2e.ts` lines 880-887: replace the "Delete messages" block with 
 **Commit:** `feat(filament): the spool form shows its color's codes and offers a new one to the Catalog`
 **Handoff:** -
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · clean · nothing
 
 
 ### Step 45 - Closing: 6.8.0's screens, the sideways test again, and new screenshots

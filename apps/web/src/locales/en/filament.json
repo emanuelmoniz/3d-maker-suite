@@ -57,7 +57,14 @@
     "numberTaken": "Another spool already has this number. It may be archived.",
     "colorName": "Color name",
     "nameNeedsMaterial": "Choose the material first to see its names.",
-    "colorNeedsName": "Pick a name from the Catalog to add a color to it."
+    "colorNeedsName": "Pick a name from the Catalog to add a color to it.",
+    "codesNeedColor": "Pick a color from the Catalog to see and add its codes.",
+    "barcodeInvalid": "This isn't a valid barcode: check the digits.",
+    "addCodesTitle": "Add the codes to the Catalog?",
+    "addCodesBody": "{{color}} in the Catalog doesn't have these codes yet. Add them so a scan finds this color?",
+    "addCodesLine": "{{kind}}: {{code}}",
+    "addCodes": "Add codes",
+    "addCodesSkip": "Not now"
   },
   "scan": {
     "title": "Scan codes",
