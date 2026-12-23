@@ -96,6 +96,16 @@ test("a spool picks its filament from the Catalog's colors", async ({ page }) =>
   expect(color.ok(), `color ${color.status()}`).toBe(true);
   const colorId = (await color.json()).id;
 
+  // The color's codes: a barcode and a filament code; the spool's page shows them.
+  const gtin = await page.request.post("/api/filament-codes", {
+    data: { colorId, kind: "gtin", code: "6977252427500" },
+  });
+  expect(gtin.ok(), `gtin ${gtin.status()}`).toBe(true);
+  const article = await page.request.post("/api/filament-codes", {
+    data: { colorId, kind: "article", code: "11204" },
+  });
+  expect(article.ok(), `article ${article.status()}`).toBe(true);
+
   // Add spool: the pick fills the fields; every field stays editable (Brand is left empty).
   await page.goto("/filament/spools/new");
   await pick(page.getByLabel("Filament", { exact: true }), "PLA Matte · Plum");
@@ -120,4 +130,15 @@ test("a spool picks its filament from the Catalog's colors", async ({ page }) =>
   const after = await (await page.request.get(`/api/filament/spools/${spoolId}`)).json();
   expect(after.colorId).toBe(colorId);
   expect(after.colorName).toBe("Purple");
+
+  // The spool's page: the color's codes, the color name linked to the Catalog color, and the hex copied.
+  await expect(page.getByText("6977252427500", { exact: true })).toBeVisible();
+  await expect(page.getByText("11204", { exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Purple", exact: true })).toHaveAttribute(
+    "href",
+    new RegExp(`/filament/colors/${colorId}/edit$`),
+  );
+  await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.getByRole("button", { name: "Copy hex" }).click();
+  await expect(page.getByText("Copied", { exact: true })).toBeVisible();
 });

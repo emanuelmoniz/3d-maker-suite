@@ -5,11 +5,13 @@ import { useTranslation } from "react-i18next";
 import { ArchiveActions, ArchivedBadge } from "../../components/ArchiveActions.tsx";
 import { Button } from "../../components/Button.tsx";
 import { ConfirmDialog } from "../../components/ConfirmDialog.tsx";
+import { CopyButton } from "../../components/CopyButton.tsx";
 import { ItemMissing } from "../../components/ItemMissing.tsx";
 import { PageHeader } from "../../components/PageHeader.tsx";
 import { Swatch } from "../../components/Swatch.tsx";
 import { TagList } from "../../components/TagList.tsx";
 import { Write } from "../../components/Write.tsx";
+import { useCan } from "../../lib/auth.ts";
 import { textLink } from "../../lib/cx.ts";
 import {
   spoolName,
@@ -18,7 +20,8 @@ import {
   useSpool,
   useUnlinkSpool,
 } from "../../lib/filament.ts";
-import { formatCurrency, formatDate, formatWeight } from "../../lib/format.ts";
+import { shownCode, useFilamentCodes } from "../../lib/filamentCodes.ts";
+import { formatCurrency, formatDate, formatList, formatWeight } from "../../lib/format.ts";
 import { useAdapterName } from "../../lib/integrations.ts";
 import { useHasArchived, useListPage, useUrlListQuery } from "../../lib/list.ts";
 import { usePreferences } from "../../lib/preferences.ts";
@@ -50,6 +53,28 @@ function SpoolPreset({ id }: { id: string | null }) {
       {preset.name}
     </Link>
   ) : null;
+}
+
+/**
+ * The codes of the Catalog color the spool keeps (ADR-0029): its barcodes as printed and its
+ * filament codes. One hook call for both rows; a spool without a color shows Not set for both.
+ */
+function SpoolCodes({ colorId }: { colorId: string | null }) {
+  const { t } = useTranslation();
+  const none = t("filament:detail.none");
+  const codes = useFilamentCodes(colorId ?? "").data ?? [];
+  const barcodes = codes.filter((c) => c.kind === "gtin").map((c) => shownCode(c.kind, c.code));
+  const articles = codes.filter((c) => c.kind === "article").map((c) => c.code);
+  return (
+    <>
+      <Info label={t("filament:catalog.codes.kinds.gtin")}>
+        {barcodes.length > 0 ? formatList(barcodes) : none}
+      </Info>
+      <Info label={t("filament:catalog.codes.kinds.article")}>
+        {articles.length > 0 ? formatList(articles) : none}
+      </Info>
+    </>
+  );
 }
 
 export const linkButton =
@@ -195,6 +220,7 @@ export function SpoolDetailPage() {
   const currency = usePreferences().data?.values.currency;
   const tagsOf = useTagsOf("spool");
   const tagsOn = useTagsEnabled();
+  const canReadCatalog = useCan("catalog", "read");
   const [adjusting, setAdjusting] = useState(false);
 
   if (isError) return <ItemMissing back="/filament" />;
@@ -239,8 +265,26 @@ export function SpoolDetailPage() {
           <Info label={t("filament:spools.preset")}>
             <SpoolPreset id={spool.presetId} />
           </Info>
-          <Info label={t("filament:spools.colorName")}>{spool.colorName ?? none}</Info>
-          <Info label={t("filament:spools.color")}>{spool.colorHex}</Info>
+          <Info label={t("filament:spools.colorName")}>
+            {spool.colorId !== null && canReadCatalog ? (
+              <Link
+                to="/filament/colors/$id/edit"
+                params={{ id: spool.colorId }}
+                className={textLink}
+              >
+                {spool.colorName ?? spool.colorHex}
+              </Link>
+            ) : (
+              (spool.colorName ?? none)
+            )}
+          </Info>
+          <Info label={t("filament:spools.color")}>
+            <span className="flex flex-wrap items-center gap-2">
+              <span className="font-mono">{spool.colorHex}</span>
+              <CopyButton value={spool.colorHex} label={t("filament:detail.copyHex")} />
+            </span>
+          </Info>
+          <SpoolCodes colorId={spool.colorId} />
           <Info label={t("filament:spools.remaining")}>
             {t("filament:spoolImport.remainingOf", {
               remaining: formatWeight(spool.remainingGrams),

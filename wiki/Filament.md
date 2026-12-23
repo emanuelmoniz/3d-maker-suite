@@ -132,7 +132,10 @@ The card is called **Spool details**, with an **Archived** label when it is arch
 
 | Row | What it shows |
 |---|---|
-| **Number**, **Brand**, **Material**, **Name**, **Color name**, **Color** | The values from the form. The colour is its hex code |
+| **Number**, **Brand**, **Material**, **Name** | The values from the form |
+| **Color name** | The color name. When the spool was made from a Catalog color and you can read the Catalog, it opens that color's page. **Not set** without one |
+| **Color** | The hex code, with **Copy hex** that copies it |
+| **Barcode**, **Filament code** | The codes of the spool's Catalog color: its barcodes as printed and its filament codes. **Not set** for a spool without a Catalog color, or without a code of that kind |
 | **Filament preset** | The preset picked in the form, linked to its page, or **Automatic** |
 | **Remaining** | The weight left of the initial weight, for example `640 g of 1000 g` |
 | **Empty spool weight**, **Price paid**, **Location**, **Purchased**, **Opened** | The values from the form |

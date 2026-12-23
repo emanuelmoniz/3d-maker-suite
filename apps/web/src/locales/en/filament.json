@@ -182,6 +182,7 @@
   "detail": {
     "title": "Spool details",
     "none": "Not set",
+    "copyHex": "Copy hex",
     "edit": "Edit",
     "loaded": "Loaded in",
     "rfid": "RFID tag",
