@@ -1,4 +1,6 @@
 import type {
+  DatabaseColors,
+  DatabaseColorsQuery,
   ScanLookup,
   ScanLookupQuery,
   SpoolBatch,
@@ -11,6 +13,12 @@ import { api } from "./api.ts";
 export const lookupCode = (q: ScanLookupQuery) => {
   const params = new URLSearchParams(Object.entries(q).filter(([, v]) => v) as [string, string][]);
   return api<ScanLookup>("GET", `/api/filament/scan/lookup?${params}`);
+};
+
+/** The database's brands, one brand's names, or its colors, for the scan's manual pick (Step 24b). */
+export const databaseColors = (q: DatabaseColorsQuery) => {
+  const params = new URLSearchParams(Object.entries(q).filter(([, v]) => v) as [string, string][]);
+  return api<DatabaseColors>("GET", `/api/filament/scan/database-colors?${params}`);
 };
 
 /** The scan list in one POST; refreshes the spool and Catalog lists after it. */

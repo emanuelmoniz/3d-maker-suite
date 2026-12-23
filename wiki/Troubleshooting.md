@@ -79,6 +79,7 @@ Before the first admin account exists, you don't get this page: every address op
 - **A printer shows Source error.** The source refuses the access code or key. Choose **Edit in Integrations** and enter it again.
 - **There is no Sync button.** No source has that data type on **Auto**, or your role can't run syncs.
 - **I can't delete something.** It is still in use. See [Archive and delete](Archive-and-Delete.md).
+- **A scanned code isn't found.** The panel under the field identifies it once: the brand and the filament code on the label, a picked color, or Fill in by hand — the app remembers the code and the next scan finds it. Most brands' codes are in the [Open Filament Database](Open-Filament-Database.md); add that integration to find them. If the barcode itself is rejected, check its digits. See [Scan codes](Filament.md#scan-codes-to-add-spools).
 
 ## The hub and computers
 

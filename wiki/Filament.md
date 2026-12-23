@@ -93,10 +93,17 @@ If the number is taken, the form says **Another spool already has this number. I
 1. Type a code in **Code** — the barcode on the box, or the filament code printed on the label — and press **Add** (Enter adds too). The code is looked up in your Catalog's colors first, then in the [Open Filament Database](Open-Filament-Database.md) if you added it. Nothing about the code leaves your server.
 2. One hit makes one line: the color's tile, its brand, name and color name, a **Quantity** field (1–50) and its **Weight**, which starts at `1,000 g` whatever the box says; when the box's weight differs, the line says **The box says …**.
 3. The same code again asks **This code is already in the list. Add one more spool?** — confirming adds one to that line's quantity.
-4. Several hits, nothing found, or a wrong check digit say so under the field: **Several colors have this code.**, **Code not found.**, **This barcode's check digit is wrong.**
-5. **Edit** on a line corrects its brand, material, name, color, color name and initial weight; with the right to manage the Catalog it also has **Save to the Catalog too** (on by default), which puts the change on the color. **Remove** drops the line.
-6. **For all spools** sets the **Purchased** day, the **Price per spool** and the **Location** every spool of the list gets.
-7. **Save … spools** (the count is in the button) saves every line in one go, and the Filament page says how many spools were added. The list stays in the browser until you save or press **Clear list**, so a reload keeps it.
+4. Several colors have the code: the **Which one is it?** dialog lists each color — its tile, brand, name, color name, and its weight and **Refill** when known; picking one adds the line as a single hit would. A wrong check digit says so under the field: **This barcode's check digit is wrong.**
+5. A code found nowhere opens a panel under the field, **Code not found** — **Tell the app what it is once; the next scan finds it.** Pick the **Brand** (the Catalog's and the database's brands, merged by name), then one of:
+   - the **Filament code** printed on the label (like `11204`) with **Find** — one hit adds the line, several open the **Which one is it?** dialog, none says **No color of this brand has this filament code.**;
+   - or **Pick the color**: the brand's **Name** and its **Color** (swatches), from the Catalog and the database;
+   - or, with the right to manage the Catalog, **Fill in by hand**: Material, Name, Color name and Color make the color and the line.
+
+   Without the right to manage the Catalog, the panel says nobody can add the color and offers **Add without a color**: the spool is saved without a color and its code is not remembered. The scanned code goes with the line in every case but that one, so Save adds it to the color and the next scan of it is automatic. A link at the panel's end opens Catalog → Filament colors, where the codes you taught the app are listed and can be corrected or forgotten.
+6. Without the Open Filament Database, the panel starts with **Add the Open Filament Database to find the codes of most brands.** and, with the right to manage integrations, a link **Add it in Integrations**; without that right it says **Ask an administrator to add the Open Filament Database integration.** The rest of the panel works from the Catalog alone.
+7. **Edit** on a line corrects its brand, material, name, color, color name and initial weight; with the right to manage the Catalog it also has **Save to the Catalog too** (on by default), which puts the change on the color. **Remove** drops the line.
+8. **For all spools** sets the **Purchased** day, the **Price per spool** and the **Location** every spool of the list gets.
+9. **Save … spools** (the count is in the button) saves every line in one go, and the Filament page says how many spools were added. The list stays in the browser until you save or press **Clear list**, so a reload keeps it.
 
 A line that came from the database credits the Open Filament Database under the list. When an account can sync spools, a note next to the title says a Bambu Cloud or Spoolman sync may offer these spools again — link them to these ones in its review ([Sources and sync](Sources-and-Sync.md)).
 

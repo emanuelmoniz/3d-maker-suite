@@ -25,7 +25,7 @@ Only the plan in progress lives here. Earlier plans: 6.6.0 is in its release com
 | 26b | Suggest to the database: the dialog in the scan list and on the color's codes | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 26 | Suggest a missing code to the database: the server part | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 25 | Scan with the phone's camera, or from a photo | todo | none | - | Opus | High | Opus | High |
-| 24b | Scan: pick one of several colors, or identify a code that isn't found | todo | Qwen | xhigh | Sonnet | High | Opus | High |
+| 24b | Scan: pick one of several colors, or identify a code that isn't found | ✅ verified | Qwen | xhigh | Sonnet | High | Opus | High |
 | 24 | Scan codes to add spools: type a code, a list with quantities, save them all | ✅ verified | Qwen | xhigh | Sonnet | High | Opus | High |
 | 23b | Save several spools at once (the scan list's save) | ✅ verified | none | - | Sonnet | High | Opus | High |
 | 23 | Look a code up: the Catalog first, then the filament database | ✅ verified | Qwen | xhigh | Sonnet | High | Opus | High |
@@ -466,7 +466,7 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 
 
 ### Step 24b - Scan: pick one of several colors, or identify a code that isn't found
-**Status:** todo
+**Status:** verified
 **Local builder:** Qwen · xhigh · **Claude builder:** Sonnet · High · **Verifier:** Opus · High
 **Needs:** Step 24
 **Read first:** `apps/web/src/pages/filament/ScanPage.tsx` and `apps/web/src/lib/scan.ts` (Step 24) · `packages/core/src/schemas/filament.ts` `scanLookupSchema` and `spoolBatchSchema` (Steps 23, 23b) · `apps/web/src/pages/filament/CatalogSelect.tsx` · `docs/dev/builder.md` (a dropdown, pick and add)
@@ -491,7 +491,8 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 **Commit:** `feat(filament): identify a scanned code that isn't found`
 **Handoff:** -
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · small fixes · merged the duplicated by-hand and without-a-color forms into one; Find disabled until a brand and a code are given
 
 
 ### Step 25 - Scan with the phone's camera, or from a photo

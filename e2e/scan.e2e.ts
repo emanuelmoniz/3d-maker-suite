@@ -3,7 +3,7 @@ import type { AddressInfo } from "node:net";
 import { gzipSync } from "node:zlib";
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures.ts";
-import { type Api, hasHorizontalScroll, seedFilament } from "./helpers.ts";
+import { type Api, hasHorizontalScroll, pick, seedFilament } from "./helpers.ts";
 
 /** A Catalog color ("Acme PLA Basic Plum") holding the barcode 6977252427500. */
 const seedColor = async (api: Api) => {
@@ -96,6 +96,8 @@ test("scan: Edit corrects a line, and a second Edit keeps the change", async ({ 
 });
 
 // A stub of the database's public files (Step 22d): the e2e servers never call the real API.
+// Step 24b's fixture: Bambu Lab PLA Matte Plum `#950051` with article `11204` and no gtin, and a
+// gtin shared by two colors (Black and Grey of PLA Basic).
 const OFD_ALL = {
   version: "9999.01.01",
   license: "MIT",
@@ -110,14 +112,40 @@ const OFD_ALL = {
       material_id: "m1",
       brand_id: "b1",
     },
+    {
+      id: "f2",
+      name: "Basic",
+      slug: "basic",
+      material: "PLA",
+      material_id: "m1",
+      brand_id: "b1",
+    },
   ],
-  variants: [{ id: "v1", name: "Plum", slug: "plum", filament_id: "f1", color_hex: "#950051" }],
+  variants: [
+    { id: "v1", name: "Plum", slug: "plum", filament_id: "f1", color_hex: "#950051" },
+    { id: "v2", name: "Black", slug: "black", filament_id: "f2", color_hex: "#101010" },
+    { id: "v3", name: "Grey", slug: "grey", filament_id: "f2", color_hex: "#808080" },
+  ],
   sizes: [
     {
       variant_id: "v1",
       filament_weight: 1000,
       spool_refill: false,
-      gtin: "06977252400022",
+      gtin: null,
+      article_number: "11204",
+    },
+    {
+      variant_id: "v2",
+      filament_weight: 1000,
+      spool_refill: false,
+      gtin: "6977252400022",
+      article_number: null,
+    },
+    {
+      variant_id: "v3",
+      filament_weight: 1000,
+      spool_refill: false,
+      gtin: "6977252400022",
       article_number: null,
     },
   ],
@@ -145,8 +173,11 @@ async function ofdStub() {
   };
 }
 
-// The database's color: saved, it is made in the Catalog with its codes.
-test("scan: the database's color is made in the Catalog with its codes", async ({ page, app }) => {
+// A gtin two colors share: the dialog asks which one; the picked color is made in the Catalog.
+test("scan: a shared gtin asks which color, and the picked one is made in the Catalog", async ({
+  page,
+  app,
+}) => {
   const stub = await ofdStub();
   try {
     await app.api("POST", "/api/integrations", {
@@ -154,8 +185,11 @@ test("scan: the database's color is made in the Catalog with its codes", async (
       config: { host: stub.host },
     });
     await scan(page, "6977252400022");
-    // One line (the quantity field is there); its color is the database's.
-    await expect(page.getByRole("spinbutton").first()).toBeVisible();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog).toContainText("Which one is it?");
+    await dialog.getByRole("radio").nth(1).check();
+    await dialog.getByRole("button", { name: "Add", exact: true }).click();
+    await expect(page.getByRole("row").filter({ hasText: "Grey" })).toHaveCount(1);
     await page.getByRole("button", { name: "Save 1 spool" }).click();
     await expect(page).toHaveURL(/\/filament(\?.*)?$/);
     const [spool] = (
@@ -166,10 +200,110 @@ test("scan: the database's color is made in the Catalog with its codes", async (
       "GET",
       `/api/filament-codes?colorId=${spool.colorId}`,
     );
+    // The barcode is stored as 14 digits (ADR-0029): the scanned gtin padded with a zero.
     expect(codes.some((c) => c.kind === "gtin" && c.code === "06977252400022")).toBe(true);
   } finally {
     await stub.close();
   }
+});
+
+// A code found nowhere: the panel identifies it once by brand and filament code, and the next
+// scan of the scanned code finds it in the Catalog.
+test("scan: a code not found is identified once, and the next scan finds it", async ({
+  page,
+  app,
+}) => {
+  const stub = await ofdStub();
+  try {
+    await app.api("POST", "/api/integrations", {
+      adapterId: "ofd",
+      config: { host: stub.host },
+    });
+    await scan(page, "6977252427500");
+    await expect(page.getByText("Code not found")).toBeVisible();
+    await expect(
+      page.getByText("Tell the app what it is once; the next scan finds it."),
+    ).toBeVisible();
+    await pick(page.getByRole("combobox", { name: "Brand" }), "Bambu Lab");
+    await page.getByLabel("Filament code", { exact: true }).fill("11204");
+    await page.getByRole("button", { name: "Find", exact: true }).click();
+    await expect(page.getByRole("row").filter({ hasText: "Plum" })).toHaveCount(1);
+    await page.getByRole("button", { name: "Save 1 spool" }).click();
+    await expect(page).toHaveURL(/\/filament(\?.*)?$/);
+    // The next scan of the same code: the Catalog has it now, the line comes at once.
+    await scan(page, "6977252427500");
+    await expect(page.getByRole("row").filter({ hasText: "Plum" })).toHaveCount(1);
+  } finally {
+    await stub.close();
+  }
+});
+
+const PASSWORD = "correct horse";
+// The seeded Editor role (migration 0086).
+const EDITOR = "00000000-0000-4000-8000-000000000002";
+
+/** Sets up the admin, adds an Editor and signs in as it. */
+const asEditor = async (page: Page) => {
+  await page.request.post("/api/auth/setup", {
+    data: { displayName: "Ana Admin", email: "ana@example.com", password: PASSWORD },
+  });
+  await page.request.post("/api/users", {
+    data: {
+      displayName: "Eva Editor",
+      email: "eva@example.com",
+      password: PASSWORD,
+      roleId: EDITOR,
+    },
+  });
+  await page.context().clearCookies();
+  await page.request.post("/api/auth/login", {
+    data: { email: "eva@example.com", password: PASSWORD },
+  });
+};
+
+// An Editor without the right to manage: no Fill in by hand, but Add without a color saves.
+test("scan: an editor adds a spool without a color when nothing fits", async ({ page }) => {
+  // The material in no-users mode, before the accounts exist.
+  await page.request.post("/api/filament-materials", { data: { name: "PLA" } });
+  await asEditor(page);
+  await scan(page, "6977252427500");
+  await expect(page.getByText("Fill in by hand")).toHaveCount(0);
+  const withoutColor = page.getByRole("button", { name: "Add without a color", exact: true });
+  await expect(withoutColor).toBeVisible();
+  // The form's own fields: the pick form also has a Name and a Color.
+  const form = page
+    .locator("form")
+    .filter({ has: page.getByRole("button", { name: "Add without a color", exact: true }) });
+  await pick(form.getByRole("combobox", { name: "Material" }), "PLA");
+  await form.getByLabel("Name", { exact: true }).fill("Test name");
+  await form.getByLabel("Color name", { exact: true }).fill("Teal");
+  await withoutColor.click();
+  await expect(page.getByRole("row").filter({ hasText: "Teal" })).toHaveCount(1);
+  await page.getByRole("button", { name: "Save 1 spool" }).click();
+  await expect(page).toHaveURL(/\/filament(\?.*)?$/);
+  const list = await page.request
+    .get("/api/filament/spools")
+    .then((r) => r.json() as Promise<{ items: { colorId: string | null }[] }>);
+  expect(list.items).toHaveLength(1);
+  expect(list.items[0].colorId).toBeNull();
+});
+
+// Without the database: the panel offers to add it (with the right) or asks an administrator.
+test("scan: without the database the panel offers to add it", async ({ page }) => {
+  await scan(page, "6977252427500");
+  await expect(
+    page.getByText("Add the Open Filament Database to find the codes of most brands."),
+  ).toBeVisible();
+  const link = page.getByRole("link", { name: "Add it in Integrations", exact: true });
+  await expect(link).toBeVisible();
+  await expect(link).toHaveAttribute("href", "/settings/integrations#ofd");
+  // An editor is asked instead.
+  await asEditor(page);
+  await scan(page, "6977252427500");
+  await expect(
+    page.getByText("Ask an administrator to add the Open Filament Database integration."),
+  ).toBeVisible();
+  await expect(page.getByRole("link", { name: "Add it in Integrations" })).toHaveCount(0);
 });
 
 // A barcode whose check digit is wrong: the message under the field.
