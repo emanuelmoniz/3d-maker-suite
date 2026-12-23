@@ -31,7 +31,8 @@ The **Add accessory** button at the top right opens [the add form](#add-or-edit-
 
 | Column | What it shows |
 |---|---|
-| **Name** | The accessory, as its number and name, for example `01-AMS lite`. It opens the accessory's page |
+| **#** | The accessory's number, for example `1`. It opens the accessory's page |
+| **Name** | The accessory's name, for example `AMS lite`. It opens the accessory's page |
 | **Type** | What kind of part it is, for example `AMS` |
 | **State** | **Working**, **Maintenance**, **Out of order**, **Retired**, or a state you added |
 | **Tags** | The accessory's tags, when tags are on |
@@ -41,7 +42,7 @@ The **Add accessory** button at the top right opens [the add form](#add-or-edit-
 | **Power** | Its typical power in watts |
 | The last column | **Archive** or **Restore** for the row, and the selection checkbox |
 
-Search, filter and sort in **Filters & Order** above the list. **State** is filtered by your states and **Printer** by your printers.
+Search, filter and sort in **Filters & Order** above the list. **State** is filtered by your states and **Printer** by your printers. The list is sorted by **#** at first; **Name** sorts by the name. **#** filters from one number to another, and the **Name** search finds a number or a word of the name. Everywhere else an accessory keeps its number and name, for example `01-AMS lite`.
 
 The **Archived** filter finds archived accessories: **Archived** for only those, **All** for both. A person with **Manage** can tick rows to archive, restore or delete many at once. How this works, and what blocks a delete, is on [Archive and delete](Archive-and-Delete.md).
 

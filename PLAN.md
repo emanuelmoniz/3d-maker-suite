@@ -22,7 +22,7 @@ Only the plan in progress lives here. Earlier plans: 6.6.0 is in its release com
 | 59 | Filament page: the spool list's Number column becomes "#", first and linked, with a number filter | todo | Qwen | medium | Sonnet | Low | Sonnet | Medium |
 | 58 | Prints list: a "#" column, and the Print column shows the name alone | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 57 | Projects list: a "#" column, and the Project column shows the name alone | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
-| 56 | Accessories list: a "#" column, and the Name column shows the name alone | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 56 | Accessories list: a "#" column, and the Name column shows the name alone | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 55 | Printers list: a "#" column, and the Name column shows the name alone | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 54 | The filament database's weight and refill reach the codes, also on codes synced before | ✅ verified | none | - | Sonnet | High | Opus | High |
 | 53 | Edit filament color: edit a code's weight and refill, and suggest the correction to the database | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
@@ -1231,7 +1231,7 @@ e2e `e2e/emails.e2e.ts` lines 880-887: replace the "Delete messages" block with 
 
 
 ### Step 56 - Accessories list: a "#" column, and the Name column shows the name alone
-**Status:** todo
+**Status:** verified
 **Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
 **Needs:** Step 55 (`numberColumn`, `common:table.number`)
 **Read first:** Step 55's Scope (the same rules) · `apps/web/src/pages/printers/PrintersPage.tsx` lines 296-380 (the accessories `DataTable`) · `packages/core/src/schemas/accessories.ts` lines 56-78 (`accessorySortFields`, `accessoryFilters`) · `apps/server/src/routes/accessories.ts` lines 130-160 (`GET /accessories`: `sort`, `filters`) · `wiki/Accessories.md` lines 30-46
@@ -1249,7 +1249,8 @@ e2e `e2e/emails.e2e.ts` lines 880-887: replace the "Delete messages" block with 
 **Commit:** `feat(printers): a # column in the accessories list, and the name column shows the name alone`
 **Handoff:** -
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · clean · nothing
 
 
 ### Step 57 - Projects list: a "#" column, and the Project column shows the name alone

@@ -312,16 +312,22 @@ function AccessoriesTable({ add }: { add: ReactNode }) {
               onQueryChange: setQuery,
               total: data.total,
               filters: accessoryFilters,
-              defaultSort: "name",
+              defaultSort: "number",
               archivable: true,
             }}
             columns={[
+              numberColumn<Accessory>(t, (a, text) => (
+                <Link to="/printers/accessories/$id" params={{ id: a.id }} className={textLink}>
+                  {text}
+                </Link>
+              )),
               {
                 id: "name",
                 header: t("printers:accessories.columns.name"),
+                title: true,
                 cell: (a) => (
                   <Link to="/printers/accessories/$id" params={{ id: a.id }} className={textLink}>
-                    {accessoryName(t, a)}
+                    {a.name}
                   </Link>
                 ),
                 sort: "name",

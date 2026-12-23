@@ -134,8 +134,9 @@ export const accessoriesRoutes =
         return listPage(db, accessories, q, {
           select: withPrinter,
           sort: {
-            // The name starts with the number: sorting by it sorts the name as shown (2 before 10).
-            name: accessories.number,
+            // "#" sorts by the number, the name column by the name alone (6.8.0 Step 56).
+            number: accessories.number,
+            name: sql`${accessories.name} COLLATE NOCASE`,
             type: accessories.type,
             state: accessories.state,
             printer: sql`(SELECT ${printerLabel} FROM ${printers} WHERE ${printers.id} = ${currentPrinter})`,
@@ -144,9 +145,11 @@ export const accessoriesRoutes =
             prints: usage.prints,
             createdAt: accessories.createdAt,
           },
+          defaultSort: "number",
           dateColumn: accessories.createdAt,
           filters: {
             name: accessoryLabel,
+            number: accessories.number,
             type: accessories.type,
             state: accessories.state,
             printerId: currentPrinter,

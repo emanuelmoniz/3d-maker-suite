@@ -28,6 +28,20 @@ const printer = async (name: string) =>
 const day = (d: number) => new Date(Date.UTC(2026, 0, d)).toISOString();
 
 describe("accessories", () => {
+  it("the list starts by #: number sorts by the number, name by the name alone", async () => {
+    const beta = await create({ name: "beta", number: 1 });
+    const alpha = await create({ name: "Alpha", number: 2 });
+    const gamma = await create({ name: "gamma", number: 10 });
+    const list = async (q: string) =>
+      (await req("GET", `/api/accessories${q}`)).json().items.map((a: { id: string }) => a.id);
+    expect(await list("?sort=number")).toEqual([beta.id, alpha.id, gamma.id]);
+    expect(await list("?sort=name")).toEqual([alpha.id, beta.id, gamma.id]);
+    expect(await list("")).toEqual([beta.id, alpha.id, gamma.id]);
+    // The # filter takes a range; the name search still finds the number and the name.
+    expect(await list("?number=2..10")).toEqual([alpha.id, gamma.id]);
+    expect(await list("?name=10")).toEqual([gamma.id]);
+  });
+
   it("numbers, CRUD, state validation, types, archive/restore", async () => {
     const a = await create();
     expect(a).toMatchObject({ number: 1, state: "working", printerId: null, archivedAt: null });

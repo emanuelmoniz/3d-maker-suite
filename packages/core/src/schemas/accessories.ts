@@ -54,6 +54,7 @@ export const installInputSchema = accessoryInstallSchema
 export const installPatchSchema = z.object({ removedAt: accessoryInstallSchema.shape.installedAt });
 
 export const accessorySortFields = [
+  "number",
   "name",
   "type",
   "state",
@@ -67,6 +68,7 @@ export const accessorySortFields = [
 /** Accessories table column filters (see `listQuery`). */
 export const accessoryFilters = {
   name: { kind: "text" },
+  number: { kind: "number" },
   type: { kind: "text" },
   state: { kind: "select" },
   printerId: { kind: "entity" },

@@ -119,7 +119,8 @@ it("imports accessories: create, export round trip, update by number", async () 
   // The third row has no name: invalid.
   expect(first.rows.map((r) => r.status)).toEqual(["new", "new", "invalid"]);
   expect((await apply(first)).json()).toMatchObject({ created: 2 });
-  const list = () => app.inject({ url: "/api/accessories?sort=name" }).then((r) => r.json().items);
+  const list = () =>
+    app.inject({ url: "/api/accessories?sort=number" }).then((r) => r.json().items);
   expect(await list()).toMatchObject([
     {
       number: 1,

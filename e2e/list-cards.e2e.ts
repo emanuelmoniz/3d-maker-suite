@@ -557,6 +557,25 @@ test("printers: the # column and the name alone", async ({ page, app }) => {
   await expect(page).toHaveURL(new RegExp(`/printers/${printer.id}$`));
 });
 
+// Step 56: the Accessories tab starts with a # column; the name column shows the name alone, and
+// both links open the accessory's page.
+test("accessories: the # column and the name alone", async ({ page, app }) => {
+  const ams = await app.api<{ id: string }>("POST", "/api/accessories", {
+    name: "AMS Unit",
+    type: "AMS",
+  });
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/printers/accessories");
+  const accessories = table(page, "Accessories");
+  await expect(accessories.getByRole("columnheader", { name: "#" })).toBeVisible();
+  const name = accessories.getByRole("link", { name: "AMS Unit", exact: true });
+  await expect(name).toBeVisible();
+  const number = accessories.getByRole("link", { name: "1", exact: true });
+  await expect(number).toBeVisible();
+  await number.click();
+  await expect(page).toHaveURL(new RegExp(`/printers/accessories/${ams.id}$`));
+});
+
 // Step 41: in the one-line layout every header sits on the header row's middle - a plain
 // header, a sort button and the Select all box, all in an h-9 box, centered.
 test("line: every header sits on the header row's middle", async ({ page, app }) => {
