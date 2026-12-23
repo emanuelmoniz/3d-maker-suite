@@ -1,4 +1,5 @@
 import {
+  type FilamentDatabaseStatus,
   type Integration,
   isSlicerKind,
   type LibrarySources,
@@ -10,11 +11,14 @@ import {
   USER_PRESET_TYPES,
 } from "@3d-maker-suite/core";
 import { Link } from "@tanstack/react-router";
-import { Cable, FileArchive } from "lucide-react";
-import { useTranslation } from "react-i18next";
+import { Cable, Database, FileArchive } from "lucide-react";
+import { Trans, useTranslation } from "react-i18next";
+import { Button } from "../../components/Button.tsx";
 import { EmptyState } from "../../components/EmptyState.tsx";
 import { useCan, useMe, useRights } from "../../lib/auth.ts";
+import { useFilamentDatabases, useRefreshFilamentDatabase } from "../../lib/catalog.ts";
 import { textLink } from "../../lib/cx.ts";
+import { formatDate } from "../../lib/format.ts";
 import { useDeviceActions } from "../../lib/hub.ts";
 import { useAdapterName, useIntegrations, useLocationLabel } from "../../lib/integrations.ts";
 import { usePreferences } from "../../lib/preferences.ts";
@@ -42,6 +46,14 @@ import {
 } from "./Sources.tsx";
 
 type LineType = SyncPolicy["type"];
+
+/** The catalog lines a filament database syncs (ADR-0029, Step 22c). */
+const FILAMENT_DB_TYPES: LineType[] = [
+  "filamentBrands",
+  "filamentMaterials",
+  "filamentNames",
+  "filamentColors",
+];
 
 /** A source's lines, in this order on every card (ADR-0023). */
 const LINES: LineType[] = [
@@ -117,7 +129,12 @@ export function CatalogSources() {
   const libraries = useCatalogSources().data;
   const devices = usePresetDevices(useCan("catalog", "write") && hub).data ?? [];
   const zips = (useZipSources().data ?? []).map((z) => z.id);
+  const databaseCopies = useFilamentDatabases();
   if (!list || !libraries) return null;
+  const databases = (databaseCopies.data ?? []).flatMap((s) => {
+    const i = list.find((x) => x.id === s.integrationId);
+    return i ? [{ s, i }] : [];
+  });
 
   // The server's own install rows and folders, per library: the hub's slicer or a user route.
   const server = libraries.flatMap((lib) => {
@@ -160,7 +177,7 @@ export function CatalogSources() {
     if (d.shareCatalog)
       for (const l of d.libraries) if (l.reported || l.send) add(d.id, d.name, l.library);
   const zipLibs = admin ? zips : [];
-  if (!server.length && !accounts.length && !machines.size && !zipLibs.length)
+  if (!server.length && !accounts.length && !machines.size && !zipLibs.length && !databases.length)
     return (
       <EmptyState
         icon={Cable}
@@ -189,6 +206,9 @@ export function CatalogSources() {
       )}
       {accounts.map((i) => (
         <AccountPresets key={i.id} integration={i} libraries={libraries} />
+      ))}
+      {databases.map(({ s, i }) => (
+        <FilamentDatabaseBlock key={i.id} integration={i} status={s} />
       ))}
       {[...machines].map(([id, m]) => {
         const d = devices.find((x) => x.id === id);
@@ -331,6 +351,92 @@ function AccountPresets({
       ))}
       <p className="max-w-prose text-muted">{t("integrations:policies.cloudPresetsRoute")}</p>
     </AccountBlock>
+  );
+}
+
+/**
+ * A filament database (ADR-0029): the copy the app has and where it came from, the check for a
+ * newer one (catalog manage), Choose brands, its four catalog lines and the credit.
+ */
+function FilamentDatabaseBlock({
+  integration: i,
+  status,
+}: {
+  integration: Integration;
+  status: FilamentDatabaseStatus;
+}) {
+  const { t } = useTranslation();
+  const manage = useCan("catalog", "manage");
+  const admin = useCan("integrations.manage");
+  const name = useAdapterName()(i.adapterId);
+  const refresh = useRefreshFilamentDatabase(i.id);
+  const result = refresh.data;
+  return (
+    <SourceBlock
+      id={`filament-db-${i.id}`}
+      icon={<SourceIcon icon={Database} />}
+      title={name}
+      link={
+        admin
+          ? { to: "/settings/integrations", label: t("settings:sources.toIntegrations") }
+          : undefined
+      }
+    >
+      {status.version && (
+        <p className="text-muted">
+          {status.from === "downloaded" && status.checkedAt
+            ? t("settings:sources.filamentDb.downloaded", {
+                version: status.version,
+                date: formatDate(status.checkedAt),
+              })
+            : t("settings:sources.filamentDb.shipped", { version: status.version })}
+        </p>
+      )}
+      {manage && (
+        <div className="grid gap-2">
+          <Button className="w-fit" busy={refresh.isPending} onClick={() => refresh.mutate()}>
+            {t("settings:sources.filamentDb.check")}
+          </Button>
+          {result &&
+            (result.error ? (
+              <p role="alert" className="text-bad">
+                {t("settings:sources.filamentDb.offline")}
+              </p>
+            ) : result.changed ? (
+              <p role="status" className="text-muted">
+                {t("settings:sources.filamentDb.updated", { version: result.version })}
+              </p>
+            ) : (
+              <p role="status" className="text-muted">
+                {t("settings:sources.filamentDb.latest")}
+              </p>
+            ))}
+        </div>
+      )}
+      {manage && <ChooseBrands integration={i} />}
+      <PolicyLines integration={i} types={FILAMENT_DB_TYPES} title={name} how={false} />
+      {i.policies.some((p) => FILAMENT_DB_TYPES.includes(p.type) && p.scope === "all") && (
+        <p className="max-w-prose text-muted">{t("settings:sources.filamentDb.allHint")}</p>
+      )}
+      <p className="max-w-prose text-muted">
+        <Trans
+          i18nKey="settings:sources.filamentDb.credit"
+          components={{
+            // The text carries the link's name for screen readers; Trans fills it from the key.
+            0: (
+              <a
+                href="https://openfilamentdatabase.org"
+                target="_blank"
+                rel="noreferrer"
+                className={textLink}
+              >
+                {t("settings:sources.filamentDb.creditName")}
+              </a>
+            ),
+          }}
+        />
+      </p>
+    </SourceBlock>
   );
 }
 

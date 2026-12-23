@@ -1,6 +1,8 @@
 import { mkdtempSync } from "node:fs";
+import { type AddressInfo, createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { gzipSync } from "node:zlib";
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures.ts";
 import { hasHorizontalScroll, openSources } from "./helpers.ts";
@@ -208,3 +210,110 @@ for (const width of [375, 1440])
     ).toBe(true);
     expect(await hasHorizontalScroll(page)).toBe(false);
   });
+
+// A stub of the database's public files (Step 22d): the e2e servers never call the real API.
+const OFD_ALL = {
+  version: "9999.01.01",
+  license: "MIT",
+  brands: [
+    { id: "b1", name: "TestFil A", slug: "testfil-a" },
+    { id: "b2", name: "TestFil B", slug: "testfil-b" },
+  ],
+  materials: [{ id: "m1", slug: "pla" }],
+  filaments: [
+    {
+      id: "f1",
+      name: "Standard PLA",
+      slug: "standard-pla",
+      material: "pla",
+      material_id: "m1",
+      brand_id: "b1",
+    },
+    {
+      id: "f2",
+      name: "Standard PLA",
+      slug: "standard-pla",
+      material: "pla",
+      material_id: "m1",
+      brand_id: "b2",
+    },
+  ],
+  variants: [
+    { id: "v1", name: "Ruby", slug: "ruby", filament_id: "f1", color_hex: "#aa0000" },
+    { id: "v2", name: "Sapphire", slug: "sapphire", filament_id: "f2", color_hex: "#0000aa" },
+  ],
+  sizes: [
+    {
+      variant_id: "v1",
+      filament_weight: 1000,
+      spool_refill: false,
+      gtin: null,
+      article_number: null,
+    },
+  ],
+};
+
+/** A stub of the database's public files: the index's version, and the catalog gzipped. */
+async function ofdStub() {
+  const server = createServer((req, res) => {
+    if (req.url === "/api/v1/index.json") {
+      res.setHeader("content-type", "application/json");
+      res.end(JSON.stringify({ version: OFD_ALL.version }));
+    } else if (req.url === "/json/all.json.gz") {
+      res.setHeader("content-type", "application/gzip");
+      res.end(gzipSync(Buffer.from(JSON.stringify(OFD_ALL))));
+    } else {
+      res.statusCode = 404;
+      res.end();
+    }
+  });
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const port = (server.address() as AddressInfo).port;
+  return {
+    host: `http://127.0.0.1:${port}`,
+    close: () => new Promise<void>((resolve) => server.close(() => resolve())),
+  };
+}
+
+test("sources: the Open Filament Database card (390px)", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 900 });
+  await page.goto("/");
+  await page.request.post("/api/auth/setup", {
+    data: { displayName: "Ana Admin", email: "ana@example.com", password: "correct horse" },
+  });
+  const stub = await ofdStub();
+  try {
+    const { id } = await (
+      await page.request.post("/api/integrations", {
+        data: { adapterId: "ofd", config: { host: stub.host } },
+      })
+    ).json();
+    const [status] = await (await page.request.get("/api/catalog/filament-databases")).json();
+    expect(status.integrationId).toBe(id);
+    await page.goto("/catalog/settings/sources");
+    await openSources(page);
+    const card = page.getByRole("listitem").filter({
+      has: page.getByRole("heading", { name: "Open Filament Database", exact: true, level: 3 }),
+    });
+    // The copy the app has: the one shipped with the app.
+    await expect(card).toContainText(`Version ${status.version}, shipped with the app`);
+    // Check for a newer version: the stub is newer, so the copy is downloaded and the card says so.
+    await card.getByRole("button", { name: "Check for a newer version" }).click();
+    await expect(card).toContainText("Updated to version 9999.01.01");
+    expect(await hasHorizontalScroll(page)).toBe(false);
+    // Choose brands: the source has no printer brands, so the filament list is alone.
+    await card.getByRole("button", { name: "Choose brands" }).click();
+    await expect(card.getByRole("group", { name: "Printer brands", exact: true })).toHaveCount(0);
+    await expect(card.getByRole("group", { name: "Filament brands", exact: true })).toContainText(
+      "TestFil A",
+    );
+    await card.getByLabel("TestFil A").check();
+    await card.getByRole("button", { name: "Import 1 brand" }).click();
+    // The picked brand's color is in the Catalog now.
+    await page.goto("/catalog/filament");
+    await expect(page.getByText("TestFil A").first()).toBeVisible();
+    await expect(page.getByText("Ruby").first()).toBeVisible();
+  } finally {
+    await stub.close();
+  }
+});

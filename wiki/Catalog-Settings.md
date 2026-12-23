@@ -41,14 +41,19 @@ The cards you can see:
 |---|---|
 | **This server** | The slicers installed on the server. The one marked **Server's slicer** is the source of the system presets, brands and models. **Folder not found** means the app can't read its folder. **Change in Integrations** picks another one |
 | An account, such as **Bambu Cloud** | An account that allows user presets. Its user preset lines are listed per slicer |
+| **Open Filament Database** | A source of filament data. Its copy's version, the check for a newer one, **Choose brands** (filament brands only), its four lines and the credit (see below and [Open Filament Database](Open-Filament-Database.md)) |
 | A computer | A computer paired with the hub, with a slicer. It shares the slicer's user presets with the hub. **Machine** opens its page in Settings → Hub |
 | **No connector? Upload a zip** | The slicer's config folder as a zip, for a computer that has no connector |
 
 You switch a source on in **Settings → Integrations**, or in **Settings → Hub** for a computer. Switching it off here takes it off the tab and keeps what it already brought in.
 
+### The Open Filament Database card
+
+The [Open Filament Database](Open-Filament-Database.md) card says which copy the app has: *Version 2026.12.22, shipped with the app*, or *Version …, downloaded on <date>* once a newer copy is downloaded. With **Catalog** manage, **Check for a newer version** asks the database; it answers **You have the latest version.** or **Updated to version …**, and offline says the app keeps using its copy. Its lines are **Filament brands**, **Filament materials**, **Filament names** and **Filament colors**, synced like any other line. When a line is set to **Everything**, the card says a sync then adds every brand and color of the database (about 16,700 colors). The credit at the bottom links to the database.
+
 ### Choose brands
 
-Under the server's slicer, **Choose brands** lets you pick the printer and filament brands you use, from what the slicer ships.
+Under the server's slicer, **Choose brands** lets you pick the printer and filament brands you use, from what the slicer ships. The Open Filament Database card has the same button, listing only its filament brands.
 
 1. Press **Choose brands**.
 2. Search with **Find a brand**, or use **Select all** for a list.

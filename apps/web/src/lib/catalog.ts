@@ -2,6 +2,7 @@ import {
   type Brand,
   type FilamentBrand,
   type FilamentColor,
+  type FilamentDatabaseStatus,
   type FilamentMaterial,
   type FilamentName,
   type MachinePreset,
@@ -123,3 +124,31 @@ export const imageUrl = (kind: keyof typeof IMAGE_OF, row: { id: string; updated
 
 /** `api()` errors end with the HTTP status; 409 = duplicate name on save. */
 export const isConflict = (e: unknown) => String(e).endsWith(": 409");
+
+/** The filament databases' copies (ADR-0029): what the app has, and where it came from. */
+export const useFilamentDatabases = () =>
+  useQuery({
+    queryKey: ["catalog", "filament-databases"],
+    queryFn: () => api<FilamentDatabaseStatus[]>("GET", "/api/catalog/filament-databases"),
+  });
+
+/** A refresh's answer: the copy's new state, whether it changed, and why not when it didn't. */
+export type FilamentDatabaseRefresh = FilamentDatabaseStatus & {
+  changed: boolean;
+  error?: string;
+};
+
+/** The check for a newer version, on the card that shows the database. */
+export const useRefreshFilamentDatabase = (id: string) => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () =>
+      api<FilamentDatabaseRefresh>("POST", `/api/catalog/filament-databases/${id}/refresh`),
+    // A new copy changes what the source lists, so its brand picker reads again.
+    onSuccess: () =>
+      Promise.all([
+        qc.invalidateQueries({ queryKey: ["catalog", "filament-databases"] }),
+        qc.invalidateQueries({ queryKey: ["integrations", id, "catalog"] }),
+      ]),
+  });
+};

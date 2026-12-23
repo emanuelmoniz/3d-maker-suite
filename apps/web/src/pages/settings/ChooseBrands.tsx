@@ -1,4 +1,4 @@
-import { type Integration, SLICER_ZIP_TYPES } from "@3d-maker-suite/core";
+import { type Integration, isCatalogType, isUserPresetType } from "@3d-maker-suite/core";
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "../../components/Button.tsx";
@@ -32,10 +32,12 @@ export function ChooseBrands({ integration: i }: { integration: Integration }) {
   const patch = usePatchIntegration(i.id);
   const [picking, setPicking] = useState(false);
   const { data, isError } = useCatalogBrands(i.id, true);
+  // The source's own catalog lines, so a pick scopes them to the brands you have (a slicer's or a
+  // filament database's). User preset lines don't change: a brand doesn't scope a preset.
   const onlyHave = () =>
     patch.mutateAsync({
       policies: i.policies
-        .filter((p) => (SLICER_ZIP_TYPES as readonly string[]).includes(p.type))
+        .filter((p) => isCatalogType(p.type) && !isUserPresetType(p.type))
         .map((p) => ({ type: p.type, scope: "imported" as const })),
     });
 
@@ -154,60 +156,63 @@ function BrandPicker({
       )}
       {data && !empty && (
         <div className="grid gap-4 @2xl:grid-cols-2">
-          {(["brands", "filamentBrands"] as const).map((side) => {
-            const shown = data[side].filter((b) => match(b.name));
-            const have = shown.filter((b) => b.have);
-            const open = shown.filter((b) => !b.have).map((b) => b.name);
-            const on = open.filter((name) => picked[side].has(name)).length;
-            return (
-              <fieldset key={side} className="grid content-start gap-1">
-                <legend className="mb-1 font-semibold">{t(SIDES[side])}</legend>
-                <label className="flex min-h-9 items-center gap-2 font-medium">
-                  <input
-                    type="checkbox"
-                    ref={(el) => {
-                      if (el) el.indeterminate = on > 0 && on < open.length;
-                    }}
-                    checked={open.length > 0 && on === open.length}
-                    disabled={!open.length || add.isPending}
-                    onChange={(e) => setAll(side, open, e.target.checked)}
-                  />
-                  {t("integrations:catalog.selectAll")}
-                </label>
-                <div className="grid max-h-64 gap-0.5 overflow-y-auto">
-                  {have.length > 0 && (
-                    <>
+          {/* A source without printer brands (a filament database) shows the filament list alone. */}
+          {(["brands", "filamentBrands"] as const)
+            .filter((side) => data[side].length > 0)
+            .map((side) => {
+              const shown = data[side].filter((b) => match(b.name));
+              const have = shown.filter((b) => b.have);
+              const open = shown.filter((b) => !b.have).map((b) => b.name);
+              const on = open.filter((name) => picked[side].has(name)).length;
+              return (
+                <fieldset key={side} className="grid content-start gap-1">
+                  <legend className="mb-1 font-semibold">{t(SIDES[side])}</legend>
+                  <label className="flex min-h-9 items-center gap-2 font-medium">
+                    <input
+                      type="checkbox"
+                      ref={(el) => {
+                        if (el) el.indeterminate = on > 0 && on < open.length;
+                      }}
+                      checked={open.length > 0 && on === open.length}
+                      disabled={!open.length || add.isPending}
+                      onChange={(e) => setAll(side, open, e.target.checked)}
+                    />
+                    {t("integrations:catalog.selectAll")}
+                  </label>
+                  <div className="grid max-h-64 gap-0.5 overflow-y-auto">
+                    {have.length > 0 && (
+                      <>
+                        <p className="mt-1 font-medium text-muted">
+                          {t("integrations:catalog.inCatalog")}
+                        </p>
+                        {have.map((b) => (
+                          <label key={b.name} className="flex min-h-9 items-center gap-2">
+                            <input type="checkbox" checked disabled />
+                            {b.name}
+                          </label>
+                        ))}
+                      </>
+                    )}
+                    {open.length > 0 && have.length > 0 && (
                       <p className="mt-1 font-medium text-muted">
-                        {t("integrations:catalog.inCatalog")}
+                        {t("integrations:catalog.available")}
                       </p>
-                      {have.map((b) => (
-                        <label key={b.name} className="flex min-h-9 items-center gap-2">
-                          <input type="checkbox" checked disabled />
-                          {b.name}
-                        </label>
-                      ))}
-                    </>
-                  )}
-                  {open.length > 0 && have.length > 0 && (
-                    <p className="mt-1 font-medium text-muted">
-                      {t("integrations:catalog.available")}
-                    </p>
-                  )}
-                  {open.map((name) => (
-                    <label key={name} className="flex min-h-9 items-center gap-2">
-                      <input
-                        type="checkbox"
-                        checked={picked[side].has(name)}
-                        disabled={add.isPending}
-                        onChange={() => toggle(side, name)}
-                      />
-                      {name}
-                    </label>
-                  ))}
-                </div>
-              </fieldset>
-            );
-          })}
+                    )}
+                    {open.map((name) => (
+                      <label key={name} className="flex min-h-9 items-center gap-2">
+                        <input
+                          type="checkbox"
+                          checked={picked[side].has(name)}
+                          disabled={add.isPending}
+                          onChange={() => toggle(side, name)}
+                        />
+                        {name}
+                      </label>
+                    ))}
+                  </div>
+                </fieldset>
+              );
+            })}
         </div>
       )}
       {add.isError && (

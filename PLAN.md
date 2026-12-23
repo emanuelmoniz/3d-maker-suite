@@ -30,7 +30,7 @@ Only the plan in progress lives here. Earlier plans: 6.6.0 is in its release com
 | 23b | Save several spools at once (the scan list's save) | todo | none | - | Sonnet | High | Opus | High |
 | 23 | Look a code up: the Catalog first, then the filament database | todo | Qwen | xhigh | Sonnet | High | Opus | High |
 | 22e | The Open Filament Database's OrcaSlicer presets, imported as they are | todo | none | - | Sonnet | High | Opus | High |
-| 22d | Catalog settings → Sources: the Open Filament Database card | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 22d | Catalog settings → Sources: the Open Filament Database card | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 22c | Sync brands, materials, filament names and colors from the Open Filament Database, with Choose brands and the brands' logos | ✅ verified | none | - | Opus | High | Opus | High |
 | 22b | Filament names and colors become sync and import types | ✅ verified | Qwen | xhigh | Sonnet | High | Opus | High |
 | 22 | The server keeps the filament database's latest copy, and checks for a newer one | ✅ verified | Qwen | xhigh | Sonnet | High | Opus | High |
@@ -329,7 +329,7 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 
 
 ### Step 22d - Catalog settings → Sources: the Open Filament Database card
-**Status:** todo
+**Status:** verified
 **Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
 **Needs:** Step 14, Step 22c
 **Read first:** `apps/web/src/pages/settings/CatalogSources.tsx` lines 40-320 (`CatalogSources`, `ServerSlicer`, `AccountPresets`, `Brands`) · `apps/web/src/pages/settings/ChooseBrands.tsx` (two checklists, printer and filament) · `apps/web/src/pages/settings/Sources.tsx` (`SourceBlock`, `PolicyLines`, `AccountBlock`) · `e2e/sources.e2e.ts`
@@ -346,9 +346,11 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 **Checks:** `pnpm check:changed --step 22d --e2e e2e/sources.e2e.ts e2e/catalog-row.e2e.ts` (`catalog-row` fails on a PC without OrcaSlicer installed; it must pass in CI)
 **Done when:** Catalog settings → Sources shows the OFD card with its version, the check for a newer one, Choose brands and its four lines, and credits OFD with a link
 **Commit:** `feat(catalog): the Open Filament Database card on Catalog sources`
-**Handoff:** -
+**Handoff:**
+-
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · clean · nothing
 
 
 ### Step 22e - The Open Filament Database's OrcaSlicer presets, imported as they are

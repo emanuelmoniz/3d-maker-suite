@@ -36,7 +36,7 @@ The database feeds the Catalog with filament data, so a scan can find a color by
 
 **Only the brands you have.** The database lists about 190 brands and over 16,000 colors, so its lines start on **Only what I already have**: a sync adds the names, colors and materials of the filament brands your Catalog has already, and no other brand. You can set a line to take everything, but it is never the default.
 
-**Choose brands** on its block adds other brands: tick the brands you want, and the app adds each one with its materials, filament names and colors, after one backup. It only adds; what you have already changes only through a sync.
+**Choose brands** on its card in [Catalog settings](Catalog-Settings.md) → **Sources** adds other brands (it lists only filament brands): tick the brands you want, and the app adds each one with its materials, filament names and colors, after one backup. It only adds; what you have already changes only through a sync. That card also says which copy the app has and has **Check for a newer version**, which answers with the latest version or the updated one.
 
 **Logos.** A brand that has no logo gets the database's one when its brands line syncs (PNG, JPEG or WebP only, never SVG). A logo you uploaded yourself is never replaced, and one you removed is not brought back.
 
