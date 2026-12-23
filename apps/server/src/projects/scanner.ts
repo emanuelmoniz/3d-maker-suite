@@ -623,8 +623,12 @@ export function createProjectScanner(
     try {
       await pass();
     } finally {
-      state = { ...state, state: "idle", phase: null, finishedAt: new Date().toISOString() };
-      await watch();
+      // The watcher is up before the scan reads as idle: a change made once it is idle is seen.
+      try {
+        await watch();
+      } finally {
+        state = { ...state, state: "idle", phase: null, finishedAt: new Date().toISOString() };
+      }
     }
   }
 
