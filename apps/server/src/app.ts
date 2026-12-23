@@ -45,7 +45,7 @@ import { prunePrevious, type RestoreInfo } from "./backup/backup.ts";
 import { createWorkerSlicers } from "./integrations/workerSlicer.ts";
 import { authGuard } from "./lib/auth.ts";
 import { createHubChannel } from "./lib/hubChannel.ts";
-import { CUSTOM_LEVELS, createLogSink, moduleOf, pruneLogs, success } from "./lib/logSink.ts";
+import { CUSTOM_LEVELS, createLogSink, moduleOf, pruneIfRotating, success } from "./lib/logSink.ts";
 import { readPreferences } from "./lib/preferences.ts";
 import { savedPublicUrl } from "./lib/publicUrl.ts";
 import { expireQuotes } from "./lib/quotes.ts";
@@ -370,7 +370,7 @@ export async function buildApp(
   if (opts.logRetentionSchedule) {
     const prune = () => {
       try {
-        pruneLogs(db, readPreferences(db));
+        pruneIfRotating(db);
         pruneSessions(db);
         if (dataDir) prunePrevious(dataDir); // pre-restore after 7 days (6.3.0 Step 8f)
       } catch (err) {

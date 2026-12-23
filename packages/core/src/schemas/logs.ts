@@ -1,8 +1,11 @@
 import { z } from "zod";
 import type { ColumnFilter } from "./list.ts";
 
-/** Lowest first. `success` is a pino custom level between info and warn. */
-export const LOG_LEVELS = ["debug", "info", "success", "warn", "error"] as const;
+/** The line's type, lowest first. `success` is a pino custom level between info and warn. */
+export const LOG_LEVELS = ["info", "success", "warn", "error"] as const;
+/** How much is stored: each level keeps what the one before keeps, and more. */
+export const LOG_DETAILS = ["minimum", "normal", "debug"] as const;
+export type LogDetail = (typeof LOG_DETAILS)[number];
 /** Where a line came from: the API path it served, or the background job that wrote it. */
 export const LOG_MODULES = [
   "system",

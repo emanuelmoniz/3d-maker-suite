@@ -902,7 +902,7 @@ describe("users", () => {
     const { db, app } = await setup();
     const user = addUser(db, "admin");
     const admin = as(app, cookieOf(await login(app, "admin@x.io")));
-    await admin.send("PATCH", "/api/preferences", { logActive: true });
+    await admin.send("PATCH", "/api/preferences", { logActive: true, logLevels: ["info"] });
     await admin.send("POST", "/api/clients", { name: "Ana", mobile: "1" });
     const rows = db.select().from(schema.logs).all();
     expect(rows.find((r) => r.message === "POST /api/clients 201")?.actor).toBe(user.id);

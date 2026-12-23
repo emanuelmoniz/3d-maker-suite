@@ -16,7 +16,6 @@
     "message": "Message"
   },
   "levels": {
-    "debug": "Debug",
     "info": "Info",
     "success": "Success",
     "warn": "Warning",

@@ -21,7 +21,7 @@ The tab shows a table called **Logs**, newest first. It refreshes by itself ever
 | Column | What it shows |
 |---|---|
 | **Time** | When it happened, in your date and time format |
-| **Level** | **Debug**, **Info**, **Success**, **Warning** or **Error**. Warnings and errors are coloured |
+| **Level** | **Info**, **Success**, **Warning** or **Error**. Warnings and errors are coloured |
 | **Module** | The part of the app that wrote it |
 | **User** | Who did it. Empty for background jobs, such as an automatic sync |
 | **Message** | What happened. A message with a small arrow opens to show its details |
@@ -34,7 +34,6 @@ Credentials, tokens and passwords are never written to the log.
 
 | Level | Use |
 |---|---|
-| **Debug** | Fine detail, for finding a problem. Off by default |
 | **Info** | Normal events |
 | **Success** | Something finished well, such as a sync or a backup |
 | **Warning** | Something needs a look but the app carried on |
@@ -55,7 +54,7 @@ The gear opens **Logs settings**, a single card. Changes wait for **Save** at th
 | Field | What it means | Default |
 |---|---|---|
 | **Log active** | Turns logging on and off | Off |
-| **Levels to keep** | Which of the five levels are written | **Info**, **Success**, **Warning** and **Error** |
+| **Levels to keep** | Which of the four levels are written | **Error** |
 | **Modules to log** | Which parts of the app write entries. Untick a module to leave it out | All modules |
 | **Keep for (days)** | Older entries are removed every hour. 1 to 365 | 14 |
 | **Maximum entries** | The oldest entries beyond this are removed every hour. 100 to 1,000,000 | 10,000 |
@@ -69,7 +68,7 @@ Entries live in the app's database, so they are kept with your data and included
 ### Record a problem for a bug report
 
 1. Open **Settings**, then **Logs**, and press the gear.
-2. Turn on **Log active**, and tick **Debug** under **Levels to keep**.
+2. Turn on **Log active** and tick the levels you want under **Levels to keep**.
 3. Do the thing that fails.
 4. Open the **Logs** tab and filter **Level** to **Error** and **Warning**. Open the message to see its details.
 
@@ -81,7 +80,7 @@ Entries live in the app's database, so they are kept with your data and included
 ### Keep the log small
 
 1. Open the gear.
-2. Keep **Debug** unticked, untick the modules you don't need, and lower **Keep for (days)** or **Maximum entries**.
+2. Keep only the levels you need ticked, untick the modules you don't need, and lower **Keep for (days)** or **Maximum entries**.
 
 ## Related settings
 
@@ -92,7 +91,7 @@ Entries live in the app's database, so they are kept with your data and included
 
 - Entries of a request show the user who made it. Background jobs have no user.
 - Log entries only appear for what happens while **Log active** is on.
-- Debug entries fill the log fast. Untick **Debug** again when you are done.
+- Ticking every level fills the log fast. Go back to **Error** when you are done.
 
 ## Problems and fixes
 

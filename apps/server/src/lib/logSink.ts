@@ -1,13 +1,20 @@
-import type { LogLevel, LogModule, Preferences } from "@3d-maker-suite/core";
+import {
+  LOG_DETAILS,
+  type LogDetail,
+  type LogLevel,
+  type LogModule,
+  type Preferences,
+} from "@3d-maker-suite/core";
 import { type Db, schema } from "@3d-maker-suite/db";
 import { lt, sql } from "drizzle-orm";
 import type { FastifyBaseLogger } from "fastify";
+import { readPreferences } from "./preferences.ts";
 
 const { logs } = schema;
 
 /** Pino level numbers (`success` is our custom one) -> stored level. trace (10) is never kept. */
 const LEVELS: Record<number, LogLevel> = {
-  20: "debug",
+  20: "info",
   30: "info",
   35: "success",
   40: "warn",
@@ -57,14 +64,26 @@ const PREFIXES: Record<string, LogModule> = {
 export const moduleOf = (url: string): LogModule =>
   PREFIXES[/^\/api\/([^/?]+)/.exec(url)?.[1] ?? ""] ?? "system";
 
-type Filter = Pick<Preferences, "logActive" | "logLevels" | "logModules">;
+type Filter = Pick<Preferences, "logActive" | "logLevels" | "logDetail" | "logModules">;
+
+/**
+ * Spreads for the line's detail tier. A line without one is `minimum`: kept at every detail level,
+ * with no fields stored. `NORMAL` lines are kept at Normal and Debug (their fields stored from
+ * Normal up); `DEBUG` lines only at Debug. Use: `log.info({ ...NORMAL, count }, "sync started")`.
+ * A pino `debug` call is always tier debug.
+ */
+export const NORMAL = { tier: "normal" } as const;
+export const DEBUG = { tier: "debug" } as const;
+
+const isRecord = (v: unknown): v is Record<string, unknown> =>
+  typeof v === "object" && v !== null && !Array.isArray(v);
 
 /**
  * A pino destination: every line goes to `out` (info and up, as before), and lines that pass
  * the Logs settings are inserted into `logs`. `configure` swaps the settings in memory.
  */
 export function createLogSink(db: Db, out: { write(line: string): unknown }) {
-  let f: Filter = { logActive: false, logLevels: [], logModules: [] };
+  let f: Filter = { logActive: false, logLevels: [], logDetail: "minimum", logModules: [] };
   const insert = (line: string) => {
     const {
       level,
@@ -72,20 +91,42 @@ export function createLogSink(db: Db, out: { write(line: string): unknown }) {
       msg,
       module = "system",
       actor = null,
+      tier: lineTier,
       pid: _,
       hostname: __,
-      ...detail
+      ...rest
     } = JSON.parse(line);
     const lvl = LEVELS[level];
     if (!lvl || !f.logLevels.includes(lvl) || !f.logModules.includes(module)) return;
+    const tier: LogDetail =
+      level === 20 ? "debug" : lineTier === "normal" || lineTier === "debug" ? lineTier : "minimum";
+    if (LOG_DETAILS.indexOf(tier) > LOG_DETAILS.indexOf(f.logDetail)) return;
+    let message = String(msg ?? "");
+    const errMessage = isRecord(rest.err) ? rest.err.message : undefined;
+    if (typeof errMessage === "string" && errMessage && !message.includes(errMessage))
+      message = `${message}: ${errMessage}`;
+    let fields: Record<string, unknown> | null = null;
+    if (f.logDetail !== "minimum") {
+      const { debug, ...normal } = rest;
+      fields = f.logDetail === "debug" ? { ...rest } : normal;
+      if (f.logDetail === "normal" && isRecord(normal.err)) {
+        const { stack: ___, ...err } = normal.err;
+        fields = { ...normal, err };
+      }
+    }
+    const detail = fields && Object.keys(fields).length ? fields : null;
+    const stamp = new Date(time).toISOString();
     db.insert(logs)
       .values({
-        time: new Date(time).toISOString(),
+        time: stamp,
         level: lvl,
         module,
         actor,
-        message: String(msg ?? ""),
-        detail: Object.keys(detail).length ? detail : null,
+        message,
+        detail,
+        size: Buffer.byteLength(
+          stamp + lvl + module + (actor ?? "") + message + (detail ? JSON.stringify(detail) : ""),
+        ),
       })
       .run();
   };
@@ -94,8 +135,8 @@ export function createLogSink(db: Db, out: { write(line: string): unknown }) {
       f = p;
     },
     write(line: string) {
-      // Pino writes the level first; debug (20) stays out of the console, as before.
-      if (!line.startsWith('{"level":2')) out.write(line);
+      // Pino writes the level first; debug (20) and tier-debug lines stay out of the console.
+      if (!line.startsWith('{"level":2') && !line.includes('"tier":"debug"')) out.write(line);
       if (!f.logActive) return;
       try {
         insert(line);
@@ -113,4 +154,10 @@ export function pruneLogs(db: Db, p: Pick<Preferences, "logRetentionDays" | "log
   db.run(
     sql`DELETE FROM logs WHERE id <= (SELECT id FROM logs ORDER BY id DESC LIMIT 1 OFFSET ${p.logMaxEntries})`,
   );
+}
+
+/** The hourly prune: skipped while Log rotation is off (nothing is removed then). */
+export function pruneIfRotating(db: Db) {
+  const p = readPreferences(db);
+  if (p.logRotation) pruneLogs(db, p);
 }

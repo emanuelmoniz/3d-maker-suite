@@ -303,9 +303,12 @@ const KEYS: Record<string, Need> = Object.fromEntries([
     on("settings.logs"),
     "logActive",
     "logLevels",
+    "logDetail",
     "logModules",
     "logRetentionDays",
     "logMaxEntries",
+    "logRotation",
+    "logSizeWarningMb",
   ),
   ...keys(
     on("settings.branding"),

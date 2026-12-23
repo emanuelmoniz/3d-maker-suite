@@ -19,7 +19,7 @@ Only the plan in progress lives here. Earlier plans: 6.6.0 is in its release com
 | 46d | Background jobs in the log: integrations, and the server's start | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 46c | API calls in the log: what was done, to which record, and why it failed | todo | none | - | Sonnet | High | Opus | High |
 | 46b | Logs settings in two columns: Types to keep, the Detail level, Log rotation or a size warning; the Logs page's Type column | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
-| 46 | Log types and detail levels: what is stored, and the upgrade to Error + Minimum | todo | none | - | Sonnet | High | Opus | High |
+| 46 | Log types and detail levels: what is stored, and the upgrade to Error + Minimum | ✅ verified | none | - | Sonnet | High | Opus | High |
 | 31 | README: a Credits section | ✅ verified | Qwen | low | Haiku | Low | Sonnet | Medium |
 | 30 | Footer: credit the Open Filament Database while its integration is on | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 26b | Suggest to the database: the dialog in the scan list and on the color's codes | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
@@ -629,7 +629,7 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 - Round 1 · verified · small fixes · repo URLs and licences corrected from the repos (Spoolman/SpoolmanDB MIT, slicers AGPL-3.0, OpenBambuAPI GFDL-1.3, BambuMate none), OFD row worded as its credit page asks
 
 ### Step 46 - Log types and detail levels: what is stored, and the upgrade to Error + Minimum
-**Status:** todo
+**Status:** verified
 **Local builder:** none (migrates existing logs and settings) · **Claude builder:** Sonnet · High · **Verifier:** Opus · High
 **Needs:** none
 **Read first:** `apps/server/src/lib/logSink.ts` (all: the pino destination that fills `logs`) · `packages/core/src/schemas/logs.ts` · `packages/core/src/schemas/preferences.ts` lines 140-150 and 230-240 (the log preferences and defaults) · `apps/server/src/lib/preferences.ts` lines 1-22 (`DEFAULTS`, the `pnpm dev` default) · `packages/db/src/schema.ts` lines 1460-1480 (`logs`, its CHECK `logs_level_ck`) · `apps/server/src/logs.test.ts` · `packages/db/src/schema.test.ts` `migrateAcross` (line 152) and `describe("migration 0176")`
@@ -669,7 +669,8 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 **Commit:** `feat(logs): log types and detail levels, Error at Minimum by default`
 **Handoff:** -
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · small fixes · `wiki/Troubleshooting.md` still listed debug among the levels to keep; a builder.md "Mistakes seen" line
 
 
 ### Step 46b - Logs settings in two columns: Types to keep, the Detail level, Log rotation or a size warning; the Logs page's Type column

@@ -1476,6 +1476,8 @@ export const logs = sqliteTable(
     /** User id behind a request line; null for jobs and the no-users mode. No FK: a line
      *  outlives a deleted user and keeps saying who did it. */
     actor: text(),
+    /** Bytes of the stored line (time, level, module, actor, message and detail as stored), for the Logs statistics and the size alert. */
+    size: integer().notNull().default(0),
   },
   (t) => [index("logs_time_idx").on(t.time), check("logs_level_ck", oneOf(t.level, LOG_LEVELS))],
 );

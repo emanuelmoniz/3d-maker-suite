@@ -6,7 +6,6 @@ import type { ConfigCtx } from "./ConfigPage.tsx";
 
 // i18n keys are written out in full so `pnpm i18n:check` can see them.
 export const LEVEL_LABELS = {
-  debug: "logs:levels.debug",
   info: "logs:levels.info",
   success: "logs:levels.success",
   warn: "logs:levels.warn",

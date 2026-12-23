@@ -1,7 +1,10 @@
+import { LOG_LEVELS, LOG_MODULES } from "@3d-maker-suite/core";
 import { openDb, schema } from "@3d-maker-suite/db";
 import { describe, expect, it } from "vitest";
 import { buildApp } from "./app.ts";
-import { moduleOf, pruneLogs } from "./lib/logSink.ts";
+import { createLogSink, moduleOf, pruneIfRotating, pruneLogs } from "./lib/logSink.ts";
+
+const allTypes = [...LOG_LEVELS];
 
 const setup = async () => {
   const db = openDb(":memory:");
@@ -21,11 +24,15 @@ describe("logs", () => {
     expect(out.some((l) => l.includes("POST /api/clients 201"))).toBe(true); // console as before
   });
 
-  it("keeps lines by level and module, tagged from the URL", async () => {
+  it("keeps lines by type, detail and module, tagged from the URL", async () => {
     const { req, rows } = await setup();
-    await req("PATCH", "/api/preferences", { logActive: true });
+    await req("PATCH", "/api/preferences", {
+      logActive: true,
+      logLevels: allTypes,
+      logDetail: "normal",
+    });
     await req("POST", "/api/clients", { name: "Ana", mobile: "911" });
-    await req("GET", "/api/clients");
+    await req("GET", "/api/clients"); // a read is kept only at Debug
     await req("POST", "/api/clients", { name: "" }); // 400 -> warn
     expect(rows().map((r) => [r.level, r.module, r.message])).toEqual([
       ["info", "settings", "PATCH /api/preferences 200"],
@@ -34,20 +41,113 @@ describe("logs", () => {
     ]);
     expect(rows()[1]?.detail).toMatchObject({ ms: expect.any(Number), reqId: expect.any(String) });
 
-    await req("PATCH", "/api/preferences", { logLevels: ["debug"], logModules: ["printers"] });
+    await req("PATCH", "/api/preferences", { logDetail: "debug", logModules: ["printers"] });
     await req("GET", "/api/clients");
     await req("GET", "/api/printers");
-    expect(rows().at(-1)).toMatchObject({ level: "debug", module: "printers" });
+    expect(rows().at(-1)).toMatchObject({ level: "info", module: "printers" });
     expect(rows()).toHaveLength(4);
+
+    await req("PATCH", "/api/preferences", { logDetail: "minimum", logModules: [...LOG_MODULES] });
+    await req("POST", "/api/clients", { name: "Bo", mobile: "912" });
+    expect(
+      rows()
+        .filter((r) => r.id > 4)
+        .map((r) => r.detail),
+    ).toEqual([null, null]);
 
     await req("PATCH", "/api/preferences", { logActive: false });
     await req("GET", "/api/printers");
-    expect(rows()).toHaveLength(4);
+    expect(rows()).toHaveLength(6);
+  });
+
+  it("starts at Error and Minimum, with rotation on and a 100 MB size warning", async () => {
+    const { req } = await setup();
+    const p = (await req("GET", "/api/preferences")).json().values;
+    expect(p).toMatchObject({
+      logLevels: ["error"],
+      logDetail: "minimum",
+      logRotation: true,
+      logSizeWarningMb: 100,
+    });
+  });
+
+  it("detail levels shape each line", async () => {
+    const { db, rows } = await setup();
+    const out: string[] = [];
+    const sink = createLogSink(db, { write: (l) => out.push(l) });
+    const base = { logActive: true, logLevels: allTypes, logModules: [...LOG_MODULES] };
+    const time = Date.parse("2026-01-01T00:00:00.000Z");
+    const line = ({ level, ...o }: { level: number; [k: string]: unknown }) =>
+      JSON.stringify({ level, time, ...o }); // pino writes the level first
+    const failed = line({
+      level: 40,
+      msg: "sync failed",
+      err: { type: "Error", message: "token expired", stack: "S" },
+      integrationId: "i1",
+      debug: { raw: 1 },
+    });
+    const size = (r: {
+      time: string;
+      level: string;
+      module: string;
+      message: string;
+      detail: unknown;
+    }) =>
+      Buffer.byteLength(
+        r.time + r.level + r.module + r.message + (r.detail ? JSON.stringify(r.detail) : ""),
+      );
+
+    sink.configure({ ...base, logDetail: "minimum" });
+    sink.write(failed);
+    sink.configure({ ...base, logDetail: "normal" });
+    sink.write(failed);
+    sink.configure({ ...base, logDetail: "debug" });
+    sink.write(failed);
+    const [min, normal, debug] = rows();
+    for (const r of [min, normal, debug]) expect(r?.message).toBe("sync failed: token expired");
+    expect(min?.detail).toBeNull();
+    expect(normal?.detail).toEqual({
+      err: { type: "Error", message: "token expired" },
+      integrationId: "i1",
+    });
+    expect(debug?.detail).toEqual({
+      err: { type: "Error", message: "token expired", stack: "S" },
+      integrationId: "i1",
+      debug: { raw: 1 },
+    });
+    for (const r of [min, normal, debug]) if (r) expect(r.size).toBe(size(r));
+
+    // pino's debug call is an Info line kept only at Debug; a NORMAL line is never kept at Minimum.
+    const debugLine = line({ level: 20, msg: "waits", x: 1 });
+    const normalLine = line({ level: 30, msg: "started", tier: "normal", n: 2 });
+    db.delete(schema.logs).run();
+    sink.configure({ ...base, logDetail: "minimum" });
+    sink.write(debugLine);
+    sink.write(normalLine);
+    sink.configure({ ...base, logDetail: "normal" });
+    sink.write(debugLine);
+    sink.write(normalLine);
+    expect(rows().map((r) => [r.level, r.message, r.detail])).toEqual([
+      ["info", "started", { n: 2 }],
+    ]);
+    sink.configure({ ...base, logDetail: "debug" });
+    sink.write(debugLine);
+    expect(rows().at(-1)).toMatchObject({ level: "info", message: "waits", detail: { x: 1 } });
+
+    // Lines of tier debug stay out of the console too.
+    out.length = 0;
+    sink.write(line({ level: 30, msg: "read", tier: "debug" }));
+    sink.write(debugLine);
+    expect(out).toEqual([]);
   });
 
   it("never stores secrets", async () => {
     const { app, req, rows } = await setup();
-    await req("PATCH", "/api/preferences", { logActive: true });
+    await req("PATCH", "/api/preferences", {
+      logActive: true,
+      logLevels: allTypes,
+      logDetail: "debug",
+    });
     app.log.warn({ cfg: { token: "s3cret", password: "pw" } }, "x");
     expect(JSON.stringify(rows())).not.toContain("s3cret");
     expect(JSON.stringify(rows())).not.toContain('"pw"');
@@ -55,7 +155,11 @@ describe("logs", () => {
 
   it("lists with filters and sort, and clears", async () => {
     const { req } = await setup();
-    await req("PATCH", "/api/preferences", { logActive: true });
+    await req("PATCH", "/api/preferences", {
+      logActive: true,
+      logLevels: allTypes,
+      logDetail: "normal",
+    });
     await req("POST", "/api/clients", { name: "Ana", mobile: "911" });
     await req("POST", "/api/clients", { name: "" });
     const warn = (await req("GET", "/api/logs?level=warn")).json();
@@ -88,6 +192,19 @@ describe("logs", () => {
     expect(rows().map((r) => r.message)).toEqual(["m0", "m1", "m2", "m3", "m4"]);
     pruneLogs(db, { logRetentionDays: 14, logMaxEntries: 2 });
     expect(rows().map((r) => r.message)).toEqual(["m3", "m4"]);
+  });
+
+  it("the hourly prune does nothing while log rotation is off", async () => {
+    const { db, req, rows } = await setup();
+    db.insert(schema.logs)
+      .values({ time: "2020-01-01T00:00:00.000Z", level: "info", module: "system", message: "old" })
+      .run();
+    await req("PATCH", "/api/preferences", { logRotation: false });
+    pruneIfRotating(db);
+    expect(rows()).toHaveLength(1);
+    await req("PATCH", "/api/preferences", { logRotation: true });
+    pruneIfRotating(db);
+    expect(rows()).toHaveLength(0);
   });
 
   it("maps API prefixes to modules", () => {

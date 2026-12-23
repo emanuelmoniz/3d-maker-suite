@@ -3422,6 +3422,40 @@ describe("migration 0173", () => {
   });
 });
 
+describe("migration 0182", () => {
+  it("drops the debug log type, fills each line's size and resets the kept types (6.8.0 Step 46)", () => {
+    const now = migrateAcross(181, (sqlite) => {
+      const log = sqlite.prepare(
+        "insert into logs (id, time, level, module, actor, message, detail) values (?, ?, ?, ?, ?, ?, ?)",
+      );
+      log.run(1, "2026-01-01T00:00:00.000Z", "debug", "system", null, "GET /api/x 200", null);
+      log.run(2, "2026-01-01T00:00:01.000Z", "info", "printers", "Zoë", "Ünï", '{"a":1}');
+      sqlite
+        .prepare("insert into settings (key, value) values (?, ?)")
+        .run("logLevels", '["debug","info"]');
+      sqlite.prepare("insert into settings (key, value) values (?, ?)").run("logActive", "true");
+    });
+    const raw = now.$client as Database.Database;
+    const rows = raw.prepare("select id, size from logs order by id").all();
+    const bytes = (...p: string[]) => Buffer.byteLength(p.join(""));
+    expect(rows).toEqual([
+      {
+        id: 2,
+        size: bytes("2026-01-01T00:00:01.000Z", "info", "printers", "Zoë", "Ünï", '{"a":1}'),
+      },
+    ]);
+    const keys = raw.prepare("select key from settings").all();
+    expect(keys).toEqual([{ key: "logActive" }]);
+    expect(() =>
+      raw
+        .prepare(
+          "insert into logs (time, level, module, message) values ('t', 'debug', 'system', 'm')",
+        )
+        .run(),
+    ).toThrow(/CHECK/);
+  });
+});
+
 describe("migration 0179", () => {
   it("moves the quote sends into the emails and keeps each quote's last send (6.6.0 Step 27)", () => {
     const now = migrateAcross(178, (sqlite) => {

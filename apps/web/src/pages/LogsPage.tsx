@@ -23,7 +23,6 @@ import { usePreferences } from "../lib/preferences.ts";
 import { LEVEL_LABELS, MODULE_LABELS } from "./settings/LogSection.tsx";
 
 const LEVEL_CLASS: Record<LogLevel, string> = {
-  debug: "text-muted",
   info: "",
   success: "text-ok",
   warn: "text-warn",

@@ -41,7 +41,7 @@ The table is today's role × prefix table (ADR-0012) and the rules `can()` adds 
 | `hub.manage` | `/hub` (devices, pairing codes, connector settings); keys `hubEnabled`, `hubDeleteGuard`, `hubVersions`, `hubVersionsKeep`, `hubDefaultSyncMode`, `deviceFolderMaxMb` | on | off | off |
 | `settings.server` | `/server-config`, `/updates`, `/docs`; key `updateChannel` | on | off | off |
 | `settings.backup` | `/backups` except restore; keys `backupAuto`, `backupKeep` | on | off | off |
-| `settings.logs` | `/logs`; keys `logActive`, `logLevels`, `logModules`, `logRetentionDays`, `logMaxEntries` | on | off | off |
+| `settings.logs` | `/logs`; keys `logActive`, `logLevels`, `logDetail`, `logModules`, `logRetentionDays`, `logMaxEntries`, `logRotation`, `logSizeWarningMb` (6.8.0 Step 46: types plus a detail level) | on | off | off |
 | `settings.branding` | `/branding` writes; keys `appName`, `brandShowName` | on | off | off |
 | `settings.alerts` | `/alerts/channels` (the ntfy server; the mail server is `settings.emails` since 6.4.0 Step 19); keys `lowSpoolGrams`, `maintenanceLeadDays`, `maintenanceLeadHours`, `maintenanceLeadPrints` | on | off | off |
 | `users.manage` | `/users`, `/roles`. `GET /users` also with `projects` manage, for a root's picked editors | on | off | off |

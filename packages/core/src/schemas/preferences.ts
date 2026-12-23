@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { REVIEW_POLICIES, UPDATE_CHANNELS } from "./enums.ts";
 import { DEVICE_SYNC_MODES } from "./hub.ts";
-import { LOG_LEVELS, LOG_MODULES } from "./logs.ts";
+import { LOG_DETAILS, LOG_LEVELS, LOG_MODULES } from "./logs.ts";
 
 export const LANGUAGES = ["en"] as const;
 export const UNIT_SYSTEMS = ["metric", "imperial"] as const;
@@ -143,10 +143,15 @@ const shape = {
   /** Off: nothing is written to the `logs` table and the Logs page leaves the menu. */
   logActive: z.boolean(),
   logLevels: z.array(z.enum(LOG_LEVELS)),
+  logDetail: z.enum(LOG_DETAILS),
   logModules: z.array(z.enum(LOG_MODULES)),
   /** Pruned hourly: older lines first, then the oldest beyond the max. */
   logRetentionDays: z.number().int().min(1).max(365),
   logMaxEntries: z.number().int().min(100).max(1_000_000),
+  /** On: entries older than `logRetentionDays` and beyond `logMaxEntries` are removed every hour, and no size alert is raised. Off: nothing is removed, and `logSizeWarningMb` raises the size alert (Step 46g). */
+  logRotation: z.boolean(),
+  /** With rotation off: an alert at every N MB of logs; null = no warning. */
+  logSizeWarningMb: z.number().int().min(1).max(100_000).nullable(),
   /** stable: releases from `main`; dev: pre-releases from `dev` too (ADR-0009). */
   updateChannel: z.enum(UPDATE_CHANNELS),
 };
@@ -233,10 +238,13 @@ export const PREFERENCE_DEFAULTS: z.infer<typeof preferencesSchema> = {
   backupAuto: true,
   backupKeep: 7,
   logActive: false,
-  logLevels: ["info", "success", "warn", "error"],
+  logLevels: ["error"],
+  logDetail: "minimum",
   logModules: [...LOG_MODULES],
   logRetentionDays: 14,
   logMaxEntries: 10_000,
+  logRotation: true,
+  logSizeWarningMb: 100,
   updateChannel: "stable",
   dashboardLayout: [
     widget("printerStatus"),

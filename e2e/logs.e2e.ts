@@ -22,6 +22,12 @@ test("logs: settings in the gear page; off says so; on records entries by module
   await expect(page.getByLabel("Log active")).toBeChecked();
   await saveChanges(page);
 
+  // The default keeps Error lines only (Step 46b adds the field to pick Info here).
+  await app.api("PATCH", "/api/preferences", {
+    logLevels: ["info", "success", "warn", "error"],
+    logDetail: "normal",
+  });
+
   await app.api("POST", "/api/clients", { name: "Ana", mobile: "911" });
   await app.api("POST", "/api/clients", { name: "Rui", mobile: "911" }).catch(() => {}); // 409 -> warn
 
