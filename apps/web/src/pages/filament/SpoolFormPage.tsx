@@ -155,13 +155,11 @@ export function SpoolForm({
       onSubmit={onSubmit}
       className={twoColumns ? formGrid : "grid gap-4 sm:max-w-md"}
     >
-      {field(
-        "number",
-        "filament:spools.number",
-        { type: "number", min: 1, step: 1, defaultValue: spool?.number },
-        spool ? undefined : t("filament:spools.numberHint"),
-      )}
-      <FormField label={t("filament:spools.filament")} hint={t("filament:spools.filamentHint")}>
+      <FormField
+        label={t("filament:spools.filament")}
+        hint={t("filament:spools.filamentHint")}
+        className={twoColumns ? fullRow : undefined}
+      >
         {(p) => (
           <Combobox
             {...p}
@@ -188,6 +186,12 @@ export function SpoolForm({
           />
         )}
       </FormField>
+      {field(
+        "number",
+        "filament:spools.number",
+        { type: "number", min: 1, step: 1, defaultValue: spool?.number },
+        spool ? undefined : t("filament:spools.numberHint"),
+      )}
       {/* key: the fields are uncontrolled, so a pick remounts them with the color's values. */}
       <Fragment key={picked?.id ?? "none"}>
         <CatalogSelect

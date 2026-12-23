@@ -49,7 +49,7 @@ You switch a source on in **Settings → Integrations**, or in **Settings → Hu
 
 ### The Open Filament Database card
 
-The [Open Filament Database](Open-Filament-Database.md) card says which copy the app has: *Version 2026.12.22, shipped with the app*, or *Version …, downloaded on <date>* once a newer copy is downloaded. With **Catalog** manage, **Check for a newer version** asks the database; it answers **You have the latest version.** or **Updated to version …**, and offline says the app keeps using its copy. Its lines are **Filament brands**, **Filament materials**, **Filament names** and **Filament colors**, synced like any other line. When a line is set to **Everything**, the card says a sync then adds every brand and color of the database (about 16,700 colors). The credit at the bottom links to the database.
+The [Open Filament Database](Open-Filament-Database.md) card says which copy the app has: *Version 2026.12.22, shipped with the app*, or *Version …, downloaded on `<date>`* once a newer copy is downloaded. With **Catalog** manage, **Check for a newer version** asks the database; it answers **You have the latest version.** or **Updated to version …**, and offline says the app keeps using its copy. Its lines are **Filament brands**, **Filament materials**, **Filament names** and **Filament colors**, synced like any other line. When a line is set to **Everything**, the card says a sync then adds every brand and color of the database (about 16,700 colors). The credit at the bottom links to the database.
 
 ### Choose brands
 
