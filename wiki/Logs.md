@@ -21,18 +21,18 @@ The tab shows a table called **Logs**, newest first. It refreshes by itself ever
 | Column | What it shows |
 |---|---|
 | **Time** | When it happened, in your date and time format |
-| **Level** | **Info**, **Success**, **Warning** or **Error**. Warnings and errors are coloured |
+| **Type** | **Info**, **Success**, **Warning** or **Error**. Warnings and errors are coloured |
 | **Module** | The part of the app that wrote it |
 | **User** | Who did it. Empty for background jobs, such as an automatic sync |
 | **Message** | What happened. A message with a small arrow opens to show its details |
 
-The search box in **Filters & Order** above the table finds entries by words in the message. The other columns have filters, so you can narrow the list by time, level, module or user. The filters stay in the address, so a filtered list can be bookmarked.
+The search box in **Filters & Order** above the table finds entries by words in the message. The other columns have filters, so you can narrow the list by time, type, module or user. The filters stay in the address, so a filtered list can be bookmarked.
 
 Credentials, tokens and passwords are never written to the log.
 
-### Levels
+### Types
 
-| Level | Use |
+| Type | Use |
 |---|---|
 | **Info** | Normal events |
 | **Success** | Something finished well, such as a sync or a backup |
@@ -49,15 +49,28 @@ Credentials, tokens and passwords are never written to the log.
 
 ## Logs settings
 
-The gear opens **Logs settings**, a single card. Changes wait for **Save** at the bottom of the page, see [Save your changes](Settings-General.md#save-your-changes).
+The gear opens **Logs settings**, a card with two columns on a wide screen. Changes wait for **Save** at the bottom of the page, see [Save your changes](Settings-General.md#save-your-changes).
 
 | Field | What it means | Default |
 |---|---|---|
 | **Log active** | Turns logging on and off | Off |
-| **Levels to keep** | Which of the four levels are written | **Error** |
+| **Types to keep** | Which of the four types are written | **Error** |
+| **Detail** | How much each entry holds, and which entries are kept at all | **Minimum** |
 | **Modules to log** | Which parts of the app write entries. Untick a module to leave it out | All modules |
-| **Keep for (days)** | Older entries are removed every hour. 1 to 365 | 14 |
-| **Maximum entries** | The oldest entries beyond this are removed every hour. 100 to 1,000,000 | 10,000 |
+| **Log rotation** | On: old entries are removed every hour by age and by count, so no size warning is raised | On |
+| **Keep for (days)** | While rotation is on: older entries are removed every hour. 1 to 365 | 14 |
+| **Maximum entries** | While rotation is on: the oldest entries beyond this are removed every hour. 100 to 1,000,000 | 10,000 |
+| **Size warning** | While rotation is off: an alert each time the logs grow by this much; nothing is removed then | Every 100 MB |
+
+**Detail** offers three levels:
+
+| Detail | What is stored |
+|---|---|
+| **Minimum** | Changes and the results of background jobs, each in one line that says what happened, with the reason for errors |
+| **Normal** | Also jobs starting, refused requests and the details of each entry: records, counts, durations, the fields that changed |
+| **Debug** | Everything: also every page read and the request data, for finding a problem. Fills the log fast |
+
+**Size warning** offers **No warning**, or **Every 50, 100, 250, 500 or 1000 MB**.
 
 The (i) icon next to **Log active** says **Keeps a record of what the app does in its database, for troubleshooting. Credentials are never written.** A number outside its range stops **Save** and says what it needs.
 
@@ -68,9 +81,10 @@ Entries live in the app's database, so they are kept with your data and included
 ### Record a problem for a bug report
 
 1. Open **Settings**, then **Logs**, and press the gear.
-2. Turn on **Log active** and tick the levels you want under **Levels to keep**.
+2. Turn on **Log active**, tick every type under **Types to keep** and pick **Debug** in **Detail**.
 3. Do the thing that fails.
-4. Open the **Logs** tab and filter **Level** to **Error** and **Warning**. Open the message to see its details.
+4. Open the **Logs** tab and filter **Type** to **Error** and **Warning**. Open the message to see its details.
+5. Go back to **Error** and **Minimum** when you are done.
 
 ### Find what one person did
 
@@ -80,7 +94,7 @@ Entries live in the app's database, so they are kept with your data and included
 ### Keep the log small
 
 1. Open the gear.
-2. Keep only the levels you need ticked, untick the modules you don't need, and lower **Keep for (days)** or **Maximum entries**.
+2. Keep only the types you need ticked, untick the modules you don't need, keep **Log rotation** on, and lower **Keep for (days)** or **Maximum entries**.
 
 ## Related settings
 
@@ -91,14 +105,14 @@ Entries live in the app's database, so they are kept with your data and included
 
 - Entries of a request show the user who made it. Background jobs have no user.
 - Log entries only appear for what happens while **Log active** is on.
-- Ticking every level fills the log fast. Go back to **Error** when you are done.
+- Ticking every type, or picking **Debug** in **Detail**, fills the log fast. Go back to **Error** and **Minimum** when you are done.
 
 ## Problems and fixes
 
 | What you see | What to do |
 |---|---|
 | **Logging is off** | Turn on **Log active** in Logs settings |
-| **No log entries** | Do something in the app, or check the **Levels to keep** and **Modules to log** |
+| **No log entries** | Do something in the app, or check the **Types to keep** and **Modules to log** |
 | **Couldn't load the logs.** | Check the connection to the server, then reload |
 | An entry I expect is missing | Its level or module is unticked, or it is older than **Keep for (days)** |
 | The tab is missing | You need the **Logs** right |

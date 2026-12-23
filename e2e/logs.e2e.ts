@@ -1,7 +1,7 @@
 import { expect, test } from "./fixtures.ts";
-import { saveChanges } from "./helpers.ts";
+import { pick, saveChanges } from "./helpers.ts";
 
-test("logs: settings in the gear page; off says so; on records entries by module and level", async ({
+test("logs: settings in the gear page; off says so; on records entries by type and detail", async ({
   page,
   app,
 }) => {
@@ -15,29 +15,70 @@ test("logs: settings in the gear page; off says so; on records entries by module
   await logsLink.click();
   await expect(page.getByText("Logging is off")).toBeVisible();
 
-  // Log active is switched on the gear page.
+  // The gear page: two columns on a wide screen (default width 1280 px).
   await page.getByRole("link", { name: "Logs settings" }).click();
   await expect(page).toHaveURL(/\/logs\/settings$/);
+  const activeX = (await page.getByLabel("Log active").boundingBox())?.x ?? -1;
+  const modulesX = (await page.getByText("Modules to log").boundingBox())?.x ?? -1;
+  expect(modulesX).toBeGreaterThan(activeX);
+
+  // Log active is switched on the gear page; Info and Warning ticked (default is Error only),
+  // Detail Normal so the rows carry details.
   await page.getByLabel("Log active").click();
   await expect(page.getByLabel("Log active")).toBeChecked();
+  await page.getByLabel("Info", { exact: true }).click();
+  await expect(page.getByLabel("Info", { exact: true })).toBeChecked();
+  await page.getByLabel("Warning", { exact: true }).click();
+  await expect(page.getByLabel("Warning", { exact: true })).toBeChecked();
+  await pick(page.getByLabel("Detail", { exact: true }), "Normal");
   await saveChanges(page);
-
-  // The default keeps Error lines only (Step 46b adds the field to pick Info here).
-  await app.api("PATCH", "/api/preferences", {
-    logLevels: ["info", "success", "warn", "error"],
-    logDetail: "normal",
-  });
 
   await app.api("POST", "/api/clients", { name: "Ana", mobile: "911" });
   await app.api("POST", "/api/clients", { name: "Rui", mobile: "911" }).catch(() => {}); // 409 -> warn
 
   await page.goto("/settings/logs");
   const table = page.getByRole("table", { name: "Logs" });
+  await expect(table.getByRole("columnheader", { name: "Type" })).toBeVisible();
   await expect(table.getByText("POST /api/clients 201")).toBeVisible();
   const row = (text: string) => table.getByRole("row").filter({ hasText: text });
   await expect(row("POST /api/clients 409")).toContainText("Warning");
   await expect(row("POST /api/clients 201")).toContainText("Clients");
 
+  // Detail Minimum: the next POST's row holds no details, so it shows no arrow.
+  await page.goto("/logs/settings");
+  await pick(page.getByLabel("Detail", { exact: true }), "Minimum");
+  await saveChanges(page);
+  await app.api("POST", "/api/clients", { name: "Zé", mobile: "912" });
+  await page.goto("/settings/logs");
+  const rows = page.getByRole("table", { name: "Logs" }).getByRole("row");
+  const plain = rows.filter({ hasText: "POST /api/clients 201" }).first();
+  await expect(plain).toContainText("Clients");
+  await expect(plain.locator("details")).toHaveCount(0);
+
+  // Log rotation off: the two removal fields give way to the size warning (default Every 100 MB).
+  await page.goto("/logs/settings");
+  await expect(page.getByLabel("Keep for (days)")).toBeVisible();
+  await expect(page.getByLabel("Maximum entries")).toBeVisible();
+  await page.getByLabel("Log rotation").click();
+  await expect(page.getByLabel("Log rotation")).not.toBeChecked();
+  await expect(page.getByLabel("Keep for (days)")).toHaveCount(0);
+  const size = page.getByLabel("Size warning", { exact: true });
+  await expect(size).toHaveValue("Every 100 MB");
+  await pick(size, "No warning");
+  await expect(size).toHaveValue("No warning");
+  await saveChanges(page);
+  await page.reload();
+  await expect(size).toHaveValue("No warning");
+  const prefs = await app.api<{ values: { logSizeWarningMb: number | null } }>(
+    "GET",
+    "/api/preferences",
+  );
+  expect(prefs.values.logSizeWarningMb).toBeNull();
+  await page.getByLabel("Log rotation").click();
+  await expect(page.getByLabel("Log rotation")).toBeChecked();
+  await saveChanges(page);
+
+  // Logging off: nothing new is recorded.
   await page.goto("/logs/settings");
   await page.getByLabel("Log active").click();
   await expect(page.getByLabel("Log active")).not.toBeChecked();

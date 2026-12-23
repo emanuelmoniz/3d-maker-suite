@@ -10,7 +10,7 @@
   "clearConfirm": "Every log entry is deleted. This can't be undone.",
   "columns": {
     "time": "Time",
-    "level": "Level",
+    "level": "Type",
     "module": "Module",
     "actor": "User",
     "message": "Message"
@@ -20,6 +20,11 @@
     "success": "Success",
     "warn": "Warning",
     "error": "Error"
+  },
+  "details": {
+    "minimum": "Minimum",
+    "normal": "Normal",
+    "debug": "Debug"
   },
   "modules": {
     "system": "System",

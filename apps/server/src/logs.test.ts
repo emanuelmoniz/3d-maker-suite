@@ -207,6 +207,13 @@ describe("logs", () => {
     expect(rows()).toHaveLength(0);
   });
 
+  it("keeps No warning (null) instead of falling back to the default", async () => {
+    const { req } = await setup();
+    await req("PATCH", "/api/preferences", { logSizeWarningMb: null });
+    const p = (await req("GET", "/api/preferences")).json().values;
+    expect(p.logSizeWarningMb).toBeNull();
+  });
+
   it("maps API prefixes to modules", () => {
     expect(moduleOf("/api/printer-models/x")).toBe("printers");
     expect(moduleOf("/api/costs?x=1")).toBe("quotes");

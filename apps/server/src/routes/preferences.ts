@@ -1,11 +1,12 @@
 import {
+  PREFERENCE_DEFAULTS,
   type Preferences,
   preferencesPatchSchema,
   preferencesResponseSchema,
   USER_PREFERENCE_KEYS,
 } from "@3d-maker-suite/core";
 import { type Db, schema } from "@3d-maker-suite/db";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { HttpError } from "../errors.ts";
 import { defaultAccent } from "../lib/accent.ts";
@@ -14,6 +15,7 @@ import { readPreferences as read } from "../lib/preferences.ts";
 
 const { settings, userSettings } = schema;
 const OWN: readonly string[] = USER_PREFERENCE_KEYS;
+const DEFAULT_ENTRIES: Record<string, unknown> = PREFERENCE_DEFAULTS;
 
 export const preferencesRoutes =
   (
@@ -61,13 +63,18 @@ export const preferencesRoutes =
                   set: { value },
                 })
                 .run();
-            // null (= unset) is stored as no row, since `settings.value` is NOT NULL.
-            else if (value === null) tx.delete(settings).where(eq(settings.key, key)).run();
-            else
+            // null (= unset) is stored as no row, since `settings.value` is NOT NULL; but a key whose
+            // default isn't null keeps a row holding JSON null, or the default would come back.
+            else if (value === null && DEFAULT_ENTRIES[key] == null)
+              tx.delete(settings).where(eq(settings.key, key)).run();
+            else {
+              // Drizzle would bind a JS null as SQL NULL, so JSON null is written as text.
+              const json = value === null ? sql`'null'` : value;
               tx.insert(settings)
-                .values({ key, value })
-                .onConflictDoUpdate({ target: settings.key, set: { value } })
+                .values({ key, value: json })
+                .onConflictDoUpdate({ target: settings.key, set: { value: json } })
                 .run();
+            }
           }
         });
         onSaved?.(read(db), req.body);

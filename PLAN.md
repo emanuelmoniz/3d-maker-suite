@@ -18,7 +18,7 @@ Only the plan in progress lives here. Earlier plans: 6.6.0 is in its release com
 | 46e | Background jobs in the log: projects, slicing, backups, alerts, updates and pruning | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 46d | Background jobs in the log: integrations, and the server's start | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 46c | API calls in the log: what was done, to which record, and why it failed | todo | none | - | Sonnet | High | Opus | High |
-| 46b | Logs settings in two columns: Types to keep, the Detail level, Log rotation or a size warning; the Logs page's Type column | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 46b | Logs settings in two columns: Types to keep, the Detail level, Log rotation or a size warning; the Logs page's Type column | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 46 | Log types and detail levels: what is stored, and the upgrade to Error + Minimum | ✅ verified | none | - | Sonnet | High | Opus | High |
 | 31 | README: a Credits section | ✅ verified | Qwen | low | Haiku | Low | Sonnet | Medium |
 | 30 | Footer: credit the Open Filament Database while its integration is on | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
@@ -674,7 +674,7 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 
 
 ### Step 46b - Logs settings in two columns: Types to keep, the Detail level, Log rotation or a size warning; the Logs page's Type column
-**Status:** todo
+**Status:** verified
 **Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
 **Needs:** Step 46
 **Read first:** `apps/web/src/pages/settings/LogSection.tsx` (the whole card) · `apps/web/src/pages/settings/ConfigPages.tsx` lines 143-156 (a `FormField` with a `Combobox` in a settings draft) · `apps/web/src/locales/en/settings.json` `"logs"` · `apps/web/src/locales/en/logs.json` · `e2e/logs.e2e.ts` · `wiki/Logs.md`
@@ -700,8 +700,8 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 **Commit:** `feat(logs): Logs settings in two columns, with types, detail, rotation and a size warning`
 **Handoff:** -
 **Fix list:** -
-**Verify log:** -
-
+**Verify log:**
+- Round 1 · verified · small fixes · PATCH /api/preferences now keeps null as JSON null for keys whose default isn't null (No warning persisted; was a 500 on a naive insert and read back as 100); server test and the e2e assert it
 
 ### Step 46c - API calls in the log: what was done, to which record, and why it failed
 **Status:** todo

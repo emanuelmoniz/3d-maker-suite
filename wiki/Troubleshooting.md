@@ -18,10 +18,10 @@ The install folders are listed on the page for your system, for example [Install
 ### Turn on the app's log
 
 1. Open **Settings → Logs** and click the gear button.
-2. Choose the **Levels to keep**: info, success, warn and error (only error by default).
+2. Choose the **Types to keep**: info, success, warn and error (only error by default), and the **Detail** level (Minimum by default).
 3. Choose the **Modules to log**, such as printers, prints, import, integrations and backups.
 4. Set **Keep for (days)** (default 14) and **Maximum entries** (default 10,000). Older entries are removed every hour.
-5. Do the thing that fails, then reopen the tab and filter by time, level or module.
+5. Do the thing that fails, then reopen the tab and filter by time, type or module.
 
 The log is stored with your data, so a backup includes it. Passwords, tokens and keys are never written to it.
 
