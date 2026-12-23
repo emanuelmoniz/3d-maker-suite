@@ -2,6 +2,34 @@
 
 All notable changes are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [6.8.0] - 2026-12-23
+
+Stable release of 6.8.0. Lists everything since 6.7.0; the notes merge the sections of its two pre-releases (6.8.0-alpha.1 and alpha.2). Back up before updating. Migrations 0182 and 0183 run on update: they rebuild the logs and alerts tables. Updating keeps all other data. Connectors update to the hub's version. This release publishes the wiki and the documentation site.
+
+### Added
+- **Spool form**: picks the spool's name, color name and color from the Catalog, shows the color's codes and offers a new one to the Catalog
+- **A `#` column** comes first, linked, in the lists of printers, accessories, projects, prints and spools, with a number filter; the name column shows the name alone
+- **Catalog**: search and order filament colors by color name; edit a code's weight and refill and suggest the correction to the database; the color form in three columns
+- **Spool page** shows its codes, links its color and copies the hex
+
+### Changed
+- Printer, accessory, project, print, spool, quote and order names and numbers have no leading zeros
+- The spool list's Color column sorts by color name
+- Logs settings is one full-width card
+
+### Fixed
+- The database's weight and refill reach the colors' codes
+- The Code not found panel shows the code that was read
+
+### Filament data
+Filament data: Open Filament Database 2026.12.23.
+
+### Not tested on real hardware
+- Scanning boxes with a phone's camera, live and from a photo (R17)
+- A short spool's print on the review, and a slot that ran empty mid-print (R16)
+- The items still open from 6.7.0 (R1 to R15), as listed in `plans/real-world-tests.md`
+- The log size alert and the log statistics on a real install that has grown large
+
 ## [6.8.0-alpha.2] - 2026-12-23
 
 Pre-release of 6.8.0. Lists what changed since 6.8.0-alpha.1. Back up before updating. Migrations 0182 and 0183 run on update: they rebuild the logs and alerts tables. Updating keeps all other data. Connectors update to the hub's version. This pre-release does not publish the wiki or the documentation site.

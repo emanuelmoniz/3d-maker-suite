@@ -10,7 +10,7 @@ Only the plan in progress lives here. Earlier plans: 6.6.0 is in its release com
 
 | Step | Title | Status | Local builder | Effort | Claude builder | Effort | Verifier | Effort |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Release 6.8.0 | Docs, push & stable release | todo | none | - | Haiku | Low | none | - |
+| Release 6.8.0 | Docs, push & stable release | ✅ verified | none | - | Haiku | Low | none | - |
 | 45 | Closing: 6.8.0's screens, the sideways test again, and new screenshots | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 66 | Spool form: Barcode and Filament code filled from the Catalog color, and a new code offered to it | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 65 | Spool form: Name and Color name picked from the Catalog, with Add buttons | ✅ verified | Qwen | xhigh | Sonnet | High | Opus | High |
@@ -1540,7 +1540,7 @@ e2e `e2e/emails.e2e.ts` lines 880-887: replace the "Delete messages" block with 
 
 
 ### Release 6.8.0 - Docs, push & stable release
-**Status:** todo
+**Status:** verified
 **Local builder:** none · **Claude builder:** Haiku · Low · **Verifier:** none (the release checks are its verification)
 **Scope:** `/release stable 6.8.0`: CHANGELOG (everything since 6.7.0, with the Open Filament Database version of the bundled copy), version `6.8.0` in root, `apps/*` and `packages/*`, README Status line, docs naming the version, `pnpm filaments:update` (Step 21b), `pnpm version:check`, the full suite by the timeout rules. Commit on `dev`, fast-forward `main` to `dev`, push both, tag `v6.8.0` on `main`. Check the run, the release and the wiki.
 **Done when:** steps 19 to 26b, 30, 31, 46 to 46g, 47, 48 to 66 and 45 are `verified`; `main`, `dev` and the tag are pushed; the workflow is green; the release is the latest.

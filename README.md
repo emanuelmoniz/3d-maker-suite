@@ -146,7 +146,7 @@ The npm packages the app builds on (React, Fastify, Drizzle, Three.js and others
 
 ## Status
 
-Version 6.8.0-alpha.2. English only for now; the code is ready for more languages (see [CONTRIBUTING.md](CONTRIBUTING.md)).
+Version 6.8.0. English only for now; the code is ready for more languages (see [CONTRIBUTING.md](CONTRIBUTING.md)).
 
 ## License
 
