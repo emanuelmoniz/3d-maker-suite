@@ -166,7 +166,7 @@ test("quote from a project: filled, preset changed, sliced, file added, saved, r
 
   await page.getByLabel("Prints", { exact: true }).fill("2");
   await page.getByRole("button", { name: "Save quote" }).click();
-  const heading = page.getByRole("heading", { name: `${Y}/001`, level: 1 });
+  const heading = page.getByRole("heading", { name: `${Y}/1`, level: 1 });
   await expect(heading).toBeVisible();
   const price = page.getByRole("region", { name: "Price" }).locator("dl");
   const saved = { cost: await cost.textContent(), price: await price.textContent() };
@@ -175,7 +175,7 @@ test("quote from a project: filled, preset changed, sliced, file added, saved, r
   await page.getByRole("link", { name: "Back" }).click();
   await page
     .getByRole("table", { name: "Saved quotes" })
-    .getByRole("link", { name: `${Y}/001` })
+    .getByRole("link", { name: `${Y}/1` })
     .click();
   await expect(heading).toBeVisible();
   await expect(page.getByLabel("Prints", { exact: true })).toHaveValue("2");
@@ -208,7 +208,7 @@ test("a quote's defaults set one spool on every slot, saved with the quote", asy
   await expect(spools.first()).toHaveValue(/#ff0000/);
 
   await page.getByRole("button", { name: "Save quote" }).click();
-  await expect(page.getByRole("heading", { name: `${Y}/001`, level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: `${Y}/1`, level: 1 })).toBeVisible();
   await page.reload();
   await openSections(page, "(File) Benchy.3mf", "Defaults", "Configurations");
   await expandPlates(page);
@@ -256,7 +256,7 @@ test("a print typed in by hand gets its printer's production cost options, saved
   await expect(cost.getByText("Left out of this print: energy.")).toBeVisible();
 
   await page.getByRole("button", { name: "Save quote" }).click();
-  await expect(page.getByRole("heading", { name: `${Y}/001`, level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: `${Y}/1`, level: 1 })).toBeVisible();
   await page.reload();
   await expect(hours).toHaveValue("1200");
   await expect(options.getByRole("switch", { name: "Energy" })).not.toBeChecked();
@@ -266,12 +266,12 @@ test("a print typed in by hand gets its printer's production cost options, saved
 test("quote with nothing picked: saves and reopens", async ({ page }) => {
   await page.goto("/quotes/new");
   await page.getByRole("button", { name: "Save quote" }).click();
-  const heading = page.getByRole("heading", { name: `${Y}/001`, level: 1 });
+  const heading = page.getByRole("heading", { name: `${Y}/1`, level: 1 });
   await expect(heading).toBeVisible();
   await page.getByRole("link", { name: "Back" }).click();
   await page
     .getByRole("table", { name: "Saved quotes" })
-    .getByRole("link", { name: `${Y}/001` })
+    .getByRole("link", { name: `${Y}/1` })
     .click();
   await expect(heading).toBeVisible();
   await expect(page.getByLabel("Prints", { exact: true })).toHaveValue("1");
@@ -314,7 +314,7 @@ test("a quote saved before plates opens with its numbers", async ({ page, app })
   // Old links (the page was "Costs") land on the quote too.
   await page.goto(`/costs?quote=${q.id}`);
   await expect(page).toHaveURL(new RegExp(`/quotes/${q.id}$`));
-  await expect(page.getByRole("heading", { name: `${Y}/001`, level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: `${Y}/1`, level: 1 })).toBeVisible();
   await expect(page.getByLabel("Prints", { exact: true })).toHaveValue("3");
   await expect(page.getByLabel("Print time (minutes)")).toHaveValue("60");
   const price = page.getByRole("region", { name: "Price" });
@@ -423,12 +423,12 @@ test("a project, a file and a print by hand count their own number of times", as
   await expect(perPrint).toHaveText(/7[.,]00/);
 
   await page.getByRole("button", { name: "Save quote" }).click();
-  const heading = page.getByRole("heading", { name: `${Y}/001`, level: 1 });
+  const heading = page.getByRole("heading", { name: `${Y}/1`, level: 1 });
   await expect(heading).toBeVisible();
   await page.getByRole("link", { name: "Back" }).click();
   await page
     .getByRole("table", { name: "Saved quotes" })
-    .getByRole("link", { name: `${Y}/001` })
+    .getByRole("link", { name: `${Y}/1` })
     .click();
   await expect(heading).toBeVisible();
   await expect(energy).toHaveText(/7[.,]00/);

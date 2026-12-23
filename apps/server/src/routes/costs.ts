@@ -344,7 +344,7 @@ export const costsRoutes =
         });
         const page = listPage(db, quotes, q, {
           sort: {
-            // "2026/001": by year, then by number in the year.
+            // "2026/1": by year, then by number in the year.
             name: sql`${quotes.year} * 100000 + ${quotes.number}`,
             client: sql`(SELECT ${clients.name} FROM ${clients} WHERE ${clients.id} = ${quotes.clientId})`,
             // Its first project by name, among those the user may see.

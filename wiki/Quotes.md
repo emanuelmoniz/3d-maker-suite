@@ -37,7 +37,7 @@ The table is called **Saved quotes**:
 
 | Column | What it shows |
 |---|---|
-| **Quote** | The year and number, for example `2026/001`. Opens the quote. Sorts by year, then number, and filters by the text. While the quote is valid (today is on or before its **Valid until**), an **Outdated** pill follows the number when a project [changed after the quote was saved](#a-saved-quotes-page) (hint: "Project changed after quote was issued") |
+| **Quote** | The year and number, for example `2026/1`. Opens the quote. Sorts by year, then number, and filters by the text. While the quote is valid (today is on or before its **Valid until**), an **Outdated** pill follows the number when a project [changed after the quote was saved](#a-saved-quotes-page) (hint: "Project changed after quote was issued") |
 | **Client** | The client, linked. Sorts and filters by client |
 | **Projects** | Every project of the quote, linked. Sorts by the first, and filters by project |
 | **Created** | The date. Filters by date |
@@ -244,7 +244,7 @@ With a typed price or labour in [Quote lines](#quote-lines), the card shows the 
 
 The other fields of the form sit in their own sections: **Client**, **Client reference**, **Valid until** and **Status** in the [Client](#client) card, **Prints** in **Pricing**, and **Document template** in the [quote document](#the-quote-document) section.
 
-A quote has no name. Saving a new one gives it the year and the next number of that year, such as `2026/001`; the numbers start again at `001` each year. The page's title shows it, and it can't be changed.
+A quote has no name. Saving a new one gives it the year and the next number of that year, such as `2026/1`; the numbers start again at `1` each year. The page's title shows it, and it can't be changed.
 
 - **Save quote** saves a new quote and opens its page.
 - On a saved quote the buttons are **Save changes** (**Changes saved.**) and **Save as new**, which keeps the old one and makes a copy with the current values and the next number.
@@ -329,7 +329,7 @@ What the built-in template holds (a template can change the paper, layout and co
 |---|---|
 | Company, top left | Your company logo, then under it the template's company block (right of the window with the **US envelope (#10)** layout). The built-in one has, from [Company branding](Settings-General.md#company-branding): the company name, the address lines, the postal code and city (`1000-001 Lisbon`), the country, the NIF (as **VAT**), then the email, phone and website. Empty fields are left out |
 | Client, right | The template's client block: the client's name and address (the two lines, postal code and city, and country), placed for the right window of a DL envelope (110 mm from the left, 50 mm from the top, 85 × 40 mm), so a folded printout can be posted as it is. With **US envelope (#10)**, on the left for a US #10 envelope's window; with **Blank**, at the top of the page, above the logo. What doesn't fit in the window is cut. With **No client**, the template's **Generic client name** |
-| **Quote** | The template's title, then on one line the **Number** (`2026/001`) on the left, the **Date** it was made in the middle and **Valid until** on the right margin |
+| **Quote** | The template's title, then on one line the **Number** (`2026/1`) on the left, the **Date** it was made in the middle and **Valid until** on the right margin |
 | **Client details** | The client's **VAT number**, **Email** and **Phone** (its mobile), on one line laid out the same way. Not shown with **No client**, or when a template made before version 6.5 turned it off |
 | Text above the lines | The template's text, if it has one |
 | Lines | One per part of the print: each project, named after it as the quote was saved (no project number) or after its [typed name](#quote-lines), each uploaded file named after it, the print typed in by hand, then any [added lines](#quote-lines), then **Labor** — or the labour row's typed name — holding the labor per print and the [project labor](#pricing) in one line. A quote with no part of the print has no production row, and a [removed](#quote-lines) line is not on the document: a removed labour leaves out the **Labor** row. The built-in template's columns are **Description**, **Qty** (the prints, or the labor hours), **Unit price**, **Tax** (the line's percent, with **incl.** when the price holds it) and **Amount**; a template can [show others](Documents.md#lines-table) |
@@ -341,7 +341,7 @@ A production line is a part's share of the production price of one print: its pr
 
 A line with a [typed price](#quote-lines), an added line, and typed labour show their typed amounts as their own: Qty `1`, the typed price as the unit price, and no share of the margin or markup.
 
-The downloaded file is named after the quote, with a dash for the slash: `2026-001.pdf`.
+The downloaded file is named after the quote, with a dash for the slash: `2026-1.pdf`. Documents made before 6.8.0 keep the number as it was printed, for example `2026/001`; **Make document** writes the new form.
 
 The PDF is kept with the quote in the data folder (`quote-docs`), so [backups](Backups-and-Restore.md) carry it, and it goes when the quote is deleted. Only the last one is kept.
 
@@ -355,7 +355,7 @@ The PDF is kept with the quote in the data folder (`quote-docs`), so [backups](B
 | **To** | One or more addresses. Starts with the picked template's [**To**](Emails.md#recipients): the built-in one gives the client's email | Yes | `ana@example.com` |
 | **Cc**, **Bcc** | More addresses each, starting with the template's. When it has none, press **Cc/Bcc** to show them. **Bcc** addresses get the email but aren't shown to the others | No | `sales@example.com` |
 | **Template** | A **Quote** [email template](Emails.md#email-templates): the default first, marked **(default)**. Picking another one fills **To**, **Cc**, **Bcc**, **Subject** and **Message** again, and puts back that template's sender name | Yes | `Quote (default)` |
-| **Subject** | Filled from the template, with the quote's values. You can change it | Yes | `Quote 2026/001 from Acme` |
+| **Subject** | Filled from the template, with the quote's values. You can change it | Yes | `Quote 2026/1 from Acme` |
 | **Message** | The template's texts with the quote's values in. Each text, and each column, is written here in the same editor as the template's, for this email only. Buttons, the logo and the layout stay the template's: change those in the template | No | `Hello Ana, …` |
 
 - Type an address and press Enter, a comma or a semicolon, or leave the field, and it becomes a chip with a remove button. Pasting several addresses at once adds them all. Backspace in the empty field takes the last one back to edit.
@@ -363,7 +363,7 @@ The PDF is kept with the quote in the data folder (`quote-docs`), so [backups](B
 - A template's `{{client.email}}` or `{{company.email}}` is replaced by the address. With no value, such as a client without an email or a quote without a client, it is left out, and the field says **Left out, no value on this quote: `{{client.email}}`**.
 - What you change in **To**, **Cc** or **Bcc** is for this email only. If you then pick another **Template**, your addresses stay and the window asks **You changed To, Cc or Bcc. Replace them with those of {name}?**, with **Use the template's** and **Keep mine**. Untouched, they are replaced without asking.
 - The email goes to exactly the addresses in the window.
-- The **Preview** beside the message shows the email as it goes out, at **Desktop** or **Phone** width, and the line under them names the PDF: **Attached: 2026-001.pdf**. On a narrow screen, switch with **Write** and **Preview**.
+- The **Preview** beside the message shows the email as it goes out, at **Desktop** or **Phone** width, and the line under them names the PDF: **Attached: 2026-1.pdf**. On a narrow screen, switch with **Write** and **Preview**.
 - **Edit template** opens the template in [Settings → Emails](Emails.md#the-editor). It shows for whoever has that right. A change there is used from the next time you open the window.
 - **Send** sends one email to everyone, with the PDF attached, through the mail server of [Emails](Emails.md#email-smtp), from its **From address**, and with the name shown in **From**. The address is always the mail server's; only the name changes.
 - A name changed in **From** is for that email only: the template keeps its own. Empty sends from the address alone. Up to 100 characters on one line, with no variable other than `{{app.name}}` and `{{company.name}}`; if it doesn't fit, the window says so and **Send** waits.

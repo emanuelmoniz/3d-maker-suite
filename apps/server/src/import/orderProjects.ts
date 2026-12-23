@@ -8,7 +8,6 @@ import {
 import { type Db, schema } from "@3d-maker-suite/db";
 import { and, asc, eq } from "drizzle-orm";
 import { HttpError } from "../errors.ts";
-import { PAD, padded } from "../lib/numbers.ts";
 import { find, projectRef, type Ref, refOf } from "./prints.ts";
 
 const { orderProjects, orders, prints } = schema;
@@ -20,7 +19,7 @@ const build = (db: Db): Look => ({
       .select({ id: orders.id, number: orders.number })
       .from(orders)
       .all()
-      .map((o) => ({ ...o, keys: [padded(o.number, PAD.order)] })),
+      .map((o) => ({ ...o, keys: [String(o.number)] })),
   ),
   projects: projectRef(db),
 });
@@ -59,7 +58,7 @@ export const orderProjectImport = {
         const project = look.projects.labels.get(l.projectId) ?? "";
         return {
           id: linkId(l.orderId, l.projectId),
-          label: `${padded(l.number, PAD.order)} · ${project}`,
+          label: `${l.number} · ${project}`,
           values: { order: l.number, project },
         };
       });

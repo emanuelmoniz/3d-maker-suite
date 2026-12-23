@@ -785,7 +785,7 @@ test("emails: a sent email is opened, downloaded and sent again", async ({ page,
   try {
     await setupMail(page, sink.port);
     const Y = new Date().getFullYear();
-    const pdf = `${Y}-001.pdf`;
+    const pdf = `${Y}-1.pdf`;
     const client = await app.api<{ id: string }>("POST", "/api/clients", {
       name: "Ana",
       mobile: "911",
@@ -810,7 +810,7 @@ test("emails: a sent email is opened, downloaded and sent again", async ({ page,
     const data = page.locator("dl");
     await expect(data).toContainText("Quote"); // Type
     await expect(data).toContainText("ana@client.test"); // To
-    await expect(data.getByRole("link", { name: `${Y}/001` })).toHaveAttribute(
+    await expect(data.getByRole("link", { name: `${Y}/1` })).toHaveAttribute(
       "href",
       `/quotes/${q.id}`,
     );
@@ -860,7 +860,7 @@ test("emails: a sent email is opened, downloaded and sent again", async ({ page,
     const row = page
       .getByRole("table")
       .getByRole("row")
-      .filter({ has: page.getByRole("link", { name: `${Y}/001` }) });
+      .filter({ has: page.getByRole("link", { name: `${Y}/1` }) });
     await expect(row).toContainText("Sent");
 
     // Delete attachments: the email says Deleted, and Send again goes out without them.

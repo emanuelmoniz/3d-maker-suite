@@ -10,7 +10,6 @@ import {
 import { type Db, schema } from "@3d-maker-suite/db";
 import { and, asc, eq, inArray, isNotNull, lt, or, sql } from "drizzle-orm";
 import { projectVisible, type Rights } from "./auth.ts";
-import { PAD, padded } from "./numbers.ts";
 
 const { quoteProjects, orders, projects, projectSlicePlates, taggings, tags } = schema;
 
@@ -21,13 +20,13 @@ export const quoteDocPath = (dataDir: string, id: string) => join(dataDir, QUOTE
 const { quotes } = schema;
 
 /**
- * "2026/001": the year the quote was made in, then its number in that year (6.4.0 Step 22; the
+ * "2026/1": the year the quote was made in, then its number in that year (6.4.0 Step 22; the
  * `quoteLabel` SQL in JS).
  */
 export const quoteTitle = (q: { year: number | null; number: number | null }) =>
-  `${q.year}/${padded(q.number, PAD.quote)}`;
+  `${q.year}/${q.number}`;
 
-/** The PDF's file name: "2026/001" can't be one, so "2026-001.pdf". */
+/** The PDF's file name: "2026/1" can't be one, so "2026-1.pdf". */
 export const quoteFileName = (q: { year: number | null; number: number | null }) =>
   `${quoteTitle(q).replace("/", "-")}.pdf`;
 

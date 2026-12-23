@@ -35,7 +35,7 @@ test("orders: create, statuses, prints from both sides, project and client pages
   await pick(page.getByLabel("Projects"), "1-Lamp");
   await page.getByLabel("Price").fill("120");
   await page.getByRole("button", { name: "Save" }).click();
-  await expect(page.getByRole("heading", { name: "Order 001" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Order 1" })).toBeVisible();
 
   // Statuses move from the order page.
   await pick(page.getByLabel("Status"), "In progress");
@@ -51,10 +51,10 @@ test("orders: create, statuses, prints from both sides, project and client pages
 
   // A print of another project, from the print form: that project joins the order.
   await page.goto(`/prints/${vasePrint.id}/edit`);
-  await pick(page.getByLabel("Order", { exact: true }), "Order 001");
+  await pick(page.getByLabel("Order", { exact: true }), "Order 1");
   await page.getByRole("button", { name: "Save" }).click();
-  await expect(page.getByRole("link", { name: "Order 001" })).toBeVisible();
-  await page.getByRole("link", { name: "Order 001" }).click();
+  await expect(page.getByRole("link", { name: "Order 1" })).toBeVisible();
+  await page.getByRole("link", { name: "Order 1" }).click();
   await expect(page.getByRole("link", { name: "2-Vase" }).first()).toBeVisible();
   await expect(page.getByText("Cost of 2 prints")).toBeVisible();
 
@@ -68,12 +68,12 @@ test("orders: create, statuses, prints from both sides, project and client pages
   // Listed on its project's and its client's pages.
   await page.goto(`/projects/${lamp.id}`);
   await expect(
-    page.getByRole("table", { name: "Orders" }).getByRole("link", { name: "001", exact: true }),
+    page.getByRole("table", { name: "Orders" }).getByRole("link", { name: "1", exact: true }),
   ).toBeVisible();
   await page.getByRole("table", { name: "Orders" }).getByRole("link", { name: "Ana" }).click();
   await expect(page.getByRole("heading", { name: "Ana" })).toBeVisible();
   await expect(
-    page.getByRole("table", { name: "Orders" }).getByRole("link", { name: "001", exact: true }),
+    page.getByRole("table", { name: "Orders" }).getByRole("link", { name: "1", exact: true }),
   ).toBeVisible();
 });
 
@@ -120,18 +120,16 @@ test("orders: create order from a quote fills client, project and price", async 
   await page.goto(`/quotes/${q.id}`);
   await page.getByRole("link", { name: "Create order" }).click();
   await expect(page.getByLabel("Quote", { exact: true })).toHaveValue(
-    `${new Date().getFullYear()}/001`,
+    `${new Date().getFullYear()}/1`,
   );
   await expect(page.getByLabel("Client")).toHaveValue("Ana");
   await expect(page.getByRole("listitem").filter({ hasText: "1-Lamp" })).toBeVisible();
   await expect(page.getByLabel("Price")).toHaveValue("123.45");
   await page.getByRole("button", { name: "Save" }).click();
-  await expect(page.getByRole("heading", { name: "Order 001" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Order 1" })).toBeVisible();
   // Its quote and its project.
   const details = page.locator("dl");
-  await expect(
-    details.getByRole("link", { name: `${new Date().getFullYear()}/001` }),
-  ).toBeVisible();
+  await expect(details.getByRole("link", { name: `${new Date().getFullYear()}/1` })).toBeVisible();
   await expect(details.getByRole("link", { name: "1-Lamp" })).toBeVisible();
 });
 
@@ -171,23 +169,23 @@ test("orders: an email per status is sent from the order's page and listed there
     // The window for In progress opens with its subject and the client in To, from its template.
     await page.getByRole("button", { name: "Send “In progress” email" }).click();
     const dialog = page.getByRole("dialog", { name: "Send order email: In progress" });
-    await expect(dialog.getByLabel("Subject")).toHaveValue("Order 001 from Acme: in progress");
+    await expect(dialog.getByLabel("Subject")).toHaveValue("Order 1 from Acme: in progress");
     await expect(dialog.getByText("ana@client.test")).toBeVisible();
     await dialog.getByRole("button", { name: "Send" }).click();
     await expect(dialog).toHaveCount(0);
     expect(sink.messages).toHaveLength(1);
     expect(sink.messages[0]?.to).toContain("ana@client.test");
-    expect(sink.messages[0]?.data).toContain("Subject: Order 001 from Acme: in progress");
+    expect(sink.messages[0]?.data).toContain("Subject: Order 1 from Acme: in progress");
 
     // Sending changes nothing on the order; the table lists the email, its subject opens it.
     await expect(page.getByLabel("Status")).toHaveValue("Accepted");
     const table = page.getByRole("table", { name: "Email history" });
     await expect(table.getByRole("row")).toHaveCount(2); // header and the one send
-    const row = table.getByRole("row").filter({ hasText: "Order 001 from Acme: in progress" });
+    const row = table.getByRole("row").filter({ hasText: "Order 1 from Acme: in progress" });
     await expect(row).toContainText("In progress"); // the status the email was about
-    await row.getByRole("link", { name: "Order 001 from Acme: in progress" }).click();
+    await row.getByRole("link", { name: "Order 1 from Acme: in progress" }).click();
     await expect(
-      page.getByRole("heading", { level: 1, name: "Order 001 from Acme: in progress" }),
+      page.getByRole("heading", { level: 1, name: "Order 1 from Acme: in progress" }),
     ).toBeVisible();
 
     // A status added in Orders settings has its button, and its email names it.
@@ -197,7 +195,7 @@ test("orders: an email per status is sent from the order's page and listed there
     await page.goto(`/orders/${order.id}`);
     await page.getByRole("button", { name: "Send “printing” email" }).click();
     const other = page.getByRole("dialog", { name: "Send order email: printing" });
-    await expect(other.getByLabel("Subject")).toHaveValue("Order 001 from Acme: printing");
+    await expect(other.getByLabel("Subject")).toHaveValue("Order 1 from Acme: printing");
     await other.getByRole("button", { name: "Cancel" }).click();
     await expect(other).toHaveCount(0);
 
@@ -267,10 +265,10 @@ test("orders: a new order from a quote and a changed status ask to email the cli
     await page.getByRole("link", { name: "Create order" }).click();
     await expect(page.getByRole("heading", { name: "New order" })).toBeVisible();
     await page.getByRole("button", { name: "Save" }).click();
-    await expect(page.getByRole("heading", { name: "Order 001" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Order 1" })).toBeVisible();
     await expect(ask).toBeVisible();
     await expect(ask).toContainText(
-      "Order 001 was created. Do you want to send the client the order confirmation?",
+      "Order 1 was created. Do you want to send the client the order confirmation?",
     );
 
     // Send email… opens the window for the order's status; nothing goes out until Send there.
@@ -293,7 +291,7 @@ test("orders: a new order from a quote and a changed status ask to email the cli
     await pick(page.getByLabel("Status"), "Done");
     await expect(ask).toBeVisible();
     await expect(ask).toContainText(
-      "Order 001 is now “Done”. Do you want to send the client an email about it?",
+      "Order 1 is now “Done”. Do you want to send the client an email about it?",
     );
     await ask.getByRole("button", { name: "Not now" }).click();
     await expect(ask).toHaveCount(0);
@@ -306,7 +304,7 @@ test("orders: a new order from a quote and a changed status ask to email the cli
     await pick(page.getByLabel("Status"), "In progress");
     await page.getByRole("button", { name: "Save" }).click();
     await expect(ask).toBeVisible();
-    await expect(ask).toContainText("Order 001 is now “In progress”.");
+    await expect(ask).toContainText("Order 1 is now “In progress”.");
     await ask.getByRole("button", { name: "Not now" }).click();
     await expect(ask).toHaveCount(0);
     expect(sink.messages).toHaveLength(1);
@@ -315,7 +313,7 @@ test("orders: a new order from a quote and a changed status ask to email the cli
     await page.getByRole("link", { name: "Edit" }).click();
     await page.getByLabel("Notes").fill("checked");
     await page.getByRole("button", { name: "Save" }).click();
-    await expect(page.getByRole("heading", { name: "Order 001" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Order 1" })).toBeVisible();
     await expect(ask).toHaveCount(0);
 
     // An order made without a quote doesn't ask.
@@ -324,7 +322,7 @@ test("orders: a new order from a quote and a changed status ask to email the cli
     await pick(page.getByLabel("Projects"), "1-Lamp");
     await page.getByLabel("Price").fill("10");
     await page.getByRole("button", { name: "Save" }).click();
-    await expect(page.getByRole("heading", { name: "Order 002" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Order 2" })).toBeVisible();
     await expect(ask).toHaveCount(0);
   } finally {
     await sink.close().catch(() => {});

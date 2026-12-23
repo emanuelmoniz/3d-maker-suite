@@ -278,8 +278,8 @@ describe("delete", () => {
       /Body/,
     ],
     ["projects", "print", urls.prints, (id) => print({ projectId: id }), /Body/],
-    ["projects", "order", urls.orders, (id) => order({ projectIds: [id] }), /^\d{3}$/],
-    ["projects", "quote", urls.quotes, (id) => quote({ projectIds: [id] }), /^\d{4}\/001$/],
+    ["projects", "order", urls.orders, (id) => order({ projectIds: [id] }), /^\d+$/],
+    ["projects", "quote", urls.quotes, (id) => quote({ projectIds: [id] }), /^\d{4}\/1$/],
     [
       "orders",
       "print",
@@ -290,9 +290,9 @@ describe("delete", () => {
       },
       /Body/,
     ],
-    ["quotes", "order", urls.orders, (id) => order({ quoteId: id }), /^\d{3}$/],
-    ["clients", "order", urls.orders, (id) => order({ clientId: id }), /^\d{3}$/],
-    ["clients", "quote", urls.quotes, (id) => quote({ clientId: id }), /^\d{4}\/001$/],
+    ["quotes", "order", urls.orders, (id) => order({ quoteId: id }), /^\d+$/],
+    ["clients", "order", urls.orders, (id) => order({ clientId: id }), /^\d+$/],
+    ["clients", "quote", urls.quotes, (id) => quote({ clientId: id }), /^\d{4}\/1$/],
   ];
 
   it.each(blocks)(

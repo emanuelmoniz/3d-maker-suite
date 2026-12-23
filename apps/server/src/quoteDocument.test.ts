@@ -169,14 +169,14 @@ describe("quote document", () => {
     const res = await download(q.id);
     expect(res.headers["content-type"]).toBe("application/pdf");
     expect(res.headers["content-disposition"]).toBe(
-      `attachment; filename*=UTF-8''${new Date().getFullYear()}-001.pdf`,
+      `attachment; filename*=UTF-8''${new Date().getFullYear()}-1.pdf`,
     );
     const [page] = await pagesOf(res.rawPayload);
     for (const text of [
       "Impressões Łódź",
       // A line per address variable, the VAT number under them (6.4.0 Step 22a).
       "1000-001 Lisboa Portugal VAT: PT501234567",
-      `Number ${new Date().getFullYear()}/001`,
+      `Number ${new Date().getFullYear()}/1`,
       "02/01/2027",
       "Zoë Brontë",
       "Rua da Graça 1",
@@ -389,7 +389,7 @@ describe("quote document", () => {
       true,
     );
     expect((await download(q.id)).headers["content-disposition"]).toContain(
-      `${new Date().getFullYear()}-001.pdf`,
+      `${new Date().getFullYear()}-1.pdf`,
     );
 
     const file = join(dir, "quote-docs", `${q.id}.pdf`);
@@ -714,7 +714,7 @@ describe("document templates (6.4.0 Step 22a)", () => {
     await generate(q.id);
     const [page] = await pagesOf((await download(q.id)).rawPayload);
     const year = new Date().getFullYear();
-    expect(page).toContain(`Offer${year}/001`);
+    expect(page).toContain(`Offer${year}/1`);
     expect(page).toContain("DearFinalconsumer,•Firstpoint2.Second");
     expect(page).toContain("ThanksfromAcme");
     // No VAT number: its line goes, label and all.

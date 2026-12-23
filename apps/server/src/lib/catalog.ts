@@ -331,11 +331,11 @@ export const projectLabel = sql<string>`${projects.number} || '-' || ${projects.
 /** "1-AMS", the same as the web's `accessoryName`. */
 export const accessoryLabel = sql<string>`${accessories.number} || '-' || ${accessories.name}`;
 
-/** "2026/001", the same as the web's `quoteName` (6.4.0 Step 22). */
-export const quoteLabel = sql<string>`${quotes.year} || '/' || printf('%03d', ${quotes.number})`;
+/** "2026/1", the same as the web's `quoteName` (6.4.0 Step 22). */
+export const quoteLabel = sql<string>`${quotes.year} || '/' || ${quotes.number}`;
 
 /** An order's number, as its filter reads it. */
-export const orderLabel = sql<string>`printf('%03d', ${orders.number})`;
+export const orderLabel = sql<string>`cast(${orders.number} as text)`;
 
 /** `select()` map for presets: the row plus `brand` / `material` names, as the API returns them. */
 export const presetColumns = {

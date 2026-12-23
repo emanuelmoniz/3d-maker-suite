@@ -84,7 +84,7 @@ export const quoteSendInfoSchema = z.object({
       isDefault: z.boolean(),
     }),
   ),
-  /** The PDF's file name: "2026-001.pdf". */
+  /** The PDF's file name: "2026-1.pdf". */
   attachment: z.string(),
 });
 

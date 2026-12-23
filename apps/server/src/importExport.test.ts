@@ -333,6 +333,18 @@ it("imports quotes and orders, refusing references that don't exist, and round-t
   // The order moves to another project.
   await load("orders", "number,project,price\n3,2-Lid,50\n");
   expect((await get("/api/orders")).items[0].projectIds).toEqual([lid.id]);
+
+  // The quote's plain form ("2026/1", as the app shows it) finds it as well as "2026/001".
+  const plain = await load(
+    "orders",
+    `number,client,quote,project,price,status\n8,Ana,${year}/1,1-Box,50,done\n`,
+  );
+  expect(plain.rows.map((r) => r.status)).toEqual(["new"]);
+  expect(
+    (await get("/api/orders")).items.find((x: { number: number }) => x.number === 8),
+  ).toMatchObject({
+    quoteId: quotes[0].id,
+  });
 });
 
 it("imports project labor on quotes: the whole quote's labor, counted once", async () => {
@@ -571,7 +583,7 @@ async function seedAll() {
   );
   await load(
     "orders",
-    `number,client,quote,project,price,status\n3,Ana,${new Date().getFullYear()}/001,1-Box,50,done\n`,
+    `number,client,quote,project,price,status\n3,Ana,${new Date().getFullYear()}/1,1-Box,50,done\n`,
   );
   // The printer made the brand and model, the spool the filament material.
   await load("filamentBrands", "name,url\nPolymaker,https://polymaker.com\n");
@@ -729,6 +741,8 @@ it("maintenance types, maintenance and order projects: updates, and wrong target
     [{ column: "order", code: "unresolved" }],
     [{ column: "project", code: "unresolved" }],
   ]);
+  // An order goes by its plain number; the old "001" form still finds it.
+  expect(await invalid("orderProjects", "order,project\n003,Box\n3,Box\n")).toEqual([[], []]);
   const [link] = await download("orderProjects", "export", "json");
   const p = (
     await post("/api/import/orderProjects/preview", [{ ...link, project: "2-Lid" }])

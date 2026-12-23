@@ -300,8 +300,8 @@ test("quotes: a card has its title and its fields' labels", async ({ page, app }
   await page.setViewportSize(phone);
   await page.goto("/quotes");
   const quotes = table(page, "Saved quotes");
-  // The name goes by the year and the number in that year ("2026/001", common:quoteName).
-  const name = `${q.year}/${String(q.number).padStart(3, "0")}`;
+  // The name goes by the year and the number in that year ("2026/1", common:quoteName).
+  const name = `${q.year}/${q.number}`;
   await expect(quotes.getByRole("link", { name })).toBeVisible();
   await expect.poll(() => layout(quotes)).toBe("several");
   const card = quotes.getByRole("row").filter({ hasText: name });

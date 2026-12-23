@@ -37,7 +37,7 @@ The table is called **Orders**:
 
 | Column | What it shows |
 |---|---|
-| **Order** | The number with leading zeros, for example `007`. Opens the order. Sorts and filters by number |
+| **Order** | The number, for example `7`. Opens the order. Sorts and filters by number |
 | **Client** | The client, linked. Sorts, and filters by client |
 | **Projects** | The projects of the order, each linked. Filters by project |
 | **Status** | The status. Sorts, and filters by status |
@@ -57,7 +57,7 @@ The same table, with its own filter, also shows on a [client's page](Clients.md#
 | Field | What it means | Required | Example |
 |---|---|---|---|
 | **Number** | The order's number. Leave it empty for the next free number. Another order may already have it, even an archived one: then you see **Another order has this number. It may be archived.** | No | `7` |
-| **Quote** | The quote this order comes from, or **No quote**. Picking one fills what is still empty, its client and its total (tax included) as the price, and adds its projects | No | `2026/001` |
+| **Quote** | The quote this order comes from, or **No quote**. Picking one fills what is still empty, its client and its total (tax included) as the price, and adds its projects | No | `2026/1` |
 | **Client** | **No client** or one of your clients. **New client** adds one without leaving the form | No | `Ana Pereira` |
 | **Projects** | The projects the order covers. At least one. Pick one from **Add a project**, and remove one with the **×** on its chip. Adding a print of another project to the order adds that project too | Yes | `Dragon` |
 | **Price** | What you charge, in your currency | Yes | `24.21` |
@@ -78,7 +78,7 @@ Open a quote and press **Create order**. The form opens with the quote picked, i
 
 ![An order](../docs/images/order.png)
 
-Open an order from the list. The title is its name, for example **Order 007**, with an **Archived** badge when it is archived. The header has **Edit**, and **Archive** and **Delete**, with **Write**.
+Open an order from the list. The title is its name, for example **Order 7**, with an **Archived** badge when it is archived. The header has **Edit**, and **Archive** and **Delete**, with **Write**.
 
 ### Status
 

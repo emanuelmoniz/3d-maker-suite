@@ -221,10 +221,10 @@ export const useRunQuoteSlice = () => {
   });
 };
 
-/** The name a quote goes by everywhere: "001-Vase". The server builds the same in `quoteLabel`. */
-/** "2026/001": the year it was made in and its number in that year (6.4.0 Step 22). */
+/** The name a quote goes by everywhere: "2026/1". The server builds the same in `quoteLabel`. */
+/** "2026/1": the year it was made in and its number in that year (6.4.0 Step 22). */
 export const quoteName = (t: TFunction, q: Pick<Quote, "number" | "year">) =>
-  t("common:quoteName", { year: String(q.year), number: String(q.number).padStart(3, "0") });
+  t("common:quoteName", { year: String(q.year), number: String(q.number) });
 
 /** Formats minor units in the configured currency. */
 export function useMoney() {

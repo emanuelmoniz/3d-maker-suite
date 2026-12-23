@@ -49,13 +49,11 @@ export function assertNumberFree(
 
 /**
  * Digits each number is padded to for display only; the DB keeps plain numbers. Printers,
- * accessories, projects, prints and spools show no zeros (Steps 60-62); the widths left go in Step 63.
+ * accessories, projects, prints and spools show no zeros (Steps 60-62); the quote and order widths went in Step 63.
  * `PAD.project` stays only for the folder names on disk (`projects/newFolder.ts`).
  */
 export const PAD = {
   project: 3,
-  quote: 3,
-  order: 3,
 } as const;
 export const padded = (n: number | null, width: number) => String(n).padStart(width, "0");
 

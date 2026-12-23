@@ -274,7 +274,7 @@ export type QuoteStatus = z.infer<typeof quoteStatusSchema>;
 export const quoteSchema = z.object({
   id,
   /**
-   * With `year`, what the quote goes by: "2026/001" (`quoteName`). Counts again from 1 each year
+   * With `year`, what the quote goes by: "2026/1" (`quoteName`). Counts again from 1 each year
    * and is given by the server; it can't be changed (6.4.0 Step 22).
    */
   number: z.number().int().positive(),

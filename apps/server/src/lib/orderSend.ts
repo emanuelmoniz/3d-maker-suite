@@ -18,7 +18,6 @@ import { DEFAULT_APP_NAME, defaultSender, emailReady } from "../alerts/channels.
 import { HttpError } from "../errors.ts";
 import { defaultAccent } from "./accent.ts";
 import { loadEmailImages } from "./emailImages.ts";
-import { PAD, padded } from "./numbers.ts";
 import { readPreferences } from "./preferences.ts";
 import { quoteParties } from "./quoteDocument.ts";
 import { quoteTitle } from "./quotes.ts";
@@ -73,7 +72,7 @@ export function orderEmailVars(
     : undefined;
   return {
     ...companyVars(p, DEFAULT_APP_NAME),
-    "order.number": padded(o.number, PAD.order),
+    "order.number": String(o.number),
     "order.status": status,
     "order.price": formatMinorIn(p.language, o.price, p.currency),
     "quote.number": quote ? quoteTitle(quote) : "",
@@ -188,7 +187,7 @@ export async function sendOrderEmail(
     {
       type: "order",
       orderId: o.id,
-      itemLabel: padded(o.number, PAD.order),
+      itemLabel: String(o.number),
       orderStatus: input.status,
       userId,
       templateName: template?.name,

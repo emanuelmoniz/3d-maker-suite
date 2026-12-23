@@ -201,9 +201,7 @@ test("a viewer reads a saved quote without its save controls", async ({ page, ap
   const refused: string[] = [];
   page.on("response", (r) => r.status() === 403 && refused.push(r.url()));
   await page.goto(`/quotes/${quote.id}`);
-  await expect(
-    page.getByRole("heading", { name: `${new Date().getFullYear()}/001` }),
-  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: `${new Date().getFullYear()}/1` })).toBeVisible();
   await page.waitForLoadState("networkidle");
   for (const name of ["Save changes", "Save as new", "Slice"])
     await expect(page.getByRole("button", { name }), name).toHaveCount(0);

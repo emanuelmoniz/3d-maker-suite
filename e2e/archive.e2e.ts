@@ -416,7 +416,7 @@ test("bulk: select by keyboard, archive, restore, and a partial delete says why"
   await dialog.getByRole("button", { name: "Delete" }).click();
   await expect(dialog).toContainText("Deleted 2 of 3");
   await expect(dialog).toContainText("Ana");
-  await expect(dialog.getByRole("link", { name: /001/ })).toBeVisible();
+  await expect(dialog.getByRole("link", { name: "1", exact: true })).toBeVisible();
   await expect(dialog).toBeInViewport({ ratio: 1 });
   await dialog.getByRole("button", { name: "Close" }).click();
   await expect(link("Bea")).toHaveCount(0);

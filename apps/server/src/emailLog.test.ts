@@ -223,7 +223,7 @@ describe("the history of sent emails (6.6.0 Step 27)", () => {
       id: res.json().id,
       type: "quote",
       quoteId: id,
-      itemLabel: `${new Date().getFullYear()}/001`,
+      itemLabel: `${new Date().getFullYear()}/1`,
       to: ["zoe@client.test"],
       cc: ["copy@acme.test"],
       subject: "Your quote",

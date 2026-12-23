@@ -15,7 +15,7 @@ Only the plan in progress lives here. Earlier plans: 6.6.0 is in its release com
 | 66 | Spool form: Barcode and Filament code filled from the Catalog color, and a new code offered to it | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 65 | Spool form: Name and Color name picked from the Catalog, with Add buttons | todo | Qwen | xhigh | Sonnet | High | Opus | High |
 | 64 | Logs settings: one full-width card, still in two columns | todo | Qwen | medium | Sonnet | Low | Sonnet | Medium |
-| 63 | Quote and order numbers without leading zeros: "2026/1", "Order 1" | todo | none | - | Sonnet | Medium | Sonnet | Medium |
+| 63 | Quote and order numbers without leading zeros: "2026/1", "Order 1" | ✅ verified | none | - | Sonnet | Medium | Sonnet | Medium |
 | 62 | Spool names without leading zeros: "12-Bambu Lab PLA Matte Scarlet Red" | ✅ verified | none | - | Sonnet | Medium | Sonnet | Medium |
 | 61 | Project and print names without leading zeros: "3-Dragon", "42-Benchy" | ✅ verified | none | - | Sonnet | Medium | Sonnet | Medium |
 | 60 | Printer and accessory names without leading zeros: "1-Bambu A1", "1-AMS lite" | ✅ verified | none | - | Sonnet | Medium | Sonnet | Medium |
@@ -1397,7 +1397,7 @@ e2e `e2e/emails.e2e.ts` lines 880-887: replace the "Delete messages" block with 
 
 
 ### Step 63 - Quote and order numbers without leading zeros: "2026/1", "Order 1"
-**Status:** todo
+**Status:** verified
 **Local builder:** none (the same string change in about 25 files, server, web, tests and docs: over Qwen's size limit) · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
 **Needs:** Step 62 (the same files, `numbers.ts` and `catalog.ts`)
 **Read first:** Step 60's Scope · `apps/server/src/lib/catalog.ts` lines 334-338 (`quoteLabel`, `orderLabel`) · `apps/server/src/lib/quotes.ts` lines 22-32 (`quoteTitle`, `quoteFileName`) · `apps/server/src/lib/orderSend.ts` lines 70-80 and 185-195 (`order.number`, `itemLabel`) · `apps/server/src/routes/orders.ts` lines 118-127 (the `number` filter) · `apps/server/src/import/commerce.ts` lines 95-105 (quote keys) and 398-406 (order label) · `apps/server/src/import/orderProjects.ts` lines 15-25 and 60-63 · `packages/core/src/services/quoteDocument.ts` lines 508-516 (`projectNumber`) · `apps/web/src/lib/cost.ts` line 227 (`quoteName`) · `apps/web/src/lib/orders.ts` line 50 (`orderName`) · `apps/web/src/pages/orders/OrdersTable.tsx` line 64
@@ -1418,7 +1418,8 @@ e2e `e2e/emails.e2e.ts` lines 880-887: replace the "Delete messages" block with 
 **Commit:** `feat(costs): quote and order numbers without leading zeros`
 **Handoff:** -
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · small fixes · stale comments (cost.ts, schema.ts) and ADR-0025 `2026-001.pdf`
 
 
 ### Step 64 - Logs settings: one full-width card, still in two columns

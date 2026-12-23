@@ -98,11 +98,11 @@ describe("send a quote (6.4.0 Step 23)", () => {
     const id = await readyQuote({ validUntil: "2027-01-31", clientReference: "PO-77" });
     const info = (await app.inject(`/api/costs/quotes/${id}/send`)).json();
     const year = new Date().getFullYear();
-    expect(info).toMatchObject({ smtp: true, attachment: `${year}-001.pdf` });
+    expect(info).toMatchObject({ smtp: true, attachment: `${year}-1.pdf` });
     expect(info.templates.map((t: { id: string }) => t.id)).toEqual([mine, "builtin-quote"]);
     expect(info.vars).toMatchObject({
       "company.name": "Acme",
-      "quote.number": `${year}/001`,
+      "quote.number": `${year}/1`,
       "quote.clientReference": "PO-77",
       "client.name": "Zoë Client",
       "client.email": "zoe@client.test",
@@ -189,7 +189,7 @@ describe("send a quote (6.4.0 Step 23)", () => {
     const year = new Date().getFullYear();
     expect(m.attachments).toHaveLength(1);
     expect(m.attachments[0]).toMatchObject({
-      filename: `${year}-001.pdf`,
+      filename: `${year}-1.pdf`,
       contentType: "application/pdf",
     });
     expect(m.attachments[0]?.content.subarray(0, 5).toString()).toBe("%PDF-");
@@ -369,7 +369,7 @@ describe("send a quote (6.4.0 Step 23)", () => {
     await send("POST", `/api/costs/quotes/${id}/send`, body());
     expect((await send("DELETE", `/api/costs/quotes/${id}`)).statusCode).toBe(204);
     expect(db.select().from(schema.emails).all()).toMatchObject([
-      { type: "quote", quoteId: null, itemLabel: `${new Date().getFullYear()}/001` },
+      { type: "quote", quoteId: null, itemLabel: `${new Date().getFullYear()}/1` },
     ]);
   });
 

@@ -43,7 +43,7 @@ export interface SectionListActions {
 
 const ACTION = "size-10 shrink-0 px-0";
 
-/** The section's type, and the start of its text when it has some: "Text · Quote 2026/001". */
+/** The section's type, and the start of its text when it has some: "Text · Quote 2026/1". */
 export function useSectionName() {
   const { t } = useTranslation();
   return (s: DocumentSection) => t(SECTION_LABELS[s.type]);

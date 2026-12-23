@@ -18,7 +18,7 @@ export const sentEmailSchema = z.object({
   /** null once the quote or order is deleted; `itemLabel` stays. */
   quoteId: id.nullable(),
   orderId: id.nullable(),
-  /** What the quote or order was called: "2026/001", "007". */
+  /** What the quote or order was called: "2026/1", "7". */
   itemLabel: z.string().nullable(),
   orderStatus: z.string().nullable(),
   /** Who sent it, as named then; null for alerts and without users. */

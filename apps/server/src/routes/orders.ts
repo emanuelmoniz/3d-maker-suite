@@ -121,7 +121,7 @@ export const ordersRoutes =
           },
           defaultSort: "-number",
           filters: {
-            number: sql`printf('%03d', ${orders.number})`,
+            number: sql`cast(${orders.number} as text)`,
             clientId: orders.clientId,
             status: orders.status,
             createdAt: orders.createdAt,

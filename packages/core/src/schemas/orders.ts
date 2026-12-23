@@ -4,7 +4,7 @@ import type { ColumnFilter } from "./list.ts";
 
 export const orderSchema = z.object({
   id,
-  /** Short unique number the order goes by ("007"). */
+  /** Short unique number the order goes by ("7"). */
   number: z.number().int().positive(),
   clientId: id.nullable(),
   quoteId: id.nullable(),

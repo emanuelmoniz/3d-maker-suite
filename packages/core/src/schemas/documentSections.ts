@@ -124,7 +124,7 @@ export const columnsSectionSchema = z.object({
     .max(3),
 });
 
-/** A labelled value: "Number" over "2026/001". */
+/** A labelled value: "Number" over "2026/1". */
 export const detailsFieldSchema = z.object({
   label: z.string().max(120),
   value: z.array(richInlineSchema).max(50),

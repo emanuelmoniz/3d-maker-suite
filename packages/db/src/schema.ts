@@ -1214,7 +1214,7 @@ export const quotes = sqliteTable(
   {
     id: id(),
     // Nullable in SQL only (added to a filled table, see 0051); the API always sets it. Counts
-    // again from 1 each `year` ("2026/001", 6.4.0 Step 22); not editable.
+    // again from 1 each `year` ("2026/1", 6.4.0 Step 22); not editable.
     number: integer(),
     // The year the quote was made in; with `number`, what the quote goes by (0160). Nullable in
     // SQL only too: NOT NULL would rebuild the table, which empties `quote_projects` (see 0157).
@@ -1407,7 +1407,7 @@ export const emails = sqliteTable(
     sentAt: text().notNull(),
     quoteId: text().references(() => quotes.id, { onDelete: "set null" }),
     orderId: text().references((): AnySQLiteColumn => orders.id, { onDelete: "set null" }),
-    /** What the quote or order was called: "2026/001", "007". */
+    /** What the quote or order was called: "2026/1", "7". */
     itemLabel: text(),
     /** The order status the email was about. */
     orderStatus: text(),

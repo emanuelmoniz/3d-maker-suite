@@ -23,14 +23,7 @@ import { type Db, schema } from "@3d-maker-suite/db";
 import { and, asc, eq, isNotNull } from "drizzle-orm";
 import { z } from "zod";
 import { unique } from "../lib/clients.ts";
-import {
-  assertNumberFree,
-  freeNumber,
-  nextNumber,
-  numberCell,
-  PAD,
-  padded,
-} from "../lib/numbers.ts";
+import { assertNumberFree, freeNumber, nextNumber, numberCell } from "../lib/numbers.ts";
 import { setProjects } from "../lib/orders.ts";
 import { readPreferences } from "../lib/preferences.ts";
 import {
@@ -99,8 +92,12 @@ function build(db: Db): Look {
         .select({ id: quotes.id, number: quotes.number, year: quotes.year })
         .from(quotes)
         .all()
-        // Only by "2026/001": a number alone is in every year.
-        .map((q) => ({ id: q.id, number: null, keys: [quoteTitle(q)] })),
+        // By "2026/1", and "2026/001" as files written before 6.8.0 have it. A number alone is in every year.
+        .map((q) => ({
+          id: q.id,
+          number: null,
+          keys: [quoteTitle(q), `${q.year}/${String(q.number).padStart(3, "0")}`],
+        })),
     ),
     projects: projectRef(db),
   };
@@ -401,7 +398,7 @@ export const orderImport = {
       .all()
       .map((o) => ({
         id: o.id,
-        label: padded(o.number, PAD.order),
+        label: String(o.number),
         values: {
           number: o.number,
           client: (o.clientId && look.clients.labels.get(o.clientId)) || null,

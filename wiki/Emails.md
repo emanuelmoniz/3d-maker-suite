@@ -150,10 +150,10 @@ A link's address, in a text section or in a button's **Link**, is filled when th
 | `{{alert.severity}}` | Alert | `Error`, `Warning` or `Success` |
 | `{{alert.module}}` | Alert | The part of the app, such as `Filament` |
 | `{{alert.link}}` | Alert | The alert's address in the app |
-| `{{quote.number}}` | Quote and the order types | The quote's number (`2026/001`), as its document shows it |
+| `{{quote.number}}` | Quote and the order types | The quote's number (`2026/1`), as its document shows it |
 | `{{quote.total}}`, `{{quote.validUntil}}` | Quote | The quote's total and **Valid until**, as its document shows them |
 | `{{quote.clientReference}}` | Quote and the order types | The quote's [**Client reference**](Quotes.md#client), such as `PO-1042`; empty without one |
-| `{{order.number}}`, `{{order.status}}`, `{{order.price}}` | The order types | The order's number (`007`), its status as stored, and its price with the currency |
+| `{{order.number}}`, `{{order.status}}`, `{{order.price}}` | The order types | The order's number (`7`), its status as stored, and its price with the currency |
 | `{{client.name}}`, `{{client.email}}` | Quote and the order types | The client's name (or the document template's generic client) and email |
 | `{{client.addressLine1}}`, `{{client.addressLine2}}`, `{{client.postalCode}}`, `{{client.city}}`, `{{client.country}}` | Quote and the order types | The client's address, one variable per field |
 | `{{project.names}}`, `{{user.name}}` | Quote and the order types | The quote's or order's projects (`Lamp and Vase`), and who sends it (empty without accounts) |

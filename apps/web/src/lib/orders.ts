@@ -45,9 +45,9 @@ export const useSaveOrder = (id?: string) =>
       : api<OrderDetail>("POST", "/api/orders", v),
   );
 
-/** The name an order goes by everywhere: "Order 007". */
+/** The name an order goes by everywhere: "Order 7". */
 export const orderName = (t: TFunction, o: Pick<Order, "number">) =>
-  t("common:orderName", { number: String(o.number).padStart(3, "0") });
+  t("common:orderName", { number: String(o.number) });
 
 const STATUSES = {
   accepted: "orders:statuses.accepted",

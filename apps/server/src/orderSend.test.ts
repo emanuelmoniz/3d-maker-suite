@@ -106,10 +106,10 @@ describe("send an order's email (6.6.0 Step 28b)", () => {
     expect(info.templates[1]).toMatchObject({ to: ["zoe@client.test"], missing: { to: [] } });
     expect(info.vars).toMatchObject({
       "company.name": "Acme",
-      "order.number": "001",
+      "order.number": "1",
       "order.status": "accepted",
       "order.price": "€50.00",
-      "quote.number": `${year}/001`,
+      "quote.number": `${year}/1`,
       "quote.clientReference": "PO-77",
       "client.name": "Zoë Client",
       "client.email": "zoe@client.test",
@@ -152,7 +152,7 @@ describe("send an order's email (6.6.0 Step 28b)", () => {
     const id = await readyOrder("shipped");
     const info = (await app.inject(`/api/orders/${id}/send?status=shipped`)).json();
     expect(info.templates.map((t: { id: string }) => t.id)).toEqual(["builtin-order"]);
-    expect(info.vars).toMatchObject({ "order.status": "shipped", "order.number": "001" });
+    expect(info.vars).toMatchObject({ "order.status": "shipped", "order.number": "1" });
   });
 
   it("an order without a client or a quote: those variables are empty", async () => {
@@ -161,7 +161,7 @@ describe("send an order's email (6.6.0 Step 28b)", () => {
     const id = (await send("POST", "/api/orders", { projectIds: [a.id], price: 5000 })).json().id;
     const info = (await app.inject(`/api/orders/${id}/send?status=accepted`)).json();
     expect(info.vars).toMatchObject({
-      "order.number": "001",
+      "order.number": "1",
       "client.name": "",
       "client.email": "",
       "quote.number": "",
@@ -195,7 +195,7 @@ describe("send an order's email (6.6.0 Step 28b)", () => {
     expect(sent).toMatchObject({
       type: "order",
       orderId: id,
-      itemLabel: "001",
+      itemLabel: "1",
       orderStatus: "accepted",
       userName: null,
       templateName: "Order accepted",

@@ -61,7 +61,7 @@ export function OrdersTable({
           cell: (o) => (
             <Link to="/orders/$id" params={{ id: o.id }} className={textLink}>
               {/* The column header already says "Order". */}
-              {String(o.number).padStart(3, "0")}
+              {o.number}
             </Link>
           ),
           sort: "number",

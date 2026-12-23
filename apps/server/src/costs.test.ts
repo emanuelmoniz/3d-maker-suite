@@ -213,7 +213,7 @@ describe("costs", () => {
       second.id,
     ]);
     expect((await list(`?projectId=${project.id}`)).total).toBe(1);
-    expect((await list(`?name=${year}/002`)).total).toBe(1);
+    expect((await list(`?name=${year}/2`)).total).toBe(1);
     expect((await list(`?name=${year - 1}/`)).total).toBe(1);
     // By year, then number: the last one first.
     const numbers = (r: { items: { year: number; number: number }[] }) =>
