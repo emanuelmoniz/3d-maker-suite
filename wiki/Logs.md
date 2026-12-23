@@ -30,6 +30,16 @@ The search box in **Filters & Order** above the table finds entries by words in 
 
 Credentials, tokens and passwords are never written to the log.
 
+### What an entry says
+
+A change made in the app is stored as what was done, to which record. For example:
+
+- `Created clients/c1 "Ana"`, `Updated printers/p1 "A1"` or `Deleted spools/s9`;
+- `POST clients refused (409 conflict): Name taken`, for a change the app refused, with its status, reason and (for a form that wasn't valid) the fields that failed;
+- `POST integrations/i1/sync failed (500)`, followed by the error's message, for something that broke.
+
+Reading a page (`Read clients`) is kept only at **Debug** detail. **Normal** adds the route, the record's id, the status, how long it took and the names of the fields that changed. **Debug** adds the query, the body that was sent, the address and the browser. Sign-ins, setup and emails never store a body or a query, and every password, token, key or code in a body is replaced by `[Redacted]`.
+
 ### Types
 
 | Type | Use |

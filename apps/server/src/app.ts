@@ -9,7 +9,12 @@ import type {} from "@fastify/static";
 import swagger from "@fastify/swagger";
 import swaggerUi from "@fastify/swagger-ui";
 import { Cron } from "croner";
-import Fastify, { type FastifyError, type FastifyServerOptions, LogController } from "fastify";
+import Fastify, {
+  type FastifyError,
+  type FastifyRequest,
+  type FastifyServerOptions,
+  LogController,
+} from "fastify";
 import {
   hasZodFastifySchemaValidationErrors,
   isResponseSerializationError,
@@ -49,6 +54,7 @@ import { CUSTOM_LEVELS, createLogSink, moduleOf, pruneIfRotating, success } from
 import { readPreferences } from "./lib/preferences.ts";
 import { savedPublicUrl } from "./lib/publicUrl.ts";
 import { expireQuotes } from "./lib/quotes.ts";
+import { requestAnswers, requestBodies, requestErrors, requestLine } from "./lib/requestLog.ts";
 import { pruneSessions } from "./lib/session.ts";
 import { pruneTemplateImages } from "./lib/templateImages.ts";
 import { ensureBuiltInTemplates } from "./lib/templates.ts";
@@ -228,18 +234,48 @@ export async function buildApp(
       log.child({ ...bindings, module: moduleOf(raw.url ?? "") }, o),
   });
   if (sink) sink.configure(readPreferences(db));
+  // What was done, to which record: said from the route and the answer (lib/requestLog.ts).
+  const lineOf = (req: FastifyRequest, status: number, elapsed: number) =>
+    requestLine({
+      method: req.method,
+      route: req.routeOptions?.url,
+      url: req.url,
+      params: req.params as Record<string, unknown> | undefined,
+      status,
+      ms: Math.round(elapsed),
+      answer: requestAnswers.get(req),
+      body: requestBodies.get(req),
+      query: req.query,
+      ip: req.ip,
+      userAgent: req.headers["user-agent"],
+      error: requestErrors.get(req),
+    });
+  app.addHook("preValidation", async (req) => {
+    if (req.body !== undefined) requestBodies.set(req, req.body);
+  });
+  // Keeps a JSON object answer for the request's log line (its name, id and error code).
+  app.addHook("onSend", async (req, reply, payload) => {
+    if (
+      typeof payload === "string" &&
+      payload.length < 1_000_000 &&
+      payload.startsWith("{") &&
+      String(reply.getHeader("content-type") ?? "").includes("json")
+    ) {
+      try {
+        const answer: unknown = JSON.parse(payload);
+        if (answer && typeof answer === "object") requestAnswers.set(req, answer as never);
+      } catch {
+        // Not JSON after all: the line goes without it.
+      }
+    }
+    return payload;
+  });
   app.addHook("onResponse", async (req, reply) => {
     // The Logs page polls itself; static files and the SPA shell aren't worth a line.
     if (!req.url.startsWith("/api/") || req.url.startsWith("/api/logs")) return;
-    const s = reply.statusCode;
-    // The email history's filters hold addresses and subjects, which stay out of the log (ADR-0027).
-    const url = req.url.startsWith("/api/emails") ? req.url.split("?")[0] : req.url;
-    const line = `${req.method} ${url} ${s}`;
-    const ms = { ms: Math.round(reply.elapsedTime) };
-    if (s >= 500) return; // the error handler logged it
-    if (s >= 400) req.log.warn(ms, line);
-    else if (req.method === "GET") req.log.debug(ms, line);
-    else req.log.info(ms, line);
+    if (reply.statusCode >= 500) return; // the error handler logged it
+    const { level, msg, tier, fields } = lineOf(req, reply.statusCode, reply.elapsedTime);
+    req.log[level]({ ...fields, ...(tier && { tier }) }, msg);
   });
   app.addHook("onRequest", authGuard(db, opts.access));
   app.setValidatorCompiler(validatorCompiler);
@@ -253,22 +289,38 @@ export async function buildApp(
 
   // Every error leaves as { error: { code, message, details? } }.
   app.setErrorHandler((err: FastifyError, req, reply) => {
+    // The request's log line (onResponse) says why it failed from what is put here.
     if (hasZodFastifySchemaValidationErrors(err)) {
+      requestErrors.set(req, {
+        code: "validation_error",
+        message: "Invalid request",
+        fields: { issues: err.validation },
+      });
       return reply.status(400).send({
         error: { code: "validation_error", message: "Invalid request", details: err.validation },
       });
     }
     if (err instanceof HttpError) {
       const { code, message, details } = err;
+      requestErrors.set(req, { code, message });
       return reply.status(err.statusCode).send({ error: { code, message, details } });
     }
     // A file the database points at isn't there (moved by hand, deleted): the row is still fine.
     if ((err as NodeJS.ErrnoException).code === "ENOENT") {
-      req.log.warn(err);
+      requestErrors.set(req, { code: "not_found", message: "File not found" });
       return reply.status(404).send({ error: { code: "not_found", message: "File not found" } });
     }
     const status = isResponseSerializationError(err) ? 500 : (err.statusCode ?? 500);
-    if (status >= 500) req.log.error(err);
+    requestErrors.set(
+      req,
+      status >= 500
+        ? { code: "internal_error", message: err.message }
+        : { code: err.code ?? "error", message: err.message },
+    );
+    if (status >= 500) {
+      const { msg, fields } = lineOf(req, status, reply.elapsedTime);
+      req.log.error({ err, ...fields }, msg);
+    }
     reply.status(status).send({
       error: {
         code: status >= 500 ? "internal_error" : (err.code ?? "error"),

@@ -17,7 +17,7 @@ Only the plan in progress lives here. Earlier plans: 6.6.0 is in its release com
 | 46f | Logs statistics, and delete the filtered entries | todo | Qwen | xhigh | Sonnet | High | Sonnet | Medium |
 | 46e | Background jobs in the log: projects, slicing, backups, alerts, updates and pruning | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 46d | Background jobs in the log: integrations, and the server's start | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
-| 46c | API calls in the log: what was done, to which record, and why it failed | todo | none | - | Sonnet | High | Opus | High |
+| 46c | API calls in the log: what was done, to which record, and why it failed | ✅ verified | none | - | Sonnet | High | Opus | High |
 | 46b | Logs settings in two columns: Types to keep, the Detail level, Log rotation or a size warning; the Logs page's Type column | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 46 | Log types and detail levels: what is stored, and the upgrade to Error + Minimum | ✅ verified | none | - | Sonnet | High | Opus | High |
 | 31 | README: a Credits section | ✅ verified | Qwen | low | Haiku | Low | Sonnet | Medium |
@@ -704,7 +704,7 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 - Round 1 · verified · small fixes · PATCH /api/preferences now keeps null as JSON null for keys whose default isn't null (No warning persisted; was a 500 on a naive insert and read back as 100); server test and the e2e assert it
 
 ### Step 46c - API calls in the log: what was done, to which record, and why it failed
-**Status:** todo
+**Status:** verified
 **Local builder:** none (request bodies with secrets go through a redaction) · **Claude builder:** Sonnet · High · **Verifier:** Opus · High
 **Needs:** Step 46
 **Read first:** `apps/server/src/app.ts` lines 200-280 (the logger options with `redact`, the `onResponse` hook writing one line per API call, the error handler) · `apps/server/src/lib/logSink.ts` (after Step 46: tiers, `NORMAL`, `DEBUG`) · `apps/server/src/logs.test.ts` · `docs/adr/0027-*.md` (email addresses and subjects stay out of the log)
@@ -750,7 +750,8 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 **Commit:** `feat(logs): API calls say what was done, to which record, and why it failed`
 **Handoff:** -
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · small fixes · the console no longer gets a request's `debug` fields (body, query, address, browser), which it wrote on every call even with Logs off (logSink.ts, a test in logs.test.ts, architecture.md)
 
 
 ### Step 46d - Background jobs in the log: integrations, and the server's start

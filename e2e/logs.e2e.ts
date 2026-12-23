@@ -39,10 +39,11 @@ test("logs: settings in the gear page; off says so; on records entries by type a
   await page.goto("/settings/logs");
   const table = page.getByRole("table", { name: "Logs" });
   await expect(table.getByRole("columnheader", { name: "Type" })).toBeVisible();
-  await expect(table.getByText("POST /api/clients 201")).toBeVisible();
+  await expect(table.getByText("Created clients/", { exact: false }).first()).toBeVisible();
+  await expect(table.getByText('"Ana"', { exact: false })).toBeVisible();
   const row = (text: string) => table.getByRole("row").filter({ hasText: text });
-  await expect(row("POST /api/clients 409")).toContainText("Warning");
-  await expect(row("POST /api/clients 201")).toContainText("Clients");
+  await expect(row("refused (409")).toContainText("Warning");
+  await expect(row("Created clients/")).toContainText("Clients");
 
   // Detail Minimum: the next POST's row holds no details, so it shows no arrow.
   await page.goto("/logs/settings");
@@ -51,7 +52,7 @@ test("logs: settings in the gear page; off says so; on records entries by type a
   await app.api("POST", "/api/clients", { name: "Zé", mobile: "912" });
   await page.goto("/settings/logs");
   const rows = page.getByRole("table", { name: "Logs" }).getByRole("row");
-  const plain = rows.filter({ hasText: "POST /api/clients 201" }).first();
+  const plain = rows.filter({ hasText: "Created clients/" }).first();
   await expect(plain).toContainText("Clients");
   await expect(plain.locator("details")).toHaveCount(0);
 

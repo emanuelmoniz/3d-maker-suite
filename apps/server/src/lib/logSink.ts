@@ -79,6 +79,20 @@ const isRecord = (v: unknown): v is Record<string, unknown> =>
   typeof v === "object" && v !== null && !Array.isArray(v);
 
 /**
+ * The console copy of a line, without its `debug` fields (a request's body, query, address and
+ * browser): those are stored only at Debug detail, and the console ignores the Logs settings.
+ */
+const consoleCopy = (line: string) => {
+  if (!line.includes('"debug":')) return line;
+  try {
+    const { debug: _, ...rest } = JSON.parse(line);
+    return `${JSON.stringify(rest)}\n`;
+  } catch {
+    return line;
+  }
+};
+
+/**
  * A pino destination: every line goes to `out` (info and up, as before), and lines that pass
  * the Logs settings are inserted into `logs`. `configure` swaps the settings in memory.
  */
@@ -136,7 +150,8 @@ export function createLogSink(db: Db, out: { write(line: string): unknown }) {
     },
     write(line: string) {
       // Pino writes the level first; debug (20) and tier-debug lines stay out of the console.
-      if (!line.startsWith('{"level":2') && !line.includes('"tier":"debug"')) out.write(line);
+      if (!line.startsWith('{"level":2') && !line.includes('"tier":"debug"'))
+        out.write(consoleCopy(line));
       if (!f.logActive) return;
       try {
         insert(line);

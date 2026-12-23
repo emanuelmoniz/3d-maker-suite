@@ -21,7 +21,9 @@ describe("logs", () => {
     const { req, rows, out } = await setup();
     await req("POST", "/api/clients", { name: "Ana", mobile: "911" });
     expect(rows()).toEqual([]);
-    expect(out.some((l) => l.includes("POST /api/clients 201"))).toBe(true); // console as before
+    expect(out.some((l) => l.includes("Created clients/"))).toBe(true); // console as before
+    // The body, address and browser are stored only at Debug, never on the console.
+    expect(out.some((l) => l.includes('"debug"'))).toBe(false);
   });
 
   it("keeps lines by type, detail and module, tagged from the URL", async () => {
@@ -34,12 +36,30 @@ describe("logs", () => {
     await req("POST", "/api/clients", { name: "Ana", mobile: "911" });
     await req("GET", "/api/clients"); // a read is kept only at Debug
     await req("POST", "/api/clients", { name: "" }); // 400 -> warn
-    expect(rows().map((r) => [r.level, r.module, r.message])).toEqual([
-      ["info", "settings", "PATCH /api/preferences 200"],
-      ["info", "clients", "POST /api/clients 201"],
-      ["warn", "clients", "POST /api/clients 400"],
-    ]);
-    expect(rows()[1]?.detail).toMatchObject({ ms: expect.any(Number), reqId: expect.any(String) });
+    const [prefs, created, refused] = rows();
+    expect(prefs).toMatchObject({ level: "info", module: "settings" });
+    expect(prefs?.message).toMatch(/^Updated preferences/);
+    expect(created).toMatchObject({ level: "info", module: "clients" });
+    expect(created?.message).toMatch(/^Created clients\/.+ "Ana"$/);
+    expect(refused).toMatchObject({
+      level: "warn",
+      module: "clients",
+      message: "POST clients refused (400 validation_error): Invalid request",
+    });
+    expect(created?.detail).toMatchObject({
+      method: "POST",
+      route: "/api/clients",
+      status: 201,
+      ms: expect.any(Number),
+      changed: ["mobile", "name"],
+      reqId: expect.any(String),
+    });
+    expect(created?.detail).not.toHaveProperty("debug");
+    expect(refused?.detail).toMatchObject({
+      code: "validation_error",
+      issues: ["/name", "/mobile"],
+    });
+    expect(rows()).toHaveLength(3);
 
     await req("PATCH", "/api/preferences", { logDetail: "debug", logModules: ["printers"] });
     await req("GET", "/api/clients");
@@ -149,8 +169,15 @@ describe("logs", () => {
       logDetail: "debug",
     });
     app.log.warn({ cfg: { token: "s3cret", password: "pw" } }, "x");
-    expect(JSON.stringify(rows())).not.toContain("s3cret");
-    expect(JSON.stringify(rows())).not.toContain('"pw"');
+    // A body with a token, at Debug: its value is replaced before it is stored.
+    await req("PATCH", "/api/preferences", { logSecret: "s3cret-body", logToken: "t0ken" });
+    await req("POST", "/api/auth/login", { email: "a@b.co", password: "hunter2" });
+    const all = JSON.stringify(rows());
+    expect(all).not.toContain("s3cret");
+    expect(all).not.toContain('"pw"');
+    expect(all).not.toContain("t0ken");
+    expect(all).not.toContain("hunter2");
+    expect(all).not.toContain("a@b.co");
   });
 
   it("lists with filters and sort, and clears", async () => {
@@ -164,11 +191,11 @@ describe("logs", () => {
     await req("POST", "/api/clients", { name: "" });
     const warn = (await req("GET", "/api/logs?level=warn")).json();
     expect(warn.items.map((r: { message: string }) => r.message)).toEqual([
-      "POST /api/clients 400",
+      "POST clients refused (400 validation_error): Invalid request",
     ]);
     const bySeverity = (await req("GET", "/api/logs?sort=-level")).json();
     expect(bySeverity.items[0].level).toBe("warn");
-    expect((await req("GET", "/api/logs?message=201")).json().total).toBe(1);
+    expect((await req("GET", "/api/logs?message=Created")).json().total).toBe(1);
     expect((await req("DELETE", "/api/logs")).statusCode).toBe(204);
     expect((await req("GET", "/api/logs")).json().total).toBe(0);
   });
