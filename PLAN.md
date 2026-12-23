@@ -1,6 +1,6 @@
 # 3D Maker Suite - Plan 6.8.0 (open plan)
 
-Steps 19 to 26b, 30, 31, 46 to 46g, 47, 48 to 54 and 45 are 6.8.0 (scan codes to add spools, the Open Filament Database, logs with types, detail levels, statistics and a size alert, the email history's clean up without Delete messages, and filament polish: the read code when none is found, color search and order, the spool page's codes, the color form's layout, code edits and the database's weights) and end with the 6.8.0 release step. 6.7.0 shipped as its verified steps (alpha.1 and alpha.2 first, then the stable release) and is in its release commit, `git show 4b5627b4a935f4e5e9ab6085e09708d261757553:PLAN.md`. A 6.8.0 step is built only after 6.7.0 is released, so no 6.8.0 work lands in 6.7.0.
+Steps 19 to 26b, 30, 31, 46 to 46g, 47, 48 to 59 and 45 are 6.8.0 (scan codes to add spools, the Open Filament Database, logs with types, detail levels, statistics and a size alert, the email history's clean up without Delete messages, and filament polish: the read code when none is found, color search and order, the spool page's codes, the color form's layout, code edits and the database's weights, and a # column with the name alone in the Printers, Accessories, Projects, Prints and spool lists) and end with the 6.8.0 release step. 6.7.0 shipped as its verified steps (alpha.1 and alpha.2 first, then the stable release) and is in its release commit, `git show 4b5627b4a935f4e5e9ab6085e09708d261757553:PLAN.md`. A 6.8.0 step is built only after 6.7.0 is released, so no 6.8.0 work lands in 6.7.0.
 
 Only the plan in progress lives here. Earlier plans: 6.6.0 is in its release commit, `git show 512acbd99bd3e7ae8ada7acb3c16fcfadc0124d0:PLAN.md`; 4.1.0 to 6.5.0 were removed on 2026-12-16, `git show b9acda840c26a709211436fe2c0b3498bfb273f0:PLAN.md`. Hardware tests still to run are in `plans/real-world-tests.md` (R1 to R16).
 
@@ -12,6 +12,11 @@ Only the plan in progress lives here. Earlier plans: 6.6.0 is in its release com
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Release 6.8.0 | Docs, push & stable release | todo | none | - | Haiku | Low | none | - |
 | 45 | Closing: 6.8.0's screens, the sideways test again, and new screenshots | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 59 | Filament page: the spool list's Number column becomes "#", first and linked, with a number filter | todo | Qwen | medium | Sonnet | Low | Sonnet | Medium |
+| 58 | Prints list: a "#" column, and the Print column shows the name alone | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 57 | Projects list: a "#" column, and the Project column shows the name alone | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 56 | Accessories list: a "#" column, and the Name column shows the name alone | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 55 | Printers list: a "#" column, and the Name column shows the name alone | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 54 | The filament database's weight and refill reach the codes, also on codes synced before | todo | none | - | Sonnet | High | Opus | High |
 | 53 | Edit filament color: edit a code's weight and refill, and suggest the correction to the database | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 52 | Edit filament color: three columns, the save bar at the end, and a link to the color's database page | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
@@ -1146,23 +1151,165 @@ e2e `e2e/emails.e2e.ts` lines 880-887: replace the "Delete messages" block with 
 **Verify log:** -
 
 
+### Step 55 - Printers list: a "#" column, and the Name column shows the name alone
+**Status:** todo
+**Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
+**Needs:** none
+**Read first:** `apps/web/src/pages/printers/PrintersPage.tsx` lines 166-270 (the printers `DataTable`) · `apps/web/src/components/DataTable.tsx` lines 16-60 (`Column`: `title`, `numeric`, `width`, `sort`, `filter`) · `apps/web/src/components/ArchiveActions.tsx` lines 420-445 (`archiveColumn`, a column helper to copy) · `packages/core/src/schemas/printers.ts` lines 99-122 (`printerSortFields`, `printerFilters`) · `apps/server/src/routes/printers.ts` lines 195-225 (`GET /printers`: `sort`, `filters`) · `apps/server/src/lib/list.ts` line 104 (without `defaultSort` the first `sort` key is the default) · `wiki/Printers.md` lines 39-56
+**Copy from:** `archiveColumn` in `ArchiveActions.tsx` (a helper that returns a `Column<T>`); the `name` sort of `GET /spools` in `apps/server/src/routes/filament.ts` (`sql\`... COLLATE NOCASE\``) for the name sort
+**Scope:** The user's rules for the four numbered lists (Printers, Accessories, Projects, Prints; the spool list in Step 59), this step doing Printers and adding what the others reuse:
+- a new first column **#** with the plain number (`1`, `12`, no leading zeros), linked to the same page as the name;
+- the name column shows the name **without** the number (`Bambu A1`, not `01-Bambu A1`), still linked; it stays the list's title (the card's top line) with `title: true`;
+- order: **#** sorts by number, the name column by the name (no case); the list starts by **#**, ascending, as it does today;
+- filters: **#** gets a from–to number filter; the name column's search box still finds the number and the name (`01-Bambu A1`, so `1`, `01` or `bambu` all work), unchanged;
+- everywhere else the printer keeps its full name `01-Bambu A1` (`printerName`): the Accessories list's Printer column, the Prints list, pick lists, page titles, dialogs, the archive column's `name`.
+1. New `apps/web/src/components/NumberColumn.tsx`:
+   ```tsx
+   import type { TFunction } from "i18next";
+   import type { ReactNode } from "react";
+   import type { Column } from "./DataTable.tsx";
+
+   /**
+    * The "#" column of a numbered list (6.8.0 Step 55): the plain number, linked to the same page as
+    * the list's title column. It sorts by the server's `number` key and filters it from–to.
+    */
+   export const numberColumn = <T extends { number: number }>(
+     t: TFunction,
+     link: (row: T, text: string) => ReactNode,
+   ): Column<T> => ({
+     id: "number",
+     header: t("common:table.number"),
+     numeric: true,
+     width: "5rem",
+     cell: (row) => link(row, String(row.number)),
+     sort: "number",
+     filter: "number",
+   });
+   ```
+   `apps/web/src/locales/en/common.json` `table`: add `"number": "#"` after `"actions"` (or at the end of `table`).
+2. `packages/core/src/schemas/printers.ts`: `printerSortFields` gets `"number"` first; `printerFilters` gets `number: { kind: "number" }` after `name`.
+3. `apps/server/src/routes/printers.ts`, `GET /printers`: in `sort`, replace the `name: printers.number` line and its comment with
+   `// "#" sorts by the number, the name column by the name alone (6.8.0 Step 55).` `number: printers.number,` `name: sql\`${printers.name} COLLATE NOCASE\`,`; add `defaultSort: "number",` after the `sort` object (the first key would otherwise be `number` too, but say it); in `filters` add `number: printers.number,` (`name: printerLabel` stays: the search box finds number and name).
+4. `PrintersPage.tsx`, the printers `DataTable`: `defaultSort: "number"`; columns start with
+   `numberColumn<…>(t, (p, text) => (<Link to="/printers/$id" params={{ id: p.id }} className={textLink}>{text}</Link>))` (the row type as the page's `archiveColumn<…>` call has it), then the `name` column with `title: true` and its link text `{p.name}` instead of `{printerName(t, p)}`. Every other `printerName` use in the file stays (the accessories table's Printer column and its filter options, the archive column's `name`).
+5. Test callers that read `?sort=name` as "by number": `apps/server/src/importExport.test.ts` line 71 (`/api/printers?sort=name`) becomes `sort=number`. `grep -rn "printers?sort=\|/api/printers?.*sort" apps e2e scripts` for any other one; the web app's `usePrinters` sends no sort (the default stays by number).
+**i18n:** `common:table.number` "#"
+**Tests:** `apps/server/src/printers.test.ts`: three printers numbered 1, 2, 10 named "beta", "Alpha", "gamma": `sort=number` → 1, 2, 10; `sort=name` → Alpha, beta, gamma (no case); `sort=-name` the other way; no sort → by number; `number=2..10` → the printers 2 and 10; `name=10` and `name=gam` still find printer 10 · new `apps/web/src/components/NumberColumn.test.tsx`: the cell renders the link with `12` for number 12 (no zeros), header "#", `numeric`, `sort` and `filter` are `number` · e2e: `grep -rnE "[0-9]{2}-[A-Z]" e2e/*.e2e.ts` and fix the hits that read a row of the `/printers` list (cards on the dashboard, page headings and the Accessories list's Printer column keep `01-…`); add to `e2e/list-cards.e2e.ts` (beside the spool list's test, lines 505-540) a check that the `/printers` list has a `#` header, a card's title link reads the name without the number, and its `#` link opens the same page
+**Docs:** `wiki/Printers.md` "Columns": a new first row **#** ("The printer's number, for example `1`. It opens the printer's page"), the **Name** row: "The printer's name, for example `Bambu A1`. It opens the printer's page"; the paragraph under the table: the list is sorted by **#** at first, **Name** sorts by the name; **#** filters from one number to another; the **Name** search finds a number or a word of the name; elsewhere a printer is still named with its number, for example `01-Bambu A1` · screenshots: no (Step 45 retakes them) · none else
+**Checks:** `pnpm check:changed --step 55 --e2e e2e/list-cards.e2e.ts`
+**Done when:** the Printers list starts with a `#` column (`1`, linked to the printer) and a Name column with the name alone (linked); ordering by # sorts by number and by Name alphabetically; the # filter takes a from–to range; searching `01` or `bambu` still finds the printer; every other place still shows `01-Bambu A1`
+**Commit:** `feat(printers): a # column in the printers list, and the name column shows the name alone`
+**Handoff:** -
+**Fix list:** -
+**Verify log:** -
+
+
+### Step 56 - Accessories list: a "#" column, and the Name column shows the name alone
+**Status:** todo
+**Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
+**Needs:** Step 55 (`numberColumn`, `common:table.number`)
+**Read first:** Step 55's Scope (the same rules) · `apps/web/src/pages/printers/PrintersPage.tsx` lines 296-380 (the accessories `DataTable`) · `packages/core/src/schemas/accessories.ts` lines 56-78 (`accessorySortFields`, `accessoryFilters`) · `apps/server/src/routes/accessories.ts` lines 130-160 (`GET /accessories`: `sort`, `filters`) · `wiki/Accessories.md` lines 30-46
+**Copy from:** Step 55's printers table in `PrintersPage.tsx` (its `numberColumn` and `name` column) and its `GET /printers` changes
+**Scope:** Step 55's rules for the Accessories tab: a first column **#** (`1`), linked to the accessory; the Name column shows the name alone (`AMS lite`), linked, `title: true`; **#** sorts by number (the start order, ascending), Name by the name (no case); **#** filters from–to; the Name search still finds number and name. Everywhere else the accessory keeps `01-AMS lite` (`accessoryName`): the printer page's Accessories card, maintenance, pick lists, page titles, dialogs.
+1. `packages/core/src/schemas/accessories.ts`: `accessorySortFields` gets `"number"` first; `accessoryFilters` gets `number: { kind: "number" }` after `name`.
+2. `apps/server/src/routes/accessories.ts`, `GET /accessories`: `sort` as in Step 55 (`number: accessories.number`, `name: sql\`${accessories.name} COLLATE NOCASE\``, the comment naming 6.8.0 Step 56), `defaultSort: "number"`, `filters` gets `number: accessories.number` (`name: accessoryLabel` stays).
+3. `PrintersPage.tsx`, the accessories `DataTable`: `defaultSort: "number"`; first `numberColumn<…>(t, (a, text) => (<Link to="/printers/accessories/$id" params={{ id: a.id }} className={textLink}>{text}</Link>))`, then the `name` column with `title: true` and `{a.name}`. The Printer column keeps `printerName`.
+4. `apps/server/src/importExport.test.ts` line 122 (`/api/accessories?sort=name`) becomes `sort=number`; `grep -rn "accessories?.*sort" apps e2e scripts` for any other caller (`useAccessories` sends none).
+**i18n:** none (reuses `common:table.number`)
+**Tests:** `apps/server/src/accessories.test.ts`: as Step 55's printers test (numbers 1, 2, 10, names "beta", "Alpha", "gamma"): `sort=number`, `sort=name` (no case), no sort → by number, `number=2..10`, `name=10` still finds number 10 · e2e `e2e/accessories.e2e.ts`: `grep -n "01-AMS\|02-" e2e/accessories.e2e.ts` and change only the hits that read the Accessories tab's rows to the name alone (`AMS Unit`); the printer page's card, region and heading keep `01-…` (for each hit, the `page.goto` or click before it says which page it is on) · `e2e/list-cards.e2e.ts`: the `/printers?tab=accessories` list has a `#` header and a title link with the name alone
+**Docs:** `wiki/Accessories.md` "Columns": a first row **#** ("The accessory's number, for example `1`. It opens the accessory's page"); **Name**: "The accessory's name, for example `AMS lite`. It opens the accessory's page" (no more `01-AMS lite` here); the line under the table: sorted by **#** at first, **Name** by the name, **#** filters from one number to another, the **Name** search finds a number or a word of the name · screenshots: no (Step 45)
+**Checks:** `pnpm check:changed --step 56 --e2e e2e/accessories.e2e.ts e2e/list-cards.e2e.ts`
+**Done when:** the Accessories tab starts with `#` (linked) and the Name column shows the name alone (linked); the orders and the # filter work as on the Printers list; the printer page's Accessories card and every other place still show `01-AMS lite`
+**Commit:** `feat(printers): a # column in the accessories list, and the name column shows the name alone`
+**Handoff:** -
+**Fix list:** -
+**Verify log:** -
+
+
+### Step 57 - Projects list: a "#" column, and the Project column shows the name alone
+**Status:** todo
+**Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
+**Needs:** Step 55 (`numberColumn`, `common:table.number`)
+**Read first:** Step 55's Scope (the same rules) · `apps/web/src/pages/projects/ProjectsPage.tsx` lines 90-185 (the `DataTable`, `defaultSort: "-name"`) · `apps/web/src/lib/projects.ts` lines 30-45 (the pick lists' fetch with `sort=-name`) · `packages/core/src/schemas/projects.ts` lines 311-330 (`projectSortFields`, `projectFilters`) · `apps/server/src/routes/projects.ts` lines 410-432 (`GET /projects`: `sort`, `defaultSort`, `filters`) · `wiki/Projects.md` lines 41-70
+**Copy from:** Step 55's printers table in `PrintersPage.tsx` and its `GET /printers` changes
+**Scope:** Step 55's rules for the Projects list: a first column **#** (`3`), linked to the project; the Project column shows the name alone (`Dragon`), still with its Archived and Offline labels and the design-page icon, `title: true` (it already has `archivedMark: "own"`); **#** sorts by number and the list starts by **#**, **descending** (highest first, as today); Project sorts by the name (no case); **#** filters from–to; the Project search (`name` filter: label and description) is unchanged. Everywhere else a project keeps `003-Dragon` (`projectName`): the Prints list's Project column and its filter options, pick lists (`useProjects`), the spool and order pages' links, page titles, the archive column's `name`. `ProjectsTable` is also used on the spool page (`SpoolDetailPage.tsx` line 161): it gets the same columns there.
+1. `packages/core/src/schemas/projects.ts`: `projectSortFields` gets `"number"`; `projectFilters` gets `number: { kind: "number" }`.
+2. `apps/server/src/routes/projects.ts`, `GET /projects`: `sort` gets `number: projects.number` and `name: sql\`${projects.name} COLLATE NOCASE\`` (comment: 6.8.0 Step 57) instead of `name: projects.number`; `defaultSort: "-number"`; `filters` gets `number: projects.number`.
+3. `ProjectsPage.tsx`: `defaultSort: "-number"`; first `numberColumn<ProjectListItem>(t, (p, text) => (<Link to="/projects/$id" params={{ id: p.id }} className={textLink}>{text}</Link>))`, then the `name` column with `title: true` and `{withBreaks(p.name)}` in its link.
+4. `apps/web/src/lib/projects.ts` line 38: `sort=-name` becomes `sort=-number` (the pick lists stay newest number first).
+5. Tests that read `?sort=name` as "by number": `apps/server/src/projects.test.ts` line 64, `apps/server/src/projects/scanner.test.ts` lines 98 and 107, `apps/server/src/importExport.test.ts` line 497, `e2e/import-projects.e2e.ts` line 66, `e2e/review-bulk-edit.e2e.ts` line 406: `sort=name` → `sort=number`. Then `grep -rn "projects?.*sort=" apps e2e scripts` for any other.
+**i18n:** none (reuses `common:table.number`)
+**Tests:** `apps/server/src/projects.test.ts`: three projects numbered 1, 2, 10 named "beta", "Alpha", "gamma": `sort=-number` → 10, 2, 1; no sort → the same; `sort=name` → Alpha, beta, gamma; `number=2..10`; `name=010` still finds 10 · e2e: `grep -rnE "[0-9]{3}-[A-Z]" e2e/*.e2e.ts` and change only the hits that read a row of the `/projects` list or of the spool page's projects table to the name alone (the Prints list's Project column, order and quote pages keep `001-Lamp`; `e2e/prints-project.e2e.ts` line 20 is the Prints list: keep) · `e2e/list-cards.e2e.ts`: the `/projects` list has a `#` header and a title link with the name alone
+**Docs:** `wiki/Projects.md`: "A project is named by its number and name, for example `001-Dragon`." add "; the list shows them in two columns, **#** and **Project**"; "The list" table: a first row **#** ("The project's number, for example `1`. It opens the project"), **Project**: "The project's name, which opens the project, …" (rest unchanged); "Filters": **Search by Project** "Finds projects by number, name or description" (check what `name` filters: label and description), a **#** row ("From one number to another"), **Order** "By **#**, **Project** or **Cost**. It starts at **#**, descending, so the highest number comes first; **Project** sorts by the name" · screenshots: no (Step 45)
+**Checks:** `pnpm check:changed --step 57 --e2e e2e/list-cards.e2e.ts e2e/import-projects.e2e.ts e2e/review-bulk-edit.e2e.ts e2e/prints-project.e2e.ts`
+**Done when:** the Projects list starts with `#` (highest first, linked) and the Project column shows the name alone (linked, labels kept); Project sorts by name; the # filter works; project pick lists still read `003-Dragon`, newest first; the Prints list's Project column still reads `003-Dragon`
+**Commit:** `feat(projects): a # column in the projects list, and the project column shows the name alone`
+**Handoff:** -
+**Fix list:** -
+**Verify log:** -
+
+
+### Step 58 - Prints list: a "#" column, and the Print column shows the name alone
+**Status:** todo
+**Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
+**Needs:** Step 55 (`numberColumn`, `common:table.number`)
+**Read first:** Step 55's Scope (the same rules) · `apps/web/src/pages/prints/PrintsPage.tsx` lines 39-150 (`PrintsTable`, `defaultSort: "-title"`, the `title` and `project` columns) · `packages/core/src/schemas/prints.ts` lines 75-90 (`printSortFields`, `printFilters`) · `apps/server/src/routes/prints.ts` lines 405-435 (`GET /prints`: `sort`, `defaultSort`, `filters`) · `wiki/Prints.md` lines 33-45
+**Copy from:** Step 55's printers table in `PrintersPage.tsx` and its `GET /printers` changes
+**Scope:** Step 55's rules for the Prints list: a first column **#** (`42`), linked to the print; the Print column shows the print's name alone (`Benchy`), `title: true` (it keeps `archivedMark: true`); **#** sorts by number and the list starts by **#**, **descending** (as today); Print sorts by the name (no case); **#** filters from–to; the Print search (`title` filter, `printLabel`) still finds `0042`, `42` or `benchy`. Everywhere else a print keeps `0042-Benchy` (`printName`): the archive column's `name`, the print page's title, the filament review, pick lists, dialogs. The **Project** column keeps `003-Dragon` (`projectName`) and its sort by project number, the **Printer** column `01-Bambu A1`. `PrintsTable` is also on the order page (`OrderDetailPage.tsx` line 107) and the spool page (`SpoolDetailPage.tsx` line 176): they get the same columns.
+1. `packages/core/src/schemas/prints.ts`: `printSortFields` gets `"number"` (before `"title"`); `printFilters` gets `number: { kind: "number" }`. `filamentReviewSortFields` stays.
+2. `apps/server/src/routes/prints.ts`, `GET /prints`: `sort` gets `number: prints.number` and `title: sql\`${prints.title} COLLATE NOCASE\`` (comment: 6.8.0 Step 58) instead of `title: prints.number`; `defaultSort: "-number"`; `filters` gets `number: prints.number` (`title: printLabel` stays).
+3. `PrintsPage.tsx` `PrintsTable`: `defaultSort: "-number"`; first `numberColumn<PrintDetail>(t, (p, text) => (<Link to="/prints/$id" params={{ id: p.id }} className={textLink}>{text}</Link>))`, then the `title` column with `title: true` and `{withBreaks(p.title)}` in its link. `projectColumn`, the Printer column and `archiveColumn`'s `name` stay.
+4. `apps/server/src/prints.test.ts` line 59: `?sort=-title` (by number) becomes `?sort=-number`, same result `["B", "C", "A"]`; the line-58 `?title=3-c` stays. `grep -rn "prints?.*sort=\|sort: \"-title\"\|sort=-title" apps e2e scripts` for any other caller (`lib/prints.ts` line 30 sorts by `-startedAt`: keep).
+**i18n:** none (reuses `common:table.number`)
+**Tests:** `apps/server/src/prints.test.ts`, the test at line 50: add `?sort=title` → `["A", "B", "C"]` by name (with one lower-case title to show no case), `?number=3..10` → the prints 3 and 10, no sort → by number, highest first · e2e: `grep -rnE "[0-9]{4}-[A-Z]" e2e/*.e2e.ts` and change only the hits that read a row's print link in a `PrintsTable` (`e2e/orders.e2e.ts` line 49 `0001-Shade` in the order page's Prints table becomes `Shade`; line 47's pick list keeps `0001-Shade`); `e2e/prints-project.e2e.ts` line 20 (the Project column's `001-Dragon`) stays · `e2e/list-cards.e2e.ts`: the `/prints` list has a `#` header and a title link with the name alone
+**Docs:** `wiki/Prints.md` "Columns": a first row **#** ("The print's number, for example `42`. It opens [the print's page](#print-details)"), **Print**: "The print's name. It opens the print's page"; the paragraph under the table: "The list is sorted by **#**, highest first. **Print** sorts by the name. **#**, **Print**, **Project**, …have filters too; **#** filters from one number to another, and the **Print** search finds a number or a word of the name." Elsewhere a print is still named `0042-Benchy` (one sentence) · screenshots: no (Step 45)
+**Checks:** `pnpm check:changed --step 58 --e2e e2e/list-cards.e2e.ts e2e/orders.e2e.ts e2e/prints-project.e2e.ts`
+**Done when:** the Prints list (and the order and spool pages' prints tables) starts with `#` (highest first, linked) and the Print column shows the name alone (linked); Print sorts by name; the # filter works; the Project column still reads `003-Dragon` and the Printer column `01-Bambu A1`
+**Commit:** `feat(prints): a # column in the prints list, and the print column shows the name alone`
+**Handoff:** -
+**Fix list:** -
+**Verify log:** -
+
+
+### Step 59 - Filament page: the spool list's Number column becomes "#", first and linked, with a number filter
+**Status:** todo
+**Local builder:** Qwen · medium · **Claude builder:** Sonnet · Low · **Verifier:** Sonnet · Medium
+**Needs:** Step 50 (the Color and Number columns), Step 55 (`numberColumn`, `common:table.number`)
+**Read first:** Step 50's Scope · Step 55's Scope (the same rules) · `apps/web/src/pages/filament/FilamentPage.tsx` lines 120-160 (after Step 50: the `filament` column, now **Color**, and the `number` column after it) · `packages/core/src/schemas/filament.ts` lines 346-372 (`spoolSortFields`, `spoolFilters`) · `apps/server/src/routes/filament.ts` lines 195-215 (`GET /spools`: `sort`, `filters`) · `wiki/Filament.md` "Columns" (after Step 50)
+**Copy from:** Step 55's printers table in `PrintersPage.tsx`
+**Scope:** The user's choice: the spool list follows Step 55's rules. After Step 50 the list is Color (tile and color name, linked, sorted by color name) then Number (`String(s.number).padStart(3, "0")`, not linked). This step makes it **#** | **Color** | …:
+1. `FilamentPage.tsx`: remove the Step 50 `number` column; put `numberColumn<…>(t, (s, text) => (<Link to=… params=…>{text}</Link>))` first, its link the same as the Color column's (copy its `to` and `params`); the Color column gets `title: true` (its `filter: "filament"` stays the search box, which still finds `012` or `red`). `defaultSort` stays `remainingGrams`. The number shows plain: `12`, not `012`.
+2. `packages/core/src/schemas/filament.ts` `spoolFilters`: add `number: { kind: "number" }`. `apps/server/src/routes/filament.ts` `GET /spools` `filters`: add `number: spools.number` (comment: 6.8.0 Step 59). The `number` sort is there already.
+3. Remove `filament:spools.number` from `apps/web/src/locales/en/filament.json` only if `pnpm i18n:check` reports it unused.
+4. Everywhere else a spool keeps `012-Bambu Lab PLA Matte Scarlet Red` (`spoolName`): the spool page's title, a print's used spools, the archive dialogs.
+**i18n:** reused `common:table.number` "#" · removed `filament:spools.number` only if unused
+**Tests:** `apps/server/src/filament.test.ts`: `GET /api/filament/spools?number=2..10` returns only the spools numbered 2 to 10 · e2e `e2e/list-cards.e2e.ts` (Step 50's lines in the spool list test): the header `#` (not `Number`) comes before `Color`, the card has a `#` label with `1` (not `001`), and its link opens the spool's page; the title link still reads `Plum`
+**Docs:** `wiki/Filament.md` "Spools list" → "Columns": Step 50's **Number** row becomes a first row **#** ("The spool's number, for example `12`. It opens the spool's page"); the paragraph under the table: **#** sorts by number and filters from one number to another · screenshots: no (Step 45)
+**Checks:** `pnpm check:changed --step 59 --e2e e2e/list-cards.e2e.ts`
+**Done when:** the Filament page's spool list starts with `#` (plain number, linked to the spool), then Color; the # filter takes a from–to range; the Color search still finds `012` and `red`; the spool page and a print's spools still read `012-…`
+**Commit:** `feat(filament): the spool list's # column comes first, linked, with a number filter`
+**Handoff:** -
+**Fix list:** -
+**Verify log:** -
+
+
 ### Step 45 - Closing: 6.8.0's screens, the sideways test again, and new screenshots
 **Status:** todo
 **Closing step:** yes (6.8.0's last step: every new 6.8.0 step goes above it, into its Needs and its Scope)
 **Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
-**Needs:** Steps 19 to 26b, 30, 31, 46 to 46g, 47 and 48 to 54 (this re-runs the list and route tests on the screens they add, and photographs them)
+**Needs:** Steps 19 to 26b, 30, 31, 46 to 46g, 47 and 48 to 59 (this re-runs the list and route tests on the screens they add, and photographs them)
 **Read first:** Step 39's Scope (the same work for 6.7.0) · `e2e/list-cards.e2e.ts` (`LIST_ROUTES`, `seedLong`, the `for (const width of WIDTHS)` test) · `scripts/screenshots.shot.ts` (the README and wiki shots, one per screen of the route map) · `packages/core/src/wikiRoutes.ts` (the route map) · the Docs lines of Steps 19 to 31 above
 **Copy from:** Step 39 (its Scope 1 to 5), for what Steps 19 to 31 changed
-**Scope:** Steps 19 to 31 add the Catalog's Filament names and Filament colors tables, the spool form's color pick, the scan list and its camera, the Open Filament Database card in Catalog settings → Sources, the suggest dialog and the footer's credit. Steps 46 to 46g change Logs settings (two columns, Types to keep, Detail, Log rotation or Size warning), the Logs page (the Type column, statistics and the delete under the table, no Clear logs) and add the Logs are large alert. Step 47 leaves two buttons (Delete attachments, Delete emails) in Settings → Emails → Email history's Clean up. Step 48 shows the read code in the scan's Code not found panel; Step 49 gives Catalog → Filament colors a search box; Step 50 turns the Filament page's Spool column into Color and adds a Number column (a new column the sideways test must fit at every width); Step 51 adds Barcode, Filament code and Copy hex to the spool page; Step 52 lays the filament color form out in three columns with its save bar under the Codes card and a link to the database; Step 53 adds an Edit button and dialog to each code; Step 54 changes no screen (codes get their weights). This step proves once, after all of them, that no list scrolls sideways and every route renders at every width, and takes every picture again, so the 6.8.0 release ships tests and pictures of the final screens. No app change is planned: a fix is only what the tests find.
-1. Run `e2e/list-cards.e2e.ts` (the four widths), `e2e/app.e2e.ts` (every route at several widths), `e2e/logs.e2e.ts` (Steps 46b and 46f; the two-column Logs settings at 390 px must still be one column), `e2e/filament-catalog.e2e.ts` and `e2e/scan.e2e.ts` (Steps 48 to 53; the three-column color form at 390 px must be one column). A failure: fix it in the page or in `DataTable.tsx` when it is a class or a column setting; anything bigger goes in the Doubts.
+**Scope:** Steps 19 to 31 add the Catalog's Filament names and Filament colors tables, the spool form's color pick, the scan list and its camera, the Open Filament Database card in Catalog settings → Sources, the suggest dialog and the footer's credit. Steps 46 to 46g change Logs settings (two columns, Types to keep, Detail, Log rotation or Size warning), the Logs page (the Type column, statistics and the delete under the table, no Clear logs) and add the Logs are large alert. Step 47 leaves two buttons (Delete attachments, Delete emails) in Settings → Emails → Email history's Clean up. Step 48 shows the read code in the scan's Code not found panel; Step 49 gives Catalog → Filament colors a search box; Step 50 turns the Filament page's Spool column into Color and adds a Number column (a new column the sideways test must fit at every width); Step 51 adds Barcode, Filament code and Copy hex to the spool page; Step 52 lays the filament color form out in three columns with its save bar under the Codes card and a link to the database; Step 53 adds an Edit button and dialog to each code; Step 54 changes no screen (codes get their weights); Steps 55 to 59 add a first **#** column (plain number, linked) to the Printers, Accessories, Projects, Prints and spool lists and leave the name alone in their title column (a new column the sideways test must fit at every width, on the order and spool pages' prints and projects tables too). This step proves once, after all of them, that no list scrolls sideways and every route renders at every width, and takes every picture again, so the 6.8.0 release ships tests and pictures of the final screens. No app change is planned: a fix is only what the tests find.
+1. Run `e2e/list-cards.e2e.ts` (the four widths), `e2e/app.e2e.ts` (every route at several widths), `e2e/logs.e2e.ts` (Steps 46b and 46f; the two-column Logs settings at 390 px must still be one column), `e2e/filament-catalog.e2e.ts` and `e2e/scan.e2e.ts` (Steps 48 to 53; the three-column color form at 390 px must be one column), `e2e/accessories.e2e.ts`, `e2e/orders.e2e.ts`, `e2e/prints-project.e2e.ts`, `e2e/import-projects.e2e.ts` and `e2e/review-bulk-edit.e2e.ts` (Steps 55 to 59). A failure: fix it in the page or in `DataTable.tsx` when it is a class or a column setting; anything bigger goes in the Doubts.
 2. `LIST_ROUTES` in `list-cards.e2e.ts` names every page with a list, the new Catalog filament tables and the scan list included (`grep -rl "<DataTable" apps/web/src/pages`); `seedLong` gives the new tables long rows through the API Steps 20 and 22b add; add what is missing.
-3. Every new screen of Steps 19 to 31 has its shot, and the Logs tab and Logs settings shots (Steps 46b, 46f) are retaken with a few entries of each type so the statistics show figures, `wiki-emails-settings.png` (Step 47) is retaken, and the Filament page, `spool.png`, `wiki-scan.png` and the Catalog's filament shots are retaken for Steps 48 to 53 (a spool made from a Catalog color with a barcode and a filament code, so the spool page shows them), in `scripts/screenshots.shot.ts` (`wiki-<screen>.png`, one per screen of the route map) and its route in `wikiRoutes.ts`; add a missing one, as the existing shots do. Then `pnpm screenshots`, and commit only the images that changed (`git status docs/images`).
+3. Every new screen of Steps 19 to 31 has its shot, and the Logs tab and Logs settings shots (Steps 46b, 46f) are retaken with a few entries of each type so the statistics show figures, `wiki-emails-settings.png` (Step 47) is retaken, and the Filament page, `spool.png`, `wiki-scan.png` and the Catalog's filament shots are retaken for Steps 48 to 53, and the Printers, Accessories, Projects and Prints lists for Steps 55 to 58 (a spool made from a Catalog color with a barcode and a filament code, so the spool page shows them), in `scripts/screenshots.shot.ts` (`wiki-<screen>.png`, one per screen of the route map) and its route in `wikiRoutes.ts`; add a missing one, as the existing shots do. Then `pnpm screenshots`, and commit only the images that changed (`git status docs/images`).
 4. Stale text: the wiki pages Steps 19 to 31 changed (`git diff --stat <6.7.0 tag>..HEAD -- wiki`) still match the screens in the new pictures; fix a stale line in the page it is in. The alt texts of the pictures retaken still describe them.
 **i18n:** none
 **Tests:** e2e `e2e/list-cards.e2e.ts` (all of it) and `e2e/app.e2e.ts`, passing; new routes in `LIST_ROUTES` or `seedLong` if Scope 2 finds any
 **Docs:** what Scope 3 and 4 find in `wiki/`, `docs/` and README · screenshots: yes, all (`pnpm screenshots`)
-**Checks:** `pnpm check:changed --step 45 --e2e e2e/list-cards.e2e.ts e2e/app.e2e.ts e2e/logs.e2e.ts e2e/filament-catalog.e2e.ts e2e/scan.e2e.ts`, then `pnpm wiki:check`
-**Done when:** the sideways test passes for every list, the new ones included, at 390, 768, 1280 and 1440 px; `e2e/logs.e2e.ts` passes; `docs/images` shows 6.8.0's screens, the Logs tab, Logs settings, the Emails tab (two Clean up buttons), the Filament page's Color and Number columns and the spool page's codes included; `e2e/filament-catalog.e2e.ts` and `e2e/scan.e2e.ts` pass; `pnpm wiki:check` passes
+**Checks:** `pnpm check:changed --step 45 --e2e e2e/list-cards.e2e.ts e2e/app.e2e.ts e2e/logs.e2e.ts e2e/filament-catalog.e2e.ts e2e/scan.e2e.ts e2e/accessories.e2e.ts e2e/orders.e2e.ts e2e/prints-project.e2e.ts e2e/import-projects.e2e.ts e2e/review-bulk-edit.e2e.ts`, then `pnpm wiki:check`
+**Done when:** the sideways test passes for every list, the new ones included, at 390, 768, 1280 and 1440 px; `e2e/logs.e2e.ts` passes; `docs/images` shows 6.8.0's screens, the Logs tab, Logs settings, the Emails tab (two Clean up buttons), the Filament page's # and Color columns, the # column of the Printers, Accessories, Projects and Prints lists and the spool page's codes included; `e2e/filament-catalog.e2e.ts`, `e2e/scan.e2e.ts` and Steps 55 to 59's specs pass; `pnpm wiki:check` passes
 **Commit:** `test(lists): 6.8.0's screens, the sideways test and new screenshots`
 **Handoff:** -
 **Fix list:** -
@@ -1173,4 +1320,4 @@ e2e `e2e/emails.e2e.ts` lines 880-887: replace the "Delete messages" block with 
 **Status:** todo
 **Local builder:** none · **Claude builder:** Haiku · Low · **Verifier:** none (the release checks are its verification)
 **Scope:** `/release stable 6.8.0`: CHANGELOG (everything since 6.7.0, with the Open Filament Database version of the bundled copy), version `6.8.0` in root, `apps/*` and `packages/*`, README Status line, docs naming the version, `pnpm filaments:update` (Step 21b), `pnpm version:check`, the full suite by the timeout rules. Commit on `dev`, fast-forward `main` to `dev`, push both, tag `v6.8.0` on `main`. Check the run, the release and the wiki.
-**Done when:** steps 19 to 26b, 30, 31, 46 to 46g, 47, 48 to 54 and 45 are `verified`; `main`, `dev` and the tag are pushed; the workflow is green; the release is the latest.
+**Done when:** steps 19 to 26b, 30, 31, 46 to 46g, 47, 48 to 59 and 45 are `verified`; `main`, `dev` and the tag are pushed; the workflow is green; the release is the latest.
