@@ -24,7 +24,7 @@ Only the plan in progress lives here. Earlier plans: 6.6.0 is in its release com
 | 57 | Projects list: a "#" column, and the Project column shows the name alone | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 56 | Accessories list: a "#" column, and the Name column shows the name alone | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 55 | Printers list: a "#" column, and the Name column shows the name alone | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
-| 54 | The filament database's weight and refill reach the codes, also on codes synced before | todo | none | - | Sonnet | High | Opus | High |
+| 54 | The filament database's weight and refill reach the codes, also on codes synced before | ✅ verified | none | - | Sonnet | High | Opus | High |
 | 53 | Edit filament color: edit a code's weight and refill, and suggest the correction to the database | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 52 | Edit filament color: three columns, the save bar at the end, and a link to the color's database page | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 51 | Spool page: barcode and filament code, the color name linked, and Copy hex | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
@@ -1141,7 +1141,7 @@ e2e `e2e/emails.e2e.ts` lines 880-887: replace the "Delete messages" block with 
 
 
 ### Step 54 - The filament database's weight and refill reach the codes, also on codes synced before
-**Status:** todo
+**Status:** verified
 **Local builder:** none (repairs codes already stored) · **Claude builder:** Sonnet · High · **Verifier:** Opus · High
 **Needs:** none
 **Read first:** `apps/server/src/import/filamentColors.ts` lines 115-165 (`canonCodes`: finds the row's color ids) and 196-245 (`codesOf`, `addCodes`) · `apps/server/src/integrations/catalogRows.ts` lines 27-36 and 60-85 (a color's row: `barcodes` and `articles` cells built from the sizes, plus `sizes`) · `apps/server/src/integrations/sync.ts` lines 1354-1371 (`offered`: a filament database's rows) and 1383-1387 (`repairGreySpools`: a repair during a read, and its log line) · `packages/db/src/schema.ts` lines 678-698 (`filament_codes_uq` on color, kind, code) · `apps/server/src/importFilamentColors.test.ts` line 205 (the sizes test) · `apps/server/src/ofdSync.test.ts`
@@ -1172,7 +1172,8 @@ e2e `e2e/emails.e2e.ts` lines 880-887: replace the "Delete messages" block with 
 **Commit:** `fix(catalog): the database's weight and refill reach the colors' codes`
 **Handoff:** -
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · small fixes · `fillCodeWeights` reads the codes still without a weight first and only looks up the colors that have one (a run with every brand read 16k colors each time)
 
 
 ### Step 55 - Printers list: a "#" column, and the Name column shows the name alone

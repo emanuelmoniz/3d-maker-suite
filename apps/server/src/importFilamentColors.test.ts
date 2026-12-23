@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { ImportPreview } from "@3d-maker-suite/core";
 import { openDb, schema } from "@3d-maker-suite/db";
+import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { buildApp } from "./app.ts";
 import { createReview } from "./import/review.ts";
@@ -241,6 +242,96 @@ describe("import of filament colors", () => {
       ["article", "11204", 1000, true],
       ["article", "11206", null, false],
       ["gtin", "06977252427500", 1000, true],
+    ]);
+  });
+
+  /** The database's row for Marine Blue: each code in the cells (for the review) and in the sizes. */
+  const MARINE = {
+    brand: "Bambu Lab",
+    material: "PLA",
+    name: "PLA Matte",
+    colorName: "Marine Blue",
+    colorHex: "#00358e",
+    barcodes: "06975337031369, 06975337030089",
+    articles: "11600",
+    sizes: [
+      ["06975337031369", "11600", 1000, 0],
+      ["06975337031369", "11600", 1000, 1],
+      ["06975337030089", null, 1000, 1],
+    ],
+  };
+  const applyRow = async (raw: Record<string, unknown>, decision: Record<string, unknown>) => {
+    const uploadId = createReview(db, dataDir).save({
+      entity: "filamentColors",
+      ignoredHeaders: [],
+      rows: [{ n: 1, raw }],
+    });
+    return post("/api/import/filamentColors/apply", {
+      uploadId,
+      policy: "overwrite",
+      decisions: [{ row: 1, ...decision }],
+    });
+  };
+  /** Every code as "kind code grams refill", sorted. */
+  const weighed = () =>
+    db
+      .select()
+      .from(schema.filamentCodes)
+      .all()
+      .map((c) => `${c.kind} ${c.code} ${c.grams} ${c.refill}`)
+      .sort();
+
+  it("a row with the cells and the sizes writes each code with its weight and refill", async () => {
+    const done = await applyRow(MARINE, { action: "create" });
+    expect(done.json()).toMatchObject({ created: 1, updated: 0 });
+    expect(weighed()).toEqual([
+      "article 11600 1000 true",
+      "gtin 06975337030089 1000 true",
+      "gtin 06975337031369 1000 true",
+    ]);
+  });
+
+  it("the same row over codes stored without a weight fills them, and a set weight stays", async () => {
+    const file =
+      "brand,material,name,colorName,colorHex,barcodes,articles\n" +
+      'Bambu Lab,PLA,PLA Matte,Marine Blue,#00358e,"6975337031369, 6975337030089",11600\n';
+    await apply(await preview(file));
+    expect(weighed()).toEqual([
+      "article 11600 null false",
+      "gtin 06975337030089 null false",
+      "gtin 06975337031369 null false",
+    ]);
+    const color = db.select().from(schema.filamentColors).get();
+    expect(color).toBeDefined();
+    // One code with a weight the user set.
+    db.update(schema.filamentCodes)
+      .set({ grams: 750, refill: false })
+      .where(eq(schema.filamentCodes.code, "06975337031369"))
+      .run();
+    const done = await applyRow(
+      { ...MARINE, colorHex: "#00358f" },
+      { action: "update", targetId: color?.id },
+    );
+    expect(done.json()).toMatchObject({ created: 0, updated: 1 });
+    expect(weighed()).toEqual([
+      "article 11600 1000 true",
+      "gtin 06975337030089 1000 true",
+      "gtin 06975337031369 750 false",
+    ]);
+  });
+
+  it("a file row (cells only) over a stored weight keeps it", async () => {
+    await applyRow(MARINE, { action: "create" });
+    const color = db.select().from(schema.filamentColors).get();
+    const { sizes: _sizes, ...cellsOnly } = MARINE;
+    await applyRow(
+      { ...cellsOnly, colorHex: "#00358f" },
+      { action: "update", targetId: color?.id },
+    );
+    expect(weighed()).toEqual([
+      "article 11600 1000 true",
+      "gtin 06975337030089 1000 true",
+      "gtin 06975337031369 1000 true",
     ]);
   });
 });

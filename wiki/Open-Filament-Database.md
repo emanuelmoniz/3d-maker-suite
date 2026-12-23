@@ -32,7 +32,7 @@ The database feeds the Catalog with filament data, so a scan can find a color by
 - **Filament brands**: the brands.
 - **Filament materials**: the materials the colors are made of.
 - **Filament names**: a brand's filaments, such as *Bambu Lab PLA Matte*.
-- **Filament colors**: each filament's colors with their hex color and the codes on their boxes (barcodes and filament codes).
+- **Filament colors**: each filament's colors with their hex color and the codes on their boxes (barcodes and filament codes), each with the box's weight and whether it is a refill. Codes synced before 6.8.0 have no weight yet: they get it at the next **Filament colors** sync (press **Sync** on its line if it isn't on **Auto**). A weight you set yourself is kept.
 
 **The scan uses it.** On [Scan codes](Filament.md#scan-codes-to-add-spools), a code your Catalog doesn't have is looked up in the database's copy — the shipped one first, and a newer one when the day's check runs. One hit makes a line from that color; saving the list makes the color in the Catalog with its codes, so the next scan finds it there.
 

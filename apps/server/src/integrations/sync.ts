@@ -53,6 +53,7 @@ import { and, asc, desc, eq, isNull, like, notInArray, sql } from "drizzle-orm";
 import type { FastifyBaseLogger } from "fastify";
 import { raise } from "../alerts/evaluate.ts";
 import { HttpError } from "../errors.ts";
+import { fillCodeWeights } from "../import/filamentColors.ts";
 import { missingPresetCodes, storePresetCodes } from "../import/filamentPresets.ts";
 import { freedRows, goneRows, isPresetKind, PRESET_KINDS } from "../import/gone.ts";
 import { createReview, type Stored, untracked } from "../import/review.ts";
@@ -1366,6 +1367,16 @@ export function createSyncer(
             )
           : undefined);
       const rows = catalog ? filamentCatalogRows(db, catalog, type, { brands }) : [];
+      // Codes stored before 6.8.0 Step 54 have no weight: the sync never writes a row it sees no
+      // change in, so they are filled here, while it reads.
+      if (type === "filamentColors") {
+        const filled = fillCodeWeights(db, rows);
+        if (filled)
+          log.info(
+            { ...NORMAL, integrationId: row.id, filled },
+            "filament codes took the database's weight and refill",
+          );
+      }
       // The scope is applied here already: every new row of these counts.
       return { entity: type, ignoredHeaders: [], from, rows, scoped: true };
     }

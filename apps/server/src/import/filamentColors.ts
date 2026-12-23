@@ -21,7 +21,7 @@ import {
   nameMaterial,
 } from "../lib/catalog.ts";
 import { archivedByName } from "./catalog.ts";
-import type { ImportHandler, WriteRow } from "./review.ts";
+import type { ImportHandler, StoredRow, WriteRow } from "./review.ts";
 import { distinct, names, str } from "./spools.ts";
 
 const { filamentBrands, filamentColors, filamentMaterials, filamentNames, filamentCodes } = schema;
@@ -118,16 +118,11 @@ const shownCode = (part: string) => {
   return parsed?.kind === "gtin" ? shownGtin(parsed.code) : part;
 };
 
-/**
- * The row's codes as the targets list them, plus the ones its color has already: an import never
- * removes a code, so a file without a code you added by hand is no change.
- */
-function canonCodes(db: Db, v: ImportValues): ImportValues {
-  if (v.barcodes == null && v.articles == null) return v;
+/** The ids of the color a row names, active or archived: one query per row, not a read of every color. */
+function colorIdsOf(db: Db, v: ImportValues): string[] {
   const nocase = (column: SQLiteColumn, text: string) => sql`${column} = ${text} COLLATE NOCASE`;
   const brand = str(v.brand);
-  // The color the row names, active or archived: one query per row, not a read of every color.
-  const ids = db
+  return db
     .select({ id: filamentColors.id })
     .from(filamentColors)
     .innerJoin(filamentNames, eq(filamentColors.nameId, filamentNames.id))
@@ -143,6 +138,15 @@ function canonCodes(db: Db, v: ImportValues): ImportValues {
     )
     .all()
     .map((c) => c.id);
+}
+
+/**
+ * The row's codes as the targets list them, plus the ones its color has already: an import never
+ * removes a code, so a file without a code you added by hand is no change.
+ */
+function canonCodes(db: Db, v: ImportValues): ImportValues {
+  if (v.barcodes == null && v.articles == null) return v;
+  const ids = colorIdsOf(db, v);
   const has = ids.length
     ? db
         .select({ kind: filamentCodes.kind, code: filamentCodes.code })
@@ -197,18 +201,41 @@ function nameIdFor(db: Db, brand: string, material: string, name: string): strin
 
 type Code = { kind: "gtin" | "article"; code: string; grams: number | null; refill: boolean };
 
-/** The codes a row carries: its barcode and article cells, and a sync row's sizes (Step 19's format). */
-function codesOf(v: ImportValues, row: WriteRow): Code[] {
-  const codes: Code[] = [];
+/**
+ * The codes a row carries: its barcode and article cells (no weight), and a sync row's sizes
+ * (Step 19's format). A size's weight and refill win over a cell's empty ones (6.8.0 Step 54);
+ * a code in two sizes keeps the first weight it has and is a refill when any of them is.
+ */
+function codesOf(v: ImportValues, row: Pick<StoredRow, "raw">): Code[] {
+  const codes = new Map<string, Code>();
+  const sized = new Set<string>();
   for (const part of list(v, "barcodes")) {
     const parsed = parseCode(part);
     if (parsed?.kind === "gtin")
-      codes.push({ kind: "gtin", code: parsed.code, grams: null, refill: false });
+      codes.set(`gtin:${parsed.code}`, {
+        kind: "gtin",
+        code: parsed.code,
+        grams: null,
+        refill: false,
+      });
   }
   for (const part of list(v, "articles")) {
     const code = articleKey(part);
-    if (code) codes.push({ kind: "article", code, grams: null, refill: false });
+    if (code) codes.set(`article:${code}`, { kind: "article", code, grams: null, refill: false });
   }
+  const put = (kind: Code["kind"], code: string, grams: number | null, refill: boolean) => {
+    const key = `${kind}:${code}`;
+    const earlier = codes.get(key);
+    if (!earlier || !sized.has(key)) codes.set(key, { kind, code, grams, refill });
+    else
+      codes.set(key, {
+        kind,
+        code,
+        grams: earlier.grams ?? grams,
+        refill: earlier.refill || refill,
+      });
+    sized.add(key);
+  };
   const sizes = row.raw.sizes;
   if (Array.isArray(sizes))
     for (const size of sizes) {
@@ -220,20 +247,16 @@ function codesOf(v: ImportValues, row: WriteRow): Code[] {
         0 | 1,
       ];
       const parsed = gtin ? parseCode(gtin) : null;
-      if (parsed?.kind === "gtin")
-        codes.push({ kind: "gtin", code: parsed.code, grams: grams ?? null, refill: refill === 1 });
-      if (article)
-        codes.push({
-          kind: "article",
-          code: articleKey(article),
-          grams: grams ?? null,
-          refill: refill === 1,
-        });
+      if (parsed?.kind === "gtin") put("gtin", parsed.code, grams ?? null, refill === 1);
+      if (article) put("article", articleKey(article), grams ?? null, refill === 1);
     }
-  return codes;
+  return [...codes.values()];
 }
 
-/** Adds the codes the color doesn't have yet; an import or a sync never removes one. */
+/**
+ * Adds the codes the color doesn't have yet; an import or a sync never removes one. A stored code
+ * without a weight takes the row's weight and refill; one with a weight keeps both (6.8.0 Step 54).
+ */
 function addCodes(db: Db, colorId: string, v: ImportValues, row: WriteRow) {
   const codes = codesOf(v, row);
   if (!codes.length) return;
@@ -241,8 +264,63 @@ function addCodes(db: Db, colorId: string, v: ImportValues, row: WriteRow) {
     .values(
       codes.map((c) => ({ colorId, kind: c.kind, code: c.code, grams: c.grams, refill: c.refill })),
     )
-    .onConflictDoNothing()
+    .onConflictDoUpdate({
+      target: [filamentCodes.colorId, filamentCodes.kind, filamentCodes.code],
+      set: {
+        grams: sql`coalesce(${filamentCodes.grams}, excluded.grams)`,
+        refill: sql`CASE WHEN ${filamentCodes.grams} IS NULL AND excluded.grams IS NOT NULL THEN excluded.refill ELSE ${filamentCodes.refill} END`,
+      },
+    })
     .run();
+}
+
+/**
+ * The filament database's weight and refill for the codes a color has stored without a weight
+ * (an older version dropped them): a sync does this while it reads, as a sync never writes a row
+ * it sees no change in. A code with a weight is never touched. Returns how many codes it filled.
+ */
+export function fillCodeWeights(db: Db, rows: StoredRow[]): number {
+  // The codes still without a weight: once they are filled, a run (16k colors with every brand)
+  // reads nothing more than this.
+  const empty = new Set(
+    db
+      .select({ kind: filamentCodes.kind, code: filamentCodes.code })
+      .from(filamentCodes)
+      .where(isNull(filamentCodes.grams))
+      .all()
+      .map((c) => `${c.kind}:${c.code}`),
+  );
+  if (!empty.size) return 0;
+  // The reads first (one query per row that has such a code), then every write in one transaction.
+  const plan: { ids: string[]; code: Code }[] = [];
+  for (const row of rows) {
+    if (!Array.isArray(row.raw.sizes)) continue;
+    const v = row.raw as ImportValues;
+    const weighed = codesOf(v, row).filter(
+      (c) => c.grams !== null && empty.has(`${c.kind}:${c.code}`),
+    );
+    if (!weighed.length) continue;
+    const ids = colorIdsOf(db, v);
+    if (ids.length) for (const code of weighed) plan.push({ ids, code });
+  }
+  if (!plan.length) return 0;
+  return db.transaction((tx) => {
+    let filled = 0;
+    for (const { ids, code: c } of plan)
+      filled += tx
+        .update(filamentCodes)
+        .set({ grams: c.grams, refill: c.refill })
+        .where(
+          and(
+            inArray(filamentCodes.colorId, ids),
+            eq(filamentCodes.kind, c.kind),
+            eq(filamentCodes.code, c.code),
+            isNull(filamentCodes.grams),
+          ),
+        )
+        .run().changes;
+    return filled;
+  });
 }
 
 /** Writes `set` (keys named like the table's columns); a name another row has is a 409, like the API's. */

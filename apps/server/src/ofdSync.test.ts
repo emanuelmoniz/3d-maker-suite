@@ -10,7 +10,7 @@ import {
   type UserPresetEntry,
 } from "@3d-maker-suite/core";
 import { openDb, schema } from "@3d-maker-suite/db";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import { buildApp } from "./app.ts";
@@ -165,7 +165,12 @@ const sync = async (type: string) => {
     payload: { type },
   });
   expect(res.statusCode).toBe(200);
-  return res.json() as { status: string; created: number; errorCode: string | null };
+  return res.json() as {
+    status: string;
+    created: number;
+    updated: number;
+    errorCode: string | null;
+  };
 };
 
 /** Every color as "Brand / Material / Name / Color". */
@@ -233,6 +238,32 @@ describe("a filament database's Catalog lines (6.8.0 Step 22c)", () => {
     // A second run: nothing new.
     expect((await sync("filamentColors")).created).toBe(0);
     expect(colors()).toHaveLength(2);
+  });
+
+  it("codes stored without a weight take the copy's weight and refill at the next run, and a set weight stays", async () => {
+    await sync("filamentColors");
+    const colorId = plum()?.id ?? "";
+    const codeOf = (code: string) =>
+      db
+        .select()
+        .from(schema.filamentCodes)
+        .where(and(eq(schema.filamentCodes.colorId, colorId), eq(schema.filamentCodes.code, code)))
+        .get();
+    expect(codeOf("00012345678905")).toMatchObject({ grams: 1000, refill: false });
+    // As an older version left them: no weight on the gtin; the article is one the user set.
+    db.update(schema.filamentCodes)
+      .set({ grams: null, refill: true })
+      .where(eq(schema.filamentCodes.code, "00012345678905"))
+      .run();
+    db.update(schema.filamentCodes)
+      .set({ grams: 750 })
+      .where(eq(schema.filamentCodes.code, "11204"))
+      .run();
+
+    const run = await sync("filamentColors");
+    expect(run).toMatchObject({ created: 0, updated: 0 });
+    expect(codeOf("00012345678905")).toMatchObject({ grams: 1000, refill: false });
+    expect(codeOf("11204")).toMatchObject({ grams: 750, refill: false });
   });
 
   it("your edit of a color is kept, its locked name refused, and a deleted color stays away", async () => {
