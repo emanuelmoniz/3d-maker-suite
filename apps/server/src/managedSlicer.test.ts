@@ -18,12 +18,25 @@ import {
   type Release,
 } from "@3d-maker-suite/core";
 import { openDb, schema } from "@3d-maker-suite/db";
+import type { FastifyBaseLogger } from "fastify";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import yazl from "yazl";
 import { z } from "zod";
 import { buildApp } from "./app.ts";
 import { createSlicerInstaller } from "./integrations/managedSlicer.ts";
 import { can } from "./lib/auth.ts";
+
+/** A silent Fastify-shaped logger: the installer warns, errors and logs its end through it. */
+const fakeLog = {
+  trace: () => {},
+  debug: () => {},
+  info: () => {},
+  warn: () => {},
+  error: () => {},
+  fatal: () => {},
+  child: () => fakeLog,
+  level: "info",
+} as unknown as FastifyBaseLogger;
 
 const adapter: IntegrationAdapter = {
   id: "srv",
@@ -298,20 +311,14 @@ describe("managed slicer", () => {
 
   it("the daily check alerts once per newer version; installing it resolves the alert", async () => {
     const installed: string[] = [];
-    const installer = createSlicerInstaller(
-      db,
-      dir,
-      [adapter],
-      { warn: () => {} },
-      {
-        releases: async () => releases,
-        download: (async (url: string) =>
-          new Response(new Uint8Array(files[url] as Buffer))) as typeof fetch,
-        smoke: async () => {},
-        system: { platform: "win32", arch: "x64" },
-        onInstalled: (id) => installed.push(id),
-      },
-    );
+    const installer = createSlicerInstaller(db, dir, [adapter], fakeLog, {
+      releases: async () => releases,
+      download: (async (url: string) =>
+        new Response(new Uint8Array(files[url] as Buffer))) as typeof fetch,
+      smoke: async () => {},
+      system: { platform: "win32", arch: "x64" },
+      onInstalled: (id) => installed.push(id),
+    });
     const id = db.insert(schema.integrations).values({ adapterId: "srv" }).returning().get().id;
     const installTag = async (tag: string) => {
       await installer.install(id, tag);
@@ -363,22 +370,16 @@ describe("managed slicer", () => {
 describe("a slicer missing after a restore or a move (6.3.0 Step 8b)", () => {
   const installerOn = (system = { platform: "win32", arch: "x64" }) => {
     const downloads: string[] = [];
-    const installer = createSlicerInstaller(
-      db,
-      dir,
-      [adapter],
-      { warn: () => {} },
-      {
-        releases: async () => releases,
-        download: (async (url: string) => {
-          downloads.push(url);
-          const f = files[url];
-          return new Response(f ? new Uint8Array(f) : null, { status: f ? 200 : 404 });
-        }) as typeof fetch,
-        smoke: async () => {},
-        system,
-      },
-    );
+    const installer = createSlicerInstaller(db, dir, [adapter], fakeLog, {
+      releases: async () => releases,
+      download: (async (url: string) => {
+        downloads.push(url);
+        const f = files[url];
+        return new Response(f ? new Uint8Array(f) : null, { status: f ? 200 : 404 });
+      }) as typeof fetch,
+      smoke: async () => {},
+      system,
+    });
     return { installer, downloads };
   };
   const row = (id: string) =>

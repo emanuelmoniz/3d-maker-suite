@@ -23,8 +23,10 @@ import {
   systemInfo,
 } from "@3d-maker-suite/host";
 import { and, eq, isNull } from "drizzle-orm";
+import type { FastifyBaseLogger } from "fastify";
 import { raise } from "../alerts/evaluate.ts";
 import { HttpError } from "../errors.ts";
+import { success } from "../lib/logSink.ts";
 import { readPreferences } from "../lib/preferences.ts";
 import { fetchReleases, repoReleasesUrl } from "../updates/updates.ts";
 import { libraryDir, mergeUserPresets, type SavedBy } from "./presetLibrary.ts";
@@ -163,7 +165,7 @@ export function createSlicerInstaller(
   db: Db,
   dataDir: string,
   adapters: IntegrationAdapter[],
-  log: { warn: (o: object, m: string) => void },
+  log: FastifyBaseLogger,
   {
     releases: fetchAll = fetchReleases,
     download = fetch,
@@ -244,6 +246,7 @@ export function createSlicerInstaller(
   }
 
   async function run(id: string, rel: InstallableRelease) {
+    const startedAt = Date.now();
     const { managed } = managedRow(id);
     const dir = dirOf(id);
     const version = rel.tag.replace(/^v/i, "");
@@ -275,8 +278,13 @@ export function createSlicerInstaller(
         .run();
       Object.assign(job, { state: "done", phase: null, finishedAt: new Date().toISOString() });
       installed(id, version);
+      success(
+        log,
+        { integrationId: id, tag: rel.tag, ms: Date.now() - startedAt },
+        "slicer installed",
+      );
     } catch (err) {
-      log.warn({ err, integrationId: id, tag: rel.tag }, "slicer install failed");
+      log.error({ err, integrationId: id, tag: rel.tag }, "slicer install failed");
       const e =
         err instanceof InstallError
           ? err

@@ -49,6 +49,14 @@ Reading a page (`Read clients`) is kept only at **Debug** detail. **Normal** add
 | **Warning** | Something needs a look but the app carried on |
 | **Error** | Something failed |
 
+### What background jobs write
+
+Syncs, slicer installs, spool usage pushes, recorded prints and the server's start each leave their own lines, by the [Detail](#logs-settings) level:
+
+- **Minimum**: a run's end — `sync done` or `sync failed` with its reason — plus `print recorded`, `slicer installed`, `spool usage written` and the server's start.
+- **Normal**: also a job's start and recoveries, such as `sync started` and `printer status is read again`.
+- **Debug**: also each item a sync writes, one line per print, spool or printer it touched.
+
 ### Modules
 
 **System**, **Printers**, **Accessories**, **Maintenance**, **Filament**, **Projects**, **Prints**, **Quotes**, **Orders**, **Clients**, **Stats**, **Alerts**, **Import**, **Integrations**, **Backups** and **Settings**.

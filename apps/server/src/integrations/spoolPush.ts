@@ -12,6 +12,7 @@ import {
 import { type Db, schema } from "@3d-maker-suite/db";
 import { and, eq, gte, inArray, isNull, lt, notExists, sql } from "drizzle-orm";
 import type { FastifyBaseLogger } from "fastify";
+import { NORMAL, success } from "../lib/logSink.ts";
 import { libraryLinks, linkSpool } from "../lib/spoolSources.ts";
 import { capableRows } from "./capabilities.ts";
 import type { Syncer } from "./sync.ts";
@@ -329,8 +330,9 @@ export function createSpoolPush(
         log.warn({ integrationId: row.id, code: codeOf(error), left }, "spool usage not written");
       failing.add(row.id);
     } else {
-      if (failing.delete(row.id)) log.info({ integrationId: row.id }, "spool usage written again");
-      if (done) log.info({ integrationId: row.id, written: done }, "spool usage written");
+      if (failing.delete(row.id))
+        log.info({ ...NORMAL, integrationId: row.id }, "spool usage written again");
+      if (done) success(log, { integrationId: row.id, written: done }, "spool usage written");
       if (waiting)
         log.debug({ integrationId: row.id, waiting }, "spool usage waits: its printer reports it");
     }

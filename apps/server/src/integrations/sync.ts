@@ -59,7 +59,7 @@ import { createReview, type Stored, untracked } from "../import/review.ts";
 import type { Rights } from "../lib/auth.ts";
 import { clearDeleted } from "../lib/catalog.ts";
 import { deleteItem } from "../lib/dependents.ts";
-import { success } from "../lib/logSink.ts";
+import { NORMAL, success } from "../lib/logSink.ts";
 import { readPreferences } from "../lib/preferences.ts";
 import { bookOrLink, learnTag } from "../lib/prints.ts";
 import { linkPrints, projectMatcher } from "../projects/linkPrints.ts";
@@ -493,10 +493,14 @@ export function createSyncer(
     let gone: ImportGone[] | undefined;
     let errorCode: IntegrationErrorCode | null = null;
     const runLog = log.child({ integrationId: id });
+    runLog.info({ ...NORMAL, type, trigger }, "sync started");
     // What the run did, for its alert. Codes and row names only; raw errors go to `runLog`.
     const lines: SyncLogEntry[] = [];
     let cut = 0;
-    const note = (e: SyncLogEntry) => (lines.length < MAX_LOG ? lines.push(e) : cut++);
+    const note = (e: SyncLogEntry) => {
+      runLog.debug({ ...e }, `sync item ${e.event}`);
+      return lines.length < MAX_LOG ? lines.push(e) : cut++;
+    };
     const signal = AbortSignal.timeout(TIMEOUT_MS);
     try {
       // Only an account has an instance; a local source is read from its folder.
@@ -582,7 +586,10 @@ export function createSyncer(
       // A run cut off by the timeout is a slow vendor, whatever the interrupted call threw.
       errorCode = signal.aborted ? "unreachable" : codeOf(e);
       // Only the code is stored; the raw error (possibly a vendor message) goes to the local log.
-      runLog.warn({ err: e, code: errorCode }, "sync failed");
+      runLog.error(
+        { err: e, code: errorCode, type, trigger, ms: Date.now() - Date.parse(startedAt) },
+        "sync failed",
+      );
       note({ event: "failed", code: errorCode });
       db.update(integrations)
         .set({ status: "error", lastError: errorCode })
@@ -617,7 +624,11 @@ export function createSyncer(
       .returning()
       .get();
     if (!errorCode) {
-      success(runLog, { type, trigger, created, skipped }, "sync done");
+      success(
+        runLog,
+        { type, trigger, created, updated, skipped, ms: Date.now() - Date.parse(startedAt) },
+        "sync done",
+      );
       // The sync works again: its open error alerts leave everyone's list (another type's stay).
       const now = new Date().toISOString();
       db.update(schema.alerts)
@@ -1139,7 +1150,11 @@ export function createSyncer(
     for (const raw of (await instance.printers?.listPrinters()) ?? []) {
       const p = externalPrinterSchema.safeParse(raw);
       if (p.success) out.push(p.data);
-      else log.warn({ integrationId: id, issues: p.error.issues }, "invalid printer from adapter");
+      else
+        log.warn(
+          { integrationId: id, debug: { issues: p.error.issues } },
+          "invalid printer from adapter",
+        );
     }
     return out;
   }
@@ -1188,7 +1203,10 @@ export function createSyncer(
       for (const raw of page.items) {
         const p = externalPrintSchema.safeParse(raw);
         if (!p.success) {
-          log.warn({ integrationId: id, issues: p.error.issues }, "invalid print from adapter");
+          log.warn(
+            { integrationId: id, debug: { issues: p.error.issues } },
+            "invalid print from adapter",
+          );
           continue;
         }
         // The adapter's `until` is only a hint to stop early; the range is enforced here.
@@ -1365,7 +1383,8 @@ export function createSyncer(
       const policy = policyOf(db, row.id, "spools");
       const items = instance ? await readSpools(row, instance) : [];
       const fixed = repairGreySpools(db, row.id, items);
-      if (fixed) log.info({ integrationId: row.id, fixed }, "grey spools took their real colour");
+      if (fixed)
+        log.info({ ...NORMAL, integrationId: row.id, fixed }, "grey spools took their real colour");
       const rows = spoolRows(db, items, policy);
       return { entity: type, ignoredHeaders: [], from, rows };
     }

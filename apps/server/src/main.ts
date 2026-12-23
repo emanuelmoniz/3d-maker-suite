@@ -14,6 +14,7 @@ import { adapters } from "./integrations/registry.ts";
 import { isLoopback } from "./lib/access.ts";
 import { accountsOn, hasUsers } from "./lib/auth.ts";
 import { registerGuide } from "./lib/guide.ts";
+import { NORMAL } from "./lib/logSink.ts";
 import { syncPublicUrl } from "./lib/publicUrl.ts";
 import {
   backupBeforeMigrations,
@@ -97,7 +98,19 @@ if (config.allowedHosts.length)
   app.log.info(`Also accepting requests addressed to: ${config.allowedHosts.join(", ")}`);
 if (config.trustProxy !== undefined)
   app.log.info(`Client IPs from X-Forwarded-For, trusting: ${config.trustProxy}`);
+// A hook can only be added before listening.
+app.addHook("onClose", () => app.log.info({ ...NORMAL }, "server stopping"));
 await app.listen({ host: config.host, port: config.port });
+app.log.info(
+  {
+    version: VERSION,
+    host: config.host,
+    port: config.port,
+    dataDir: config.dataDir,
+    install: process.env.APP_INSTALL ?? "local",
+  },
+  `Server ${VERSION} started on ${config.host}:${config.port}`,
+);
 if (setupToken)
   console.log(
     `No users yet. To create the first admin from another device, use this setup token: ${setupToken}`,

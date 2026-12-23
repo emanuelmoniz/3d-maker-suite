@@ -16,7 +16,7 @@ Only the plan in progress lives here. Earlier plans: 6.6.0 is in its release com
 | 46g | Alert when the logs grow large while rotation is off: every N MB (100 by default), again after a dismiss | todo | none | - | Sonnet | High | Opus | High |
 | 46f | Logs statistics, and delete the filtered entries | todo | Qwen | xhigh | Sonnet | High | Sonnet | Medium |
 | 46e | Background jobs in the log: projects, slicing, backups, alerts, updates and pruning | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
-| 46d | Background jobs in the log: integrations, and the server's start | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 46d | Background jobs in the log: integrations, and the server's start | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 46c | API calls in the log: what was done, to which record, and why it failed | ✅ verified | none | - | Sonnet | High | Opus | High |
 | 46b | Logs settings in two columns: Types to keep, the Detail level, Log rotation or a size warning; the Logs page's Type column | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 46 | Log types and detail levels: what is stored, and the upgrade to Error + Minimum | ✅ verified | none | - | Sonnet | High | Opus | High |
@@ -755,7 +755,7 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 
 
 ### Step 46d - Background jobs in the log: integrations, and the server's start
-**Status:** todo
+**Status:** verified
 **Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
 **Needs:** Step 46
 **Read first:** `apps/server/src/lib/logSink.ts` (after Step 46: `NORMAL`, `DEBUG`, `success`, the tier rule) · `apps/server/src/integrations/sync.ts` lines 370-520 (a run: `startedAt`, `runLog`, `note`, "sync failed", "sync done") and 1015-1080, 1220-1230, 1340-1380 · `apps/server/src/integrations/printerStatus.ts` lines 275-305, 370-385, 435-440, 570-575 · `apps/server/src/integrations/spoolPush.ts` lines 300-370 · `apps/server/src/integrations/managedSlicer.ts` lines 205-285 · `apps/server/src/main.ts` lines 85-105 · `apps/server/src/lib/version.ts` (`VERSION`)
@@ -793,7 +793,8 @@ Don't change what a message says unless listed; the sink adds an error's message
 **Commit:** `feat(logs): integrations and the server's start write useful lines`
 **Handoff:** -
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · small fixes · server-stopping hook moved before `listen` (Fastify rejects addHook once listening)
 
 
 ### Step 46e - Background jobs in the log: projects, slicing, backups, alerts, updates and pruning

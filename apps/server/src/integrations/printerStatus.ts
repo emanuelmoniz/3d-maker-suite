@@ -19,6 +19,7 @@ import { type Db, schema } from "@3d-maker-suite/db";
 import { and, eq, isNotNull } from "drizzle-orm";
 import type { FastifyBaseLogger } from "fastify";
 import { raise } from "../alerts/evaluate.ts";
+import { NORMAL, success } from "../lib/logSink.ts";
 import { printerTitle } from "../lib/numbers.ts";
 import { suggestAccessories } from "./accessoryModules.ts";
 import { capableRows, raisesSeverity } from "./capabilities.ts";
@@ -277,7 +278,18 @@ export function createPrinterStatus(
    */
   function recordTracked(integrationId: string, p: TrackedPrint) {
     try {
-      if (syncer.recordPrint(integrationId, p)) raisePrint(integrationId, p);
+      if (syncer.recordPrint(integrationId, p)) {
+        success(
+          log,
+          {
+            integrationId,
+            printerId: sourcePrinters(db).get(`${integrationId}:${p.print.printerExternalId}`),
+            title: p.print.title,
+          },
+          "print recorded",
+        );
+        raisePrint(integrationId, p);
+      }
       return true;
     } catch (err) {
       log.error({ err, integrationId }, "tracked print not written");
@@ -374,9 +386,13 @@ export function createPrinterStatus(
       for (const raw of await src.status.readStatus(openJobs(trackers, id))) {
         const s = printerSnapshotSchema.safeParse(raw);
         if (s.success) read.push(s.data);
-        else log.warn({ integrationId: id, issues: s.error.issues }, "invalid printer status");
+        else
+          log.warn(
+            { integrationId: id, debug: { issues: s.error.issues } },
+            "invalid printer status",
+          );
       }
-      if (src.failing) log.info({ integrationId: id }, "printer status is read again");
+      if (src.failing) log.info({ ...NORMAL, integrationId: id }, "printer status is read again");
       src.failing = false;
     } catch (err) {
       // Logged once per outage; the source's own error is the adapter's to keep out of the log.
@@ -436,7 +452,11 @@ export function createPrinterStatus(
     for (const raw of r.snapshots) {
       const s = printerSnapshotSchema.safeParse(raw);
       if (s.success) read.push(s.data);
-      else log.warn({ integrationId: id, issues: s.error.issues }, "invalid printer status");
+      else
+        log.warn(
+          { integrationId: id, debug: { issues: s.error.issues } },
+          "invalid printer status",
+        );
     }
     // A source that failed whole says nothing of its printers: they are out of sight.
     const answered = new Set(read.map((s) => s.printerExternalId));
