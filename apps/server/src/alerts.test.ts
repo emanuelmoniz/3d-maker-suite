@@ -1135,3 +1135,50 @@ describe("email templates (6.4.0 Step 19)", () => {
     expect((await alerts("GET", "/api/email-templates")).statusCode).toBe(403);
   });
 });
+
+describe("logs_large (6.8.0 Step 46g)", () => {
+  const key = randomBytes(32);
+  const log = { warn: vi.fn(), info: vi.fn(), debug: vi.fn() };
+  const MB = 1024 * 1024;
+  /** One check with the logs at `mb` MB; the open rows' step and whether each was dismissed. */
+  const open = async (mb: number) => {
+    await evaluateAlerts(db, key, log, undefined, new Date(), [], "", [], mb * MB);
+    return db
+      .select()
+      .from(schema.alerts)
+      .all()
+      .filter((a) => a.kind === "logs_large" && a.resolvedAt === null)
+      .map((a) => ({ id: a.entityId, dismissed: a.dismissedAt !== null }));
+  };
+
+  it("warns at each Size warning step, again after a dismiss, and resolves when the logs shrink", async () => {
+    await send("PATCH", "/api/preferences", { logRotation: false });
+    expect(await open(99)).toEqual([]);
+    expect(await open(130)).toEqual([{ id: "100", dismissed: false }]);
+    const row = db
+      .select()
+      .from(schema.alerts)
+      .all()
+      .find((a) => a.kind === "logs_large");
+    expect(row).toMatchObject({ severity: "warning", module: "system", context: { mb: 100 } });
+    db.update(schema.alerts)
+      .set({ dismissedAt: new Date().toISOString() })
+      .where(eq(schema.alerts.id, row?.id ?? ""))
+      .run();
+    // Still the same step: the dismissed row stays and nothing new is raised.
+    expect(await open(180)).toEqual([{ id: "100", dismissed: true }]);
+    // The next step: the old one is resolved, a new one is unread.
+    expect(await open(205)).toEqual([{ id: "200", dismissed: false }]);
+    expect(await open(40)).toEqual([]);
+  });
+
+  it("follows the Size warning, and never raises with rotation on or No warning", async () => {
+    await send("PATCH", "/api/preferences", { logRotation: false, logSizeWarningMb: 250 });
+    expect(await open(600)).toEqual([{ id: "500", dismissed: false }]);
+    // Rotation on: resolved at the next check, and none is raised again, whatever the size.
+    await send("PATCH", "/api/preferences", { logRotation: true });
+    expect(await open(900)).toEqual([]);
+    await send("PATCH", "/api/preferences", { logRotation: false, logSizeWarningMb: null });
+    expect(await open(900)).toEqual([]);
+  });
+});

@@ -1,5 +1,6 @@
 import { LOG_LEVELS, LOG_MODULES } from "@3d-maker-suite/core";
 import { openDb, schema } from "@3d-maker-suite/db";
+import { sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { buildApp } from "./app.ts";
 import { createLogSink, moduleOf, pruneIfRotating, pruneLogs } from "./lib/logSink.ts";
@@ -269,6 +270,74 @@ describe("logs", () => {
     await req("PATCH", "/api/preferences", { logRotation: true });
     expect(pruneIfRotating(db)).toBe(1);
     expect(rows()).toHaveLength(0);
+  });
+
+  it("the sink keeps a running total of the stored sizes, read again after a recount (Step 46g)", async () => {
+    const { db } = await setup();
+    const sink = createLogSink(db, { write: () => {} });
+    sink.configure({
+      logActive: true,
+      logLevels: allTypes,
+      logDetail: "minimum",
+      logModules: [...LOG_MODULES],
+    });
+    const sum = () =>
+      db.select({ n: sql<number>`coalesce(sum(size), 0)` }).from(schema.logs).get()?.n;
+    const write = (msg: string) =>
+      sink.write(JSON.stringify({ level: 50, time: Date.parse("2026-01-01T00:00:00.000Z"), msg }));
+    write("one");
+    // Read for the first time: the sum of what is stored.
+    expect(sink.bytes()).toBe(sum());
+    write("two lines are longer");
+    expect(sink.bytes()).toBe(sum());
+    expect(sink.bytes()).toBeGreaterThan(0);
+    // Rows removed behind its back: the total is old until it is told.
+    db.delete(schema.logs).run();
+    expect(sink.bytes()).toBeGreaterThan(0);
+    sink.recount();
+    expect(sink.bytes()).toBe(0);
+    write("three");
+    expect(sink.bytes()).toBe(sum());
+  });
+
+  it("a delete through the API makes the alert's total read the new sum (Step 46g)", async () => {
+    const { db, app, req } = await setup();
+    const big = 1024 * 1024;
+    db.insert(schema.logs)
+      .values([
+        {
+          time: "2026-01-01T00:00:00.000Z",
+          level: "info",
+          module: "system",
+          message: "a",
+          size: big,
+        },
+        {
+          time: "2026-01-02T00:00:00.000Z",
+          level: "error",
+          module: "system",
+          message: "b",
+          size: 1,
+        },
+      ])
+      .run();
+    await req("PATCH", "/api/preferences", { logRotation: false, logSizeWarningMb: 1 });
+    const open = () =>
+      db
+        .select()
+        .from(schema.alerts)
+        .all()
+        .filter((a) => a.kind === "logs_large" && a.resolvedAt === null)
+        .map((a) => a.entityId);
+    await req("POST", "/api/alerts/evaluate");
+    expect(open()).toEqual(["1"]);
+    // The big entry is deleted through the API: the total is read again and the alert resolves.
+    expect((await req("POST", "/api/logs/delete?level=info", { expected: 1 })).statusCode).toBe(
+      200,
+    );
+    await req("POST", "/api/alerts/evaluate");
+    expect(open()).toEqual([]);
+    await app.close();
   });
 
   it("keeps No warning (null) instead of falling back to the default", async () => {

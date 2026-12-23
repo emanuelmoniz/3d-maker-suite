@@ -128,6 +128,8 @@ The gear also helps: keep only the types you need ticked, untick the modules you
 - Entries of a request show the user who made it. Background jobs have no user.
 - Log entries only appear for what happens while **Log active** is on.
 - Ticking every type, or picking **Debug** in **Detail**, fills the log fast. Go back to **Error** and **Minimum** when you are done.
+- With **Log rotation** off, an [alert](Alerts.md) **Logs are large** is raised each time the entries grow past another **Size warning** step (100 MB, 200 MB, and so on), also after you dismissed the one before. Delete old entries or turn **Log rotation** on to close it. With rotation on, no size alert is ever raised, because old entries are removed.
+- The size counted is that of the stored entries. The database file is somewhat larger.
 
 ## Problems and fixes
 

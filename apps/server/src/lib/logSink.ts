@@ -95,9 +95,12 @@ const consoleCopy = (line: string) => {
 /**
  * A pino destination: every line goes to `out` (info and up, as before), and lines that pass
  * the Logs settings are inserted into `logs`. `configure` swaps the settings in memory.
+ * `bytes()` is the stored entries' size, a running total kept for the "Logs are large" alert
+ * (6.8.0 Step 46g): read once, grown by each insert, read again after `recount()` (a delete or prune).
  */
 export function createLogSink(db: Db, out: { write(line: string): unknown }) {
   let f: Filter = { logActive: false, logLevels: [], logDetail: "minimum", logModules: [] };
+  let total: number | null = null;
   const insert = (line: string) => {
     const {
       level,
@@ -130,23 +133,24 @@ export function createLogSink(db: Db, out: { write(line: string): unknown }) {
     }
     const detail = fields && Object.keys(fields).length ? fields : null;
     const stamp = new Date(time).toISOString();
-    db.insert(logs)
-      .values({
-        time: stamp,
-        level: lvl,
-        module,
-        actor,
-        message,
-        detail,
-        size: Buffer.byteLength(
-          stamp + lvl + module + (actor ?? "") + message + (detail ? JSON.stringify(detail) : ""),
-        ),
-      })
-      .run();
+    const size = Buffer.byteLength(
+      stamp + lvl + module + (actor ?? "") + message + (detail ? JSON.stringify(detail) : ""),
+    );
+    db.insert(logs).values({ time: stamp, level: lvl, module, actor, message, detail, size }).run();
+    if (total !== null) total += size;
   };
   return {
     configure: (p: Filter) => {
       f = p;
+    },
+    /** The stored entries' size in bytes. */
+    bytes: () => {
+      total ??= db.get<{ n: number }>(sql`SELECT coalesce(sum(size), 0) AS n FROM logs`).n;
+      return total;
+    },
+    /** Entries were removed: the next `bytes()` reads the sum again. */
+    recount: () => {
+      total = null;
     },
     write(line: string) {
       // Pino writes the level first; debug (20) and tier-debug lines stay out of the console.

@@ -425,11 +425,17 @@ export async function buildApp(
     }),
     { prefix: "/api/preferences" },
   );
-  await app.register(logsRoutes(db), { prefix: "/api/logs" });
+  await app.register(
+    logsRoutes(db, () => {
+      if (sink) sink.recount();
+    }),
+    { prefix: "/api/logs" },
+  );
   if (opts.logRetentionSchedule) {
     const prune = () => {
       try {
         const removed = pruneIfRotating(db);
+        if (sink) sink.recount();
         if (removed > 0) app.log.info({ ...NORMAL, removed }, "logs pruned");
         pruneSessions(db);
         if (dataDir) prunePrevious(dataDir); // pre-restore after 7 days (6.3.0 Step 8f)
@@ -817,6 +823,7 @@ export async function buildApp(
           printerStatus.offline(),
           dataDir,
           autoLoad.unloaded(),
+          sink ? sink.bytes() : 0,
         ),
       )
       .catch((err) => alertsLog.error({ err }, "alert check failed")));

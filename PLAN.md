@@ -13,7 +13,7 @@ Only the plan in progress lives here. Earlier plans: 6.6.0 is in its release com
 | Release 6.8.0 | Docs, push & stable release | todo | none | - | Haiku | Low | none | - |
 | 45 | Closing: 6.8.0's screens, the sideways test again, and new screenshots | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 47 | Email history: remove "Delete messages", keep Delete attachments and Delete emails | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
-| 46g | Alert when the logs grow large while rotation is off: every N MB (100 by default), again after a dismiss | todo | none | - | Sonnet | High | Opus | High |
+| 46g | Alert when the logs grow large while rotation is off: every N MB (100 by default), again after a dismiss | ✅ verified | none | - | Sonnet | High | Opus | High |
 | 46f | Logs statistics, and delete the filtered entries | ✅ verified | Qwen | xhigh | Sonnet | High | Sonnet | Medium |
 | 46e | Background jobs in the log: projects, slicing, backups, alerts, updates and pruning | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 46d | Background jobs in the log: integrations, and the server's start | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
@@ -866,7 +866,7 @@ Don't change what a message says unless listed; the sink adds an error's message
 
 
 ### Step 46g - Alert when the logs grow large while rotation is off: every N MB (100 by default), again after a dismiss
-**Status:** todo
+**Status:** verified
 **Local builder:** none (a new alert kind rebuilds the alerts table) · **Claude builder:** Sonnet · High · **Verifier:** Opus · High
 **Needs:** Step 46 (sizes) and Step 46f (the delete that must recount)
 **Read first:** `packages/db/migrations/0176_slot_without_spool.sql` (the alerts rebuild that keeps `alert_states`, and the Admin role's subscription) and its test `describe("migration 0176")` in `packages/db/src/schema.test.ts` · `apps/server/src/alerts/evaluate.ts` lines 66-100 (`ONE_SHOT`: this kind is not one), 151-330 (`conditions`, the `slot_without_spool` block), 415-530 (`textOf`), 592-640 (`evaluateAlerts`) · `packages/core/src/schemas/roles.ts` lines 330-360 (a kind's `needs`, `condition`, `default`) · `apps/web/src/pages/alerts/AlertsPage.tsx` lines 250-345 and 586 · `apps/web/src/pages/settings/AlertKindsEditor.tsx` line 43 · `apps/server/src/lib/logSink.ts`
@@ -906,7 +906,8 @@ Don't change what a message says unless listed; the sink adds an error's message
 **Commit:** `feat(alerts): warn at each size step while log rotation is off`
 **Handoff:** -
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · small fixes · the size in the alert text goes through the `number` formatter (`{{mb, number}}`)
 
 
 ### Step 47 - Email history: remove "Delete messages", keep Delete attachments and Delete emails

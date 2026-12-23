@@ -149,7 +149,13 @@ type Found = Map<string, Raised>;
 export const raise = (db: Db, a: Raised) => db.insert(alerts).values(a).onConflictDoNothing().run();
 
 /** Everything that is wrong right now, keyed like the alerts table's open-row unique index. */
-function conditions(db: Db, now: Date, offline: Silent[], emptySlots: EmptySlots[]): Found {
+function conditions(
+  db: Db,
+  now: Date,
+  offline: Silent[],
+  emptySlots: EmptySlots[],
+  logBytes: number,
+): Found {
   const prefs = readPreferences(db);
   const found: Found = new Map();
   const add = (a: Raised) => found.set(`${a.kind}|${a.entityType}|${a.entityId}`, a);
@@ -320,6 +326,24 @@ function conditions(db: Db, now: Date, offline: Silent[], emptySlots: EmptySlots
       entityId: p.id,
       context: { name: printerTitle(p), count: n },
     });
+  }
+  // The logs passed another Size warning step with rotation off (6.8.0 Step 46g): keyed by the step
+  // (a multiple of the warning), so a dismissed one doesn't hide the next. Nothing with rotation on
+  // or No warning, so an open one resolves.
+  const { logRotation, logSizeWarningMb: every } = prefs;
+  if (!logRotation && every !== null) {
+    const MB = 1024 * 1024; // the web's formatBytes base
+    const step = Math.floor(logBytes / (every * MB)) * every;
+    if (step >= every)
+      add({
+        kind: "logs_large",
+        severity: "warning",
+        module: "system",
+        task: "logs-size",
+        entityType: "logs",
+        entityId: String(step),
+        context: { mb: step },
+      });
   }
   // Recorded prints with filament that waits for a spool (Filament to review): one alert with how
   // many prints, open until the queue is empty.
@@ -512,6 +536,8 @@ function textOf(a: typeof alerts.$inferSelect): { title: string; body: string } 
         title: "Slot without a spool",
         body: `${c.count} ${c.count === 1 ? "slot" : "slots"} on ${c.name} ${c.count === 1 ? "has" : "have"} no spool loaded`,
       };
+    case "logs_large":
+      return { title: "Logs are large", body: `The logs take more than ${c.mb} MB` };
     case "accessory_found":
       return {
         title:
@@ -610,9 +636,11 @@ export async function evaluateAlerts(
   dataDir = "",
   /** Printers with slots read with no spool for a while (`AutoLoad.unloaded`, 6.5.0 Step 12d). */
   emptySlots: EmptySlots[] = [],
+  /** The stored log entries' size in bytes (`createLogSink().bytes`, 6.8.0 Step 46g). */
+  logBytes = 0,
 ) {
   const stamp = now.toISOString();
-  const found = conditions(db, now, offline, emptySlots);
+  const found = conditions(db, now, offline, emptySlots, logBytes);
 
   let raised = 0;
   let resolved = 0;

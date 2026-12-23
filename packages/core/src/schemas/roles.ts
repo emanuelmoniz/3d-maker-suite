@@ -352,6 +352,8 @@ export const ALERT_KIND_CATALOG: Record<AlertKind, KindRule> = {
     condition: true,
     default: "app",
   },
+  // The logs passed another Size warning step with rotation off (6.8.0 Step 46g): who can clean them.
+  logs_large: { needs: (p) => p["settings.logs"], condition: true, default: "app" },
 };
 
 const subscription = z.enum(ALERT_SUBSCRIPTIONS);

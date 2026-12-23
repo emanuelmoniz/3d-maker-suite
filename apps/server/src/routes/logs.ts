@@ -32,8 +32,9 @@ const severity = sql.raw(
   `CASE level ${LOG_LEVELS.map((l, i) => `WHEN '${l}' THEN ${i}`).join(" ")} END`,
 );
 
+/** `onDeleted` runs after entries were deleted (the log sink recounts its size for the alert). */
 export const logsRoutes =
-  (db: Db): FastifyPluginAsyncZod =>
+  (db: Db, onDeleted: () => void = () => {}): FastifyPluginAsyncZod =>
   async (app) => {
     // The list's filters and sorting, as the list, its statistics and the delete share them.
     const options = {
@@ -126,6 +127,7 @@ export const logsRoutes =
             count: n,
           });
         db.delete(logs).where(where).run();
+        onDeleted();
         return { deleted: n };
       },
     );

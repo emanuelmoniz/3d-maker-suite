@@ -118,6 +118,7 @@ Alerts are still raised once per condition, and their rows are shared.
 | `slicer_update` | `integrations.manage` | event, resolved by the slicer check |
 | `connector_outdated`, `hub_mass_delete` | `hub.manage` | condition |
 | `slot_without_spool` (6.5.0 Step 12d) | `printers.loadSpools` | condition |
+| `logs_large` (amended 6.8.0 Step 46g) | `settings.logs` | condition, keyed by the Size warning step the logs reached (a multiple of `logSizeWarningMb`), so a dismissed one doesn't hide the next; raised only while Log rotation is off; Admin gets it as `app` |
 
 New kinds (Plan 6.0.0 and later) join this table with their permission, or they are Admin-role only.
 

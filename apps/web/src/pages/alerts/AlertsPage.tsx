@@ -261,6 +261,7 @@ export function Title({ a, inList }: { a: Alert; inList?: boolean }) {
     filament_review: () => t("alerts:kinds.filament_review", { count: Number(c.count) }),
     slot_without_spool: () =>
       t("alerts:kinds.slot_without_spool", { name: c.name, count: Number(c.count) }),
+    logs_large: () => t("alerts:kinds.logs_large", { mb: Number(c.mb) }),
     accessory_found: () =>
       t(
         c.case === "moved"
@@ -326,6 +327,12 @@ export function Title({ a, inList }: { a: Alert; inList?: boolean }) {
     case "slot_without_spool":
       return (
         <Link to="/printers/$id" params={{ id: a.entityId }} className={textLink}>
+          {text}
+        </Link>
+      );
+    case "logs_large":
+      return (
+        <Link to="/settings/logs" className={textLink}>
           {text}
         </Link>
       );
@@ -584,6 +591,7 @@ const KIND_NAMES: Record<AlertKind, string> = {
   printer_unreachable: "alerts:kindNames.printer_unreachable",
   filament_review: "alerts:kindNames.filament_review",
   slot_without_spool: "alerts:kindNames.slot_without_spool",
+  logs_large: "alerts:kindNames.logs_large",
 };
 const STATUS: Record<AlertStatus, string> = {
   snoozed: "alerts:status.snoozed",

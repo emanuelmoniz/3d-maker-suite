@@ -40,12 +40,13 @@ Nothing. Alerts are raised by the app itself. The menu item shows a count of the
 | **Preset conflict**, **Preset skipped**, **Preset deletes held** | A slicer preset changed in two places, wasn't stored, or too many were removed at once | **Catalog** write |
 | **Update available** | A new version of the app | **Server and updates** |
 | **Slicer update** | A new version of a slicer | **Set up integrations** |
+| **Logs are large** | Only while [Log rotation](Logs.md#logs-settings) is off. The stored log entries pass the **Size warning** (100 MB by default), then every further step of it (200 MB, 300 MB, and so on), again after you dismissed the one before. It closes by itself when the entries shrink below its step (after you delete some), or when you turn **Log rotation** on or pick **No warning**. With rotation on, no size alert is raised | **Logs** |
 | **Slicer not installed again** | After a restore or a move, a slicer installed from the app couldn't be installed again. Installing a version closes it | **Set up integrations** |
 | **Connector outdated**, **Sync paused: many deletes** | A workstation needs updating, or deleted many files at once | **Manage the hub** |
 
-Most are **In app** by default. **Spool without price** and **Spool without open date** are **Off** by default. **Admin** gets every kind as **Notify**, until someone changes it on the role.
+Most are **In app** by default. **Spool without price** and **Spool without open date** are **Off** by default. **Admin** gets every kind as **Notify**, except **Logs are large**, which is **In app**, until someone changes it on the role.
 
-A **condition** alert (a spool, maintenance, a warranty, printer offline, sync needs review, filament to review, slot without a spool, connector outdated, deletes held) closes by itself for everyone when the cause is fixed. An **event** alert (a failed sync, a finished print) stays until each person dismisses it. **Accessory found on a printer** closes by itself once an accessory with that serial number is on that printer. Until then it stays until you dismiss it, and a dismissed one is never raised again for that serial number.
+A **condition** alert (a spool, maintenance, a warranty, printer offline, sync needs review, filament to review, slot without a spool, logs are large, connector outdated, deletes held) closes by itself for everyone when the cause is fixed. An **event** alert (a failed sync, a finished print) stays until each person dismisses it. **Accessory found on a printer** closes by itself once an accessory with that serial number is on that printer. Until then it stays until you dismiss it, and a dismissed one is never raised again for that serial number.
 
 ## Alerts list
 

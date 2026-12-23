@@ -931,9 +931,9 @@ describe("migration 0088", () => {
     });
     // The 15 kinds of 0088, the two preset kinds 0090 adds and 0101's, 0127's three printer kinds,
     // 0130's filament_review, 0134's printer_unreachable, 0147's slicer_reinstall_failed,
-    // 0152's accessory_found, 0153's print_cancelled, 0155's print_unknown and 0176's
-    // slot_without_spool.
-    expect(Object.keys(off.admin ?? {})).toHaveLength(28);
+    // 0152's accessory_found, 0153's print_cancelled, 0155's print_unknown, 0176's
+    // slot_without_spool and 0183's logs_large.
+    expect(Object.keys(off.admin ?? {})).toHaveLength(29);
     expect([off.editor, off.viewer, off.nf]).toEqual([{}, {}, {}]);
 
     const on = kinds({ price: true, openDate: true });
@@ -3678,5 +3678,42 @@ describe("migration 0177", () => {
       loadedBy: "user",
       loadedReading: "pla|#000000||",
     });
+  });
+});
+
+describe("migration 0183", () => {
+  it("adds logs_large, app for Admin, and keeps alerts and their states (6.8.0 Step 46g)", () => {
+    const now = migrateAcross(182, (sqlite) => {
+      const run = (q: string) => sqlite.prepare(q).run();
+      run(
+        `insert into users (id, email, display_name, password_hash, role_id, created_at, updated_at) values ('u', 'u@x.io', 'u', 'x', '${BUILT_IN_ROLE_IDS.admin}', 'x', 'x')`,
+      );
+      run(
+        "insert into alerts (id, kind, severity, module, task, entity_type, entity_id, created_at) values ('a', 'slot_without_spool', 'warning', 'printers', 't', 'printer', 'p', 'x')",
+      );
+      run(
+        "insert into alert_states (alert_id, user_id, read_at, dismissed_at, updated_at) values ('a', 'u', 'r', 'd', 'x')",
+      );
+    });
+    expect(now.select().from(s.alerts).all()).toEqual([
+      expect.objectContaining({ id: "a", kind: "slot_without_spool" }),
+    ]);
+    expect(now.select().from(s.alertStates).all()).toEqual([
+      expect.objectContaining({ alertId: "a", userId: "u", readAt: "r", dismissedAt: "d" }),
+    ]);
+    expect(
+      Object.fromEntries(
+        now
+          .select()
+          .from(s.roles)
+          .all()
+          .map((r) => [r.builtIn, r.alertKinds.logs_large]),
+      ),
+    ).toEqual({ admin: "app", editor: undefined, viewer: undefined });
+    now.$client
+      .prepare(
+        "insert into alerts (id, kind, severity, module, task, entity_type, entity_id, created_at) values ('b', 'logs_large', 'warning', 'system', 'logs-size', 'logs', '100', 'x')",
+      )
+      .run();
   });
 });
