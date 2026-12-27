@@ -1,6 +1,6 @@
 # 3D Maker Suite - Plan 6.9.0 (open plan)
 
-6.9.0 adds an AI connection (Settings → AI) and the Publishing module (MakerWorld first): Steps 1 to 13. 6.8.0 shipped as its verified steps (alpha.1 and alpha.2 first, then the stable release) and is in its release commit, `git show bad0deeadb700370be1946bf5aab0875956eed4d:PLAN.md`.
+6.9.0 adds an AI connection (Settings → AI) and the Publishing module (MakerWorld first): Steps 1 to 14. 6.8.0 shipped as its verified steps (alpha.1 and alpha.2 first, then the stable release) and is in its release commit, `git show bad0deeadb700370be1946bf5aab0875956eed4d:PLAN.md`.
 
 Only the plan in progress lives here. Earlier plans: 6.7.0 is in its release commit, `git show 4b5627b4a935f4e5e9ab6085e09708d261757553:PLAN.md`; 6.6.0 is in `git show 512acbd99bd3e7ae8ada7acb3c16fcfadc0124d0:PLAN.md`; 4.1.0 to 6.5.0 were removed on 2026-12-16, `git show b9acda840c26a709211436fe2c0b3498bfb273f0:PLAN.md`. Hardware tests still to run are in `plans/real-world-tests.md` (R1 to R17).
 
@@ -11,7 +11,13 @@ Only the plan in progress lives here. Earlier plans: 6.7.0 is in its release com
 | Step | Title | Status | Local builder | Effort | Claude builder | Effort | Verifier | Effort |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Release 6.9.0 | Docs, push & stable release | todo | none | - | Haiku | Low | none | - |
+| 14 | Closing: the listing and project pages (Steps 12c to 12g), the sideways test and new screenshots | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 13 | Closing: 6.9.0's screens (Steps 1 to 12b), the sideways test and new screenshots | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 12g | The spacing rule in the design system, checked: no card brings a margin, no two cards touch | todo | Qwen | high | Sonnet | Medium | Opus | High |
+| 12f | The space between a page's cards comes from their container: the project and client pages | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 12e | The project page's header: tags under the name, the owner beside the folder, and a Publish button | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 12d | A listing's files: the same file picker as the print setup and quotes | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 12c | The listing page: Listing and Checklist at full width, the checklist in two columns, and the Publish card's order | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 12b | Tabs never scroll sideways: the ones that fit, the rest under "More" | ✅ verified | Qwen | xhigh | Sonnet | High | Sonnet | Medium |
 | 12 | AI looks at a listing's photos: a render, blurry, cut off, other colors | ✅ verified | none | - | Sonnet | High | Opus | High |
 | 11 | AI in a listing: title ideas, description, tags and the profile's text | ✅ verified | Qwen | high | Sonnet | Medium | Opus | High |
@@ -848,6 +854,119 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 **Verify log:**
 - Round 1 · verified · clean · nothing (diff and checks reviewed; layout covered by the step's e2e at 320-1280 px, no screenshots taken by hand)
 
+### Step 12c - The listing page: Listing and Checklist at full width, the checklist in two columns, and the Publish card's order
+**Status:** todo
+**Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
+**Needs:** none
+**Read first:** `apps/web/src/pages/publishing/PublicationPage.tsx` (the JSX from `<PageHeader` to `<PublishSteps`) · `apps/web/src/pages/publishing/Checklist.tsx` · `apps/web/src/pages/publishing/PublishSteps.tsx` · `e2e/publishing.e2e.ts` (the checklist and the "copy, download, mark as published" tests)
+**Copy from:** `apps/web/src/components/ListBar.tsx`, the `role="group"` with its name (for the copy rows) · `apps/web/src/lib/cx.ts`, `textLink` (for the checklist's lines)
+**Scope:** layout only: no field, check or API changes. The page's order becomes Listing, Checklist, Print profile, Images, save bar, Publish, one under the other at every width.
+1. `PublicationPage.tsx`: the wrapper loses its two columns (`xl:grid-cols-[minmax(0,1fr)_22rem] xl:items-start`) and is `grid grid-cols-1 gap-4`; the form is `grid min-w-0 grid-cols-1 gap-4` (no `xl:order-1`). `Checklist` moves into the form, right after the **Listing** `Section` and before **Print profile**, still only with `platform`.
+2. `Checklist.tsx`: the `className` prop goes (nobody passes it now); the `Collapsible` gets `className=""`. Each level's `<ul>` is `grid gap-x-6 gap-y-2 lg:grid-cols-2`, so its lines stand in two columns from `lg` and in one below; each `<li>` also gets `min-w-0`. The three levels stay one under the other, each with its count; the rules' date and sources stay below, full width.
+3. `Checklist.tsx`: a line that jumps to its field is now `<a href={`#${anchor}`} className={textLink}>` whose `onClick` calls `e.preventDefault()` and `jump(anchor)`: a `Button` is 36px high and never wraps well, so a long sentence would leave its box in half the width. **This is fine** stays a ghost `Button`.
+4. `PublishSteps.tsx`: the outer `<div className="order-3 min-w-0">` goes, the `Section` is the root. The card's order: the notes ("Save your changes first.", the open required items); the copy rows; **Download files** and the site's link; the published part. The hidden rendered description stays.
+5. `PublishSteps.tsx`, the copy rows: the first row holds **Title**, **Tags** and **Description** side by side: a `flex flex-wrap items-center gap-x-6 gap-y-2` with the three `CopyRow`s. All three always show, also while the field is empty: then their buttons are disabled (`disabled={off || !data.title.trim()}`; `!data.tags.length`; `!data.description?.trim()`). Description keeps its two buttons, **Copy with formatting** and **Copy as Markdown**. A second row of the same kind holds **Profile title** and **What to know**, only with `data.withProfile`, disabled while empty in the same way.
+6. `CopyRow` gets `role="group"` and `aria-label={name}`, so two buttons called **Copy** can be told apart by screen readers and tests.
+**i18n:** none
+**Tests:** `apps/web/src/pages/publishing/Checklist.test.tsx`: a line with a field is a link that doesn't change the address; adapt what looked for a button · e2e `e2e/publishing.e2e.ts`: the copy test finds its buttons through `publish.getByRole("group", { name: "Title", exact: true })` and `"Description"`; new test "publishing: the listing page's layout": on a listing without a description, the Description group shows with both its buttons disabled; at 1280 px the **Checklist** card has the same x and width as the **Listing** card and starts below its end, the first two lines of **Required** have the same y, the Title, Tags and Description groups have the same y, and it is above **Download files**; at 390 px the first two lines of **Required** are one under the other and the page doesn't scroll sideways (`hasHorizontalScroll`)
+**Docs:** `wiki/Publishing.md`: "The listing's checklist": it comes after the **Listing** card at full width, its lines in two columns on a wide window and one on a narrow one (replace "It sits beside the form on wide screens and above it on narrower ones"); "Publish": the copy buttons come first (title, tags and description on one line, off while the field is empty), then **Download files** and the site's button · screenshots: Step 14
+**Checks:** `pnpm check:changed --step 12c --e2e e2e/publishing.e2e.ts e2e/ai-publishing.e2e.ts`
+**Done when:** Listing and Checklist take the whole width; the checklist is right after Listing, in two columns from 1024 px up; Title, Tags and Description, each with its copy, are on one line above **Download files**, also when a field is empty
+**Commit:** `feat(publishing): the listing page at full width, copies before the download`
+**Handoff:** -
+**Fix list:** -
+**Verify log:** -
+
+### Step 12d - A listing's files: the same file picker as the print setup and quotes
+**Status:** todo
+**Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
+**Needs:** Step 12c
+**Read first:** `apps/web/src/components/SliceSetup.tsx` (Grep `const picker`, `toAdd` and `{picker}`; don't read the whole file, it is 58 KB) · `apps/web/src/pages/publishing/PublicationPage.tsx`, the `field-files` fieldset · `e2e/helpers.ts`, `addFile`
+**Copy from:** `SliceSetup.tsx`, `picker` (label, `Combobox` and **Add** in a `flex gap-2` row: it moves into the new component as it is) · `apps/web/src/pages/publishing/PublicationPage.tsx`, the tag pills' `IconButton` (for the remove button)
+**Scope:** the listing shows only the files added to it, never the list of all the project's files.
+1. New `apps/web/src/components/FilePicker.tsx`: `FilePicker({ files, onAdd, disabled })`, `files: { path: string; label: string }[]` (the ones not added yet), `onAdd: (path: string) => void`. It is `SliceSetup`'s `picker` moved: `grid max-w-md gap-1.5`, a visible label tied to the `Combobox` with `useId`, the `Combobox`, a secondary `Button` with `Plus`, disabled while nothing is picked. It keeps the picked path in its own state and clears it after **Add**.
+2. `SliceSetup.tsx`: `picker` becomes `<FilePicker files={files.filter((f) => !added.includes(f))} disabled={disabled} onAdd={(path) => …} />`, where `onAdd` finds the file, calls `keep(path, true)` and `setFile(f, true)`. The `toAdd` state goes. Print setup and quotes look and work as before.
+3. `PublicationPage.tsx`, the `field-files` fieldset (keep its id, it is the checklist's target, and its legend **Files**): the checkboxes go. Without `readOnly`, a `FilePicker` with the `modelFiles` that are not in `values.files`; `onAdd` appends the path. Without model files in the project, the text `publishing:form.noFiles` stays instead of the picker.
+4. Under it, the added files (`values.files`, in their order): a `<ul className="grid gap-1.5">`, one `<li>` per file, `flex items-center justify-between gap-2 rounded-lg border border-border px-3 py-1.5`, with the path (`min-w-0 wrap-anywhere`) and, without `readOnly`, an `IconButton` with `Trash2` (`size-4 text-bad`) that takes it out of the listing. A file the project no longer has is listed too, so it can be removed. With none added: `publishing:form.filesNone` in `text-muted`.
+**i18n:** `common:filePicker.label` "Pick a file" · `common:filePicker.add` "Add" (both replace `projects:slicing.pickFile` and `projects:slicing.add`, which go: the `projects` texts may not be loaded on the listing page) · `publishing:form.filesRemove` "Remove {{file}}" · `publishing:form.filesNone` "No files added yet."
+**Tests:** `apps/web/src/components/FilePicker.test.tsx` (new): Add is disabled with nothing picked, calls `onAdd` with the path and clears the field · e2e `e2e/publishing.e2e.ts`: the two `getByRole("checkbox", { name: "widget.stl" })` become `addFile(page.getByRole("group", { name: "Files", exact: true }), "widget.stl")`; new test: with two model files in the project, none is listed at first beyond the ones the listing has, an added file leaves the picker's options and shows as a row, **Remove** puts it back, and Save with a reload keeps the choice · e2e `e2e/project-slicing.e2e.ts` and `e2e/quote-slicing.e2e.ts` pass unchanged
+**Docs:** `docs/design/components.md`: a `FilePicker` section (what it is, "adding a file of a project is always this; the added ones are rows below, the others are never listed", source file, used by `SliceSetup` and the listing) · `docs/dev/builder.md`, "Where to copy from": a row "Pick a file of a project" → `FilePicker` · `wiki/Publishing.md`, "The listing's texts and fields": **Files** is a file picker (**Pick a file**, **Add**) with the added files under it, each with a remove button, instead of checkboxes · screenshots: Step 14
+**Checks:** `pnpm check:changed --step 12d --e2e e2e/publishing.e2e.ts e2e/project-slicing.e2e.ts e2e/quote-slicing.e2e.ts e2e/quotes.e2e.ts`
+**Done when:** the listing's **Files** has the print setup's picker; only added files are listed, each removable; print setup and quotes are unchanged
+**Commit:** `feat(publishing): a listing's files use the print setup's file picker`
+**Handoff:** -
+**Fix list:** -
+**Verify log:** -
+
+### Step 12e - The project page's header: tags under the name, the owner beside the folder, and a Publish button
+**Status:** todo
+**Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
+**Needs:** none
+**Read first:** `apps/web/src/pages/projects/ProjectDetailPage.tsx` (`PublishingSection`, and `ProjectDetailPage` from `return (`) · `apps/web/src/pages/publishing/PublishingPage.tsx` (its columns) · `apps/web/src/lib/publishing.ts` · `apps/web/src/components/TagList.tsx`, `TagList`
+**Copy from:** `ProjectDetailPage.tsx`, `PublishingSection`'s `create.mutate` (makes a listing and opens it) · `apps/web/src/pages/alerts/AlertDetailPage.tsx`, the `Link` with `search={{ … } as never}` (a link to a filtered page)
+**Scope:**
+1. Tags: they leave the two places in the page's body (the column beside the preview, and under the cost cards) and go in the `PageHeader`'s `description`, under the name: `<span className="flex max-w-prose flex-wrap items-center gap-2">` with the `ArchivedBadge` when archived, then `<TagList tags={tags} />`. The `description` is passed only when the project is archived, or has tags and `useTagsEnabled()` is on: else no empty line shows. `max-w-prose` keeps many tags from pushing the buttons to a line of their own.
+2. Owner: the folder's `<p>` and the owner's `<p>` become one, `-mt-3 mb-4 flex flex-wrap items-center gap-x-4 gap-y-1 wrap-anywhere text-muted`: first the folder with its **Offline** badge (a `span`, `inline-flex flex-wrap items-center gap-2`), then the owner's text in a `span`. Each shows under its condition of today; with neither, no `<p>`.
+3. The **Publishing** section goes (`PublishingSection` with it). New `PublishButton({ project })` in the same file, drawn in the header's `actions` between **Edit** and `ArchiveActions` (split their `Write` in two, each with today's props), only with `publishingEnabled`. It reads `usePublications()`; while that has no data it draws nothing, so the wrong button never flashes.
+   - The project has a listing: a `Link` to `/publishing` with `className={buttonClass("secondary")}`, text `nav:items.publishing.label` ("Publishing"), and the list filtered to this project (Scope 4). Also for a person who can only read.
+   - It has none: inside `<Write can="projects" when={project.canEdit}>`, and only when the project isn't archived and `usePlatforms()` gave a platform: a secondary `Button` **Publish** (`busy={create.isPending}`) that makes the listing on the first platform and opens `/publishing/$id`. When it fails, `<p role="alert" className="text-bad">` after the button.
+4. The filter is exact: `search={{ number: `${project.number}..${project.number}` } as never}`. In `PublishingPage.tsx` the `number` column (already `numeric`) gets `filterValue: (r) => r.projectNumber ?? 0`, so **Filters & Order** has a # range as on the other numbered lists. Example: project 12 opens `/publishing?number=12..12` and lists its listings only. Not the name: "Widget" would also list "Widget B".
+5. `const linkButton` in `ProjectDetailPage.tsx` becomes `` `${buttonClass("secondary")} whitespace-nowrap` ``, so Edit, Publish and Archive look the same. `usePublicationsOfProject` goes from `lib/publishing.ts` when nothing uses it.
+**i18n:** `publishing:project.publish` "Publish" · `publishing:project.failed` "Couldn't start the listing." · gone: `publishing:project.title`, `publishing:project.prepare`, `publishing:project.missing`
+**Tests:** e2e `e2e/publishing.e2e.ts`: in "add two projects, open one from its page, remove a listing", the project's page has the **Publishing** link, which opens the list with "Widget A" and without "Widget B"; after the removal the page shows the button **Publish** (exact), which opens a new listing; new test: with a listing of "Widget" and one of "Widget B", the link on "Widget" lists one row; the order of the header is Edit, Publish, Archive; a viewer sees **Publishing** on a project with a listing and nothing on one without; with the module off neither shows · e2e `e2e/project-folder.e2e.ts` or a new test in `e2e/tags-edit.e2e.ts`: a project with a folder, an owner and two tags at 1280 px: the tags are under the name and above the folder, and the owner has the folder's y; at 390 px the page doesn't scroll sideways
+**Docs:** `wiki/Projects.md`, "Project details": the buttons' list gets **Publish** / **Publishing** between Edit and Archive (when each shows and what it does), the paragraph "Under the name" says tags, then folder and owner on one line; "Cost cards" loses "Below them, the project's tags."; the section "### Publishing" goes · `wiki/Publishing.md`: "Publishing list" says a project's **Publish** button starts a listing, and **Publishing** opens the list filtered to it; the # range filter · search `wiki/` and `docs/` for "Prepare for publishing" and "Publishing section" · screenshots: Step 14
+**Checks:** `pnpm check:changed --step 12e --e2e e2e/publishing.e2e.ts e2e/project-folder.e2e.ts e2e/project-empty-cards.e2e.ts e2e/project-gallery.e2e.ts e2e/mobile-detail.e2e.ts e2e/tags-edit.e2e.ts e2e/tags-lists.e2e.ts e2e/archive.e2e.ts`
+**Done when:** a project's page shows its tags under its name and its owner on the folder's line; publishing is one button between Edit and Archive: **Publish** opens a new listing, **Publishing** opens the list with that project's listings only; there is no Publishing section
+**Commit:** `feat(projects): tags, owner and Publish in the project page's header`
+**Handoff:** -
+**Fix list:** -
+**Verify log:** -
+
+### Step 12f - The space between a page's cards comes from their container: the project and client pages
+**Status:** todo
+**Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
+**Needs:** Step 12e
+**Read first:** `apps/web/src/components/Collapsible.tsx` and `Section.tsx` · `apps/web/src/pages/projects/ProjectDetailPage.tsx`, from `return (` · `apps/web/src/pages/clients/ClientDetailPage.tsx`
+**Copy from:** `apps/web/src/pages/prints/PrintDetailPage.tsx`, its `grid gap-6`
+**Scope:** why the Publishing section touched the card above it: `Collapsible` brings its own `mt-6`, `Section` brings none, so a page that relies on the cards' margins breaks with the first card that has none. From here a card has no outer margin; the container spaces them (`gap-6` on an item's page). Step 12g makes it a checked rule.
+1. `Collapsible.tsx`: the default of `className` is `""`, no longer `"mt-6"`; its comment says the container gives the space. The other pages' `className=""` stay as they are (no effect, not this step). `AiPromptDialog.tsx` loses its `className="mt-0"`.
+2. `ProjectDetailPage.tsx`: everything after the folder and owner line goes in one `<div className="grid grid-cols-1 gap-6">` (`grid-cols-1`, so a wide list can't push the page wider). The cost cards' row loses its `mt-6`, the column beside the preview its `[&>section]:mt-0`. A card that draws nothing (no prints, no quotes) leaves no gap: it must return `null`, not an empty `div`.
+3. `ProjectFolder.tsx`, `MissingFolderBanner`: `mb-4` goes, it is inside the container. `ProjectFiles.tsx`: both `Collapsible`s lose `mt-6` (the drop outline stays).
+4. `QuotesTable.tsx` and `OrdersTable.tsx`: the `<section>` drawn with a `title` loses `mt-6`. `ClientDetailPage.tsx`: its card and the two tables go in a `grid grid-cols-1 gap-6`.
+5. `SliceSetup.tsx`: in `defaultsSection` with `fold`, the two `Collapsible`s lose `mb-3` and stand with the buttons' row in a `grid gap-3`. Its other three `Collapsible`s are in a `space-y-4`, which spaces them now.
+**i18n:** none
+**Tests:** e2e `e2e/project-empty-cards.e2e.ts`: a new test, at 375 and 1440 px: a project with a folder, an info text, a print and a quote: the space between each two cards that follow each other (Project info, Prints, Saved quotes, Files) is 24 px, by `boundingBox`, ±1 · the specs in Checks pass unchanged
+**Docs:** none here: Step 12g writes the rule · screenshots: Step 14
+**Checks:** `pnpm check:changed --step 12f --e2e e2e/project-empty-cards.e2e.ts e2e/collapsible-card.e2e.ts e2e/project-files.e2e.ts e2e/project-folder.e2e.ts e2e/project-gallery.e2e.ts e2e/project-slicing.e2e.ts e2e/quote-slicing.e2e.ts e2e/clients.e2e.ts e2e/mobile-detail.e2e.ts e2e/ai-project.e2e.ts`
+**Done when:** the cards of a project's and a client's page are 24 px apart, whatever cards show; no card brings its own outer margin there
+**Commit:** `fix(web): the container spaces a page's cards, not each card`
+**Handoff:** -
+**Fix list:** -
+**Verify log:** -
+
+### Step 12g - The spacing rule in the design system, checked: no card brings a margin, no two cards touch
+**Status:** todo
+**Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Opus · High
+**Needs:** Steps 12c, 12e and 12f
+**Read first:** `scripts/design-check.mjs` and `scripts/design-check.test.mjs` · `docs/design/patterns.md` · `docs/design/foundations.md`, Spacing · `e2e/helpers.ts`, `ROUTES`, `seedRichProject`
+**Copy from:** `scripts/design-check.mjs`, `inputTags` (a tag's text over several lines) and the `input-style` rule · `e2e/list-cards.e2e.ts`, its `for (const width of WIDTHS)` test (one page after the other, the route in the message)
+**Scope:**
+1. `design-check.mjs`: `inputTags(text)` becomes `tagsNamed(text, name)`, used for `<input` as today. New rule `card-margin`: a `<Collapsible` or `<Section` tag, or a `<section` tag in `apps/web/src/pages/`, whose text has a class with a top margin (`/(?<![\w-])mt-(?!0\b)[\w.[\]]+/`; for `Collapsible` and `Section` also `mb-` and `my-`). `scroll-mt-4` is not one. A `<section` with `border-t` is let through: it is a part inside a card, under a line. `design-ok: <reason>` exempts as for the other rules. Hint: "the container spaces cards: `grid gap-6` on an item's page, `grid gap-4` in settings and forms (docs/design/patterns.md, Page spacing)".
+2. Fix what the rule finds: `OrderDetailPage.tsx` (Prints and Emails) and `SpoolDetailPage.tsx` (`SpoolUse`'s two sections): the page's cards and these go in a `grid grid-cols-1 gap-6`, without `mt-6`. `IntegrationFormPage.tsx`'s `mt-10`: the same with its container; a `design-ok` only if the login part isn't beside other cards. Anything else it finds: the same fix.
+3. New `e2e/page-spacing.e2e.ts`, for what a static check can't see (a card dropped in a page without a container, the error of Step 8b): at 390 and 1280 px, over `ROUTES` plus a project's page, a listing's, a client's, an order's and a spool's, seeded through the API with the publishing module on: take every visible `main section` with a top and a bottom border; for each two that are not inside one another and overlap sideways, with one starting below the other's end, the space between them is at least 12 px. The message names the route and both cards' headings. A finding is fixed in the page with its container.
+4. `docs/design/patterns.md`: a new first section "Page spacing": a page is the `PageHeader`, then one container with the cards; the container gives the space, a card never has an outer margin; the table: an item's page `grid grid-cols-1 gap-6`, settings pages and forms `grid gap-4` (halves in `cardGrid`), rows in a card `gap-1.5` to `gap-4`; the wrong and the right code, four lines each, with the Publishing section as the example; a new card goes **inside** the container, never after it.
+5. `docs/design/foundations.md`, Spacing: `space-4` between the cards of settings and forms, `space-6` also between the cards of an item's page. `docs/design/components.md`, Section and Collapsible: "no outer margin: the page's container spaces it (Patterns, Page spacing)". `docs/design/README.md`: the rule in "Using this system in code", with `card-margin` in the list of what `pnpm design:check` fails on.
+6. `docs/dev/builder.md`: a row "A new card on a page" (inside the page's `grid gap-…` container) and a line in "Mistakes seen". `CLAUDE.md`, the golden rule "The design system is `docs/design/`": one sentence, "The container spaces a page's cards (`grid gap-6` on an item's page, `gap-4` in settings and forms); a card never brings an outer margin."
+**i18n:** none
+**Tests:** `scripts/design-check.test.mjs`: `card-margin` fails `<Collapsible className="mt-6">`, the same over several lines, a template literal with `mt-6`, and a page's `<section className="mt-6">`; it passes `mt-0`, `scroll-mt-4`, a `<section` with `border-t`, a `design-ok` line and an `mt-2` on another tag inside the card; the `input-style` tests pass unchanged · e2e `e2e/page-spacing.e2e.ts`: Scope 3; check once that it catches the error: take the container's gap off the project's page, see it fail, put it back, and say so in the Handoff
+**Docs:** Scope 4 to 6 · `wiki/`: none (no text of the app changes) · screenshots: Step 14
+**Checks:** `pnpm check:changed --step 12g --e2e e2e/page-spacing.e2e.ts e2e/orders.e2e.ts e2e/integrations-edit.e2e.ts e2e/integrations-add.e2e.ts e2e/mobile-detail.e2e.ts`
+**Done when:** `pnpm design:check` fails on a card with its own margin; the e2e spec fails when two cards touch, on every page of the list; the rule is in the design system, the builder's cookbook and CLAUDE.md
+**Commit:** `feat(design): a page's cards are spaced by their container, and it is checked`
+**Handoff:** -
+**Fix list:** -
+**Verify log:** -
+
 ### Step 13 - Closing: 6.9.0's screens (Steps 1 to 12b), the sideways test and new screenshots
 **Status:** todo
 **Closing step:** yes (6.9.0's last step: every new 6.9.0 step goes above it, into its Needs and its Scope)
@@ -870,8 +989,29 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 **Fix list:** -
 **Verify log:** -
 
+### Step 14 - Closing: the listing and project pages (Steps 12c to 12g), the sideways test and new screenshots
+**Status:** todo
+**Closing step:** yes (6.9.0's last step: every new 6.9.0 step goes above it, into its Needs and its Scope)
+**Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
+**Needs:** Steps 12c, 12d, 12e, 12f, 12g and 13
+**Read first:** `e2e/list-cards.e2e.ts` (`LIST_ROUTES`, `seedLong`) · `scripts/screenshots.shot.ts` · the Docs lines of Steps 12c to 12g
+**Copy from:** Step 13's shots in `scripts/screenshots.shot.ts` (`publishing`, `wiki-listing`, `wiki-listing-checklist`)
+**Scope:** Step 13 was already being built when Steps 12c to 12g were planned, so it covers 6.9.0 up to Step 12b and this one covers the rest. Step 12c puts the listing page in one column (Listing, Checklist in two columns from 1024 px, Print profile, Images, Publish) and the copies before the download; Step 12d gives the listing's files the print setup's picker (`FilePicker`), which print setup and quotes now share; Step 12e puts a project's tags under its name, its owner beside the folder, and one **Publish** or **Publishing** button in the header instead of the section, and adds a # filter to the publishing list; Steps 12f and 12g space the cards of a page by their container (project, client, order, spool). No app change is planned: a fix is only what the tests find.
+1. Run the specs in Checks. In a test Step 13 wrote, the checklist is no longer on top at 390 px but after the **Listing** card: change that expectation. `seedLong`'s project has long tags, an owner's name and a folder, so its header is checked for sideways scrolling too. A failure: fix it in the page when it is a class or a column setting; anything bigger goes in the Doubts.
+2. Shots: the seeded project of the `project` shot has two tags and the publishing module on, and the listing's shots show two added files. Then `pnpm screenshots`, and commit only the images that changed (expected: the project's page, the listing's, a client's or an order's if shown).
+3. `wiki/Publishing.md`, `wiki/Projects.md`, the design docs and README match the new pictures; fix a stale line where it is.
+**i18n:** none
+**Tests:** e2e: the specs in Checks, passing
+**Docs:** what Scope 3 finds · screenshots: yes, all (`pnpm screenshots`)
+**Checks:** `pnpm check:changed --step 14 --e2e e2e/list-cards.e2e.ts e2e/app.e2e.ts e2e/page-spacing.e2e.ts e2e/publishing.e2e.ts e2e/ai-publishing.e2e.ts e2e/project-slicing.e2e.ts e2e/quote-slicing.e2e.ts e2e/project-empty-cards.e2e.ts e2e/project-folder.e2e.ts e2e/tags-edit.e2e.ts e2e/clients.e2e.ts e2e/orders.e2e.ts`, then `pnpm wiki:check --strict`
+**Done when:** no page scrolls sideways at 390, 768, 1280 and 1440 px; no two cards touch; `docs/images` shows the listing's and the project's page as Steps 12c to 12g leave them; `pnpm wiki:check --strict` passes
+**Commit:** `test(lists): the listing and project pages, and new screenshots`
+**Handoff:** -
+**Fix list:** -
+**Verify log:** -
+
 ### Release 6.9.0 - Docs, push & stable release
 **Status:** todo
 **Local builder:** none · **Claude builder:** Haiku · Low · **Verifier:** none (the release checks are its verification)
 **Scope:** `/release stable 6.9.0`: CHANGELOG (everything since 6.8.0), version `6.9.0` in root, `apps/*` and `packages/*`, README Status line, docs naming the version, `pnpm filaments:update`, `pnpm version:check`, the full suite by the timeout rules. Commit on `dev`, fast-forward `main` to `dev`, push both, tag `v6.9.0` on `main`. Check the run, the release and the wiki.
-**Done when:** Steps 1 to 13 are `verified`; `main`, `dev` and the tag are pushed; the workflow is green; the release is the latest.
+**Done when:** Steps 1 to 14 are `verified`; `main`, `dev` and the tag are pushed; the workflow is green; the release is the latest.
