@@ -1,6 +1,6 @@
 import { PUBLICATION_STATUSES, type PublicationListItem } from "@3d-maker-suite/core";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { ExternalLink, Plus, Upload } from "lucide-react";
+import { ExternalLink, Plus, Trash2, Upload } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Badge } from "../../components/Badge.tsx";
@@ -8,9 +8,11 @@ import { Button } from "../../components/Button.tsx";
 import { Combobox } from "../../components/Combobox.tsx";
 import { ConfirmDialog } from "../../components/ConfirmDialog.tsx";
 import { DataTable } from "../../components/DataTable.tsx";
+import { DeleteBar } from "../../components/DeleteBar.tsx";
 import { EmptyState } from "../../components/EmptyState.tsx";
 import { FormDialog } from "../../components/FormDialog.tsx";
 import { FormField } from "../../components/FormField.tsx";
+import { IconButton } from "../../components/IconButton.tsx";
 import { PageHeader } from "../../components/PageHeader.tsx";
 import { SearchPicker } from "../../components/SearchPicker.tsx";
 import { Write } from "../../components/Write.tsx";
@@ -42,6 +44,8 @@ export function PublishingPage() {
   const [notice, setNotice] = useState<string | null>(null);
   const [removing, setRemoving] = useState<PublicationListItem | null>(null);
   const mayAdd = useCan("projects");
+  // Bulk delete needs Manage on Projects, as for every bulk action (ADR-0018).
+  const mayManage = useCan("projects", "manage");
   const statusLabel = (s: keyof typeof STATUS_LABELS) => t(STATUS_LABELS[s]);
   const platformLabel = (p: string) => {
     const key = PLATFORM_LABELS[p];
@@ -95,6 +99,20 @@ export function PublishingPage() {
             defaultSort="-updatedAt"
             notice={notice && <p role="status">{notice}</p>}
             client={{ query, onQueryChange: setQuery }}
+            select={{
+              can: mayManage,
+              name: (r) => r.projectName,
+              when: (r) => r.canEdit,
+              bar: (s) => (
+                <DeleteBar
+                  {...s}
+                  remove={remove.mutateAsync}
+                  busy={remove.isPending}
+                  title={t("publishing:delete.many", { count: s.rows.length })}
+                  description={t("publishing:delete.body", { count: s.rows.length })}
+                />
+              ),
+            }}
             columns={[
               {
                 id: "number",
@@ -167,18 +185,22 @@ export function PublishingPage() {
               },
               {
                 id: "actions",
-                header: "",
-                rowActions: "row",
+                header: t("common:table.actions"),
+                headerCell: <span className="sr-only">{t("common:table.actions")}</span>,
+                rowActions: "corner",
                 cell: (r) =>
                   r.canEdit ? (
-                    <Button
-                      onClick={() => {
-                        remove.reset();
-                        setRemoving(r);
-                      }}
-                    >
-                      {t("publishing:remove.action")}
-                    </Button>
+                    <span className="flex items-center justify-end gap-1">
+                      <IconButton
+                        label={t("publishing:delete.named", { name: r.projectName })}
+                        onClick={() => {
+                          remove.reset();
+                          setRemoving(r);
+                        }}
+                      >
+                        <Trash2 className="size-4 text-bad" aria-hidden />
+                      </IconButton>
+                    </span>
                   ) : null,
               },
             ]}
@@ -229,15 +251,28 @@ export function PublishingPage() {
 
       <ConfirmDialog
         open={!!removing}
-        title={t("publishing:remove.title")}
-        description={t("publishing:remove.body")}
+        title={t("publishing:delete.title", { name: removing?.projectName ?? "" })}
+        description={t("publishing:delete.body", { count: 1 })}
         destructive
         busy={remove.isPending}
+        confirmLabel={t("common:archive.actions.delete")}
         onConfirm={() =>
-          removing && remove.mutate(removing.id, { onSuccess: () => setRemoving(null) })
+          removing &&
+          remove.mutate([removing.id], {
+            // The call gives the failed id back: the dialog stays open with the error.
+            onSuccess: (failed) => {
+              if (!failed.length) setRemoving(null);
+            },
+          })
         }
         onCancel={() => setRemoving(null)}
-      />
+      >
+        {remove.data?.includes(removing?.id ?? "") && (
+          <p role="alert" className="text-bad">
+            {t("common:archive.errors.generic")}
+          </p>
+        )}
+      </ConfirmDialog>
     </>
   );
 }

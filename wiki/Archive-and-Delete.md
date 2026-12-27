@@ -71,6 +71,8 @@ A new row you set to **Skip** in a review of a source is remembered the same way
 
 Each row is done on its own. Free rows go through, and blocked ones don't undo the rest. A dialog lists what was blocked and why, and those rows stay selected. For projects, the ones you can't edit are skipped and listed.
 
+Tags (the **Tags** tab of Settings) and publishing listings can't be archived, so their lists offer only **Delete N** on the ticked rows, and the result says how many were deleted, naming the ones that stayed.
+
 ## Limits and tips
 
 - When in doubt, archive. It hides the item and keeps every number the same.

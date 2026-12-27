@@ -318,9 +318,11 @@ Source: `apps/web/src/components/BackLink.tsx`, `HelpLink.tsx`, `SettingsLink.ts
 
 ## Archive, restore and delete
 
-`ArchiveActions` is the one set of buttons for an item of any of the entities that can be archived (ADR-0018): Archive or Restore, and Delete, as buttons on its page or as icons in a list row (`compact`). A delete the server refuses names what uses the item (`Dependents`) and offers Archive instead. `ArchivedBadge` is the "Archived" `Badge`.
+`ArchiveActions` is the one set of buttons for an item of any of the entities that can be archived (ADR-0018): Archive or Restore, and Delete, as buttons on its page or as icons in a list row (`compact`). A delete the server refuses names what uses the item (`Dependents`) and offers Archive instead. `ArchivedBadge` is the "Archived" `Badge`. `archiveColumn` is a list's actions column for those entities: the icons, and the ticked rows with `BulkBar` (**Manage** on the module).
 
-Source: `apps/web/src/components/ArchiveActions.tsx`.
+A list whose rows can only be deleted, not archived (Settings → Tags, the publishing list), takes `DataTable`'s `select` with a `DeleteBar`: the ticked rows, one secondary **Delete N**, a confirm with the list's own title and description, then one request each; the result says how many were deleted, and the ones that failed stay ticked and are named.
+
+Source: `apps/web/src/components/ArchiveActions.tsx`, `DeleteBar.tsx`.
 
 ## List bar and selection
 

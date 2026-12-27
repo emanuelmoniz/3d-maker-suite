@@ -151,13 +151,13 @@ test("tags manage: tick three and delete them with the sums", async ({ page, app
       .getByRole("checkbox", { name: `Select ${name}` })
       .check();
   await expect(page.getByText("3 selected")).toBeVisible();
-  await page.getByRole("button", { name: "Delete", exact: true }).click();
+  await page.getByRole("button", { name: "Delete 3" }).click();
   await expect(dialog(page)).toContainText("Delete 3 tags?");
   await expect(dialog(page)).toContainText(
     "Used by 3 prints. The tag is removed from all of them.",
   );
-  await dialog(page).getByRole("button", { name: "Delete" }).click();
-  await expect(page.getByText("Deleted.")).toBeVisible();
+  await dialog(page).getByRole("button", { name: "Delete", exact: true }).click();
+  await expect(page.getByText("Deleted 3 of 3")).toBeVisible();
   for (const name of ["Gift", "Home", "Kids"]) await expect(row(page, name)).toHaveCount(0);
 });
 

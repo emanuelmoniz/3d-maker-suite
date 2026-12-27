@@ -7,11 +7,11 @@ import type { BulkRow } from "../../components/ArchiveActions.tsx";
 import { Button } from "../../components/Button.tsx";
 import { ConfirmDialog } from "../../components/ConfirmDialog.tsx";
 import { DataTable } from "../../components/DataTable.tsx";
+import { DeleteBar } from "../../components/DeleteBar.tsx";
 import { FormDialog } from "../../components/FormDialog.tsx";
 import { FormField, inputClass } from "../../components/FormField.tsx";
 import { IconButton } from "../../components/IconButton.tsx";
 import { Notice } from "../../components/Notice.tsx";
-import { SelectionBar, SelectionResult } from "../../components/SelectionBar.tsx";
 import { TagChip } from "../../components/TagList.tsx";
 import { ApiError } from "../../lib/api.ts";
 import { formatList, formatNumber } from "../../lib/format.ts";
@@ -61,8 +61,8 @@ const deleteText = (
 };
 
 /**
- * The bar over ticked tags (Step 5h, as `DeviceBar`): **Delete** asks first with the sums, then
- * deletes one request each; the ones that failed stay ticked.
+ * The bar over ticked tags (Step 5h, as `DeviceBar`): a `DeleteBar` with the tag's own question and
+ * what deleting takes off (the usage), then one request each; the ones that failed stay ticked.
  */
 function TagBar({
   rows,
@@ -76,59 +76,24 @@ function TagBar({
   const { t } = useTranslation();
   const usage = useTagUsage().data ?? [];
   const remove = useDeleteTag();
-  const [asking, setAsking] = useState(false);
-  const [outcome, setOutcome] = useState<BulkRow[] | null>(null);
-  const run = async () => {
-    const failed = await remove.mutateAsync(rows.map((r) => r.id));
-    setAsking(false);
-    setOutcome(rows.filter((r) => failed.includes(r.id)));
-    done(failed);
-  };
   return (
-    <>
-      <SelectionBar count={rows.length} onClear={clear}>
-        <Button variant="danger" busy={remove.isPending} onClick={() => setAsking(true)}>
-          {t("tags:manage.delete")}
-        </Button>
-      </SelectionBar>
-      <SelectionResult open={!!outcome} onDismiss={() => setOutcome(null)}>
-        {outcome &&
-          (outcome.length ? (
-            <>
-              <p className="font-medium">
-                {t("tags:manage.bulk.failed", { count: outcome.length })}
-              </p>
-              <ul className="grid max-h-60 gap-1 overflow-y-auto">
-                {outcome.map((r) => (
-                  <li key={r.id} className="wrap-anywhere">
-                    {r.name}
-                  </li>
-                ))}
-              </ul>
-            </>
-          ) : (
-            <p className="font-medium">{t("tags:manage.bulk.deleted")}</p>
-          ))}
-      </SelectionResult>
-      <ConfirmDialog
-        open={asking}
-        destructive
-        busy={remove.isPending}
-        title={
-          rows.length === 1
-            ? t("tags:manage.deleteTitle", { name: rows[0]?.name ?? "" })
-            : t("tags:manage.deleteMany", { count: rows.length })
-        }
-        description={deleteText(
-          t,
-          usage,
-          rows.map((r) => r.id),
-        )}
-        confirmLabel={t("tags:manage.delete")}
-        onCancel={() => setAsking(false)}
-        onConfirm={() => void run()}
-      />
-    </>
+    <DeleteBar
+      rows={rows}
+      clear={clear}
+      done={done}
+      remove={remove.mutateAsync}
+      busy={remove.isPending}
+      title={
+        rows.length === 1
+          ? t("tags:manage.deleteTitle", { name: rows[0]?.name ?? "" })
+          : t("tags:manage.deleteMany", { count: rows.length })
+      }
+      description={deleteText(
+        t,
+        usage,
+        rows.map((r) => r.id),
+      )}
+    />
   );
 }
 

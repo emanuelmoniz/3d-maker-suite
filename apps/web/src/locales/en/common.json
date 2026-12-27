@@ -248,7 +248,9 @@
     "archived": "Archived {{done, number}} of {{total, number}}",
     "restored": "Restored {{done, number}} of {{total, number}}",
     "deleted": "Deleted {{done, number}} of {{total, number}}",
-    "blocked": "The ones below stay selected, so you can try again once they're free."
+    "blocked": "The ones below stay selected, so you can try again once they're free.",
+    "failed_one": "{{count, number}} item couldn't be deleted. It stays selected:",
+    "failed_other": "{{count, number}} items couldn't be deleted. They stay selected:"
   },
   "a11y": {
     "mainNav": "Main navigation",

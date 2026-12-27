@@ -85,11 +85,19 @@ export const useUnmarkPublished = (id: string) => {
   });
 };
 
-/** Deletes one listing (its texts, images and confirmations); the project stays. */
+/**
+ * Deletes listings (their texts, images and confirmations); the projects stay. One request each,
+ * as `useDeleteTag`; the ids that failed come back, for the delete bar to keep ticked.
+ */
 export const useRemovePublication = () => {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (id: string) => api("DELETE", `/api/publications/${id}`),
+    mutationFn: async (ids: string[]) => {
+      const results = await Promise.allSettled(
+        ids.map((id) => api("DELETE", `/api/publications/${id}`)),
+      );
+      return ids.filter((_, i) => results[i]?.status === "rejected");
+    },
     onSuccess: () => qc.invalidateQueries({ queryKey: ["publications"] }),
   });
 };

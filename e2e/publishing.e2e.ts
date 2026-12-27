@@ -92,13 +92,15 @@ test("publishing: add two projects, open one from its page, remove a listing", a
   await expect(page.getByRole("row").filter({ hasText: "Widget B" })).toHaveCount(0);
   await expect(page.getByRole("row").filter({ hasText: "Widget C" })).toHaveCount(0);
 
-  // Remove takes only the listing.
+  // The row's trash icon takes only the listing.
   await page.goto("/publishing");
   const rowA = page.getByRole("row").filter({ hasText: "Widget A" });
-  await rowA.getByRole("button", { name: "Remove" }).click();
-  const confirm = page.getByRole("dialog", { name: "Remove the listing?" });
-  await expect(confirm).toContainText("The texts, image choices and checklist are deleted.");
-  await confirm.getByRole("button", { name: "Confirm" }).click();
+  await rowA.getByRole("button", { name: "Delete the listing of Widget A" }).click();
+  const confirm = page.getByRole("dialog", { name: "Delete the listing of Widget A?" });
+  await expect(confirm).toContainText(
+    "The listing's texts, image choices and checklist are deleted.",
+  );
+  await confirm.getByRole("button", { name: "Delete" }).click();
   await expect(rowA).toHaveCount(0);
   await expect(page.getByRole("row").filter({ hasText: "Widget B" })).toHaveCount(1);
 
@@ -111,6 +113,34 @@ test("publishing: add two projects, open one from its page, remove a listing", a
   await expect(publish).toBeVisible();
   await publish.click();
   await expect(page).toHaveURL(/\/publishing\/[0-9a-f-]+$/);
+});
+
+test("publishing: tick two listings and delete them together", async ({ page, app }) => {
+  await app.api("PATCH", "/api/preferences", { publishingEnabled: true });
+  const a = await seedProject(app.api, "Widget A");
+  const b = await seedProject(app.api, "Widget B");
+  const c = await seedProject(app.api, "Widget C");
+  for (const p of [a, b, c])
+    await app.api("POST", "/api/publications", { platform: "makerworld", projectIds: [p.id] });
+
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/publishing");
+  for (const name of ["Widget A", "Widget B"])
+    await page.getByRole("checkbox", { name: `Select ${name}` }).check();
+  await expect(page.getByText("2 selected")).toBeVisible();
+  await page.getByRole("button", { name: "Delete 2" }).click();
+  const confirm = page.getByRole("dialog", { name: "Delete 2 listings?" });
+  await expect(confirm).toContainText(
+    "The listings' texts, image choices and checklists are deleted.",
+  );
+  await confirm.getByRole("button", { name: "Delete" }).click();
+  await expect(page.getByText("Deleted 2 of 2")).toBeVisible();
+  await expect(page.getByRole("row").filter({ hasText: "Widget A" })).toHaveCount(0);
+  await expect(page.getByRole("row").filter({ hasText: "Widget B" })).toHaveCount(0);
+  // The unticked listing stays, and every project stays.
+  await expect(page.getByRole("row").filter({ hasText: "Widget C" })).toHaveCount(1);
+  const projects = await app.api<{ items: { id: string }[] }>("GET", "/api/projects");
+  expect(projects.items).toHaveLength(3);
 });
 
 test("publishing: the project's link lists its own listings only, not the same name", async ({
@@ -651,5 +681,7 @@ test("publishing: a reader sees the listings and no buttons", async ({ page, app
   await page.goto("/publishing");
   await expect(page.getByRole("row").filter({ hasText: "Widget" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Add projects" })).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Remove" })).toHaveCount(0);
+  // No trash icon and no checkbox: the reader can't delete a listing or a row of them.
+  await expect(page.getByRole("button", { name: /Delete the listing of/ })).toHaveCount(0);
+  await expect(page.getByRole("checkbox")).toHaveCount(0);
 });

@@ -21,12 +21,7 @@
     "deleteUnused": "No item uses it.",
     "taken": "A tag with this name exists already.",
     "editNamed": "Edit {{name}}",
-    "deleteNamed": "Delete {{name}}",
-    "bulk": {
-      "deleted": "Deleted.",
-      "failed_one": "{{count, number}} tag couldn't be deleted. It stays selected:",
-      "failed_other": "{{count, number}} tags couldn't be deleted. They stay selected:"
-    }
+    "deleteNamed": "Delete {{name}}"
   },
   "types": {
     "project": "Projects",

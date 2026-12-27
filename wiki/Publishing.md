@@ -14,7 +14,7 @@ The list shows every listing: the project's number and name, its platform, its s
 
 **Add projects** opens a window with two fields: the **Platform** (one picked) and the **Projects** to publish, searched and picked one by one. It offers only the projects you can change and that have no listing on that platform yet. Saving opens the new listing when you added one project; when you added several, the list stays and says how many were added, such as **3 projects added.**
 
-A row you can change has **Remove**, which asks first: **Remove the listing?** The texts, image choices and checklist are deleted. The project, its files and the page on the site stay.
+A row you can change has a trash icon in its corner, which asks first: **Delete the listing of Widget?** The listing's texts, image choices and checklist are deleted. The project, its files and the page on the site stay. Tick rows and **Delete 2** deletes them together, with **Manage** on Projects; the ones a delete can't do stay ticked and are named.
 
 ## A listing
 

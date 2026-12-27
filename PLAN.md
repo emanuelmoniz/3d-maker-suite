@@ -14,7 +14,7 @@ Only the plan in progress lives here. Earlier plans: 6.7.0 is in its release com
 | 14 | Closing: the listing and project pages and the lists' actions (Steps 12c to 12i), the sideways test and new screenshots | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 13 | Closing: 6.9.0's screens (Steps 1 to 12b), the sideways test and new screenshots | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 12i | The rule for a list's row actions and bulk actions, in the design system and checked | todo | Qwen | high | Sonnet | Medium | Opus | High |
-| 12h | The publishing list like every other list: the trash icon, and ticked rows deleted together | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 12h | The publishing list like every other list: the trash icon, and ticked rows deleted together | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 12g | The spacing rule in the design system, checked: no card brings a margin, no two cards touch | ✅ verified | Qwen | high | Sonnet | Medium | Opus | High |
 | 12f | The space between a page's cards comes from their container: the project and client pages | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 12e | The project page's header: tags under the name, the owner beside the folder, and a Publish button | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
@@ -976,7 +976,7 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 - Round 1 · verified · small fixes · `card-margin` no longer matches longer tag names (`<SectionRow`); the e2e sweep also counts sections on the page's level (a list's titled section, an order's Prints), and the project is seeded with a description: the project page's gap taken off now fails it ("Project info and Orders: 0 px"). Looked at: order and spool pages, 1280 and 390, light and dark
 
 ### Step 12h - The publishing list like every other list: the trash icon, and ticked rows deleted together
-**Status:** todo
+**Status:** verified
 **Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
 **Needs:** Step 12e
 **Read first:** `apps/web/src/pages/publishing/PublishingPage.tsx` (after Step 12e its # column has a filter) · `apps/web/src/pages/settings/TagsPage.tsx`, `TagBar`, `deleteText` and the `DataTable` · `apps/web/src/components/ArchiveActions.tsx`, `BulkBar` (how the bar of the other lists looks) · `apps/web/src/lib/tags.ts`, `useDeleteTag`
@@ -996,9 +996,11 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 **Checks:** `pnpm check:changed --step 12h --e2e e2e/publishing.e2e.ts e2e/tags-manage.e2e.ts e2e/ai-publishing.e2e.ts`
 **Done when:** the publishing list has the red trash icon in the corner of each row and no text button; its rows can be ticked and deleted together, with the same bar, confirm and result as in Settings → Tags
 **Commit:** `feat(publishing): the trash icon and bulk delete in the publishing list`
-**Handoff:** -
+**Handoff:**
+- -
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · clean · nothing (checks and code read; screens not re-opened, same components as Tags)
 
 ### Step 12i - The rule for a list's row actions and bulk actions, in the design system and checked
 **Status:** todo

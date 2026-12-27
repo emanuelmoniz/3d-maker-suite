@@ -21,10 +21,13 @@
     "done_one": "{{count, number}} project added.",
     "done_other": "{{count, number}} projects added."
   },
-  "remove": {
-    "action": "Remove",
-    "title": "Remove the listing?",
-    "body": "The texts, image choices and checklist are deleted. The project, its files and the page on the site stay."
+  "delete": {
+    "named": "Delete the listing of {{name}}",
+    "title": "Delete the listing of {{name}}?",
+    "many_one": "Delete {{count, number}} listing?",
+    "many_other": "Delete {{count, number}} listings?",
+    "body_one": "The listing's texts, image choices and checklist are deleted. The project, its files and the page on the site stay.",
+    "body_other": "The listings' texts, image choices and checklists are deleted. The projects, their files and the pages on the site stay."
   },
   "project": {
     "publish": "Publish",
