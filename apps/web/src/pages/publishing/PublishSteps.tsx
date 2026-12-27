@@ -51,10 +51,15 @@ function CopyAction({
   );
 }
 
-/** One field's line: its name and its copy button(s), only while the field has a value. */
+/**
+ * One field's line: its name and its copy button(s), always shown (the buttons are disabled while
+ * the field is empty). The `group` role names the line, so two buttons called **Copy** can be told
+ * apart.
+ */
 function CopyRow({ name, children }: { name: string; children: React.ReactNode }) {
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    // biome-ignore lint/a11y/useSemanticElements: a group of copy buttons under a text label, not a form field set
+    <div role="group" aria-label={name} className="flex flex-wrap items-center gap-2">
       <span className="text-sm text-muted">{name}</span>
       {children}
     </div>
@@ -81,153 +86,146 @@ export function PublishSteps({ data, dirty }: { data: Publication; dirty: boolea
   const copy = (text: string | null | undefined) => () => copyText(text ?? "");
 
   return (
-    <div className="order-3 min-w-0">
-      <Section title={t("publishing:publish.title")}>
-        {dirty && <p className="text-sm text-muted">{t("publishing:publish.saveFirst")}</p>}
-        {open > 0 && (
-          <p className="text-sm text-muted">{t("publishing:publish.open", { count: open })}</p>
+    <Section title={t("publishing:publish.title")}>
+      {dirty && <p className="text-sm text-muted">{t("publishing:publish.saveFirst")}</p>}
+      {open > 0 && (
+        <p className="text-sm text-muted">{t("publishing:publish.open", { count: open })}</p>
+      )}
+      {/* The copies come first, before the download: title, tags and description on one line. */}
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+        <CopyRow name={t("publishing:form.title")}>
+          <CopyAction
+            label={t("publishing:publish.copy")}
+            disabled={off || !data.title.trim()}
+            copy={copy(data.title)}
+          />
+        </CopyRow>
+        <CopyRow name={t("publishing:form.tags")}>
+          <CopyAction
+            label={t("publishing:publish.copy")}
+            disabled={off || !data.tags.length}
+            copy={copy(data.tags.join(", "))}
+          />
+        </CopyRow>
+        <CopyRow name={t("publishing:form.description")}>
+          <CopyAction
+            label={t("publishing:publish.copyRich")}
+            disabled={off || !data.description?.trim()}
+            copy={() => copyRich(richRef.current as HTMLElement)}
+          />
+          <CopyAction
+            label={t("publishing:publish.copyMarkdown")}
+            disabled={off || !data.description?.trim()}
+            copy={copy(data.description)}
+          />
+        </CopyRow>
+      </div>
+      {data.withProfile && (
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+          <CopyRow name={t("publishing:form.profileTitle")}>
+            <CopyAction
+              label={t("publishing:publish.copy")}
+              disabled={off || !data.profileTitle?.trim()}
+              copy={copy(data.profileTitle)}
+            />
+          </CopyRow>
+          <CopyRow name={t("publishing:form.profileDescription")}>
+            <CopyAction
+              label={t("publishing:publish.copy")}
+              disabled={off || !data.profileDescription?.trim()}
+              copy={copy(data.profileDescription)}
+            />
+          </CopyRow>
+        </div>
+      )}
+      <div className="flex flex-wrap gap-2">
+        {off ? (
+          <Button disabled>
+            <Download className="size-4" aria-hidden />
+            {t("publishing:publish.download")}
+          </Button>
+        ) : (
+          <a href={publicationDownloadUrl(data.id)} download className={buttonClass("secondary")}>
+            <Download className="size-4" aria-hidden />
+            {t("publishing:publish.download")}
+          </a>
         )}
-        <div className="flex flex-wrap gap-2">
-          {off ? (
-            <Button disabled>
-              <Download className="size-4" aria-hidden />
-              {t("publishing:publish.download")}
-            </Button>
-          ) : (
-            <a href={publicationDownloadUrl(data.id)} download className={buttonClass("secondary")}>
-              <Download className="size-4" aria-hidden />
-              {t("publishing:publish.download")}
-            </a>
-          )}
-          {site && (
-            <a href={site} target="_blank" rel="noreferrer" className={buttonClass("secondary")}>
-              <ExternalLink className="size-4" aria-hidden />
-              {platformName}
-            </a>
-          )}
-        </div>
-        <div className="grid gap-2">
-          {data.title.trim() && (
-            <CopyRow name={t("publishing:form.title")}>
-              <CopyAction
-                label={t("publishing:publish.copy")}
-                disabled={off}
-                copy={copy(data.title)}
-              />
-            </CopyRow>
-          )}
-          {data.tags.length > 0 && (
-            <CopyRow name={t("publishing:form.tags")}>
-              <CopyAction
-                label={t("publishing:publish.copy")}
-                disabled={off}
-                copy={copy(data.tags.join(", "))}
-              />
-            </CopyRow>
-          )}
-          {data.description?.trim() && (
-            <CopyRow name={t("publishing:form.description")}>
-              <CopyAction
-                label={t("publishing:publish.copyRich")}
-                disabled={off}
-                copy={() => copyRich(richRef.current as HTMLElement)}
-              />
-              <CopyAction
-                label={t("publishing:publish.copyMarkdown")}
-                disabled={off}
-                copy={copy(data.description)}
-              />
-            </CopyRow>
-          )}
-          {data.withProfile && data.profileTitle?.trim() && (
-            <CopyRow name={t("publishing:form.profileTitle")}>
-              <CopyAction
-                label={t("publishing:publish.copy")}
-                disabled={off}
-                copy={copy(data.profileTitle)}
-              />
-            </CopyRow>
-          )}
-          {data.withProfile && data.profileDescription?.trim() && (
-            <CopyRow name={t("publishing:form.profileDescription")}>
-              <CopyAction
-                label={t("publishing:publish.copy")}
-                disabled={off}
-                copy={copy(data.profileDescription)}
-              />
-            </CopyRow>
-          )}
-        </div>
-        {/* The description as the site shows it, off screen: what "Copy with formatting" copies. */}
-        <div ref={richRef} aria-hidden className="pointer-events-none fixed top-0 left-[-10000px]">
-          <Markdown>{data.description ?? ""}</Markdown>
-        </div>
-        {data.canEdit &&
-          (data.publishedAt ? (
-            <div className="grid gap-2">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="text-sm">{formatDate(data.publishedAt)}</span>
-                {data.url && (
-                  <a
-                    href={data.url}
-                    target="_blank"
-                    rel="noreferrer"
-                    aria-label={t("publishing:list.openSite")}
-                    className="text-muted hover:text-fg"
-                  >
-                    <ExternalLink className="size-4" aria-hidden />
-                  </a>
-                )}
-              </div>
-              {data.status === "changed" && (
-                <>
-                  <p className="text-sm text-muted">{t("publishing:publish.changed")}</p>
-                  <Button
-                    variant="primary"
-                    className="justify-self-start"
-                    busy={mark.isPending}
-                    disabled={off}
-                    onClick={() => mark.mutate({})}
-                  >
-                    {t("publishing:publish.markAgain")}
-                  </Button>
-                </>
+        {site && (
+          <a href={site} target="_blank" rel="noreferrer" className={buttonClass("secondary")}>
+            <ExternalLink className="size-4" aria-hidden />
+            {platformName}
+          </a>
+        )}
+      </div>
+      {/* The description as the site shows it, off screen: what "Copy with formatting" copies. */}
+      <div ref={richRef} aria-hidden className="pointer-events-none fixed top-0 left-[-10000px]">
+        <Markdown>{data.description ?? ""}</Markdown>
+      </div>
+      {data.canEdit &&
+        (data.publishedAt ? (
+          <div className="grid gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-sm">{formatDate(data.publishedAt)}</span>
+              {data.url && (
+                <a
+                  href={data.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label={t("publishing:list.openSite")}
+                  className="text-muted hover:text-fg"
+                >
+                  <ExternalLink className="size-4" aria-hidden />
+                </a>
               )}
-              <Button
-                className="justify-self-start"
-                busy={unmark.isPending}
-                disabled={off}
-                onClick={() => unmark.mutate()}
-              >
-                {t("publishing:publish.unmark")}
-              </Button>
             </div>
-          ) : (
+            {data.status === "changed" && (
+              <>
+                <p className="text-sm text-muted">{t("publishing:publish.changed")}</p>
+                <Button
+                  variant="primary"
+                  className="justify-self-start"
+                  busy={mark.isPending}
+                  disabled={off}
+                  onClick={() => mark.mutate({})}
+                >
+                  {t("publishing:publish.markAgain")}
+                </Button>
+              </>
+            )}
             <Button
-              variant="primary"
               className="justify-self-start"
-              busy={mark.isPending}
+              busy={unmark.isPending}
               disabled={off}
-              onClick={() => setAskingUrl(true)}
+              onClick={() => unmark.mutate()}
             >
-              {t("publishing:publish.mark")}
+              {t("publishing:publish.unmark")}
             </Button>
-          ))}
-        <FormDialog
-          open={askingUrl}
-          title={t("publishing:publish.mark")}
-          busy={mark.isPending}
-          onSubmit={(f) => {
-            const url = String(f.get("url") ?? "").trim();
-            mark.mutate(url ? { url } : {}, { onSuccess: () => setAskingUrl(false) });
-          }}
-          onCancel={() => setAskingUrl(false)}
-        >
-          <FormField label={t("publishing:publish.url")}>
-            {(p) => <input {...p} name="url" className={inputClass} type="url" />}
-          </FormField>
-        </FormDialog>
-      </Section>
-    </div>
+          </div>
+        ) : (
+          <Button
+            variant="primary"
+            className="justify-self-start"
+            busy={mark.isPending}
+            disabled={off}
+            onClick={() => setAskingUrl(true)}
+          >
+            {t("publishing:publish.mark")}
+          </Button>
+        ))}
+      <FormDialog
+        open={askingUrl}
+        title={t("publishing:publish.mark")}
+        busy={mark.isPending}
+        onSubmit={(f) => {
+          const url = String(f.get("url") ?? "").trim();
+          mark.mutate(url ? { url } : {}, { onSuccess: () => setAskingUrl(false) });
+        }}
+        onCancel={() => setAskingUrl(false)}
+      >
+        <FormField label={t("publishing:publish.url")}>
+          {(p) => <input {...p} name="url" className={inputClass} type="url" />}
+        </FormField>
+      </FormDialog>
+    </Section>
   );
 }

@@ -154,12 +154,12 @@ test("ai publishing: suggest titles, use one over the limit is left out, and Sav
     await expect(page.getByRole("button", { name: "Use Organizing bin" })).toBeVisible();
     await expect(page.getByText(/way too long/)).toHaveCount(0);
     await page.getByRole("button", { name: "Use Organizing bin" }).click();
-    await expect(page.getByLabel("Title")).toHaveValue("Organizing bin");
+    await expect(page.getByRole("textbox", { name: "Title" })).toHaveValue("Organizing bin");
     // The listing was created with the project's name as its title; it stays until Save.
     expect((await stored(page, id)).title).toBe("Widget");
     await saveChanges(page);
     await page.reload();
-    await expect(page.getByLabel("Title")).toHaveValue("Organizing bin");
+    await expect(page.getByRole("textbox", { name: "Title" })).toHaveValue("Organizing bin");
   } finally {
     await model.close();
   }

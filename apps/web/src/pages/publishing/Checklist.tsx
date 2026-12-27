@@ -62,14 +62,12 @@ export function Checklist({
   facts,
   readOnly,
   onToggle,
-  className,
 }: {
   platform: PublishPlatform;
   values: Publication;
   facts: PublishFacts;
   readOnly: boolean;
   onToggle: (id: string) => void;
-  className?: string;
 }) {
   const { t } = useTranslation();
   const results = runChecks(platform, values, facts);
@@ -82,7 +80,7 @@ export function Checklist({
       title={t("publishing:checks.title")}
       count={t("publishing:checks.count", { done, total: results.length })}
       defaultOpen={missingRequired}
-      className={className ?? "min-w-0"}
+      className=""
     >
       <div className="grid gap-4">
         {LEVELS.map((level) => {
@@ -97,7 +95,7 @@ export function Checklist({
                   {t("publishing:checks.count", { done: doneHere, total: rows.length })}
                 </span>
               </div>
-              <ul className="grid gap-2">
+              <ul className="grid gap-x-6 gap-y-2 lg:grid-cols-2">
                 {rows.map((r) => {
                   const check = checks.get(r.id);
                   const label = CHECK_LABELS[r.id];
@@ -105,7 +103,7 @@ export function Checklist({
                   const anchor = check ? anchorOf(check) : null;
                   const detail = detailOf(r, t);
                   return (
-                    <li key={r.id} className="flex items-start gap-2">
+                    <li key={r.id} className="flex min-w-0 items-start gap-2">
                       {r.state === "confirm" ? (
                         <input
                           type="checkbox"
@@ -131,13 +129,16 @@ export function Checklist({
                           </span>
                         )}
                         {anchor ? (
-                          <Button
-                            variant="ghost"
-                            className="justify-start"
-                            onClick={() => jump(anchor)}
+                          <a
+                            href={`#${anchor}`}
+                            className={textLink}
+                            onClick={(e) => {
+                              e.preventDefault();
+                              jump(anchor);
+                            }}
                           >
                             {sentence}
-                          </Button>
+                          </a>
                         ) : (
                           <span className="font-medium">{sentence}</span>
                         )}

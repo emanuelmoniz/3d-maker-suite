@@ -336,18 +336,8 @@ function PublicationForm({
         description={<ProjectRef id={data.projectId} />}
         backTo={{ to: "/publishing" }}
       />
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_22rem] xl:items-start">
-        {platform && (
-          <Checklist
-            className="min-w-0 xl:order-2"
-            platform={platform}
-            values={values}
-            facts={facts}
-            readOnly={readOnly}
-            onToggle={toggle}
-          />
-        )}
-        <form onSubmit={onSubmit} className="grid gap-4 xl:order-1">
+      <div className="grid grid-cols-1 gap-4">
+        <form onSubmit={onSubmit} className="grid min-w-0 grid-cols-1 gap-4">
           <Section title={t("publishing:form.listing")}>
             <div className={formGrid}>
               {/* The ids are the checklist's jump targets: a line links to its field. */}
@@ -693,6 +683,15 @@ function PublicationForm({
               </div>
             )}
           </Section>
+          {platform && (
+            <Checklist
+              platform={platform}
+              values={values}
+              facts={facts}
+              readOnly={readOnly}
+              onToggle={toggle}
+            />
+          )}
           <Section title={t("publishing:form.profile")}>
             <Switch
               label={t("publishing:form.withProfile")}

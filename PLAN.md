@@ -19,7 +19,7 @@ Only the plan in progress lives here. Earlier plans: 6.7.0 is in its release com
 | 12f | The space between a page's cards comes from their container: the project and client pages | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 12e | The project page's header: tags under the name, the owner beside the folder, and a Publish button | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 12d | A listing's files: the same file picker as the print setup and quotes | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
-| 12c | The listing page: Listing and Checklist at full width, the checklist in two columns, and the Publish card's order | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 12c | The listing page: Listing and Checklist at full width, the checklist in two columns, and the Publish card's order | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 12b | Tabs never scroll sideways: the ones that fit, the rest under "More" | ✅ verified | Qwen | xhigh | Sonnet | High | Sonnet | Medium |
 | 12 | AI looks at a listing's photos: a render, blurry, cut off, other colors | ✅ verified | none | - | Sonnet | High | Opus | High |
 | 11 | AI in a listing: title ideas, description, tags and the profile's text | ✅ verified | Qwen | high | Sonnet | Medium | Opus | High |
@@ -857,7 +857,7 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 - Round 1 · verified · clean · nothing (diff and checks reviewed; layout covered by the step's e2e at 320-1280 px, no screenshots taken by hand)
 
 ### Step 12c - The listing page: Listing and Checklist at full width, the checklist in two columns, and the Publish card's order
-**Status:** todo
+**Status:** verified
 **Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
 **Needs:** none
 **Read first:** `apps/web/src/pages/publishing/PublicationPage.tsx` (the JSX from `<PageHeader` to `<PublishSteps`) · `apps/web/src/pages/publishing/Checklist.tsx` · `apps/web/src/pages/publishing/PublishSteps.tsx` · `e2e/publishing.e2e.ts` (the checklist and the "copy, download, mark as published" tests)
@@ -875,9 +875,11 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 **Checks:** `pnpm check:changed --step 12c --e2e e2e/publishing.e2e.ts e2e/ai-publishing.e2e.ts`
 **Done when:** Listing and Checklist take the whole width; the checklist is right after Listing, in two columns from 1024 px up; Title, Tags and Description, each with its copy, are on one line above **Download files**, also when a field is empty
 **Commit:** `feat(publishing): the listing page at full width, copies before the download`
-**Handoff:** -
+**Handoff:**
+-
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · clean · nothing (checks and e2e geometry test pass; screens not opened in a browser)
 
 ### Step 12d - A listing's files: the same file picker as the print setup and quotes
 **Status:** todo

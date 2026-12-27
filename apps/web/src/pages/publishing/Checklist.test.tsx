@@ -104,6 +104,16 @@ test("a tick passes its id to the page", () => {
   expect(toggled).toEqual(["photosReal"]);
 });
 
+test("a line with a field is a link to it, and pressing it doesn't change the address", () => {
+  const host = render(() => {});
+  // profileTitleWords has the field profileTitle: its line is a link to field-profileTitle.
+  const link = host.querySelector<HTMLAnchorElement>('a[href="#field-profileTitle"]');
+  expect(link).not.toBeNull();
+  act(() => link?.click());
+  // The jump keeps the current address (the default navigation is prevented).
+  expect(window.location.hash).toBe("");
+});
+
 test("a banned word made fine passes its id, and its word shows", () => {
   const toggled: string[] = [];
   const host = render((id) => toggled.push(id));

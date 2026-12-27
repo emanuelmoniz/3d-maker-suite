@@ -56,7 +56,7 @@ An image whose file is gone shows a placeholder and its name, with remove. A pro
 
 ![The Checklist card: the platform's rules on the form's values, by group and level](../docs/images/wiki-listing-checklist.png)
 
-The **Checklist** card runs the platform's rules on the form's current values, so it follows your typing: a line is done, or it says what is missing (**1 of 3 real photos**). It sits beside the form on wide screens and above it on narrower ones, and starts open while a required rule is missing.
+The **Checklist** card runs the platform's rules on the form's current values, so it follows your typing: a line is done, or it says what is missing (**1 of 3 real photos**). It comes right after the **Listing** card at the full width of the form, its lines in two columns on a wide window and one on a narrow one, and starts open while a required rule is missing.
 
 Three groups — **Required**, **Recommended**, **Optional** — each with its count done. A line links to its field or image group and jumps to it. Ticked lines (a `confirm` rule, such as the cover matching the real print) are checkboxes you tick yourself; they save with the page's one save bar. A banned word found in your profile title shows the word and offers **This is fine**, which ticks it too. Icon and text both say the state, never color alone. A rule the site hasn't confirmed says **Not confirmed by the site** and counts as recommended whatever its level.
 
@@ -97,8 +97,8 @@ Sources, compared on 2026-12-27; the card links them in a new tab:
 
 The **Publish** card under the form is the step you do on the site, in the order of its form:
 
+- A copy button per text comes first: the title, the tags and the description on one line, each button off while its field is empty. The description has **Copy with formatting** (its headings, lists and links as they show) and **Copy as Markdown** (the markdown source). With a print profile, a second line holds its title and its **What to know**.
 - **Download files**: the listing's models and images as one zip named after the project, with `listing.md` holding its texts.
-- A copy button per text: the title, the tags, the description and, with a print profile, its title and its **What to know**. The description has **Copy with formatting** (its headings, lists and links as they show) and **Copy as Markdown** (the markdown source).
 - **MakerWorld** opens the site in a new tab.
 
 The card works on the saved listing: with changes you have not saved it says **Save your changes first.** Required checks still open are a note (**3 required items are still open.**) that blocks nothing.

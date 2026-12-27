@@ -2,7 +2,15 @@ import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures.ts";
-import { type Api, addRoots, pick, png, saveChanges, seedProject } from "./helpers.ts";
+import {
+  type Api,
+  addRoots,
+  hasHorizontalScroll,
+  pick,
+  png,
+  saveChanges,
+  seedProject,
+} from "./helpers.ts";
 
 // The seeded viewer role: reads everything, writes nothing.
 const VIEWER = "00000000-0000-4000-8000-000000000003";
@@ -112,14 +120,14 @@ async function openListing(page: Page, app: { api: Api }, name = "Widget") {
 
 test("publishing: the listing's texts save and a reload keeps them", async ({ page, app }) => {
   const { project } = await openListing(page, app);
-  await page.getByLabel("Title").fill("My widget");
-  await page.getByLabel("Description").fill("A sturdy widget.");
-  await page.getByLabel("Tags").fill("print");
+  await page.getByRole("textbox", { name: "Title" }).fill("My widget");
+  await page.getByRole("textbox", { name: "Description" }).fill("A sturdy widget.");
+  await page.getByRole("textbox", { name: "Tags" }).fill("print");
   await page.getByRole("button", { name: "Add", exact: true }).click();
   await saveChanges(page);
   await page.reload();
-  await expect(page.getByLabel("Title")).toHaveValue("My widget");
-  await expect(page.getByLabel("Description")).toHaveValue("A sturdy widget.");
+  await expect(page.getByRole("textbox", { name: "Title" })).toHaveValue("My widget");
+  await expect(page.getByRole("textbox", { name: "Description" })).toHaveValue("A sturdy widget.");
   await expect(page.getByText("print", { exact: true })).toBeVisible();
   // The project itself is untouched: its name is still the seeded one.
   const again = await app.api<{ items: { id: string; name: string }[] }>("GET", "/api/projects");
@@ -148,26 +156,30 @@ test("publishing: Fill from the project puts its description and facts in, and a
   await page.reload();
   // Empty description: it fills straight away, and the empty title takes the project's name.
   await page.getByRole("button", { name: "Fill from the project" }).click();
-  await expect(page.getByLabel("Description")).toHaveValue("A widget that holds things.");
-  await expect(page.getByLabel("Title")).toHaveValue("Widget");
+  await expect(page.getByRole("textbox", { name: "Description" })).toHaveValue(
+    "A widget that holds things.",
+  );
+  await expect(page.getByRole("textbox", { name: "Title" })).toHaveValue("Widget");
   // With text typed, it asks first, and Confirm replaces it.
-  await page.getByLabel("Description").fill("Mine.");
+  await page.getByRole("textbox", { name: "Description" }).fill("Mine.");
   await page.getByRole("button", { name: "Fill from the project" }).click();
   const ask = page.getByRole("dialog", { name: "Replace the description?" });
   await expect(ask).toBeVisible();
   await ask.getByRole("button", { name: "Confirm" }).click();
-  await expect(page.getByLabel("Description")).toHaveValue("A widget that holds things.");
+  await expect(page.getByRole("textbox", { name: "Description" })).toHaveValue(
+    "A widget that holds things.",
+  );
 });
 
 test("publishing: leaving with changes asks", async ({ page, app }) => {
   await openListing(page, app);
-  await page.getByLabel("Title").fill("Unsaved");
+  await page.getByRole("textbox", { name: "Title" }).fill("Unsaved");
   await page.getByRole("link", { name: "Back" }).click();
   const ask = page.getByRole("dialog", { name: "Leave without saving?" });
   await expect(ask).toBeVisible();
   // Cancel stays on the page with the edit.
   await ask.getByRole("button", { name: "Cancel" }).click();
-  await expect(page.getByLabel("Title")).toHaveValue("Unsaved");
+  await expect(page.getByRole("textbox", { name: "Title" })).toHaveValue("Unsaved");
   await expect(ask).toHaveCount(0);
 });
 
@@ -280,8 +292,8 @@ test("publishing: the checklist runs from an empty listing to Ready, and a photo
   // The checklist is open while required lines are missing.
   await expect(page.getByRole("heading", { name: /Checklist/ })).toBeVisible();
 
-  await page.getByLabel("Title").fill("My widget");
-  await page.getByLabel("Description").fill("A sturdy widget.");
+  await page.getByRole("textbox", { name: "Title" }).fill("My widget");
+  await page.getByRole("textbox", { name: "Description" }).fill("A sturdy widget.");
   await page.getByLabel("Category").fill("Decor");
   await pick(page.getByLabel("Licence"), "CC BY");
   await pick(page.getByLabel("Visibility"), "public");
@@ -354,8 +366,10 @@ test("publishing: copy, download, mark as published, and mark again after the mo
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto(`/publishing/${created.created[0]}`);
 
-  await page.getByLabel("Title").fill("My widget");
-  await page.getByLabel("Description").fill("A **sturdy** widget.\n\n- holds things");
+  await page.getByRole("textbox", { name: "Title" }).fill("My widget");
+  await page
+    .getByRole("textbox", { name: "Description" })
+    .fill("A **sturdy** widget.\n\n- holds things");
   await page.getByRole("checkbox", { name: "widget.stl" }).check();
   await saveChanges(page);
 
@@ -363,8 +377,11 @@ test("publishing: copy, download, mark as published, and mark again after the mo
   // The open required items are a note, not a block: the copy works all the same.
   await expect(publish.getByText(/required items are still open/)).toBeVisible();
 
-  // Copy the title: plain text.
-  await publish.getByRole("button", { name: "Copy", exact: true }).click();
+  // Copy the title: plain text. The copy button is found in its field's group.
+  await publish
+    .getByRole("group", { name: "Title", exact: true })
+    .getByRole("button", { name: "Copy", exact: true })
+    .click();
   await expect(publish.getByText("Copied")).toBeVisible();
   await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe("My widget");
 
@@ -380,10 +397,11 @@ test("publishing: copy, download, mark as published, and mark again after the mo
         return "";
       }
     });
-  await publish.getByRole("button", { name: "Copy with formatting" }).click();
+  const desc = publish.getByRole("group", { name: "Description", exact: true });
+  await desc.getByRole("button", { name: "Copy with formatting" }).click();
   await expect.poll(readHtml).toContain("<strong>sturdy</strong>");
   await expect.poll(readHtml).toContain("<li>");
-  await publish.getByRole("button", { name: "Copy as Markdown" }).click();
+  await desc.getByRole("button", { name: "Copy as Markdown" }).click();
   await expect
     .poll(() => page.evaluate(() => navigator.clipboard.readText()))
     .toContain("**sturdy**");
@@ -414,6 +432,52 @@ test("publishing: copy, download, mark as published, and mark again after the mo
   await page.getByRole("link", { name: "Widget" }).click();
   await publish.getByRole("button", { name: "Mark this version as published" }).click();
   await expect(page.getByText("Published", { exact: true })).toBeVisible();
+});
+
+test("publishing: the listing page's layout", async ({ page, app }) => {
+  await openListing(page, app);
+  const publish = page.getByRole("region", { name: "Publish", exact: true });
+
+  // A listing without a description: the Description group shows, both its buttons disabled.
+  const desc = publish.getByRole("group", { name: "Description", exact: true });
+  await expect(desc).toBeVisible();
+  await expect(desc.getByRole("button", { name: "Copy with formatting" })).toBeDisabled();
+  await expect(desc.getByRole("button", { name: "Copy as Markdown" })).toBeDisabled();
+
+  // 1280 px: Checklist takes the whole width under Listing, two columns of lines.
+  const listing = page.getByRole("region", { name: "Listing", exact: true });
+  // The region's name is the heading with its count ("Checklist 0 of 19 done").
+  const checklist = page.getByRole("region", { name: /^Checklist/ });
+  const lb = (await listing.boundingBox())!;
+  const cb = (await checklist.boundingBox())!;
+  expect(cb.x).toBe(lb.x);
+  expect(cb.width).toBe(lb.width);
+  expect(cb.y).toBeGreaterThanOrEqual(lb.y + lb.height);
+
+  const lines = checklist.locator("ul").first().locator("li");
+  const l1 = (await lines.nth(0).boundingBox())!;
+  const l2 = (await lines.nth(1).boundingBox())!;
+  expect(Math.abs(l2.y - l1.y)).toBeLessThan(1);
+
+  // Title, Tags and Description sit on one line, above Download files.
+  const groups = [
+    publish.getByRole("group", { name: "Title", exact: true }),
+    publish.getByRole("group", { name: "Tags", exact: true }),
+    desc,
+  ];
+  const boxes = [];
+  for (const g of groups) boxes.push((await g.boundingBox())!);
+  for (const b of boxes.slice(1)) expect(Math.abs(b.y - boxes[0].y)).toBeLessThan(1);
+  const download = await publish.getByRole("link", { name: "Download files" }).boundingBox();
+  expect(download).not.toBeNull();
+  expect(boxes[0].y).toBeLessThan(download!.y);
+
+  // 390 px: the lines stand one under the other and nothing scrolls sideways.
+  await page.setViewportSize({ width: 390, height: 844 });
+  const n1 = (await lines.nth(0).boundingBox())!;
+  const n2 = (await lines.nth(1).boundingBox())!;
+  expect(n2.y).toBeGreaterThanOrEqual(n1.y + n1.height);
+  expect(await hasHorizontalScroll(page)).toBe(false);
 });
 
 test("publishing: a reader sees the listings and no buttons", async ({ page, app }) => {
