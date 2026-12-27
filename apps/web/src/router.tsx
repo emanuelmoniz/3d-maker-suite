@@ -241,8 +241,8 @@ const settingsLayout = createRoute({
   getParentRoute: () => root,
   path: SETTINGS_ITEM.to,
   ...access({ need: SESSION }),
-  // users: the accounts switch on General and the save bar.
-  loader: () => Promise.all(["settings", "logs", "users"].map(loadNamespace)),
+  // users: the accounts switch on General and the save bar. ai: the AI switch on General (Step 5d).
+  loader: () => Promise.all(["settings", "logs", "users", "ai"].map(loadNamespace)),
   component: SettingsShell,
 });
 

@@ -17,7 +17,7 @@ import { TagChip } from "./TagList.tsx";
  * Controlled tag editor for one taggable type: the item's own tags as pills (an **x** takes one off
  * the item), and one searchable field that finds an existing tag (**Add**), offers `Create "name"`
  * for a new one, or `Use "name" here too` for a tag not allowed here. Persisting is the caller's job
- * (`useTagEditor`), so it works the same on create and edit forms. With a `projectId` and AI help on,
+ * (`useTagEditor`), so it works the same on create and edit forms. With a `projectId` and AI on,
  * **AI Tags** asks the model for names and lists them under the row; **Add** does what the field does,
  * **Dismiss** drops it, and the page's Save saves the picks.
  */
@@ -34,7 +34,7 @@ export function TagPicker({
   onChange: (tagIds: string[]) => void;
   /** E.g. `fullRow` in a `formGrid`. */
   className?: string;
-  /** A saved row's id: with it and AI help on, the **AI Tags** button shows. */
+  /** A saved row's id: with it and AI on, the **AI Tags** button shows. */
   projectId?: string;
 }) {
   const { t } = useTranslation();

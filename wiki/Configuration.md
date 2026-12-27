@@ -82,7 +82,7 @@ Keep the data folder on the machine's own disk, never on a network share. The da
 Everything else is a setting in the app, stored in the database. It is not an environment variable, and it moves with a backup.
 
 - **Settings → Network:** public address. Host and port are saved there too, but in `config.json`, because they belong to the machine: they don't move with a backup. `config.json` also keeps a copy of the public address, so an older version (before 6.3.0) still finds it after a rollback, and restoring a backup from before 6.3.0 keeps this machine's address. **Restart server** and **Stop server** are at the top right of **Settings**.
-- **Settings → General:** date and time format, tags, **User accounts**, **Hub** and **Start at login**.
+- **Settings → General:** date and time format, tags, **User accounts**, **Hub**, **AI** and **Start at login**.
 - **Settings → App branding:** the app name, logo and favicon.
 - **Settings → Company branding:** your company's details and logo.
 - **Settings → About & updates:** the update channel, **Stable** or **Dev**. Stable is the default.

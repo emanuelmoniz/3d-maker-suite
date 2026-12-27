@@ -24,7 +24,7 @@ Only the plan in progress lives here. Earlier plans: 6.7.0 is in its release com
 | 7 | Publishing: the listings (tables and API) | todo | none | - | Opus | High | Opus | High |
 | 6b | Publishing: MakerWorld's rules | todo | Qwen | high | Sonnet | Medium | Opus | High |
 | 6 | Publishing: a platform's definition and its checks (core) | todo | none | - | Opus | High | Opus | High |
-| 5d | The AI switch in Settings → General, below Hub: off hides the AI tab and turns every AI function off | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 5d | The AI switch in Settings → General, below Hub: off hides the AI tab and turns every AI function off | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 5c | Add connection: "Load models" stays on one line | ✅ verified | Qwen | low | Haiku | Low | Sonnet | Medium |
 | 5b | Settings: the (i) of a switch lines up with its label | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 5k | Tags on users | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
@@ -510,7 +510,7 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 - Round 1 · verified · clean · nothing (diff and checks reviewed; dialog not re-screenshotted, the change is one class and the e2e asserts one-line text at 1280 and 390 px)
 
 ### Step 5d - The AI switch in Settings → General, below Hub: off hides the AI tab and turns every AI function off
-**Status:** todo
+**Status:** verified
 **Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
 **Needs:** Steps 4e, 5b and 5c
 **Read first:** `apps/web/src/pages/settings/ServerSection.tsx` (`HubSwitch`, `AccountingSwitch`) · `apps/web/src/pages/SettingsPage.tsx` (`can`, where the switches show) · `apps/web/src/pages/settings/SettingsShell.tsx` (`useSettingsTabs`) · `apps/web/src/pages/settings/AiPage.tsx` (`AiPage`) · `apps/web/src/lib/ai.ts` (`useAiStatus`) · `apps/server/src/routes/ai.ts` (`build`, `/connections/test`, `/connections/models`)
@@ -534,7 +534,8 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 **Commit:** `feat(ai): the AI switch in Settings → General, with the AI tab behind it`
 **Handoff:** -
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · clean · nothing fixed; no screenshots taken (the switch copies HubSwitch; e2e covers its place and alignment at 1280/390 px)
 
 ### Step 6 - Publishing: a platform's definition and its checks (core)
 **Status:** todo

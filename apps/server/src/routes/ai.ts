@@ -61,6 +61,10 @@ const cutTo = (s: string, bytes: number) =>
   Buffer.from(s).subarray(0, Math.max(0, bytes)).toString("utf8").replace(/�+$/, "");
 
 const originOf = (url: string) => new URL(url).origin;
+/** The AI switch off (Settings → General): every call to a model server answers 409 first. */
+const needAi = (db: Db) => {
+  if (!readPreferences(db).aiEnabled) throw new HttpError(409, "ai_off", "AI is off");
+};
 const keyNeeded = () =>
   new HttpError(400, "key_needed", "The address changed: enter the key again for the new one");
 
@@ -223,10 +227,16 @@ export const aiRoutes =
       {
         schema: {
           body: aiConnectionProbeSchema,
-          response: { 200: aiTestResultSchema, 400: apiErrorSchema, ...notFound },
+          response: {
+            200: aiTestResultSchema,
+            400: apiErrorSchema,
+            409: apiErrorSchema,
+            ...notFound,
+          },
         },
       },
       async (req) => {
+        needAi(db);
         const { protocol, baseUrl, model } = req.body;
         const apiKey = probeKey(req.body);
         const stop = new AbortController();
@@ -251,10 +261,16 @@ export const aiRoutes =
       {
         schema: {
           body: aiModelsProbeSchema,
-          response: { 200: aiModelsResultSchema, 400: apiErrorSchema, ...notFound },
+          response: {
+            200: aiModelsResultSchema,
+            400: apiErrorSchema,
+            409: apiErrorSchema,
+            ...notFound,
+          },
         },
       },
       async (req) => {
+        needAi(db);
         const { protocol, baseUrl, model = "" } = req.body;
         const apiKey = probeKey(req.body);
         try {
@@ -273,7 +289,7 @@ export const aiRoutes =
      * the run, so the preview is exactly what leaves the app.
      */
     const build = (body: AiPreviewRequest, user: SessionUser | undefined) => {
-      if (!readPreferences(db).aiEnabled) throw new HttpError(409, "ai_off", "AI is off");
+      needAi(db);
       const row = body.connectionId
         ? db.select().from(aiConnections).where(eq(aiConnections.id, body.connectionId)).get()
         : (db.select().from(aiConnections).where(eq(aiConnections.isDefault, true)).get() ??

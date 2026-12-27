@@ -28,6 +28,7 @@ test("settings tabs: each opens at its address, and the sidebar has none of them
 }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await asAdmin(page);
+  await page.request.patch("/api/preferences", { data: { aiEnabled: true } });
   await page.goto("/settings");
   await expect(tabs(page).getByRole("link")).toHaveText(ALL_TABS);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Settings");
@@ -184,7 +185,7 @@ test("settings tabs: a switch's (i) sits level with its label, at 1280 and 390 p
     await page.setViewportSize({ width, height: 900 });
     await asAdmin(page);
     await page.goto("/settings");
-    const names = ["Start at login", "Hub", "Accounting", "User accounts"];
+    const names = ["Start at login", "Hub", "AI", "Accounting", "User accounts"];
     for (const name of names)
       await expect(page.getByRole("switch", { name, exact: true })).toBeVisible();
     for (const name of names) {

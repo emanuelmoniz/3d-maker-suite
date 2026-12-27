@@ -50,7 +50,8 @@ function useSettingsTabs() {
   const logs = useCan("settings.logs");
   const accounting = useCan("costs", "manage") && !!values?.accountingEnabled;
   const emails = useCan("settings.emails");
-  const ai = useCan("settings.ai");
+  // The AI tab (6.9.0 Step 5d): the right and the switch, like the hub line.
+  const ai = useCan("settings.ai") && !!values?.aiEnabled;
   return [
     { to: "/settings/hub", label: t("settings:tabs.hub"), shown: hub, open: hub },
     { to: "/settings/tags", label: t("settings:tabs.tags"), shown: tags, open: tags },
@@ -103,7 +104,7 @@ export function SettingsShell() {
   if (!me.data || (!prefs.data && !prefs.isError)) return null;
   const current = tabs.find((tab) => path === tab.to || path.startsWith(`${tab.to}/`));
   // The tab's right is its route's (6.2.0 Step 3f): without it the guard shows "You can't open
-  // this" and the shell never renders. What's left is the app's state: the hub or accounts
+  // this" and the shell never renders. What's left is the app's state: the hub, AI or accounts
   // switched off, or Integrations without integrations.manage; that lands on General.
   const denied = !!current && !current.open;
   if (denied) return <Navigate to="/settings" replace />;

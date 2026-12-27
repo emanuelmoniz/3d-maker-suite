@@ -1,6 +1,6 @@
 {
-  "enabled": "AI help",
-  "enabledHint": "Shows the AI buttons to people with the right to use them. Nothing is sent until someone presses one.",
+  "enabled": "AI",
+  "enabledHint": "Help from an AI model you connect. On adds the AI tab for the connections, and shows the AI buttons to people with the right to use them. Off hides them, sends nothing to a model and keeps the connections.",
   "connections": "Connections",
   "add": "Add connection",
   "edit": "Edit connection",

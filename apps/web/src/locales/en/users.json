@@ -218,7 +218,7 @@
     "emails": "Emails",
     "emailsHint": "The mail server (SMTP) and the email templates.",
     "ai": "AI settings",
-    "aiHint": "Set up the AI connections, and the AI help switch.",
+    "aiHint": "The AI switch, and the AI connections.",
     "aiUse": "Use AI",
     "aiUseHint": "Cloud models can cost money for each use.",
     "users": "Users and roles",

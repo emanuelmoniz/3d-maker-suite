@@ -851,7 +851,9 @@ const seedLongAdmin = async (page: Page) => {
     subject: "Hi",
     content: emptyEmailContent(),
   });
-  // The AI connections (6.9.0 Step 2): one with long values, so its card is wide too.
+  // The AI connections (6.9.0 Step 2): one with long values, so its card is wide too. The switch
+  // in General (Step 5d) must be on, or /settings/ai lands on General.
+  await page.request.patch("/api/preferences", { data: { aiEnabled: true } });
   await post("/ai/connections", {
     name: LONG,
     protocol: "openai",

@@ -2,7 +2,7 @@ import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "./fixtures.ts";
-import { asAdmin, openSections, pick } from "./helpers.ts";
+import { asAdmin, openSections, pick, saveChanges } from "./helpers.ts";
 
 const KEY = "local-key";
 const WRONG = "wrong-key";
@@ -244,11 +244,36 @@ test("ai project: AI Info and AI Tags look like the other secondary buttons", as
 });
 
 test("ai project: with AI off there is no AI button", async ({ page }) => {
-  await asAdmin(page); // aiEnabled stays off
+  await asAdmin(page);
+  await page.request.patch("/api/preferences", { data: { aiEnabled: true } });
+  // One connection, so the buttons show (a page's AI button needs one).
+  const made = await page.request.post("/api/ai/connections", {
+    data: {
+      name: "Local",
+      protocol: "openai",
+      baseUrl: "http://127.0.0.1:1/v1",
+      model: "m1",
+      readsImages: false,
+    },
+  });
+  if (!made.ok()) throw new Error(`connection: ${made.status()}`);
   const project = await seed(page);
   await page.goto(`/projects/${project.id}/edit`);
   await openSections(page, "Project info");
+  await openSections(page, "Details");
+  await expect(page.getByLabel("AI Info", { exact: true })).toHaveCount(1);
+  await expect(page.getByRole("button", { name: "AI Tags" })).toHaveCount(1);
+  // The switch off in General, saved: no reload in between, and the buttons go with it.
+  await page.getByRole("complementary").getByRole("link", { name: "Settings" }).click();
+  await page.getByRole("switch", { name: "AI", exact: true }).click({ force: true });
+  await saveChanges(page);
+  await page.getByRole("complementary").getByRole("link", { name: "Projects" }).click();
+  await page.getByRole("link", { name: "Lamp" }).first().click();
+  await page.getByRole("link", { name: "Edit", exact: true }).click();
+  await openSections(page, "Project info");
+  await openSections(page, "Details");
   await expect(page.getByLabel("AI Info", { exact: true })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "AI Tags" })).toHaveCount(0);
 });
 
 test("ai project: suggest tags, add an existing and a new one, dismiss one, save", async ({

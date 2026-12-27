@@ -110,6 +110,11 @@ const defaults = async () => (await list()).filter((c) => c.isDefault).map((c) =
 const sentKeys = () => seen.map((s) => s.headers.authorization);
 
 describe("AI connections", () => {
+  // The switch is in Settings → General (Step 5d); `test` and `models` need it on.
+  beforeEach(async () => {
+    await call("PATCH", "/api/preferences", { aiEnabled: true });
+  });
+
   it("saves, lists, changes and deletes; the first is the default, and only one is", async () => {
     const a = await add({ name: "First" });
     expect(a).toMatchObject({ isDefault: true, hasKey: false });
@@ -234,6 +239,7 @@ describe("AI connections", () => {
   });
 
   it("status: off with AI off; the connections to pick from with it on", async () => {
+    await call("PATCH", "/api/preferences", { aiEnabled: false });
     const a = await add({ readsImages: true });
     expect((await call("GET", "/api/ai/status")).json()).toEqual({
       enabled: false,
@@ -246,6 +252,22 @@ describe("AI connections", () => {
         { id: a.id, name: "Local", model: "m1", local: true, readsImages: true, isDefault: true },
       ],
     });
+  });
+
+  it("with AI off, test and models answer 409 ai_off and nothing reaches the model server; the connections stay", async () => {
+    await call("PATCH", "/api/preferences", { aiEnabled: false });
+    const a = await add({ name: "Kept" });
+    for (const url of ["/api/ai/connections/test", "/api/ai/connections/models"]) {
+      const res = await call("POST", url, form());
+      expect(res.statusCode).toBe(409);
+      expect(res.json().error.code).toBe("ai_off");
+    }
+    expect(seen).toEqual([]);
+    expect(await list()).toEqual([expect.objectContaining({ id: a.id, name: "Kept" })]);
+    expect((await call("PATCH", `/api/ai/connections/${a.id}`, { model: "m2" })).statusCode).toBe(
+      200,
+    );
+    expect((await call("DELETE", `/api/ai/connections/${a.id}`)).statusCode).toBe(204);
   });
 
   it("rights: settings.ai sets up, ai.use reads the status only, an editor gets 403", async () => {

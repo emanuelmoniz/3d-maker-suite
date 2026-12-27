@@ -307,7 +307,7 @@ docker run --rm --network host -v "$PWD/listen.mjs:/listen.mjs:ro" node:22-trixi
 
 **Why open:** Step 4 of 6.9.0 was built against a stub model server in the e2e tests. A real model server's streaming, a cloud key's cost and the answers themselves are not tested there.
 
-**Have ready:** the app with AI help on, one OpenAI-compatible connection to a model server on your network (citron or Ollama) and one cloud connection (OpenAI or Anthropic) with a real key, and a saved project with a folder.
+**Have ready:** the app with AI on (the **AI** switch in Settings → General), one OpenAI-compatible connection to a model server on your network (citron or Ollama) and one cloud connection (OpenAI or Anthropic) with a real key, and a saved project with a folder.
 
 - [ ] **README on the local model.** Open the project's Edit page, press **AI Info** → **Write a README**. The prompt window shows the whole prompt; change it (add a line to **Prompt**), then press **Send**. Pass: the model server's log shows exactly the edited prompt, the answer streams into the draft dialog, **Replace text** fills the editor, **Save** writes it, and the project page shows it.
 - [ ] **Translation on the cloud key.** Type a text, press **AI Info** → **Translate…**, pick a language, press **Send** in the prompt window. Pass: the translation arrives, **Add below** puts it under the editor's text, and the page's **Save** keeps it.

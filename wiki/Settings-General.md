@@ -4,7 +4,7 @@ The page for how the app looks and behaves for you, and for the server it runs o
 
 ![The Settings page](../docs/images/wiki-settings.png)
 
-Open **Settings** at the bottom of the menu. The page opens on its **General** tab, which holds the cards below. The other tabs (**Hub**, **Tags**, **Integrations**, **Users and roles**, **Accounting**, **Documents**, **Emails**, **AI**, **Data** and **Logs**) have their own pages, and each shows only if you have its right. At the top, the title shows **Server up time**, counting from when the app last started.
+Open **Settings** at the bottom of the menu. The page opens on its **General** tab, which holds the cards below. The other tabs (**Hub**, **Tags**, **Integrations**, **Users and roles**, **Accounting**, **Documents**, **Emails**, **AI**, **Data** and **Logs**) have their own pages, and each shows only if you have its right. **Hub**, **Tags**, **Accounting**, **Documents** and **AI** also need their switch on this tab. At the top, the title shows **Server up time**, counting from when the app last started.
 
 ## Who can use it
 
@@ -16,6 +16,7 @@ Everyone can open **Settings**. Which cards you see depends on your rights:
 | **Tags**, **Start at login**, **Network**, **This server**, **About & updates**, **Restart server**, **Stop server** | **Server and updates** |
 | **User accounts**, **Accounting** | The Admin role |
 | **Hub** | **Manage the hub** |
+| **AI** | **AI settings** |
 | **App branding**, **Company branding** | **Branding** |
 | **Backup & export** | **Backups**. Only the Admin role restores a backup |
 
@@ -50,6 +51,7 @@ Some controls still act at once, because they are actions, not settings: switche
 | **Tags** | Turns tags on or off everywhere. Off hides them but keeps them, and hides the [Tags](Tags.md) tab of Settings. Turning it back on restores them | On |
 | **User accounts** | Turns sign-in on or off, see [User accounts](#user-accounts) | On |
 | **Hub** | Lets other computers join this server, see [Hub](#hub) | Off |
+| **AI** | Shows or hides the AI tab and the AI buttons, see [AI](#ai) | Off |
 | **Accounting** | Shows or hides quotes, orders and clients, see [Accounting](#accounting) | On |
 | **Start at login** | Starts the app when you sign in to this computer. Shown only when your install can do it: the installed app and `pnpm start`. It is hidden in Docker and in `pnpm dev` | On |
 | **Data directory** | The folder that holds your database, photos and backups. Read only | `C:\Users\you\AppData\Roaming\3d-maker-suite` |
@@ -68,6 +70,12 @@ Some controls still act at once, because they are actions, not settings: switche
 The **Hub** switch lets workstations, a NAS or a file server join this server with a small connector app, so project folders on those devices show up here. Off, nothing changes. The link **Latest release on GitHub** opens the connector download.
 
 The switch needs user accounts, because each device acts as a user. Without them it stays off and the page says **The hub needs user accounts**. It tells you to add an admin account first, or to turn on user accounts. See [Hub setup](Hub-Setup.md).
+
+### AI
+
+The **AI** switch is for people with **AI settings**, and is off by default. It reads **Help from an AI model you connect. On adds the AI tab for the connections, and shows the AI buttons to people with the right to use them. Off hides them, sends nothing to a model and keeps the connections.**
+
+Turned on, Settings gains its [AI](AI-Settings.md) tab for the connections, and the AI buttons show to people with **Use AI**. Turned off, the tab is gone, its address opens **General**, and no page asks a model server anything. The saved connections are never deleted: turn it on again and they are back. See [AI settings](AI-Settings.md).
 
 ### Accounting
 

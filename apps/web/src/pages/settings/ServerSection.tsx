@@ -235,6 +235,25 @@ export function HubSwitch() {
 }
 
 /**
+ * The AI switch (ADR-0031, Step 5d): off by default. Off hides the AI tab and every AI button and
+ * sends nothing to a model server; on, the tab and the saved connections are back.
+ */
+export function AiSwitch() {
+  const { t } = useTranslation();
+  const { values, set } = usePrefsDraftContext();
+  const on = values?.aiEnabled;
+  if (on === undefined) return null;
+  return (
+    <Switch
+      label={t("ai:enabled")}
+      hint={t("ai:enabledHint")}
+      checked={on}
+      onChange={(e) => set({ aiEnabled: e.target.checked })}
+    />
+  );
+}
+
+/**
  * The Accounting switch (ADR-0025), Admin role only. Off, whoever manages costs keeps a link to the
  * currency, energy price and wear, which every print's cost uses.
  */

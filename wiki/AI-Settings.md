@@ -1,6 +1,6 @@
 # AI settings
 
-The page for the app's AI help: the switch that shows the AI buttons, and the connections they call. A connection is an address, a model and, for a cloud one, a key; the key is encrypted and never shown again.
+The page for the app's AI help: the connections the AI buttons call. The switch that turns AI on and off is in [Settings → General](Settings-General.md#ai). A connection is an address, a model and, for a cloud one, a key; the key is encrypted and never shown again.
 
 ## Who can use it
 
@@ -12,11 +12,11 @@ A model server to call. It can run on your own computer or network — [Ollama](
 
 ## AI help
 
-The **AI help** switch is at the top of the page, in its Save bar. It reads **Shows the AI buttons to people with the right to use them. Nothing is sent until someone presses one.** Off, no AI button shows anywhere, and the connections stay as they are.
+The **AI** switch is in [Settings → General](Settings-General.md#ai), saved with that page. Off, no AI button shows anywhere, nothing is sent to a model, and the connections stay as they are. On, this page's tab appears and the AI buttons show to people with the **Use AI** right. See [AI](Settings-General.md#ai).
 
 ## Where AI shows
 
-The AI buttons live on the pages they help. On a project's Edit page, beside **Project info**, the **AI Info** button offers **Write a README** (saved projects), **Improve**, **Shorten** and **Translate…** (when there is text). Every task first opens a window with the whole prompt it will send, editable (**Prompt**, and the **Rules for the AI** folded under it, with **Reset**); **Send** runs the task with exactly what the window shows and the connection it names (**On your network** or **In the cloud**), and the answer streams into the draft window. In the **Tags** field of a saved project, **AI Tags** opens the same prompt window (**Suggest tags**); after **Send**, the names the model suggests are listed under the tags: **Add** picks an existing one or makes a new one, **Dismiss** drops it, and the page's Save saves the picks. With AI help off, without the **Use AI** right, or with no connection, no button shows.
+The AI buttons live on the pages they help. On a project's Edit page, beside **Project info**, the **AI Info** button offers **Write a README** (saved projects), **Improve**, **Shorten** and **Translate…** (when there is text). Every task first opens a window with the whole prompt it will send, editable (**Prompt**, and the **Rules for the AI** folded under it, with **Reset**); **Send** runs the task with exactly what the window shows and the connection it names (**On your network** or **In the cloud**), and the answer streams into the draft window. In the **Tags** field of a saved project, **AI Tags** opens the same prompt window (**Suggest tags**); after **Send**, the names the model suggests are listed under the tags: **Add** picks an existing one or makes a new one, **Dismiss** drops it, and the page's Save saves the picks. With the AI switch off, without the **Use AI** right, or with no connection, no button shows.
 
 ## Connections
 
@@ -63,15 +63,17 @@ The app's server calls the address, not your browser. In Docker, or when the app
 
 ### Use a model on your own computer
 
-1. Start the model server, for example `ollama serve` and `ollama pull llama3`.
-2. In **Connections**, press **Add connection**, pick **OpenAI-compatible**, and set the **Address** to `http://127.0.0.1:11434/v1` (Ollama's default).
-3. Press **Load models**, pick the model, press **Test connection**, then **Save**.
+1. Turn on **AI** in [Settings → General](Settings-General.md#ai) and press **Save**.
+2. Start the model server, for example `ollama serve` and `ollama pull llama3`.
+3. In **Connections**, press **Add connection**, pick **OpenAI-compatible**, and set the **Address** to `http://127.0.0.1:11434/v1` (Ollama's default).
+4. Press **Load models**, pick the model, press **Test connection**, then **Save**.
 
 ### Use a cloud model
 
-1. Get an API key from the vendor.
-2. Press **Add connection**, pick **Claude** (address `https://api.anthropic.com`) or **OpenAI-compatible**, type the **Key** and the **Model**.
-3. Press **Test connection**, then **Save**.
+1. Turn on **AI** in [Settings → General](Settings-General.md#ai) and press **Save**.
+2. Get an API key from the vendor.
+3. Press **Add connection**, pick **Claude** (address `https://api.anthropic.com`) or **OpenAI-compatible**, type the **Key** and the **Model**.
+4. Press **Test connection**, then **Save**.
 
 ## Related settings
 
@@ -86,6 +88,7 @@ The app's server calls the address, not your browser. In Docker, or when the app
 | **Sign-in required. Check the credentials.** | The key is wrong or removed; type it again |
 | **The address changed. Type the key again.** | A saved key only goes to the address it was saved for: type the key for the new address |
 | **Load models** says nothing lists | The server has no model list; type the model's name |
+| There is no **AI** tab | The **AI** switch in [Settings → General](Settings-General.md#ai) is off; turn it on and press **Save** |
 
 ## Related pages
 

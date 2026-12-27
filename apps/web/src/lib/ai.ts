@@ -12,6 +12,7 @@ import type {
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ApiError, api } from "./api.ts";
 import { useCan } from "./auth.ts";
+import { usePreferences } from "./preferences.ts";
 
 // The AI connections (ADR-0031, 6.9.0 Step 2). Every mutation refreshes the whole `ai` group:
 // the page's table and the status a page with an AI button reads.
@@ -20,15 +21,19 @@ import { useCan } from "./auth.ts";
 export type AiConnectionForm = AiConnectionPatch &
   Pick<AiConnectionInput, "name" | "protocol" | "baseUrl" | "model" | "readsImages">;
 
-/** Whether AI help shows: off while loading, without the right, or with the switch off. */
+/**
+ * Whether AI shows: off while loading, without the right, or with the switch off (Settings →
+ * General, Step 5d). The query's `enabled` follows the switch too, so no page asks for the status
+ * while AI is off.
+ */
 export function useAiStatus() {
-  const may = useCan("ai.use");
+  const on = useCan("ai.use") && !!usePreferences().data?.values.aiEnabled;
   const { data } = useQuery({
     queryKey: ["ai", "status"],
     queryFn: () => api<AiStatus>("GET", "/api/ai/status"),
-    enabled: may,
+    enabled: on,
   });
-  return { enabled: may && !!data?.enabled, connections: data?.connections ?? [] };
+  return { enabled: on && !!data?.enabled, connections: data?.connections ?? [] };
 }
 
 export const useAiConnections = () =>

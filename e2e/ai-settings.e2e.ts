@@ -2,7 +2,7 @@ import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "./fixtures.ts";
-import { asAdmin, pick } from "./helpers.ts";
+import { asAdmin, pick, saveChanges } from "./helpers.ts";
 
 const PASSWORD = "correct horse";
 const KEY = "local-key";
@@ -69,6 +69,7 @@ test("ai settings: add a local connection, load its models, test it, and save it
   const model = await modelServer();
   try {
     await asAdmin(page);
+    await page.request.patch("/api/preferences", { data: { aiEnabled: true } });
     await page.goto("/settings/ai");
     await page.getByRole("button", { name: "Add connection" }).click();
     const dialog = page.getByRole("dialog");
@@ -113,6 +114,7 @@ test("ai settings: the saved key stays when the edit leaves it out, and Delete r
   const model = await modelServer();
   try {
     await asAdmin(page);
+    await page.request.patch("/api/preferences", { data: { aiEnabled: true } });
     const seeded = await page.request.post("/api/ai/connections", {
       data: {
         name: "Kept key",
@@ -158,6 +160,7 @@ for (const width of [1280, 390]) {
     const model = await modelServer();
     try {
       await asAdmin(page);
+      await page.request.patch("/api/preferences", { data: { aiEnabled: true } });
       await page.request.post("/api/ai/connections", {
         data: {
           name: "One line",
@@ -185,6 +188,7 @@ for (const width of [1280, 390]) {
 
 test("ai settings: the tab is gone without the right", async ({ page }) => {
   await asAdmin(page);
+  await page.request.patch("/api/preferences", { data: { aiEnabled: true } });
   const post = async (path: string, body: unknown) => {
     const r = await page.request.post(`/api${path}`, { data: body });
     if (!r.ok()) throw new Error(`POST ${path}: ${r.status()} ${await r.text()}`);
@@ -202,6 +206,53 @@ test("ai settings: the tab is gone without the right", async ({ page }) => {
   await page.goto("/settings");
   const tabs = page.getByRole("navigation", { name: "Settings sections" });
   await expect(tabs.getByRole("link", { name: "AI", exact: true })).toHaveCount(0);
+  // The switch is in General, and only for who has the right.
+  await expect(page.getByRole("switch", { name: "AI", exact: true })).toHaveCount(0);
   await page.goto("/settings/ai");
   await expect(page.getByRole("heading", { name: "You can't open this" })).toBeVisible();
+});
+
+test("ai settings: the switch in General hides the tab; off keeps the connections", async ({
+  page,
+}) => {
+  await asAdmin(page);
+  await page.request.post("/api/ai/connections", {
+    data: {
+      name: "Kept",
+      protocol: "openai",
+      baseUrl: "http://127.0.0.1:1/v1",
+      model: "m1",
+      readsImages: false,
+    },
+  });
+  // Off (the default): no tab, and the address lands on General.
+  await page.goto("/settings");
+  const tabs = page.getByRole("navigation", { name: "Settings sections" });
+  await expect(tabs.getByRole("link", { name: "AI", exact: true })).toHaveCount(0);
+  await page.goto("/settings/ai");
+  await expect(page).toHaveURL(/\/settings\/?$/);
+  // The switch sits between Hub and Accounting.
+  const y = async (name: string) => {
+    const box = await page.getByRole("switch", { name, exact: true }).boundingBox();
+    expect(box).not.toBeNull();
+    return box?.y ?? 0;
+  };
+  expect(await y("Hub")).toBeLessThan(await y("AI"));
+  expect(await y("AI")).toBeLessThan(await y("Accounting"));
+  // On and Save shows the tab, without a reload.
+  await page.evaluate(() => {
+    (window as unknown as { mark?: boolean }).mark = true;
+  });
+  await page.getByRole("switch", { name: "AI", exact: true }).click({ force: true });
+  await saveChanges(page);
+  expect(await page.evaluate(() => (window as unknown as { mark?: boolean }).mark)).toBe(true);
+  await expect(tabs.getByRole("link", { name: "AI", exact: true })).toHaveCount(1);
+  await page.goto("/settings/ai");
+  await expect(row(page, "Kept")).toHaveCount(1);
+  // Off and Save takes the tab away; the connection stays.
+  await page.goto("/settings");
+  await page.getByRole("switch", { name: "AI", exact: true }).click({ force: true });
+  await saveChanges(page);
+  await expect(tabs.getByRole("link", { name: "AI", exact: true })).toHaveCount(0);
+  expect(await connections(page)).toHaveLength(1);
 });

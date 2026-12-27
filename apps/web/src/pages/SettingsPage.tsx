@@ -17,6 +17,7 @@ import { AppBrandingFields, CompanyBrandingFields } from "./settings/BrandingFie
 import {
   AccountingSwitch,
   AccountsSwitch,
+  AiSwitch,
   HubSwitch,
   ServerSection,
   StartAtLogin,
@@ -116,6 +117,7 @@ export function SettingsPage() {
     branding: useCan("settings.branding"),
     server: useCan("settings.server"),
     hub: useCan("hub.manage"),
+    ai: useCan("settings.ai"),
     backup: useCan("settings.backup"),
     // Currency and the energy price are costs keys (costs.manage); they moved here from Quotes settings.
     costs: useCan("costs", "manage"),
@@ -235,6 +237,7 @@ export function SettingsPage() {
             )}
             <AccountsSwitch confirm={accountsOff} />
             {can.hub && <HubSwitch />}
+            {can.ai && <AiSwitch />}
             <AccountingSwitch />
             <StartAtLogin />
             <div className="grid gap-1.5">

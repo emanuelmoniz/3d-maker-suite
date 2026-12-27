@@ -13,7 +13,6 @@ import { ConfirmDialog } from "../../components/ConfirmDialog.tsx";
 import { DataTable } from "../../components/DataTable.tsx";
 import { FormDialog } from "../../components/FormDialog.tsx";
 import { FormField, inputClass } from "../../components/FormField.tsx";
-import { SavePage } from "../../components/SaveBar.tsx";
 import { Section } from "../../components/Section.tsx";
 import { Switch } from "../../components/Switch.tsx";
 import {
@@ -26,7 +25,6 @@ import {
   useTestAiConnection,
 } from "../../lib/ai.ts";
 import { ApiError } from "../../lib/api.ts";
-import { usePrefsDraft } from "../../lib/preferences.ts";
 import { ERRORS } from "./integrationLabels.ts";
 
 const PROTOCOLS: { value: AiProtocol; label: string }[] = [
@@ -249,13 +247,13 @@ function ConnectionDialog({
 const badge = "rounded-full border border-border px-2 text-xs text-muted";
 
 /**
- * Settings → AI (ADR-0031, Step 2): the **AI help** switch in the page's Save, and the
- * **Connections** table below it. **Runs** says where the model runs, from `local` (a label, never
- * access); the key is never in the table, only **Edit**, **Make default** and **Delete**.
+ * Settings → AI (ADR-0031, Step 2; the switch moved to Settings → General, Step 5d): the
+ * **Connections** table. Nothing here waits for a Save: the dialog and the row actions save
+ * themselves. **Runs** says where the model runs, from `local` (a label, never access); the key is
+ * never in the table, only **Edit**, **Make default** and **Delete**.
  */
 export function AiPage() {
   const { t } = useTranslation();
-  const prefs = usePrefsDraft();
   const list = useAiConnections();
   const makeDefault = useMakeAiDefault();
   const remove = useDeleteAiConnection();
@@ -268,23 +266,10 @@ export function AiPage() {
         {t("settings:loadError")}
       </p>
     );
-  if (!prefs.values || !list.data) return null;
+  if (!list.data) return null;
 
   return (
-    <SavePage dirty={prefs.dirty} onSave={prefs.save}>
-      {prefs.mutation.isError && (
-        <p role="alert" className="text-bad">
-          {t("settings:saveError")}
-        </p>
-      )}
-      <div>
-        <Switch
-          label={t("ai:enabled")}
-          hint={t("ai:enabledHint")}
-          checked={!!prefs.values.aiEnabled}
-          onChange={(e) => prefs.set({ aiEnabled: e.target.checked })}
-        />
-      </div>
+    <>
       <Section
         title={t("ai:connections")}
         action={
@@ -397,6 +382,6 @@ export function AiPage() {
           removing && remove.mutate(removing.id, { onSuccess: () => setRemoving(null) })
         }
       />
-    </SavePage>
+    </>
   );
 }
