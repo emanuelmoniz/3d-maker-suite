@@ -24,6 +24,8 @@ Only the plan in progress lives here. Earlier plans: 6.7.0 is in its release com
 | 7 | Publishing: the listings (tables and API) | todo | none | - | Opus | High | Opus | High |
 | 6b | Publishing: MakerWorld's rules | todo | Qwen | high | Sonnet | Medium | Opus | High |
 | 6 | Publishing: a platform's definition and its checks (core) | todo | none | - | Opus | High | Opus | High |
+| 5d | The AI switch in Settings → General, below Hub: off hides the AI tab and turns every AI function off | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 5c | Add connection: "Load models" stays on one line | todo | Qwen | low | Haiku | Low | Sonnet | Medium |
 | 5b | Settings: the (i) of a switch lines up with its label | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 5 | Suggest project tags with AI, accept or reject each one | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 4 | Project info: write the README with AI, improve, shorten and translate it | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
@@ -209,6 +211,53 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 **Checks:** `pnpm check:changed --step 5b --e2e e2e/settings-tabs.e2e.ts e2e/accounting-settings.e2e.ts e2e/hub.e2e.ts e2e/users.e2e.ts e2e/roles.e2e.ts e2e/document-templates.e2e.ts e2e/ai-settings.e2e.ts`
 **Done when:** in Settings → General the (i) of the four switches is level with its label, at the same distance from it, at 1280 and 390 px; no `<Switch>` in `apps/web/src` has a `<HintIcon>` written after it; a tap on the (i) opens the hint and doesn't turn the switch
 **Commit:** `fix(settings): line up the hint icon of a switch with its label`
+**Handoff:** -
+**Fix list:** -
+**Verify log:** -
+
+### Step 5c - Add connection: "Load models" stays on one line
+**Status:** todo
+**Local builder:** Qwen · low · **Claude builder:** Haiku · Low · **Verifier:** Sonnet · Medium
+**Needs:** Step 2
+**Read first:** `apps/web/src/pages/settings/AiPage.tsx` (`ConnectionDialog`, its Key and Model fields) · `e2e/ai-settings.e2e.ts`
+**Copy from:** `apps/web/src/components/PathPicker.tsx`, its button beside the field (`className="shrink-0"`)
+**Scope:** The Model field is a `flex gap-2` row: the `Combobox` takes the full width and the button shrinks until its text breaks into two lines. The Key field's **Remove key** / **Keep key** button has the same fault.
+1. `AiPage.tsx`, Model field: `className="shrink-0"` on the **Load models** `Button`. The Combobox gives up the space; nothing else in the row changes.
+2. `AiPage.tsx`, Key field: the same `className="shrink-0"` on the **Remove key** / **Keep key** `Button`.
+3. Don't change `Button.tsx`: a long button elsewhere may have to wrap on a phone.
+**i18n:** none
+**Tests:** e2e `e2e/ai-settings.e2e.ts`, a new test at 1280 and 390 px: open **Edit** on a connection seeded with a key (as the "saved key stays" test does), and for **Load models** and **Remove key** check that the text is one line: in `locator.evaluate`, `const r = document.createRange(); r.selectNodeContents(el); return new Set([...r.getClientRects()].map((b) => Math.round(b.top))).size` is 1; the dialog doesn't scroll sideways (`scrollWidth <= clientWidth`)
+**Docs:** wiki: no text changes · screenshots: Step 13
+**Checks:** `pnpm check:changed --step 5c --e2e e2e/ai-settings.e2e.ts`
+**Done when:** **Load models**, **Remove key** and **Keep key** are on one line at 1280 and 390 px, and the field beside them is still usable
+**Commit:** `fix(ai): keep the connection dialog's buttons on one line`
+**Handoff:** -
+**Fix list:** -
+**Verify log:** -
+
+### Step 5d - The AI switch in Settings → General, below Hub: off hides the AI tab and turns every AI function off
+**Status:** todo
+**Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
+**Needs:** Steps 4, 5b and 5c
+**Read first:** `apps/web/src/pages/settings/ServerSection.tsx` (`HubSwitch`, `AccountingSwitch`) · `apps/web/src/pages/SettingsPage.tsx` (`can`, where the switches show) · `apps/web/src/pages/settings/SettingsShell.tsx` (`useSettingsTabs`) · `apps/web/src/pages/settings/AiPage.tsx` (`AiPage`) · `apps/web/src/lib/ai.ts` (`useAiStatus`) · `apps/server/src/routes/ai.ts` (`build`, `/connections/test`, `/connections/models`)
+**Copy from:** `ServerSection.tsx`, `HubSwitch` (the switch, its (i) through `Switch`'s `hint` from Step 5b) · `SettingsShell.tsx`, the `hub` line (a tab that needs a right and a switch)
+**Scope:** The preference `aiEnabled` (default off) and its right (`settings.ai`) stay as they are; the switch moves from the AI tab to General, and the tab now needs it on.
+1. `ServerSection.tsx`: a new `AiSwitch`: `usePrefsDraftContext()`, `null` while `values?.aiEnabled` is undefined, else a `Switch` with `ai:enabled`, `hint={t("ai:enabledHint")}` and `set({ aiEnabled: … })`. `SettingsPage.tsx`: `can.ai = useCan("settings.ai")`, and `{can.ai && <AiSwitch />}` between `HubSwitch` and `AccountingSwitch`. The page's Save bar saves it.
+2. `AiPage.tsx`: the switch goes, and with it `usePrefsDraft`, the save error and `SavePage` (nothing on the page waits for a Save: the dialog and the row actions save themselves). The page is a fragment with the **Connections** section, the dialog and the `ConfirmDialog`; it returns `null` only while `list.data` is missing. Update its comment.
+3. `SettingsShell.tsx`: `const ai = useCan("settings.ai") && !!values?.aiEnabled;`. The rest works as for the hub: off, there is no tab, and `/settings/ai` lands on General. Add AI to the comment above `denied`.
+4. `lib/ai.ts`, `useAiStatus`: `const on = useCan("ai.use") && !!usePreferences().data?.values.aiEnabled;`, the query's `enabled` is `on`, and the result's `enabled` is `on && !!data?.enabled`. So every AI button comes and goes as soon as the switch is saved, without a reload, and no page asks for the status while AI is off. The later AI steps all go through this hook.
+5. `apps/server/src/routes/ai.ts`: one helper, `needAi()`, that throws today's 409 `ai_off` when `aiEnabled` is off. `build` (preview and run) uses it in place of its own line, and `POST /connections/test` and `POST /connections/models` call it first (add `409: apiErrorSchema` to their responses): off, the app calls no model server at all. Listing, adding, changing and deleting connections still work, and turning AI off deletes nothing.
+**i18n:** `ai:enabled` becomes "AI" (as **Hub** and **Accounting**, the name of its tab) · `ai:enabledHint` becomes "Help from an AI model you connect. On adds the AI tab for the connections, and shows the AI buttons to people with the right to use them. Off hides them, sends nothing to a model and keeps the connections." · `users:rights.aiHint` becomes "The AI switch, and the AI connections."
+**Tests:**
+- `apps/server/src/ai.test.ts`: `describe("AI connections")` gets a `beforeEach` that turns `aiEnabled` on (its tests call `test` and `models`); its "status" test turns it off first. New: with AI off, `test` and `models` answer 409 `ai_off` and the fake model server saw no request, while the list, add, change and delete still work.
+- e2e `e2e/ai-settings.e2e.ts`: every test turns AI on first (`page.request.patch("/api/preferences", { data: { aiEnabled: true } })` after `asAdmin`); the "without the right" one also checks that General has no **AI** switch. New test: with AI off there is no **AI** tab and `/settings/ai` lands on `/settings`; the switch sits between **Hub** and **Accounting** (by `boundingBox().y`); on and Save (`saveChanges`) shows the tab without a reload; off and Save takes it away, and `GET /api/ai/connections` still lists the connection.
+- e2e `e2e/ai-project.e2e.ts`: in one test, turn the switch off in General (a click in the app, no reload in between) and open the project's edit form through the menu: no **AI** button.
+- e2e `e2e/settings-tabs.e2e.ts`: the test that expects `ALL_TABS` turns AI on first; Step 5b's alignment test covers the **AI** switch too.
+- e2e `e2e/list-cards.e2e.ts`, `seedLongAdmin`: turn AI on before it adds the connection, or `/settings/ai` lands on General and the list isn't tested.
+**Docs:** `wiki/Settings-General.md`: a row **AI** after **Hub** in the General table (default Off), **AI** in "Who can use it" (**AI settings**), the tab list's sentence (Hub, Accounting, Documents and AI also need their switch on), and a new `### AI` section between Hub and Accounting (what on and off do, nothing is deleted) · `wiki/AI-Settings.md`: the intro, "AI help" (now: turn it on in Settings → General, link to the new section), "Where AI shows", a first step in both "Common tasks", and a "Problems and fixes" row "There is no **AI** tab" · `wiki/Roles.md` (**AI settings**) · `wiki/Projects.md` (Project info) · `wiki/Configuration.md` (the Settings → General line) · README's AI line · `docs/architecture.md` "AI connections" (test and models: 409 `ai_off`) · ADR-0031 (amended by Step 5d: the switch is in General, off calls no model) · `plans/real-world-tests.md` R18 ("with AI on") · the name **AI help** for the switch is gone: `grep -rn "AI help" wiki docs README.md plans/real-world-tests.md apps` leaves only sentences that aren't about the switch · screenshots: Step 13
+**Checks:** `pnpm check:changed --step 5d --e2e e2e/ai-settings.e2e.ts e2e/ai-project.e2e.ts e2e/settings-tabs.e2e.ts e2e/accounting-settings.e2e.ts e2e/list-cards.e2e.ts`
+**Done when:** the **AI** switch is in Settings → General right below **Hub**, for who has **AI settings**; off, there is no AI tab, no AI button on any page and no call to a model server; on again, the tab and the saved connections are back; both without a reload
+**Commit:** `feat(ai): the AI switch in Settings → General, with the AI tab behind it`
 **Handoff:** -
 **Fix list:** -
 **Verify log:** -
@@ -477,19 +526,19 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 **Status:** todo
 **Closing step:** yes (6.9.0's last step: every new 6.9.0 step goes above it, into its Needs and its Scope)
 **Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
-**Needs:** Steps 1 to 12 (1b, 5b, 6b, 8b, 9b, 9c and 10b included)
+**Needs:** Steps 1 to 12 (1b, 5b, 5c, 5d, 6b, 8b, 9b, 9c and 10b included)
 **Read first:** `e2e/list-cards.e2e.ts` (`LIST_ROUTES`, `seedLong`, the `for (const width of WIDTHS)` test) · `scripts/screenshots.shot.ts` · `packages/core/src/wikiRoutes.ts` · the Docs lines of Steps 2 to 12
 **Copy from:** `scripts/screenshots.shot.ts`, the `clients` shots (a list, an item, seeded data)
-**Scope:** Steps 1, 1b, 3, 6, 6b, 7 and 10 change no screen. Step 2 adds Settings → AI (a list and its dialog) and two rights in the role form; Steps 4 and 5 add the AI menu, the draft dialog and the suggested tags to the project form; Step 5b lines up the (i) of the switches in Settings → General, the user and role forms, a hub machine and the document editor; Steps 8 and 8b add the Publishing page, its menu item, its switch in Settings → General and the project page's section; Steps 9, 9b, 9c and 10b make the listing page (form, images, checklist, publish section); Steps 11 and 12 add AI to it. No app change is planned: a fix is only what the tests find.
-1. `LIST_ROUTES` gets `/publishing` and `/settings/ai`, and the listing page joins the item pages; `seedLong` turns the module on and makes a listing and an AI connection with long names. Check with `grep -rl "<DataTable" apps/web/src/pages`.
+**Scope:** Steps 1, 1b, 3, 6, 6b, 7 and 10 change no screen. Step 2 adds Settings → AI (a list and its dialog) and two rights in the role form; Steps 4 and 5 add the AI menu, the draft dialog and the suggested tags to the project form; Step 5b lines up the (i) of the switches in Settings → General, the user and role forms, a hub machine and the document editor; Step 5c keeps the buttons of the AI connection dialog on one line; Step 5d moves the AI switch to Settings → General, below Hub, and shows the AI tab only while it is on; Steps 8 and 8b add the Publishing page, its menu item, its switch in Settings → General and the project page's section; Steps 9, 9b, 9c and 10b make the listing page (form, images, checklist, publish section); Steps 11 and 12 add AI to it. No app change is planned: a fix is only what the tests find.
+1. `LIST_ROUTES` gets `/publishing` and `/settings/ai`, and the listing page joins the item pages; `seedLong` turns the module on and makes a listing and an AI connection with long names (AI must be on, Step 5d, or `/settings/ai` lands on General). Check with `grep -rl "<DataTable" apps/web/src/pages`.
 2. Run `e2e/list-cards.e2e.ts`, `e2e/app.e2e.ts`, `e2e/settings-tabs.e2e.ts`, `e2e/ai-settings.e2e.ts`, `e2e/ai-project.e2e.ts`, `e2e/ai-publishing.e2e.ts` and `e2e/publishing.e2e.ts`. At 390 px the listing page is one column with the checklist on top. A failure: fix it in the page when it is a class or a column setting; anything bigger goes in the Doubts.
-3. Shots: `wiki-ai-settings`, `wiki-ai-draft`, `publishing`, `wiki-listing`, `wiki-listing-images`, `wiki-listing-checklist`, with a seeded project that has photos and a listing near ready (no real site pictures or logos). Then `pnpm screenshots`, and commit only the images that changed.
+3. Shots: `wiki-ai-settings`, `wiki-ai-draft`, `publishing`, `wiki-listing`, `wiki-listing-images`, `wiki-listing-checklist`, with AI on and a seeded project that has photos and a listing near ready (no real site pictures or logos). Then `pnpm screenshots`, and commit only the images that changed.
 4. The wiki pages Steps 2 to 12 changed match the new pictures, and each new picture is shown on its page with an alt text; fix a stale line where it is.
 **i18n:** none
 **Tests:** e2e: the seven specs above, passing
 **Docs:** what Scope 3 and 4 find in `wiki/`, `docs/` and README · screenshots: yes, all (`pnpm screenshots`)
 **Checks:** `pnpm check:changed --step 13 --e2e e2e/list-cards.e2e.ts e2e/app.e2e.ts e2e/settings-tabs.e2e.ts e2e/ai-settings.e2e.ts e2e/ai-project.e2e.ts e2e/ai-publishing.e2e.ts e2e/publishing.e2e.ts`, then `pnpm wiki:check --strict`
-**Done when:** no list scrolls sideways at 390, 768, 1280 and 1440 px, the new ones included; the (i) of each switch in Settings → General is level with its label; `docs/images` shows 6.9.0's screens; `pnpm wiki:check --strict` passes
+**Done when:** no list scrolls sideways at 390, 768, 1280 and 1440 px, the new ones included; the (i) of each switch in Settings → General is level with its label; the AI tab shows only with the AI switch on; `docs/images` shows 6.9.0's screens; `pnpm wiki:check --strict` passes
 **Commit:** `test(lists): 6.9.0's screens, the sideways test and new screenshots`
 **Handoff:** -
 **Fix list:** -
