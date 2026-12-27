@@ -27,6 +27,12 @@ Only the plan in progress lives here. Earlier plans: 6.7.0 is in its release com
 | 5d | The AI switch in Settings → General, below Hub: off hides the AI tab and turns every AI function off | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 5c | Add connection: "Load models" stays on one line | todo | Qwen | low | Haiku | Low | Sonnet | Medium |
 | 5b | Settings: the (i) of a switch lines up with its label | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 5f | Tags never make a list break into several lines: "tag1 +2", the others on hover or press | todo | Qwen | xhigh | Sonnet | High | Opus | High |
+| 5e | A tag is a pill in its own color, without the bullet | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 4e | See and change the prompt before it is sent, for every AI task | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 4d | AI runs take the prompt the person edited (API) | todo | none | - | Sonnet | High | Opus | High |
+| 4c | The design system can't be missed: every component documented, checked and looked at | todo | none | - | Sonnet | High | Opus | High |
+| 4b | The AI button of Project info becomes "Use AI", a real button of the design system | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 5 | Suggest project tags with AI, accept or reject each one | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 4 | Project info: write the README with AI, improve, shorten and translate it | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 3 | AI tasks: what is sent, the prompts and the streamed answer | ✅ verified | none | - | Opus | High | Opus | High |
@@ -196,6 +202,136 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 **Verify log:**
 - Round 1 · verified · clean · nothing
 
+### Step 4b - The AI button of Project info becomes "Use AI", a real button of the design system
+**Status:** todo
+**Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
+**Needs:** none
+**Read first:** `apps/web/src/components/Button.tsx` · `apps/web/src/components/Menu.tsx` · `apps/web/src/components/AiMenu.tsx` · `apps/web/src/pages/DesignPage.tsx` (the buttons section) · `docs/design/components.md` (Button)
+**Copy from:** `Button.tsx`, its classes (the look) · `docs/design/components.md`, the Button section (the form of a section)
+**Scope:** Today the button is plain text with no border, because `Menu` leaves the look of a text trigger to each page (`triggerClass="px-3"`). `Menu` gets the look itself, so a page can't get it wrong.
+1. `Button.tsx`: move the class string into an exported `buttonClass(variant: keyof typeof variants = "secondary", className?: string)`; `Button` uses it. Its output stays exactly the same.
+2. `Menu.tsx`: a new optional prop `text?: ReactNode`, for a menu opened by a button with a text. With it, the `summary` gets `buttonClass("secondary")` plus `cursor-pointer list-none [&::-webkit-details-marker]:hidden`, and holds the text and a `ChevronDown` (`size-4`, `aria-hidden`). It takes neither the base classes of the other triggers (`flex` and `inline-flex` must not stack) nor `triggerClass`. The button is as wide as its content, and the panel opens under its left edge as for `trigger`. Without `text`, nothing changes.
+3. `AiMenu.tsx`: `<Menu label={t("ai:menu")} text={<><Sparkles className="size-4" aria-hidden />{t("ai:menu")}</>}>`, without `trigger` and `triggerClass`.
+4. `DesignPage.tsx`: in the buttons section, a `Menu` with `text` and two items, beside the buttons.
+**i18n:** `ai:menu` becomes "Use AI" · `design:menu.open` "Open a menu" · `design:menu.first` "First action" · `design:menu.second` "Second action"
+**Tests:** `apps/web/src/components/primitives.test.tsx`: `Button`'s class is the same as before; `Menu` with `text` has the classes of a secondary `Button`, and opens · e2e `e2e/ai-project.e2e.ts`: `getByLabel("AI", …)` becomes `getByLabel("Use AI", …)`; new test at 1280 and 390 px: the button's `height`, `borderTopWidth`, `borderTopColor`, `borderRadius` and `backgroundColor` (`getComputedStyle`) are the same as those of the **Suggest tags** button of the same page, and it isn't wider than its content
+**Docs:** `docs/design/components.md`: a new section **Menu** (a text trigger is always `text`, which draws a secondary button with a chevron; the "⋯" is the default; items are ghost `Button`s with `justify-start`) · `docs/design/patterns.md`: "Menus" (several actions on one thing: one `Menu` with `text`, never a text without a border) · `docs/dev/builder.md`, "Where to copy from": a row "A button that opens a menu" → `AiMenu.tsx` · `wiki/Projects.md` "Project info", `wiki/AI-Settings.md` "Where AI shows" and R18 in `plans/real-world-tests.md`: the button is **Use AI** · screenshots: Step 13
+**Checks:** `pnpm check:changed --step 4b --e2e e2e/ai-project.e2e.ts`
+**Done when:** the button reads **Use AI**, with border, height, color and corners of every other secondary button, in light and dark, at 1280 and 390 px; the other menus look as before
+**Commit:** `fix(ai): "Use AI" is a button of the design system`
+**Handoff:** -
+**Fix list:** -
+**Verify log:** -
+
+### Step 4c - The design system can't be missed: every component documented, checked and looked at
+**Status:** todo
+**Local builder:** none (writes the rules the builders and verifiers follow) · **Claude builder:** Sonnet · High · **Verifier:** Opus · High
+**Needs:** Step 4b
+**Read first:** `docs/design/README.md` · `docs/design/components.md` · `scripts/design-check.mjs` and its test · `.claude/skills/plan-step/SKILL.md`, `.claude/skills/build-step/SKILL.md`, `.claude/skills/verify-step/SKILL.md` · `docs/dev/builder.md` · CLAUDE.md "Golden rules"
+**Copy from:** `scripts/design-check.mjs`, the `button` rule (a rule with a hint) · `docs/design/components.md`, the IconButton section (a short section)
+**Scope:** How the plain "AI" text got through: Step 4 said "an AI button" and named no component for it; `Menu` was in no design doc; `pnpm design:check` knows no such rule; and nobody looked at the page. Each gap gets closed. It changes nothing in the app's look.
+1. `design-check.mjs`, rule `menu-trigger`: `triggerClass=` outside `Menu.tsx` fails, with the hint "use Menu's `text`". The places that need their own look keep it with a `design-ok: <reason>` comment on the line above: the four in `richText/Toolbar.tsx`, `SectionList.tsx` and `AppShell.tsx`.
+2. `design-check.mjs`, rule `undocumented`: every file in `apps/web/src/components/*.tsx` (tests aside) must be named in a file of `docs/design/`, as a whole word. A new component without its section fails the check.
+3. `docs/design/components.md`: a short section (what it is for, when to use it, its source) for each component that has none today. With several of one kind, one section for the group ("Dates and times": `DateInput`, `TimeInput`, `DateTimeInput`, `DateRangePicker`). Start from the failures of rule 2 (about 35). The tags' section describes them as they are; Steps 5e and 5f update it.
+4. CLAUDE.md, the design system rule, gets: every control on a screen is a component of `docs/design/components.md` with one of its variants; anything clickable with a text is a `Button`, a `Menu` with `text`, or a link; a new or changed component gets its section in the same commit. Same line in `docs/design/README.md` under "Principles" 2.
+5. The three skills. **plan-step**, section 4: the Scope names the component and its variant for every new control ("a secondary `Button`", "`Menu` with `text`"), never only "a button". **build-step**, between Build and Check: open each changed screen at 1280 and 390 px, in light and dark, with Playwright screenshots saved outside the repo, look at them, and compare every new control with the same kind of control on that page. **verify-step**, section 2: the same look at the screens, by the verifier, with "a control that doesn't match the design system" as a reason to fix or send back, and what was looked at in the Verify log; its line "lists are `DataTable` with filters in the headers" is out of date (they are in the **Filters & Order** card): correct it. `docs/dev/workflow.md` says both stages look at the screens.
+6. `docs/dev/builder.md`, "Mistakes seen": a text trigger of a `Menu` styled by hand looked like plain text → `Menu`'s `text`, and look at the page next to its other buttons.
+**i18n:** none
+**Tests:** `scripts/design-check.test.mjs`: `triggerClass=` fails in a page and in a component, passes in `Menu.tsx` and with `design-ok`; a component named in no design doc fails, one named in a doc passes, a name inside a longer word (`Menu` in `AiMenu`) doesn't count
+**Docs:** the ones above · wiki: no change (nothing a user sees) · screenshots: no
+**Checks:** `pnpm check:changed --step 4c`, then `pnpm design:check`
+**Done when:** `pnpm design:check` passes, and fails when a component's section is taken out or a page passes `triggerClass`; every component has a section; the three skills and CLAUDE.md say the same
+**Commit:** `docs(design): every component documented, checked and looked at`
+**Handoff:** -
+**Fix list:** -
+**Verify log:** -
+
+### Step 4d - AI runs take the prompt the person edited (API)
+**Status:** todo
+**Local builder:** none (decides what leaves the app) · **Claude builder:** Sonnet · High · **Verifier:** Opus · High
+**Needs:** none
+**Read first:** ADR-0031 · `packages/core/src/schemas/ai.ts` (`aiRunSchema`, `aiPreviewSchema`) · `apps/server/src/routes/ai.ts` (`build`, `/preview`, `/run`) · `apps/server/src/ai.test.ts` (the tasks) · `packages/adapters/ai/src/index.ts` (where `system` goes)
+**Copy from:** `aiRunSchema`'s `superRefine` (a check two schemas share)
+**Scope:** The user wants to see and change everything that is sent, for every task. The app still writes the first version from its fixed list of facts; what the person makes of it is theirs.
+1. `schemas/ai.ts`: `aiPromptSchema` = `{ system: string (max 10 000, may be empty), user: string (max 200 000, not blank) }`. The fields of today's `aiRunSchema` become a base object, with its check in one function: `aiPreviewRequestSchema` is the base, and `aiRunSchema` is the base plus an optional `prompt: aiPromptSchema`. Correct the comment "There is no free prompt".
+2. `/preview` takes `aiPreviewRequestSchema` and answers as today.
+3. `/run` with a `prompt` sends exactly that `system` and `user`, not trimmed or completed; without one, the generated prompt, as today. All checks stay the same and come first, also with a `prompt`: `ai.use`, AI on, the connection, the project the caller sees (404), one run at a time, 200 KB of answer.
+4. The adapter leaves an empty `system` out of the request, in both protocols.
+**i18n:** none (Step 4e)
+**Tests:** `apps/server/src/ai.test.ts`: the model server receives the edited `system` and `user` to the letter; a hidden project is 404 and AI off is 409, also with a `prompt`; a blank or too long `user` is 400; without `prompt`, the existing "preview is what is sent" and leak tests still pass; no log line holds the prompt · the adapter's tests: an empty `system` isn't in the body, for both protocols
+**Docs:** ADR-0031 (amended by Step 4d: "never a free prompt" becomes: the app writes each prompt from the task's facts, and whoever runs it may change it before it goes; "A free chat" stays rejected: one question, one answer, no tools, no history) · `docs/architecture.md` "AI tasks" · wiki: Step 4e · screenshots: no
+**Checks:** `pnpm check:changed --step 4d`
+**Done when:** a run sends the edited prompt exactly, and the app itself still puts in only the allowed facts
+**Commit:** `feat(ai): a run takes the prompt the person edited`
+**Handoff:** -
+**Fix list:** -
+**Verify log:** -
+
+### Step 4e - See and change the prompt before it is sent, for every AI task
+**Status:** todo
+**Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
+**Needs:** Steps 4b, 4c and 4d
+**Read first:** `apps/web/src/components/AiDraftDialog.tsx` · `apps/web/src/components/TagPicker.tsx` (`suggest`) · `apps/web/src/components/FormDialog.tsx` · `apps/web/src/components/Collapsible.tsx` · `apps/web/src/lib/ai.ts` (`runAi`) · `e2e/ai-project.e2e.ts`
+**Copy from:** `AiMenu.tsx`, its translate `FormDialog` (a dialog inside the page's form) · `AiDraftDialog.tsx` (the preview call, the `ERRORS` texts, the line with the connection)
+**Scope:** Pressing **Write a README**, **Improve**, **Shorten**, **Translate…** or **Suggest tags** opens a window with the prompt already written. Nothing goes to the model until **Send**.
+1. New `apps/web/src/components/AiPromptDialog.tsx`, props `open`, `title`, `request: AiRun | null`, `initial?: AiPrompt` (an edited prompt to go on with), `onSend({ prompt, connection })`, `onClose`. It is a `FormDialog` (`wide`, `submitLabel` "Send") that calls `POST /api/ai/preview` when it opens and shows: the connection's name and **On your network** or **In the cloud**; `FormField` **Prompt** with a `Textarea` (`size="editor"`) holding `user`; a closed `Collapsible` **Rules for the AI** with a `Textarea` (`size="xl"`) holding `system`; and a ghost `Button` **Reset** while either differs from the preview. Send is disabled while the preview loads, after it fails (its message shows as the dialog's `error`) and while the prompt is blank. Move `ERRORS` into `lib/ai.ts`, so both dialogs use it.
+2. `AiDraftDialog.tsx`: while nothing was sent it shows `AiPromptDialog`; **Send** starts the run and shows today's window with the answer. The run's request is `{ ...request, prompt, connectionId: connection.id }`: the connection the person saw is the one that gets it, also when the default changes meanwhile. The **What is sent** fold goes. **Try again** sends the same prompt again; a new **Edit prompt** button goes back with the edited prompt kept (`initial`). A new `request` starts from the beginning. The row of buttons gets `flex-wrap`.
+3. `TagPicker.tsx`: **Suggest tags** opens `AiPromptDialog` (title **Suggest tags**); **Send** closes it and starts today's `suggest` with the prompt and the connection. The rest stays.
+4. `DescriptionEditor.tsx` and `AiMenu.tsx` don't change: Translate still asks for the language first, and then shows the prompt.
+**i18n:** `ai:prompt.text` "Prompt" · `ai:prompt.textHint` "This is what the AI gets. Change anything you want before you send it." · `ai:prompt.rules` "Rules for the AI" · `ai:prompt.rulesHint` "Sent together with the prompt. You can change them too." · `ai:prompt.send` "Send" · `ai:prompt.reset` "Reset" · `ai:draft.editPrompt` "Edit prompt" · `ai:draft.sent` goes
+**Tests:** e2e `e2e/ai-project.e2e.ts` (the stub model server also keeps the bodies it receives): for each of the four tasks and Suggest tags, the window shows the prompt and the server has received nothing yet; an edited prompt and an edited rule arrive to the letter; Reset brings the first text back; Cancel sends nothing; **Edit prompt** after an answer keeps the edit; the existing tests press **Send** first; at 390 px neither window scrolls sideways
+**Docs:** `docs/design/components.md`: `AiPromptDialog` (every AI action goes through it) and `AiDraftDialog` · `docs/design/patterns.md`: "AI actions" (**Use AI** → the prompt → **Send** → the answer; never a call without the prompt shown first) · `wiki/Projects.md` ("Project info", the Tags row) · `wiki/AI-Settings.md`: "Where AI shows", "What is sent" and "What leaves your network" (the lists say what the app writes into the prompt; you can add to it or take from it, and what you type is sent; "There is no free chat: nobody can type a question of their own" is no longer true) · R18 in `plans/real-world-tests.md` (press Send, change a prompt) · screenshots: Step 13
+**Checks:** `pnpm check:changed --step 4e --e2e e2e/ai-project.e2e.ts`
+**Done when:** every AI action shows its whole prompt first, editable, and sends it only on **Send**; the model gets exactly what was on the screen; the page's Save still saves the result
+**Commit:** `feat(ai): see and change the prompt before it is sent`
+**Handoff:** -
+**Fix list:** -
+**Verify log:** -
+
+### Step 5e - A tag is a pill in its own color, without the bullet
+**Status:** todo
+**Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
+**Needs:** Step 4c
+**Read first:** `apps/web/src/components/TagList.tsx` · `apps/web/src/components/TagPicker.tsx` (the list of tags) · `packages/core/src/services/accent.ts` (`luminance`, `contrast`) and its test
+**Copy from:** `accent.ts`, `readableAccent` (a pure color function with tests)
+**Scope:**
+1. `accent.ts`: `textOn(hex: string): "#ffffff" | "#000000"`, the one with the higher contrast on `hex` (white when equal). One of the two always reaches 4.5:1. Examples: `#3b82f6` → black (5.71 against 3.68) · `#ef4444` → black (5.58) · `#facc15` → black (13.71) · `#1f2937` → white (14.68) · `#7c3aed` → white (5.70) · `#757575` → white (4.61 against 4.56) · `#ffffff` → black.
+2. `TagList.tsx`: `tagColors(hex)` = `{ backgroundColor: hex, color: textOn(hex) }` as an inline `style`. `TagChip` uses it and loses the bullet and its `gap`; it keeps `rounded-full border border-border px-2 py-0.5 text-xs` (the border shows a white tag on a white card), and gets `max-w-full whitespace-nowrap` with the name in an inner `<span className="truncate">`.
+3. `TagPicker.tsx`: each tag button is filled with `tagColors` and has no bullet. A picked one has a `Check` icon (`size-4`) before the name, `font-medium` and `ring-2 ring-accent ring-offset-2 ring-offset-surface`; one not picked has neither. `aria-pressed` stays. The suggested names of the AI have no color yet and stay as they are.
+4. `DesignPage.tsx`: in the badges section, a `TagChip` in a light, a middle and a dark color.
+**i18n:** `design:tags.light` "Light" · `design:tags.middle` "Middle" · `design:tags.dark` "Dark"
+**Tests:** `accent.test.ts`: the examples, and at least 4.5:1 for every color of a grid (each channel 0, 51, … 255) · new `apps/web/src/components/TagList.test.tsx`: the pill has the tag's background and the text color, and holds nothing but the name · e2e `e2e/tags-setting.e2e.ts`: in the project form the picked tag has the check, and the list shows the pill in its color
+**Docs:** `docs/design/components.md`, the tags' section (the color fills the pill, text from `textOn`, never a bullet; the one place besides `ColorChip` where a color comes from data) and the same in `docs/design/README.md` where it says a color in lists is a `ColorChip` · CLAUDE.md, the `DataTable` rule ("a color in a card is a `ColorChip`": and a tag its own pill) · `wiki/Projects.md` (the Tags row of Details: the color fills the tag, a check marks the picked ones) · screenshots: Step 13
+**Checks:** `pnpm check:changed --step 5e --e2e e2e/tags-setting.e2e.ts e2e/ai-project.e2e.ts`
+**Done when:** every tag in lists, item pages and forms is a filled pill without a bullet, readable in light and dark; picked and not picked are easy to tell apart
+**Commit:** `feat(tags): the tag's color fills its pill`
+**Handoff:** -
+**Fix list:** -
+**Verify log:** -
+
+### Step 5f - Tags never make a list break into several lines: "tag1 +2", the others on hover or press
+**Status:** todo
+**Local builder:** Qwen · xhigh · **Claude builder:** Sonnet · High · **Verifier:** Opus · High
+**Needs:** Step 5e
+**Read first:** ADR-0028 (Cards, and which layout; Measuring) · `apps/web/src/lib/cardLayout.ts` (`measure`) and its test · `apps/web/src/components/DataTable.tsx` (`gridStyle`, the `td`) · `apps/web/src/lib/tags.ts` (`useTagColumn`, used by all five lists with tags) · `apps/web/src/components/TagList.tsx` (after Step 5e)
+**Copy from:** `apps/web/src/components/ColorChip.tsx` (the card on hover, focus and click: `popover="manual"`, `placePopover`, closed by Escape and scrolling)
+**Scope:** In a one-line list the Tags column asks for no width of its own, only its header's. Then it gets the free space first, up to what the longest row of tags needs, and each cell shows as many tags as fit. In a list with several lines all tags show, as today.
+1. New `apps/web/src/lib/fitTags.ts`, pure: `fitTags(widths: number[], room: number): number` = how many tags show. Gap 4 px, "+x" 32 px wide. For widths 60, 50, 40: room 158 → 3 (all: 60+4+50+4+40) · 157 → 2 and "+1" (60+4+50+4+32 = 150) · 149 → 1 and "+2" (60+4+32 = 96) · 95 → 1 and "+2", the first tag cut with "…" · 75 → 0, only "+3" (under 76 px = 40+4+32 not even a cut tag fits). One tag alone: it shows whole, or cut from 40 px on; under 40 → 0, "+1". Room 0 (a closed section, a test without layout) → all.
+2. `TagList.tsx`, new `TagCell({ tags })`: `null` without tags (the list then draws its dash), else a root `<span data-fit>` with `relative inline-flex items-center gap-1 line:w-0 line:min-w-full several:flex-wrap` and **every** tag as a direct child `TagChip` with `data-chip`. Tags from number `k` on get `line:invisible line:absolute`; with `k` = 1 the first one may shrink (`min-w-0`), else `shrink-0`. `k` comes from `fitTags`, with a tag's full width = `chip.offsetWidth - inner.offsetWidth + inner.scrollWidth` (`inner` = the truncated name) and the root's `clientWidth`, in a `useLayoutEffect` and again from a `ResizeObserver` on the root.
+3. `TagCell`, while `k` is less than all: a `<button type="button">` with "+x" (`w-8 shrink-0 text-xs several:hidden`, a pill with `border border-border`), whose `after:absolute after:inset-0` covers the root, so hovering or pressing the visible tag is hovering or pressing the button. Hover, focus and click open the card with the tags that don't show, as `TagChip`s in `flex flex-wrap gap-1 max-w-64`; it closes as `ColorChip`'s does. The button's `aria-label` names all tags (`Intl.ListFormat` in the app's language).
+4. `DataTable.tsx`: `Column` gets `fit?: boolean` ("asks for no width; gets the free space first, up to its content"); its track is `minmax(max-content, var(--fit, 0px))`. `useTagColumn` sets it, and its cell is `TagCell`.
+5. `cardLayout.ts`, `measure`: while it draws `line` it sets `--fit` to `0px` on the table, so `lineWidth` counts the tags column at its header's width, and puts it back with `width`. In the same moment it reads the widest `[data-fit]` content (the sum of the chips' full widths and gaps) plus the cell's 24 px padding. The hook returns it as `fit`, and `gridStyle` sets `--fit` to it. `nextLayout` and `need` don't change.
+6. `TagList` stays for item pages: all tags, wrapping.
+**i18n:** `tags:all` "Tags: {{names}}" · `tags:more` "+{{count, number}}"
+**Tests:** `apps/web/src/lib/fitTags.test.ts`: every example above, no tags, 50 tags · `cardLayout.test.ts` stays green · new e2e `e2e/tags-lists.e2e.ts`, one `test()` per list (Projects, Prints, Spools, Printers, Accessories), with one row of 8 tags and one of a single tag: at 1024, 1280 and 1440 px the list's `data-layout` is the same as with the same rows without tags; when it is `line`, every row is as high as a row without tags and nothing scrolls sideways; "+x" counts what is hidden; hovering the first tag and clicking it each show the others, Escape closes; at 390 px all 8 tags show and there is no "+x"; on Projects with short names at 1440 px and two short tags, both show whole · `e2e/list-cards.e2e.ts`, `seedLong`: the project, the printer, the spool and the print get 6 tags, one with a long name
+**Docs:** ADR-0028 (amended by Step 5f: a `fit` column, how it is measured) · `docs/design/components.md` (DataTable: `fit`; the tags' section: `TagCell`) · CLAUDE.md, the `DataTable` rule (a tags column never breaks the line) · `wiki/Projects.md`, `wiki/Prints.md`, `wiki/Filament.md`, `wiki/Printers.md` (the Tags row of each list: **+2** stands for the tags that don't fit; point at the tag or press it to see them) · screenshots: Step 13
+**Checks:** `pnpm check:changed --step 5f --e2e e2e/tags-lists.e2e.ts e2e/tags-setting.e2e.ts e2e/list-cards.e2e.ts`
+**Done when:** no list turns into several lines because of its tags; what fits is shown, the rest is behind "+x" on hover, focus and press; a list in several lines shows every tag
+**Commit:** `feat(lists): tags never break a one-line list`
+**Handoff:** -
+**Fix list:** -
+**Verify log:** -
+
 ### Step 5b - Settings: the (i) of a switch lines up with its label
 **Status:** todo
 **Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
@@ -241,7 +377,7 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 ### Step 5d - The AI switch in Settings → General, below Hub: off hides the AI tab and turns every AI function off
 **Status:** todo
 **Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
-**Needs:** Steps 4, 5b and 5c
+**Needs:** Steps 4e, 5b and 5c
 **Read first:** `apps/web/src/pages/settings/ServerSection.tsx` (`HubSwitch`, `AccountingSwitch`) · `apps/web/src/pages/SettingsPage.tsx` (`can`, where the switches show) · `apps/web/src/pages/settings/SettingsShell.tsx` (`useSettingsTabs`) · `apps/web/src/pages/settings/AiPage.tsx` (`AiPage`) · `apps/web/src/lib/ai.ts` (`useAiStatus`) · `apps/server/src/routes/ai.ts` (`build`, `/connections/test`, `/connections/models`)
 **Copy from:** `ServerSection.tsx`, `HubSwitch` (the switch, its (i) through `Switch`'s `hint` from Step 5b) · `SettingsShell.tsx`, the `hub` line (a tab that needs a right and a switch)
 **Scope:** The preference `aiEnabled` (default off) and its right (`settings.ai`) stay as they are; the switch moves from the AI tab to General, and the tab now needs it on.
@@ -254,7 +390,7 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 **Tests:**
 - `apps/server/src/ai.test.ts`: `describe("AI connections")` gets a `beforeEach` that turns `aiEnabled` on (its tests call `test` and `models`); its "status" test turns it off first. New: with AI off, `test` and `models` answer 409 `ai_off` and the fake model server saw no request, while the list, add, change and delete still work.
 - e2e `e2e/ai-settings.e2e.ts`: every test turns AI on first (`page.request.patch("/api/preferences", { data: { aiEnabled: true } })` after `asAdmin`); the "without the right" one also checks that General has no **AI** switch. New test: with AI off there is no **AI** tab and `/settings/ai` lands on `/settings`; the switch sits between **Hub** and **Accounting** (by `boundingBox().y`); on and Save (`saveChanges`) shows the tab without a reload; off and Save takes it away, and `GET /api/ai/connections` still lists the connection.
-- e2e `e2e/ai-project.e2e.ts`: in one test, turn the switch off in General (a click in the app, no reload in between) and open the project's edit form through the menu: no **AI** button.
+- e2e `e2e/ai-project.e2e.ts`: in one test, turn the switch off in General (a click in the app, no reload in between) and open the project's edit form through the menu: no **Use AI** and no **Suggest tags** button.
 - e2e `e2e/settings-tabs.e2e.ts`: the test that expects `ALL_TABS` turns AI on first; Step 5b's alignment test covers the **AI** switch too.
 - e2e `e2e/list-cards.e2e.ts`, `seedLongAdmin`: turn AI on before it adds the connection, or `/settings/ai` lands on General and the list isn't tested.
 **Docs:** `wiki/Settings-General.md`: a row **AI** after **Hub** in the General table (default Off), **AI** in "Who can use it" (**AI settings**), the tab list's sentence (Hub, Accounting, Documents and AI also need their switch on), and a new `### AI` section between Hub and Accounting (what on and off do, nothing is deleted) · `wiki/AI-Settings.md`: the intro, "AI help" (now: turn it on in Settings → General, link to the new section), "Where AI shows", a first step in both "Common tasks", and a "Problems and fixes" row "There is no **AI** tab" · `wiki/Roles.md` (**AI settings**) · `wiki/Projects.md` (Project info) · `wiki/Configuration.md` (the Settings → General line) · README's AI line · `docs/architecture.md` "AI connections" (test and models: 409 `ai_off`) · ADR-0031 (amended by Step 5d: the switch is in General, off calls no model) · `plans/real-world-tests.md` R18 ("with AI on") · the name **AI help** for the switch is gone: `grep -rn "AI help" wiki docs README.md plans/real-world-tests.md apps` leaves only sentences that aren't about the switch · screenshots: Step 13
@@ -485,14 +621,14 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 ### Step 11 - AI in a listing: title ideas, description, tags and the profile's text
 **Status:** todo
 **Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Opus · High
-**Needs:** Steps 5 and 10b
-**Read first:** ADR-0031 · `apps/server/src/lib/ai/prompts.ts` and `facts.ts` · `apps/web/src/components/AiMenu.tsx`, `AiDraftDialog.tsx` · `apps/web/src/components/TagPicker.tsx` (the suggested chips)
+**Needs:** Steps 4e, 5e and 10b
+**Read first:** ADR-0031 · `apps/server/src/lib/ai/prompts.ts` and `facts.ts` · `apps/web/src/components/AiMenu.tsx`, `AiDraftDialog.tsx`, `AiPromptDialog.tsx` (Step 4e) · `apps/web/src/components/TagPicker.tsx` (the suggested chips)
 **Copy from:** the task `readme` in `prompts.ts` · `DescriptionEditor.tsx` (its `AiMenu`) · `TagPicker.tsx` (the chips of Step 5)
 **Scope:**
 1. New tasks `listingTitles` (5, one per line), `listingDescription` (Markdown), `listingTags` (at most 10, one per line), `profileText` (a title on the first line, then a short note). They need `publicationId`; the server checks its project's access as the other routes do.
 2. The facts are Step 3's `projectFacts` plus the listing's own title, description, tags, category, upload type and the profile file's plates. Same rule: a written list of fields; `url`, `sourceLink`, file names and image paths stay out.
 3. The prompts add the platform's limits and `bannedWords`, from its definition, so another platform needs no new prompt. Models miscount, so the web also leaves out a suggested title or tag over the limit (MakerWorld: 50 and 100). The description covers what it is, how to use it, printing and assembly, only where the facts say it; a missing fact is left out, never guessed.
-4. `PublicationPage.tsx`: `AiMenu` on the description (write, improve, shorten, translate) and the profile text; **Suggest titles** and **Suggest tags** as chips with Use or Add. Everything lands in the form, unsaved.
+4. `PublicationPage.tsx`: `AiMenu` on the description (write, improve, shorten, translate) and the profile text; **Suggest titles** and **Suggest tags** (secondary `Button`s) as chips with Use or Add. All of them show the prompt first, editable, through `AiPromptDialog` (Step 4e). Everything lands in the form, unsaved.
 **i18n:** `ai:tasks.listingDescription` "Write a description" · `ai:tasks.profileText` "Write the profile text" · `ai:titles.suggest` "Suggest titles" · `ai:titles.use` "Use {{name}}"
 **Tests:** `apps/server/src/ai.test.ts`: the leak test covers the four tasks, plus the listing's links and paths; a hidden project's listing is 404 · `prompts.test.ts`: limits and banned words in the text · e2e `e2e/ai-publishing.e2e.ts`: a description, a title and tags reach the form and are saved only by Save
 **Docs:** ADR-0031 (the new tasks and facts) · `wiki/Publishing.md`, `wiki/AI-Settings.md` · screenshots: Step 13
@@ -513,10 +649,10 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 1. Task `photoCheck`: a `publicationId`, one image and its role. Only with a connection that `readsImages` (409 `ai_no_images` else): the default if it does, else the first that does.
 2. The browser draws the picture on a canvas (longest side 1024 px, JPEG) and sends that: small, and without the camera's data such as the place it was taken. The route takes one JPEG of at most 1.5 MB, checked by its first bytes.
 3. The prompt asks four questions, one per line, `yes`, `no` or `unsure`: looks like a computer render; blurry or too dark; the object is cut off or unfinished; the colors differ from the file's filament colors (sent as names and hex). The server turns the lines into `{ render, blurry, cropped, colors }`; a line it can't read is `unsure`.
-4. `ListingImages.tsx`: **Check photos** on the cover, real photos and profile photos, one picture after the other, with Stop. Before the first one to a cloud connection it asks: **Send 4 photos to {{name}}?** A `yes` shows as a note on the tile.
+4. `ListingImages.tsx`: **Check photos** on the cover, real photos and profile photos, one picture after the other, with Stop. It first opens `AiPromptDialog` (Step 4e) with the title **Send 4 photos to {{name}}?** and the prompt, editable: the same prompt goes with every picture, and an answer that no longer fits the four questions is `unsure`. A `yes` shows as a note on the tile.
 5. **It is only advice:** it never ticks, unticks or blocks a check, changes no role and isn't saved. The notes go when the page closes.
 **i18n:** `ai:photos.check` "Check photos" · `ai:photos.ask_one` "Send {{count, number}} photo to {{name}}?" · `ai:photos.ask_other` "Send {{count, number}} photos to {{name}}?" · `ai:photos.render` "Looks like a render" · `.blurry` "Looks blurry or dark" · `.cropped` "Part of the object seems cut off" · `.colors` "The colors look different from the file" · `ai:photos.fine` "Nothing found" · `ai:photos.advice` "AI can be wrong. You decide." · `ai:photos.noModel` "None of your AI connections reads images."
-**Tests:** `apps/server/src/ai.test.ts`: the four answers, odd answers are `unsure`, not a JPEG, too big, no model for images, access · e2e `e2e/ai-publishing.e2e.ts`: a note shows on a tile, the checklist doesn't change, the cloud question
+**Tests:** `apps/server/src/ai.test.ts`: the four answers, odd answers are `unsure`, not a JPEG, too big, no model for images, access · e2e `e2e/ai-publishing.e2e.ts`: a note shows on a tile, the checklist doesn't change, nothing is sent before **Send**, an edited prompt arrives
 **Docs:** ADR-0031 (pictures) · `wiki/Publishing.md`, `wiki/AI-Settings.md` (what is sent) · R18 in `plans/real-world-tests.md` gains a real photo, a render and a cropped photo · screenshots: Step 13
 **Checks:** `pnpm check:changed --step 12 --e2e e2e/ai-publishing.e2e.ts`
 **Done when:** the notes show and nothing else changes; the sent picture has no EXIF data
@@ -529,19 +665,19 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 **Status:** todo
 **Closing step:** yes (6.9.0's last step: every new 6.9.0 step goes above it, into its Needs and its Scope)
 **Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
-**Needs:** Steps 1 to 12 (1b, 5b, 5c, 5d, 6b, 8b, 9b, 9c and 10b included)
+**Needs:** Steps 1 to 12 (1b, 4b, 4c, 4d, 4e, 5b, 5c, 5d, 5e, 5f, 6b, 8b, 9b, 9c and 10b included)
 **Read first:** `e2e/list-cards.e2e.ts` (`LIST_ROUTES`, `seedLong`, the `for (const width of WIDTHS)` test) · `scripts/screenshots.shot.ts` · `packages/core/src/wikiRoutes.ts` · the Docs lines of Steps 2 to 12
 **Copy from:** `scripts/screenshots.shot.ts`, the `clients` shots (a list, an item, seeded data)
-**Scope:** Steps 1, 1b, 3, 6, 6b, 7 and 10 change no screen. Step 2 adds Settings → AI (a list and its dialog) and two rights in the role form; Steps 4 and 5 add the AI menu, the draft dialog and the suggested tags to the project form; Step 5b lines up the (i) of the switches in Settings → General, the user and role forms, a hub machine and the document editor; Step 5c keeps the buttons of the AI connection dialog on one line; Step 5d moves the AI switch to Settings → General, below Hub, and shows the AI tab only while it is on; Steps 8 and 8b add the Publishing page, its menu item, its switch in Settings → General and the project page's section; Steps 9, 9b, 9c and 10b make the listing page (form, images, checklist, publish section); Steps 11 and 12 add AI to it. No app change is planned: a fix is only what the tests find.
+**Scope:** Steps 1, 1b, 3, 4c, 4d, 6, 6b, 7 and 10 change no screen. Step 2 adds Settings → AI (a list and its dialog) and two rights in the role form; Steps 4 and 5 add the AI menu, the draft dialog and the suggested tags to the project form; Step 4b makes the AI button **Use AI**, a secondary button; Step 4e shows the prompt, editable, before anything is sent; Step 5e fills each tag with its color; Step 5f keeps a list on one line whatever its tags, with "+x" for the ones that don't fit; Step 5b lines up the (i) of the switches in Settings → General, the user and role forms, a hub machine and the document editor; Step 5c keeps the buttons of the AI connection dialog on one line; Step 5d moves the AI switch to Settings → General, below Hub, and shows the AI tab only while it is on; Steps 8 and 8b add the Publishing page, its menu item, its switch in Settings → General and the project page's section; Steps 9, 9b, 9c and 10b make the listing page (form, images, checklist, publish section); Steps 11 and 12 add AI to it. No app change is planned: a fix is only what the tests find.
 1. `LIST_ROUTES` gets `/publishing` and `/settings/ai`, and the listing page joins the item pages; `seedLong` turns the module on and makes a listing and an AI connection with long names (AI must be on, Step 5d, or `/settings/ai` lands on General). Check with `grep -rl "<DataTable" apps/web/src/pages`.
-2. Run `e2e/list-cards.e2e.ts`, `e2e/app.e2e.ts`, `e2e/settings-tabs.e2e.ts`, `e2e/ai-settings.e2e.ts`, `e2e/ai-project.e2e.ts`, `e2e/ai-publishing.e2e.ts` and `e2e/publishing.e2e.ts`. At 390 px the listing page is one column with the checklist on top. A failure: fix it in the page when it is a class or a column setting; anything bigger goes in the Doubts.
-3. Shots: `wiki-ai-settings`, `wiki-ai-draft`, `publishing`, `wiki-listing`, `wiki-listing-images`, `wiki-listing-checklist`, with AI on and a seeded project that has photos and a listing near ready (no real site pictures or logos). Then `pnpm screenshots`, and commit only the images that changed.
+2. Run `e2e/list-cards.e2e.ts`, `e2e/app.e2e.ts`, `e2e/settings-tabs.e2e.ts`, `e2e/ai-settings.e2e.ts`, `e2e/ai-project.e2e.ts`, `e2e/ai-publishing.e2e.ts`, `e2e/publishing.e2e.ts`, `e2e/tags-lists.e2e.ts` and `e2e/tags-setting.e2e.ts`. At 390 px the listing page is one column with the checklist on top. A failure: fix it in the page when it is a class or a column setting; anything bigger goes in the Doubts.
+3. Shots: `wiki-ai-settings`, `wiki-ai-prompt`, `wiki-ai-draft`, `publishing`, `wiki-listing`, `wiki-listing-images`, `wiki-listing-checklist`, with AI on, a few tags in different colors on the seeded rows, and a seeded project that has photos and a listing near ready (no real site pictures or logos). Then `pnpm screenshots`, and commit only the images that changed.
 4. The wiki pages Steps 2 to 12 changed match the new pictures, and each new picture is shown on its page with an alt text; fix a stale line where it is.
 **i18n:** none
-**Tests:** e2e: the seven specs above, passing
+**Tests:** e2e: the nine specs above, passing
 **Docs:** what Scope 3 and 4 find in `wiki/`, `docs/` and README · screenshots: yes, all (`pnpm screenshots`)
-**Checks:** `pnpm check:changed --step 13 --e2e e2e/list-cards.e2e.ts e2e/app.e2e.ts e2e/settings-tabs.e2e.ts e2e/ai-settings.e2e.ts e2e/ai-project.e2e.ts e2e/ai-publishing.e2e.ts e2e/publishing.e2e.ts`, then `pnpm wiki:check --strict`
-**Done when:** no list scrolls sideways at 390, 768, 1280 and 1440 px, the new ones included; the (i) of each switch in Settings → General is level with its label; the AI tab shows only with the AI switch on; `docs/images` shows 6.9.0's screens; `pnpm wiki:check --strict` passes
+**Checks:** `pnpm check:changed --step 13 --e2e e2e/list-cards.e2e.ts e2e/app.e2e.ts e2e/settings-tabs.e2e.ts e2e/ai-settings.e2e.ts e2e/ai-project.e2e.ts e2e/ai-publishing.e2e.ts e2e/publishing.e2e.ts e2e/tags-lists.e2e.ts e2e/tags-setting.e2e.ts`, then `pnpm wiki:check --strict`
+**Done when:** no list scrolls sideways at 390, 768, 1280 and 1440 px, the new ones included; the (i) of each switch in Settings → General is level with its label; the AI tab shows only with the AI switch on; no list breaks into several lines because of its tags; `docs/images` shows 6.9.0's screens; `pnpm wiki:check --strict` passes
 **Commit:** `test(lists): 6.9.0's screens, the sideways test and new screenshots`
 **Handoff:** -
 **Fix list:** -
