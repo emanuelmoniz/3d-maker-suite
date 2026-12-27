@@ -20,7 +20,7 @@ Only the plan in progress lives here. Earlier plans: 6.7.0 is in its release com
 | 9b | A listing's images: cover, real photos, profile photos and renders | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 9 | A listing's page: its texts and fields | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 8b | Publishing: pick the projects to publish, and the project page's Publishing section | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
-| 8 | Publishing: the module's switch, menu item and list | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 8 | Publishing: the module's switch, menu item and list | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 7 | Publishing: the listings (tables and API) | ✅ verified | none | - | Opus | High | Opus | High |
 | 6b | Publishing: MakerWorld's rules | ✅ verified | Qwen | high | Sonnet | Medium | Opus | High |
 | 6 | Publishing: a platform's definition and its checks (core) | ✅ verified | none | - | Opus | High | Opus | High |
@@ -609,7 +609,7 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 - Round 1 · verified · small fixes · added the test of a workstation's files (last scan, offline, touched, other bytes, gone); no screen changed
 
 ### Step 8 - Publishing: the module's switch, menu item and list
-**Status:** todo
+**Status:** verified
 **Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
 **Needs:** Steps 5b and 7
 **Read first:** `apps/web/src/shell/nav.ts` (`needsPref`) · `apps/web/src/shell/AppShell.tsx` (`useShown`) · `apps/web/src/shell/RouteGuard.tsx` (`ModuleSwitch`) · `apps/web/src/pages/settings/ServerSection.tsx` (`AccountingSwitch`) · `apps/web/src/pages/clients/ClientsPage.tsx` · `docs/wiki-guide.md`
@@ -626,9 +626,11 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 **Checks:** `pnpm check:changed --step 8 --e2e e2e/publishing.e2e.ts e2e/app.e2e.ts`
 **Done when:** the switch shows and hides the module; the list fits at 390 px; no flash of the menu item while loading
 **Commit:** `feat(publishing): the module, its switch and its list`
-**Handoff:** -
+**Handoff:**
+-
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · small fixes · PublishingSwitch called useIsAdmin after a short-circuit (conditional hook), moved above it; screens not opened in a browser, covered by the e2e no-horizontal-scroll checks
 
 ### Step 8b - Publishing: pick the projects to publish, and the project page's Publishing section
 **Status:** todo

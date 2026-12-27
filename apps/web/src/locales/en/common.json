@@ -345,6 +345,7 @@
     "updated": "Updated {{time}}"
   },
   "accountingOff": "Accounting is off. An admin can turn it on in Settings.",
+  "publishingOff": "Publishing is off. An admin can turn it on in Settings.",
   "pdf": {
     "page": "{{label}}, page {{page}} of {{pages}}",
     "error": "Couldn't show the PDF."

@@ -19,6 +19,7 @@ import {
   AccountsSwitch,
   AiSwitch,
   HubSwitch,
+  PublishingSwitch,
   ServerSection,
   StartAtLogin,
   ThisServer,
@@ -239,6 +240,7 @@ export function SettingsPage() {
             {can.hub && <HubSwitch />}
             {can.ai && <AiSwitch />}
             <AccountingSwitch />
+            <PublishingSwitch />
             <StartAtLogin />
             <div className="grid gap-1.5">
               <span className="font-medium">{t("settings:dataDir.label")}</span>

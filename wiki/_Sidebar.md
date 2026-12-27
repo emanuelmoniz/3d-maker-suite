@@ -39,6 +39,7 @@
 - [Prints](Prints.md)
 - [Filament review](Filament-Review.md)
 - [Prints settings](Prints-Settings.md)
+- [Publishing](Publishing.md)
 
 ### Accounting
 

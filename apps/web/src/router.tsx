@@ -73,6 +73,8 @@ import { PrintsPage } from "./pages/prints/PrintsPage.tsx";
 import { ProjectDetailPage } from "./pages/projects/ProjectDetailPage.tsx";
 import { ProjectCreatePage, ProjectEditPage } from "./pages/projects/ProjectFormPage.tsx";
 import { ProjectsPage } from "./pages/projects/ProjectsPage.tsx";
+import { PublicationPage } from "./pages/publishing/PublicationPage.tsx";
+import { PublishingPage } from "./pages/publishing/PublishingPage.tsx";
 import { QuoteCreatePage, QuoteEditPage } from "./pages/quotes/QuoteFormPage.tsx";
 import { QuotesPage } from "./pages/quotes/QuotesPage.tsx";
 import { SettingsPage } from "./pages/SettingsPage.tsx";
@@ -148,6 +150,7 @@ const built = [
   "/catalog",
   "/prints",
   "/projects",
+  "/publishing",
   "/quotes",
   "/orders",
   "/clients",
@@ -204,6 +207,7 @@ const configAccess = (
 };
 const PRINTS = crud("prints", "write", "/prints");
 const PROJECTS = crud("projects", "write", "/projects");
+const PUBLISHING = crud("projects", "write", "/publishing");
 const QUOTES = crud("costs", "write", "/quotes");
 const ORDERS = crud("costs", "write", "/orders");
 const CLIENTS = crud("costs", "write", "/clients");
@@ -706,6 +710,19 @@ const routes: AnyRoute[] = [
           loadNamespace("filament"), // spool names in the slicing setup
           loadNamespace("ai"), // the AI menu beside the project info
         ]),
+      component: component as () => ReactNode,
+    }),
+  ),
+  // Publishing (ADR-0032): the listings and, until Step 9, a listing's heading and status.
+  ...[
+    ["/publishing", PublishingPage, PUBLISHING.list],
+    ["/publishing/$id", PublicationPage, PUBLISHING.item],
+  ].map(([path, component, a]) =>
+    createRoute({
+      getParentRoute: () => root,
+      path: path as string,
+      ...access(a as RouteAccess),
+      loader: () => loadNamespace("publishing"),
       component: component as () => ReactNode,
     }),
   ),

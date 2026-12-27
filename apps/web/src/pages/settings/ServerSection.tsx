@@ -284,6 +284,26 @@ export function AccountingSwitch() {
 }
 
 /**
+ * The Publishing switch (ADR-0032, Step 8), Admin role only. Off by default: off hides the module's
+ * item and pages and keeps their data.
+ */
+export function PublishingSwitch() {
+  const { t } = useTranslation();
+  const { values, set } = usePrefsDraftContext();
+  const on = values?.publishingEnabled;
+  const admin = useIsAdmin();
+  if (on === undefined || !admin) return null;
+  return (
+    <Switch
+      label={t("settings:publishing.enabled")}
+      hint={t("settings:publishing.enabledHint")}
+      checked={on}
+      onChange={(e) => set({ publishingEnabled: e.target.checked })}
+    />
+  );
+}
+
+/**
  * The user accounts switch, Admin role only. Shown once an account exists (signed in) or while off.
  * Saving a change reloads (the page does): off has no session, on sends everyone to the login.
  * Off asks first, on Save (`confirm`).

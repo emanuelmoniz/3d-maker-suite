@@ -53,6 +53,7 @@ Some controls still act at once, because they are actions, not settings: switche
 | **Hub** | Lets other computers join this server, see [Hub](#hub) | Off |
 | **AI** | Shows or hides the AI tab and the AI buttons, see [AI](#ai) | Off |
 | **Accounting** | Shows or hides quotes, orders and clients, see [Accounting](#accounting) | On |
+| **Publishing** | Shows or hides the publishing module, see [Publishing](#publishing) | Off |
 | **Start at login** | Starts the app when you sign in to this computer. Shown only when your install can do it: the installed app and `pnpm start`. It is hidden in Docker and in `pnpm dev` | On |
 | **Data directory** | The folder that holds your database, photos and backups. Read only | `C:\Users\you\AppData\Roaming\3d-maker-suite` |
 
@@ -89,6 +90,12 @@ Turned off:
 - The link **Cost settings: wear and pricing** appears under the switch, for people who may change the wear count and the pricing defaults. The currency and the energy price moved to **General** above; the wear count still counts in every print's cost, so [Quotes settings](Quotes-Settings.md) stays open.
 
 Nothing is deleted. Turn it on again and everything is back.
+
+### Publishing
+
+The **Publishing** switch is for the Admin role and is off by default. It reads **Listings for model sites, with a checklist. Off hides them and keeps their data.**
+
+Turned on, the menu gains **Publishing** under Work and its address opens the [publishing list](Publishing.md#publishing-list). Turned off, the item is gone, its pages open the dashboard and say **Publishing is off. An admin can turn it on in Settings.** Nothing is deleted. See [Publishing](Publishing.md).
 
 ## Appearance
 

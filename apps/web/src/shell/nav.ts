@@ -1,3 +1,4 @@
+import type { Preferences } from "@3d-maker-suite/core";
 import {
   Bell,
   Calculator,
@@ -11,8 +12,21 @@ import {
   Printer,
   Settings,
   Spool,
+  Upload,
   Users,
 } from "lucide-react";
+
+/** A module's pref: `accountingEnabled` (on by default) or `publishingEnabled` (off by default). */
+export type ModulePref = "accountingEnabled" | "publishingEnabled";
+
+/**
+ * Whether a module is on: the saved value, or its default while the preferences are still loading
+ * (the code used to read "not loaded yet" as on for every module). Accounting starts on
+ * (ADR-0025), Publishing off (ADR-0032), so its item stays hidden until the answer arrives.
+ */
+export function moduleOn(values: Preferences | undefined, pref: ModulePref): boolean {
+  return values?.[pref] ?? pref === "accountingEnabled";
+}
 
 export type NavItem = {
   to: string;
@@ -24,7 +38,7 @@ export type NavItem = {
   /** Only for who may read this part of the data (the `catalog` permission). */
   needsRead?: "catalog";
   /** A module with a switch in Settings → General: off, the item and its pages are gone. */
-  needsPref?: "accountingEnabled";
+  needsPref?: ModulePref;
   /** Pages with their own address that still belong to this item (it stays highlighted). */
   alsoActive?: RegExp;
 };
@@ -86,6 +100,13 @@ export const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
         label: "nav:items.prints.label",
         description: "nav:items.prints.description",
         primary: true,
+      },
+      {
+        to: "/publishing",
+        icon: Upload,
+        label: "nav:items.publishing.label",
+        description: "nav:items.publishing.description",
+        needsPref: "publishingEnabled",
       },
     ],
   },

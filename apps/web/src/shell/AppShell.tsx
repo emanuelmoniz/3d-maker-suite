@@ -27,7 +27,14 @@ import { useIntegrations } from "../lib/integrations.ts";
 import { usePreferences } from "../lib/preferences.ts";
 import { useServerState, useSetServerState } from "../lib/serverState.ts";
 import { useDockerRollback, useUpdates, useVersion } from "../lib/updates.ts";
-import { ALL_ITEMS, NAV_GROUPS, type NavItem, SETTINGS_ITEM, SETTINGS_SUB_PAGES } from "./nav.ts";
+import {
+  ALL_ITEMS,
+  moduleOn,
+  NAV_GROUPS,
+  type NavItem,
+  SETTINGS_ITEM,
+  SETTINGS_SUB_PAGES,
+} from "./nav.ts";
 import { RouteGuard } from "./RouteGuard.tsx";
 import { ThemeToggle } from "./ThemeToggle.tsx";
 
@@ -52,11 +59,11 @@ function Badge({ to }: { to: string }) {
 }
 
 /** The items this account may see: Catalog needs `catalog` read; a switched-off module is gone. */
-function useShown(items: NavItem[]) {
+export function useShown(items: NavItem[]) {
   const catalog = useCan("catalog", "read");
   const values = usePreferences().data?.values;
   return items.filter(
-    (i) => (!i.needsRead || catalog) && (!i.needsPref || values?.[i.needsPref] !== false),
+    (i) => (!i.needsRead || catalog) && (!i.needsPref || moduleOn(values, i.needsPref)),
   );
 }
 

@@ -40,6 +40,7 @@ export const WIKI_PAGES = [
   "Prints",
   "Filament-Review",
   "Prints-Settings",
+  "Publishing",
   // Accounting
   "Quotes",
   "Quotes-Settings",
@@ -162,6 +163,9 @@ export const WIKI_ROUTES = {
   "/prints/review": { page: "Filament-Review", section: "review-table" },
   "/prints/settings": { page: "Prints-Settings", section: "general" },
   "/prints/settings/sources": { page: "Prints-Settings", section: "sources" },
+
+  "/publishing": { page: "Publishing", section: "publishing-list" },
+  "/publishing/$id": { page: "Publishing", section: "a-listing" },
 
   "/quotes": { page: "Quotes", section: "quotes-list" },
   "/quotes/new": { page: "Quotes", section: "quote-form" },

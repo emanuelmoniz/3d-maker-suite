@@ -1,0 +1,26 @@
+{
+  "loadError": "Couldn't load the listings. Is the server running?",
+  "list": {
+    "table": "Publishing",
+    "emptyTitle": "Nothing to publish yet",
+    "emptyBody": "Pick the projects you want to publish. Each gets a listing with a checklist of what is missing.",
+    "columns": {
+      "number": "#",
+      "project": "Project",
+      "platform": "Platform",
+      "status": "Status",
+      "missing": "Missing",
+      "published": "Published"
+    },
+    "openSite": "Open the listing on the site"
+  },
+  "status": {
+    "preparing": "Preparing",
+    "ready": "Ready",
+    "published": "Published",
+    "changed": "Changed since published"
+  },
+  "platforms": {
+    "makerworld": "MakerWorld"
+  }
+}

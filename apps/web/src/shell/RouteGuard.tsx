@@ -9,7 +9,7 @@ import { notifyDenied } from "../lib/api.ts";
 import { useRights } from "../lib/auth.ts";
 import { usePreferences } from "../lib/preferences.ts";
 import { type CfgAccess, cfgModule, type RouteAccess, verdict } from "../lib/routeAccess.ts";
-import { ALL_ITEMS } from "./nav.ts";
+import { ALL_ITEMS, moduleOn } from "./nav.ts";
 
 /** A module or admin area the person has no right to at all (6.2.0 Step 3f). */
 export function CantOpen() {
@@ -98,8 +98,15 @@ function ModuleSwitch({ children }: { children: ReactNode }) {
   // Quotes settings stays open: its currency, energy price and wear count in every print's cost.
   if (!pref || path.startsWith("/quotes/settings")) return children;
   if (isPending) return null;
-  if (data?.values[pref] !== false) return children;
-  return <Away to="/" params={{}} notice message="common:accountingOff" />;
+  if (moduleOn(data?.values, pref)) return children;
+  return (
+    <Away
+      to="/"
+      params={{}}
+      notice
+      message={pref === "accountingEnabled" ? "common:accountingOff" : "common:publishingOff"}
+    />
+  );
 }
 
 /**

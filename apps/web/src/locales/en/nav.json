@@ -14,6 +14,10 @@
     "maintenance": { "label": "Maintenance" },
     "filament": { "label": "Filament", "description": "Spools, materials and stock." },
     "prints": { "label": "Prints", "description": "Every print and how it went." },
+    "publishing": {
+      "label": "Publishing",
+      "description": "Get your projects ready for model sites."
+    },
     "projects": { "label": "Projects", "description": "Models, files and versions." },
     "quotes": {
       "label": "Quotes",

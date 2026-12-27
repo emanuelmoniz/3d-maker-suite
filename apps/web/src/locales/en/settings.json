@@ -742,6 +742,10 @@
     "taxIncludedHint": "What a new quote starts with. On: the price already holds the tax. Off: the tax is added to it.",
     "quotes": "Quotes"
   },
+  "publishing": {
+    "enabled": "Publishing",
+    "enabledHint": "Listings for model sites, with a checklist. Off hides them and keeps their data."
+  },
   "documents": {
     "title": "Documents",
     "new": "New template",
