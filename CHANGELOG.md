@@ -2,6 +2,37 @@
 
 All notable changes are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [6.9.0] - 2026-12-27
+
+Stable release of 6.9.0. Lists everything since 6.8.0. Back up before updating. Migrations 0184 to 0186 run on update: they add the AI connections and the publishing listings, and record where each tag in use can be used. Updating keeps all data. Connectors update to the hub's version. This release publishes the wiki and the documentation site.
+
+### Added
+- **AI, optional and off by default**: a switch in Settings → General, and connections in Settings → AI to a model on your network or in the cloud (OpenAI-compatible or Claude), with an encrypted key that never shows again. Only the Admin role can use it at first
+- **AI on a project**: write the README, improve, shorten and translate it, and suggest tags. Every action shows its whole prompt, which you can edit, before anything is sent, and only Save keeps the result
+- **Publishing, optional and off by default**: a listing per project and platform (MakerWorld first) with its texts, images by role and a checklist of what the platform asks. Download the files, copy each text and mark it as published. The app never uploads; you post it yourself
+- **AI on a listing**: titles, description, tags and print profile text, and advice on its photos from a model that reads images
+- **Tags**: Settings → Tags lists every tag, where it can be used and how much it is used; quotes, orders and users can be tagged; a new Manage tags right (Admin)
+
+### Changed
+- One searchable field finds, adds or creates a tag, and an item's page shows only its own tags, as pills in their color
+- A list's tags never turn a one-line list into cards: what fits shows, the rest behind +x
+- A project's page shows its tags under the name and its owner beside the folder, with a Publish button in the header
+- Tabs that don't fit go under More
+- Deleting a row in a list is always the red trash icon
+- Cards on a page are spaced evenly
+
+### Fixed
+- A switch's hint icon lines up with its label
+- A long tag no longer makes a page scroll sideways on a phone, and tag pills center their name
+
+### Filament data
+Filament data: Open Filament Database 2026.12.26.
+
+### Not tested on real hardware
+- One local model and one cloud key: a README, a translation, Stop and the photo check (R18)
+- Publishing one real model on MakerWorld; its limits are assumed where the site couldn't be read (R19)
+- The items still open from earlier releases (R1 to R17), as listed in `plans/real-world-tests.md`
+
 ## [6.8.0] - 2026-12-23
 
 Stable release of 6.8.0. Lists everything since 6.7.0; the notes merge the sections of its two pre-releases (6.8.0-alpha.1 and alpha.2). Back up before updating. Migrations 0182 and 0183 run on update: they rebuild the logs and alerts tables. Updating keeps all other data. Connectors update to the hub's version. This release publishes the wiki and the documentation site.

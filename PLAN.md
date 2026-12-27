@@ -10,7 +10,7 @@ Only the plan in progress lives here. Earlier plans: 6.7.0 is in its release com
 
 | Step | Title | Status | Local builder | Effort | Claude builder | Effort | Verifier | Effort |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Release 6.9.0 | Docs, push & stable release | todo | none | - | Haiku | Low | none | - |
+| Release 6.9.0 | Docs, push & stable release | ✅ verified | none | - | Haiku | Low | none | - |
 | 14 | Closing: the listing and project pages and the lists' actions (Steps 12c to 12i), the sideways test and new screenshots | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 13 | Closing: 6.9.0's screens (Steps 1 to 12b), the sideways test and new screenshots | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 12i | The rule for a list's row actions and bulk actions, in the design system and checked | ✅ verified | Qwen | high | Sonnet | Medium | Opus | High |
@@ -1073,7 +1073,7 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 - Round 1 · verified · small fixes · the tag picker's pill pushed a form sideways at 390 px with a long tag; the long-values test now gives its project a folder and an owner and checks its edit page. Looked at the project, its edit page and the listing at 1280 and 390 px, light and dark.
 
 ### Release 6.9.0 - Docs, push & stable release
-**Status:** todo
+**Status:** verified
 **Local builder:** none · **Claude builder:** Haiku · Low · **Verifier:** none (the release checks are its verification)
 **Scope:** `/release stable 6.9.0`: CHANGELOG (everything since 6.8.0), version `6.9.0` in root, `apps/*` and `packages/*`, README Status line, docs naming the version, `pnpm filaments:update`, `pnpm version:check`, the full suite by the timeout rules. Commit on `dev`, fast-forward `main` to `dev`, push both, tag `v6.9.0` on `main`. Check the run, the release and the wiki.
 **Done when:** Steps 1 to 14 are `verified`; `main`, `dev` and the tag are pushed; the workflow is green; the release is the latest.
