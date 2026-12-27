@@ -29,7 +29,9 @@ export function TagChip({
     <span
       data-chip
       className={cx(
-        "inline-flex max-w-full whitespace-nowrap rounded-full border border-border px-2 py-0.5 text-xs",
+        "inline-flex max-w-full items-center whitespace-nowrap rounded-full border border-border text-xs",
+        // The **x** is taller than the text: it sets the pill's height and sits close to the edge.
+        onRemove ? "pr-0.5 pl-2" : "px-2 py-0.5",
         className,
       )}
       style={tagColors(tag.color)}

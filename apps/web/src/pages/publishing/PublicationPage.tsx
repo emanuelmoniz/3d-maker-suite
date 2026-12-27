@@ -532,7 +532,7 @@ function PublicationForm({
               </div>
             </div>
             <fieldset id="field-tags" className="grid gap-2">
-              <legend className="font-medium">{t("publishing:form.tags")}</legend>
+              <legend className="mb-1.5 font-medium">{t("publishing:form.tags")}</legend>
               {values.tags.length > 0 && (
                 <ul className="flex flex-wrap gap-1.5">
                   {values.tags.map((tag) => (
@@ -636,7 +636,7 @@ function PublicationForm({
               {lengthNote(tagField.length, tagMax)}
             </fieldset>
             <fieldset id="field-files" className="grid gap-2">
-              <legend className="font-medium">{t("publishing:form.files")}</legend>
+              <legend className="mb-1.5 font-medium">{t("publishing:form.files")}</legend>
               {modelFiles.length ? (
                 // Only the files not added yet: the added ones are the rows under the picker.
                 readOnly ? null : (
