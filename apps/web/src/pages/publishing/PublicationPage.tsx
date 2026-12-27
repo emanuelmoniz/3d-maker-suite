@@ -2,6 +2,7 @@ import type {
   Project,
   ProjectDetail,
   Publication,
+  PublishFacts,
   PublishPlatform,
   UploadType,
 } from "@3d-maker-suite/core";
@@ -25,8 +26,10 @@ import { Section } from "../../components/Section.tsx";
 import { Switch } from "../../components/Switch.tsx";
 import { useDraft } from "../../lib/draft.ts";
 import { formatDuration, formatList, formatWeight } from "../../lib/format.ts";
+import { usePrintsOfProject } from "../../lib/prints.ts";
 import { useProject } from "../../lib/projects.ts";
 import { usePatchPublication, usePlatforms, usePublication } from "../../lib/publishing.ts";
+import { Checklist } from "./Checklist.tsx";
 import { ListingImages } from "./ListingImages.tsx";
 import { OPTION_LABELS, STATUS_LABELS, STATUS_TONES } from "./platformLabels.ts";
 
@@ -130,6 +133,27 @@ function PublicationForm({
   const [tagField, setTagField] = useState("");
   const [askingFill, setAskingFill] = useState(false);
 
+  // The checks' facts of the project: its files and models, and its good prints.
+  const prints = usePrintsOfProject(project?.id ?? "");
+  const facts: PublishFacts = {
+    files: project?.meta.files ?? [],
+    models: (project?.meta.models ?? []).map((m) => ({
+      file: m.file,
+      designTitle: m.designTitle,
+    })),
+    successfulPrints: (prints.data?.items ?? []).filter(
+      (p) => p.outcome === "success" && !p.archivedAt,
+    ).length,
+  };
+
+  // A tick of a confirm line or a banned word made fine; saved with the page's save bar.
+  const toggle = (id: string) =>
+    set({
+      confirmations: values.confirmations.includes(id)
+        ? values.confirmations.filter((x) => x !== id)
+        : [...values.confirmations, id],
+    });
+
   const titleMax = textMax(platform, "title");
   const tagMax = itemMax(platform, "tags");
 
@@ -188,6 +212,7 @@ function PublicationForm({
         profileTitle: values.profileTitle,
         profileDescription: values.profileDescription,
         options: values.options,
+        confirmations: values.confirmations,
       })
       .then(() => draft.reset())
       .catch(() => {}); // the error shows via patch.error
@@ -201,292 +226,326 @@ function PublicationForm({
         description={<ProjectRef id={data.projectId} />}
         backTo={{ to: "/publishing" }}
       />
-      <form onSubmit={onSubmit} className="grid gap-4">
-        <Section title={t("publishing:form.listing")}>
-          <div className={formGrid}>
-            <FormField
-              label={t("publishing:form.title")}
-              note={lengthNote(values.title.length, titleMax)}
-            >
-              {(p) => (
-                <input
-                  {...p}
-                  className={inputClass}
-                  value={values.title}
-                  disabled={readOnly}
-                  onChange={(e) => set({ title: e.target.value })}
-                />
-              )}
-            </FormField>
-            <FormField label={t("publishing:form.category")}>
-              {(p) =>
-                platform?.categories ? (
+      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_22rem] xl:items-start">
+        {platform && (
+          <Checklist
+            className="min-w-0 xl:order-2"
+            platform={platform}
+            values={values}
+            facts={facts}
+            readOnly={readOnly}
+            onToggle={toggle}
+          />
+        )}
+        <form onSubmit={onSubmit} className="grid gap-4 xl:order-1">
+          <Section title={t("publishing:form.listing")}>
+            <div className={formGrid}>
+              {/* The ids are the checklist's jump targets: a line links to its field. */}
+              <div id="field-title">
+                <FormField
+                  label={t("publishing:form.title")}
+                  note={lengthNote(values.title.length, titleMax)}
+                >
+                  {(p) => (
+                    <input
+                      {...p}
+                      className={inputClass}
+                      value={values.title}
+                      disabled={readOnly}
+                      onChange={(e) => set({ title: e.target.value })}
+                    />
+                  )}
+                </FormField>
+              </div>
+              <div id="field-category">
+                <FormField label={t("publishing:form.category")}>
+                  {(p) =>
+                    platform?.categories ? (
+                      <Combobox
+                        {...p}
+                        value={values.category ?? ""}
+                        onChange={(v) => set({ category: v })}
+                        disabled={readOnly}
+                        options={platform.categories.map((c) => ({ value: c, label: c }))}
+                      />
+                    ) : (
+                      <input
+                        {...p}
+                        className={inputClass}
+                        value={values.category ?? ""}
+                        disabled={readOnly}
+                        onChange={(e) => set({ category: e.target.value })}
+                      />
+                    )
+                  }
+                </FormField>
+              </div>
+              <div id="field-licence">
+                <FormField label={t("publishing:form.licence")}>
+                  {(p) => (
+                    <Combobox
+                      {...p}
+                      value={values.licence ?? ""}
+                      onChange={(v) => set({ licence: v || null })}
+                      disabled={readOnly}
+                      options={[
+                        { value: "", label: t("publishing:form.none") },
+                        ...(platform?.licences ?? [])
+                          .filter((l) => !l.onlyWith || values.options.includes(l.onlyWith))
+                          .map((l) => ({ value: l.id, label: l.name })),
+                      ]}
+                    />
+                  )}
+                </FormField>
+              </div>
+              <div id="field-visibility">
+                <FormField label={t("publishing:form.visibility")}>
+                  {(p) =>
+                    platform ? (
+                      <Combobox
+                        {...p}
+                        value={values.visibility ?? ""}
+                        onChange={(v) => set({ visibility: v || null })}
+                        disabled={readOnly}
+                        options={[
+                          { value: "", label: t("publishing:form.none") },
+                          ...platform.visibilities.map((v) => ({ value: v, label: v })),
+                        ]}
+                      />
+                    ) : (
+                      <input
+                        {...p}
+                        className={inputClass}
+                        value={values.visibility ?? ""}
+                        disabled={readOnly}
+                        onChange={(e) => set({ visibility: e.target.value })}
+                      />
+                    )
+                  }
+                </FormField>
+              </div>
+              <FormField label={t("publishing:form.source")}>
+                {(p) => (
                   <Combobox
                     {...p}
-                    value={values.category ?? ""}
-                    onChange={(v) => set({ category: v })}
-                    disabled={readOnly}
-                    options={platform.categories.map((c) => ({ value: c, label: c }))}
-                  />
-                ) : (
-                  <input
-                    {...p}
-                    className={inputClass}
-                    value={values.category ?? ""}
-                    disabled={readOnly}
-                    onChange={(e) => set({ category: e.target.value })}
-                  />
-                )
-              }
-            </FormField>
-            <FormField label={t("publishing:form.licence")}>
-              {(p) => (
-                <Combobox
-                  {...p}
-                  value={values.licence ?? ""}
-                  onChange={(v) => set({ licence: v || null })}
-                  disabled={readOnly}
-                  options={[
-                    { value: "", label: t("publishing:form.none") },
-                    ...(platform?.licences ?? [])
-                      .filter((l) => !l.onlyWith || values.options.includes(l.onlyWith))
-                      .map((l) => ({ value: l.id, label: l.name })),
-                  ]}
-                />
-              )}
-            </FormField>
-            <FormField label={t("publishing:form.visibility")}>
-              {(p) =>
-                platform ? (
-                  <Combobox
-                    {...p}
-                    value={values.visibility ?? ""}
-                    onChange={(v) => set({ visibility: v || null })}
+                    value={values.uploadType}
+                    onChange={(v) => set({ uploadType: v as UploadType })}
                     disabled={readOnly}
                     options={[
-                      { value: "", label: t("publishing:form.none") },
-                      ...platform.visibilities.map((v) => ({ value: v, label: v })),
+                      { value: "original", label: t("publishing:form.original") },
+                      { value: "remix", label: t("publishing:form.remix") },
                     ]}
-                  />
-                ) : (
-                  <input
-                    {...p}
-                    className={inputClass}
-                    value={values.visibility ?? ""}
-                    disabled={readOnly}
-                    onChange={(e) => set({ visibility: e.target.value })}
-                  />
-                )
-              }
-            </FormField>
-            <FormField label={t("publishing:form.source")}>
-              {(p) => (
-                <Combobox
-                  {...p}
-                  value={values.uploadType}
-                  onChange={(v) => set({ uploadType: v as UploadType })}
-                  disabled={readOnly}
-                  options={[
-                    { value: "original", label: t("publishing:form.original") },
-                    { value: "remix", label: t("publishing:form.remix") },
-                  ]}
-                />
-              )}
-            </FormField>
-            {values.uploadType === "remix" && (
-              <FormField label={t("publishing:form.sourceLink")}>
-                {(p) => (
-                  <input
-                    {...p}
-                    className={inputClass}
-                    type="url"
-                    value={values.sourceLink ?? ""}
-                    disabled={readOnly}
-                    onChange={(e) => set({ sourceLink: e.target.value })}
                   />
                 )}
               </FormField>
-            )}
-          </div>
-          <div className="grid gap-2">
-            <MarkdownEditor
-              value={values.description ?? ""}
-              onChange={(v) => set({ description: v })}
-              label={t("publishing:form.description")}
-              disabled={readOnly}
-            />
-            <Button
-              className="justify-self-start"
-              disabled={readOnly || !project}
-              onClick={() => (values.description?.trim() ? setAskingFill(true) : fill())}
-            >
-              {t("publishing:form.fill")}
-            </Button>
-          </div>
-          <fieldset className="grid gap-2">
-            <legend className="font-medium">{t("publishing:form.tags")}</legend>
-            {values.tags.length > 0 && (
-              <ul className="flex flex-wrap gap-1.5">
-                {values.tags.map((tag) => (
-                  <li
-                    key={tag}
-                    className="inline-flex items-center gap-1 rounded-full border border-border bg-surface px-3 py-0.5 text-xs"
-                  >
-                    {tag}
-                    {!readOnly && (
-                      <IconButton
-                        label={t("publishing:form.tagsRemove", { tag })}
-                        onClick={() => set({ tags: values.tags.filter((x) => x !== tag) })}
-                      >
-                        <X className="size-3" aria-hidden />
-                      </IconButton>
+              {values.uploadType === "remix" && (
+                <div id="field-sourceLink">
+                  <FormField label={t("publishing:form.sourceLink")}>
+                    {(p) => (
+                      <input
+                        {...p}
+                        className={inputClass}
+                        type="url"
+                        value={values.sourceLink ?? ""}
+                        disabled={readOnly}
+                        onChange={(e) => set({ sourceLink: e.target.value })}
+                      />
                     )}
-                  </li>
-                ))}
-              </ul>
-            )}
-            <div className="flex max-w-md gap-2">
-              <input
-                className={inputClass}
-                value={tagField}
+                  </FormField>
+                </div>
+              )}
+            </div>
+            <div id="field-description" className="grid gap-2">
+              <MarkdownEditor
+                value={values.description ?? ""}
+                onChange={(v) => set({ description: v })}
+                label={t("publishing:form.description")}
                 disabled={readOnly}
-                aria-label={t("publishing:form.tags")}
-                onChange={(e) => setTagField(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key !== "Enter") return;
-                  e.preventDefault();
-                  addTag();
-                }}
               />
-              <Button className="shrink-0" onClick={addTag} disabled={readOnly || !tagField.trim()}>
-                <Plus className="size-4" aria-hidden />
-                {t("publishing:form.tagsAdd")}
+              <Button
+                className="justify-self-start"
+                disabled={readOnly || !project}
+                onClick={() => (values.description?.trim() ? setAskingFill(true) : fill())}
+              >
+                {t("publishing:form.fill")}
               </Button>
             </div>
-            {lengthNote(tagField.length, tagMax)}
-          </fieldset>
-          <fieldset className="grid gap-2">
-            <legend className="font-medium">{t("publishing:form.files")}</legend>
-            {modelFiles.length ? (
-              <div className="grid gap-1.5">
-                {modelFiles.map((f) => (
-                  <label key={f.path} className="inline-flex cursor-pointer items-center gap-2">
-                    <input
-                      type="checkbox"
-                      checked={values.files.includes(f.path)}
+            <fieldset id="field-tags" className="grid gap-2">
+              <legend className="font-medium">{t("publishing:form.tags")}</legend>
+              {values.tags.length > 0 && (
+                <ul className="flex flex-wrap gap-1.5">
+                  {values.tags.map((tag) => (
+                    <li
+                      key={tag}
+                      className="inline-flex items-center gap-1 rounded-full border border-border bg-surface px-3 py-0.5 text-xs"
+                    >
+                      {tag}
+                      {!readOnly && (
+                        <IconButton
+                          label={t("publishing:form.tagsRemove", { tag })}
+                          onClick={() => set({ tags: values.tags.filter((x) => x !== tag) })}
+                        >
+                          <X className="size-3" aria-hidden />
+                        </IconButton>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <div className="flex max-w-md gap-2">
+                <input
+                  className={inputClass}
+                  value={tagField}
+                  disabled={readOnly}
+                  aria-label={t("publishing:form.tags")}
+                  onChange={(e) => setTagField(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key !== "Enter") return;
+                    e.preventDefault();
+                    addTag();
+                  }}
+                />
+                <Button
+                  className="shrink-0"
+                  onClick={addTag}
+                  disabled={readOnly || !tagField.trim()}
+                >
+                  <Plus className="size-4" aria-hidden />
+                  {t("publishing:form.tagsAdd")}
+                </Button>
+              </div>
+              {lengthNote(tagField.length, tagMax)}
+            </fieldset>
+            <fieldset id="field-files" className="grid gap-2">
+              <legend className="font-medium">{t("publishing:form.files")}</legend>
+              {modelFiles.length ? (
+                <div className="grid gap-1.5">
+                  {modelFiles.map((f) => (
+                    <label key={f.path} className="inline-flex cursor-pointer items-center gap-2">
+                      <input
+                        type="checkbox"
+                        checked={values.files.includes(f.path)}
+                        disabled={readOnly}
+                        onChange={(e) =>
+                          set({
+                            files: e.target.checked
+                              ? [...values.files, f.path]
+                              : values.files.filter((x) => x !== f.path),
+                          })
+                        }
+                      />
+                      {f.path}
+                    </label>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-muted">{t("publishing:form.noFiles")}</p>
+              )}
+            </fieldset>
+            {platform && platform.options.length > 0 && (
+              <div className="flex flex-wrap gap-x-6 gap-y-2">
+                {platform.options.map((o) => {
+                  const label = OPTION_LABELS[o.id];
+                  return (
+                    <Switch
+                      key={o.id}
+                      label={label ? t(label) : o.id}
+                      checked={values.options.includes(o.id)}
                       disabled={readOnly}
                       onChange={(e) =>
                         set({
-                          files: e.target.checked
-                            ? [...values.files, f.path]
-                            : values.files.filter((x) => x !== f.path),
+                          options: e.target.checked
+                            ? [...values.options, o.id]
+                            : values.options.filter((x) => x !== o.id),
                         })
                       }
                     />
-                    {f.path}
-                  </label>
-                ))}
+                  );
+                })}
               </div>
-            ) : (
-              <p className="text-muted">{t("publishing:form.noFiles")}</p>
             )}
-          </fieldset>
-          {platform && platform.options.length > 0 && (
-            <div className="flex flex-wrap gap-x-6 gap-y-2">
-              {platform.options.map((o) => {
-                const label = OPTION_LABELS[o.id];
-                return (
-                  <Switch
-                    key={o.id}
-                    label={label ? t(label) : o.id}
-                    checked={values.options.includes(o.id)}
-                    disabled={readOnly}
-                    onChange={(e) =>
-                      set({
-                        options: e.target.checked
-                          ? [...values.options, o.id]
-                          : values.options.filter((x) => x !== o.id),
-                      })
-                    }
-                  />
-                );
-              })}
-            </div>
-          )}
-        </Section>
-        <Section title={t("publishing:form.profile")}>
-          <Switch
-            label={t("publishing:form.withProfile")}
-            checked={values.withProfile}
-            disabled={readOnly}
-            onChange={(e) => set({ withProfile: e.target.checked })}
-          />
-          {values.withProfile && (
-            <div className="grid gap-4">
-              <FormField label={t("publishing:form.profileFile")}>
-                {(p) => (
-                  <Combobox
-                    {...p}
-                    value={values.profileFile ?? ""}
-                    onChange={(v) => set({ profileFile: v || null })}
-                    disabled={readOnly}
-                    options={[{ value: "", label: t("publishing:form.none") }, ...profileOptions]}
-                  />
-                )}
-              </FormField>
-              {model && (
-                <div className="grid gap-1 text-sm text-muted">
-                  {modelLines(model, t).map((line) => (
-                    <p key={line}>{line}</p>
-                  ))}
-                </div>
-              )}
-              <FormField label={t("publishing:form.profileTitle")}>
-                {(p) => (
-                  <input
-                    {...p}
-                    className={inputClass}
-                    value={values.profileTitle ?? ""}
-                    disabled={readOnly}
-                    onChange={(e) => set({ profileTitle: e.target.value })}
-                  />
-                )}
-              </FormField>
-              <MarkdownEditor
-                value={values.profileDescription ?? ""}
-                onChange={(v) => set({ profileDescription: v })}
-                label={t("publishing:form.profileDescription")}
-                disabled={readOnly}
-              />
-            </div>
-          )}
-        </Section>
-        {project && (
-          <Section title={t("publishing:images.title")}>
-            <ListingImages
-              project={project}
-              images={values.images}
-              onChange={(images) => set({ images })}
-              platform={platform}
-              withProfile={values.withProfile}
-              readOnly={readOnly}
-            />
           </Section>
-        )}
-        {patch.isError && (
-          <p role="alert" className="text-bad">
-            {t("publishing:form.saveError")}
-          </p>
-        )}
-        {!readOnly && (
-          <SaveBar
-            dirty={draft.dirty}
-            busy={patch.isPending}
-            saveLabel={t("common:actions.save")}
-            onCancel={back}
-          />
-        )}
-      </form>
+          <Section title={t("publishing:form.profile")}>
+            <Switch
+              label={t("publishing:form.withProfile")}
+              checked={values.withProfile}
+              disabled={readOnly}
+              onChange={(e) => set({ withProfile: e.target.checked })}
+            />
+            {values.withProfile && (
+              <div className="grid gap-4">
+                <div id="field-profileFile">
+                  <FormField label={t("publishing:form.profileFile")}>
+                    {(p) => (
+                      <Combobox
+                        {...p}
+                        value={values.profileFile ?? ""}
+                        onChange={(v) => set({ profileFile: v || null })}
+                        disabled={readOnly}
+                        options={[
+                          { value: "", label: t("publishing:form.none") },
+                          ...profileOptions,
+                        ]}
+                      />
+                    )}
+                  </FormField>
+                </div>
+                {model && (
+                  <div className="grid gap-1 text-sm text-muted">
+                    {modelLines(model, t).map((line) => (
+                      <p key={line}>{line}</p>
+                    ))}
+                  </div>
+                )}
+                <div id="field-profileTitle">
+                  <FormField label={t("publishing:form.profileTitle")}>
+                    {(p) => (
+                      <input
+                        {...p}
+                        className={inputClass}
+                        value={values.profileTitle ?? ""}
+                        disabled={readOnly}
+                        onChange={(e) => set({ profileTitle: e.target.value })}
+                      />
+                    )}
+                  </FormField>
+                </div>
+                <MarkdownEditor
+                  value={values.profileDescription ?? ""}
+                  onChange={(v) => set({ profileDescription: v })}
+                  label={t("publishing:form.profileDescription")}
+                  disabled={readOnly}
+                />
+              </div>
+            )}
+          </Section>
+          {project && (
+            <Section title={t("publishing:images.title")}>
+              <ListingImages
+                project={project}
+                images={values.images}
+                onChange={(images) => set({ images })}
+                platform={platform}
+                withProfile={values.withProfile}
+                readOnly={readOnly}
+              />
+            </Section>
+          )}
+          {patch.isError && (
+            <p role="alert" className="text-bad">
+              {t("publishing:form.saveError")}
+            </p>
+          )}
+          {!readOnly && (
+            <SaveBar
+              dirty={draft.dirty}
+              busy={patch.isPending}
+              saveLabel={t("common:actions.save")}
+              onCancel={back}
+            />
+          )}
+        </form>
+      </div>
       <ConfirmDialog
         open={askingFill}
         title={t("publishing:form.fillReplace")}

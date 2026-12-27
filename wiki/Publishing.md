@@ -41,3 +41,42 @@ Each tile has the full-screen viewer, **Move to…** (another role), left and ri
 **Add images** in a group takes the project's own images (search, several at a time) or **Upload**: uploads land in the project's `photos` folder (`renders` for renders), made when missing; a name that already exists gets a number, never a replace. The picture's size is read in the browser and saved with the listing. SVG and GIF can't be a cover or a photo, so they aren't offered there.
 
 An image whose file is gone shows a placeholder and its name, with remove. A project on an offline workstation offers only the images the server has, and uploads are off until the device is back. All of it is part of the page's form and the one save bar.
+
+### The listing's checklist
+
+The **Checklist** card runs the platform's rules on the form's current values, so it follows your typing: a line is done, or it says what is missing (**1 of 3 real photos**). It sits beside the form on wide screens and above it on narrower ones, and starts open while a required rule is missing.
+
+Three groups — **Required**, **Recommended**, **Optional** — each with its count done. A line links to its field or image group and jumps to it. Ticked lines (a `confirm` rule, such as the cover matching the real print) are checkboxes you tick yourself; they save with the page's one save bar. A banned word found in your profile title shows the word and offers **This is fine**, which ticks it too. Icon and text both say the state, never color alone. A rule the site hasn't confirmed says **Not confirmed by the site** and counts as recommended whatever its level.
+
+Under the list: **Rules checked on** the day the platform's rules were last compared with the sources, and the sources themselves as links in a new tab.
+
+#### MakerWorld's rules
+
+| Rule | Level |
+| --- | --- |
+| Title is filled in and within 50 characters | Required |
+| Category, licence and visibility are chosen; description is filled in | Required |
+| Tags: each within 100 characters, at most 10 | Required |
+| Model files are an accepted format (3MF, STL, STEP, OBJ, …) | Required |
+| At least 1 cover and 3 real photos | Required |
+| Cover shows the complete model and matches the print *(tick)* | Required |
+| Photos are real, of your own print, from different angles *(tick)* | Required |
+| Photos are finished, complete and sharp, not cropped *(tick)* | Required |
+| With a profile: 3MF profile file, profile photo, title without banned words, photo shows the file's colors *(tick)* | Required |
+| Remix: source link and a licence that allows it *(tick)* | Required |
+| Made mainly with AI: labelled *(tick)* | Required |
+| Exclusive program: its rules *(tick)* | Required |
+| Tags filled in; at least one successful print of the model | Recommended |
+| Files are your own design | Recommended |
+| Cover is 4:3 or 3:4 — not confirmed by the site | Recommended |
+| With a profile: cloud slice limits (Bambu presets, under 5 min per plate) *(tick)* | Recommended |
+| Extras: bill of materials, assembly guide, video *(tick)* | Optional |
+
+Sources, compared on 2026-12-27; the card links them in a new tab:
+
+- [Model upload guidelines](https://wiki.bambulab.com/en/makerworld/tutorials/model-upload-guidelines)
+- [How to upload models](https://wiki.bambulab.com/en/makerworld/tutorials/how-to-upload-models)
+- [Print profile upload](https://wiki.bambulab.com/en/makerworld/tutorials/print-profile-upload)
+- [Exclusive model guideline](https://wiki.bambulab.com/en/makerworld/tutorials/exclusive-model-guideline)
+- [MakerWorld news](https://makerworld.com/en/community/post/1934883)
+- [Community guidelines](https://makerworld.com/en/community-guidelines)

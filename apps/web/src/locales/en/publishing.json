@@ -111,5 +111,50 @@
     "plates_other": "{{count, number}} plates",
     "time": "Print time: {{time}}",
     "weight": "Filament: {{weight}}"
+  },
+  "checks": {
+    "title": "Checklist",
+    "required": "Required",
+    "recommended": "Recommended",
+    "optional": "Optional",
+    "count": "{{done, number}} of {{total, number}} done",
+    "unconfirmed": "Not confirmed by the site",
+    "fine": "This is fine",
+    "done": "Done:",
+    "missing": "Still to do:",
+    "checkedOn": "Rules checked on {{date}}"
+  },
+  "makerworld": {
+    "checks": {
+      "titleFilled": "The listing has a title.",
+      "categoryFilled": "The listing has a category.",
+      "licenceFilled": "The listing has a licence.",
+      "visibilityFilled": "The listing has a visibility.",
+      "descriptionFilled": "The listing has a description.",
+      "titleLength": "The title fits the site's limit.",
+      "tagLength": "Each tag fits the site's limit.",
+      "tagCount": "The tag count is within the site's limit.",
+      "modelFileType": "The model files are types the site accepts.",
+      "coverCount": "The listing has a cover image.",
+      "photoCount": "The listing has enough real photos.",
+      "coverMatches": "The cover shows the complete model and looks like the real print.",
+      "photosReal": "These are photos I took of my own print, from different angles.",
+      "photosComplete": "The photos are finished, complete and sharp, not cropped.",
+      "profileFileType": "The profile file is a 3MF.",
+      "profilePhotoCount": "The listing has a profile photo.",
+      "profileTitleFilled": "The profile has a title.",
+      "profileTitleWords": "The profile title avoids the site's banned words.",
+      "profileColors": "The profile photo shows the file's colors.",
+      "sourceLinkFilled": "The remix names its source model.",
+      "remixLicence": "The source's licence allows the remix, and share-alike keeps the same one.",
+      "aiLabelled": "The listing says it was made mainly with AI.",
+      "exclusiveRules": "The model meets the exclusive program's rules.",
+      "tagsFilled": "The listing has tags.",
+      "printed": "The project has a print that finished well.",
+      "fileOrigin": "The model file is my own design, not from another designer.",
+      "coverRatio": "The cover fits the site's picture ratios.",
+      "cloudSlice": "The profile can be sliced on the site.",
+      "extras": "Extras like a bill of materials, an assembly guide or a video are added."
+    }
   }
 }

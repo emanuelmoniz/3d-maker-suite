@@ -125,7 +125,13 @@ function Group({
     .map((f) => ({ id: f.path, label: f.path }));
 
   return (
-    <section aria-labelledby={`images-${role}`} className="grid gap-2">
+    // The id is the checklist's jump target for this role's lines; tabIndex lets it take focus.
+    <section
+      id={`group-${role}`}
+      tabIndex={-1}
+      aria-labelledby={`images-${role}`}
+      className="grid gap-2"
+    >
       <h3 id={`images-${role}`} className="font-medium">
         {label}{" "}
         <span className="text-muted">
@@ -361,12 +367,8 @@ export function ListingImages({
   const url = (path: string) => projectImageUrl(project.id, path);
   const roles = ROLES.filter((r) => r !== "profilePhoto" || withProfile);
 
-  /** Adds one image to its group; its size is read in the browser and saved when it arrives. */
-  const addEntry = (role: ImageRole, path: string) => {
-    onChange([
-      ...latest.current,
-      { path, role, width: null, height: null, sort: latest.current.length },
-    ]);
+  /** Reads an added image's size in the browser and saves it when it arrives. */
+  const readSize = (role: ImageRole, path: string) => {
     void sizeOf(url(path)).then(({ width, height }) => {
       onChange(
         latest.current.map((im) =>
@@ -376,8 +378,31 @@ export function ListingImages({
     });
   };
 
+  /** Adds one image to its group; uploads use this, one at a time between awaits. */
+  const addEntry = (role: ImageRole, path: string) => {
+    onChange([
+      ...latest.current,
+      { path, role, width: null, height: null, sort: latest.current.length },
+    ]);
+    readSize(role, path);
+  };
+
+  /**
+   * Adds several images in one change: `latest.current` only updates on a render, so a loop of
+   * single adds would keep just the last.
+   */
   const add = (role: ImageRole, paths: string[]) => {
-    for (const p of paths) addEntry(role, p);
+    onChange([
+      ...latest.current,
+      ...paths.map((path, i) => ({
+        path,
+        role,
+        width: null,
+        height: null,
+        sort: latest.current.length + i,
+      })),
+    ]);
+    for (const p of paths) readSize(role, p);
   };
 
   /** Moves an image to another role: the same file can hold several roles. */

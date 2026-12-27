@@ -253,6 +253,83 @@ test("publishing: a listing's images are sorted into roles, uploaded, moved, ord
   expect(files.meta.files.some((f) => f.path === "renders/art.png")).toBe(true);
 });
 
+test("publishing: the checklist runs from an empty listing to Ready, and a photo removed puts it back to Preparing", async ({
+  page,
+  app,
+}) => {
+  await app.api("PATCH", "/api/preferences", { publishingEnabled: true });
+  const root = app.makeProjectDir("Widget");
+  const dir = join(root, "Widget");
+  writeFileSync(join(dir, "widget.stl"), "solid widget\nendsolid widget\n");
+  for (const n of ["front.png", "p1.png", "p2.png", "p3.png"]) writeFileSync(join(dir, n), png(30));
+  await addRoots(app.api, root);
+  await app.api("POST", "/api/projects/scan");
+  await expect
+    .poll(
+      async () => (await app.api<{ items: { id: string }[] }>("GET", "/api/projects")).items.length,
+    )
+    .toBe(1);
+  const project = (await app.api<{ items: { id: string }[] }>("GET", "/api/projects")).items[0];
+  const created = await app.api<{ created: string[] }>("POST", "/api/publications", {
+    platform: "makerworld",
+    projectIds: [project.id],
+  });
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto(`/publishing/${created.created[0]}`);
+
+  // The checklist is open while required lines are missing.
+  await expect(page.getByRole("heading", { name: /Checklist/ })).toBeVisible();
+
+  await page.getByLabel("Title").fill("My widget");
+  await page.getByLabel("Description").fill("A sturdy widget.");
+  await page.getByLabel("Category").fill("Decor");
+  await pick(page.getByLabel("Licence"), "CC BY");
+  await pick(page.getByLabel("Visibility"), "public");
+  await page.getByRole("checkbox", { name: "widget.stl" }).check();
+
+  const cover = page.getByRole("region", { name: /^Cover/ });
+  await cover.getByRole("button", { name: "Add images" }).click();
+  await cover.getByLabel("Cover").fill("front");
+  await cover.getByRole("button", { name: "front.png" }).click();
+  await cover.getByRole("button", { name: "Add selected" }).click();
+
+  const photos = page.getByRole("region", { name: /^Real photos/ });
+  await photos.getByRole("button", { name: "Add images" }).click();
+  await photos.getByLabel("Real photos").fill("p");
+  // One pick at a time, each waited for: the picker's chips are the first list while the group
+  // is empty, and a click only counts once its chip is there.
+  const chips = photos.locator("ul").first().locator("li");
+  for (const [i, n] of ["p1.png", "p2.png", "p3.png"].entries()) {
+    await photos.getByRole("button", { name: n }).click();
+    await expect(chips).toHaveCount(i + 1);
+  }
+  await photos.getByRole("button", { name: "Add selected" }).click();
+
+  // The three required confirmations, ticked by hand. A click, not a check: once ticked the line
+  // shows its done icon instead of the checkbox, so the checked state never settles on it.
+  await page
+    .getByRole("checkbox", {
+      name: "The cover shows the complete model and looks like the real print.",
+    })
+    .click();
+  await page
+    .getByRole("checkbox", {
+      name: "These are photos I took of my own print, from different angles.",
+    })
+    .click();
+  await page
+    .getByRole("checkbox", { name: "The photos are finished, complete and sharp, not cropped." })
+    .click();
+
+  await saveChanges(page);
+  await expect(page.getByText("Ready", { exact: true })).toBeVisible();
+
+  // A photo out: the listing is preparing again.
+  await photos.getByRole("button", { name: "Remove p1.png" }).click();
+  await saveChanges(page);
+  await expect(page.getByText("Preparing", { exact: true })).toBeVisible();
+});
+
 test("publishing: a reader sees the listings and no buttons", async ({ page, app }) => {
   await app.api("PATCH", "/api/preferences", { publishingEnabled: true });
   const project = await seedProject(app.api, "Widget");

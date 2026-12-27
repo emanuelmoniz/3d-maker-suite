@@ -16,7 +16,7 @@ Only the plan in progress lives here. Earlier plans: 6.7.0 is in its release com
 | 11 | AI in a listing: title ideas, description, tags and the profile's text | todo | Qwen | high | Sonnet | Medium | Opus | High |
 | 10b | A listing: copy each text, download the files, mark as published | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 10 | Publishing: download a listing's files, and mark it published (API) | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
-| 9c | A listing's checklist | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 9c | A listing's checklist | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 9b | A listing's images: cover, real photos, profile photos and renders | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 9 | A listing's page: its texts and fields | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 8b | Publishing: pick the projects to publish, and the project page's Publishing section | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
@@ -703,7 +703,7 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 - Round 1 · verified · clean · nothing (diff read, checks re-run; screens not re-opened, the builder's screenshot review and the e2e stand)
 
 ### Step 9c - A listing's checklist
-**Status:** todo
+**Status:** verified
 **Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
 **Needs:** Step 9b
 **Read first:** `packages/core/src/services/publishChecks.ts` · `packages/adapters/makerworld/src/index.ts` (the check ids) · `apps/web/src/pages/publishing/PublicationPage.tsx`
@@ -720,9 +720,11 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 **Checks:** `pnpm check:changed --step 9c --e2e e2e/publishing.e2e.ts`
 **Done when:** a listing reaches Ready only with every required line done; each line leads to what it is about
 **Commit:** `feat(publishing): a listing's checklist`
-**Handoff:** -
+**Handoff:**
+-
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · small fixes · screen sizes not opened by hand (e2e covers the flow); added screen-reader state text ("Done:" / "Still to do:") to each check line
 
 ### Step 10 - Publishing: download a listing's files, and mark it published (API)
 **Status:** todo

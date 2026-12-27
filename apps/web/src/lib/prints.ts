@@ -23,6 +23,7 @@ export const usePrints = (query: Record<string, string> = {}) =>
 export const usePrintsOfProject = (projectId: string) =>
   useQuery({
     queryKey: ["prints", "project", projectId],
+    enabled: !!projectId,
     queryFn: () =>
       api<Page<PrintDetail>>(
         "GET",
