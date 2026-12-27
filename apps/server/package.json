@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "@3d-maker-suite/3mf": "workspace:*",
+    "@3d-maker-suite/adapter-ai": "workspace:*",
     "@3d-maker-suite/adapter-bambu": "workspace:*",
     "@3d-maker-suite/adapter-mock": "workspace:*",
     "@3d-maker-suite/adapter-moonraker": "workspace:*",

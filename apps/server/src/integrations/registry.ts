@@ -1,3 +1,4 @@
+import { aiProvider } from "@3d-maker-suite/adapter-ai";
 import {
   bambuCloudAdapter,
   bambuLanAdapter,
@@ -22,6 +23,9 @@ import {
 import { prusalinkAdapter } from "@3d-maker-suite/adapter-prusalink";
 import { spoolmanAdapter } from "@3d-maker-suite/adapter-spoolman";
 import type { IntegrationAdapter } from "@3d-maker-suite/core";
+
+// The AI connection (ADR-0031) is not an integration adapter: Step 1b calls `aiProvider` directly.
+export { aiProvider };
 
 // Composition root: with the connector's apps/connector/src/sources/registry.ts, the only
 // non-test files that may import an adapter package (ADR-0003). Adding a vendor = add its package

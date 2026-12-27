@@ -29,7 +29,7 @@ Only the plan in progress lives here. Earlier plans: 6.7.0 is in its release com
 | 3 | AI tasks: what is sent, the prompts and the streamed answer | todo | none | - | Opus | High | Opus | High |
 | 2 | Settings → AI: the connections | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 1b | AI connections: table, encrypted keys, rights and API | todo | none | - | Opus | High | Opus | High |
-| 1 | AI connection: the two protocols (core interface and adapter) | todo | none | - | Sonnet | High | Opus | High |
+| 1 | AI connection: the two protocols (core interface and adapter) | ✅ verified | none | - | Sonnet | High | Opus | High |
 
 <!-- steps:end -->
 
@@ -55,7 +55,7 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 > **The design of Steps 1 to 13** (approved 2026-12-27). An AI connection as a general setting, and a Publishing module that prepares a project for a model site: MakerWorld first, others as one more package each. The app never uploads to or reads a model site: MakerWorld's terms (2026-11-02) forbid robots, scraping and AI services on it. Everything in Publishing works with AI off. Not in 6.9.0: renders made from the 3D viewer, other sites, view counts, help with failed prints. Good places to stop and try it: after Step 5 (AI), after Step 10b (Publishing without AI).
 
 ### Step 1 - AI connection: the two protocols (core interface and adapter)
-**Status:** todo
+**Status:** verified
 **Local builder:** none (the base every AI step stands on, two outside APIs to check in their docs) · **Claude builder:** Sonnet · High · **Verifier:** Opus · High
 **Needs:** none
 **Read first:** `docs/adr/0003-adapter-pattern.md` · `packages/core/src/integrations/index.ts` (`IntegrationError`, how an interface is documented) · `packages/adapters/ofd/package.json`, `tsconfig.json` and `src/index.ts` (`request`: timeouts and error codes) · `apps/server/src/lib/testAddress.ts` (`classifyError`)
@@ -75,7 +75,8 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 **Commit:** `feat(ai): two protocols for local and cloud models`
 **Handoff:** -
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · small fixes · ADR-0031 states the fixed list of tasks as a decision
 
 ### Step 1b - AI connections: table, encrypted keys, rights and API
 **Status:** todo

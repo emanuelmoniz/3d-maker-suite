@@ -1,0 +1,28 @@
+# ADR-0031: The AI connection
+
+- Status: Accepted (2026-12-27, Plan 6.9.0 Step 1; Steps 1b and 3 extend it).
+- Date: 2026-12-27
+
+## Context
+People write project descriptions, translate them and tag projects by hand. A language model can draft that text from facts the app already holds. Some people run a model on their own network (Ollama, LM Studio, llama.cpp), some use a cloud one (OpenAI, Claude). Either way, what leaves the app must be small, known and visible, and a cloud call costs money.
+
+## Decision
+- **Two protocols, not one SDK per vendor.** `openai` (Chat Completions: Ollama, LM Studio, llama.cpp, vLLM, OpenAI and most gateways speak it) and `anthropic` (Messages). A connection is a protocol, an address, a model and an optional key. Both are read with plain `fetch` over server-sent events, so there is no new dependency (Step 1).
+- **The interface is core's, the adapter is a vendor's.** `AiProvider` (`packages/core/src/integrations/ai.ts`) has `models(signal)` and `run(request, signal)`; `packages/adapters/ai` implements it, and only `apps/server/src/integrations/registry.ts` imports it (ADR-0003). It is not an `IntegrationAdapter`: a connection is a Settings row, not a source that syncs.
+- **Server-side calls.** The app's server calls the model, never the browser. The key stays on the server (encrypted, ADR-0005, Step 1b), and the address is the server's view of the network: `localhost` in Docker is the container.
+- **One question, one answer.** No tools, no history, no free chat. The request is `{ system, user, images }`; the answer is text events and one end (`done`, `cut` at a length limit, `refused`). Reasoning a model emits (its own field, or a leading `<think>…</think>`) is never given out.
+- **Failures are `IntegrationError`s** with no detail: 401 and 403 `auth_required`, 429 `rate_limited`, no connection or a timeout `unreachable`, an answer of an unknown shape `api_changed`. An error never carries the key, the request or the server's own text.
+- **A key never follows a redirect** (`redirect: "error"`). Timeouts: 20 s to the first byte of `models`; 5 minutes to the first byte of `run` (a local model loads first), then 60 s without a byte.
+- **"On your network" is a label.** `isLocalAddress(url)` tells a local address (localhost, loopback, private ranges, names with no dot, `.local`, `.lan`, `.home.arpa`, `.internal`) from a cloud one, so the screen can say where a run goes. It never grants or denies anything.
+- **A fixed list of tasks, each with its allowed facts.** The app only asks a model for a task it knows (a description, a translation, tags), and each task sends only the facts named for it, never a free prompt.
+- Steps 1b and 3 add to this ADR: the connections table and the key's address rule, the list of tasks and the facts each may send.
+
+## Rejected options
+- **One SDK per vendor.** Each is a dependency, and the two protocols cover the vendors people use, local ones included.
+- **A free chat or tools.** The app would decide nothing about what leaves it.
+- **AI pictures.** Out of scope: text only, pictures are only ever input to a model that reads them.
+- **The browser calling the model.** It would put the key in the browser and fail on a local model that listens on the server's network only.
+
+## Consequences
+- A new package, `@3d-maker-suite/adapter-ai`, with no dependency beyond core and zod.
+- Tests run the adapter against a local `http` server that speaks both protocols; no test needs a real model.

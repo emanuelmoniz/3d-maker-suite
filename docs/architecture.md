@@ -18,6 +18,7 @@ Decisions behind this document live in [`docs/adr`](adr/):
 | [0020](adr/0020-catalog-module.md) | One Catalog module; presets come only from slicer files and are read-only; spools describe the filament |
 | [0029](adr/0029-filament-codes-and-ofd.md) | Filament names, colors and codes are Catalog tables, so a scan can find a color by its box's code; the Open Filament Database fills them |
 | [0030](adr/0030-design-system.md) | The design system lives in `docs/design/`; tokens in `styles.css`, the `/design` page is the live catalog, `pnpm design:check` guards it |
+| [0031](adr/0031-ai-connection.md) | The AI connection: two protocols (OpenAI-compatible and Claude), called from the server, one question and one answer, no tools |
 
 ## Packages
 
@@ -264,6 +265,21 @@ type ListingRef = { marketplace: string; listingId: string; url: string };
 ```
 
 The local-folder `ProjectSource` (3MF folder watcher, Step 16) isn't tied to any vendor. It ships as a built-in source in the server, not as an adapter package.
+
+### The AI provider (6.9.0 Step 1, ADR-0031)
+
+Not an `IntegrationAdapter` (a connection is a Settings row, not a source that syncs): `AiProvider` in `packages/core/src/integrations/ai.ts`, implemented by `packages/adapters/ai` (`aiProvider({ protocol, baseUrl, model, apiKey })`, `protocol` `openai` or `anthropic`, plain `fetch`, no SDK) and imported only by `apps/server/src/integrations/registry.ts`.
+
+```ts
+interface AiProvider {
+  models(signal: AbortSignal): Promise<string[]>;                         // GET <base>/models, or <base>/v1/models
+  run(request: AiRequest, signal: AbortSignal): AsyncIterable<AiEvent>;   // POST <base>/chat/completions, or <base>/v1/messages
+}
+type AiRequest = { system: string; user: string; images: { mediaType: string; base64: string }[] };
+type AiEvent = { text: string } | { end: 'done' | 'cut' | 'refused' };    // exactly one `end`, last
+```
+
+No tools and no history: one question, one answer. Reasoning is never given out. Failures are `IntegrationError`s without detail (`auth_required`, `rate_limited`, `unreachable`, `api_changed`); aborting the signal throws an `AbortError`. A redirect is never followed, so a key stays with its address. `isLocalAddress(url)` (`services/localAddress.ts`) only labels an address as on the network or in the cloud.
 
 ### Sync flow
 
