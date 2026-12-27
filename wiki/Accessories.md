@@ -66,7 +66,7 @@ The **Archived** filter finds archived accessories: **Archived** for only those,
 | **Purchase price (EUR)** | What you paid, in your currency, which the label shows | No | `120.00` |
 | **Warranty ends** | The date the warranty ends. Like a printer's, it raises a **Warranty ending** alert 30 days before (see [Alerts](Alerts.md)); the alert names the printer the accessory is on, and opens the accessory | No | `2028-03-14` |
 | **Warranty notes** | Where the receipt is, who to call | No | `Shop receipt in the drawer` |
-| **Tags** | Your own labels | No | `spare` |
+| **Tags** | The accessory's own tags as pills; one field finds, adds or creates a tag (see [Tags](Tags.md)) | No | `spare` |
 | **Printer** | Only when you add one. The printer it goes on, or **Not installed**. Later moves are in its [install history](#install-history) | No | `1-A1` |
 | **Installed on** | Only when you add one and pick a printer. The day it went on. It starts as today | Yes, with a printer | `2026-12-02` |
 

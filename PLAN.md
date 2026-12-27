@@ -29,7 +29,7 @@ Only the plan in progress lives here. Earlier plans: 6.7.0 is in its release com
 | 5b | Settings: the (i) of a switch lines up with its label | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 5k | Tags on users | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 5j | Tags on quotes and orders | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
-| 5i | Edit pages show only the item's own tags, with one searchable field to add or create a tag | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 5i | Edit pages show only the item's own tags, with one searchable field to add or create a tag | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 5h | Settings → Tags: every tag, where it can be used, how much it is used, and deleting it for good | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 5g | Tags: where each one can be used, the right to manage them, and tags for quotes, orders and users (database and API) | ✅ verified | none | - | Opus | High | Opus | High |
 | 5f | Tags never make a list break into several lines: "tag1 +2", the others on hover or press | ✅ verified | Qwen | xhigh | Sonnet | High | Opus | High |
@@ -397,7 +397,7 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 - Round 1 · verified · clean · nothing (diff and checks reviewed; screens not re-shot, the builder's 1280/390 light/dark list shots and the e2e layout specs stand)
 
 ### Step 5i - Edit pages show only the item's own tags, with one searchable field to add or create a tag
-**Status:** todo
+**Status:** verified
 **Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
 **Needs:** Steps 4e, 5e and 5h
 **Read first:** `apps/web/src/components/TagPicker.tsx` · `apps/web/src/components/TagList.tsx` (`TagChip`, `tagColors`, after Step 5f) · `apps/web/src/components/Combobox.tsx` (`free`) · `apps/web/src/lib/tags.ts` (`useTagsFor`, after Step 5h) · `docs/design/components.md`, the tags' section
@@ -417,7 +417,8 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 **Commit:** `feat(tags): one searchable field to add a tag, and only the item's tags on its page`
 **Handoff:** -
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · clean · nothing (diff, checks and e2e incl. 390 px test reviewed; no separate screenshot pass)
 
 ### Step 5j - Tags on quotes and orders
 **Status:** todo

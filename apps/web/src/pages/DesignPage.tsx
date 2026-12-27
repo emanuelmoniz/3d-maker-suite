@@ -166,6 +166,8 @@ export function DesignPage() {
   const [name, setName] = useState("");
   const [rich, setRich] = useState<RichDoc>(SAMPLE_RICH);
   const [filament, setFilament] = useState("pla");
+  // The tag samples' **x** takes one off, as a form does.
+  const [hiddenTags, setHiddenTags] = useState<string[]>([]);
 
   return (
     <>
@@ -273,7 +275,7 @@ export function DesignPage() {
             <Badge tone="outline">{t("design:samples.badgeOutline")}</Badge>
           </div>
           <div className="flex flex-wrap gap-2">
-            {TAG_SAMPLES.map((s) => (
+            {TAG_SAMPLES.filter((s) => !hiddenTags.includes(s.id)).map((s) => (
               <TagChip
                 key={s.id}
                 tag={{
@@ -284,6 +286,7 @@ export function DesignPage() {
                   createdAt: "",
                   updatedAt: "",
                 }}
+                onRemove={() => setHiddenTags((xs) => [...xs, s.id])}
               />
             ))}
           </div>

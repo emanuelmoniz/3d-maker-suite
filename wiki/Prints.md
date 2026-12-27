@@ -69,7 +69,7 @@ Search, filter and sort in **Filters & Order** above the list. The list is sorte
 | **Filament used** | One line per spool, picked from a list that shows each spool's color, see below | No | `PLA Red`, `42` |
 | **Hours** and **Minutes** | The duration. **Minutes** goes up to 59 | No | `1` and `20` |
 | **Energy (Wh)** | The energy used. Leave it empty to estimate it from the printer's power and the duration | No | `180` |
-| **Tags** | Your own labels, when tags are on | No | `gift` |
+| **Tags** | The print's own tags as pills; one field finds, adds or creates a tag (see [Tags](Tags.md)). Shown when tags are on | No | `gift` |
 | **Notes** | Free text | No | `Layer shift at 60%` |
 
 With [Accounting](Settings-General.md#accounting) off there is no **Order** field. A print keeps its order, and leaves it only if you remove its project.

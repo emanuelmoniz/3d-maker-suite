@@ -10,7 +10,7 @@ Turning tags off in [Settings](Settings-General.md#general) hides every tag, pil
 
 ## Add a tag to an item
 
-On the item's form, the **Tags** field lists the tags you can use on that kind of item, each in its color: press one to add it, or type a new name and press **Add tag** to make it. The tag is on the item once the form is saved. Adding a tag to an item needs the right to edit that item, not **Manage tags**.
+On the item's form, the **Tags** field shows only the item's own tags as pills; the **x** on a pill takes the tag off that item only — deleting it for good is in [Settings](Settings-General.md). Below, one searchable field: type to find a tag you can use on that kind of item and press **Add**, type a name nobody uses and press **Create** to make the tag for that kind of item only, or type the name of a tag not allowed here and the field offers **Use "name" here too**, which **Add** takes up. A created tag exists at once, and is on the item after the form is saved. Adding a tag to an item needs the right to edit that item, not **Manage tags**.
 
 ## Manage tags
 

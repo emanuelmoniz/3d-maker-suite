@@ -299,7 +299,12 @@ function ProjectForm({ project }: { project?: ProjectDetail }) {
               )}
             </FormField>
           )}
-          <TagPicker value={tags.value} onChange={tags.onChange} projectId={project?.id} />
+          <TagPicker
+            type="project"
+            value={tags.value}
+            onChange={tags.onChange}
+            projectId={project?.id}
+          />
         </Section>
         {project && (
           <Section title={t("projects:folder.title")} edit>

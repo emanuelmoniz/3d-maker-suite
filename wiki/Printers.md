@@ -81,7 +81,7 @@ The **Archived** filter finds archived printers: **Archived** for only those, **
 | **Purchase price (EUR)** | In your currency, which the label shows. Spread over its lifetime as wear in costs | No | `349.00` |
 | **Warranty ends** | The end of the warranty | No | `2028-03-04` |
 | **Warranty notes** | Free text | No | `Shop receipt in the drawer` |
-| **Tags** | Labels you pick, when tags are on | No | |
+| **Tags** | The printer's own tags as pills; one field finds, adds or creates a tag (see [Tags](Tags.md)). Shown when tags are on | No | |
 
 **Costs** is a group of three fields. Each one is **Default (…)**, which uses the value from the cost settings and shows it, or your own value:
 

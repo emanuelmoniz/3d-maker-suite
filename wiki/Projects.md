@@ -94,7 +94,7 @@ When you edit, only the fields you changed count as edited. Those are kept when 
 | **Owner** | Who owns the project. Only when you edit, and only an administrator sees it. Not shown for a folder on someone's workstation, which belongs to that workstation's user. **Nobody** is allowed | No | |
 | **Folder** | Only on the add form. The full path of a folder with the model files. The folder is scanned right away. The browse button picks it | No | `D:\3d\designs\Dragon` |
 | **Create the project folder in** | Only on the add form, when **Folder** is empty and you can change files in a project folder. A folder named after the project is made there. Pick **No folder** to make a project with none. You upload its files on the next page | No | |
-| **Tags** | Toggle your tags, or type a name and press **Add tag** to make one. On a saved project with AI help on, **AI Tags** opens the prompt window (**Suggest tags**) and **Send** runs it; the names the model suggests are listed under the tags: **Add** picks an existing one or makes a new one, **Dismiss** drops it, and the page's Save saves the picks. Shown when tags are on | No | `gift` |
+| **Tags** | The project's own tags as pills; the **x** takes one off this project only. One field finds, adds or creates a tag (see [Tags](Tags.md)). On a saved project with AI help on, **AI Tags** opens the prompt window (**Suggest tags**) and **Send** runs it; the names the model suggests are listed under the field as pills: **Add** does what the field does, **Dismiss** drops one, and the page's Save saves the picks. Shown when tags are on | No | `gift` |
 
 After you save a new project that has a folder, the app opens it. With no folder, it goes back to the list.
 

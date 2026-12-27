@@ -219,12 +219,12 @@ test("ai project: AI Info and AI Tags look like the other secondary buttons", as
         });
       const info = page.getByLabel("AI Info", { exact: true });
       const tags = page.getByRole("button", { name: "AI Tags" });
-      expect(await look(info)).toEqual(
-        await look(page.getByRole("button", { name: "Add tag", exact: true })),
-      );
-      expect(await look(tags)).toEqual(
-        await look(page.getByRole("button", { name: "Add tag", exact: true })),
-      );
+      // The picker's own button (**Add** with an empty field), the secondary Button of the row.
+      const addBtn = page
+        .getByRole("group", { name: "Tags" })
+        .getByRole("button", { name: "Add", exact: true });
+      expect(await look(info)).toEqual(await look(addBtn));
+      expect(await look(tags)).toEqual(await look(addBtn));
       expect(await info.locator("svg").count()).toBeGreaterThan(0); // the Sparkles icon
       expect(await tags.locator("svg").count()).toBeGreaterThan(0);
       // Neither is stretched past its content: it is narrower than its container.
@@ -269,22 +269,13 @@ test("ai project: suggest tags, add an existing and a new one, dismiss one, save
     expect(model.bodies).toHaveLength(0);
     await prompt.getByRole("button", { name: "Send" }).click();
     await expect(page.getByRole("button", { name: "Add Kitchen", exact: true })).toBeVisible();
-    // Nothing is added by itself: the tag stays unpressed until Add.
-    await expect(page.getByRole("button", { name: "Kitchen", exact: true })).toHaveAttribute(
-      "aria-pressed",
-      "false",
-    );
+    // Nothing is added by itself: no pill on the item until Add.
+    await expect(page.getByRole("button", { name: "Remove Kitchen" })).toHaveCount(0);
     await page.getByRole("button", { name: "Add Kitchen", exact: true }).click();
-    await expect(page.getByRole("button", { name: "Kitchen", exact: true })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
+    await expect(page.getByRole("button", { name: "Remove Kitchen" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Add Kitchen", exact: true })).toHaveCount(0);
     await page.getByRole("button", { name: "Add vase", exact: true }).click();
-    await expect(page.getByRole("button", { name: "vase", exact: true })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
+    await expect(page.getByRole("button", { name: "Remove vase" })).toBeVisible();
     await page.getByRole("button", { name: "Dismiss Office", exact: true }).click();
     await expect(page.getByRole("button", { name: "Add Office", exact: true })).toHaveCount(0);
     await page.getByRole("button", { name: "Save", exact: true }).click();

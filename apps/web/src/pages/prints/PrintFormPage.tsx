@@ -479,7 +479,7 @@ function PrintForm({ print }: { print?: PrintDetail }) {
             />
           )}
         </FormField>
-        <TagPicker value={tags.value} onChange={tags.onChange} className={fullRow} />
+        <TagPicker type="print" value={tags.value} onChange={tags.onChange} className={fullRow} />
         <FormField label={t("prints:form.notes")} wide>
           {(p) => <Textarea {...p} name="notes" size="lg" defaultValue={print?.notes ?? ""} />}
         </FormField>

@@ -1,4 +1,5 @@
 import { type Tag, textOn } from "@3d-maker-suite/core";
+import { X } from "lucide-react";
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { chipFullWidth } from "../lib/cardLayout.ts";
@@ -13,7 +14,17 @@ export function tagColors(hex: string): { backgroundColor: string; color: string
   return { backgroundColor: hex, color: textOn(hex) };
 }
 
-export function TagChip({ tag, className }: { tag: Tag; className?: string }) {
+/** A tag's pill. `onRemove` draws an **x** after the name (a form takes the tag off its item). */
+export function TagChip({
+  tag,
+  onRemove,
+  className,
+}: {
+  tag: Tag;
+  onRemove?: () => void;
+  className?: string;
+}) {
+  const { t } = useTranslation();
   return (
     <span
       data-chip
@@ -24,6 +35,16 @@ export function TagChip({ tag, className }: { tag: Tag; className?: string }) {
       style={tagColors(tag.color)}
     >
       <span className="truncate">{tag.name}</span>
+      {onRemove && (
+        <button
+          type="button"
+          aria-label={t("common:picker.remove", { name: tag.name })}
+          onClick={onRemove}
+          className="ml-1 grid size-6 shrink-0 place-items-center rounded-full hover:bg-current/20"
+        >
+          <X className="size-3" aria-hidden />
+        </button>
+      )}
     </span>
   );
 }

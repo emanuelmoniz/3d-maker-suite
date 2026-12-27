@@ -79,7 +79,7 @@ The **Archived** filter finds archived spools: **Archived** for only those, **Al
 | **Purchased** | The day you bought it | No | `2026-05-02` |
 | **Opened** | The day you opened it | No | `2026-05-10` |
 | **Location** | Where you keep it | No | `Shelf 2` |
-| **Tags** | Your own labels, when tags are on | No | `silk` |
+| **Tags** | The spool's own tags as pills; one field finds, adds or creates a tag (see [Tags](Tags.md)). Shown when tags are on | No | `silk` |
 
 Beside **Purchased** and **Opened**, **Use today** fills the field with today's date.
 

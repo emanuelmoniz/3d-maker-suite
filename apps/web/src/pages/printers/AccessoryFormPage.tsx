@@ -241,7 +241,7 @@ function AccessoryForm({ accessory, prefill = {} }: { accessory?: Accessory; pre
           <Textarea {...p} name="warrantyNotes" defaultValue={accessory?.warrantyNotes ?? ""} />
         )}
       </FormField>
-      <TagPicker value={tags.value} onChange={tags.onChange} className={fullRow} />
+      <TagPicker type="accessory" value={tags.value} onChange={tags.onChange} className={fullRow} />
       {save.isError && (
         <p role="alert" className={`text-bad ${fullRow}`}>
           {t(

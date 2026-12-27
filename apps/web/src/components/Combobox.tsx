@@ -39,6 +39,11 @@ const step = (list: ComboOption[], i: number, d: 1 | -1) => {
  * for `<select>` (design-ok: the comment names the element Combobox replaces): controlled (`value`/`onChange`) or uncontrolled (`name`/`defaultValue`, read with
  * FormData). The list is a manual popover, so tables don't clip it and it sits above modal dialogs.
  * `free`: a name typed that isn't listed is a value too (offered first, kept on blur); controlled only.
+ * `freeLabel` (only with `free`): the typed name is listed **last**, under that text, so Enter takes
+ * the first match; the value and the text left in the field are still the plain name.
+ * `onTyped`: fired with every keystroke's text, so a parent can follow what is typed before it is
+ * picked. `resetKey`: when it changes, the typed text and the open list clear, after the parent
+ * consumed what was typed.
  */
 export function Combobox({
   options: listed,
@@ -50,6 +55,9 @@ export function Combobox({
   disabled,
   placeholder,
   free,
+  freeLabel,
+  onTyped,
+  resetKey,
   className = inputClass,
   ...aria
 }: {
@@ -62,6 +70,11 @@ export function Combobox({
   disabled?: boolean;
   placeholder?: string;
   free?: boolean;
+  freeLabel?: (name: string) => string;
+  /** Every keystroke's text: a parent following what is typed (with `free`, before it is picked). */
+  onTyped?: (text: string) => void;
+  /** A changed value clears the typed text and the open list (the parent consumed the name). */
+  resetKey?: number;
   className?: string;
   id?: string;
   "aria-label"?: string;
@@ -85,12 +98,22 @@ export function Combobox({
   // Free: the value itself when it isn't listed, and what is typed when nothing listed is named so.
   const typed = query?.trim() ?? "";
   const named = (v: string) => listed.some((o) => o.label.toLowerCase() === v.toLowerCase());
-  const options = free
+  const extras: ComboOption[] = free
     ? [
         ...(typed && !named(typed) ? [{ value: typed, label: typed }] : []),
-        ...(value && !listed.some((o) => o.value === value) ? [{ value, label: value }] : []),
-        ...listed,
+        // The committed value too, unless it is what is typed now (a parent may mirror the typing).
+        ...(value &&
+        value.toLowerCase() !== typed.toLowerCase() &&
+        !listed.some((o) => o.value === value)
+          ? [{ value, label: value }]
+          : []),
       ]
+    : [];
+  // `freeLabel`: the typed name goes last, under its text, so Enter takes the first match.
+  const options = free
+    ? freeLabel
+      ? [...listed, ...extras.map((o) => ({ ...o, group: freeLabel(o.label) }))]
+      : [...extras, ...listed]
     : listed;
 
   // Like a native select, an uncontrolled value that matches no option falls back to the first one.
@@ -139,6 +162,12 @@ export function Combobox({
       window.removeEventListener("resize", place);
     };
   }, [open]);
+  // A changed resetKey clears what was typed and the open list (the parent consumed the name).
+  useEffect(() => {
+    setOpen(false);
+    setQuery(null);
+    setActive(-1);
+  }, [resetKey]);
 
   const onKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
     const move = (d: 1 | -1) => {
@@ -206,6 +235,7 @@ export function Combobox({
         value={text}
         onChange={(e) => {
           setQuery(e.target.value);
+          onTyped?.(e.target.value);
           setOpen(true);
           const next = filter(options, e.target.value);
           setActive(next[0]?.disabled ? step(next, 0, 1) : 0);

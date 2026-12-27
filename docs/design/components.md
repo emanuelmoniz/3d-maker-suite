@@ -49,6 +49,8 @@ The one pick list of the app: an input you type into to filter, with a list of o
 - Inside a `FormField`: `{(p) => <Combobox {...p} options={…} value onChange />}`. The chevron is painted on the input (no wrapper element).
 - The open list floats: `radius-md`, `border`, `surface`, `shadow-lg`, at most 16rem tall. The active option has `surface-2`; the selected one a check; a disabled one is `muted`.
 - **Pick and add:** label, Combobox and an Add button (with `Plus`) in a `flex gap-2` row; `PickerWithAdd` when Add opens a dialog.
+- `freeLabel` (only with `free`): the typed name is listed **last**, under that text (a group head), so Enter takes the first match; the value and the text left in the field are still the plain name. `TagPicker` uses it for `Create "name"` and `Use "name" here too`.
+- `onTyped` fires with every keystroke, so a parent can act on the typed name before it is picked; a changed `resetKey` clears the typed text and closes the list, after the parent consumed the name (`TagPicker` clears the field after Add/Create).
 - Keyboard: arrows move, Enter picks, Escape closes.
 
 Copy from: the Preview file field of `ProjectFormPage.tsx`. Source: `apps/web/src/components/Combobox.tsx`.
@@ -277,6 +279,8 @@ Source: `apps/web/src/components/AiMenu.tsx`, `AiPromptDialog.tsx` and `AiDraftD
 A tag is a name with a color. A `TagChip` is a small pill filled with the tag's own color, the text black or white as `textOn` (in `accent.ts`) picks the readable one; never a bullet. `TagList` shows an item's tags, wrapping, and nothing at all while tags are switched off. `TagPicker` edits an item's tags in a form.
 
 - The tag's color comes from data, so it is an inline `style` (as in `ColorChip`), never a palette class.
+- `TagChip` with `onRemove` draws an **x** after the name (`common:picker.remove`); a form's pills take the tag off that item only.
+- `TagPicker` (one `type`): the item's tags as `TagChip`s with `onRemove`, then one row — the `Combobox` (`free`, `freeLabel`), the color input and a secondary **Add**/**Create** button. The list holds only the tags allowed for the type and not already on the item; a name nobody uses is offered as `Create "name"` (made for this kind only), a tag not allowed here as `Use "name" here too`.
 - In a list the tags go in their own `fit` column, as `TagCell`: in a one-line list as many as fit, the rest behind a **+x** pill (hover, focus and press open a card with them, as `ColorChip`'s does); in several lines, all of them, wrapping.
 
 Source: `apps/web/src/components/TagList.tsx` (`TagChip`, `TagList`, `TagCell`) and `TagPicker.tsx`.

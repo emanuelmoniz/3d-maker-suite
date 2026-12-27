@@ -1,5 +1,5 @@
 import { expect, test } from "./fixtures.ts";
-import { saveChanges, seedPrinter, seedProject } from "./helpers.ts";
+import { pick, saveChanges, seedPrinter, seedProject } from "./helpers.ts";
 
 test("tags setting: off hides column, picker and filters; on restores them", async ({
   page,
@@ -18,10 +18,16 @@ test("tags setting: off hides column, picker and filters; on restores them", asy
   await page.goto("/printers");
   await expect(page.getByRole("columnheader", { name: "Tags" })).toBeVisible();
 
-  // A project can get a tag from its form.
+  // A project can get a tag from its form: the field finds it, Add puts it on.
   await page.goto("/projects/new");
   await page.getByLabel("Name", { exact: true }).fill("From Form");
-  await page.getByRole("button", { name: "Gift" }).click();
+  const field = page.getByLabel("Find or create a tag", { exact: true });
+  await field.fill("Gift");
+  await pick(field, "Gift");
+  await page
+    .getByRole("group", { name: "Tags" })
+    .getByRole("button", { name: "Add", exact: true })
+    .click();
   await page.getByRole("button", { name: "Save" }).click();
   // No folder: the form returns to the list.
   await expect(page).toHaveURL(/\/projects$/);
@@ -48,7 +54,7 @@ test("tags setting: off hides column, picker and filters; on restores them", asy
   await expect(page.getByRole("columnheader", { name: "Tags" })).toHaveCount(0);
   await page.goto("/projects/new");
   await expect(page.getByLabel("Name", { exact: true })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Gift" })).toHaveCount(0);
+  await expect(page.getByLabel("Find or create a tag", { exact: true })).toHaveCount(0);
   await page.goto(`/printers/${printer.id}`);
   await expect(page.getByText("Tags", { exact: true })).toHaveCount(0);
   expect(requests).toEqual([]);

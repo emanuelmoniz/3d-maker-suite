@@ -268,7 +268,7 @@ function PrinterForm({ printer }: { printer?: PrinterDetail }) {
           <Textarea {...p} name="warrantyNotes" defaultValue={printer?.warrantyNotes ?? ""} />
         )}
       </FormField>
-      <TagPicker value={tags.value} onChange={tags.onChange} className={fullRow} />
+      <TagPicker type="printer" value={tags.value} onChange={tags.onChange} className={fullRow} />
       {save.isError && (
         <p role="alert" className={`text-bad ${fullRow}`}>
           {t(isConflict(save.error) ? "printers:form.numberTaken" : "printers:form.saveError")}

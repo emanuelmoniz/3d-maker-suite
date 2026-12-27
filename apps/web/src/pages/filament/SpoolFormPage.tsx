@@ -578,6 +578,7 @@ export function SpoolForm({
           defaultValue: spool?.location ?? "",
         })}
         <TagPicker
+          type="spool"
           value={tags.value}
           onChange={tags.onChange}
           className={twoColumns ? fullRow : undefined}

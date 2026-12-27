@@ -58,10 +58,13 @@
   },
   "picker": {
     "label": "Tags",
-    "empty": "No tags yet. Create the first one below.",
+    "search": "Find or create a tag",
     "color": "Tag color",
-    "newName": "New tag name",
-    "add": "Add tag",
+    "add": "Add",
+    "create": "Create",
+    "createNamed": "Create \"{{name}}\"",
+    "useHere": "Use \"{{name}}\" here too",
+    "taken": "This name belongs to a tag you can't see. Pick another name.",
     "error": "Couldn't create the tag."
   }
 }

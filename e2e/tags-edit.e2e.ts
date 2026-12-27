@@ -1,0 +1,227 @@
+import type { Page } from "@playwright/test";
+import { expect, test } from "./fixtures.ts";
+import {
+  hasHorizontalScroll,
+  openSections,
+  pick,
+  seedPrinter,
+  seedProject,
+  seedSpool,
+} from "./helpers.ts";
+
+/** The field's input: one searchable field to find, add or create a tag. */
+const field = (page: Page) => page.getByLabel("Find or create a tag", { exact: true });
+
+/** The row's button: **Add** for a tag that exists, **Create** for a name nobody uses. */
+const act = (page: Page) =>
+  page.getByRole("group", { name: "Tags" }).getByRole("button", { name: /^(Add|Create)$/ });
+
+/** The color input takes a value React sees (a controlled input, set through its native setter). */
+const setColor = (page: Page, hex: string) =>
+  page.getByLabel("Tag color", { exact: true }).evaluate((el, hex) => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(el, hex);
+    el.dispatchEvent(new Event("input", { bubbles: true }));
+    el.dispatchEvent(new Event("change", { bubbles: true }));
+  }, hex);
+
+test("tags edit: a project shows its own tags as pills; add, create with a color, remove, Save", async ({
+  page,
+  app,
+}) => {
+  const project = await seedProject(app.api, "Lamp");
+  const all: { id: string }[] = [];
+  for (let i = 0; i < 60; i++)
+    all.push(
+      await app.api<{ id: string }>("POST", "/api/tags", { name: `Tag ${i}`, color: "#3b82f6" }),
+    );
+  await app.api("PUT", `/api/tags/taggings/project/${project.id}`, {
+    tagIds: [all[0].id, all[1].id],
+  });
+
+  await page.goto(`/projects/${project.id}/edit`);
+  await openSections(page, "Details");
+  // Only the item's two tags show, however many exist.
+  await expect(page.locator("[data-chip]")).toHaveCount(2);
+
+  // Add an existing one: type its name, pick it from the list, Add.
+  await field(page).fill("Tag 3");
+  await pick(field(page), "Tag 3");
+  await act(page).click();
+  await expect(page.getByRole("button", { name: "Remove Tag 3" })).toBeVisible();
+
+  // Create one with a color: the button says Create.
+  await setColor(page, "#ff0000");
+  await field(page).fill("Fresh");
+  await expect(act(page)).toHaveText("Create");
+  await act(page).click();
+  await expect(page.getByRole("button", { name: "Remove Fresh" })).toBeVisible();
+
+  // Remove one with its x: Tag 1, Tag 3 and Fresh are left.
+  await page.getByRole("button", { name: "Remove Tag 0" }).click();
+  await expect(page.locator("[data-chip]")).toHaveCount(3);
+
+  // Nothing on the item changed before Save.
+  const before = await app.api<{ entityId: string; tagId: string }[]>(
+    "GET",
+    "/api/tags/taggings?entityType=project",
+  );
+  expect(
+    before
+      .filter((g) => g.entityId === project.id)
+      .map((g) => g.tagId)
+      .sort(),
+  ).toEqual([all[0].id, all[1].id].sort());
+
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await page.waitForURL(new RegExp(`/projects/${project.id}$`));
+
+  const fresh = (
+    await app.api<{ name: string; color: string; entityTypes: string[]; id: string }[]>(
+      "GET",
+      "/api/tags",
+    )
+  ).find((x) => x.name === "Fresh");
+  expect(fresh).toBeDefined();
+  expect(fresh?.color).toBe("#ff0000");
+  expect(fresh?.entityTypes).toEqual(["project"]);
+  const after = await app.api<{ entityId: string; tagId: string }[]>(
+    "GET",
+    "/api/tags/taggings?entityType=project",
+  );
+  expect(
+    after
+      .filter((g) => g.entityId === project.id)
+      .map((g) => g.tagId)
+      .sort(),
+  ).toEqual([all[1].id, all[3].id, fresh?.id].sort());
+});
+
+test("tags edit: a tag not allowed here is offered as Use here too, and Save allows it for both", async ({
+  page,
+  app,
+}) => {
+  const project = await seedProject(app.api, "Lamp");
+  await app.api("POST", "/api/tags", {
+    name: "PrintOnly",
+    color: "#3b82f6",
+    entityTypes: ["print"],
+  });
+
+  await page.goto(`/projects/${project.id}/edit`);
+  await openSections(page, "Details");
+  // It is not in the field's list.
+  await field(page).click();
+  await expect(page.getByRole("option", { name: "PrintOnly" })).toHaveCount(0);
+  // Typing its name offers to use it here too.
+  await field(page).fill("PrintOnly");
+  await expect(page.getByText('Use "PrintOnly" here too')).toBeVisible();
+  await pick(field(page), "PrintOnly");
+  await act(page).click();
+  await expect(page.getByRole("button", { name: "Remove PrintOnly" })).toBeVisible();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await page.waitForURL(new RegExp(`/projects/${project.id}$`));
+  // The server allowed it for this kind on Save.
+  const tag = (await app.api<{ name: string; entityTypes: string[] }[]>("GET", "/api/tags")).find(
+    (x) => x.name === "PrintOnly",
+  );
+  expect(tag?.entityTypes).toContain("project");
+  expect(tag?.entityTypes).toContain("print");
+});
+
+test("tags edit: Enter in the closed field adds the tag and does not save the form", async ({
+  page,
+  app,
+}) => {
+  const project = await seedProject(app.api, "Lamp");
+  await app.api("POST", "/api/tags", { name: "Gift", color: "#3b82f6" });
+  await page.goto(`/projects/${project.id}/edit`);
+  await openSections(page, "Details");
+  await field(page).fill("Gift"); // the list opens; Gift is the first match
+  await field(page).press("Enter"); // picks it, the list closes, the field holds Gift
+  await expect(field(page)).toHaveValue("Gift");
+  await field(page).press("Enter"); // closed: presses the button
+  await expect(page.getByRole("button", { name: "Remove Gift" })).toBeVisible();
+  // The form did not save: still on the edit page, nothing on the item yet.
+  await expect(page).toHaveURL(new RegExp(`/projects/${project.id}/edit$`));
+  const tagged = await app.api<{ entityId: string }[]>(
+    "GET",
+    "/api/tags/taggings?entityType=project",
+  );
+  expect(tagged.filter((g) => g.entityId === project.id)).toHaveLength(0);
+});
+
+test("tags edit: leaving the field with a typed name creates nothing", async ({ page, app }) => {
+  const project = await seedProject(app.api, "Lamp");
+  await page.goto(`/projects/${project.id}/edit`);
+  await openSections(page, "Details");
+  await field(page).fill("Ghost");
+  await page.getByLabel("Name", { exact: true }).click(); // leave the field
+  // No tag was made and nothing is on the item.
+  const tags = await app.api<{ name: string }[]>("GET", "/api/tags");
+  expect(tags.some((x) => x.name === "Ghost")).toBe(false);
+  await expect(page.locator("[data-chip]")).toHaveCount(0);
+});
+
+// One test each: every kind of form adds a tag through the field.
+for (const [kind, saveLabel, list, seed] of [
+  [
+    "print",
+    "Save print",
+    "/prints",
+    async (api: Awaited<Parameters<typeof seedPrinter>[0]>) => {
+      const printer = await seedPrinter(api);
+      return api<{ id: string }>("POST", "/api/prints", {
+        printerId: printer.id,
+        startedAt: new Date().toISOString(),
+        title: "Benchy",
+        outcome: "success",
+        usages: [],
+      });
+    },
+  ],
+  ["spool", "Save spool", "/filament/spools", seedSpool],
+  ["printer", "Save", "/printers", seedPrinter],
+  [
+    "accessory",
+    "Save",
+    "/printers/accessories",
+    async (api: Awaited<Parameters<typeof seedPrinter>[0]>) =>
+      api<{ id: string }>("POST", "/api/accessories", { name: "AMS Unit", type: "AMS" }),
+  ],
+] as const) {
+  test(`tags edit: the ${kind} form adds a tag`, async ({ page, app }) => {
+    await app.api("POST", "/api/tags", { name: "Gift", color: "#3b82f6" });
+    const item = await seed(app.api);
+    await page.goto(`${list}/${item.id}/edit`);
+    await field(page).fill("Gift");
+    await pick(field(page), "Gift");
+    await act(page).click();
+    await expect(page.getByRole("button", { name: "Remove Gift" })).toBeVisible();
+    await page.getByRole("button", { name: saveLabel, exact: true }).click();
+    // The API has exactly that tag on the item.
+    await expect
+      .poll(
+        async () =>
+          (
+            await app.api<{ entityId: string; tagId: string }[]>(
+              "GET",
+              `/api/tags/taggings?entityType=${kind}`,
+            )
+          ).filter((g) => g.entityId === item.id).length,
+      )
+      .toBe(1);
+  });
+}
+
+test("tags edit: at 390 px nothing scrolls sideways", async ({ page, app }) => {
+  const project = await seedProject(app.api, "Lamp");
+  const tag = await app.api<{ id: string }>("POST", "/api/tags", {
+    name: "Gift",
+    color: "#3b82f6",
+  });
+  await app.api("PUT", `/api/tags/taggings/project/${project.id}`, { tagIds: [tag.id] });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`/projects/${project.id}/edit`);
+  await openSections(page, "Details");
+  expect(await hasHorizontalScroll(page)).toBe(false);
+});
