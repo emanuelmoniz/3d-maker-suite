@@ -327,6 +327,9 @@ const SECRETS = {
   preset: "SECRET-PRESET",
   designTitle: "SECRET-DESIGN",
   sourceUrl: "https://example.com/SECRET-SOURCE",
+  sourceLink: "https://example.com/SECRET-SOURCELINK",
+  url: "https://example.com/SECRET-URL",
+  imagePath: "SECRET-IMAGE.png",
 };
 
 const PLATE = {
@@ -452,12 +455,18 @@ const sentBody = () => {
 
 describe("AI tasks", () => {
   let projectId: string;
+  let publicationId: string;
   const runs = () => [
     { task: "readme", projectId },
     { task: "projectTags", projectId },
     { task: "improve", text: "my desk organiser, has tray" },
     { task: "shorten", text: "A long text about the organizer." },
     { task: "translate", text: "A desk organizer.", language: "pt" },
+    // The listing's tasks (Step 11): its facts are the project's plus the listing's own.
+    { task: "listingTitles", publicationId },
+    { task: "listingDescription", publicationId },
+    { task: "listingTags", publicationId },
+    { task: "profileText", publicationId },
   ];
   // The project's owner is a user, so accounts are on: the tests call as an admin.
   let admin: string;
@@ -468,6 +477,28 @@ describe("AI tasks", () => {
     await add();
     await call("PATCH", "/api/preferences", { aiEnabled: true });
     projectId = seedProject().project.id;
+    // A listing on MakerWorld with its own texts; the profile file is the project's model, so the
+    // profile's plates are in the facts and the file's name is not (Step 11).
+    publicationId = db
+      .insert(schema.publications)
+      .values({
+        projectId,
+        platform: "makerworld",
+        title: "Organizer listing",
+        description: "Three trays for the desk.",
+        tags: ["Office"],
+        category: "Organizers",
+        uploadType: "original",
+        sourceLink: SECRETS.sourceLink,
+        url: SECRETS.url,
+        withProfile: true,
+        profileFile: SECRETS.file,
+      })
+      .returning()
+      .get().id;
+    db.insert(schema.publicationImages)
+      .values({ publicationId, path: `${SECRETS.folder}/${SECRETS.imagePath}`, role: "cover" })
+      .run();
     admin = (await signedIn(db, app, "admin", {}, BUILT_IN_ROLE_IDS.admin)).cookie;
   });
 
@@ -492,6 +523,19 @@ describe("AI tasks", () => {
     ])
       expect(readme.user).toContain(fact);
     expect((await ask("POST", "/api/ai/preview", runs()[1])).json().user).toContain("Kitchen");
+    // The listing's own facts go too (Step 11): its texts, category, upload type and the profile's
+    // plates; its link, source link, file names and image paths are in SECRETS above, never here.
+    const listing = (await ask("POST", "/api/ai/preview", runs()[5])).json();
+    for (const fact of [
+      "Desk Organizer",
+      "Organizer listing",
+      "Three trays for the desk.",
+      "Organizers",
+      "Upload: original",
+      "Base",
+      "1 h 30 min",
+    ])
+      expect(listing.user).toContain(fact);
   });
 
   it("projectTags sends only the tags that can be used on projects (6.9.0 Step 5g)", async () => {
@@ -609,6 +653,10 @@ describe("AI tasks", () => {
       { task: "translate", text: "x", language: "xx" },
       { task: "chat", text: "x" },
       { task: "improve", text: "x".repeat(20_001) },
+      { task: "listingTitles" },
+      { task: "listingDescription" },
+      { task: "listingTags" },
+      { task: "profileText" },
     ]) {
       for (const url of ["/api/ai/preview", "/api/ai/run"])
         expect((await ask("POST", url, body)).statusCode, JSON.stringify(body)).toBe(400);
@@ -707,6 +755,10 @@ describe("AI tasks", () => {
         expect(res.statusCode).toBe(404);
         expect(res.body).not.toContain("Desk Organizer");
       }
+      // A hidden project's listing is a 404 too (Step 11).
+      const listing = await ask("POST", url, { task: "listingTitles", publicationId }, user.cookie);
+      expect(listing.statusCode).toBe(404);
+      expect(listing.body).not.toContain("Organizer listing");
     }
     // A text task needs no project.
     expect((await ask("POST", "/api/ai/preview", runs()[2], user.cookie)).statusCode).toBe(200);

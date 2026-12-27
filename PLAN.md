@@ -13,7 +13,7 @@ Only the plan in progress lives here. Earlier plans: 6.7.0 is in its release com
 | Release 6.9.0 | Docs, push & stable release | todo | none | - | Haiku | Low | none | - |
 | 13 | Closing: 6.9.0's screens (Steps 1 to 12), the sideways test and new screenshots | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 12 | AI looks at a listing's photos: a render, blurry, cut off, other colors | todo | none | - | Sonnet | High | Opus | High |
-| 11 | AI in a listing: title ideas, description, tags and the profile's text | todo | Qwen | high | Sonnet | Medium | Opus | High |
+| 11 | AI in a listing: title ideas, description, tags and the profile's text | ✅ verified | Qwen | high | Sonnet | Medium | Opus | High |
 | 10b | A listing: copy each text, download the files, mark as published | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 10 | Publishing: download a listing's files, and mark it published (API) | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 9c | A listing's checklist | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
@@ -771,7 +771,7 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 - Round 1 · verified · small fixes · copyRich's doc comment had split copyText's from its function, and Publishing.md's Publish heading lacked its blank line; screens not opened in a browser (e2e covers the card)
 
 ### Step 11 - AI in a listing: title ideas, description, tags and the profile's text
-**Status:** todo
+**Status:** verified
 **Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Opus · High
 **Needs:** Steps 4e, 5i and 10b
 **Read first:** ADR-0031 · `apps/server/src/lib/ai/prompts.ts` and `facts.ts` · `apps/web/src/components/AiMenu.tsx`, `AiDraftDialog.tsx`, `AiPromptDialog.tsx` (Step 4e) · `apps/web/src/components/TagPicker.tsx` (the suggested pills, after Step 5i)
@@ -789,7 +789,8 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 **Commit:** `feat(publishing): draft a listing's texts with AI`
 **Handoff:** -
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · small fixes · title and tag suggestions get Dismiss and a "none" line (as TagPicker), titles uncut on a platform without a title limit, the profile title loses a heading or bold mark; e2e checks Dismiss; wiki names Dismiss · looked at the listing page with title and tag suggestions at 1280 and 390 px, light and dark
 
 ### Step 12 - AI looks at a listing's photos: a render, blurry, cut off, other colors
 **Status:** todo

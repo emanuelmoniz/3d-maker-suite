@@ -1,5 +1,5 @@
-import type { AiLanguage, AiTask } from "@3d-maker-suite/core";
-import type { PlateFacts, ProjectFacts } from "./facts.ts";
+import type { AiLanguage, AiTask, PublishPlatform } from "@3d-maker-suite/core";
+import type { ListingFacts, PlateFacts, ProjectFacts } from "./facts.ts";
 
 // ADR-0031 (6.9.0 Step 3): what each task asks. Pure: the same input gives the same text, so the
 // preview shows exactly what a run sends. Everything that came from a user or a file sits between
@@ -22,8 +22,13 @@ const RULES = [
   "Answer with the result alone: no introduction, no comments about it, no code fences.",
 ];
 
-const system = (role: string, ...rules: string[]) =>
-  [role, "", "Rules:", ...[...RULES, ...rules].map((r) => `- ${r}`)].join("\n");
+const system = (role: string, ...rules: (string | undefined)[]) =>
+  [
+    role,
+    "",
+    "Rules:",
+    ...[...RULES, ...rules].filter((r): r is string => !!r).map((r) => `- ${r}`),
+  ].join("\n");
 
 /** Marker text inside the material would end it early: take it out. */
 const clean = (s: string) => s.replace(/<\/?material>/gi, "");
@@ -130,9 +135,108 @@ export const projectTagsPrompt = (facts: ProjectFacts, existing: string[]): AiPr
   ].join("\n"),
 });
 
+/**
+ * The platform's limits and banned words for a listing's texts (6.9.0 Step 11), from its
+ * definition: another platform needs no new prompt, only its own checks.
+ */
+export interface PlatformLimits {
+  titleMax?: number;
+  tagItemMax?: number;
+  tagCountMax?: number;
+  banned: { title: string[]; description: string[]; profileTitle: string[] };
+}
+
+export function platformLimits(p: PublishPlatform | undefined): PlatformLimits {
+  const banned: PlatformLimits["banned"] = { title: [], description: [], profileTitle: [] };
+  let titleMax: number | undefined;
+  let tagItemMax: number | undefined;
+  let tagCountMax: number | undefined;
+  for (const c of p?.checks ?? []) {
+    if (c.kind === "textLength" && c.field === "title") titleMax = c.max;
+    if (c.kind === "itemLength" && c.field === "tags") tagItemMax = c.max;
+    if (c.kind === "itemCount" && c.field === "tags") tagCountMax = c.max;
+    if (c.kind === "bannedWords" && c.field in banned)
+      banned[c.field as keyof PlatformLimits["banned"]] = [...c.words];
+  }
+  return { titleMax, tagItemMax, tagCountMax, banned };
+}
+
+/** The banned words as one rule; nothing when the platform names none for the field. */
+const bannedRule = (words: string[]) =>
+  words.length ? `Never use these words: ${words.join(", ")}.` : undefined;
+
+/** The facts of a listing as plain lines; a missing fact is left out, not written as "unknown". */
+export function listingFactsText(f: ListingFacts): string {
+  const lines = [factsText(f.project)];
+  if (f.title) lines.push(`Listing title: ${f.title}`);
+  if (f.description) lines.push("Listing description:", f.description);
+  if (f.tags.length) lines.push(`Listing tags: ${f.tags.join(", ")}`);
+  if (f.category) lines.push(`Category: ${f.category}`);
+  lines.push(`Upload: ${f.uploadType}`);
+  if (f.profilePlates.length) {
+    lines.push("Profile plates:");
+    f.profilePlates.forEach((p, i) => {
+      lines.push(plateLine(p, i + 1));
+    });
+  }
+  return lines.join("\n");
+}
+
+export const listingTitlesPrompt = (f: ListingFacts, limits: PlatformLimits): AiPrompt => ({
+  system: system(
+    "You suggest titles for a 3D printing listing on a publishing platform.",
+    "Answer with one title per line, at most 5.",
+    limits.titleMax ? `Each title within ${limits.titleMax} characters.` : undefined,
+    bannedRule(limits.banned.title),
+  ),
+  user: `Suggest titles for this listing.\n\n${material(listingFactsText(f))}`,
+});
+
+export const listingDescriptionPrompt = (f: ListingFacts, limits: PlatformLimits): AiPrompt => ({
+  system: system(
+    "You write the description of a 3D printing listing, in English.",
+    "Answer in Markdown: what it is, how to use it, printing and assembly — a section only where the facts say it; leave out what they don't cover.",
+    bannedRule(limits.banned.description),
+  ),
+  user: `Write the description of this listing from its facts.\n\n${material(listingFactsText(f))}`,
+});
+
+export const listingTagsPrompt = (
+  f: ListingFacts,
+  existing: string[],
+  limits: PlatformLimits,
+): AiPrompt => ({
+  system: system(
+    "You suggest tags for a 3D printing listing, so the site can find it.",
+    `Answer with one tag per line, at most ${limits.tagCountMax ?? 10}, each within ${
+      limits.tagItemMax ?? 100
+    } characters, with no numbering, bullets or punctuation.`,
+    "Leave out the tags the listing already has.",
+  ),
+  user: [
+    "Suggest tags for this listing.",
+    "",
+    material(listingFactsText(f)),
+    "",
+    "The listing's tags:",
+    material(existing.length ? existing.join("\n") : "(none)"),
+  ].join("\n"),
+});
+
+export const profileTextPrompt = (f: ListingFacts, limits: PlatformLimits): AiPrompt => ({
+  system: system(
+    "You write the text of a 3D printing listing's print profile, in English.",
+    "Answer with the profile's title on the first line, then a short note in Markdown.",
+    bannedRule(limits.banned.profileTitle),
+  ),
+  user: `Write the print profile's text from its facts.\n\n${material(listingFactsText(f))}`,
+});
+
 export interface PromptInput {
   task: AiTask;
   facts?: ProjectFacts;
+  listing?: ListingFacts;
+  platform?: PublishPlatform;
   text?: string;
   language?: AiLanguage;
   existingTags?: string[];
@@ -140,7 +244,8 @@ export interface PromptInput {
 
 /** The prompt of a task; what it needs was checked by `aiRunSchema`. */
 export function promptFor(input: PromptInput): AiPrompt {
-  const { task, facts, text = "", language = "en", existingTags = [] } = input;
+  const { task, facts, listing, platform, text = "", language = "en", existingTags = [] } = input;
+  const limits = platformLimits(platform);
   switch (task) {
     case "readme":
       if (!facts) throw new Error("readme needs a project");
@@ -148,6 +253,18 @@ export function promptFor(input: PromptInput): AiPrompt {
     case "projectTags":
       if (!facts) throw new Error("projectTags needs a project");
       return projectTagsPrompt(facts, existingTags);
+    case "listingTitles":
+      if (!listing) throw new Error("listingTitles needs a listing");
+      return listingTitlesPrompt(listing, limits);
+    case "listingDescription":
+      if (!listing) throw new Error("listingDescription needs a listing");
+      return listingDescriptionPrompt(listing, limits);
+    case "listingTags":
+      if (!listing) throw new Error("listingTags needs a listing");
+      return listingTagsPrompt(listing, existingTags, limits);
+    case "profileText":
+      if (!listing) throw new Error("profileText needs a listing");
+      return profileTextPrompt(listing, limits);
     case "improve":
       return improvePrompt(text);
     case "shorten":

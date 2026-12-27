@@ -1,4 +1,7 @@
 import type {
+  AiLanguage,
+  AiRun,
+  AiTask,
   Project,
   ProjectDetail,
   Publication,
@@ -8,9 +11,12 @@ import type {
 } from "@3d-maker-suite/core";
 import { useParams } from "@tanstack/react-router";
 import type { TFunction } from "i18next";
-import { Plus, X } from "lucide-react";
-import { useState } from "react";
+import { Check, Plus, Sparkles, X } from "lucide-react";
+import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { AiDraftDialog } from "../../components/AiDraftDialog.tsx";
+import { AiMenu, type AiTaskItem } from "../../components/AiMenu.tsx";
+import { AiPromptDialog, type AiPromptSend } from "../../components/AiPromptDialog.tsx";
 import { Badge } from "../../components/Badge.tsx";
 import { Button } from "../../components/Button.tsx";
 import { Combobox } from "../../components/Combobox.tsx";
@@ -24,6 +30,7 @@ import { ProjectRef } from "../../components/ProjectRef.tsx";
 import { SaveBar, useBack } from "../../components/SaveBar.tsx";
 import { Section } from "../../components/Section.tsx";
 import { Switch } from "../../components/Switch.tsx";
+import { aiLines, runAi, useAiStatus } from "../../lib/ai.ts";
 import { useDraft } from "../../lib/draft.ts";
 import { formatDuration, formatList, formatWeight } from "../../lib/format.ts";
 import { usePrintsOfProject } from "../../lib/prints.ts";
@@ -134,6 +141,31 @@ function PublicationForm({
   const [tagField, setTagField] = useState("");
   const [askingFill, setAskingFill] = useState(false);
 
+  // AI (Step 11): the buttons show only with the right, the switch on and a connection, and never
+  // on a read-only listing. Everything a draft lands in is the form's, saved by the one save bar.
+  const { enabled, connections } = useAiStatus();
+  const ai = enabled && connections.length > 0 && !readOnly;
+  const [descDraft, setDescDraft] = useState<{ title: string; request: AiRun } | null>(null);
+  const [profileDraft, setProfileDraft] = useState<{ title: string; request: AiRun } | null>(null);
+  const [titlesOpen, setTitlesOpen] = useState(false);
+  const [tagsOpen, setTagsOpen] = useState(false);
+  const [titlesBusy, setTitlesBusy] = useState(false);
+  const [tagsBusy, setTagsBusy] = useState(false);
+  const [titlesFailed, setTitlesFailed] = useState(false);
+  const [tagsFailed, setTagsFailed] = useState(false);
+  // The suggestions of the last run; null before one ran (then no "none" line shows).
+  const [titleIdeas, setTitleIdeas] = useState<string[] | null>(null);
+  const [tagIdeas, setTagIdeas] = useState<string[] | null>(null);
+  // The prompt windows' requests: stable objects, so each preview is fetched once per opening.
+  const titlesRequest = useMemo<AiRun>(
+    () => ({ task: "listingTitles", publicationId: data.id }),
+    [data.id],
+  );
+  const tagsRequest = useMemo<AiRun>(
+    () => ({ task: "listingTags", publicationId: data.id }),
+    [data.id],
+  );
+
   // The checks' facts of the project: its files and models, and its good prints.
   const prints = usePrintsOfProject(project?.id ?? "");
   const facts: PublishFacts = {
@@ -183,6 +215,83 @@ function PublicationForm({
     set({ description: text, ...(values.title.trim() ? {} : { title: project.name }) });
     setAskingFill(false);
   };
+
+  // What **Send** in a prompt window does: close it and run the task with exactly that prompt, on
+  // the connection it showed. The suggestions over the platform's limit are left out (the model
+  // miscounts): titles over the title's max, tags over one tag's max.
+  const runTitles = ({ prompt, connection }: AiPromptSend) => {
+    setTitlesOpen(false);
+    setTitlesBusy(true);
+    setTitlesFailed(false);
+    let got = "";
+    runAi({ ...titlesRequest, prompt, connectionId: connection.id }, (chunk) => {
+      got += chunk;
+    })
+      .then(() => {
+        const now = values.title.trim().toLowerCase();
+        // A platform without a title limit cuts nothing (aiLines' 40 is a tag's length).
+        setTitleIdeas(
+          aiLines(got, titleMax ?? Number.POSITIVE_INFINITY).filter((s) => s.toLowerCase() !== now),
+        );
+      })
+      .catch(() => setTitlesFailed(true))
+      .finally(() => setTitlesBusy(false));
+  };
+
+  const runTags = ({ prompt, connection }: AiPromptSend) => {
+    setTagsOpen(false);
+    setTagsBusy(true);
+    setTagsFailed(false);
+    let got = "";
+    runAi({ ...tagsRequest, prompt, connectionId: connection.id }, (chunk) => {
+      got += chunk;
+    })
+      .then(() => {
+        const picked = new Set(values.tags.map((x) => x.toLowerCase()));
+        setTagIdeas(aiLines(got, tagMax).filter((s) => !picked.has(s.toLowerCase())));
+      })
+      .catch(() => setTagsFailed(true))
+      .finally(() => setTagsBusy(false));
+  };
+
+  const addSuggestedTag = (s: string) => {
+    if (!values.tags.some((x) => x.toLowerCase() === s.toLowerCase()))
+      set({ tags: [...values.tags, s] });
+    dropTag(s);
+  };
+  const dropTitle = (s: string) => setTitleIdeas((xs) => xs?.filter((x) => x !== s) ?? null);
+  const dropTag = (s: string) => setTagIdeas((xs) => xs?.filter((x) => x !== s) ?? null);
+
+  // The description's menu (Step 4b's look): write from the listing's facts, and the text tasks
+  // when there is text to work on.
+  const descTasks: AiTaskItem[] = [
+    { task: "listingDescription", label: t("ai:tasks.listingDescription") },
+    ...(values.description?.trim()
+      ? ([
+          { task: "improve", label: t("ai:tasks.improve") },
+          { task: "shorten", label: t("ai:tasks.shorten") },
+          { task: "translate", label: t("ai:tasks.translate") },
+        ] as AiTaskItem[])
+      : []),
+  ];
+  const askDesc = (task: AiTask, language?: string) =>
+    setDescDraft({
+      title: descTasks.find((x) => x.task === task)?.label ?? task,
+      request:
+        task === "listingDescription"
+          ? { task, publicationId: data.id }
+          : {
+              task,
+              text: values.description ?? "",
+              ...(language ? { language: language as AiLanguage } : {}),
+            },
+    });
+
+  const askProfile = (task: AiTask) =>
+    setProfileDraft({
+      title: t("ai:tasks.profileText"),
+      request: { task, publicationId: data.id },
+    });
 
   const modelFiles = (project?.meta.files ?? []).filter(
     (f) => f.kind === "model" && (!platform || platform.fileTypes.includes(ext(f.path))),
@@ -257,6 +366,62 @@ function PublicationForm({
                     />
                   )}
                 </FormField>
+                {ai && (
+                  <div className="mt-2 grid gap-1.5">
+                    <Button
+                      className="justify-self-start"
+                      busy={titlesBusy}
+                      onClick={() => setTitlesOpen(true)}
+                    >
+                      {/* While busy the button shows its spinner where the icon goes. */}
+                      {!titlesBusy && <Sparkles className="size-4" aria-hidden />}
+                      {t("ai:buttons.titles")}
+                    </Button>
+                    <AiPromptDialog
+                      open={titlesOpen}
+                      title={t("ai:tasks.listingTitles")}
+                      request={titlesRequest}
+                      onSend={runTitles}
+                      onClose={() => setTitlesOpen(false)}
+                    />
+                    {titlesFailed && (
+                      <p role="alert" className="text-bad">
+                        {t("ai:failed")}
+                      </p>
+                    )}
+                    {!titlesBusy &&
+                      !titlesFailed &&
+                      titleIdeas &&
+                      (titleIdeas.length ? (
+                        <ul className="grid gap-1.5">
+                          {titleIdeas.map((s) => (
+                            <li key={s} className="flex items-center gap-2">
+                              <span className="inline-flex items-center rounded-full border border-border bg-surface px-3 py-0.5 text-xs wrap-anywhere">
+                                {s}
+                              </span>
+                              <IconButton
+                                label={t("ai:titles.use", { name: s })}
+                                onClick={() => {
+                                  set({ title: s });
+                                  dropTitle(s);
+                                }}
+                              >
+                                <Check className="size-4" aria-hidden />
+                              </IconButton>
+                              <IconButton
+                                label={t("ai:tags.dismiss", { name: s })}
+                                onClick={() => dropTitle(s)}
+                              >
+                                <X className="size-4" aria-hidden />
+                              </IconButton>
+                            </li>
+                          ))}
+                        </ul>
+                      ) : (
+                        <p className="text-muted">{t("ai:titles.none")}</p>
+                      ))}
+                  </div>
+                )}
               </div>
               <div id="field-category">
                 <FormField label={t("publishing:form.category")}>
@@ -363,13 +528,17 @@ function PublicationForm({
                 label={t("publishing:form.description")}
                 disabled={readOnly}
               />
-              <Button
-                className="justify-self-start"
-                disabled={readOnly || !project}
-                onClick={() => (values.description?.trim() ? setAskingFill(true) : fill())}
-              >
-                {t("publishing:form.fill")}
-              </Button>
+              <div className="flex flex-wrap items-center gap-2">
+                <Button
+                  disabled={readOnly || !project}
+                  onClick={() => (values.description?.trim() ? setAskingFill(true) : fill())}
+                >
+                  {t("publishing:form.fill")}
+                </Button>
+                {!readOnly && (
+                  <AiMenu label={t("ai:buttons.description")} tasks={descTasks} onPick={askDesc} />
+                )}
+              </div>
             </div>
             <fieldset id="field-tags" className="grid gap-2">
               <legend className="font-medium">{t("publishing:form.tags")}</legend>
@@ -392,6 +561,62 @@ function PublicationForm({
                     </li>
                   ))}
                 </ul>
+              )}
+              {ai && (
+                <>
+                  <Button
+                    className="justify-self-start"
+                    busy={tagsBusy}
+                    onClick={() => setTagsOpen(true)}
+                  >
+                    {/* While busy the button shows its spinner where the icon goes. */}
+                    {!tagsBusy && <Sparkles className="size-4" aria-hidden />}
+                    {t("ai:buttons.tags")}
+                  </Button>
+                  <AiPromptDialog
+                    open={tagsOpen}
+                    title={t("ai:tasks.listingTags")}
+                    request={tagsRequest}
+                    onSend={runTags}
+                    onClose={() => setTagsOpen(false)}
+                  />
+                  {tagsFailed && (
+                    <p role="alert" className="text-bad">
+                      {t("ai:failed")}
+                    </p>
+                  )}
+                  {!tagsBusy &&
+                    !tagsFailed &&
+                    tagIdeas &&
+                    (tagIdeas.length ? (
+                      <div className="grid gap-1.5">
+                        <p className="font-medium">{t("ai:tags.title")}</p>
+                        <ul className="flex flex-wrap gap-1.5">
+                          {tagIdeas.map((s) => (
+                            <li key={s} className="inline-flex items-center gap-1">
+                              <span className="inline-flex items-center rounded-full border border-border bg-surface px-3 py-0.5 text-xs wrap-anywhere">
+                                {s}
+                              </span>
+                              <IconButton
+                                label={t("ai:tags.add", { name: s })}
+                                onClick={() => addSuggestedTag(s)}
+                              >
+                                <Plus className="size-4" aria-hidden />
+                              </IconButton>
+                              <IconButton
+                                label={t("ai:tags.dismiss", { name: s })}
+                                onClick={() => dropTag(s)}
+                              >
+                                <X className="size-4" aria-hidden />
+                              </IconButton>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    ) : (
+                      <p className="text-muted">{t("ai:tags.none")}</p>
+                    ))}
+                </>
               )}
               <div className="flex max-w-md gap-2">
                 <input
@@ -517,6 +742,13 @@ function PublicationForm({
                   label={t("publishing:form.profileDescription")}
                   disabled={readOnly}
                 />
+                {!readOnly && (
+                  <AiMenu
+                    label={t("ai:buttons.profile")}
+                    tasks={[{ task: "profileText", label: t("ai:tasks.profileText") }]}
+                    onPick={askProfile}
+                  />
+                )}
               </div>
             )}
           </Section>
@@ -554,6 +786,52 @@ function PublicationForm({
         description={t("publishing:form.fillReplaceBody")}
         onConfirm={fill}
         onCancel={() => setAskingFill(false)}
+      />
+      <AiDraftDialog
+        open={!!descDraft}
+        title={descDraft?.title ?? ""}
+        request={descDraft?.request ?? null}
+        onClose={() => setDescDraft(null)}
+        onApply={(text, mode) => {
+          // Only the form's text changes; the page's Save bar saves it, as if typed.
+          set({
+            description:
+              mode === "replace"
+                ? text
+                : values.description
+                  ? `${values.description}\n\n${text}`
+                  : text,
+          });
+          setDescDraft(null);
+        }}
+      />
+      <AiDraftDialog
+        open={!!profileDraft}
+        title={profileDraft?.title ?? ""}
+        request={profileDraft?.request ?? null}
+        onClose={() => setProfileDraft(null)}
+        onApply={(text, mode) => {
+          if (mode === "replace") {
+            // The answer's first line is the profile's title; the rest is its note.
+            const [first = "", ...rest] = text.split("\n");
+            set({
+              // A model may still mark it as a heading or bold it: those marks go.
+              profileTitle: first
+                .trim()
+                .replace(/^#+\s*/, "")
+                .replace(/^\*\*(.*)\*\*$/, "$1")
+                .trim(),
+              profileDescription: rest.join("\n").trim() || null,
+            });
+          } else {
+            set({
+              profileDescription: values.profileDescription
+                ? `${values.profileDescription}\n\n${text}`
+                : text,
+            });
+          }
+          setProfileDraft(null);
+        }}
       />
     </>
   );

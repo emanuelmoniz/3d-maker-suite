@@ -91,7 +91,17 @@ export const aiStatusSchema = z.object({
  * from its own facts, built by the server; whoever runs it may change it before it goes (Step 4d).
  * There is no free chat: one question, one answer.
  */
-export const AI_TASKS = ["readme", "improve", "shorten", "translate", "projectTags"] as const;
+export const AI_TASKS = [
+  "readme",
+  "improve",
+  "shorten",
+  "translate",
+  "projectTags",
+  "listingTitles",
+  "listingDescription",
+  "listingTags",
+  "profileText",
+] as const;
 export type AiTask = (typeof AI_TASKS)[number];
 
 /** The languages `translate` writes in (ISO 639-1). */
@@ -116,9 +126,16 @@ export const AI_LANGUAGES = [
 export type AiLanguage = (typeof AI_LANGUAGES)[number];
 
 /** What each task needs; a run without it is a 400. */
-export const AI_TASK_NEEDS: Record<AiTask, readonly ("project" | "text" | "language")[]> = {
+export const AI_TASK_NEEDS: Record<
+  AiTask,
+  readonly ("project" | "publication" | "text" | "language")[]
+> = {
   readme: ["project"],
   projectTags: ["project"],
+  listingTitles: ["publication"],
+  listingDescription: ["publication"],
+  listingTags: ["publication"],
+  profileText: ["publication"],
   improve: ["text"],
   shorten: ["text"],
   translate: ["text", "language"],
@@ -131,19 +148,28 @@ const aiRunBase = z.object({
   task: z.enum(AI_TASKS),
   connectionId: id.optional(),
   projectId: id.optional(),
+  /** A listing's id: the four listing tasks' facts come from it (Step 11). */
+  publicationId: id.optional(),
   text: z.string().max(AI_TEXT_MAX).optional(),
   language: z.enum(AI_LANGUAGES).optional(),
 });
 
 /** A task that is missing what it needs is a 400 (shared by the preview and the run). */
 function checkNeeds(v: z.infer<typeof aiRunBase>, ctx: z.RefinementCtx) {
-  const has = { project: !!v.projectId, text: !!v.text?.trim(), language: !!v.language };
+  const has = {
+    project: !!v.projectId,
+    publication: !!v.publicationId,
+    text: !!v.text?.trim(),
+    language: !!v.language,
+  };
   for (const need of AI_TASK_NEEDS[v.task])
     if (!has[need])
       ctx.addIssue({
         code: "custom",
-        path: [need === "project" ? "projectId" : need],
-        message: `${v.task} needs ${need === "project" ? "a project" : `a ${need}`}`,
+        path: [need === "project" ? "projectId" : need === "publication" ? "publicationId" : need],
+        message: `${v.task} needs ${
+          need === "project" ? "a project" : need === "publication" ? "a listing" : `a ${need}`
+        }`,
       });
 }
 

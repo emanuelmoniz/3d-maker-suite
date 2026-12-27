@@ -46,7 +46,10 @@
   "deleteBody": "The connection and its saved key are removed.",
   "buttons": {
     "info": "AI Info",
-    "tags": "AI Tags"
+    "tags": "AI Tags",
+    "description": "AI Description",
+    "profile": "AI Profile",
+    "titles": "AI Titles"
   },
   "language": "Language",
   "tasks": {
@@ -54,7 +57,15 @@
     "improve": "Improve",
     "shorten": "Shorten",
     "translate": "Translate…",
-    "projectTags": "Suggest tags"
+    "projectTags": "Suggest tags",
+    "listingDescription": "Write a description",
+    "profileText": "Write the profile text",
+    "listingTitles": "Suggest titles",
+    "listingTags": "Suggest tags"
+  },
+  "titles": {
+    "use": "Use {{name}}",
+    "none": "No new titles to suggest."
   },
   "tags": {
     "title": "Suggested tags",

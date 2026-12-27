@@ -20,6 +20,7 @@ import {
   hasLevel,
   IntegrationError,
   isLocalAddress,
+  type PublishPlatform,
 } from "@3d-maker-suite/core";
 import { type Db, schema } from "@3d-maker-suite/db";
 import { encrypt, readStored } from "@3d-maker-suite/host";
@@ -27,8 +28,14 @@ import { and, asc, eq, ne } from "drizzle-orm";
 import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { z } from "zod";
 import { HttpError } from "../errors.ts";
-import { aiProvider } from "../integrations/registry.ts";
-import { type ProjectFacts, projectFacts, tagNames } from "../lib/ai/facts.ts";
+import { aiProvider, publishPlatforms } from "../integrations/registry.ts";
+import {
+  type ListingFacts,
+  listingFacts,
+  type ProjectFacts,
+  projectFacts,
+  tagNames,
+} from "../lib/ai/facts.ts";
 import { promptFor } from "../lib/ai/prompts.ts";
 import { projectAccessOf } from "../lib/auth.ts";
 import { readPreferences } from "../lib/preferences.ts";
@@ -306,12 +313,42 @@ export const aiRoutes =
         if (!found) throw new HttpError(404, "not_found", "Project not found");
         facts = found;
       }
+      // The listing's tasks (Step 11): its project's access is checked as the other routes do, so
+      // a hidden project's listing is a 404, and its platform gives the prompt its limits.
+      let listing: ListingFacts | undefined;
+      let platform: PublishPlatform | undefined;
+      if (AI_TASK_NEEDS[body.task].includes("publication") && body.publicationId) {
+        const row = db
+          .select({
+            projectId: schema.publications.projectId,
+            platform: schema.publications.platform,
+          })
+          .from(schema.publications)
+          .where(eq(schema.publications.id, body.publicationId))
+          .get();
+        const seen =
+          !!row &&
+          (!user ||
+            ((user.rights.admin || hasLevel(user.rights.permissions, "projects", "read")) &&
+              projectAccessOf(db, user, row.projectId) !== "none"));
+        const found = seen ? listingFacts(db, body.publicationId) : null;
+        if (!found) throw new HttpError(404, "not_found", "Listing not found");
+        listing = found;
+        platform = publishPlatforms().find((p) => p.id === row?.platform);
+      }
       const prompt = promptFor({
         task: body.task,
         facts,
+        listing,
+        platform,
         text: body.text,
         language: body.language,
-        existingTags: body.task === "projectTags" ? tagNames(db) : undefined,
+        existingTags:
+          body.task === "projectTags"
+            ? tagNames(db)
+            : body.task === "listingTags"
+              ? listing?.tags
+              : undefined,
       });
       const stored = storedKey(key, row);
       return {

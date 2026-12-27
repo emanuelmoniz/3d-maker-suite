@@ -106,11 +106,12 @@ export function aiErrorText(code: string, t: (key: string) => string): string {
 }
 
 /**
- * Splits an answer into its names (the `projectTags` task answers one per line): trimmed lines
- * without bullets, numbers, `#` or quotes, no doubles in any case, and none over 40 characters.
- * Example: `"- Vase\n2. #home decor\nvase"` gives `["Vase", "home decor"]`.
+ * Splits an answer into its names (the tag and title tasks answer one per line): trimmed lines
+ * without bullets, numbers, `#` or quotes, no doubles in any case, and none over `max` characters
+ * (the platform's limit, 40 by default). Example: `"- Vase\n2. #home decor\nvase"` gives
+ * `["Vase", "home decor"]`.
  */
-export function aiLines(text: string): string[] {
+export function aiLines(text: string, max = 40): string[] {
   const out: string[] = [];
   const seen = new Set<string>();
   for (const raw of text.split("\n")) {
@@ -121,7 +122,7 @@ export function aiLines(text: string): string[] {
       .replace(/^#+\s*/, "")
       .replace(/^["'`]+|["'`]+$/g, "")
       .trim();
-    if (!line || line.length > 40) continue;
+    if (!line || line.length > max) continue;
     const key = line.toLowerCase();
     if (seen.has(key)) continue;
     seen.add(key);

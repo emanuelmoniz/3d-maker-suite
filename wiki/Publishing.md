@@ -27,6 +27,8 @@ One form with the one save bar at the bottom, in two cards:
 
 **Fill from the project** puts the project's description and a short list of its facts (materials, plates, print time, filament in grams) into the description; with text already typed it asks **Replace the description?** first. It needs no AI. Saving changes the listing only — the project itself never changes. Without the right to change it, everything is read-only and there is no save bar.
 
+With AI on and the right to use it, the listing has AI buttons like the project's form: **AI Description** beside **Fill from the project** offers **Write a description** (from the listing's facts) and, with text typed, **Improve**, **Shorten** and **Translate…**; **AI Titles** under the title and **AI Tags** in the tags field suggest names as pills with **Use** or **Add**, and **Dismiss**; **AI Profile** in the print profile writes its text (the title on the first line, then the note). Each opens the prompt window first — **Send** runs it with what it shows — and the answer lands in the form, saved only by the page's Save. A suggested title or tag over the platform's limit is left out. See [AI settings](AI-Settings.md).
+
 ### The listing's images
 
 The **Images** card sorts the listing's pictures into one group per role, each with its count against what the platform asks (MakerWorld: **1 of 1** cover, **3 of 3** real photos):

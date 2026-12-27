@@ -724,7 +724,12 @@ const routes: AnyRoute[] = [
       getParentRoute: () => root,
       path: path as string,
       ...access(a as RouteAccess),
-      loader: () => Promise.all([loadNamespace("publishing"), loadNamespace("projects")]),
+      loader: () =>
+        Promise.all([
+          loadNamespace("publishing"),
+          loadNamespace("projects"),
+          loadNamespace("ai"), // the listing page's AI buttons (6.9.0 Step 11)
+        ]),
       component: component as () => ReactNode,
     }),
   ),
