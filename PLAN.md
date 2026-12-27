@@ -18,7 +18,7 @@ Only the plan in progress lives here. Earlier plans: 6.7.0 is in its release com
 | 10 | Publishing: download a listing's files, and mark it published (API) | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 9c | A listing's checklist | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 9b | A listing's images: cover, real photos, profile photos and renders | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
-| 9 | A listing's page: its texts and fields | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 9 | A listing's page: its texts and fields | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 8b | Publishing: pick the projects to publish, and the project page's Publishing section | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 8 | Publishing: the module's switch, menu item and list | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 7 | Publishing: the listings (tables and API) | ✅ verified | none | - | Opus | High | Opus | High |
@@ -655,7 +655,7 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 - Round 1 · verified · clean · nothing (looked at Publishing page add dialog and the project page at 1280 and 390 px, light/dark)
 
 ### Step 9 - A listing's page: its texts and fields
-**Status:** todo
+**Status:** verified
 **Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
 **Needs:** Step 8b
 **Read first:** `apps/web/src/pages/clients/ClientFormPage.tsx` · `apps/web/src/pages/projects/DescriptionEditor.tsx` (editor and preview) · `apps/web/src/lib/draft.ts` (`useDraft`) · `packages/core/src/schemas/publishing.ts`
@@ -672,9 +672,11 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 **Checks:** `pnpm check:changed --step 9 --e2e e2e/publishing.e2e.ts e2e/v12.e2e.ts e2e/collapsible-card.e2e.ts`
 **Done when:** every text field of a listing is edited and saved; the project itself never changes; one column at 390 px
 **Commit:** `feat(publishing): a listing's texts and fields`
-**Handoff:** -
+**Handoff:**
+-
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · small fixes · e2e Fill test reloaded after patching the project (stale cache); screens not re-screenshotted by the verifier, the builder's 1280/390 light/dark look is in the commit only
 
 ### Step 9b - A listing's images: cover, real photos, profile photos and renders
 **Status:** todo

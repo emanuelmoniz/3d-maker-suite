@@ -714,7 +714,8 @@ const routes: AnyRoute[] = [
       component: component as () => ReactNode,
     }),
   ),
-  // Publishing (ADR-0032): the listings and, until Step 9, a listing's heading and status.
+  // Publishing (ADR-0032): the listings and a listing's page (its texts and fields). The projects
+  // namespace: the markdown editor's labels and the project link in the header.
   ...[
     ["/publishing", PublishingPage, PUBLISHING.list],
     ["/publishing/$id", PublicationPage, PUBLISHING.item],
@@ -723,7 +724,7 @@ const routes: AnyRoute[] = [
       getParentRoute: () => root,
       path: path as string,
       ...access(a as RouteAccess),
-      loader: () => loadNamespace("publishing"),
+      loader: () => Promise.all([loadNamespace("publishing"), loadNamespace("projects")]),
       component: component as () => ReactNode,
     }),
   ),

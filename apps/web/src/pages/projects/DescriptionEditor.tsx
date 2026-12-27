@@ -1,21 +1,17 @@
 import type { AiLanguage, AiRun, AiTask, Project } from "@3d-maker-suite/core";
-import { useId, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AiDraftDialog } from "../../components/AiDraftDialog.tsx";
 import { AiMenu, type AiTaskItem } from "../../components/AiMenu.tsx";
 import { Combobox } from "../../components/Combobox.tsx";
 import { ConfirmDialog } from "../../components/ConfirmDialog.tsx";
 import { FormField, inputClass } from "../../components/FormField.tsx";
-import { Markdown } from "../../components/Markdown.tsx";
-import { Textarea } from "../../components/Textarea.tsx";
+import { MarkdownEditor } from "../../components/MarkdownEditor.tsx";
 import { isConflict } from "../../lib/catalog.ts";
-import { cx } from "../../lib/cx.ts";
 import { uploadProjectFile, useProjectFolders } from "../../lib/projectFiles.ts";
 import { projectDocResolver, projectFileUrl } from "../../lib/projects.ts";
 
 const NEW = "\u0000new";
-const tab =
-  "h-8 rounded-md border border-border px-3 aria-pressed:bg-surface-2 aria-pressed:font-medium";
 
 export type DescriptionState = {
   /** Linked file ("" = none). */
@@ -39,8 +35,6 @@ export function DescriptionEditor({
   onChange: (v: DescriptionState) => void;
 }) {
   const { t } = useTranslation();
-  const editorId = useId();
-  const [view, setView] = useState<"write" | "preview">("write");
   const [loading, setLoading] = useState(false);
   const [loadFailed, setLoadFailed] = useState(false);
   const [created, setCreated] = useState<string[]>([]);
@@ -151,61 +145,15 @@ export function DescriptionEditor({
         )}
         <AiMenu label={t("ai:buttons.info")} tasks={tasks} onPick={ask} />
       </div>
-      <div className="grid gap-1">
-        {/* Side by side from lg up; tabs below that. */}
-        <div className="flex gap-1 lg:hidden">
-          {/* design-ok: a tab-like toggle between the editor and the preview */}
-          <button
-            type="button"
-            className={tab}
-            aria-pressed={view === "write"}
-            onClick={() => setView("write")}
-          >
-            {t("projects:form.descriptionWrite")}
-          </button>
-          {/* design-ok: a tab-like toggle between the editor and the preview */}
-          <button
-            type="button"
-            className={tab}
-            aria-pressed={view === "preview"}
-            onClick={() => setView("preview")}
-          >
-            {t("projects:form.descriptionPreview")}
-          </button>
-        </div>
-        <div className="grid gap-x-3 lg:grid-cols-2">
-          <label htmlFor={editorId} className="hidden font-medium lg:block">
-            {t("projects:form.description")}
-          </label>
-          <h3 className="hidden font-medium lg:block">{t("projects:form.descriptionPreview")}</h3>
-          <Textarea
-            id={editorId}
-            size="editor"
-            aria-label={t("projects:form.description")}
-            disabled={loading}
-            className={cx("mt-1 resize-y font-mono", view === "preview" && "hidden lg:block")}
-            value={value.text}
-            placeholder={loading ? t("projects:form.descriptionLoading") : undefined}
-            onChange={(e) => onChange({ ...value, text: e.target.value })}
-          />
-          <div className={cx("relative mt-1 min-h-96", view === "write" && "hidden lg:block")}>
-            <section
-              aria-label={t("projects:form.descriptionPreview")}
-              className="h-96 overflow-auto rounded-md border border-border p-3 lg:absolute lg:inset-0 lg:h-auto"
-            >
-              {!value.text.trim() ? (
-                <p className="text-muted">{t("projects:form.descriptionEmpty")}</p>
-              ) : plain ? (
-                <p className="whitespace-pre-line">{value.text}</p>
-              ) : (
-                <Markdown resolve={project && projectDocResolver(project, value.link || null)}>
-                  {value.text}
-                </Markdown>
-              )}
-            </section>
-          </div>
-        </div>
-      </div>
+      <MarkdownEditor
+        value={value.text}
+        onChange={(text) => onChange({ ...value, text })}
+        resolve={project && projectDocResolver(project, value.link || null)}
+        label={t("projects:form.description")}
+        plain={plain}
+        disabled={loading}
+        placeholder={loading ? t("projects:form.descriptionLoading") : undefined}
+      />
       <ConfirmDialog
         open={asking}
         title={t("projects:form.newFileTitle")}

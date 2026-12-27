@@ -1,5 +1,6 @@
+import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures.ts";
-import { seedProject } from "./helpers.ts";
+import { type Api, pick, saveChanges, seedProject } from "./helpers.ts";
 
 // The seeded viewer role: reads everything, writes nothing.
 const VIEWER = "00000000-0000-4000-8000-000000000003";
@@ -92,6 +93,80 @@ test("publishing: add two projects, open one from its page, remove a listing", a
   await expect(page.getByRole("link", { name: "MakerWorld" })).toHaveCount(0);
   await page.getByRole("button", { name: "Prepare for publishing" }).click();
   await expect(page).toHaveURL(/\/publishing\/[0-9a-f-]+$/);
+});
+
+/** A listing page with publishing on and one listing of `name`, opened. */
+async function openListing(page: Page, app: { api: Api }, name = "Widget") {
+  await app.api("PATCH", "/api/preferences", { publishingEnabled: true });
+  const project = await seedProject(app.api, name);
+  const created = await app.api<{ created: string[] }>("POST", "/api/publications", {
+    platform: "makerworld",
+    projectIds: [project.id],
+  });
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto(`/publishing/${created.created[0]}`);
+  return { project, id: created.created[0] };
+}
+
+test("publishing: the listing's texts save and a reload keeps them", async ({ page, app }) => {
+  const { project } = await openListing(page, app);
+  await page.getByLabel("Title").fill("My widget");
+  await page.getByLabel("Description").fill("A sturdy widget.");
+  await page.getByLabel("Tags").fill("print");
+  await page.getByRole("button", { name: "Add", exact: true }).click();
+  await saveChanges(page);
+  await page.reload();
+  await expect(page.getByLabel("Title")).toHaveValue("My widget");
+  await expect(page.getByLabel("Description")).toHaveValue("A sturdy widget.");
+  await expect(page.getByText("print", { exact: true })).toBeVisible();
+  // The project itself is untouched: its name is still the seeded one.
+  const again = await app.api<{ items: { id: string; name: string }[] }>("GET", "/api/projects");
+  expect(again.items.find((p) => p.id === project.id)?.name).toBe("Widget");
+});
+
+test("publishing: Remix shows the source model field", async ({ page, app }) => {
+  await openListing(page, app);
+  await expect(page.getByLabel("Source model")).toHaveCount(0);
+  await pick(page.getByLabel("Source"), "Remix");
+  await expect(page.getByLabel("Source model")).toBeVisible();
+  await page.getByLabel("Source model").fill("https://example.com/model/1");
+  await saveChanges(page);
+  await page.reload();
+  await expect(page.getByLabel("Source model")).toHaveValue("https://example.com/model/1");
+});
+
+test("publishing: Fill from the project puts its description and facts in, and asks first when typed", async ({
+  page,
+  app,
+}) => {
+  const { project } = await openListing(page, app);
+  await app.api("PATCH", `/api/projects/${project.id}`, {
+    description: "A widget that holds things.",
+  });
+  await page.reload();
+  // Empty description: it fills straight away, and the empty title takes the project's name.
+  await page.getByRole("button", { name: "Fill from the project" }).click();
+  await expect(page.getByLabel("Description")).toHaveValue("A widget that holds things.");
+  await expect(page.getByLabel("Title")).toHaveValue("Widget");
+  // With text typed, it asks first, and Confirm replaces it.
+  await page.getByLabel("Description").fill("Mine.");
+  await page.getByRole("button", { name: "Fill from the project" }).click();
+  const ask = page.getByRole("dialog", { name: "Replace the description?" });
+  await expect(ask).toBeVisible();
+  await ask.getByRole("button", { name: "Confirm" }).click();
+  await expect(page.getByLabel("Description")).toHaveValue("A widget that holds things.");
+});
+
+test("publishing: leaving with changes asks", async ({ page, app }) => {
+  await openListing(page, app);
+  await page.getByLabel("Title").fill("Unsaved");
+  await page.getByRole("link", { name: "Back" }).click();
+  const ask = page.getByRole("dialog", { name: "Leave without saving?" });
+  await expect(ask).toBeVisible();
+  // Cancel stays on the page with the edit.
+  await ask.getByRole("button", { name: "Cancel" }).click();
+  await expect(page.getByLabel("Title")).toHaveValue("Unsaved");
+  await expect(ask).toHaveCount(0);
 });
 
 test("publishing: a reader sees the listings and no buttons", async ({ page, app }) => {

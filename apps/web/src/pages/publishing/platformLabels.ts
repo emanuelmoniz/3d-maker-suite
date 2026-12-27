@@ -6,6 +6,12 @@ export const PLATFORM_LABELS: Record<string, string> = {
   makerworld: "publishing:platforms.makerworld",
 };
 
+// Literal keys so `pnpm i18n:check` sees them. A platform option the labels don't name shows its own id.
+export const OPTION_LABELS: Record<string, string> = {
+  exclusive: "publishing:form.option.exclusive",
+  aiModel: "publishing:form.option.aiModel",
+};
+
 export const STATUS_LABELS: Record<PublicationStatus, string> = {
   preparing: "publishing:status.preparing",
   ready: "publishing:status.ready",

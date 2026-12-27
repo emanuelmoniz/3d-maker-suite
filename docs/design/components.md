@@ -330,11 +330,12 @@ Source: `apps/web/src/components/RootStateBadge.tsx`.
 ## Text, pictures and documents
 
 - `Markdown`: a Markdown text as safe HTML (a README, a description); relative links and images go through `resolve`.
+- `MarkdownEditor`: the write and preview panes of a markdown text — a `Textarea` (size `editor`, monospace) and the `Markdown` preview side by side from lg up, tab-like toggles below that; the text is controlled (`value`/`onChange`), `resolve` for its links and images, `plain` for a `.txt`. Used by the project's description editor and the listing's description.
 - `ImageViewer`: the full-screen picture viewer (zoom, pan, next and previous), mounted only while open.
 - `PdfPreview` and `PdfPages`: a PDF's pages drawn with pdf.js (loaded when first shown), with zoom steps in the editor.
 - `VariableChips`: the click-to-insert `{{variables}}` of a template editor; `useVariableInsert` keeps the cursor's place.
 
-Source: `apps/web/src/components/Markdown.tsx`, `ImageViewer.tsx`, `PdfPreview.tsx`, `PdfPages.tsx`, `VariableChips.tsx`.
+Source: `apps/web/src/components/Markdown.tsx`, `MarkdownEditor.tsx`, `ImageViewer.tsx`, `PdfPreview.tsx`, `PdfPages.tsx`, `VariableChips.tsx`.
 
 ## Email
 

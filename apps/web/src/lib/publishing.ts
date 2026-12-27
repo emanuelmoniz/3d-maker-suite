@@ -1,4 +1,9 @@
-import type { Publication, PublicationListItem, PublishPlatform } from "@3d-maker-suite/core";
+import type {
+  Publication,
+  PublicationListItem,
+  PublicationPatch,
+  PublishPlatform,
+} from "@3d-maker-suite/core";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { moduleOn } from "../shell/nav.ts";
 import { api } from "./api.ts";
@@ -40,6 +45,19 @@ export const useCreatePublications = () => {
     mutationFn: (v: { platform: string; projectIds: string[] }) =>
       api<{ created: string[]; skipped: string[] }>("POST", "/api/publications", v),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["publications"] }),
+  });
+};
+
+/** Saves a listing's fields (the form's Save); the listing comes back with its new checks. */
+export const usePatchPublication = (id: string) => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (fields: PublicationPatch) =>
+      api<Publication>("PATCH", `/api/publications/${id}`, fields),
+    onSuccess: (pub) => {
+      qc.setQueryData(["publications", id], pub);
+      qc.invalidateQueries({ queryKey: ["publications"] });
+    },
   });
 };
 

@@ -39,5 +39,49 @@
   },
   "platforms": {
     "makerworld": "MakerWorld"
+  },
+  "form": {
+    "untitled": "Untitled listing",
+    "listing": "Listing",
+    "title": "Title",
+    "description": "Description",
+    "tags": "Tags",
+    "tagsAdd": "Add",
+    "category": "Category",
+    "licence": "Licence",
+    "visibility": "Visibility",
+    "source": "Source",
+    "original": "Original",
+    "remix": "Remix",
+    "sourceLink": "Source model",
+    "files": "Files",
+    "length": "{{used, number}} / {{max, number}}",
+    "tooLong": "Too long for the site: {{max, number}} characters at most.",
+    "fill": "Fill from the project",
+    "fillReplace": "Replace the description?",
+    "fillReplaceBody": "The description you typed is replaced with the project's description and its facts.",
+    "none": "None",
+    "noFiles": "The project has no model files.",
+    "tagsRemove": "Remove {{tag}}",
+    "saveError": "Couldn't save the listing.",
+    "option": {
+      "exclusive": "Exclusive program",
+      "aiModel": "Made mainly with AI"
+    },
+    "profile": "Print profile",
+    "withProfile": "With a print profile",
+    "profileFile": "Profile file",
+    "profileTitle": "Profile title",
+    "profileDescription": "What to know",
+    "slicer": "Slicer: {{name}}",
+    "printer": "Printer: {{printer}}",
+    "filamentPresets": "Filament presets: {{list}}"
+  },
+  "facts": {
+    "materials": "Material: {{list}}",
+    "plates_one": "{{count, number}} plate",
+    "plates_other": "{{count, number}} plates",
+    "time": "Print time: {{time}}",
+    "weight": "Filament: {{weight}}"
   }
 }
