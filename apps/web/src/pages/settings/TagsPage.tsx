@@ -306,7 +306,7 @@ export function TagsPage() {
                     setRemoving(tag);
                   }}
                 >
-                  <Trash2 className="size-4" aria-hidden />
+                  <Trash2 className="size-4 text-bad" aria-hidden />
                 </IconButton>
               </span>
             ),

@@ -13,7 +13,7 @@ Only the plan in progress lives here. Earlier plans: 6.7.0 is in its release com
 | Release 6.9.0 | Docs, push & stable release | todo | none | - | Haiku | Low | none | - |
 | 14 | Closing: the listing and project pages and the lists' actions (Steps 12c to 12i), the sideways test and new screenshots | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 13 | Closing: 6.9.0's screens (Steps 1 to 12b), the sideways test and new screenshots | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
-| 12i | The rule for a list's row actions and bulk actions, in the design system and checked | todo | Qwen | high | Sonnet | Medium | Opus | High |
+| 12i | The rule for a list's row actions and bulk actions, in the design system and checked | ✅ verified | Qwen | high | Sonnet | Medium | Opus | High |
 | 12h | The publishing list like every other list: the trash icon, and ticked rows deleted together | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 12g | The spacing rule in the design system, checked: no card brings a margin, no two cards touch | ✅ verified | Qwen | high | Sonnet | Medium | Opus | High |
 | 12f | The space between a page's cards comes from their container: the project and client pages | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
@@ -1003,7 +1003,7 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 - Round 1 · verified · clean · nothing (checks and code read; screens not re-opened, same components as Tags)
 
 ### Step 12i - The rule for a list's row actions and bulk actions, in the design system and checked
-**Status:** todo
+**Status:** verified
 **Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Opus · High
 **Needs:** Steps 12g and 12h
 **Read first:** `scripts/design-check.mjs` and its test (after Step 12g it has `tagsNamed` and `card-margin`) · `docs/design/components.md`, DataTable, IconButton, List bar and selection · `docs/design/patterns.md`, "Lists: `DataTable`" · `apps/web/src/pages/settings/AiPage.tsx`, the `actions` column
@@ -1023,7 +1023,8 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 **Commit:** `feat(design): row and bulk actions look the same in every list, and it is checked`
 **Handoff:** -
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · small fixes · `row-delete` no longer passes on a neighbour line's `label=` (only `label=`/`title=` on the line itself, two tests added), the e2e checks the star leaves the new default, a sentence break in CLAUDE.md, a builder.md mistake line; looked at AI settings and Scan codes at 1280/390, light and dark
 
 ### Step 13 - Closing: 6.9.0's screens (Steps 1 to 12b), the sideways test and new screenshots
 **Status:** verified

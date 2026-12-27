@@ -108,6 +108,84 @@ ${line}`,
   });
 });
 
+describe("row-delete", () => {
+  const column = `          {
+            id: "actions",
+            rowActions: "corner",
+            cell: (x) => (
+              <>
+                <Button variant="ghost" onClick={del}>
+                  {t("x:remove.action")}
+                </Button>
+              </>
+            ),
+          },`;
+
+  it("fails a text Button with a remove or delete key in a rowActions column", () => {
+    expect(rulesOf("apps/web/src/pages/x.tsx", column)).toEqual(["row-delete"]);
+    expect(rulesOf("apps/web/src/pages/x.tsx", '  rowActions: "row", {t("x:delete")},')).toEqual([
+      "row-delete",
+    ]);
+    // A label on the line above doesn't make the text child below it an icon button.
+    expect(
+      rulesOf(
+        "apps/web/src/pages/x.tsx",
+        column.replace(
+          '<Button variant="ghost" onClick={del}>',
+          '<Button aria-label={t("x:other")} onClick={del}>',
+        ),
+      ),
+    ).toEqual(["row-delete"]);
+  });
+
+  it("passes an icon button's title on its own line", () => {
+    const titled = column.replace(
+      '{t("x:remove.action")}',
+      'title={t("x:remove.action")}\n                  <Trash2 className="size-4 text-bad" />',
+    );
+    expect(rulesOf("apps/web/src/pages/x.tsx", titled)).toEqual([]);
+  });
+
+  it("passes an IconButton with label, the key outside a column, and design-ok", () => {
+    const icon = `          {
+            id: "actions",
+            rowActions: "corner",
+            cell: (x) => (
+              <IconButton label={t("x:deleteNamed", { name: x.name })} onClick={del}>
+                <Trash2 className="size-4 text-bad" aria-hidden />
+              </IconButton>
+            ),
+          },`;
+    expect(rulesOf("apps/web/src/pages/x.tsx", icon)).toEqual([]);
+    expect(rulesOf("apps/web/src/pages/x.tsx", '  confirmLabel={t("x:actions.delete")}\n')).toEqual(
+      [],
+    );
+    expect(
+      rulesOf(
+        "apps/web/src/pages/x.tsx",
+        column.replace(
+          '{t("x:remove.action")}',
+          `{/* design-ok: ends a snooze */}\n{t("x:remove.action")}`,
+        ),
+      ),
+    ).toEqual([]);
+  });
+});
+
+describe("trash-color", () => {
+  it("fails a Trash2 without text-bad and passes one with it, also through cx", () => {
+    expect(
+      rulesOf("apps/web/src/pages/x.tsx", '  <Trash2 className="size-4" aria-hidden />'),
+    ).toEqual(["trash-color"]);
+    expect(
+      rulesOf("apps/web/src/pages/x.tsx", '  <Trash2 className="size-4 text-bad" aria-hidden />'),
+    ).toEqual([]);
+    expect(
+      rulesOf("apps/web/src/pages/x.tsx", '  <Trash2 className={cx(icon, "text-bad")} />'),
+    ).toEqual([]);
+  });
+});
+
 describe("card-margin", () => {
   const page = "apps/web/src/pages/x.tsx";
 

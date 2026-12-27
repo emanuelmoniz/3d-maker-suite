@@ -97,7 +97,8 @@ through `lib/branding.ts`, never from a file path.
 - The container spaces a page's cards (`grid gap-6` on an item's page, `gap-4` in settings and forms);
   a card never brings an outer margin (Patterns, Page spacing).
 - `pnpm design:check` (Step 51) fails on raw colours in classes, palette classes, bare `<select>`,
-  bare `<button>` and `<textarea>` in pages, hand-written dialog widths, retired shapes and a card
-  with an outer margin (`card-margin`). A real exception carries a `design-ok: <reason>` comment.
+  bare `<button>` and `<textarea>` in pages, hand-written dialog widths, retired shapes, a card
+  with an outer margin (`card-margin`), a text delete button in a list's row (`row-delete`) and a
+  trash icon that isn't red (`trash-color`). A real exception carries a `design-ok: <reason>` comment.
 - Patterns (lists, forms, saving, dropdowns, hints, busy buttons, dialogs, notices) are in
   [Patterns](patterns.md).

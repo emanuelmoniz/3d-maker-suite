@@ -20,8 +20,9 @@
   "cloud": "In the cloud",
   "default": "Default",
   "actions": {
-    "edit": "Edit",
-    "makeDefault": "Make default",
+    "editNamed": "Edit {{name}}",
+    "makeDefaultNamed": "Make {{name}} the default",
+    "deleteNamed": "Delete {{name}}",
     "delete": "Delete"
   },
   "fields": {

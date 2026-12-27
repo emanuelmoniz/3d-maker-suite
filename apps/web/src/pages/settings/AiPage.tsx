@@ -4,7 +4,7 @@ import type {
   AiTestResult,
   IntegrationErrorCode,
 } from "@3d-maker-suite/core";
-import { Plus } from "lucide-react";
+import { Pencil, Plus, Star, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "../../components/Button.tsx";
@@ -13,6 +13,7 @@ import { ConfirmDialog } from "../../components/ConfirmDialog.tsx";
 import { DataTable } from "../../components/DataTable.tsx";
 import { FormDialog } from "../../components/FormDialog.tsx";
 import { FormField, inputClass } from "../../components/FormField.tsx";
+import { IconButton } from "../../components/IconButton.tsx";
 import { Section } from "../../components/Section.tsx";
 import { Switch } from "../../components/Switch.tsx";
 import {
@@ -334,31 +335,34 @@ export function AiPage() {
             {
               id: "actions",
               header: t("common:table.actions"),
-              rowActions: "row",
+              rowActions: "corner",
               cell: (c) => (
-                <>
-                  <Button variant="ghost" onClick={() => setEditing(c)}>
-                    {t("ai:actions.edit")}
-                  </Button>
+                <span className="flex items-center justify-end gap-1">
+                  <IconButton
+                    label={t("ai:actions.editNamed", { name: c.name })}
+                    onClick={() => setEditing(c)}
+                  >
+                    <Pencil className="size-4" aria-hidden />
+                  </IconButton>
                   {!c.isDefault && (
-                    <Button
-                      variant="ghost"
+                    <IconButton
+                      label={t("ai:actions.makeDefaultNamed", { name: c.name })}
                       busy={makeDefault.isPending}
                       onClick={() => makeDefault.mutate(c.id)}
                     >
-                      {t("ai:actions.makeDefault")}
-                    </Button>
+                      <Star className="size-4" aria-hidden />
+                    </IconButton>
                   )}
-                  <Button
-                    variant="ghost"
+                  <IconButton
+                    label={t("ai:actions.deleteNamed", { name: c.name })}
                     onClick={() => {
                       remove.reset();
                       setRemoving(c);
                     }}
                   >
-                    {t("ai:actions.delete")}
-                  </Button>
-                </>
+                    <Trash2 className="size-4 text-bad" aria-hidden />
+                  </IconButton>
+                </span>
               ),
             },
           ]}

@@ -43,6 +43,17 @@ design doc; this page puts them in one place with the code to copy.
   result goes in `DataTable`'s `notice`.
 - Start order is `defaultSort`. Row actions are a column with `rowActions` (`corner` for icon
   buttons, `row` for text buttons). A shared column width is `width: "16rem"`.
+- **Row actions:** edit, duplicate, make default, archive and delete are icon buttons in the
+  `corner`, always in this order and with these icons (`Pencil`, `Copy`, `Star`,
+  `Archive`/`ArchiveRestore`, `Trash2 text-bad` last), each with a label that names the row
+  ("Delete {{name}}"); a text button (`row`) is only for an action that has no known icon, such as
+  **Log done** or **Accept**; deleting is never a text button in a list.
+- **Ticked rows:** a module's list, and a settings list that can grow long (tags, hub machines), lets
+  rows be ticked: `archiveColumn` when they can be archived (it brings the bar), else `select` with a
+  `DeleteBar`; a short settings table (roles, templates, AI connections, project folders) may go
+  without. The bar's buttons are secondary with the count ("Delete 3"), the right is **Manage** on the
+  module, the result is `SelectionResult`. Copy: `ClientsPage.tsx` (archive), `PublishingPage.tsx`
+  (delete only).
 - **Copy:** `apps/web/src/pages/clients/ClientsPage.tsx`.
 
 ## Forms and saving

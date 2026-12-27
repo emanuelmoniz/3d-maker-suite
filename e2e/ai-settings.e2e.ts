@@ -108,7 +108,7 @@ test("ai settings: add a local connection, load its models, test it, and save it
   }
 });
 
-test("ai settings: the saved key stays when the edit leaves it out, and Delete removes the row", async ({
+test("ai settings: the saved key stays, Make default moves the star, and Delete removes the row", async ({
   page,
 }) => {
   const model = await modelServer();
@@ -128,7 +128,7 @@ test("ai settings: the saved key stays when the edit leaves it out, and Delete r
     const made = (await seeded.json()) as Connection;
     await page.goto("/settings/ai");
     const line = row(page, "Kept key");
-    await line.getByRole("button", { name: "Edit" }).click();
+    await line.getByRole("button", { name: "Edit Kept key" }).click();
     const dialog = page.getByRole("dialog");
     // The key field is empty with a note, and the test still answers with the stored key.
     await expect(dialog.getByLabel("Key", { exact: true })).toHaveValue("");
@@ -142,12 +142,39 @@ test("ai settings: the saved key stays when the edit leaves it out, and Delete r
     expect(list).toHaveLength(1);
     expect(list[0]).toMatchObject({ id: made.id, name: "Kept key 2", hasKey: true });
 
-    await row(page, "Kept key 2").getByRole("button", { name: "Delete" }).click();
+    // Make default on a second connection moves the default: its own button goes, and the first
+    // row (no longer the default) gets one.
+    const second = await page.request.post("/api/ai/connections", {
+      data: {
+        name: "Second",
+        protocol: "openai",
+        baseUrl: model.url,
+        model: "llama3",
+        readsImages: false,
+      },
+    });
+    const secondMade = (await second.json()) as Connection;
+    // The API seed doesn't refresh the page's cache; reload so both rows are in the list.
+    await page.reload();
+    await row(page, "Second").getByRole("button", { name: "Make Second the default" }).click();
+    await expect
+      .poll(async () => (await connections(page)).find((c) => c.id === secondMade.id)?.isDefault)
+      .toBe(true);
+    await expect(
+      row(page, "Second").getByRole("button", { name: "Make Second the default" }),
+    ).toHaveCount(0);
+    await expect(
+      row(page, "Kept key 2").getByRole("button", { name: "Make Kept key 2 the default" }),
+    ).toHaveCount(1);
+
+    await row(page, "Kept key 2").getByRole("button", { name: "Delete Kept key 2" }).click();
     const confirm = page.getByRole("dialog");
     await expect(confirm).toContainText("Delete Kept key 2?");
     await confirm.getByRole("button", { name: "Delete" }).click();
-    await expect(row(page, "Kept key")).toHaveCount(0);
-    expect(await connections(page)).toHaveLength(0);
+    await expect(row(page, "Kept key 2")).toHaveCount(0);
+    const left = await connections(page);
+    expect(left).toHaveLength(1);
+    expect(left[0]).toMatchObject({ name: "Second" });
   } finally {
     await model.close();
   }
@@ -173,7 +200,7 @@ for (const width of [1280, 390]) {
       });
       await page.setViewportSize({ width, height: 800 });
       await page.goto("/settings/ai");
-      await row(page, "One line").getByRole("button", { name: "Edit" }).click();
+      await row(page, "One line").getByRole("button", { name: "Edit One line" }).click();
       const dialog = page.getByRole("dialog");
       // The button keeps its text on one line; the field beside it gives up the space.
       expect(await lineCount(dialog.getByRole("button", { name: "Load models" }))).toBe(1);

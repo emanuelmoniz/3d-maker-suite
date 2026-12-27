@@ -175,7 +175,8 @@ Every list in the app: a table whose rows are cards, with its search, filters an
 - **Filters & Order:** a `Collapsible` above the list, closed at first, built from the column settings (`filterValue`, `filterOptions`, `sortValue` in client mode; `filter`, `sort` with `server`). The title column's text filter is the search box. A page never adds its own bar. It stays at the top while scrolling, with the bar of ticked rows under it.
 - **A filter over several values:** `filterValue` may return a list of strings; a row matches when any of them is picked, and a `~text` when any of their labels holds it (the tags' types: a tag for projects and prints shows for "Prints" and for "Prints, Spools").
 - **Columns:** `title: true` on the one that names the row; a shared width is `width: "16rem"`, never classes; numbers align right with tabular figures. A `fit` column (`fit: true`, the tags column) asks for no width of its own — it takes the free space first, up to the widest content the list measures — so its tags never break a one-line list.
-- **Row actions:** a column with `rowActions` (`corner` for icon buttons, `row` for buttons with text).
+- **Row actions:** a column with `rowActions` (`corner` for icon buttons, `row` for buttons with text); delete is always the red trash icon in the corner, never a text button (Patterns, Lists).
+- **Ticked rows:** a module's list lets rows be ticked (`archiveColumn`, or `select` with a `DeleteBar`); a short settings table may go without (Patterns, Lists).
 - **No pictures** in rows (thumbnails, logos); a colour is a `ColorChip`.
 - Start order is `defaultSort`, shown in Order. A bulk change's result goes in `notice`.
 
@@ -239,6 +240,7 @@ An icon-only button: one lucide icon as its child, no text of its own.
 - `label` is required: the accessible name and the tooltip.
 - `variant` is `ghost` (a plain hover, the default) or `secondary` (bordered, as a `Button`).
 - `busy` disables it and swaps the icon for a spinner after about 1 s, like `Button`'s `busy` ([Busy](busy.md)).
+- The trash icon is always `text-bad`, in every list.
 
 Source: `apps/web/src/components/IconButton.tsx`.
 

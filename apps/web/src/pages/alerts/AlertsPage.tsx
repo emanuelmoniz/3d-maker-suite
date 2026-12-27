@@ -685,6 +685,7 @@ function History() {
               cell: (a) =>
                 a.status === "snoozed" ? (
                   <Button onClick={() => act.mutate({ id: a.id, action: "unsnooze" })}>
+                    {/* design-ok: ends a snooze, deletes nothing */}
                     {t("alerts:removeSnooze")}
                   </Button>
                 ) : null,

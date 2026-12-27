@@ -7,7 +7,7 @@ import type {
 import { docsUrl } from "@3d-maker-suite/core";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { ScanBarcode } from "lucide-react";
+import { ScanBarcode, Trash2 } from "lucide-react";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { Button } from "../../components/Button.tsx";
@@ -18,6 +18,7 @@ import { type Column, DataTable } from "../../components/DataTable.tsx";
 import { DateInput } from "../../components/DateInput.tsx";
 import { FormDialog } from "../../components/FormDialog.tsx";
 import { FormField, inputClass } from "../../components/FormField.tsx";
+import { IconButton } from "../../components/IconButton.tsx";
 import { PageHeader } from "../../components/PageHeader.tsx";
 import { SaveBar, useBack } from "../../components/SaveBar.tsx";
 import { Section } from "../../components/Section.tsx";
@@ -604,12 +605,12 @@ export function ScanPage() {
           {canSuggest(l) && (
             <Button onClick={() => setSuggesting(l)}>{t("filament:suggest.action")}</Button>
           )}
-          <Button
-            variant="danger"
+          <IconButton
+            label={t("filament:scan.remove")}
             onClick={() => setLines((ls) => ls.filter((x) => x.key !== l.key))}
           >
-            {t("filament:scan.remove")}
-          </Button>
+            <Trash2 className="size-4 text-bad" aria-hidden />
+          </IconButton>
         </span>
       ),
     },

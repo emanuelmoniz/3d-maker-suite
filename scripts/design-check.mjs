@@ -120,6 +120,15 @@ function tagsNamed(text, name) {
   return tags;
 }
 
+// Deleting a row is an icon button, never a text button: a `t("…")` key with `remove` or `delete`
+// inside a `rowActions` column fails unless it is the value of a `label=` or `title=` on that line
+// (an icon button's name or tooltip).
+const ROW_DELETE_KEY = /\bt\(\s*["'`][^"'`]*\b(?:remove|delete)/i;
+const ROW_DELETE_HINT =
+  "deleting a row is an `IconButton` with a red `Trash2` in the corner (docs/design/patterns.md, Lists)";
+// The trash icon is `text-bad` everywhere (docs/design/components.md, IconButton).
+const TRASH = /<Trash2(?![\w$])/;
+
 // A card never brings an outer margin: the page's container spaces the cards
 // (docs/design/patterns.md, Page spacing). `Collapsible` and `Section` are checked everywhere and
 // their bottom margin too; a page's `<section` in pages/ only its top margin. `scroll-mt-4` (the
@@ -138,6 +147,33 @@ export function checkFile(path, text) {
     if (line.includes("design-ok:") || lines[i - 1]?.includes("design-ok:")) continue;
     for (const rule of rules)
       if (rule.test(line, { path })) out.push({ line: i + 1, rule: rule.name, text: line.trim() });
+  }
+  // `rowActions`: the column runs from its `rowActions:` line to the first later line indented less
+  // than it; a text delete there fails (an icon button's `label=` or `title=` passes).
+  for (let i = 0; i < lines.length; i++) {
+    if (!lines[i].includes("rowActions:")) continue;
+    const indent = lines[i].search(/\S/);
+    for (let j = i; j < lines.length; j++) {
+      const line = lines[j];
+      if (j > i && line.trim() && line.search(/\S/) < indent) break;
+      if (line.includes("design-ok:") || lines[j - 1]?.includes("design-ok:")) continue;
+      // An icon button passes: its `label=` (or `aria-label=`, which contains it) or `title=` is on
+      // the line itself; a text child on the next line still fails.
+      if (ROW_DELETE_KEY.test(line) && !/(?:label|title)=/.test(line))
+        out.push({ line: j + 1, rule: "row-delete", text: line.trim(), hint: ROW_DELETE_HINT });
+    }
+  }
+  // The trash icon is `text-bad` everywhere, also through `cx(…)`.
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    if (!TRASH.test(line) || line.includes("text-bad")) continue;
+    if (line.includes("design-ok:") || lines[i - 1]?.includes("design-ok:")) continue;
+    out.push({
+      line: i + 1,
+      rule: "trash-color",
+      text: line.trim(),
+      hint: "the trash icon is `text-bad` everywhere",
+    });
   }
   // A card component or a page's <section> that brings an outer margin: its tag may span lines, and
   // the finding's line is its opening line.

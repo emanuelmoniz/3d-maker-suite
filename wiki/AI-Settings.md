@@ -41,7 +41,7 @@ Press **Add connection** to open the dialog:
 
 **Test connection** asks one short question and says **The connection works.** or the reason: a wrong key says **Sign-in required. Check the credentials.**, an address nothing answers says **The vendor service can't be reached.** When you change the address of a connection with a saved key, the save says **The address changed. Type the key again.** under **Key**.
 
-Row actions: **Edit** (the dialog with the connection's values), **Make default** and **Delete** (asks **Delete {name}?**).
+Row actions are icons: **Edit** (the pencil, the dialog with the connection's values), **Make default** (the star, not on the default row) and **Delete** (the red trash, which asks **Delete {name}?**). Each icon names the connection when you hover it, like **Edit Local llama**.
 
 ## What leaves your network
 
