@@ -18,7 +18,7 @@ import { formatDuration, formatEnergy, formatNumber, formatWeight } from "../../
 import { printerName, usePrinters } from "../../lib/printers.ts";
 import { projectName, useProjects } from "../../lib/projects.ts";
 import { type StatsFilters, statsQs, useStats } from "../../lib/stats.ts";
-import { useTags, useTagsEnabled } from "../../lib/tags.ts";
+import { useTagsEnabled, useTagsFor } from "../../lib/tags.ts";
 
 // i18n keys are written out in full so `pnpm i18n:check` can see them.
 const PRESETS = {
@@ -124,7 +124,8 @@ export function StatsPage() {
     .map(([value, label]) => ({ value, label }))
     .sort((a, b) => a.label.localeCompare(b.label));
   const projects = useProjects().data?.items ?? [];
-  const tags = useTags().data ?? [];
+  // The Tag filter lists the tags allowed for prints (6.9.0 Step 5h).
+  const tags = useTagsFor("print");
   const all = t("stats:filters.all");
 
   const pickPreset = (p: keyof typeof PRESETS) => {

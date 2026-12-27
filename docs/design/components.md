@@ -159,6 +159,7 @@ Every list in the app: a table whose rows are cards, with its search, filters an
 
 - **Layouts (ADR-0028):** DataTable measures and picks. **One line** under the headers when every card fits; else **several lines**, with the title on top and each other field under its label. Never a list that scrolls sideways.
 - **Filters & Order:** a `Collapsible` above the list, closed at first, built from the column settings (`filterValue`, `filterOptions`, `sortValue` in client mode; `filter`, `sort` with `server`). The title column's text filter is the search box. A page never adds its own bar. It stays at the top while scrolling, with the bar of ticked rows under it.
+- **A filter over several values:** `filterValue` may return a list of strings; a row matches when any of them is picked, and a `~text` when any of their labels holds it (the tags' types: a tag for projects and prints shows for "Prints" and for "Prints, Spools").
 - **Columns:** `title: true` on the one that names the row; a shared width is `width: "16rem"`, never classes; numbers align right with tabular figures. A `fit` column (`fit: true`, the tags column) asks for no width of its own — it takes the free space first, up to the widest content the list measures — so its tags never break a one-line list.
 - **Row actions:** a column with `rowActions` (`corner` for icon buttons, `row` for buttons with text).
 - **No pictures** in rows (thumbnails, logos); a colour is a `ColorChip`.

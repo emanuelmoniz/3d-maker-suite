@@ -1,0 +1,35 @@
+# Tags
+
+Tags are your own labels for items: a name, a color, and the kinds of items it can be used on. A tag shows as a pill on the item's page and in the lists, and the lists can filter by it.
+
+## What tags are for
+
+Group what you print your own way: a gift, a customer, a season, a filament you like. Tags live on the item they are added to, and a tag can be used on several kinds of items at once.
+
+Turning tags off in [Settings](Settings-General.md#general) hides every tag, pill, column and filter, and keeps them; turning it back on restores them.
+
+## Add a tag to an item
+
+On the item's form, the **Tags** field lists the tags you can use on that kind of item, each in its color: press one to add it, or type a new name and press **Add tag** to make it. The tag is on the item once the form is saved. Adding a tag to an item needs the right to edit that item, not **Manage tags**.
+
+## Manage tags
+
+The **Tags** tab of [Settings](Settings-General.md) lists every tag, how much it is used, and deletes it for good.
+
+| Column | What it shows |
+|---|---|
+| **Tag** | The tag's pill: its name in its color. Search by name |
+| **Used in** | The kinds of items the tag can be used on, or **Everywhere** when it can be used on all of them. Filter by the eight kinds |
+| **Items** | How many items use the tag, counted over every kind. Filter by the number, `0..0` for the unused ones |
+
+**Add tag** opens the dialog with **Name**, **Color** and **Where it can be used** (the eight kinds as checkboxes). Save waits until at least one kind is ticked. Renaming and recoloring change the tag everywhere it is used.
+
+Unticking a kind the tag is used on warns what saving takes off ("Saving also takes this tag off 2 prints."), and saving takes the tag off those items; the items keep their other tags.
+
+Deleting asks first and says how many items use the tag: "Used by 12 projects and 3 prints. The tag is removed from all of them.", or "No item uses it.". The tag is removed from all of them and deleted for good. Tick rows to delete several at a time; the ones that couldn't be deleted stay ticked, and the list names them.
+
+A saved [quote](Quotes.md) whose project loses a tag, or has one renamed or recolored, shows as [outdated](Quotes.md#a-saved-quotes-page).
+
+### Who can use it
+
+The tab needs **Manage tags** and the [Tags](Settings-General.md#general) switch on. Only the Admin role has **Manage tags** at first; see [Roles](Roles.md#hub-server-and-users). With the switch off, or without the right, the tab isn't there and its address lands on General.

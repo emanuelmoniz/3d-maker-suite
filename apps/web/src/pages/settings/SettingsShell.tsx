@@ -41,6 +41,8 @@ function useSettingsTabs() {
   const { t } = useTranslation();
   const values = usePreferences().data?.values;
   const hub = useCan("hub.manage") && !!values?.hubEnabled;
+  // The Tags tab (6.9.0 Step 5h): the right and the switch, like the hub line.
+  const tags = useCan("tags.manage") && !!values?.tagsEnabled;
   // Integrations is for integrations.manage (ADR-0012, 6.3.0 Step 8g): an editor syncs and
   // reviews from the Sources tabs and Catalog → Sources.
   const integrations = useCan("integrations.manage");
@@ -51,6 +53,7 @@ function useSettingsTabs() {
   const ai = useCan("settings.ai");
   return [
     { to: "/settings/hub", label: t("settings:tabs.hub"), shown: hub, open: hub },
+    { to: "/settings/tags", label: t("settings:tabs.tags"), shown: tags, open: tags },
     {
       to: "/settings/integrations",
       label: t("settings:tabs.integrations"),

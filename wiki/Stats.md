@@ -32,7 +32,7 @@ The filters sit at the top. Each one narrows every number, the chart and the tab
 | **Material** | Only prints that used one material. It lists the materials of your spools, not the whole catalog |
 | **Outcome** | Only successful, failed, cancelled or unknown prints |
 | **Project** | Only prints of one project, newest project first |
-| **Tag** | Only prints with one tag. It shows only when you have tags and tags are on in **Settings** |
+| **Tag** | Only prints with one tag. It lists the tags allowed for prints. It shows only when you have tags and tags are on in **Settings** |
 
 Filters combine: a printer and a material show the prints that match both.
 

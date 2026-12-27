@@ -1,4 +1,11 @@
-import type { Tag, TaggableType, Tagging, TagInput } from "@3d-maker-suite/core";
+import type {
+  Tag,
+  TaggableType,
+  Tagging,
+  TagInput,
+  TagPatch,
+  TagUsage,
+} from "@3d-maker-suite/core";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createElement, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -9,6 +16,18 @@ import { usePreferences } from "./preferences.ts";
 
 /** The install-wide tags switch. Off only hides tags: no requests, no columns, no pickers. */
 export const useTagsEnabled = () => usePreferences().data?.values.tagsEnabled ?? true;
+
+/** The eight taggable types, each with its label key and its count key (6.9.0 Step 5h). */
+export const TAG_TYPES = {
+  project: { types: "tags:types.project", count: "tags:count.project" },
+  print: { types: "tags:types.print", count: "tags:count.print" },
+  spool: { types: "tags:types.spool", count: "tags:count.spool" },
+  printer: { types: "tags:types.printer", count: "tags:count.printer" },
+  accessory: { types: "tags:types.accessory", count: "tags:count.accessory" },
+  quote: { types: "tags:types.quote", count: "tags:count.quote" },
+  order: { types: "tags:types.order", count: "tags:count.order" },
+  user: { types: "tags:types.user", count: "tags:count.user" },
+} as const;
 
 /** Tag requests wait for the preferences, so a slow load never fires one while tags are off. */
 const useTagsLoaded = () => {
@@ -41,11 +60,17 @@ export function useTagsOf(type: TaggableType) {
       .filter((t): t is Tag => !!t);
 }
 
+/** The tags allowed for one type (Step 5h): the list column's filter and an item's forms list them. */
+export function useTagsFor(type: TaggableType) {
+  const tags = useTags().data ?? [];
+  return tags.filter((tag) => tag.entityTypes.includes(type));
+}
+
 /** The list column (and its filter) for a taggable type: zero columns when tags are off. */
 export function useTagColumn<T extends { id: string }>(type: TaggableType): Column<T>[] {
   const t = useTranslation().t;
   const tagsOf = useTagsOf(type);
-  const tags = useTags().data ?? [];
+  const tags = useTagsFor(type);
   if (!useTagsEnabled()) return [];
   return [
     {
@@ -59,6 +84,14 @@ export function useTagColumn<T extends { id: string }>(type: TaggableType): Colu
     },
   ];
 }
+
+/** How much each tag is used, per type (Step 5h, the Tags tab; `tags.manage` on the server). */
+export const useTagUsage = () =>
+  useQuery({
+    queryKey: ["tags", "usage"],
+    queryFn: () => api<TagUsage[]>("GET", "/api/tags/usage"),
+    enabled: useTagsLoaded(),
+  });
 
 /** Current tag ids of one row (edit forms). `undefined` until loaded. */
 export function useTagIds(type: TaggableType, entityId: string | undefined) {
@@ -88,6 +121,31 @@ export const useCreateTag = () => {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (v: TagInput) => api<Tag>("POST", "/api/tags", v),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["tags"] }),
+  });
+};
+
+/**
+ * Changes a tag (Step 5h). `detach` takes the tag off the types the change removes, when the
+ * server answers 409 `tag_in_use` because they are used.
+ */
+export const useSaveTag = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { id: string; patch: TagPatch; detach?: boolean }) =>
+      api<Tag>("PATCH", `/api/tags/${v.id}${v.detach ? "?detach=true" : ""}`, v.patch),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["tags"] }),
+  });
+};
+
+/** Deletes tags, one request each; the ids that failed stay, for the bulk bar to keep ticked. */
+export const useDeleteTag = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (ids: string[]) => {
+      const results = await Promise.allSettled(ids.map((id) => api("DELETE", `/api/tags/${id}`)));
+      return ids.filter((_, i) => results[i]?.status === "rejected");
+    },
     onSuccess: () => qc.invalidateQueries({ queryKey: ["tags"] }),
   });
 };

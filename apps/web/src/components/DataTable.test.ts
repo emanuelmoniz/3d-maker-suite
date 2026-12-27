@@ -43,6 +43,44 @@ describe("viewOf", () => {
   });
 });
 
+// Step 5h: a `filterValue` that is a list of strings — a row matches when any of them is picked.
+describe("viewOf with a list filterValue", () => {
+  type Row = { id: string; types: string[] };
+  const rows: Row[] = [
+    { id: "a", types: ["project", "print"] },
+    { id: "b", types: ["print"] },
+    { id: "c", types: ["spool"] },
+  ];
+  const columns: Column<Row>[] = [
+    {
+      id: "types",
+      header: "Used in",
+      cell: () => "",
+      filterValue: (r) => r.types,
+      filterOptions: [
+        { value: "project", label: "Projects" },
+        { value: "print", label: "Prints" },
+        { value: "spool", label: "Spools" },
+      ],
+    },
+  ];
+  const ids = (q: Record<string, string>) => viewOf(columns, rows, q).map((r) => r.id);
+
+  it("one match of two picks the row", () => {
+    expect(ids({ types: "print" })).toEqual(["a", "b"]);
+    expect(ids({ types: "project,spool" })).toEqual(["a", "c"]);
+  });
+
+  it("no picked value leaves none", () => {
+    expect(ids({ types: "zzz" })).toEqual([]);
+  });
+
+  it("~text matches when any of their labels holds it", () => {
+    expect(ids({ types: "~prints" })).toEqual(["a", "b"]);
+    expect(ids({ types: "~spool" })).toEqual(["c"]);
+  });
+});
+
 // Step 28: the order a list is in when the query has no sort.
 describe("startSort", () => {
   const named: Column<Row>[] = [

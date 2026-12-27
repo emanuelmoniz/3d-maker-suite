@@ -68,6 +68,7 @@
 - [Import and export](Import-and-Export.md)
 - [Logs](Logs.md)
 - [Hub management](Hub-Management.md)
+- [Tags](Tags.md)
 
 ### Integrations
 

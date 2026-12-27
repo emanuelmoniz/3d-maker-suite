@@ -42,9 +42,10 @@ export type Column<T> = {
   sortValue?: (row: T) => string | number;
   /**
    * Client mode: provide to make the column filterable. A number filter for a `numeric` column
-   * (in the same units as `filterScale`), a select with `filterOptions`, else "contains".
+   * (in the same units as `filterScale`), a select with `filterOptions` — a list matches when any
+   * of its values is picked, and a `~text` when any of their labels holds it — else "contains".
    */
-  filterValue?: (row: T) => string | number;
+  filterValue?: (row: T) => string | number | readonly string[];
   /** Server mode: API sort field. */
   sort?: string;
   /** Server mode: key in the table's `filters` declaration. */
@@ -122,6 +123,10 @@ export const filtersOf = (query: ListQuery) =>
       .sort(),
   );
 
+/** The values a `filterValue` gives: a list becomes its strings, a single value one string. */
+const valuesOf = (v: string | number | readonly string[]) =>
+  Array.isArray(v) ? v.map(String) : [String(v)];
+
 /** Client mode: the rows a list query shows (column filters, then sort), before paging. */
 export function viewOf<T>(columns: Column<T>[], rows: T[], query: ListQuery): T[] {
   let out = rows;
@@ -139,10 +144,14 @@ export function viewOf<T>(columns: Column<T>[], rows: T[], query: ListQuery): T[
       // Checked before splitting on commas: the text may hold one ("Pereira, Ana").
       const text = f.slice(1).toLowerCase();
       const labels = new Map(c.filterOptions.map((o) => [o.value, o.label.toLowerCase()]));
-      out = out.filter((r) => labels.get(String(value(r)))?.includes(text) ?? false);
+      // A list matches when any of its labels holds the text (Step 5h).
+      out = out.filter((r) =>
+        valuesOf(value(r)).some((v) => labels.get(v)?.includes(text) ?? false),
+      );
     } else if (c.filterOptions) {
       const picked = f.split(",");
-      out = out.filter((r) => picked.includes(String(value(r))));
+      // A list matches when any of its values is picked (Step 5h).
+      out = out.filter((r) => valuesOf(value(r)).some((v) => picked.includes(v)));
     } else {
       out = out.filter((r) => String(value(r)).toLowerCase().includes(f.toLowerCase()));
     }

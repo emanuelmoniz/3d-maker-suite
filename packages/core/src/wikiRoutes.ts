@@ -63,6 +63,7 @@ export const WIKI_PAGES = [
   "Import-and-Export",
   "Logs",
   "Hub-Management",
+  "Tags",
   // Integrations
   "Integrations",
   "Bambu-Cloud",
@@ -223,6 +224,7 @@ export const WIKI_ROUTES = {
   "/logs/settings/sources": { page: "Logs", section: "logs-settings" },
 
   "/settings/hub": { page: "Hub-Management", section: "devices" },
+  "/settings/tags": { page: "Tags", section: "manage-tags" },
   "/hub/settings": { page: "Hub-Management", section: "hub-settings" },
   "/hub/settings/sources": { page: "Hub-Management", section: "hub-settings" },
   "/hub/devices/$deviceId": { page: "Hub-Management", section: "machine-page" },

@@ -4,7 +4,7 @@ The page for how the app looks and behaves for you, and for the server it runs o
 
 ![The Settings page](../docs/images/wiki-settings.png)
 
-Open **Settings** at the bottom of the menu. The page opens on its **General** tab, which holds the cards below. The other tabs (**Hub**, **Integrations**, **Users and roles**, **Accounting**, **Documents**, **Emails**, **AI**, **Data** and **Logs**) have their own pages, and each shows only if you have its right. At the top, the title shows **Server up time**, counting from when the app last started.
+Open **Settings** at the bottom of the menu. The page opens on its **General** tab, which holds the cards below. The other tabs (**Hub**, **Tags**, **Integrations**, **Users and roles**, **Accounting**, **Documents**, **Emails**, **AI**, **Data** and **Logs**) have their own pages, and each shows only if you have its right. At the top, the title shows **Server up time**, counting from when the app last started.
 
 ## Who can use it
 
@@ -47,7 +47,7 @@ Some controls still act at once, because they are actions, not settings: switche
 | **Time format** | **24-hour (14:30)** or **12-hour (2:30 PM)** | 24-hour (14:30) |
 | **Currency** | A searchable list of currencies, named like **Euro - EUR**. It sets how every amount is shown, in the app and in quote documents. Needs **Quotes, orders and clients** with **Manage** | `EUR` |
 | **Energy cost per kWh** | What a kilowatt hour costs you. Energy of a print is its power times its time, at this price. Needs **Quotes, orders and clients** with **Manage** | `0.25` |
-| **Tags** | Turns tags on or off everywhere. Off hides them but keeps them. Turning it back on restores them | On |
+| **Tags** | Turns tags on or off everywhere. Off hides them but keeps them, and hides the [Tags](Tags.md) tab of Settings. Turning it back on restores them | On |
 | **User accounts** | Turns sign-in on or off, see [User accounts](#user-accounts) | On |
 | **Hub** | Lets other computers join this server, see [Hub](#hub) | Off |
 | **Accounting** | Shows or hides quotes, orders and clients, see [Accounting](#accounting) | On |

@@ -30,7 +30,7 @@ Only the plan in progress lives here. Earlier plans: 6.7.0 is in its release com
 | 5k | Tags on users | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 5j | Tags on quotes and orders | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 5i | Edit pages show only the item's own tags, with one searchable field to add or create a tag | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
-| 5h | Settings → Tags: every tag, where it can be used, how much it is used, and deleting it for good | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 5h | Settings → Tags: every tag, where it can be used, how much it is used, and deleting it for good | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 5g | Tags: where each one can be used, the right to manage them, and tags for quotes, orders and users (database and API) | ✅ verified | none | - | Opus | High | Opus | High |
 | 5f | Tags never make a list break into several lines: "tag1 +2", the others on hover or press | ✅ verified | Qwen | xhigh | Sonnet | High | Opus | High |
 | 5e | A tag is a pill in its own color, without the bullet | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
@@ -373,7 +373,7 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 - Round 1 · verified · clean · nothing (looked at the role page, Manage tags row, at 1280 light and 390 dark)
 
 ### Step 5h - Settings → Tags: every tag, where it can be used, how much it is used, and deleting it for good
-**Status:** todo
+**Status:** verified
 **Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
 **Needs:** Steps 4c, 5f and 5g
 **Read first:** `apps/web/src/pages/settings/AiPage.tsx` · `apps/web/src/pages/hub/HubPage.tsx` (`DeviceBar`, `select`) · `apps/web/src/pages/settings/SettingsShell.tsx` (`useSettingsTabs`) · `apps/web/src/components/DataTable.tsx` (`Column`, `viewOf`) · `apps/web/src/lib/tags.ts`
@@ -393,7 +393,8 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 **Commit:** `feat(tags): manage all tags in Settings`
 **Handoff:** -
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · clean · nothing (diff and checks reviewed; screens not re-shot, the builder's 1280/390 light/dark list shots and the e2e layout specs stand)
 
 ### Step 5i - Edit pages show only the item's own tags, with one searchable field to add or create a tag
 **Status:** todo

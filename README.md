@@ -8,6 +8,7 @@ A local-first manager for your 3D printing: printers, accessories, maintenance, 
 
 - **Printers**: inventory, timeline, comments, warranty and purchase info, lifetime and maintenance cost
 - **Accessories**: install on a printer with dates, usage, photos, tags, maintenance and cost; a Bambu LAN printer's AMS is suggested by its serial, added and installed in one click
+- **Tags**: name them, colour them, and choose the kinds of items each can be used on (projects, prints, spools, printers, accessories, quotes, orders, users); the Settings Tags tab lists every tag, how many items use it, and deletes it for good, one or several at a time ([the guide](https://emanuelmoniz.github.io/3d-maker-suite/Tags))
 - **Maintenance**: reusable tasks for printers and accessories, due by hours, prints or days (a tab of Printers)
 - **Filament**: spools with numbers and colour names, remaining grams, low-spool alerts; add many spools at once by scanning the codes on their boxes, with the Open Filament Database's codes built in
 - **Catalog and presets**: printer and filament brands, models and materials, and the slicer's printer, process and filament presets, by hand or from a slicer

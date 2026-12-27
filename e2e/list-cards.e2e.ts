@@ -1,5 +1,6 @@
 import type { Locator, Page } from "@playwright/test";
 import { emptyEmailContent } from "../packages/core/src/schemas/emailSections.ts";
+import { TAGGABLE_TYPES } from "../packages/core/src/schemas/enums.ts";
 import { expect, test } from "./fixtures.ts";
 import {
   asAdmin,
@@ -722,6 +723,7 @@ const LIST_ROUTES = [
   "/settings/emails",
   "/settings/ai",
   "/settings/hub",
+  "/settings/tags",
   "/settings/integrations",
   "/settings/documents",
   "/settings/data/import",
@@ -766,6 +768,11 @@ const seedLong = async <T = unknown>(api: (m: string, p: string, b?: unknown) =>
     ["print", print.id],
   ] as [string, string][])
     await api("PUT", `/api/tags/taggings/${type}/${id}`, { tagIds });
+  // Step 5h: the Tags list's row with the long name has every type but one, so its Used in cell
+  // is wide (a list of seven names, not "Everywhere").
+  await api("PATCH", `/api/tags/${tagIds[2]}`, {
+    entityTypes: TAGGABLE_TYPES.filter((type) => type !== "user"),
+  });
   await api("POST", "/api/costs/quotes", {
     form: { grams: 120 },
     cost: { material: 1, energy: 1, wear: 0, maintenance: 0, total: 2, unpricedGrams: 0 },

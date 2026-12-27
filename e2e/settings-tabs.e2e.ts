@@ -12,6 +12,7 @@ const tabs = (page: Page) => page.getByRole("navigation", { name: "Settings sect
 const ALL_TABS = [
   "General",
   "Hub",
+  "Tags",
   "Integrations",
   "Users and roles",
   "Accounting",
@@ -33,6 +34,7 @@ test("settings tabs: each opens at its address, and the sidebar has none of them
 
   for (const [name, path] of [
     ["Hub", /\/settings\/hub$/],
+    ["Tags", /\/settings\/tags$/],
     ["Integrations", /\/settings\/integrations$/],
     ["Users and roles", /\/settings\/users$/],
     ["Accounting", /\/settings\/accounting$/],
@@ -109,6 +111,7 @@ test("settings tabs: a viewer sees only theirs, and a hidden tab's address can't
 
   for (const path of [
     "/settings/hub",
+    "/settings/tags",
     "/settings/integrations",
     "/settings/users",
     "/settings/users/roles",

@@ -101,6 +101,7 @@ import { MyAccountPage } from "./pages/settings/MyAccountPage.tsx";
 import { ProjectFolderPage } from "./pages/settings/ProjectFolderPage.tsx";
 import { RoleEditPage } from "./pages/settings/RoleEditPage.tsx";
 import { SettingsShell } from "./pages/settings/SettingsShell.tsx";
+import { TagsPage } from "./pages/settings/TagsPage.tsx";
 import { UserEditPage } from "./pages/settings/UserEditPage.tsx";
 import { StatsPage } from "./pages/stats/StatsPage.tsx";
 import { UsersPage } from "./pages/UsersPage.tsx";
@@ -274,6 +275,8 @@ const settingsTabs: AnyRoute[] = [
     component: SettingsPage,
   }),
   settingsTab("hub", ["hub"], HubPage, on("hub.manage")),
+  // The Tags tab (6.9.0 Step 5h): every tag, its types, its usage, and deleting it for good.
+  settingsTab("tags", ["tags"], TagsPage, on("tags.manage")),
   // import + filament: a server slicer card's "import from a zip" steps (ManagedSlicer.tsx).
   settingsTab(
     "integrations",
