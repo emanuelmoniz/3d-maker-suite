@@ -2,15 +2,16 @@ import type { ServerResponse } from "node:http";
 import {
   AI_TASK_NEEDS,
   type AiConnection,
+  type AiPreviewRequest,
   type AiProtocol,
   type AiProvider,
-  type AiRun,
   aiConnectionInputSchema,
   aiConnectionPatchSchema,
   aiConnectionProbeSchema,
   aiConnectionSchema,
   aiModelsProbeSchema,
   aiModelsResultSchema,
+  aiPreviewRequestSchema,
   aiPreviewSchema,
   aiRunSchema,
   aiStatusSchema,
@@ -271,7 +272,7 @@ export const aiRoutes =
      * What a task sends and to whom (6.9.0 Step 3): the one function behind both the preview and
      * the run, so the preview is exactly what leaves the app.
      */
-    const build = (body: AiRun, user: SessionUser | undefined) => {
+    const build = (body: AiPreviewRequest, user: SessionUser | undefined) => {
       if (!readPreferences(db).aiEnabled) throw new HttpError(409, "ai_off", "AI is off");
       const row = body.connectionId
         ? db.select().from(aiConnections).where(eq(aiConnections.id, body.connectionId)).get()
@@ -314,7 +315,7 @@ export const aiRoutes =
       "/preview",
       {
         schema: {
-          body: aiRunSchema,
+          body: aiPreviewRequestSchema,
           response: { 200: aiPreviewSchema, 404: apiErrorSchema, 409: apiErrorSchema },
         },
       },
@@ -335,7 +336,11 @@ export const aiRoutes =
         },
       },
       async (req, reply) => {
-        const { prompt, config } = build(req.body, req.user);
+        // Every check of the preview comes first, also with a prompt of the person's own; what they
+        // edited then goes exactly as it is (ADR-0031, Step 4d).
+        const built = build(req.body, req.user);
+        const { config } = built;
+        const prompt = req.body.prompt ?? built.prompt;
         const who = req.user?.id ?? "";
         if (running.has(who))
           throw new HttpError(429, "ai_busy", "Wait for your other AI run to finish");

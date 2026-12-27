@@ -192,8 +192,9 @@ function openaiBody(model: string, req: AiRequest) {
   return {
     model,
     stream: true,
+    // An empty system prompt is left out, not sent as an empty message.
     messages: [
-      { role: "system", content: req.system },
+      ...(req.system ? [{ role: "system", content: req.system }] : []),
       { role: "user", content: user },
     ],
   };
@@ -204,7 +205,7 @@ function anthropicBody(model: string, req: AiRequest) {
     model,
     max_tokens: ANTHROPIC_MAX_TOKENS,
     stream: true,
-    system: req.system,
+    ...(req.system ? { system: req.system } : {}),
     messages: [
       {
         role: "user",

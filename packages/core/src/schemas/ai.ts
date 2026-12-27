@@ -87,8 +87,9 @@ export const aiStatusSchema = z.object({
 });
 
 /**
- * The tasks the app asks a model for (ADR-0031, 6.9.0 Step 3). There is no free prompt: each task
- * sends only its own facts, built by the server.
+ * The tasks the app asks a model for (ADR-0031, 6.9.0 Step 3). The app writes each task's prompt
+ * from its own facts, built by the server; whoever runs it may change it before it goes (Step 4d).
+ * There is no free chat: one question, one answer.
  */
 export const AI_TASKS = ["readme", "improve", "shorten", "translate", "projectTags"] as const;
 export type AiTask = (typeof AI_TASKS)[number];
@@ -125,25 +126,46 @@ export const AI_TASK_NEEDS: Record<AiTask, readonly ("project" | "text" | "langu
 
 export const AI_TEXT_MAX = 20_000;
 
-/** A preview or a run: the task, and what it needs. `connectionId` left out: the default one. */
-export const aiRunSchema = z
-  .object({
-    task: z.enum(AI_TASKS),
-    connectionId: id.optional(),
-    projectId: id.optional(),
-    text: z.string().max(AI_TEXT_MAX).optional(),
-    language: z.enum(AI_LANGUAGES).optional(),
-  })
-  .superRefine((v, ctx) => {
-    const has = { project: !!v.projectId, text: !!v.text?.trim(), language: !!v.language };
-    for (const need of AI_TASK_NEEDS[v.task])
-      if (!has[need])
-        ctx.addIssue({
-          code: "custom",
-          path: [need === "project" ? "projectId" : need],
-          message: `${v.task} needs ${need === "project" ? "a project" : `a ${need}`}`,
-        });
-  });
+/** The task, and what it needs. `connectionId` left out: the default one. */
+const aiRunBase = z.object({
+  task: z.enum(AI_TASKS),
+  connectionId: id.optional(),
+  projectId: id.optional(),
+  text: z.string().max(AI_TEXT_MAX).optional(),
+  language: z.enum(AI_LANGUAGES).optional(),
+});
+
+/** A task that is missing what it needs is a 400 (shared by the preview and the run). */
+function checkNeeds(v: z.infer<typeof aiRunBase>, ctx: z.RefinementCtx) {
+  const has = { project: !!v.projectId, text: !!v.text?.trim(), language: !!v.language };
+  for (const need of AI_TASK_NEEDS[v.task])
+    if (!has[need])
+      ctx.addIssue({
+        code: "custom",
+        path: [need === "project" ? "projectId" : need],
+        message: `${v.task} needs ${need === "project" ? "a project" : `a ${need}`}`,
+      });
+}
+
+/**
+ * What a run sends, to the letter (ADR-0031, amended by Step 4d). The app writes the first version
+ * from the task's facts; whoever runs it may change it before it goes. `system` may be empty.
+ */
+export const aiPromptSchema = z.object({
+  system: z.string().max(10_000),
+  user: z
+    .string()
+    .max(200_000)
+    .refine((v) => v.trim().length > 0),
+});
+
+/** A preview: the task, and what it needs. */
+export const aiPreviewRequestSchema = aiRunBase.superRefine(checkNeeds);
+
+/** A run: the same, and optionally the prompt the person edited (sent as it is, not completed). */
+export const aiRunSchema = aiRunBase
+  .extend({ prompt: aiPromptSchema.optional() })
+  .superRefine(checkNeeds);
 
 /** Exactly what a run sends, and to which connection. */
 export const aiPreviewSchema = z.object({
@@ -153,6 +175,8 @@ export const aiPreviewSchema = z.object({
 });
 
 export type AiRun = z.infer<typeof aiRunSchema>;
+export type AiPreviewRequest = z.infer<typeof aiPreviewRequestSchema>;
+export type AiPrompt = z.infer<typeof aiPromptSchema>;
 export type AiPreview = z.infer<typeof aiPreviewSchema>;
 export type AiConnectionPatch = z.infer<typeof aiConnectionPatchSchema>;
 export type AiConnectionProbe = z.infer<typeof aiConnectionProbeSchema>;

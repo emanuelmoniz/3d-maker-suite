@@ -307,6 +307,21 @@ describe.each(["openai", "anthropic"] as const)("%s", (protocol) => {
     }
   });
 
+  it("an empty system prompt is not in the body; a given one is", async () => {
+    handler = (_q, res) => sendChunks(res, pieces(["ok"]));
+    await collect(provider(protocol).run({ ...request, system: "" }, new AbortController().signal));
+    await collect(provider(protocol).run(request, new AbortController().signal));
+    const empty = JSON.parse(seen[0]?.body ?? "");
+    const given = JSON.parse(seen[1]?.body ?? "");
+    if (protocol === "openai") {
+      expect(empty.messages).toEqual([{ role: "user", content: "Say hello." }]);
+      expect(given.messages[0]).toEqual({ role: "system", content: "Be brief." });
+    } else {
+      expect("system" in empty).toBe(false);
+      expect(given.system).toBe("Be brief.");
+    }
+  });
+
   it("sends no key header without a key", async () => {
     handler = (_q, res) => sendChunks(res, pieces(["ok"]));
     await collect(provider(protocol).run(request, new AbortController().signal));

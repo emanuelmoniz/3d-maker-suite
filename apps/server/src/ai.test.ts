@@ -488,6 +488,85 @@ describe("AI tasks", () => {
     }
   });
 
+  it("a run with a prompt sends exactly its system and user, not trimmed or completed", async () => {
+    await call("PATCH", "/api/preferences", {
+      logActive: true,
+      logLevels: [...LOG_LEVELS],
+      logDetail: "debug",
+    });
+    const edited = { system: "", user: "  EDITED-PROMPT-TEXT with my own words.\n\n" };
+    for (const body of runs()) {
+      const run = await ask("POST", "/api/ai/run", { ...body, prompt: edited });
+      expect(run.statusCode, body.task).toBe(200);
+      expect(events(run.body)).toEqual([{ text: "OK" }, { end: "done" }]);
+      // An empty system is left out; the user text arrives to the letter.
+      expect(sentBody().messages).toEqual([{ role: "user", content: edited.user }]);
+    }
+    const withRules = { system: "  My rules.\n", user: "Something else." };
+    await ask("POST", "/api/ai/run", { ...runs()[0], prompt: withRules });
+    expect(sentBody().messages).toEqual([
+      { role: "system", content: withRules.system },
+      { role: "user", content: withRules.user },
+    ]);
+    // The preview doesn't take a prompt, and answers as before.
+    const preview = await ask("POST", "/api/ai/preview", { ...runs()[2], prompt: edited });
+    expect(preview.json().user).not.toContain("EDITED-PROMPT-TEXT");
+    // No log line holds the prompt.
+    expect(JSON.stringify(db.select().from(schema.logs).all())).not.toContain("EDITED-PROMPT-TEXT");
+    expect(out.join("")).not.toContain("EDITED-PROMPT-TEXT");
+  });
+
+  it("a prompt doesn't skip any check: blank or too long is 400, a hidden project 404, AI off 409", async () => {
+    const prompt = { system: "S", user: "Hello" };
+    const sent = () => seen.filter((s) => s.url === "/chat/completions").length;
+    for (const bad of [
+      { system: "S", user: "" },
+      { system: "S", user: "   \n" },
+      { system: "S", user: "x".repeat(200_001) },
+      { system: "x".repeat(10_001), user: "Hello" },
+      { user: "Hello" },
+      "text",
+    ])
+      expect(
+        (await ask("POST", "/api/ai/run", { ...runs()[2], prompt: bad })).statusCode,
+        JSON.stringify(bad).slice(0, 40),
+      ).toBe(400);
+    // The task's own needs still count.
+    expect((await ask("POST", "/api/ai/run", { task: "readme", prompt })).statusCode).toBe(400);
+    expect(sent()).toBe(0);
+
+    // A project the caller doesn't see is a 404, with a prompt too.
+    const user = await signedIn(db, app, "seer", { "ai.use": true } as never);
+    db.update(schema.users)
+      .set({ projectRights: { "projects.seeAll": false } })
+      .where(eq(schema.users.id, user.user.id))
+      .run();
+    const hidden = await ask(
+      "POST",
+      "/api/ai/run",
+      { task: "readme", projectId, prompt },
+      user.cookie,
+    );
+    expect(hidden.statusCode).toBe(404);
+    // No ai.use: 403.
+    const editor = (await signedIn(db, app, "editor2", {})).cookie;
+    expect((await ask("POST", "/api/ai/run", { ...runs()[2], prompt }, editor)).statusCode).toBe(
+      403,
+    );
+
+    // AI off is 409, and no connection is 409.
+    await ask("PATCH", "/api/preferences", { aiEnabled: false });
+    const off = await ask("POST", "/api/ai/run", { ...runs()[2], prompt });
+    expect(off.statusCode).toBe(409);
+    expect(off.json().error.code).toBe("ai_off");
+    await ask("PATCH", "/api/preferences", { aiEnabled: true });
+    const conns = (await ask("GET", "/api/ai/connections")).json() as { id: string }[];
+    for (const c of conns) await ask("DELETE", `/api/ai/connections/${c.id}`);
+    const none = await ask("POST", "/api/ai/run", { ...runs()[2], prompt });
+    expect(none.json().error.code).toBe("ai_no_connection");
+    expect(sent()).toBe(0);
+  });
+
   it("what a task needs is checked: a missing project, text or language is a 400", async () => {
     for (const body of [
       { task: "readme" },

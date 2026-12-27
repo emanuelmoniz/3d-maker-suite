@@ -35,7 +35,7 @@ Only the plan in progress lives here. Earlier plans: 6.7.0 is in its release com
 | 5f | Tags never make a list break into several lines: "tag1 +2", the others on hover or press | todo | Qwen | xhigh | Sonnet | High | Opus | High |
 | 5e | A tag is a pill in its own color, without the bullet | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 4e | See and change the prompt before it is sent, for every AI task | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
-| 4d | AI runs take the prompt the person edited (API) | todo | none | - | Sonnet | High | Opus | High |
+| 4d | AI runs take the prompt the person edited (API) | ✅ verified | none | - | Sonnet | High | Opus | High |
 | 4c | The design system can't be missed: every component documented, checked and looked at | ✅ verified | none | - | Sonnet | High | Opus | High |
 | 4b | The AI buttons of the project form, "AI Info" and "AI Tags": real buttons of the design system | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 5 | Suggest project tags with AI, accept or reject each one | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
@@ -256,7 +256,7 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 - Round 1 · verified · small fixes · components.md: Tags section said the color goes through `ColorChip` (it is an inline style), Menu section names the `menu-trigger` rule, a missing blank line; no screen changed, so none looked at; probed a new undocumented component and a page `triggerClass`: both fail
 
 ### Step 4d - AI runs take the prompt the person edited (API)
-**Status:** todo
+**Status:** verified
 **Local builder:** none (decides what leaves the app) · **Claude builder:** Sonnet · High · **Verifier:** Opus · High
 **Needs:** none
 **Read first:** ADR-0031 · `packages/core/src/schemas/ai.ts` (`aiRunSchema`, `aiPreviewSchema`) · `apps/server/src/routes/ai.ts` (`build`, `/preview`, `/run`) · `apps/server/src/ai.test.ts` (the tasks) · `packages/adapters/ai/src/index.ts` (where `system` goes)
@@ -274,7 +274,8 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 **Commit:** `feat(ai): a run takes the prompt the person edited`
 **Handoff:** -
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · clean · nothing; no screen changed, so none looked at; checked that a prompt passes through `build` (every check) and zod strips extra keys before it reaches the adapter
 
 ### Step 4e - See and change the prompt before it is sent, for every AI task
 **Status:** todo
