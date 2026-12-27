@@ -115,6 +115,8 @@ erDiagram
   FilamentName ||--o{ FilamentColor : "comes in"
   FilamentColor ||--o{ FilamentCode : "is found by"
   FilamentColor |o--o{ Spool : "made from"
+  Project ||--o{ Publication : "listed as"
+  Publication ||--o{ PublicationImage : "shows"
   Tag }o--o{ Project : "labels"
   Tag }o--o{ Print : "labels"
   Tag }o--o{ Spool : "labels"
@@ -315,6 +317,14 @@ A platform is data, `PublishPlatform` (`publishPlatformSchema` in core `schemas/
 - **A check** (`publishCheckSchema`, a closed list of kinds): `filled`, `textLength`, `itemLength`, `itemCount`, `bannedWords`, `imageCount`, `imageRatio`, `fileType` (`field` `files` or `profileFile`), `printed`, `fileOrigin`, `confirm`, each with `id`, `level` and an optional `when` (`withProfile`, `licence` is any of, `uploadType` is, `option` is on) and `confirmed`.
 - **`runChecks(platform, listing, facts)`** (core `services/publishChecks.ts`, pure): `facts` = the project's files, models (`file`, `designTitle`) and successful prints. One `publishCheckResultSchema` per check that applies, in the platform's order: `{ id, level, state: ok | todo | confirm, detail?: { have?, need?, items? } }`. `confirmed: false` gives `level: "recommended"`. A `confirm`, a `fileOrigin` question and a `bannedWords` hit are `ok` once the check's id is in `confirmations`. `imageCount` and `imageRatio` count a file once per role; a `photo` (or `profilePhoto`) that is also a `render`, or a `photo` that is also the `cover`, doesn't count. `imageRatio` allows `RATIO_TOLERANCE` (2 %) and skips an image whose size isn't known.
 - **`publicationStatus(results, publishedAt, filesChanged)`**: `changed`, `published`, `ready` (every required result `ok`) or `preparing` (`PUBLICATION_STATUSES`).
+
+### Publishing: the listings (6.9.0 Step 7, ADR-0032)
+
+- **Tables** (migration 0186): `publications`, one per project and platform (unique), `project_id` cascades with the project (`goes` of `projects` in `dependents.ts`): `upload_type`, `source_link`, `title`, `description` (Markdown), `tags`, `category`, `licence`, `visibility`, `files` (model paths), `with_profile`, `profile_file`, `profile_title`, `profile_description`, `options` and `confirmations` (JSON id lists), `url`, `published_at` and `published_files` (JSON `{ path, size, mtime, sha256 }`). `publication_images` (cascades with its listing): `path`, `role` (`IMAGE_ROLES`), `sort`, `width`, `height`, unique on listing, path and role.
+- **API** `/api/publications` (`routes/publications.ts`, schemas in core `schemas/publishing.ts`): `GET /platforms` (the registry's `publishPlatforms()`); `GET /` (`publicationListItemSchema`: every listing whose project the caller sees and isn't archived, with `status`, `todo` = required checks not `ok`, `canEdit`); `POST /` `{ platform, projectIds }` → 201 `{ created, skipped }` (a project that already has one on that platform is skipped; an unknown platform is 400, a hidden or unknown project 404, a download-only one 403); `GET /:id` (`publicationSchema`: the fields, `images`, `checks` from `runChecks`, `status`, `canEdit`); `PATCH /:id` (`publicationPatchSchema`: any field, `images` as the whole list in order, `published: true` stamps `publishedAt` and the files' fingerprints, `false` clears both); `DELETE /:id`.
+- **Rights** as Projects: `RULES` read = projects read, write = projects write; then `projectAccessOf` on the listing's project, since the path has no project id: `none` = 404, `read` = 403 on a write. The list filters with `visibleProjects`. `publishingEnabled` (preference, default off, Admin role only) only hides the pages; the API stays.
+- **A new listing** starts from the project (`newListing` in `lib/publications.ts`): its name, its description, its tag names, its main model (`filePath`) and its chosen cover (`coverFile`, role `cover`). Nothing is written back.
+- **Changed**: published, and a file of `published_files` (the models and, with a profile, its file) is gone or differs: `stateOf` on this server's files; a workstation's by its last scan (`sameAsScanned`, then the scan's hash), so nothing is pulled and an offline one isn't changed. A move or rename in the app (`changed` in `projectFiles.ts`, `repath`) moves `files`, `profile_file`, `published_files` and the images' paths; a deleted file's image rows go and it leaves `files`, while `published_files` keeps it, so the listing reads `changed`.
 
 ### Sync flow
 

@@ -125,6 +125,8 @@ const shape = {
   tagsEnabled: z.boolean(),
   /** The AI connections (ADR-0031): off hides every AI button; the connections stay. */
   aiEnabled: z.boolean(),
+  /** Publishing (ADR-0032): off only hides its pages in the UI; the listings and the API stay. */
+  publishingEnabled: z.boolean(),
   /**
    * Off: the no-users mode (host guard, `APP_PASSWORD`); users and roles stay. Turning it back on
    * ends every session, so the next request signs in.
@@ -232,6 +234,7 @@ export const PREFERENCE_DEFAULTS: z.infer<typeof preferencesSchema> = {
   ],
   tagsEnabled: true,
   aiEnabled: false,
+  publishingEnabled: false,
   accountsEnabled: true,
   hubEnabled: false,
   hubDeleteGuard: 20,

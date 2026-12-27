@@ -185,6 +185,9 @@ const RULES: [RegExp, string, Need][] = [
   [p("projects|roots"), "R", at("projects", "read")],
   [p("projects"), "W", at("projects", "write")],
   [p("roots"), "W", at("projects", "manage")],
+  // A project's listings (ADR-0032) are its own: the route checks `projectAccessOf` on each.
+  [p("publications"), "R", at("projects", "read")],
+  [p("publications"), "W", at("projects", "write")],
   // "Add folder" in Projects browses the disk; the route confines it to the project roots.
   [/^\/api\/fs\/list$/, "GET", ROOTS_OR_SLICERS],
   [/^\/api\/fs\/folder$/, "POST", ROOTS_OR_SLICERS],

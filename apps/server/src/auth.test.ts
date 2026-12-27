@@ -75,6 +75,7 @@ const MATRIX: Record<string, [viewer: string, editor: string]> = {
   "/api/process-presets": ["R", "R"],
   "/api/projects": ["R", "RW"],
   "/api/roots": ["R", "R"],
+  "/api/publications": ["R", "RW"],
   "/api/prints": ["R", "RW"],
   "/api/costs": ["R", "RW"],
   "/api/orders": ["R", "RW"],

@@ -29,6 +29,7 @@ import { raise } from "../alerts/evaluate.ts";
 import { HttpError } from "../errors.ts";
 import { mayEditRoot, type Rights, rootRule } from "../lib/auth.ts";
 import { readPreferences } from "../lib/preferences.ts";
+import { repathPublications } from "../lib/publications.ts";
 import type { HubFiles } from "../projects/hubFiles.ts";
 import { projectPath, segments } from "../projects/paths.ts";
 import {
@@ -150,7 +151,7 @@ export const projectFilesRoutes =
       return { row, own, dir: own.dir };
     }
 
-    /** Keeps the description link, cover and gallery picks after a move (null: deleted). */
+    /** Keeps the description link, cover, gallery picks and listings after a move (null: deleted). */
     async function changed(
       p: Awaited<ReturnType<typeof project>>,
       from?: string,
@@ -167,6 +168,8 @@ export const projectFilesRoutes =
         };
         if (JSON.stringify(next) !== JSON.stringify({ descriptionFile, coverFile, gallery }))
           db.update(projects).set(next).where(eq(projects.id, p.row.id)).run();
+        // Its listings follow the move too (ADR-0032); a deleted file's images go.
+        repathPublications(db, p.row.id, (path) => repath(path, from, to));
       }
       await scanner.refresh(p.row);
     }

@@ -19,6 +19,7 @@ import {
   ENERGY_SOURCES,
   FILAMENT_CODE_KINDS,
   GRAMS_SOURCES,
+  IMAGE_ROLES,
   IMPORT_SOURCES,
   INTEGRATION_ERROR_CODES,
   LOG_LEVELS,
@@ -56,6 +57,7 @@ import {
   type SyncLogEntry,
   TAGGABLE_TYPES,
   type TaggableType,
+  UPLOAD_TYPES,
   WEIGHT_ENTRY_KINDS,
 } from "@3d-maker-suite/core";
 import { type SQL, sql } from "drizzle-orm";
@@ -1040,6 +1042,71 @@ export const projectSlicePlates = sqliteTable(
     ...timestamps,
   },
   (t) => [uniqueIndex("project_slice_plates_uq").on(t.projectId, t.file, t.plate)],
+);
+
+/** A project's listing on one publishing platform (ADR-0032); nothing in it is written back. */
+export const publications = sqliteTable(
+  "publications",
+  {
+    id: id(),
+    projectId: text()
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    /** A `PublishPlatform` id of the server's registry. */
+    platform: text().notNull(),
+    uploadType: text({ enum: UPLOAD_TYPES }).notNull().default("original"),
+    sourceLink: text(),
+    title: text().notNull().default(""),
+    /** Markdown. */
+    description: text(),
+    tags: text({ mode: "json" }).$type<string[]>().notNull().default([]),
+    category: text(),
+    licence: text(),
+    visibility: text(),
+    /** Model files, relative to the project folder (`/`). */
+    files: text({ mode: "json" }).$type<string[]>().notNull().default([]),
+    withProfile: integer({ mode: "boolean" }).notNull().default(false),
+    profileFile: text(),
+    profileTitle: text(),
+    profileDescription: text(),
+    /** Ids of the platform's options that are on. */
+    options: text({ mode: "json" }).$type<string[]>().notNull().default([]),
+    /** Ids of the checks the person confirmed. */
+    confirmations: text({ mode: "json" }).$type<string[]>().notNull().default([]),
+    url: text(),
+    publishedAt: text(),
+    /** The files as they were when it was published: a change since makes it `changed`. */
+    publishedFiles: text({ mode: "json" })
+      .$type<{ path: string; size: number; mtime: number; sha256: string }[]>()
+      .notNull()
+      .default([]),
+    ...timestamps,
+  },
+  (t) => [
+    uniqueIndex("publications_project_platform_uq").on(t.projectId, t.platform),
+    check("publications_upload_type_ck", oneOf(t.uploadType, UPLOAD_TYPES)),
+  ],
+);
+
+/** The images of a listing; one file can hold several roles (a real photo and the profile's). */
+export const publicationImages = sqliteTable(
+  "publication_images",
+  {
+    id: id(),
+    publicationId: text()
+      .notNull()
+      .references(() => publications.id, { onDelete: "cascade" }),
+    /** Relative to the project folder (`/`). */
+    path: text().notNull(),
+    role: text({ enum: IMAGE_ROLES }).notNull(),
+    sort: integer().notNull().default(0),
+    width: integer(),
+    height: integer(),
+  },
+  (t) => [
+    uniqueIndex("publication_images_uq").on(t.publicationId, t.path, t.role),
+    check("publication_images_role_ck", oneOf(t.role, IMAGE_ROLES)),
+  ],
 );
 
 export const prints = sqliteTable(

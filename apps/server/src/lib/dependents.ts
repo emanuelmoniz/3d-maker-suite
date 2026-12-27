@@ -59,6 +59,7 @@ const {
   prints,
   projectSlicePlates: plates,
   projects,
+  publications,
   quoteProjects,
   quotes,
   settings,
@@ -368,7 +369,8 @@ export const ITEMS = {
       through(ORDER, orderProjects.projectId, orderProjects.orderId),
       through(QUOTE, quoteProjects.projectId, quoteProjects.quoteId),
     ],
-    goes: [plates.projectId],
+    // Its listings (ADR-0032), and their images with them.
+    goes: [plates.projectId, publications.projectId],
     tag: "project",
     alerts: alertTasks.project,
     image: "thumbnailPath",

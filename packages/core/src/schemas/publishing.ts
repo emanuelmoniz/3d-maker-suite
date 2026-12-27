@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { id, isoDate } from "./entities.ts";
 
 /**
  * Publishing (ADR-0032): a listing per project and platform, and a platform described as data.
@@ -234,3 +235,97 @@ export const publishCheckResultSchema = z.object({
   detail: publishCheckDetailSchema.optional(),
 });
 export type PublishCheckResult = z.infer<typeof publishCheckResultSchema>;
+
+/** A file as it was when the listing was published: a change since makes it `changed`. */
+export const publishedFileSchema = z.object({
+  path: z.string(),
+  size: z.number().int().nonnegative(),
+  mtime: z.number(),
+  sha256: z.string(),
+});
+export type PublishedFile = z.infer<typeof publishedFileSchema>;
+
+/** A listing's image as stored, in its order. */
+export const publicationImageRowSchema = publicationImageSchema.extend({
+  sort: z.number().int().nonnegative(),
+});
+
+/** One listing as `GET /api/publications/:id` answers it. */
+export const publicationSchema = publicationFieldsSchema.extend({
+  id,
+  projectId: id,
+  platform: z.string(),
+  publishedAt: isoDate.nullable(),
+  publishedFiles: z.array(publishedFileSchema),
+  images: z.array(publicationImageRowSchema),
+  checks: z.array(publishCheckResultSchema),
+  status: publicationStatusSchema,
+  canEdit: z.boolean(),
+  createdAt: isoDate,
+  updatedAt: isoDate,
+});
+export type Publication = z.infer<typeof publicationSchema>;
+
+/** A row of `GET /api/publications`. */
+export const publicationListItemSchema = z.object({
+  id,
+  projectId: id,
+  projectNumber: z.number().int().nullable(),
+  projectName: z.string(),
+  platform: z.string(),
+  title: z.string(),
+  status: publicationStatusSchema,
+  /** Required checks still open. */
+  todo: z.number().int().nonnegative(),
+  url: z.string().nullable(),
+  publishedAt: isoDate.nullable(),
+  updatedAt: isoDate,
+  canEdit: z.boolean(),
+});
+export type PublicationListItem = z.infer<typeof publicationListItemSchema>;
+
+/** `POST /api/publications`: a listing on `platform` for each project that has none yet. */
+export const publicationCreateSchema = z.object({
+  platform: z.string().min(1),
+  projectIds: z.array(id).min(1).max(500),
+});
+export const publicationCreateResultSchema = z.object({
+  /** The new listings' ids. */
+  created: z.array(id),
+  /** The projects that already had one. */
+  skipped: z.array(id),
+});
+
+/**
+ * `PATCH /api/publications/:id`: any field; `images` is the whole list, in order. `published` true
+ * marks it published now (and takes the files' fingerprints), false makes it unpublished again.
+ */
+export const publicationPatchSchema = z
+  .object({
+    uploadType: z.enum(UPLOAD_TYPES),
+    sourceLink: z.httpUrl().nullable(),
+    title: z.string().max(1000),
+    description: z.string().max(100_000).nullable(),
+    tags: z.array(z.string().trim().min(1).max(200)).max(200),
+    category: z.string().max(200).nullable(),
+    licence: z.string().max(200).nullable(),
+    visibility: z.string().max(200).nullable(),
+    files: z.array(z.string().min(1)).max(500),
+    withProfile: z.boolean(),
+    profileFile: z.string().min(1).nullable(),
+    profileTitle: z.string().max(1000).nullable(),
+    profileDescription: z.string().max(100_000).nullable(),
+    options: idList,
+    confirmations: idList,
+    url: z.httpUrl().nullable(),
+    published: z.boolean(),
+    images: z
+      .array(publicationImageSchema)
+      .max(200)
+      .refine(
+        (list) => new Set(list.map((i) => `${i.role}:${i.path}`)).size === list.length,
+        "An image holds a role once",
+      ),
+  })
+  .partial();
+export type PublicationPatch = z.infer<typeof publicationPatchSchema>;

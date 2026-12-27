@@ -118,6 +118,7 @@ import { printsRoutes } from "./routes/prints.ts";
 import { projectFilesRoutes } from "./routes/projectFiles.ts";
 import { projectSlicingRoutes } from "./routes/projectSlicing.ts";
 import { projectsRoutes } from "./routes/projects.ts";
+import { publicationsRoutes } from "./routes/publications.ts";
 import { quoteSendRoutes } from "./routes/quoteSends.ts";
 import { rolesRoutes } from "./routes/roles.ts";
 import { rootsRoutes } from "./routes/roots.ts";
@@ -756,6 +757,7 @@ export async function buildApp(
   });
   if (opts.watchProjects) app.addHook("onReady", async () => scanner.boot());
   await app.register(tagsRoutes(db), { prefix: "/api/tags" });
+  await app.register(publicationsRoutes(db), { prefix: "/api/publications" });
   await app.register(bulkRoutes, { prefix: "/api/bulk" });
 
   await app.register(backupsRoutes(db, dataDir, opts.restored), { prefix: "/api/backups" });
