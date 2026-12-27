@@ -258,6 +258,10 @@ test("scan: a code not found is identified once, and the next scan finds it", as
   }
 });
 
+// A barcode no database holds: the in-store range (prefix 2), which no product gets. A real one
+// can appear in the bundled copy at any release.
+const UNKNOWN_GTIN = "2000000000015";
+
 // Suggest to the database (Step 26b): a code the copy lacks offers the action; the dialog shows the
 // public notice and the details, the editor page's link, and pressing it marks the code suggested.
 test("scan: suggest to the database opens its editor page and marks the code", async ({
@@ -270,7 +274,7 @@ test("scan: suggest to the database opens its editor page and marks the code", a
       adapterId: "ofd",
       config: { host: stub.host },
     });
-    await scan(page, "6977252427500");
+    await scan(page, UNKNOWN_GTIN);
     await expect(page.getByText("Code not found")).toBeVisible();
     await pick(page.getByRole("combobox", { name: "Brand" }), "Bambu Lab");
     await page.getByLabel("Filament code", { exact: true }).fill("11204");
@@ -284,7 +288,7 @@ test("scan: suggest to the database opens its editor page and marks the code", a
     await expect(dialog).toContainText("Contributions to the Open Filament Database are public.");
     // The details: the barcode as printed and the color's hex.
     const details = dialog.getByLabel("Details to copy");
-    await expect(details).toHaveValue(/Barcode: 6977252427500/);
+    await expect(details).toHaveValue(new RegExp(`Barcode: ${UNKNOWN_GTIN}`));
     await expect(details).toHaveValue(/Color: #950051/);
     const link = dialog.getByRole("link", { name: "Open the database" });
     // The stub's slugs: brand "bambu-lab", material "pla", name "matte", color "plum".
@@ -310,11 +314,11 @@ test("scan: suggest to the database opens its editor page and marks the code", a
       "GET",
       `/api/filament-codes?colorId=${spool.colorId}`,
     );
-    expect(codes.find((c) => c.code === "06977252427500")?.suggestedAt).toBeTruthy();
+    expect(codes.find((c) => c.code === `0${UNKNOWN_GTIN}`)?.suggestedAt).toBeTruthy();
     // On the color's page the barcode shows "Suggested on …" and no longer offers the action
     // (the color's other code, the filament code, is untouched).
     await page.goto(`/filament/colors/${spool.colorId}/edit`);
-    const codeRow = page.getByRole("row").filter({ hasText: "6977252427500" });
+    const codeRow = page.getByRole("row").filter({ hasText: UNKNOWN_GTIN });
     await expect(codeRow).toContainText(/Suggested on/);
     await expect(codeRow.getByRole("button", { name: "Suggest to the database" })).toHaveCount(0);
   } finally {
@@ -330,7 +334,7 @@ test("scan: offline, the suggest action isn't offered", async ({ page, app }) =>
       adapterId: "ofd",
       config: { host: stub.host },
     });
-    await scan(page, "6977252427500");
+    await scan(page, UNKNOWN_GTIN);
     await expect(page.getByText("Code not found")).toBeVisible();
     await pick(page.getByRole("combobox", { name: "Brand" }), "Bambu Lab");
     await page.getByLabel("Filament code", { exact: true }).fill("11204");
