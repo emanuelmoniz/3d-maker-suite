@@ -125,14 +125,15 @@ export function TagPicker({
 
   if (!on) return null;
   return (
-    <fieldset className={className ? `grid gap-2 ${className}` : "grid gap-2"}>
+    <fieldset className={cx("grid min-w-0 gap-2", className)}>
       <legend className="mb-1.5 font-medium">{t("tags:picker.label")}</legend>
       {value.length > 0 && (
         <ul className="flex flex-wrap gap-1.5">
           {value.map((id) => {
             const tag = tags.find((x) => x.id === id);
             return tag ? (
-              <li key={id}>
+              // A long tag is cut: the item may shrink below the name's width.
+              <li key={id} className="min-w-0">
                 <TagChip tag={tag} onRemove={() => onChange(value.filter((v) => v !== id))} />
               </li>
             ) : null;

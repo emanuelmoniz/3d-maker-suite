@@ -11,7 +11,7 @@ Only the plan in progress lives here. Earlier plans: 6.7.0 is in its release com
 | Step | Title | Status | Local builder | Effort | Claude builder | Effort | Verifier | Effort |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Release 6.9.0 | Docs, push & stable release | todo | none | - | Haiku | Low | none | - |
-| 14 | Closing: the listing and project pages and the lists' actions (Steps 12c to 12i), the sideways test and new screenshots | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 14 | Closing: the listing and project pages and the lists' actions (Steps 12c to 12i), the sideways test and new screenshots | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 13 | Closing: 6.9.0's screens (Steps 1 to 12b), the sideways test and new screenshots | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 12i | The rule for a list's row actions and bulk actions, in the design system and checked | ✅ verified | Qwen | high | Sonnet | Medium | Opus | High |
 | 12h | The publishing list like every other list: the trash icon, and ticked rows deleted together | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
@@ -1051,7 +1051,7 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 - Round 1 · verified · clean · nothing (diff read, 11 e2e specs 133 passed at TEST_TIMEOUT=120000, wiki:check --strict, new shots looked at)
 
 ### Step 14 - Closing: the listing and project pages and the lists' actions (Steps 12c to 12i), the sideways test and new screenshots
-**Status:** todo
+**Status:** verified
 **Closing step:** yes (6.9.0's last step: every new 6.9.0 step goes above it, into its Needs and its Scope)
 **Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
 **Needs:** Steps 12c, 12d, 12e, 12f, 12g, 12h, 12i and 13
@@ -1069,7 +1069,8 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 **Commit:** `test(lists): the listing and project pages, and new screenshots`
 **Handoff:** -
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · small fixes · the tag picker's pill pushed a form sideways at 390 px with a long tag; the long-values test now gives its project a folder and an owner and checks its edit page. Looked at the project, its edit page and the listing at 1280 and 390 px, light and dark.
 
 ### Release 6.9.0 - Docs, push & stable release
 **Status:** todo

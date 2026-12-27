@@ -95,3 +95,4 @@ The verifier adds one line per repeated mistake: what went wrong, and what to do
 - A text **Remove** button in a list's row → the red `Trash2` `IconButton` in the `corner` (docs/design/patterns.md, Lists); `pnpm design:check` fails on it (`row-delete`).
 - A new list without ticked rows → a module's list (and a long settings list) lets rows be ticked: `archiveColumn`, or `select` with `DeleteBar` (docs/design/patterns.md, Lists).
 - A new `design:check` rule widened past its work order (a neighbour line's `label=` passes) so the code it finds goes quiet → keep the rule as written; fix what it finds, or exempt one spot with `design-ok:`, and name a real gap in the Handoff's Doubts.
+- A long name tried only in lists, so a tag pill in a form (`TagPicker`) or a page header pushed the page sideways at 390 px → a flex or grid item around a `nowrap` text needs `min-w-0`; try the long value on the item's page and its edit page too.

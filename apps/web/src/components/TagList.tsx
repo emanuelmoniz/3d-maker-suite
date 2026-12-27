@@ -54,7 +54,8 @@ export function TagChip({
 export function TagList({ tags }: { tags: Tag[] }) {
   if (!useTagsEnabled()) return null;
   return (
-    <span className="flex flex-wrap gap-1">
+    // `min-w-0`: in a flex row (a page's header) a long tag is cut, not widening the page.
+    <span className="flex min-w-0 flex-wrap gap-1">
       {tags.map((t) => (
         <TagChip key={t.id} tag={t} />
       ))}

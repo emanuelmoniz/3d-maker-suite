@@ -1,8 +1,11 @@
+import { mkdirSync } from "node:fs";
+import { join } from "node:path";
 import type { Locator, Page } from "@playwright/test";
 import { emptyEmailContent } from "../packages/core/src/schemas/emailSections.ts";
 import { TAGGABLE_TYPES } from "../packages/core/src/schemas/enums.ts";
 import { expect, test } from "./fixtures.ts";
 import {
+  addRoots,
   asAdmin,
   filamentOf,
   hasHorizontalScroll,
@@ -738,10 +741,22 @@ const LIST_ROUTES = [
 ];
 
 /** Long rows for the lists the API can add without an admin, so each list has wide content. */
-const seedLong = async <T = unknown>(api: (m: string, p: string, b?: unknown) => Promise<T>) => {
+const seedLong = async <T = unknown>(
+  api: (m: string, p: string, b?: unknown) => Promise<T>,
+  dataDir: string,
+) => {
   await api("POST", "/api/clients", { name: LONG, mobile: "911111111", email: LONG_MAIL });
   const printer = await seedPrinter(api, LONG);
-  const project = await seedProject(api, LONG);
+  // In a folder with the long name, so the project's header has a long folder line.
+  const root = join(dataDir, "models");
+  mkdirSync(root, { recursive: true });
+  await addRoots(api as Parameters<typeof addRoots>[0], root);
+  const [{ id: rootId }] = (await api("GET", "/api/roots")) as [{ id: string }];
+  const project = (await api("POST", "/api/projects", {
+    name: LONG,
+    createFolder: true,
+    rootId,
+  })) as { id: string };
   const preset = await seedFilament(api);
   const spool = await api<{ id: string }>("POST", "/api/filament/spools", {
     ...filamentOf(preset),
@@ -821,17 +836,22 @@ const seedLong = async <T = unknown>(api: (m: string, p: string, b?: unknown) =>
   });
   // An item's own page has lists too: a printer's maintenance history, a project's files, a
   // spool's prints, an order's prints, a listing.
-  return [
-    `/printers/${printer.id}`,
-    `/projects/${project.id}`,
-    `/filament/spools/${spool.id}`,
-    `/orders/${order.id}`,
-    `/publishing/${listing.created[0]}`,
-  ];
+  return {
+    projectId: project.id,
+    itemPages: [
+      `/printers/${printer.id}`,
+      `/projects/${project.id}`,
+      // No list here, but its Tags field holds the long tag as a removable pill.
+      `/projects/${project.id}/edit`,
+      `/filament/spools/${spool.id}`,
+      `/orders/${order.id}`,
+      `/publishing/${listing.created[0]}`,
+    ],
+  };
 };
 
 /** The lists that need an admin: a user and an email template with long values. */
-const seedLongAdmin = async (page: Page) => {
+const seedLongAdmin = async (page: Page, projectId: string) => {
   const post = async (path: string, body: unknown) => {
     const r = await page.request.post(`/api${path}`, { data: body });
     if (!r.ok()) throw new Error(`POST ${path}: ${r.status()} ${await r.text()}`);
@@ -854,6 +874,11 @@ const seedLongAdmin = async (page: Page) => {
       ((await post("/tags", { name: `${LONG} ${i}`, color: "#3b82f6" })) as { id: string }).id,
     );
   await page.request.put(`/api/tags/taggings/user/${user.id}`, { data: { tagIds } });
+  // The long-named user owns the project, so its header's folder line has the owner too.
+  const owned = await page.request.patch(`/api/projects/${projectId}`, {
+    data: { ownerId: user.id },
+  });
+  if (!owned.ok()) throw new Error(`PATCH owner: ${owned.status()} ${await owned.text()}`);
   await post("/email-templates", {
     name: LONG,
     type: "alert",
@@ -879,9 +904,9 @@ const seedLongAdmin = async (page: Page) => {
 for (const width of WIDTHS) {
   test(`no list scrolls sideways at ${width} px, with long values`, async ({ page, app }) => {
     test.slow();
-    const itemPages = await seedLong(app.api);
+    const { projectId, itemPages } = await seedLong(app.api, app.dataDir);
     await asAdmin(page);
-    await seedLongAdmin(page);
+    await seedLongAdmin(page, projectId);
     await page.setViewportSize({ width, height: 900 });
     const bad: string[] = [];
     for (const route of [...LIST_ROUTES, ...itemPages]) {

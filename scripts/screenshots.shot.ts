@@ -288,6 +288,14 @@ test("README screenshots", async ({ page, app }) => {
     platform: "makerworld",
     projectIds: [dragon.id],
   });
+  // Two tags on the dragon, so its page shows the pills under the name (6.9.0 Step 12e).
+  const dragonTags: string[] = [];
+  for (const [name, color] of [
+    ["Gift", "#e53935"],
+    ["Desk", "#1e88e5"],
+  ])
+    dragonTags.push((await app.api<{ id: string }>("POST", "/api/tags", { name, color })).id);
+  await app.api("PUT", `/api/tags/taggings/project/${dragon.id}`, { tagIds: dragonTags });
 
   const shots: [string, string][] = [
     ["dashboard", "/"],
@@ -945,7 +953,8 @@ test("wiki screenshots", async ({ page, app }) => {
   // A project with photos and a listing near ready: its texts, files, images and confirmations.
   const dir = join(app.dataDir, "models", "Holder");
   mkdirSync(dir, { recursive: true });
-  writeFileSync(join(dir, "holder.stl"), "solid holder\nendsolid holder\n");
+  for (const n of ["holder", "clip"])
+    writeFileSync(join(dir, `${n}.stl`), `solid ${n}\nendsolid ${n}\n`);
   for (const n of ["front.png", "p1.png", "p2.png", "p3.png"]) writeFileSync(join(dir, n), png(30));
   // The session is Ana's here (the fixture's `api` has no sign-in), so the root goes through it.
   await page.request.post("/api/roots", { data: { path: join(app.dataDir, "models") } });
@@ -971,7 +980,7 @@ test("wiki screenshots", async ({ page, app }) => {
       licence: "cc-by",
       visibility: "public",
       tags: ["Home", "Desk"],
-      files: ["holder.stl"],
+      files: ["holder.stl", "clip.stl"],
       images: [
         { path: "front.png", role: "cover", width: null, height: null },
         { path: "p1.png", role: "photo", width: null, height: null },
