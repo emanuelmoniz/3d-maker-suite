@@ -5,11 +5,12 @@ import type {
   AiConnectionProbe,
   AiModelsProbe,
   AiModelsResult,
+  AiRun,
   AiStatus,
   AiTestResult,
 } from "@3d-maker-suite/core";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { api } from "./api.ts";
+import { ApiError, api } from "./api.ts";
 import { useCan } from "./auth.ts";
 
 // The AI connections (ADR-0031, 6.9.0 Step 2). Every mutation refreshes the whole `ai` group:
@@ -78,4 +79,63 @@ export function useAiModels() {
   return useMutation({
     mutationFn: (v: AiModelsProbe) => api<AiModelsResult>("POST", "/api/ai/connections/models", v),
   });
+}
+
+/** How a run ended: `cut` = the model stopped at its length limit. */
+export type AiRunEnd = "done" | "cut";
+
+/**
+ * Runs a task (ADR-0031, 6.9.0 Step 3): reads the stream of `POST /api/ai/run`, gives each text
+ * piece to `onText`, and resolves how it ended. A failed call or an error event becomes an
+ * `ApiError` with its code; `refused` throws with that code too. Aborting `signal` stops the stream.
+ */
+export async function runAi(
+  request: AiRun,
+  onText: (chunk: string) => void,
+  signal?: AbortSignal,
+): Promise<AiRunEnd> {
+  const res = await fetch("/api/ai/run", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(request),
+    signal,
+  });
+  if (!res.ok) {
+    const e = (await res.json().catch(() => null))?.error;
+    throw new ApiError(
+      `POST /api/ai/run failed: ${res.status}`,
+      e?.code,
+      e?.message,
+      e?.details,
+      res.status,
+    );
+  }
+  const reader = res.body?.getReader();
+  if (!reader) throw new ApiError("POST /api/ai/run failed: no stream");
+  const decoder = new TextDecoder();
+  let buffer = "";
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, { stream: true });
+    let split = buffer.indexOf("\n\n");
+    while (split >= 0) {
+      const event = buffer.slice(0, split).trim();
+      buffer = buffer.slice(split + 2);
+      if (event.startsWith("data:")) {
+        const ev = JSON.parse(event.slice(5).trim()) as {
+          text?: string;
+          end?: "done" | "cut" | "refused";
+          error?: string;
+        };
+        if (ev.text) onText(ev.text);
+        else if (ev.error) throw new ApiError(`POST /api/ai/run failed: ${ev.error}`, ev.error);
+        else if (ev.end === "refused") throw new ApiError("POST /api/ai/run refused", "refused");
+        else if (ev.end === "cut") return "cut";
+        else if (ev.end) return "done";
+      }
+      split = buffer.indexOf("\n\n");
+    }
+  }
+  return "done";
 }

@@ -302,3 +302,15 @@ docker run --rm --network host -v "$PWD/listen.mjs:/listen.mjs:ro" node:22-trixi
 - [ ] **Camera refused.** Deny the camera prompt once. Pass: the page says **The camera couldn't start…**, and **Take a photo** still works.
 
 **Write down:** a line in the CHANGELOG's next entry ("Tested by hand: scanning boxes with Android Chrome and iPhone Safari"), or the failure as a fix or plan step.
+
+## R18 - One local model and one cloud key: a README, a translation, Stop
+
+**Why open:** Step 4 of 6.9.0 was built against a stub model server in the e2e tests. A real model server's streaming, a cloud key's cost and the answers themselves are not tested there.
+
+**Have ready:** the app with AI help on, one OpenAI-compatible connection to a model server on your network (citron or Ollama) and one cloud connection (OpenAI or Anthropic) with a real key, and a saved project with a folder.
+
+- [ ] **README on the local model.** Open the project's Edit page, press **AI** → **Write a README**. Pass: the answer streams into the draft dialog, **Replace text** fills the editor, **Save** writes it, and the project page shows it.
+- [ ] **Translation on the cloud key.** Type a text, press **AI** → **Translate…**, pick a language. Pass: the translation arrives, **Add below** puts it under the editor's text, and the page's **Save** keeps it.
+- [ ] **Stop mid-answer.** Start a long README and press **Stop** while it streams. Pass: the text that came stays in the dialog, **Replace text** works on it, and the model server's log shows the call ended.
+
+**Write down:** a line in the CHANGELOG's next entry ("Tested by hand: AI README and translation with a local model and a cloud key"), or the failure as a fix or plan step.

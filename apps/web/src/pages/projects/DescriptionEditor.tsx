@@ -1,6 +1,8 @@
-import type { Project } from "@3d-maker-suite/core";
+import type { AiLanguage, AiRun, AiTask, Project } from "@3d-maker-suite/core";
 import { useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { AiDraftDialog } from "../../components/AiDraftDialog.tsx";
+import { AiMenu, type AiTaskItem } from "../../components/AiMenu.tsx";
 import { Combobox } from "../../components/Combobox.tsx";
 import { ConfirmDialog } from "../../components/ConfirmDialog.tsx";
 import { FormField, inputClass } from "../../components/FormField.tsx";
@@ -46,6 +48,7 @@ export function DescriptionEditor({
   const [name, setName] = useState("");
   const [folder, setFolder] = useState("");
   const [newError, setNewError] = useState<string | null>(null);
+  const [draft, setDraft] = useState<{ title: string; request: AiRun } | null>(null);
   const latest = useRef(0);
   const folders = useProjectFolders(project?.id ?? "", asking);
 
@@ -100,10 +103,33 @@ export function DescriptionEditor({
   }
 
   const plain = value.link.toLowerCase().endsWith(".txt");
+  const hasText = !!value.text.trim();
+  // Write a README only for a saved project (its facts are the saved ones); the others need text.
+  const tasks: AiTaskItem[] = [
+    ...(project ? [{ task: "readme", label: t("ai:tasks.readme") } as AiTaskItem] : []),
+    ...(hasText
+      ? ([
+          { task: "improve", label: t("ai:tasks.improve") },
+          { task: "shorten", label: t("ai:tasks.shorten") },
+          { task: "translate", label: t("ai:tasks.translate") },
+        ] as AiTaskItem[])
+      : []),
+  ];
+  function ask(task: AiTask, language?: string) {
+    setDraft({
+      title: tasks.find((x) => x.task === task)?.label ?? task,
+      request: {
+        task,
+        ...(project ? { projectId: project.id } : {}),
+        ...(hasText ? { text: value.text } : {}),
+        ...(language ? { language: language as AiLanguage } : {}),
+      },
+    });
+  }
   return (
     <div className="grid gap-4">
-      {project?.folderPath && (
-        <div className="sm:max-w-md">
+      <div className="grid gap-2 sm:max-w-md">
+        {project?.folderPath && (
           <FormField
             label={t("projects:form.descriptionFile")}
             hint={t("projects:form.descriptionFileHint")}
@@ -122,8 +148,9 @@ export function DescriptionEditor({
               />
             )}
           </FormField>
-        </div>
-      )}
+        )}
+        <AiMenu tasks={tasks} onPick={ask} />
+      </div>
       <div className="grid gap-1">
         {/* Side by side from lg up; tabs below that. */}
         <div className="flex gap-1 lg:hidden">
@@ -216,6 +243,20 @@ export function DescriptionEditor({
           )}
         </FormField>
       </ConfirmDialog>
+      <AiDraftDialog
+        open={!!draft}
+        title={draft?.title ?? ""}
+        request={draft?.request ?? null}
+        onClose={() => setDraft(null)}
+        onApply={(text, mode) => {
+          // Only the editor's text changes; the page's Save bar saves it, as if typed.
+          onChange({
+            ...value,
+            text: mode === "replace" ? text : value.text ? `${value.text}\n\n${text}` : text,
+          });
+          setDraft(null);
+        }}
+      />
     </div>
   );
 }

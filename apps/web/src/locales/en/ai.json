@@ -43,5 +43,31 @@
   "testOk": "The connection works.",
   "readsImages": "This model reads images",
   "deleteTitle": "Delete {{name}}?",
-  "deleteBody": "The connection and its saved key are removed."
+  "deleteBody": "The connection and its saved key are removed.",
+  "menu": "AI",
+  "language": "Language",
+  "tasks": {
+    "readme": "Write a README",
+    "improve": "Improve",
+    "shorten": "Shorten",
+    "translate": "Translate…"
+  },
+  "draft": {
+    "replace": "Replace text",
+    "append": "Add below",
+    "again": "Try again",
+    "stop": "Stop",
+    "sent": "What is sent",
+    "check": "Check the text before you use it. AI can get facts wrong.",
+    "cut": "The answer was cut off."
+  },
+  "errors": {
+    "auth_required": "The model server needs a key or sign-in. Check the connection.",
+    "rate_limited": "The model server is busy. Wait a moment and try again.",
+    "unreachable": "The model server could not be reached. Check the connection.",
+    "api_changed": "The model server answered in a shape the app doesn't know.",
+    "ai_busy": "Another AI run is going. Wait for it to finish.",
+    "ai_no_connection": "No AI connection is set up. Add one in Settings → AI.",
+    "refused": "The model declined to answer."
+  }
 }

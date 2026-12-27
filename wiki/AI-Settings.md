@@ -14,6 +14,10 @@ A model server to call. It can run on your own computer or network — [Ollama](
 
 The **AI help** switch is at the top of the page, in its Save bar. It reads **Shows the AI buttons to people with the right to use them. Nothing is sent until someone presses one.** Off, no AI button shows anywhere, and the connections stay as they are.
 
+## Where AI shows
+
+The AI buttons live on the pages they help. On a project's Edit page, beside **Project info**, the **AI** button offers **Write a README** (saved projects), **Improve**, **Shorten** and **Translate…** (when there is text). Each draft dialog names the connection it calls (**On your network** or **In the cloud**) and folds **What is sent** below the answer. With AI help off, without the **Use AI** right, or with no connection, no button shows.
+
 ## Connections
 
 The table of the connections, with **Name**, **Type**, **Model**, **Address**, **Runs** and **Default**. **Runs** says **On your network** or **In the cloud**, from the address: it is a label, never access. The first connection you add is the default; **Make default** on another row moves it, and deleting the default passes it to the oldest one left.

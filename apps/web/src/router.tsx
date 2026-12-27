@@ -701,6 +701,7 @@ const routes: AnyRoute[] = [
           loadNamespace("costs"),
           loadNamespace("orders"),
           loadNamespace("filament"), // spool names in the slicing setup
+          loadNamespace("ai"), // the AI menu beside the project info
         ]),
       component: component as () => ReactNode,
     }),

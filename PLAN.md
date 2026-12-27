@@ -28,7 +28,7 @@ Only the plan in progress lives here. Earlier plans: 6.7.0 is in its release com
 | 5c | Add connection: "Load models" stays on one line | todo | Qwen | low | Haiku | Low | Sonnet | Medium |
 | 5b | Settings: the (i) of a switch lines up with its label | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 5 | Suggest project tags with AI, accept or reject each one | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
-| 4 | Project info: write the README with AI, improve, shorten and translate it | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 4 | Project info: write the README with AI, improve, shorten and translate it | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 3 | AI tasks: what is sent, the prompts and the streamed answer | ✅ verified | none | - | Opus | High | Opus | High |
 | 2 | Settings → AI: the connections | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 1b | AI connections: table, encrypted keys, rights and API | ✅ verified | none | - | Opus | High | Opus | High |
@@ -152,7 +152,7 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 - Round 1 · verified · clean · nothing
 
 ### Step 4 - Project info: write the README with AI, improve, shorten and translate it
-**Status:** todo
+**Status:** verified
 **Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
 **Needs:** Steps 2 and 3
 **Read first:** `apps/web/src/pages/projects/DescriptionEditor.tsx` · `apps/web/src/components/Menu.tsx` · `apps/web/src/components/FormDialog.tsx` · `apps/web/src/lib/ai.ts` (Step 2) · `docs/design/busy.md`
@@ -170,7 +170,8 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 **Commit:** `feat(projects): write and improve the project info with AI`
 **Handoff:** -
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · clean · nothing
 
 ### Step 5 - Suggest project tags with AI, accept or reject each one
 **Status:** todo
