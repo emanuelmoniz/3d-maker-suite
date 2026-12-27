@@ -18,7 +18,6 @@ import { useTranslation } from "react-i18next";
 import { Button } from "../../../components/Button.tsx";
 import { Collapsible } from "../../../components/Collapsible.tsx";
 import { FormField, inputClass } from "../../../components/FormField.tsx";
-import { HintIcon } from "../../../components/HintIcon.tsx";
 import { LazyRichInlineEditor, LazyRichTextEditor } from "../../../components/richText/index.tsx";
 import { Switch } from "../../../components/Switch.tsx";
 import { ColorField, fieldGrid, LengthField, NumberField, Panel, SelectField } from "./fields.tsx";
@@ -544,13 +543,13 @@ export function Common<
         )}
         <Switch
           label={t("settings:documents.editor.common.hideWhenEmpty")}
+          hint={t("settings:documents.editor.common.hideWhenEmptyHint")}
           checked={section.hideWhenEmpty}
           onChange={(e) => {
             const hideWhenEmpty = e.target.checked;
             onChange((s) => ({ ...s, hideWhenEmpty }));
           }}
         />
-        <HintIcon text={t("settings:documents.editor.common.hideWhenEmptyHint")} />
       </div>
     </fieldset>
   );
@@ -577,10 +576,10 @@ export function Placement({
       <div className="grid gap-1">
         <Switch
           label={t("settings:documents.editor.place.on")}
+          hint={t("settings:documents.editor.place.hint")}
           checked={!!place}
           onChange={(e) => onChange(e.target.checked ? start() : undefined)}
         />
-        <HintIcon text={t("settings:documents.editor.place.hint")} />
       </div>
       {place && (
         <div className={fieldGrid}>

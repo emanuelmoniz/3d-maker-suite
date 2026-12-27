@@ -2,12 +2,13 @@
 import { Pencil } from "lucide-react";
 import { act, type ReactElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import "../i18n.ts";
 import { Button, buttonClass } from "./Button.tsx";
 import { IconButton } from "./IconButton.tsx";
 import { Input } from "./Input.tsx";
 import { Menu } from "./Menu.tsx";
+import { Switch } from "./Switch.tsx";
 import { Textarea } from "./Textarea.tsx";
 
 // The three small field/button primitives (Step 48): Input on inputClass, Textarea's size heights,
@@ -64,6 +65,26 @@ describe("Button", () => {
     expect(buttonClass("ghost", "w-full")).toBe(
       "inline-flex h-9 items-center justify-center gap-2 rounded-md px-3 font-medium transition-colors disabled:opacity-50 hover:bg-surface-2 w-full",
     );
+  });
+});
+
+describe("Switch", () => {
+  it("without a hint it is a <label> alone, unchanged", () => {
+    const host = render(<Switch label="Accounts" />);
+    expect(host.children).toHaveLength(1);
+    expect(host.firstElementChild?.tagName).toBe("LABEL");
+    expect(host.querySelector("[data-hint]")).toBeNull();
+  });
+
+  it("with a hint the (i) button sits beside the label, outside it, and clicking it keeps the switch", () => {
+    const onChange = vi.fn();
+    const host = render(<Switch label="Accounts" hint="What accounts do" onChange={onChange} />);
+    const hint = host.querySelector<HTMLElement>("[data-hint]");
+    expect(hint).not.toBeNull();
+    const label = host.querySelector("label");
+    expect(label?.contains(hint as Node)).toBe(false);
+    act(() => hint?.dispatchEvent(new MouseEvent("click", { bubbles: true })));
+    expect(onChange).not.toHaveBeenCalled();
   });
 });
 

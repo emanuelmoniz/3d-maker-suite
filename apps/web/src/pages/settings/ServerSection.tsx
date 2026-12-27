@@ -11,7 +11,6 @@ import { useTranslation } from "react-i18next";
 import { Button } from "../../components/Button.tsx";
 import { ConfirmDialog } from "../../components/ConfirmDialog.tsx";
 import { FormField, inputClass } from "../../components/FormField.tsx";
-import { HintIcon } from "../../components/HintIcon.tsx";
 import { type useAsk, useSavePart } from "../../components/SaveBar.tsx";
 import { Section } from "../../components/Section.tsx";
 import { Switch } from "../../components/Switch.tsx";
@@ -184,10 +183,10 @@ export function StartAtLogin() {
     <div>
       <Switch
         label={t("settings:server.startAtLogin")}
+        hint={t("settings:server.startAtLoginHint")}
         checked={draft ?? login.data.enabled}
         onChange={(e) => setDraft(e.target.checked)}
-      />{" "}
-      <HintIcon text={t("settings:server.startAtLoginHint")} />
+      />
       {setLogin.isError && (
         <p role="alert" className="text-bad">
           {t("settings:saveError")}
@@ -208,15 +207,13 @@ export function HubSwitch() {
   return (
     <div>
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
-        <span className="inline-flex items-center gap-1.5">
-          <Switch
-            label={t("settings:hub.enabled")}
-            checked={on}
-            disabled={noUsers && !on}
-            onChange={(e) => set({ hubEnabled: e.target.checked })}
-          />
-          <HintIcon text={t("settings:hub.enabledHint")} />
-        </span>
+        <Switch
+          label={t("settings:hub.enabled")}
+          hint={t("settings:hub.enabledHint")}
+          checked={on}
+          disabled={noUsers && !on}
+          onChange={(e) => set({ hubEnabled: e.target.checked })}
+        />
         <a
           href={`${REPO_URL}/releases/latest`}
           target="_blank"
@@ -251,14 +248,12 @@ export function AccountingSwitch() {
   return (
     <div>
       {admin && (
-        <>
-          <Switch
-            label={t("settings:accounting.enabled")}
-            checked={on}
-            onChange={(e) => set({ accountingEnabled: e.target.checked })}
-          />{" "}
-          <HintIcon text={t("settings:accounting.enabledHint")} />
-        </>
+        <Switch
+          label={t("settings:accounting.enabled")}
+          hint={t("settings:accounting.enabledHint")}
+          checked={on}
+          onChange={(e) => set({ accountingEnabled: e.target.checked })}
+        />
       )}
       {!on && costs && (
         <Link to="/quotes/settings" className={textLink}>
@@ -287,11 +282,11 @@ export function AccountsSwitch({ confirm }: { confirm: ReturnType<typeof useAsk>
     <div>
       <Switch
         label={t("settings:general.accounts")}
+        hint={t("settings:general.accountsHint")}
         checked={on}
         disabled={on && values.hubEnabled}
         onChange={(e) => set({ accountsEnabled: e.target.checked })}
-      />{" "}
-      <HintIcon text={t("settings:general.accountsHint")} />
+      />
       {on && values.hubEnabled && (
         <p className="text-muted">{t("settings:general.accountsHubOn")}</p>
       )}

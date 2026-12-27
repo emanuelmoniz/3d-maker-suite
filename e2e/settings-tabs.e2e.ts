@@ -173,6 +173,40 @@ test("settings tabs: Integrations is for integrations.manage, whatever an editor
   );
 });
 
+test("settings tabs: a switch's (i) sits level with its label, at 1280 and 390 px", async ({
+  page,
+}) => {
+  // Start at login is hidden in a dev run (no launch command): the route answers as supported.
+  await page.route("**/api/server-config/autostart", (route) =>
+    route.fulfill({ json: { supported: true, enabled: false } }),
+  );
+  for (const width of [1280, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    await asAdmin(page);
+    await page.goto("/settings");
+    const names = ["Start at login", "Hub", "Accounting", "User accounts"];
+    for (const name of names)
+      await expect(page.getByRole("switch", { name, exact: true })).toBeVisible();
+    for (const name of names) {
+      const mid = await page.evaluate((name) => {
+        const labelEl = [...document.querySelectorAll("label")].find(
+          (l) => l.textContent?.trim() === name,
+        ) as HTMLElement | undefined;
+        const hintEl = labelEl?.parentElement?.querySelector("[data-hint]") as HTMLElement | null;
+        if (!labelEl || !hintEl) return null;
+        const midY = (el: HTMLElement) => {
+          const b = el.getBoundingClientRect();
+          return b.y + b.height / 2;
+        };
+        return { label: midY(labelEl), hint: midY(hintEl) };
+      }, name);
+      expect(mid, `${name} has a switch and a (i) beside it`).not.toBeNull();
+      const gap = mid ? Math.abs(mid.label - mid.hint) : Number.POSITIVE_INFINITY;
+      expect(gap, `${name}: the (i) is not level with the label`).toBeLessThanOrEqual(1);
+    }
+  }
+});
+
 test("settings tabs: work by keyboard and scroll inside their row at 375 px", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 800 });
   await asAdmin(page);

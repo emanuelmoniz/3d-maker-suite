@@ -139,11 +139,11 @@ function UserForm({ user, roles }: { user: User; roles: Role[] }) {
           <div className="self-end">
             <Switch
               label={t("users:edit.enabled")}
+              hint={t("users:edit.enabledHint")}
               checked={!draft.disabled}
               disabled={locked}
               onChange={(e) => setDraft({ ...draft, disabled: !e.target.checked })}
-            />{" "}
-            <HintIcon text={t("users:edit.enabledHint")} />
+            />
           </div>
         )}
         {locked ? (

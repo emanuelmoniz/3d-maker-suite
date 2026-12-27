@@ -1,16 +1,20 @@
-import type { InputHTMLAttributes } from "react";
+import type { InputHTMLAttributes, ReactNode } from "react";
+import { HintIcon } from "./HintIcon.tsx";
 
-/** A checkbox that reads as a switch. Native input: Space toggles it, screen readers say "switch". */
+/** A checkbox that reads as a switch. Native input: Space toggles it, screen readers say "switch".
+ * With `hint`, the (i) icon sits beside the label on the same line, outside the label (a click on
+ * it never turns the switch). */
 export function Switch({
   label,
   labelClassName,
   className = "",
+  hint,
   ...rest
-}: { label: string; labelClassName?: string } & Omit<
+}: { label: string; labelClassName?: string; hint?: ReactNode } & Omit<
   InputHTMLAttributes<HTMLInputElement>,
   "type" | "role"
 >) {
-  return (
+  const switchLabel = (
     <label className={`inline-flex min-h-9 cursor-pointer items-center gap-2 ${className}`}>
       {/* biome-ignore lint/a11y/useAriaPropsForRole: a native checkbox exposes its checked state */}
       <input type="checkbox" role="switch" className="peer sr-only" {...rest} />
@@ -20,5 +24,13 @@ export function Switch({
       />
       {labelClassName ? <span className={labelClassName}>{label}</span> : label}
     </label>
+  );
+  return hint ? (
+    <span className="inline-flex items-center gap-1.5">
+      {switchLabel}
+      <HintIcon text={hint} />
+    </span>
+  ) : (
+    switchLabel
   );
 }

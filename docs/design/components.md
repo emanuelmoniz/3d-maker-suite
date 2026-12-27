@@ -61,7 +61,8 @@ An on/off setting that takes effect as a value of the form: a checkbox with `rol
 
 - Label on the right of the track, the whole row clickable, at least 36px tall.
 - On is `accent`; off is `border`; the knob is `surface`. Focus draws the accent ring around the track.
-- A switch with a hint: the (i) icon follows the label on the same line.
+- A hint goes in its `hint` prop: the (i) icon sits beside the label on the same line, outside the
+  label (a click on it never turns the switch). Never a `<HintIcon>` written after a `<Switch>`.
 - A switch is part of the form and saved with the `SaveBar`; it never saves by itself.
 
 Source: `apps/web/src/components/Switch.tsx`.
@@ -70,7 +71,7 @@ Source: `apps/web/src/components/Switch.tsx`.
 
 The (i) icon that holds every explanatory hint: shown on hover, keyboard focus and tap; Escape or a click outside closes it.
 
-- Use it through the `hint` prop of `FormField`, `Section`, `PageHeader`, `AddDialog`/`FormDialog`, `Collapsible` and `SearchPicker`; on its own only next to a switch or checkbox label.
+- Use it through the `hint` prop of `FormField`, `Section`, `PageHeader`, `AddDialog`/`FormDialog`, `Collapsible`, `SearchPicker` and `Switch`; on its own only next to a checkbox label.
 - It sits next to what it explains, never on a line of its own and never as a paragraph.
 - Text: one i18n string. The accessible name is `common:hint` ("Hint").
 - Icon 14px `muted`, tooltip `small` text on `surface` with a `border`, at most 16rem wide.

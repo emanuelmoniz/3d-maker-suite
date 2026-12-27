@@ -13,7 +13,6 @@ import { ConfirmDialog } from "../../components/ConfirmDialog.tsx";
 import { DataTable } from "../../components/DataTable.tsx";
 import { FormDialog } from "../../components/FormDialog.tsx";
 import { FormField, inputClass } from "../../components/FormField.tsx";
-import { HintIcon } from "../../components/HintIcon.tsx";
 import { SavePage } from "../../components/SaveBar.tsx";
 import { Section } from "../../components/Section.tsx";
 import { Switch } from "../../components/Switch.tsx";
@@ -271,10 +270,10 @@ export function AiPage() {
       <div>
         <Switch
           label={t("ai:enabled")}
+          hint={t("ai:enabledHint")}
           checked={!!prefs.values.aiEnabled}
           onChange={(e) => prefs.set({ aiEnabled: e.target.checked })}
-        />{" "}
-        <HintIcon text={t("ai:enabledHint")} />
+        />
       </div>
       <Section
         title={t("ai:connections")}

@@ -133,14 +133,12 @@ export function AppBrandingFields() {
           />
         )}
       </FormField>
-      <div className="flex items-center gap-1.5">
-        <Switch
-          label={t("settings:branding.showName")}
-          checked={showName}
-          onChange={(e) => set({ brandShowName: e.target.checked })}
-        />
-        <HintIcon text={t("settings:branding.showNameHint")} />
-      </div>
+      <Switch
+        label={t("settings:branding.showName")}
+        hint={t("settings:branding.showNameHint")}
+        checked={showName}
+        onChange={(e) => set({ brandShowName: e.target.checked })}
+      />
       <ImageField kind="logo" />
       <ImageField kind="favicon" />
     </>

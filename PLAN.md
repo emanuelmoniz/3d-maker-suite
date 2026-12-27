@@ -26,7 +26,7 @@ Only the plan in progress lives here. Earlier plans: 6.7.0 is in its release com
 | 6 | Publishing: a platform's definition and its checks (core) | todo | none | - | Opus | High | Opus | High |
 | 5d | The AI switch in Settings → General, below Hub: off hides the AI tab and turns every AI function off | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 5c | Add connection: "Load models" stays on one line | todo | Qwen | low | Haiku | Low | Sonnet | Medium |
-| 5b | Settings: the (i) of a switch lines up with its label | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 5b | Settings: the (i) of a switch lines up with its label | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 5k | Tags on users | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 5j | Tags on quotes and orders | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 5i | Edit pages show only the item's own tags, with one searchable field to add or create a tag | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
@@ -466,7 +466,7 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 - Round 1 · verified · clean · nothing (diff, checks and e2e 390 px no-sideways read; no new screenshots taken)
 
 ### Step 5b - Settings: the (i) of a switch lines up with its label
-**Status:** todo
+**Status:** verified
 **Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
 **Needs:** Step 2
 **Read first:** `apps/web/src/components/Switch.tsx` · `apps/web/src/components/HintIcon.tsx` · `apps/web/src/pages/settings/ServerSection.tsx` (`StartAtLogin`, `HubSwitch`, `AccountingSwitch`, `AccountsSwitch`) · `docs/design/hints.md`
@@ -485,7 +485,8 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 **Commit:** `fix(settings): line up the hint icon of a switch with its label`
 **Handoff:** -
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · clean · nothing to fix; alignment measured by the new e2e at 1280 and 390 px (no extra screenshots)
 
 ### Step 5c - Add connection: "Load models" stays on one line
 **Status:** todo

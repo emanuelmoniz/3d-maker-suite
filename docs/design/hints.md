@@ -17,8 +17,11 @@ outside closes it.
 - `AddDialog` / `FormDialog` (`hint` prop) — renders the hint next to the dialog's title.
 - `Collapsible` (`hint` prop) — renders the hint in the card's title row, outside the fold button. The hint stays at the right of the name's line, also on a narrow card.
 - `SearchPicker` (`hint` prop) — renders the hint next to the picker's label.
-- A switch or checkbox with a hint: the icon follows its label on the same line
-  (`<Switch … />{" "}<HintIcon … />`, or a `flex items-center gap-1.5` row around a `<label>`).
+- A switch with a hint uses its `hint` prop (`<Switch … hint={t(…)} />`): the icon sits beside the
+  label on the same line, outside the label, and lines up with it. Never a `<HintIcon>` written
+  after a `<Switch>`.
+- A checkbox with a hint keeps its own centered row (`flex items-center gap-1.5` around the
+  `<label>` and the icon).
 - A block with no title of its own gets none: give the hint to the nearest label, heading or fold
   it explains. Never an icon on a line of its own. Steps to follow (a command's "run this:") stay
   visible text.

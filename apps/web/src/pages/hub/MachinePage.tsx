@@ -18,7 +18,6 @@ import { ConfirmDialog } from "../../components/ConfirmDialog.tsx";
 import { CopyButton } from "../../components/CopyButton.tsx";
 import { FormDialog } from "../../components/FormDialog.tsx";
 import { FormField, inputClass } from "../../components/FormField.tsx";
-import { HintIcon } from "../../components/HintIcon.tsx";
 import { ItemMissing } from "../../components/ItemMissing.tsx";
 import { PageHeader } from "../../components/PageHeader.tsx";
 import { SavePage, useAsk, useSavePart } from "../../components/SaveBar.tsx";
@@ -114,6 +113,7 @@ function Setting({
   name,
   checked,
   busy,
+  hint,
   onChange,
 }: {
   edit: boolean;
@@ -122,6 +122,7 @@ function Setting({
   name: string;
   checked: boolean;
   busy?: boolean;
+  hint?: string;
   onChange: (on: boolean) => void;
 }) {
   const { t } = useTranslation();
@@ -129,6 +130,7 @@ function Setting({
     <Switch
       label={label}
       aria-label={name}
+      hint={hint}
       checked={checked}
       disabled={busy}
       onChange={(e) => onChange(e.currentTarget.checked)}
@@ -550,14 +552,12 @@ function Connection({ device: d, edit }: { device: Device; edit: boolean }) {
               />
             )}
           </FormField>
-          <div>
-            <Switch
-              label={t("hub:edit.autostart")}
-              checked={draft.values?.autostart ?? current.autostart}
-              onChange={(e) => draft.set({ autostart: e.target.checked })}
-            />
-            <HintIcon text={t("hub:edit.autostartHint")} />
-          </div>
+          <Switch
+            label={t("hub:edit.autostart")}
+            hint={t("hub:edit.autostartHint")}
+            checked={draft.values?.autostart ?? current.autostart}
+            onChange={(e) => draft.set({ autostart: e.target.checked })}
+          />
           <Alert error={save.error} />
           {notice && <p role="status">{notice}</p>}
         </div>
@@ -661,9 +661,9 @@ function Slicers({ device: d }: { device: Device }) {
         checked={on}
         // Linux on ARM can't slice (ADR-0024): it can't be turned on, a stale "on" can still go off.
         busy={!canSlice && !d.useAsWorker}
+        hint={canSlice ? undefined : t("hub:machine.cantSlice")}
         onChange={(useAsWorker) => draft.set({ useAsWorker })}
       />
-      {!canSlice && may.manage && <HintIcon text={t("hub:machine.cantSlice")} />}
       {/* A slicer is set up on a worker machine from Add integration, then managed on its card. */}
       {d.useAsWorker && may.integrations && <SlicerLinks device={d} />}
       <Alert error={slicers.error} />
