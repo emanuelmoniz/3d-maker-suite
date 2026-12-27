@@ -24,6 +24,7 @@ Only the plan in progress lives here. Earlier plans: 6.7.0 is in its release com
 | 7 | Publishing: the listings (tables and API) | todo | none | - | Opus | High | Opus | High |
 | 6b | Publishing: MakerWorld's rules | todo | Qwen | high | Sonnet | Medium | Opus | High |
 | 6 | Publishing: a platform's definition and its checks (core) | todo | none | - | Opus | High | Opus | High |
+| 5b | Settings: the (i) of a switch lines up with its label | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 5 | Suggest project tags with AI, accept or reject each one | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 4 | Project info: write the README with AI, improve, shorten and translate it | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 3 | AI tasks: what is sent, the prompts and the streamed answer | todo | none | - | Opus | High | Opus | High |
@@ -187,6 +188,28 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 **Fix list:** -
 **Verify log:** -
 
+### Step 5b - Settings: the (i) of a switch lines up with its label
+**Status:** todo
+**Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
+**Needs:** Step 2
+**Read first:** `apps/web/src/components/Switch.tsx` · `apps/web/src/components/HintIcon.tsx` · `apps/web/src/pages/settings/ServerSection.tsx` (`StartAtLogin`, `HubSwitch`, `AccountingSwitch`, `AccountsSwitch`) · `docs/design/hints.md`
+**Copy from:** `apps/web/src/pages/settings/BrandingFields.tsx`, the `showName` switch (the centered row: `flex items-center gap-1.5`)
+**Scope:** Measured at 1280 and 390 px in Settings → General: the (i) of **User accounts** and **Accounting** sits 6 px under the middle of its label, and **Start at login** has the same markup (`<Switch />{" "}<HintIcon />` in a plain `div`, so the icon lines up with the text's baseline and not with the 36 px switch). **Hub** is already in the middle (a centered row); it changes only to use the same code. The row moves into `Switch`, so no page can get it wrong again.
+1. `Switch.tsx`: a new optional prop `hint?: ReactNode`. Without it, the output stays exactly as today. With it, return `<span className="inline-flex items-center gap-1.5">` holding today's `<label>` and then `<HintIcon text={hint} />`. The icon stays **outside** the `<label>` (a click on it must not turn the switch, nor its name join the label's). `className` stays on the `<label>`.
+2. `ServerSection.tsx`: the four switches pass `hint={t(...)}` with the key they use today, and lose their `{" "}` and `<HintIcon>`. In `HubSwitch` the `<span className="inline-flex items-center gap-1.5">` goes too; the row with the GitHub link stays. In `AccountingSwitch` the fragment around the switch goes.
+3. The same change for every other switch with an (i): `RoleEditPage.tsx` (`users:roles.fields.enabledHint`), `UserEditPage.tsx` (`users:edit.enabledHint`), `BrandingFields.tsx` (`settings:branding.showNameHint`, its `div` row goes), `documents/SectionSettings.tsx` (`hideWhenEmptyHint` and `place.hint`: today their icon is on a line of its own) and Step 2's `AiPage.tsx` (`ai:enabledHint`).
+4. `apps/web/src/pages/hub/MachinePage.tsx`: the `hub:edit.autostart` switch passes `hint`; `Setting` gets an optional `hint?: string` that it hands to its `Switch`, and **Use as worker** passes `hint={canSlice ? undefined : t("hub:machine.cantSlice")}` in place of the `<HintIcon>` after it (`Setting` draws a `Switch` only with `edit`, so the icon still shows only to who manages).
+5. Remove the `HintIcon` import where nothing else in the file uses it. Leave the checkboxes with an (i) (`LogSection.tsx`, `ConfigPages.tsx`, `ChangeProjectsRoot.tsx`): they are centered rows already. The `HintIcon` itself doesn't change.
+**i18n:** none (every text exists)
+**Tests:** `apps/web/src/components/primitives.test.tsx`: `Switch` without `hint` is a `<label>` alone; with `hint` the `[data-hint]` button is there and not inside the `<label>`, and a click on it doesn't call `onChange` · e2e `e2e/settings-tabs.e2e.ts`, a new test at 1280 and 390 px: as admin, with `page.route("**/api/server-config/autostart", …)` answering `{ supported: true, enabled: false }` (Start at login is hidden in a dev run), for **User accounts**, **Hub**, **Accounting** and **Start at login**: the middle (`y + height / 2` of `boundingBox()`) of the switch's `<label>` and of the `[data-hint]` button beside it differ by at most 1 px
+**Docs:** `docs/design/hints.md` ("Components", the switch or checkbox line: a switch uses its `hint` prop, only a checkbox makes its own `flex items-center gap-1.5` row) · `docs/design/components.md` (Switch: the `hint` prop; HintIcon: `Switch` joins the list of components with a `hint` prop, on its own only next to a checkbox label) · wiki: no text changes · screenshots: Step 13
+**Checks:** `pnpm check:changed --step 5b --e2e e2e/settings-tabs.e2e.ts e2e/accounting-settings.e2e.ts e2e/hub.e2e.ts e2e/users.e2e.ts e2e/roles.e2e.ts e2e/document-templates.e2e.ts e2e/ai-settings.e2e.ts`
+**Done when:** in Settings → General the (i) of the four switches is level with its label, at the same distance from it, at 1280 and 390 px; no `<Switch>` in `apps/web/src` has a `<HintIcon>` written after it; a tap on the (i) opens the hint and doesn't turn the switch
+**Commit:** `fix(settings): line up the hint icon of a switch with its label`
+**Handoff:** -
+**Fix list:** -
+**Verify log:** -
+
 ### Step 6 - Publishing: a platform's definition and its checks (core)
 **Status:** todo
 **Local builder:** none (the design every platform follows) · **Claude builder:** Opus · High · **Verifier:** Opus · High
@@ -258,9 +281,9 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 ### Step 8 - Publishing: the module's switch, menu item and list
 **Status:** todo
 **Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
-**Needs:** Step 7
+**Needs:** Steps 5b and 7
 **Read first:** `apps/web/src/shell/nav.ts` (`needsPref`) · `apps/web/src/shell/AppShell.tsx` (`useShown`) · `apps/web/src/shell/RouteGuard.tsx` (`ModuleSwitch`) · `apps/web/src/pages/settings/ServerSection.tsx` (`AccountingSwitch`) · `apps/web/src/pages/clients/ClientsPage.tsx` · `docs/wiki-guide.md`
-**Copy from:** `AccountingSwitch` (the switch) · `ClientsPage.tsx` (the page) · a client-mode `DataTable`, `apps/web/src/pages/settings/TemplatesTable.tsx` · `apps/web/src/lib/clients.ts` (hooks)
+**Copy from:** `AccountingSwitch` (the switch, its (i) through `Switch`'s `hint` from Step 5b) · `ClientsPage.tsx` (the page) · a client-mode `DataTable`, `apps/web/src/pages/settings/TemplatesTable.tsx` · `apps/web/src/lib/clients.ts` (hooks)
 **Scope:**
 1. `ServerSection.tsx`: `PublishingSwitch`, Admin role only, shown under `AccountingSwitch` in `SettingsPage.tsx`.
 2. `nav.ts`: `needsPref` also takes `"publishingEnabled"`; the item **Publishing** (`/publishing`, icon `Upload`) at the end of the Work group. **This module is off by default**, and today's code reads "not loaded yet" as on: put one helper in `nav.ts`, `moduleOn(values, pref)`, that answers `values?.[pref] ?? (pref === "accountingEnabled")`, and use it in `useShown` and `ModuleSwitch`. `ModuleSwitch` picks the message by the pref.
@@ -451,19 +474,19 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 **Status:** todo
 **Closing step:** yes (6.9.0's last step: every new 6.9.0 step goes above it, into its Needs and its Scope)
 **Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
-**Needs:** Steps 1 to 12 (1b, 6b, 8b, 9b, 9c and 10b included)
+**Needs:** Steps 1 to 12 (1b, 5b, 6b, 8b, 9b, 9c and 10b included)
 **Read first:** `e2e/list-cards.e2e.ts` (`LIST_ROUTES`, `seedLong`, the `for (const width of WIDTHS)` test) · `scripts/screenshots.shot.ts` · `packages/core/src/wikiRoutes.ts` · the Docs lines of Steps 2 to 12
 **Copy from:** `scripts/screenshots.shot.ts`, the `clients` shots (a list, an item, seeded data)
-**Scope:** Steps 1, 1b, 3, 6, 6b, 7 and 10 change no screen. Step 2 adds Settings → AI (a list and its dialog) and two rights in the role form; Steps 4 and 5 add the AI menu, the draft dialog and the suggested tags to the project form; Steps 8 and 8b add the Publishing page, its menu item, its switch in Settings → General and the project page's section; Steps 9, 9b, 9c and 10b make the listing page (form, images, checklist, publish section); Steps 11 and 12 add AI to it. No app change is planned: a fix is only what the tests find.
+**Scope:** Steps 1, 1b, 3, 6, 6b, 7 and 10 change no screen. Step 2 adds Settings → AI (a list and its dialog) and two rights in the role form; Steps 4 and 5 add the AI menu, the draft dialog and the suggested tags to the project form; Step 5b lines up the (i) of the switches in Settings → General, the user and role forms, a hub machine and the document editor; Steps 8 and 8b add the Publishing page, its menu item, its switch in Settings → General and the project page's section; Steps 9, 9b, 9c and 10b make the listing page (form, images, checklist, publish section); Steps 11 and 12 add AI to it. No app change is planned: a fix is only what the tests find.
 1. `LIST_ROUTES` gets `/publishing` and `/settings/ai`, and the listing page joins the item pages; `seedLong` turns the module on and makes a listing and an AI connection with long names. Check with `grep -rl "<DataTable" apps/web/src/pages`.
-2. Run `e2e/list-cards.e2e.ts`, `e2e/app.e2e.ts`, `e2e/ai-settings.e2e.ts`, `e2e/ai-project.e2e.ts`, `e2e/ai-publishing.e2e.ts` and `e2e/publishing.e2e.ts`. At 390 px the listing page is one column with the checklist on top. A failure: fix it in the page when it is a class or a column setting; anything bigger goes in the Doubts.
+2. Run `e2e/list-cards.e2e.ts`, `e2e/app.e2e.ts`, `e2e/settings-tabs.e2e.ts`, `e2e/ai-settings.e2e.ts`, `e2e/ai-project.e2e.ts`, `e2e/ai-publishing.e2e.ts` and `e2e/publishing.e2e.ts`. At 390 px the listing page is one column with the checklist on top. A failure: fix it in the page when it is a class or a column setting; anything bigger goes in the Doubts.
 3. Shots: `wiki-ai-settings`, `wiki-ai-draft`, `publishing`, `wiki-listing`, `wiki-listing-images`, `wiki-listing-checklist`, with a seeded project that has photos and a listing near ready (no real site pictures or logos). Then `pnpm screenshots`, and commit only the images that changed.
 4. The wiki pages Steps 2 to 12 changed match the new pictures, and each new picture is shown on its page with an alt text; fix a stale line where it is.
 **i18n:** none
-**Tests:** e2e: the six specs above, passing
+**Tests:** e2e: the seven specs above, passing
 **Docs:** what Scope 3 and 4 find in `wiki/`, `docs/` and README · screenshots: yes, all (`pnpm screenshots`)
-**Checks:** `pnpm check:changed --step 13 --e2e e2e/list-cards.e2e.ts e2e/app.e2e.ts e2e/ai-settings.e2e.ts e2e/ai-project.e2e.ts e2e/ai-publishing.e2e.ts e2e/publishing.e2e.ts`, then `pnpm wiki:check --strict`
-**Done when:** no list scrolls sideways at 390, 768, 1280 and 1440 px, the new ones included; `docs/images` shows 6.9.0's screens; `pnpm wiki:check --strict` passes
+**Checks:** `pnpm check:changed --step 13 --e2e e2e/list-cards.e2e.ts e2e/app.e2e.ts e2e/settings-tabs.e2e.ts e2e/ai-settings.e2e.ts e2e/ai-project.e2e.ts e2e/ai-publishing.e2e.ts e2e/publishing.e2e.ts`, then `pnpm wiki:check --strict`
+**Done when:** no list scrolls sideways at 390, 768, 1280 and 1440 px, the new ones included; the (i) of each switch in Settings → General is level with its label; `docs/images` shows 6.9.0's screens; `pnpm wiki:check --strict` passes
 **Commit:** `test(lists): 6.9.0's screens, the sideways test and new screenshots`
 **Handoff:** -
 **Fix list:** -
