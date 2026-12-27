@@ -1,0 +1,75 @@
+# AI settings
+
+The page for the app's AI help: the switch that shows the AI buttons, and the connections they call. A connection is an address, a model and, for a cloud one, a key; the key is encrypted and never shown again.
+
+## Who can use it
+
+For people with the **AI settings** right (the Admin role has it). The **Use AI** right shows the AI buttons on projects and prints to people who may use them; a cloud connection can cost money for each use. Without accounts, there is one set of settings and whoever opens the app has every right.
+
+## Before you start
+
+A model server to call. It can run on your own computer or network — [Ollama](https://ollama.com), [LM Studio](https://lmstudio.ai) or [llama.cpp](https://github.com/ggml-org/llama.cpp) speak the OpenAI-compatible protocol — or in the cloud, with an API key from OpenAI or Anthropic.
+
+## AI help
+
+The **AI help** switch is at the top of the page, in its Save bar. It reads **Shows the AI buttons to people with the right to use them. Nothing is sent until someone presses one.** Off, no AI button shows anywhere, and the connections stay as they are.
+
+## Connections
+
+The table of the connections, with **Name**, **Type**, **Model**, **Address**, **Runs** and **Default**. **Runs** says **On your network** or **In the cloud**, from the address: it is a label, never access. The first connection you add is the default; **Make default** on another row moves it, and deleting the default passes it to the oldest one left.
+
+Press **Add connection** to open the dialog:
+
+| Field | What it means | Required | Example |
+|---|---|---|---|
+| **Name** | What the connection is called, up to 60 characters | Yes | `Local llama` |
+| **Type** | **OpenAI-compatible** or **Claude** | Yes | OpenAI-compatible |
+| **Address** | Where the model server listens. Picking the type fills it when the field is empty or still the other type's value: `http://localhost:11434/v1` for OpenAI-compatible, `https://api.anthropic.com` for Claude | Yes | `http://127.0.0.1:11434/v1` |
+| **Key** | The API key, for a cloud connection. A saved key never shows: the field is empty with **A key is saved. Leave empty to keep it.**; **Remove key** takes it at the save | Cloud only | — |
+| **Model** | The model to call. **Load models** fills the list from the server; when the list can't be read, type the name | Yes | `llama3` |
+| **This model reads images** | The model takes pictures as well as text | No | Off |
+
+**Test connection** asks one short question and says **The connection works.** or the reason: a wrong key says **Sign-in required. Check the credentials.**, an address nothing answers says **The vendor service can't be reached.** When you change the address of a connection with a saved key, the save says **The address changed. Type the key again.** under **Key**.
+
+Row actions: **Edit** (the dialog with the connection's values), **Make default** and **Delete** (asks **Delete {name}?**).
+
+## What leaves your network
+
+Only what you send: the text of one task, and for a local connection nothing else — the call stays on your network. A cloud connection sends the text to the vendor (OpenAI or Anthropic), and a cloud model can cost money per use. The app never sends client, quote, cost, note, owner, user, folder or file paths to a model.
+
+## Docker and localhost
+
+The app's server calls the address, not your browser. In Docker, or when the app runs on another computer, `localhost` is that computer: use the model server's address as the server sees it, for example `http://172.17.0.1:11434/v1` when Ollama runs on the Docker host.
+
+## Common tasks
+
+### Use a model on your own computer
+
+1. Start the model server, for example `ollama serve` and `ollama pull llama3`.
+2. In **Connections**, press **Add connection**, pick **OpenAI-compatible**, and set the **Address** to `http://127.0.0.1:11434/v1` (Ollama's default).
+3. Press **Load models**, pick the model, press **Test connection**, then **Save**.
+
+### Use a cloud model
+
+1. Get an API key from the vendor.
+2. Press **Add connection**, pick **Claude** (address `https://api.anthropic.com`) or **OpenAI-compatible**, type the **Key** and the **Model**.
+3. Press **Test connection**, then **Save**.
+
+## Related settings
+
+- [Settings](Settings-General.md) holds the rest of the server's settings.
+- [Roles](Roles.md) holds the **AI settings** and **Use AI** rights.
+
+## Problems and fixes
+
+| What you see | What to do |
+|---|---|
+| **The vendor service can't be reached.** | Check the address, that the model server runs, and the firewall |
+| **Sign-in required. Check the credentials.** | The key is wrong or removed; type it again |
+| **The address changed. Type the key again.** | A saved key only goes to the address it was saved for: type the key for the new address |
+| **Load models** says nothing lists | The server has no model list; type the model's name |
+
+## Related pages
+
+- [Settings](Settings-General.md)
+- [Roles](Roles.md)

@@ -720,6 +720,7 @@ const LIST_ROUTES = [
   "/settings/users/roles",
   "/settings/logs",
   "/settings/emails",
+  "/settings/ai",
   "/settings/hub",
   "/settings/integrations",
   "/settings/documents",
@@ -820,6 +821,14 @@ const seedLongAdmin = async (page: Page) => {
     type: "alert",
     subject: "Hi",
     content: emptyEmailContent(),
+  });
+  // The AI connections (6.9.0 Step 2): one with long values, so its card is wide too.
+  await post("/ai/connections", {
+    name: LONG,
+    protocol: "openai",
+    baseUrl: "http://127.0.0.1:9/v1",
+    model: LONG,
+    readsImages: false,
   });
   // No mock integration here: its account gives the printers' and spools' Sources tables rows,
   // and a table of a few rows without filters draws no bar (DataTable), which the sweep below

@@ -64,6 +64,7 @@
 - [Users](Users.md)
 - [Roles](Roles.md)
 - [Emails](Emails.md)
+- [AI settings](AI-Settings.md)
 - [Import and export](Import-and-Export.md)
 - [Logs](Logs.md)
 - [Hub management](Hub-Management.md)

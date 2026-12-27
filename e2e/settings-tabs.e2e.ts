@@ -17,6 +17,7 @@ const ALL_TABS = [
   "Accounting",
   "Documents",
   "Emails",
+  "AI",
   "Data",
   "Logs",
 ];

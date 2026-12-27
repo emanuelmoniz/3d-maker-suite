@@ -77,6 +77,7 @@ import { QuoteCreatePage, QuoteEditPage } from "./pages/quotes/QuoteFormPage.tsx
 import { QuotesPage } from "./pages/quotes/QuotesPage.tsx";
 import { SettingsPage } from "./pages/SettingsPage.tsx";
 import { AccountingPage } from "./pages/settings/AccountingPage.tsx";
+import { AiPage } from "./pages/settings/AiPage.tsx";
 import {
   AlertsConfigPage,
   CatalogConfigPage,
@@ -286,6 +287,9 @@ const settingsTabs: AnyRoute[] = [
   // Everything about documents, starting with their templates (6.5.0 Step 2).
   settingsTab("documents", ["costs"], DocumentsPage, at("costs", "manage")),
   settingsTab("emails", ["emails", "alerts"], EmailsPage, on("settings.emails")),
+  // The AI connections (ADR-0031, 6.9.0 Step 2): the switch and the table below it. integrations:
+  // the errors the test and the models list show (ERRORS in integrationLabels.ts).
+  settingsTab("ai", ["ai", "settings", "integrations"], AiPage, on("settings.ai")),
   // Catalog was a tab of Settings (6.1.0 Steps 15 to 22): its addresses land on the page.
   ...["catalog", ...CATALOG_TABS.map((tab) => `catalog/${tab}`)].map((path) =>
     createRoute({

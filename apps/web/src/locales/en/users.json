@@ -215,6 +215,10 @@
     "alertsHint": "Thresholds and the ntfy channel.",
     "emails": "Emails",
     "emailsHint": "The mail server (SMTP) and the email templates.",
+    "ai": "AI settings",
+    "aiHint": "Set up the AI connections, and the AI help switch.",
+    "aiUse": "Use AI",
+    "aiUseHint": "Cloud models can cost money for each use.",
     "users": "Users and roles",
     "usersHint": "Add and edit users and roles. Never more than they have themselves."
   },

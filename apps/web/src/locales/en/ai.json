@@ -1,0 +1,47 @@
+{
+  "enabled": "AI help",
+  "enabledHint": "Shows the AI buttons to people with the right to use them. Nothing is sent until someone presses one.",
+  "connections": "Connections",
+  "add": "Add connection",
+  "edit": "Edit connection",
+  "columns": {
+    "name": "Name",
+    "type": "Type",
+    "model": "Model",
+    "address": "Address",
+    "runs": "Runs",
+    "default": "Default"
+  },
+  "types": {
+    "openai": "OpenAI-compatible",
+    "claude": "Claude"
+  },
+  "local": "On your network",
+  "cloud": "In the cloud",
+  "default": "Default",
+  "actions": {
+    "edit": "Edit",
+    "makeDefault": "Make default",
+    "delete": "Delete"
+  },
+  "fields": {
+    "name": "Name",
+    "type": "Type",
+    "address": "Address",
+    "key": "Key",
+    "model": "Model"
+  },
+  "addressHint": "The app's server calls this address, not your browser. In Docker or on another computer, localhost is that computer.",
+  "keyKept": "A key is saved. Leave empty to keep it.",
+  "keyNeeded": "The address changed. Type the key again.",
+  "removeKey": "Remove key",
+  "keepKey": "Keep key",
+  "keyRemoved": "The saved key is removed when you save.",
+  "loadModels": "Load models",
+  "failed": "The call failed. Try again.",
+  "test": "Test connection",
+  "testOk": "The connection works.",
+  "readsImages": "This model reads images",
+  "deleteTitle": "Delete {{name}}?",
+  "deleteBody": "The connection and its saved key are removed."
+}

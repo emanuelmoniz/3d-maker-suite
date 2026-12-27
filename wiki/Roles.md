@@ -123,6 +123,8 @@ Admin has all three. Editor and Viewer have none.
 | **Branding** | The app name, logo and icon, and the company details and logo, for everyone |
 | **Alert settings** | Thresholds and the ntfy channel, see [Alerts settings](Alerts-Settings.md) |
 | **Emails** | The mail server (SMTP) and the email templates, see [Emails](Emails.md). Also seeing the sent alert and test emails, sending them again, and deleting emails from the history; for quote and order emails, deleting also needs **Quotes, orders and clients** at **Write**. Updating to 6.4.0 gives it to whoever had **Alert settings** |
+| **AI settings** | The AI connections and the AI help switch, see [AI settings](AI-Settings.md) |
+| **Use AI** | The AI buttons on projects and prints; a cloud model can cost money for each use |
 | **Users and roles** | Add and edit users and roles, never with more than they have themselves |
 
 ### My alerts

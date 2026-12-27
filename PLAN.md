@@ -28,7 +28,7 @@ Only the plan in progress lives here. Earlier plans: 6.7.0 is in its release com
 | 5 | Suggest project tags with AI, accept or reject each one | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 4 | Project info: write the README with AI, improve, shorten and translate it | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 3 | AI tasks: what is sent, the prompts and the streamed answer | todo | none | - | Opus | High | Opus | High |
-| 2 | Settings → AI: the connections | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 2 | Settings → AI: the connections | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 1b | AI connections: table, encrypted keys, rights and API | ✅ verified | none | - | Opus | High | Opus | High |
 | 1 | AI connection: the two protocols (core interface and adapter) | ✅ verified | none | - | Sonnet | High | Opus | High |
 
@@ -104,7 +104,7 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 - Round 1 · verified · clean · nothing
 
 ### Step 2 - Settings → AI: the connections
-**Status:** todo
+**Status:** verified
 **Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
 **Needs:** Step 1b
 **Read first:** `apps/web/src/pages/settings/SettingsShell.tsx` (`useSettingsTabs`) · `apps/web/src/pages/settings/EmailsPage.tsx` · `apps/web/src/pages/settings/RightsEditor.tsx` (the admin group) · `apps/web/src/router.tsx` (`settingsTab("emails", …)`) · `docs/wiki-guide.md`
@@ -123,7 +123,8 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 **Commit:** `feat(ai): Settings → AI, the connections`
 **Handoff:** -
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · clean · nothing
 
 ### Step 3 - AI tasks: what is sent, the prompts and the streamed answer
 **Status:** todo

@@ -125,6 +125,9 @@ const GROUPS: { title: string; rows: Row[] }[] = [
       on("permissions", "settings.branding", "users:rights.branding", "users:rights.brandingHint"),
       on("permissions", "settings.alerts", "users:rights.alerts", "users:rights.alertsHint"),
       on("permissions", "settings.emails", "users:rights.emails", "users:rights.emailsHint"),
+      // ADR-0031: set the AI connections up, and use them (a cloud call costs money).
+      on("permissions", "settings.ai", "users:rights.ai", "users:rights.aiHint"),
+      on("permissions", "ai.use", "users:rights.aiUse", "users:rights.aiUseHint"),
       on("permissions", "users.manage", "users:rights.users", "users:rights.usersHint"),
     ],
   },
