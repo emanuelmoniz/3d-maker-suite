@@ -168,3 +168,44 @@ test("ai project: with AI off there is no AI button", async ({ page }) => {
   await openSections(page, "Project info");
   await expect(page.getByLabel("AI", { exact: true })).toHaveCount(0);
 });
+
+test("ai project: suggest tags, add an existing and a new one, dismiss one, save", async ({
+  page,
+}) => {
+  const model = await modelServer(["Kitchen\n", "vase\n", "- #Office\n"]);
+  try {
+    await setup(page, model.url);
+    // "Kitchen" exists, so its Add picks it instead of making a twin.
+    await page.request.post("/api/tags", { data: { name: "Kitchen", color: "#3b82f6" } });
+    const project = await seed(page);
+    await page.goto(`/projects/${project.id}/edit`);
+    await openSections(page, "Details");
+    await page.getByRole("button", { name: "Suggest tags" }).click();
+    await expect(page.getByRole("button", { name: "Add Kitchen", exact: true })).toBeVisible();
+    // Nothing is added by itself: the tag stays unpressed until Add.
+    await expect(page.getByRole("button", { name: "Kitchen", exact: true })).toHaveAttribute(
+      "aria-pressed",
+      "false",
+    );
+    await page.getByRole("button", { name: "Add Kitchen", exact: true }).click();
+    await expect(page.getByRole("button", { name: "Kitchen", exact: true })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await expect(page.getByRole("button", { name: "Add Kitchen", exact: true })).toHaveCount(0);
+    await page.getByRole("button", { name: "Add vase", exact: true }).click();
+    await expect(page.getByRole("button", { name: "vase", exact: true })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await page.getByRole("button", { name: "Dismiss Office", exact: true }).click();
+    await expect(page.getByRole("button", { name: "Add Office", exact: true })).toHaveCount(0);
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+    await page.waitForURL(new RegExp(`/projects/${project.id}$`));
+    await expect(page.getByText("Kitchen", { exact: true })).toBeVisible();
+    await expect(page.getByText("vase", { exact: true })).toBeVisible();
+    await expect(page.getByText("Office", { exact: true })).toHaveCount(0);
+  } finally {
+    await model.close();
+  }
+});

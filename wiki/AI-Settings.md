@@ -16,7 +16,7 @@ The **AI help** switch is at the top of the page, in its Save bar. It reads **Sh
 
 ## Where AI shows
 
-The AI buttons live on the pages they help. On a project's Edit page, beside **Project info**, the **AI** button offers **Write a README** (saved projects), **Improve**, **Shorten** and **Translate…** (when there is text). Each draft dialog names the connection it calls (**On your network** or **In the cloud**) and folds **What is sent** below the answer. With AI help off, without the **Use AI** right, or with no connection, no button shows.
+The AI buttons live on the pages they help. On a project's Edit page, beside **Project info**, the **AI** button offers **Write a README** (saved projects), **Improve**, **Shorten** and **Translate…** (when there is text). Each draft dialog names the connection it calls (**On your network** or **In the cloud**) and folds **What is sent** below the answer. In the **Tags** field of a saved project, **Suggest tags** lists names the model suggests under the tags: **Add** picks an existing one or makes a new one, **Dismiss** drops it, and the page's Save saves the picks. With AI help off, without the **Use AI** right, or with no connection, no button shows.
 
 ## Connections
 

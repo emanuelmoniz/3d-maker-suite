@@ -52,6 +52,13 @@
     "shorten": "Shorten",
     "translate": "Translate…"
   },
+  "tags": {
+    "suggest": "Suggest tags",
+    "title": "Suggested tags",
+    "add": "Add {{name}}",
+    "dismiss": "Dismiss {{name}}",
+    "none": "No new tags to suggest."
+  },
   "draft": {
     "replace": "Replace text",
     "append": "Add below",

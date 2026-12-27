@@ -85,6 +85,31 @@ export function useAiModels() {
 export type AiRunEnd = "done" | "cut";
 
 /**
+ * Splits an answer into its names (the `projectTags` task answers one per line): trimmed lines
+ * without bullets, numbers, `#` or quotes, no doubles in any case, and none over 40 characters.
+ * Example: `"- Vase\n2. #home decor\nvase"` gives `["Vase", "home decor"]`.
+ */
+export function aiLines(text: string): string[] {
+  const out: string[] = [];
+  const seen = new Set<string>();
+  for (const raw of text.split("\n")) {
+    const line = raw
+      .trim()
+      .replace(/^[-*•]\s*/, "")
+      .replace(/^\d+[.)]\s*/, "")
+      .replace(/^#+\s*/, "")
+      .replace(/^["'`]+|["'`]+$/g, "")
+      .trim();
+    if (!line || line.length > 40) continue;
+    const key = line.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(line);
+  }
+  return out;
+}
+
+/**
  * Runs a task (ADR-0031, 6.9.0 Step 3): reads the stream of `POST /api/ai/run`, gives each text
  * piece to `onText`, and resolves how it ended. A failed call or an error event becomes an
  * `ApiError` with its code; `refused` throws with that code too. Aborting `signal` stops the stream.

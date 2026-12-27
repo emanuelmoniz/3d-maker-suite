@@ -27,7 +27,7 @@ Only the plan in progress lives here. Earlier plans: 6.7.0 is in its release com
 | 5d | The AI switch in Settings → General, below Hub: off hides the AI tab and turns every AI function off | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 5c | Add connection: "Load models" stays on one line | todo | Qwen | low | Haiku | Low | Sonnet | Medium |
 | 5b | Settings: the (i) of a switch lines up with its label | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
-| 5 | Suggest project tags with AI, accept or reject each one | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 5 | Suggest project tags with AI, accept or reject each one | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 4 | Project info: write the README with AI, improve, shorten and translate it | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 3 | AI tasks: what is sent, the prompts and the streamed answer | ✅ verified | none | - | Opus | High | Opus | High |
 | 2 | Settings → AI: the connections | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
@@ -174,7 +174,7 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 - Round 1 · verified · clean · nothing
 
 ### Step 5 - Suggest project tags with AI, accept or reject each one
-**Status:** todo
+**Status:** verified
 **Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
 **Needs:** Step 4
 **Read first:** `apps/web/src/components/TagPicker.tsx` · `apps/web/src/pages/projects/ProjectFormPage.tsx` (its `TagPicker`) · `apps/web/src/lib/ai.ts`
@@ -190,9 +190,11 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 **Checks:** `pnpm check:changed --step 5 --e2e e2e/ai-project.e2e.ts`
 **Done when:** suggestions are added one by one and saved with the page; printers, prints and spools have no such button
 **Commit:** `feat(projects): suggest tags with AI`
-**Handoff:** -
+**Handoff:**
+-
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · clean · nothing
 
 ### Step 5b - Settings: the (i) of a switch lines up with its label
 **Status:** todo
