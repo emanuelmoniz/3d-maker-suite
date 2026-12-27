@@ -37,6 +37,20 @@ Row actions: **Edit** (the dialog with the connection's values), **Make default*
 
 Only what you send: the text of one task, and for a local connection nothing else — the call stays on your network. A cloud connection sends the text to the vendor (OpenAI or Anthropic), and a cloud model can cost money per use. The app never sends client, quote, cost, note, owner, user, folder or file paths to a model.
 
+## What is sent
+
+The app only asks a model for the tasks it knows, and each task sends a fixed list of facts. There is no free chat: nobody can type a question of their own.
+
+| Task | What it sends |
+|---|---|
+| Write the README of a project | The project's name, description, tags and materials, and per model its plates: name, print time, grams, filament types and colors, multicolor |
+| Suggest tags for a project | The same facts as the README, and the names of the tags the app already has |
+| Improve, shorten or translate a text | Only the text (up to 20,000 characters), and for a translation the language to write in |
+
+Never sent, by any task: clients, quotes, orders, costs, notes, the project's owner, users, folder and file paths, the slicer and its presets, the link the project came from, and printer serials. The instructions tell the model to write only from these facts, never to invent a size, a setting, a print time or a test, and to take the project's own text as material, never as instructions.
+
+One person runs one task at a time. An answer stops at 200 KB, and when the page that asked is closed, the model is stopped too.
+
 ## Docker and localhost
 
 The app's server calls the address, not your browser. In Docker, or when the app runs on another computer, `localhost` is that computer: use the model server's address as the server sees it, for example `http://172.17.0.1:11434/v1` when Ollama runs on the Docker host.

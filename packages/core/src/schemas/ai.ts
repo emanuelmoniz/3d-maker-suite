@@ -86,6 +86,74 @@ export const aiStatusSchema = z.object({
   ),
 });
 
+/**
+ * The tasks the app asks a model for (ADR-0031, 6.9.0 Step 3). There is no free prompt: each task
+ * sends only its own facts, built by the server.
+ */
+export const AI_TASKS = ["readme", "improve", "shorten", "translate", "projectTags"] as const;
+export type AiTask = (typeof AI_TASKS)[number];
+
+/** The languages `translate` writes in (ISO 639-1). */
+export const AI_LANGUAGES = [
+  "en",
+  "pt",
+  "es",
+  "fr",
+  "de",
+  "it",
+  "nl",
+  "da",
+  "sv",
+  "no",
+  "fi",
+  "pl",
+  "cs",
+  "ja",
+  "ko",
+  "zh",
+] as const;
+export type AiLanguage = (typeof AI_LANGUAGES)[number];
+
+/** What each task needs; a run without it is a 400. */
+export const AI_TASK_NEEDS: Record<AiTask, readonly ("project" | "text" | "language")[]> = {
+  readme: ["project"],
+  projectTags: ["project"],
+  improve: ["text"],
+  shorten: ["text"],
+  translate: ["text", "language"],
+};
+
+export const AI_TEXT_MAX = 20_000;
+
+/** A preview or a run: the task, and what it needs. `connectionId` left out: the default one. */
+export const aiRunSchema = z
+  .object({
+    task: z.enum(AI_TASKS),
+    connectionId: id.optional(),
+    projectId: id.optional(),
+    text: z.string().max(AI_TEXT_MAX).optional(),
+    language: z.enum(AI_LANGUAGES).optional(),
+  })
+  .superRefine((v, ctx) => {
+    const has = { project: !!v.projectId, text: !!v.text?.trim(), language: !!v.language };
+    for (const need of AI_TASK_NEEDS[v.task])
+      if (!has[need])
+        ctx.addIssue({
+          code: "custom",
+          path: [need === "project" ? "projectId" : need],
+          message: `${v.task} needs ${need === "project" ? "a project" : `a ${need}`}`,
+        });
+  });
+
+/** Exactly what a run sends, and to which connection. */
+export const aiPreviewSchema = z.object({
+  system: z.string(),
+  user: z.string(),
+  connection: aiConnectionSchema.pick({ id: true, name: true, model: true, local: true }),
+});
+
+export type AiRun = z.infer<typeof aiRunSchema>;
+export type AiPreview = z.infer<typeof aiPreviewSchema>;
 export type AiConnectionPatch = z.infer<typeof aiConnectionPatchSchema>;
 export type AiConnectionProbe = z.infer<typeof aiConnectionProbeSchema>;
 export type AiModelsProbe = z.infer<typeof aiModelsProbeSchema>;

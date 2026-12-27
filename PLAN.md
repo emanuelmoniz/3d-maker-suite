@@ -27,7 +27,7 @@ Only the plan in progress lives here. Earlier plans: 6.7.0 is in its release com
 | 5b | Settings: the (i) of a switch lines up with its label | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 5 | Suggest project tags with AI, accept or reject each one | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 4 | Project info: write the README with AI, improve, shorten and translate it | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
-| 3 | AI tasks: what is sent, the prompts and the streamed answer | todo | none | - | Opus | High | Opus | High |
+| 3 | AI tasks: what is sent, the prompts and the streamed answer | ✅ verified | none | - | Opus | High | Opus | High |
 | 2 | Settings → AI: the connections | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 1b | AI connections: table, encrypted keys, rights and API | ✅ verified | none | - | Opus | High | Opus | High |
 | 1 | AI connection: the two protocols (core interface and adapter) | ✅ verified | none | - | Sonnet | High | Opus | High |
@@ -127,7 +127,7 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 - Round 1 · verified · clean · nothing
 
 ### Step 3 - AI tasks: what is sent, the prompts and the streamed answer
-**Status:** todo
+**Status:** verified
 **Local builder:** none (decides what leaves the app) · **Claude builder:** Opus · High · **Verifier:** Opus · High
 **Needs:** Step 1b
 **Read first:** ADR-0031 · `packages/core/src/schemas/projects.ts` (`projectMetaSchema`) · `apps/server/src/lib/auth.ts` (`projectAccessOf`) · `apps/server/src/routes/printerStatus.ts` (`/events`, a hijacked stream)
@@ -146,7 +146,8 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 **Commit:** `feat(ai): tasks with a fixed list of facts and a streamed answer`
 **Handoff:** -
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · clean · nothing
 
 ### Step 4 - Project info: write the README with AI, improve, shorten and translate it
 **Status:** todo

@@ -2,7 +2,8 @@ import { createServer, type IncomingMessage, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { BUILT_IN_ROLE_IDS, LOG_LEVELS } from "@3d-maker-suite/core";
 import { openDb, schema } from "@3d-maker-suite/db";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { eq } from "drizzle-orm";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { buildApp } from "./app.ts";
 import { signedIn } from "./testRealDb.ts";
 
@@ -12,12 +13,24 @@ import { signedIn } from "./testRealDb.ts";
 const KEY = "sk-secret-key-1b-xyz";
 const NEW_KEY = "sk-other-key-1b-abc";
 
-type Seen = { method?: string; url?: string; headers: IncomingMessage["headers"] };
+type Seen = {
+  method?: string;
+  url?: string;
+  headers: IncomingMessage["headers"];
+  body: string;
+};
 let model: Server;
 let base: string;
 let other: string;
 let seen: Seen[];
 let status: number;
+/** How the fake model answers a run: at once, one piece and then nothing (held open), or a lot. */
+let mode: "ok" | "hold" | "big";
+/** A held run's request was closed by the app. */
+let modelClosed: boolean;
+
+const chunk = (delta: object, finish: string | null = null) =>
+  `data: ${JSON.stringify({ choices: [{ index: 0, delta, finish_reason: finish }] })}\n\n`;
 
 let db: ReturnType<typeof openDb>;
 let app: Awaited<ReturnType<typeof buildApp>>;
@@ -26,20 +39,35 @@ let out: string[];
 beforeEach(async () => {
   seen = [];
   status = 200;
+  mode = "ok";
+  modelClosed = false;
   model = createServer((req, res) => {
-    req.resume();
+    let body = "";
+    req.setEncoding("utf8");
+    req.on("data", (d: string) => {
+      body += d;
+    });
     req.on("end", () => {
-      seen.push({ method: req.method, url: req.url, headers: req.headers });
+      seen.push({ method: req.method, url: req.url, headers: req.headers, body });
       if (status !== 200) {
         res.writeHead(status, { "content-type": "application/json" });
         res.end("{}");
       } else if (req.url === "/models") {
         res.writeHead(200, { "content-type": "application/json" });
         res.end(JSON.stringify({ data: [{ id: "m1" }, { id: "m2" }] }));
+      } else if (mode === "hold") {
+        res.writeHead(200, { "content-type": "text/event-stream" });
+        res.write(chunk({ content: "Hel" }));
+        res.on("close", () => {
+          modelClosed = true;
+        });
+      } else if (mode === "big") {
+        res.writeHead(200, { "content-type": "text/event-stream" });
+        const piece = chunk({ content: "é".repeat(5000) });
+        for (let i = 0; i < 30; i++) res.write(piece);
+        res.end(`${chunk({}, "stop")}data: [DONE]\n\n`);
       } else {
         res.writeHead(200, { "content-type": "text/event-stream" });
-        const chunk = (delta: object, finish: string | null = null) =>
-          `data: ${JSON.stringify({ choices: [{ index: 0, delta, finish_reason: finish }] })}\n\n`;
         res.end(`${chunk({ content: "OK" })}${chunk({}, "stop")}data: [DONE]\n\n`);
       }
     });
@@ -255,6 +283,329 @@ describe("AI connections", () => {
     );
     expect((await call("PATCH", "/api/preferences", { aiEnabled: true }, setup)).statusCode).toBe(
       200,
+    );
+  });
+});
+
+// 6.9.0 Step 3: the tasks. What a task sends is built from a fixed list of facts; the preview is
+// exactly what the model server receives.
+
+/** Values that must never leave the app, put in every place a project touches. */
+const SECRETS = {
+  client: "SECRET-CLIENT-Ana",
+  clientMobile: "+351-SECRET-999",
+  quoteNote: "SECRET-QUOTE-NOTE",
+  clientRef: "SECRET-CLIENT-REF",
+  cost: 987_654_321,
+  orderNote: "SECRET-ORDER-NOTE",
+  owner: "SECRET-OWNER-Bruno",
+  rootPath: "C:/SECRET-ROOT-PATH",
+  folder: "SECRET-FOLDER",
+  file: "SECRET-FILE.3mf",
+  preset: "SECRET-PRESET",
+  designTitle: "SECRET-DESIGN",
+  sourceUrl: "https://example.com/SECRET-SOURCE",
+};
+
+const PLATE = {
+  index: 1,
+  name: "Base",
+  sliced: true,
+  slicedOnSave: true,
+  printTimeSeconds: 5400,
+  weightGrams: 42.37,
+  filaments: [
+    { slot: 1, type: "PLA", color: "#FF0000", preset: SECRETS.preset, grams: 40, meters: 13 },
+    { slot: 2, type: "PETG", color: "#000000", preset: null, grams: 2.37, meters: 1 },
+  ],
+  multicolor: true,
+  objects: ["SECRET-OBJECT"],
+  items: [0],
+  thumbnail: `${SECRETS.folder}/thumb.png`,
+};
+
+function seedProject(name = "Desk Organizer") {
+  const owner = db
+    .insert(schema.users)
+    .values({
+      email: "secret-owner@x.io",
+      displayName: SECRETS.owner,
+      roleId: BUILT_IN_ROLE_IDS.editor,
+      passwordHash: "x",
+      permissions: {},
+    })
+    .returning()
+    .get();
+  const root = db
+    .insert(schema.roots)
+    .values({ name: "Projects", path: SECRETS.rootPath, position: 0 })
+    .returning()
+    .get();
+  const project = db
+    .insert(schema.projects)
+    .values({
+      number: 7,
+      name,
+      description: "A desk organizer with three trays.",
+      rootId: root.id,
+      folder: SECRETS.folder,
+      filePath: `${SECRETS.folder}/${SECRETS.file}`,
+      sourceUrl: SECRETS.sourceUrl,
+      thumbnailPath: `thumbs/${SECRETS.folder}.png`,
+      ownerId: owner.id,
+      meta: {
+        files: [{ path: `${SECRETS.folder}/${SECRETS.file}`, kind: "model", size: 1 }],
+        models: [
+          {
+            file: SECRETS.file,
+            slicer: { name: "SECRET-SLICER", version: "9.9" },
+            printerModel: "SECRET-PRINTER-MODEL",
+            processPreset: SECRETS.preset,
+            machinePreset: SECRETS.preset,
+            nozzleDiameter: 0.4,
+            sliced: true,
+            multicolor: true,
+            plates: [PLATE],
+            partColors: [],
+            designTitle: SECRETS.designTitle,
+          },
+        ],
+        materials: ["PLA", "PETG"],
+        multicolor: true,
+      },
+    })
+    .returning()
+    .get();
+  const tag = db.insert(schema.tags).values({ name: "Office", color: "#00f" }).returning().get();
+  db.insert(schema.tags).values({ name: "Kitchen", color: "#0f0" }).run();
+  db.insert(schema.taggings)
+    .values({ tagId: tag.id, entityType: "project", entityId: project.id })
+    .run();
+  const client = db
+    .insert(schema.clients)
+    .values({ name: SECRETS.client, mobile: SECRETS.clientMobile, notes: "SECRET-CLIENT-NOTE" })
+    .returning()
+    .get();
+  const quote = db
+    .insert(schema.quotes)
+    .values({
+      number: 1,
+      year: 2026,
+      clientId: client.id,
+      clientReference: SECRETS.clientRef,
+      notes: SECRETS.quoteNote,
+      form: {},
+      cost: { total: SECRETS.cost },
+      quote: { price: SECRETS.cost },
+    })
+    .returning()
+    .get();
+  db.insert(schema.quoteProjects).values({ quoteId: quote.id, projectId: project.id }).run();
+  const order = db
+    .insert(schema.orders)
+    .values({
+      number: 1,
+      clientId: client.id,
+      price: SECRETS.cost,
+      status: "new",
+      notes: SECRETS.orderNote,
+    })
+    .returning()
+    .get();
+  db.insert(schema.orderProjects).values({ orderId: order.id, projectId: project.id }).run();
+  return { project, owner };
+}
+
+/** The `data:` events of a stream, parsed. */
+const events = (body: string) =>
+  body
+    .split("\n\n")
+    .filter((b) => b.startsWith("data: "))
+    .map((b) => JSON.parse(b.slice(6)) as Record<string, unknown>);
+
+const sentBody = () => {
+  const last = seen.filter((s) => s.url === "/chat/completions").at(-1);
+  return JSON.parse(last?.body ?? "{}") as { messages: { role: string; content: string }[] };
+};
+
+describe("AI tasks", () => {
+  let projectId: string;
+  const runs = () => [
+    { task: "readme", projectId },
+    { task: "projectTags", projectId },
+    { task: "improve", text: "my desk organiser, has tray" },
+    { task: "shorten", text: "A long text about the organizer." },
+    { task: "translate", text: "A desk organizer.", language: "pt" },
+  ];
+  // The project's owner is a user, so accounts are on: the tests call as an admin.
+  let admin: string;
+  const ask = (method: Method, url: string, payload?: object, cookie = admin) =>
+    call(method, url, payload, cookie);
+
+  beforeEach(async () => {
+    await add();
+    await call("PATCH", "/api/preferences", { aiEnabled: true });
+    projectId = seedProject().project.id;
+    admin = (await signedIn(db, app, "admin", {}, BUILT_IN_ROLE_IDS.admin)).cookie;
+  });
+
+  it("no client, quote, cost, note, owner, folder or file path is in any task's preview", async () => {
+    for (const body of runs()) {
+      const res = await ask("POST", "/api/ai/preview", body);
+      expect(res.statusCode, body.task).toBe(200);
+      for (const [what, value] of Object.entries(SECRETS))
+        expect(res.body, `${body.task}: ${what}`).not.toContain(String(value));
+      expect(res.body).not.toContain("SECRET");
+    }
+    // The facts that are allowed do go.
+    const readme = (await ask("POST", "/api/ai/preview", runs()[0])).json();
+    for (const fact of [
+      "Desk Organizer",
+      "three trays",
+      "Office",
+      "PLA",
+      "PETG",
+      "Base",
+      "1 h 30 min",
+    ])
+      expect(readme.user).toContain(fact);
+    expect((await ask("POST", "/api/ai/preview", runs()[1])).json().user).toContain("Kitchen");
+  });
+
+  it("the preview is exactly what the model server receives, and the run streams the answer", async () => {
+    for (const body of runs()) {
+      const preview = (await ask("POST", "/api/ai/preview", body)).json();
+      expect(preview.connection).toMatchObject({ name: "Local", model: "m1", local: true });
+      const run = await ask("POST", "/api/ai/run", body);
+      expect(run.statusCode).toBe(200);
+      expect(run.headers["content-type"]).toContain("text/event-stream");
+      expect(events(run.body)).toEqual([{ text: "OK" }, { end: "done" }]);
+      expect(sentBody().messages).toEqual([
+        { role: "system", content: preview.system },
+        { role: "user", content: preview.user },
+      ]);
+      expect(JSON.stringify(sentBody())).not.toContain("SECRET");
+    }
+  });
+
+  it("what a task needs is checked: a missing project, text or language is a 400", async () => {
+    for (const body of [
+      { task: "readme" },
+      { task: "projectTags" },
+      { task: "improve" },
+      { task: "shorten", text: "  " },
+      { task: "translate", text: "x" },
+      { task: "translate", text: "x", language: "xx" },
+      { task: "chat", text: "x" },
+      { task: "improve", text: "x".repeat(20_001) },
+    ]) {
+      for (const url of ["/api/ai/preview", "/api/ai/run"])
+        expect((await ask("POST", url, body)).statusCode, JSON.stringify(body)).toBe(400);
+    }
+    expect(seen.filter((s) => s.url === "/chat/completions")).toEqual([]);
+  });
+
+  it("409 ai_off with AI off, 409 ai_no_connection without one, 404 for an unknown project", async () => {
+    const unknown = { task: "readme", projectId: "00000000-0000-4000-8000-000000000000" };
+    expect((await ask("POST", "/api/ai/preview", unknown)).statusCode).toBe(404);
+    await ask("PATCH", "/api/preferences", { aiEnabled: false });
+    for (const url of ["/api/ai/preview", "/api/ai/run"]) {
+      const res = await ask("POST", url, runs()[0]);
+      expect(res.statusCode).toBe(409);
+      expect(res.json().error.code).toBe("ai_off");
+    }
+    await ask("PATCH", "/api/preferences", { aiEnabled: true });
+    const conns = (await ask("GET", "/api/ai/connections")).json() as { id: string }[];
+    for (const c of conns) await ask("DELETE", `/api/ai/connections/${c.id}`);
+    for (const url of ["/api/ai/preview", "/api/ai/run"]) {
+      const res = await ask("POST", url, runs()[2]);
+      expect(res.statusCode).toBe(409);
+      expect(res.json().error.code).toBe("ai_no_connection");
+    }
+    expect(seen.filter((s) => s.url === "/chat/completions")).toEqual([]);
+  });
+
+  it("an answer over 200 KB stops there and ends as cut", async () => {
+    mode = "big";
+    const run = await ask("POST", "/api/ai/run", runs()[2]);
+    const got = events(run.body);
+    expect(got.at(-1)).toEqual({ end: "cut" });
+    const text = got.map((e) => (typeof e.text === "string" ? e.text : "")).join("");
+    expect(Buffer.byteLength(text)).toBeLessThanOrEqual(200 * 1024);
+    expect(Buffer.byteLength(text)).toBeGreaterThan(200 * 1024 - 4);
+    expect(text).toMatch(/^é+$/);
+  });
+
+  it("a model failure ends the stream with its code", async () => {
+    status = 401;
+    expect(events((await ask("POST", "/api/ai/run", runs()[2])).body)).toEqual([
+      { error: "auth_required" },
+    ]);
+  });
+
+  it("closing the stream stops the call to the model; one run at a time per user", async () => {
+    mode = "hold";
+    const url = await app.listen({ port: 0, host: "127.0.0.1" });
+    const stop = new AbortController();
+    const res = await fetch(`${url}/api/ai/run`, {
+      method: "POST",
+      headers: { "content-type": "application/json", cookie: admin },
+      body: JSON.stringify(runs()[2]),
+      signal: stop.signal,
+    });
+    const reader = res.body?.getReader();
+    const first = new TextDecoder().decode((await reader?.read())?.value);
+    expect(events(first)).toEqual([{ text: "Hel" }]);
+
+    const busy = await ask("POST", "/api/ai/run", runs()[3]);
+    expect(busy.statusCode).toBe(429);
+    expect(busy.json().error.code).toBe("ai_busy");
+
+    stop.abort();
+    await vi.waitFor(() => expect(modelClosed).toBe(true));
+    mode = "ok";
+    await vi.waitFor(async () =>
+      expect(events((await ask("POST", "/api/ai/run", runs()[3])).body)).toEqual([
+        { text: "OK" },
+        { end: "done" },
+      ]),
+    );
+  });
+
+  it("rights: 403 without ai.use; a project the caller doesn't see is a 404", async () => {
+    const editor = (await signedIn(db, app, "editor", {})).cookie;
+    const user = await signedIn(db, app, "user", { "ai.use": true } as never);
+    for (const url of ["/api/ai/preview", "/api/ai/run"]) {
+      expect((await ask("POST", url, runs()[2], editor)).statusCode).toBe(403);
+      expect((await ask("POST", url, runs()[0], editor)).statusCode).toBe(403);
+    }
+    expect((await ask("POST", "/api/ai/preview", runs()[0], admin)).statusCode).toBe(200);
+    expect((await ask("POST", "/api/ai/preview", runs()[0], user.cookie)).statusCode).toBe(200);
+
+    // Only their own projects: someone else's is hidden, so it is a 404, as it is on its own page.
+    db.update(schema.users)
+      .set({ projectRights: { "projects.seeAll": false } })
+      .where(eq(schema.users.id, user.user.id))
+      .run();
+    expect(
+      (await ask("GET", `/api/projects/${projectId}`, undefined, user.cookie)).statusCode,
+    ).toBe(404);
+    for (const url of ["/api/ai/preview", "/api/ai/run"]) {
+      for (const task of ["readme", "projectTags"]) {
+        const res = await ask("POST", url, { task, projectId }, user.cookie);
+        expect(res.statusCode).toBe(404);
+        expect(res.body).not.toContain("Desk Organizer");
+      }
+    }
+    // A text task needs no project.
+    expect((await ask("POST", "/api/ai/preview", runs()[2], user.cookie)).statusCode).toBe(200);
+    // No projects right at all: no project either.
+    const noProjects = await signedIn(db, app, "blind", {
+      "ai.use": true,
+      projects: "none",
+    } as never);
+    expect((await ask("POST", "/api/ai/preview", runs()[0], noProjects.cookie)).statusCode).toBe(
+      404,
     );
   });
 });

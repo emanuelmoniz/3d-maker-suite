@@ -1,16 +1,22 @@
+import type { ServerResponse } from "node:http";
 import {
+  AI_TASK_NEEDS,
   type AiConnection,
   type AiProtocol,
   type AiProvider,
+  type AiRun,
   aiConnectionInputSchema,
   aiConnectionPatchSchema,
   aiConnectionProbeSchema,
   aiConnectionSchema,
   aiModelsProbeSchema,
   aiModelsResultSchema,
+  aiPreviewSchema,
+  aiRunSchema,
   aiStatusSchema,
   aiTestResultSchema,
   apiErrorSchema,
+  hasLevel,
   IntegrationError,
   isLocalAddress,
 } from "@3d-maker-suite/core";
@@ -21,7 +27,11 @@ import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { z } from "zod";
 import { HttpError } from "../errors.ts";
 import { aiProvider } from "../integrations/registry.ts";
+import { type ProjectFacts, projectFacts, tagNames } from "../lib/ai/facts.ts";
+import { promptFor } from "../lib/ai/prompts.ts";
+import { projectAccessOf } from "../lib/auth.ts";
 import { readPreferences } from "../lib/preferences.ts";
+import type { SessionUser } from "../lib/session.ts";
 
 // ADR-0031: the AI connections. The key is encrypted with the address origin it was saved for
 // (ADR-0005) and only ever sent there: an answer says `hasKey`, never the key.
@@ -41,6 +51,13 @@ const notFound = { 404: apiErrorSchema };
 const TEST_MS = 120_000;
 const MODELS_MS = 30_000;
 const TEST_REQUEST = { system: "Answer with one word.", user: "Say OK.", images: [] };
+
+/** A run's answer stops here and ends as `cut`. */
+export const MAX_ANSWER_BYTES = 200 * 1024;
+
+/** The first `bytes` of `s` in UTF-8, never half a character. */
+const cutTo = (s: string, bytes: number) =>
+  Buffer.from(s).subarray(0, Math.max(0, bytes)).toString("utf8").replace(/�+$/, "");
 
 const originOf = (url: string) => new URL(url).origin;
 const keyNeeded = () =>
@@ -66,6 +83,13 @@ const failure = (e: unknown) => {
 export const aiRoutes =
   (db: Db, key: Buffer, provider: AiProviderFactory = aiProvider): FastifyPluginAsyncZod =>
   async (app) => {
+    /** Whose run is going (a user id; "" in the no-users mode): one at a time each. */
+    const running = new Set<string>();
+    const open = new Set<ServerResponse>();
+    // preClose, as for the printer status stream: a run left going mustn't hold up a restart.
+    app.addHook("preClose", async () => {
+      for (const res of open) res.end();
+    });
     const get = (id: string) => {
       const row = db.select().from(aiConnections).where(eq(aiConnections.id, id)).get();
       if (!row) throw new HttpError(404, "not_found", "AI connection not found");
@@ -239,6 +263,123 @@ export const aiRoutes =
           return { status: "ok" as const, models };
         } catch (e) {
           return failure(e);
+        }
+      },
+    );
+
+    /**
+     * What a task sends and to whom (6.9.0 Step 3): the one function behind both the preview and
+     * the run, so the preview is exactly what leaves the app.
+     */
+    const build = (body: AiRun, user: SessionUser | undefined) => {
+      if (!readPreferences(db).aiEnabled) throw new HttpError(409, "ai_off", "AI is off");
+      const row = body.connectionId
+        ? db.select().from(aiConnections).where(eq(aiConnections.id, body.connectionId)).get()
+        : (db.select().from(aiConnections).where(eq(aiConnections.isDefault, true)).get() ??
+          all()[0]);
+      if (!row) throw new HttpError(409, "ai_no_connection", "No AI connection is set up");
+      let facts: ProjectFacts | undefined;
+      if (AI_TASK_NEEDS[body.task].includes("project") && body.projectId) {
+        // The project is in the body, so the guard of /api/projects/:id doesn't cover it.
+        const seen =
+          !user ||
+          ((user.rights.admin || hasLevel(user.rights.permissions, "projects", "read")) &&
+            projectAccessOf(db, user, body.projectId) !== "none");
+        const found = seen ? projectFacts(db, body.projectId) : null;
+        if (!found) throw new HttpError(404, "not_found", "Project not found");
+        facts = found;
+      }
+      const prompt = promptFor({
+        task: body.task,
+        facts,
+        text: body.text,
+        language: body.language,
+        existingTags: body.task === "projectTags" ? tagNames(db) : undefined,
+      });
+      const stored = storedKey(key, row);
+      return {
+        row,
+        prompt,
+        config: {
+          protocol: row.protocol,
+          baseUrl: row.baseUrl,
+          model: row.model,
+          // Only to the origin it was saved for (a save already refuses another one).
+          apiKey: stored.origin === originOf(row.baseUrl) ? stored.apiKey : undefined,
+        },
+      };
+    };
+
+    app.post(
+      "/preview",
+      {
+        schema: {
+          body: aiRunSchema,
+          response: { 200: aiPreviewSchema, 404: apiErrorSchema, 409: apiErrorSchema },
+        },
+      },
+      async (req) => {
+        const { row, prompt } = build(req.body, req.user);
+        const { id, name, model, local } = toApi(row);
+        return { ...prompt, connection: { id, name, model, local } };
+      },
+    );
+
+    // The answer as server-sent events: `{"text"}` pieces, then one `{"end"}` or `{"error"}`.
+    app.post(
+      "/run",
+      {
+        schema: {
+          body: aiRunSchema,
+          response: { 404: apiErrorSchema, 409: apiErrorSchema, 429: apiErrorSchema },
+        },
+      },
+      async (req, reply) => {
+        const { prompt, config } = build(req.body, req.user);
+        const who = req.user?.id ?? "";
+        if (running.has(who))
+          throw new HttpError(429, "ai_busy", "Wait for your other AI run to finish");
+        running.add(who);
+        const stop = new AbortController();
+        reply.hijack();
+        const res = reply.raw;
+        open.add(res);
+        // The browser closing the stream stops the call to the model. Not `req.raw`'s close:
+        // that fires once the body has been read.
+        res.on("close", () => stop.abort());
+        res.writeHead(200, {
+          "content-type": "text/event-stream",
+          "cache-control": "no-cache",
+          "x-accel-buffering": "no",
+        });
+        const send = (data: object) => {
+          if (!res.writableEnded) res.write(`data: ${JSON.stringify(data)}\n\n`);
+        };
+        let size = 0;
+        try {
+          for await (const ev of provider(config).run({ ...prompt, images: [] }, stop.signal)) {
+            if ("end" in ev) {
+              send({ end: ev.end });
+              break;
+            }
+            const room = MAX_ANSWER_BYTES - size;
+            const bytes = Buffer.byteLength(ev.text);
+            if (bytes > room) {
+              const head = cutTo(ev.text, room);
+              if (head) send({ text: head });
+              send({ end: "cut" });
+              break;
+            }
+            size += bytes;
+            send({ text: ev.text });
+          }
+        } catch (e) {
+          if (!stop.signal.aborted) send({ error: failure(e).code });
+        } finally {
+          stop.abort();
+          running.delete(who);
+          open.delete(res);
+          if (!res.writableEnded) res.end();
         }
       },
     );
