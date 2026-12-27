@@ -18,6 +18,7 @@ import { PageHeader } from "../components/PageHeader.tsx";
 import { LazyRichTextEditor } from "../components/richText/index.tsx";
 import { StatCard } from "../components/StatCard.tsx";
 import { Switch } from "../components/Switch.tsx";
+import { TagChip } from "../components/TagList.tsx";
 import { Textarea } from "../components/Textarea.tsx";
 import {
   formatCurrency,
@@ -69,6 +70,12 @@ const STATE = {
   maintenance: { dot: "bg-warn", label: "design:states.maintenance" },
   inoperative: { dot: "bg-bad", label: "design:states.inoperative" },
 };
+
+const TAG_SAMPLES = [
+  { id: "light", color: "#facc15", label: "design:tags.light" },
+  { id: "middle", color: "#3b82f6", label: "design:tags.middle" },
+  { id: "dark", color: "#7c3aed", label: "design:tags.dark" },
+];
 
 const ACCENT_LABEL = {
   teal: "design:accents.teal",
@@ -264,6 +271,14 @@ export function DesignPage() {
             <Badge tone="warn">{t("design:samples.badgeWarn")}</Badge>
             <Badge tone="bad">{t("design:samples.badgeBad")}</Badge>
             <Badge tone="outline">{t("design:samples.badgeOutline")}</Badge>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {TAG_SAMPLES.map((s) => (
+              <TagChip
+                key={s.id}
+                tag={{ id: s.id, name: t(s.label), color: s.color, createdAt: "", updatedAt: "" }}
+              />
+            ))}
           </div>
           <Notice>{t("design:samples.noticeInfo")}</Notice>
           <Notice tone="warn">{t("design:samples.noticeWarn")}</Notice>

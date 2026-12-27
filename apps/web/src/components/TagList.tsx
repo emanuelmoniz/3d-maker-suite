@@ -1,15 +1,19 @@
 import type { Tag } from "@3d-maker-suite/core";
+import { textOn } from "@3d-maker-suite/core";
 import { useTagsEnabled } from "../lib/tags.ts";
+
+/** The pill's colors: the tag's own background, and the readable text on it (`textOn`). */
+export function tagColors(hex: string): { backgroundColor: string; color: string } {
+  return { backgroundColor: hex, color: textOn(hex) };
+}
 
 export function TagChip({ tag }: { tag: Tag }) {
   return (
-    <span className="inline-flex items-center gap-1.5 rounded-full border border-border px-2 py-0.5 text-xs">
-      <span
-        aria-hidden="true"
-        className="size-2.5 rounded-full"
-        style={{ backgroundColor: tag.color }}
-      />
-      {tag.name}
+    <span
+      className="inline-flex max-w-full whitespace-nowrap rounded-full border border-border px-2 py-0.5 text-xs"
+      style={tagColors(tag.color)}
+    >
+      <span className="truncate">{tag.name}</span>
     </span>
   );
 }

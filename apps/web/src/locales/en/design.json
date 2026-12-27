@@ -91,5 +91,10 @@
   },
   "richText": {
     "label": "Sample text"
+  },
+  "tags": {
+    "light": "Light",
+    "middle": "Middle",
+    "dark": "Dark"
   }
 }

@@ -33,7 +33,7 @@ Only the plan in progress lives here. Earlier plans: 6.7.0 is in its release com
 | 5h | Settings → Tags: every tag, where it can be used, how much it is used, and deleting it for good | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 5g | Tags: where each one can be used, the right to manage them, and tags for quotes, orders and users (database and API) | todo | none | - | Opus | High | Opus | High |
 | 5f | Tags never make a list break into several lines: "tag1 +2", the others on hover or press | todo | Qwen | xhigh | Sonnet | High | Opus | High |
-| 5e | A tag is a pill in its own color, without the bullet | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 5e | A tag is a pill in its own color, without the bullet | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 4e | See and change the prompt before it is sent, for every AI task | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 4d | AI runs take the prompt the person edited (API) | ✅ verified | none | - | Sonnet | High | Opus | High |
 | 4c | The design system can't be missed: every component documented, checked and looked at | ✅ verified | none | - | Sonnet | High | Opus | High |
@@ -301,7 +301,7 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 - Round 1 · verified · clean · nothing (diff, checks and e2e 15/15 reviewed; screens not opened by hand, only the 390 px e2e)
 
 ### Step 5e - A tag is a pill in its own color, without the bullet
-**Status:** todo
+**Status:** verified
 **Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
 **Needs:** Step 4c
 **Read first:** `apps/web/src/components/TagList.tsx` · `packages/core/src/services/accent.ts` (`luminance`, `contrast`) and its test
@@ -317,9 +317,11 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 **Checks:** `pnpm check:changed --step 5e --e2e e2e/tags-setting.e2e.ts`
 **Done when:** every tag in lists and on item pages is a filled pill without a bullet, readable in light and dark (the forms: Step 5i)
 **Commit:** `feat(tags): the tag's color fills its pill`
-**Handoff:** -
+**Handoff:**
+-
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · small fixes · TagChip root got `inline-flex` so the inner name truncates; no screenshots taken by the verifier (builder looked at them)
 
 ### Step 5f - Tags never make a list break into several lines: "tag1 +2", the others on hover or press
 **Status:** todo

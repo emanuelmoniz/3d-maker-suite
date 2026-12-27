@@ -59,6 +59,20 @@ test("tags setting: off hides column, picker and filters; on restores them", asy
   await expect(page.getByRole("cell", { name: "Gift" })).toBeVisible();
 });
 
+test("tags setting: a tag in a list is a pill filled with its color", async ({ page, app }) => {
+  const project = await seedProject(app.api, "Colored One");
+  const tag = await app.api<{ id: string }>("POST", "/api/tags", {
+    name: "Gift",
+    color: "#3b82f6",
+  });
+  await app.api("PUT", `/api/tags/taggings/project/${project.id}`, { tagIds: [tag.id] });
+
+  await page.goto("/projects");
+  const pill = page.getByText("Gift", { exact: true }).last().locator("xpath=..");
+  await expect(pill).toHaveCSS("background-color", "rgb(59, 130, 246)");
+  await expect(pill).toHaveCSS("color", "rgb(0, 0, 0)");
+});
+
 test("tags setting: the switch in Settings saves", async ({ page, app }) => {
   await page.goto("/settings");
   const sw = page.getByRole("switch", { name: "Tags" });

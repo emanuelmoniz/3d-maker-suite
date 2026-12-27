@@ -45,10 +45,19 @@ function luminance(hex: string): number {
   return 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b);
 }
 
-function contrast(a: string, b: string): number {
+/** The WCAG contrast ratio of two `#rrggbb` colors (1 to 21). */
+export function contrast(a: string, b: string): number {
   const la = luminance(a);
   const lb = luminance(b);
   return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+}
+
+/**
+ * The readable text color on a background: black or white, the one with the higher WCAG
+ * contrast on `hex` (white when equal). One of the two always reaches 4.5:1.
+ */
+export function textOn(hex: string): "#ffffff" | "#000000" {
+  return contrast(hex, "#ffffff") >= contrast(hex, "#000000") ? "#ffffff" : "#000000";
 }
 
 function mixToward(hex: string, p: number, target: 0 | 255): string {

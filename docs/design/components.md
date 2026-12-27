@@ -273,7 +273,7 @@ Source: `apps/web/src/components/AiMenu.tsx`, `AiPromptDialog.tsx` and `AiDraftD
 
 ## Tags
 
-A tag is a name with a color. Today a `TagChip` is a small pill with the color as a bullet before the name; `TagList` shows an item's tags, wrapping, and nothing at all while tags are switched off. `TagPicker` edits an item's tags in a form.
+A tag is a name with a color. A `TagChip` is a small pill filled with the tag's own color, the text black or white as `textOn` (in `accent.ts`) picks the readable one; never a bullet. `TagList` shows an item's tags, wrapping, and nothing at all while tags are switched off. `TagPicker` edits an item's tags in a form.
 
 - The tag's color comes from data, so it is an inline `style` (as in `ColorChip`), never a palette class.
 - In a list the tags go in their own column, as `TagList`.

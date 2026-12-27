@@ -29,7 +29,8 @@ type style, the buttons, fields, badges, notices and shapes, with sample data, i
 3. **Mobile first, keyboard always.** Layouts start at phone width and grow; every control is reachable
    by keyboard and shows the accent focus ring.
 4. **Brand-agnostic.** Printer vendors never style the app: no vendor colours, logos or thumbnails in
-   lists (a colour in a card is a `ColorChip`).
+   lists (a colour in a card is a `ColorChip`; a tag is a pill filled with its own color — the one
+   place besides `ColorChip` where a colour comes from data).
 5. **Multi-language ready.** No text in components: every string is an i18next key, sentences are one key
    with variables, numbers, money and dates go through `lib/format.ts`.
 
