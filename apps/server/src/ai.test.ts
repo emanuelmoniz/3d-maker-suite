@@ -86,6 +86,9 @@ beforeEach(async () => {
 });
 
 afterEach(async () => {
+  // The stop test's aborted fetch can leave the client a spare connection with no request on it,
+  // which Node 22's `close` waits for.
+  app.server.closeAllConnections();
   await app.close();
   model.closeAllConnections();
   await new Promise((r) => model.close(r));
