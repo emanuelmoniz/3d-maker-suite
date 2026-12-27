@@ -13,6 +13,7 @@ import { ApiError } from "../../lib/api.ts";
 import { useMe, useRights } from "../../lib/auth.ts";
 import { cx, textLink } from "../../lib/cx.ts";
 import { formatDateTime } from "../../lib/format.ts";
+import { useTagColumn } from "../../lib/tags.ts";
 import { mayAssign, useRoles, useUserActions, useUsers } from "../../lib/users.ts";
 
 const ERRORS: Record<string, string> = {
@@ -80,6 +81,7 @@ export function UsersSection() {
   const roleList = useRoles(!!me).data ?? [];
   const { create, patch, remove } = useUserActions();
   const errorText = useUserError();
+  const tagColumn = useTagColumn<User>("user");
   const [dialog, setDialog] = useState<Dialog | null>(null);
   const [mismatch, setMismatch] = useState(false);
 
@@ -169,6 +171,7 @@ export function UsersSection() {
               filterOptions: roleList.map((r) => ({ value: r.id, label: r.name })),
               filterEntity: true,
             },
+            ...tagColumn,
             {
               id: "state",
               header: t("users:list.columns.state"),

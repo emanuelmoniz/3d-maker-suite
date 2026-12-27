@@ -284,7 +284,7 @@ const settingsTabs: AnyRoute[] = [
     IntegrationsPage,
     either(on("integrations.sync"), on("integrations.review"), on("integrations.manage")),
   ),
-  settingsTab("users", ["users"], () => <UsersPage tab="users" />, on("users.manage")),
+  settingsTab("users", ["users", "tags"], () => <UsersPage tab="users" />, on("users.manage")),
   settingsTab("users/roles", ["users"], () => <UsersPage tab="roles" />, on("users.manage")),
   settingsTab("accounting", ["costs"], AccountingPage, at("costs", "manage")),
   // Everything about documents, starting with their templates (6.5.0 Step 2).
@@ -940,8 +940,8 @@ const routes: AnyRoute[] = [
       getParentRoute: () => root,
       path,
       ...access({ need: on("users.manage") }),
-      // alerts: the alert kinds' names in the alerts card.
-      loader: () => Promise.all(["users", "alerts"].map(loadNamespace)),
+      // alerts: the alert kinds' names in the alerts card; tags: the user page's tag field (5k).
+      loader: () => Promise.all(["users", "alerts", "tags"].map(loadNamespace)),
       component,
     }),
   ),

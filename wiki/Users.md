@@ -39,6 +39,7 @@ The list can be sorted and filtered. **Add user** sits at the top right.
 | **Name** | The person's name, as a link to their page. Your own row adds **(you)** |
 | **Email** | What they sign in with |
 | **Role** | Their role |
+| **Tags** | The user's tags, each a pill in its color, when tags are on. The ones that fit show; **+2** stands for the tags that don't fit — point at a tag or press it to see them |
 | **State** | **Disabled** when the account is off, **Role disabled** when the role is off, else **Last sign-in** with the date and time, or **Never signed in** |
 | **Actions** | **Reset password**, **Disable** or **Enable**, and **Delete** |
 
@@ -77,8 +78,11 @@ Click a name to open the page. The title is the person's name, with their email 
 | **Email** | What they sign in with |
 | **Role** | Their role. A change applies at once, without signing them out |
 | **Can sign in** | Off disables the account. It says **Switching this off signs them out everywhere.** |
+| **Tags** | The user's own tags as pills; the **x** takes one off this user only. One field finds, adds or creates a tag (see [Tags](Tags.md)). Shown when tags are on |
 
-An admin account shows **This is an admin account. Only admins change it.** to anyone who isn't an admin.
+An admin account shows **This is an admin account. Only admins change it.** to anyone who isn't an admin; it shows their tags read-only.
+
+User tags are private to people with the **Users and roles** right: a tag made on a user's page is not offered on other kinds of items, and its name never appears for anyone without that right. Tags give no rights; you can change your own account's tags, and **Add user** and [My account](My-Account.md) have no tags.
 
 ### Rights
 

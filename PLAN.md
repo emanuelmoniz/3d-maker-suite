@@ -27,7 +27,7 @@ Only the plan in progress lives here. Earlier plans: 6.7.0 is in its release com
 | 5d | The AI switch in Settings → General, below Hub: off hides the AI tab and turns every AI function off | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 5c | Add connection: "Load models" stays on one line | todo | Qwen | low | Haiku | Low | Sonnet | Medium |
 | 5b | Settings: the (i) of a switch lines up with its label | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
-| 5k | Tags on users | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 5k | Tags on users | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 5j | Tags on quotes and orders | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 5i | Edit pages show only the item's own tags, with one searchable field to add or create a tag | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 5h | Settings → Tags: every tag, where it can be used, how much it is used, and deleting it for good | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
@@ -444,7 +444,7 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 - Round 1 · verified · clean · nothing fixed; diff and checks reviewed, no screenshots taken (e2e covers 390 px overflow)
 
 ### Step 5k - Tags on users
-**Status:** todo
+**Status:** verified
 **Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
 **Needs:** Steps 5h and 5i
 **Read first:** `apps/web/src/pages/settings/UsersSection.tsx` (the `DataTable`) · `apps/web/src/pages/settings/UserEditPage.tsx` (`UserForm`) · `apps/web/src/lib/tags.ts` (`useTagColumn`, `useTagEditor`)
@@ -462,7 +462,8 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 **Commit:** `feat(users): tags on users`
 **Handoff:** -
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · clean · nothing (diff, checks and e2e 390 px no-sideways read; no new screenshots taken)
 
 ### Step 5b - Settings: the (i) of a switch lines up with its label
 **Status:** todo

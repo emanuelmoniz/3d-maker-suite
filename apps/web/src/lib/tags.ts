@@ -79,6 +79,8 @@ export function useTagColumn<T extends { id: string }>(type: TaggableType): Colu
       cell: (row) => createElement(TagCell, { tags: tagsOf(row.id) }),
       filter: "tagId",
       filterOptions: tags.map((x) => ({ value: x.id, label: x.name })),
+      // Client-mode lists filter by the row's tag ids (Step 5k); server mode filters by `tagId`.
+      filterValue: (row) => tagsOf(row.id).map((tag) => tag.id),
       // Step 5f: the column asks for no width of its own; its tags never break the line.
       fit: true,
     },

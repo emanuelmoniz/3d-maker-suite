@@ -826,17 +826,25 @@ const seedLongAdmin = async (page: Page) => {
   const post = async (path: string, body: unknown) => {
     const r = await page.request.post(`/api${path}`, { data: body });
     if (!r.ok()) throw new Error(`POST ${path}: ${r.status()} ${await r.text()}`);
+    return r.json() as Promise<Record<string, unknown>>;
   };
   const roles = await page.request
     .get("/api/roles")
     .then((r) => r.json() as Promise<{ id: string }[] | { items: { id: string }[] }>);
   const roleId = (Array.isArray(roles) ? roles : roles.items)[0]?.id;
-  await post("/users", {
+  const user = (await post("/users", {
     email: LONG_MAIL,
     displayName: LONG,
     password: "correct horse",
     roleId,
-  });
+  })) as { id: string };
+  // Six long tags on the user, so its Tags column is wide content too (Step 5k).
+  const tagIds: string[] = [];
+  for (let i = 0; i < 6; i++)
+    tagIds.push(
+      ((await post("/tags", { name: `${LONG} ${i}`, color: "#3b82f6" })) as { id: string }).id,
+    );
+  await page.request.put(`/api/tags/taggings/user/${user.id}`, { data: { tagIds } });
   await post("/email-templates", {
     name: LONG,
     type: "alert",

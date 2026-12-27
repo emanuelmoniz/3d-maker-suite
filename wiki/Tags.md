@@ -12,6 +12,8 @@ Turning tags off in [Settings](Settings-General.md#general) hides every tag, pil
 
 On the item's form, the **Tags** field shows only the item's own tags as pills; the **x** on a pill takes the tag off that item only — deleting it for good is in [Settings](Settings-General.md). Below, one searchable field: type to find a tag you can use on that kind of item and press **Add**, type a name nobody uses and press **Create** to make the tag for that kind of item only, or type the name of a tag not allowed here and the field offers **Use "name" here too**, which **Add** takes up. A created tag exists at once, and is on the item after the form is saved. Adding a tag to an item needs the right to edit that item, not **Manage tags**.
 
+User tags are private: only people with the **Users and roles** right see a user's tags or their names, and a tag made on a user's page is not offered on other kinds of items. Tags on a user give that person no rights. See [Users](Users.md).
+
 ## Manage tags
 
 The **Tags** tab of [Settings](Settings-General.md) lists every tag, how much it is used, and deletes it for good.

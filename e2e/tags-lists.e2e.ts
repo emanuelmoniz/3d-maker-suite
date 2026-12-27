@@ -2,6 +2,7 @@ import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "./fixtures.ts";
 import {
   type Api,
+  asAdmin,
   filamentOf,
   hasHorizontalScroll,
   seedFilament,
@@ -84,8 +85,19 @@ type List = {
   type: string;
   /** The first row's link name; most lists name rows after their own title. */
   title?: string;
+  /** The list needs a sign-in (users): seed and tag through the page's session. */
+  admin?: boolean;
   seed: (api: Api) => Promise<[string, string]>;
 };
+
+/** The page's session API, for lists that need a sign-in (the fixture's `api` has none). */
+const sessionApi =
+  (page: Page): Api =>
+  async (method, path, body) => {
+    const r = await page.request.fetch(path, { method, data: body });
+    if (!r.ok()) throw new Error(`${method} ${path}: ${r.status} ${await r.text()}`);
+    return (r.status === 204 ? undefined : await r.json()) as never;
+  };
 
 const LISTS: List[] = [
   {
@@ -197,6 +209,29 @@ const LISTS: List[] = [
       return [await order(), await order()];
     },
   },
+  {
+    name: "Users",
+    route: "/settings/users",
+    type: "user",
+    admin: true,
+    seed: async (api) => {
+      const roles = await api<{ items: { id: string }[] } | { id: string }[]>("GET", "/api/roles");
+      const roleId = (Array.isArray(roles) ? roles : roles.items)[0].id;
+      const user = async (displayName: string, email: string) =>
+        (
+          await api<{ id: string }>("POST", "/api/users", {
+            displayName,
+            email,
+            password: "correct horse",
+            roleId,
+          })
+        ).id;
+      return [
+        await user("Eight Tags", "eight@example.com"),
+        await user("Solo Tag", "solo@example.com"),
+      ];
+    },
+  },
 ];
 
 for (const list of LISTS) {
@@ -204,8 +239,11 @@ for (const list of LISTS) {
     page,
     app,
   }) => {
-    const [eight, one] = await list.seed(app.api);
-    const put = await seed(app.api, list.type, [eight, one]);
+    // The users list needs a sign-in, so it seeds and tags through the page's session.
+    if (list.admin) await asAdmin(page);
+    const api = list.admin ? sessionApi(page) : app.api;
+    const [eight, one] = await list.seed(api);
+    const put = await seed(api, list.type, [eight, one]);
     const linkName = list.title ?? "Eight Tags";
 
     // The layout with the tags, the rows' heights and no sideways scroll, at each width.
@@ -230,8 +268,8 @@ for (const list of LISTS) {
 
     // The same rows without the tags: the layout must not change, and in `line` the rows keep
     // their height.
-    await app.api("PUT", `/api/tags/taggings/${list.type}/${eight}`, { tagIds: [] });
-    await app.api("PUT", `/api/tags/taggings/${list.type}/${one}`, { tagIds: [] });
+    await api("PUT", `/api/tags/taggings/${list.type}/${eight}`, { tagIds: [] });
+    await api("PUT", `/api/tags/taggings/${list.type}/${one}`, { tagIds: [] });
     for (let i = 0; i < WIDTHS.length; i++) {
       await page.setViewportSize({ width: WIDTHS[i], height: 900 });
       await page.goto(list.route);

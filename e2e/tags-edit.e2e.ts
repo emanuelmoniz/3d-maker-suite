@@ -1,9 +1,12 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures.ts";
 import {
+  asAdmin,
   hasHorizontalScroll,
+  openFilter,
   openSections,
   pick,
+  saveChanges,
   seedPrinter,
   seedProject,
   seedSpool,
@@ -301,6 +304,90 @@ for (const [kind, saveLabel, list, seed] of [
       .toBe(1);
   });
 }
+
+test("tags edit: a user gets tags on their page, the list shows and filters them", async ({
+  page,
+}) => {
+  await asAdmin(page);
+  await page.request.post("/api/tags", { data: { name: "Gift", color: "#3b82f6" } });
+  const roles = await page.request
+    .get("/api/roles")
+    .then(
+      (r) =>
+        r.json() as Promise<
+          { items: { id: string; builtIn?: string }[] } | { id: string; builtIn?: string }[]
+        >,
+    );
+  const all = Array.isArray(roles) ? roles : roles.items;
+  // A non-admin role: an admin reads every tag, and the last check needs one that can't.
+  const roleId = (all.find((r) => r.builtIn === "editor") ?? all[0]).id;
+  const user = await page.request
+    .post("/api/users", {
+      data: {
+        displayName: "Eva Editor",
+        email: "eva@example.com",
+        password: "correct horse",
+        roleId,
+      },
+    })
+    .then((r) => r.json() as Promise<{ id: string }>);
+
+  // The user's page: add an existing tag and create a new one, then Save.
+  await page.goto(`/users/${user.id}`);
+  await field(page).fill("Gift");
+  await pick(field(page), "Gift");
+  await act(page).click();
+  await expect(page.getByRole("button", { name: "Remove Gift" })).toBeVisible();
+  await field(page).fill("Fresh");
+  await expect(act(page)).toHaveText("Create");
+  await act(page).click();
+  await expect(page.getByRole("button", { name: "Remove Fresh" })).toBeVisible();
+  await saveChanges(page);
+  await expect(page.getByRole("status").filter({ hasText: /^Saved$/ })).toBeVisible();
+
+  // A reload shows both.
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Remove Gift" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Remove Fresh" })).toBeVisible();
+
+  // The list shows them, and the filter keeps only that user.
+  await page.goto("/settings/users");
+  const rowOf = (name: string) =>
+    page.locator("tbody tr").filter({ has: page.getByRole("link", { name, exact: true }) });
+  await expect(rowOf("Eva Editor").locator("[data-chip]")).toHaveCount(2);
+  const popover = await openFilter(page, "Tags");
+  await popover.getByRole("checkbox", { name: "Gift", exact: true }).check();
+  await popover.getByRole("button", { name: "Apply" }).click();
+  await expect(rowOf("Eva Editor")).toBeVisible();
+  await expect(rowOf("Ana Admin")).toHaveCount(0);
+
+  // A tag made on a user's page is user-only: not listed on a project's form.
+  const project = await page.request
+    .post("/api/projects", { data: { name: "Lamp" } })
+    .then((r) => r.json() as Promise<{ id: string }>);
+  await page.goto(`/projects/${project.id}/edit`);
+  await openSections(page, "Details");
+  await field(page).click();
+  await expect(page.getByRole("option", { name: "Fresh" })).toHaveCount(0);
+
+  // An editor's GET /api/tags does not have it: user tags are private to who manages users.
+  await page.request.post("/api/users", {
+    data: {
+      displayName: "Vic Viewer",
+      email: "vic@example.com",
+      password: "correct horse",
+      roleId,
+    },
+  });
+  await page.request.post("/api/auth/login", {
+    data: { email: "vic@example.com", password: "correct horse" },
+  });
+  const tags = await page.request
+    .get("/api/tags")
+    .then((r) => r.json() as Promise<{ name: string }[]>);
+  expect(tags.some((t) => t.name === "Fresh")).toBe(false);
+  expect(tags.some((t) => t.name === "Gift")).toBe(true);
+});
 
 test("tags edit: at 390 px nothing scrolls sideways", async ({ page, app }) => {
   const project = await seedProject(app.api, "Lamp");

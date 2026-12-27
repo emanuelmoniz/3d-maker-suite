@@ -9,7 +9,10 @@ import { ItemMissing } from "../../components/ItemMissing.tsx";
 import { PageHeader } from "../../components/PageHeader.tsx";
 import { SaveBar } from "../../components/SaveBar.tsx";
 import { Switch } from "../../components/Switch.tsx";
+import { TagList } from "../../components/TagList.tsx";
+import { TagPicker } from "../../components/TagPicker.tsx";
 import { useMe, useRights } from "../../lib/auth.ts";
+import { useTagEditor, useTagsOf } from "../../lib/tags.ts";
 import { mayAssign, useRoles, useUserActions, useUsers } from "../../lib/users.ts";
 import { AlertKindsEditor } from "./AlertKindsEditor.tsx";
 import { RightsEditor, same } from "./RightsEditor.tsx";
@@ -29,6 +32,11 @@ function UserForm({ user, roles }: { user: User; roles: Role[] }) {
   const own = useRights();
   const { patch } = useUserActions();
   const errorText = useUserError();
+  const tags = useTagEditor("user", user.id);
+  const tagsOf = useTagsOf("user");
+  // A failure of the user save or of the tags save, shown in the Save bar; busy covers both.
+  const [saveError, setSaveError] = useState<unknown>(null);
+  const [busy, setBusy] = useState(false);
   const initial: Draft = {
     displayName: user.displayName,
     email: user.email,
@@ -45,7 +53,7 @@ function UserForm({ user, roles }: { user: User; roles: Role[] }) {
   const self = user.id === me?.id;
   // Only the Admin role changes Admin-role accounts (the server says the same).
   const locked = !own?.admin && roles.find((r) => r.id === user.roleId)?.builtIn === "admin";
-  const dirty = !same(draft, initial);
+  const dirty = !same(draft, initial) || tags.dirty;
   // An Admin-role user takes only the device files override; the rest would be refused.
   const overrides = isAdminRole
     ? {
@@ -66,15 +74,23 @@ function UserForm({ user, roles }: { user: User; roles: Role[] }) {
       onSubmit={(e) => {
         e.preventDefault();
         setSaved(false);
-        patch.mutate(
-          {
+        setSaveError(null);
+        setBusy(true);
+        // mutateAsync, not mutate's callbacks: the tags wait for the user itself (as PrintFormPage
+        // does), and a failure of either shows in the bar.
+        patch
+          .mutateAsync({
             id: user.id,
             ...draft,
             permissions: overrides.permissions,
             projectRights: overrides.projectRights,
-          },
-          { onSuccess: () => setSaved(true) },
-        );
+          })
+          .then(async () => {
+            await tags.persist(user.id);
+            setSaved(true);
+          })
+          .catch((err) => setSaveError(err))
+          .finally(() => setBusy(false));
       }}
     >
       {locked && <p className="text-muted">{t("users:edit.adminOnly")}</p>}
@@ -130,6 +146,18 @@ function UserForm({ user, roles }: { user: User; roles: Role[] }) {
             <HintIcon text={t("users:edit.enabledHint")} />
           </div>
         )}
+        {locked ? (
+          <div className="sm:col-span-2">
+            <TagList tags={tagsOf(user.id)} />
+          </div>
+        ) : (
+          <TagPicker
+            type="user"
+            value={tags.value}
+            onChange={tags.onChange}
+            className="sm:col-span-2"
+          />
+        )}
       </section>
       {!isAdminRole && <HintIcon text={t("users:edit.rightsHint")} />}
       {role && (
@@ -165,10 +193,10 @@ function UserForm({ user, roles }: { user: User; roles: Role[] }) {
       {!locked && (
         <SaveBar
           dirty={dirty}
-          busy={patch.isPending}
+          busy={busy || patch.isPending}
           status={
-            patch.isError ? (
-              <span className="text-bad">{errorText(patch.error)}</span>
+            saveError ? (
+              <span className="text-bad">{errorText(saveError)}</span>
             ) : saved && !dirty ? (
               t("common:saveBar.saved")
             ) : undefined
