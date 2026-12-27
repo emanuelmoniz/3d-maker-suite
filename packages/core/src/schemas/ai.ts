@@ -38,3 +38,57 @@ export const aiConnectionSchema = aiConnectionInputSchema.omit({ apiKey: true })
 
 export type AiConnectionInput = z.infer<typeof aiConnectionInputSchema>;
 export type AiConnection = z.infer<typeof aiConnectionSchema>;
+
+/**
+ * A change: a field left out stays. `apiKey` left out keeps the stored key, `null` (or "") removes
+ * it. `isDefault: true` makes this one the default and clears the other.
+ */
+export const aiConnectionPatchSchema = aiConnectionInputSchema
+  .partial()
+  .extend({
+    apiKey: z.string().max(2000).nullable().optional(),
+    isDefault: z.literal(true).optional(),
+  })
+  .strict();
+
+/**
+ * Test or list models with the form's values. `id` uses that connection's stored key when no
+ * `apiKey` came, and only for the origin it was saved for (else 400 `key_needed`).
+ */
+export const aiConnectionProbeSchema = aiConnectionInputSchema
+  .pick({ protocol: true, baseUrl: true, model: true })
+  .extend({ id: id.optional(), apiKey: z.string().max(2000).nullable().optional() });
+export const aiModelsProbeSchema = aiConnectionProbeSchema.partial({ model: true });
+
+/** A test or a models list that reached no answer gives the `IntegrationError` code, never detail. */
+const aiProbeError = z.object({ status: z.literal("error"), code: z.string() });
+export const aiTestResultSchema = z.discriminatedUnion("status", [
+  z.object({ status: z.literal("ok") }),
+  aiProbeError,
+]);
+export const aiModelsResultSchema = z.discriminatedUnion("status", [
+  z.object({ status: z.literal("ok"), models: z.array(z.string()) }),
+  aiProbeError,
+]);
+
+/** What a page asks before it shows an AI button: off, or the connections it may pick. */
+export const aiStatusSchema = z.object({
+  enabled: z.boolean(),
+  connections: z.array(
+    aiConnectionSchema.pick({
+      id: true,
+      name: true,
+      model: true,
+      local: true,
+      readsImages: true,
+      isDefault: true,
+    }),
+  ),
+});
+
+export type AiConnectionPatch = z.infer<typeof aiConnectionPatchSchema>;
+export type AiConnectionProbe = z.infer<typeof aiConnectionProbeSchema>;
+export type AiModelsProbe = z.infer<typeof aiModelsProbeSchema>;
+export type AiTestResult = z.infer<typeof aiTestResultSchema>;
+export type AiModelsResult = z.infer<typeof aiModelsResultSchema>;
+export type AiStatus = z.infer<typeof aiStatusSchema>;

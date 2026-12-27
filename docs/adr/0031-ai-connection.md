@@ -1,6 +1,6 @@
 # ADR-0031: The AI connection
 
-- Status: Accepted (2026-12-27, Plan 6.9.0 Step 1; Steps 1b and 3 extend it).
+- Status: Accepted (2026-12-27, Plan 6.9.0 Step 1; amended in Step 1b: the connections, their keys and rights; Step 3 extends it).
 - Date: 2026-12-27
 
 ## Context
@@ -15,7 +15,9 @@ People write project descriptions, translate them and tag projects by hand. A la
 - **A key never follows a redirect** (`redirect: "error"`). Timeouts: 20 s to the first byte of `models`; 5 minutes to the first byte of `run` (a local model loads first), then 60 s without a byte.
 - **"On your network" is a label.** `isLocalAddress(url)` tells a local address (localhost, loopback, private ranges, names with no dot, `.local`, `.lan`, `.home.arpa`, `.internal`) from a cloud one, so the screen can say where a run goes. It never grants or denies anything.
 - **A fixed list of tasks, each with its allowed facts.** The app only asks a model for a task it knows (a description, a translation, tags), and each task sends only the facts named for it, never a free prompt.
-- Steps 1b and 3 add to this ADR: the connections table and the key's address rule, the list of tasks and the facts each may send.
+- **Connections are rows, their keys encrypted** (Step 1b). Table `ai_connections` (a name, the protocol, the address, the model, whether it reads pictures, one default). A key is stored encrypted (ADR-0005) and an answer only says `hasKey`. Two rights: `settings.ai` sets the connections up, `ai.use` uses them; only the Admin role has them at first, because a cloud call costs money.
+- **A stored key only goes to the address it was saved for** (Step 1b). The key is stored with its address's origin. A save, a test or a models list whose address has another origin and no new key is refused (400 `key_needed`), so nobody with the form can send a saved key to an address of their own. Requests to `/api/ai` never log their body or query.
+- Step 3 adds to this ADR: the list of tasks and the facts each may send.
 
 ## Rejected options
 - **One SDK per vendor.** Each is a dependency, and the two protocols cover the vendors people use, local ones included.

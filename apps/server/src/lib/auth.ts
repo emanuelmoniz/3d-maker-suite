@@ -190,6 +190,10 @@ const RULES: [RegExp, string, Need][] = [
   // Pictures in either kind of template (6.5.0 Step 10): who edits one uploads, anyone may see them.
   [p("template-images"), "R", SESSION],
   [p("template-images"), "W", either(at("costs", "manage"), on("settings.emails"))],
+  // ADR-0031: whoever may use the AI connections reads which there are; setting them up (and
+  // testing them, which may cost money) is Settings → AI.
+  [/^\/api\/ai\/status$/, "GET", either(on("ai.use"), on("settings.ai"))],
+  [p("ai"), "*", on("settings.ai")],
   [p("costs|orders|clients"), "R", at("costs", "read")],
   [p("costs|orders|clients"), "W", at("costs", "write")],
   [p("stats"), "R", at("stats", "read")],
@@ -298,6 +302,7 @@ const KEYS: Record<string, Need> = Object.fromEntries([
     "deviceFolderMaxMb",
   ),
   ...keys(on("settings.server"), "updateChannel", "tagsEnabled"),
+  ...keys(on("settings.ai"), "aiEnabled"),
   ...keys(on("settings.backup"), "backupAuto", "backupKeep"),
   ...keys(
     on("settings.logs"),

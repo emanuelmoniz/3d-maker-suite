@@ -29,7 +29,7 @@ Only the plan in progress lives here. Earlier plans: 6.7.0 is in its release com
 | 4 | Project info: write the README with AI, improve, shorten and translate it | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 3 | AI tasks: what is sent, the prompts and the streamed answer | todo | none | - | Opus | High | Opus | High |
 | 2 | Settings → AI: the connections | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
-| 1b | AI connections: table, encrypted keys, rights and API | todo | none | - | Opus | High | Opus | High |
+| 1b | AI connections: table, encrypted keys, rights and API | ✅ verified | none | - | Opus | High | Opus | High |
 | 1 | AI connection: the two protocols (core interface and adapter) | ✅ verified | none | - | Sonnet | High | Opus | High |
 
 <!-- steps:end -->
@@ -80,7 +80,7 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 - Round 1 · verified · small fixes · ADR-0031 states the fixed list of tasks as a decision
 
 ### Step 1b - AI connections: table, encrypted keys, rights and API
-**Status:** todo
+**Status:** verified
 **Local builder:** none (secrets, rights and a migration) · **Claude builder:** Opus · High · **Verifier:** Opus · High
 **Needs:** Step 1
 **Read first:** `docs/adr/0005-secrets-storage.md` · `apps/server/src/integrations/secrets.ts` · `packages/host/src/secrets.ts` (`encrypt`, `readStored`) · `packages/core/src/schemas/roles.ts` · `apps/server/src/lib/auth.ts` (`RULES`, `KEYS`) · `packages/db/migrations/0156_settings_emails.sql` · `apps/server/src/lib/requestLog.ts` (`NO_CONTENT`, `SECRET_KEY`)
@@ -100,7 +100,8 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 **Commit:** `feat(ai): connections with encrypted keys and their rights`
 **Handoff:** -
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · clean · nothing
 
 ### Step 2 - Settings → AI: the connections
 **Status:** todo

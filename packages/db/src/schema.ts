@@ -1,4 +1,5 @@
 import {
+  AI_PROTOCOLS,
   ALERT_KINDS,
   ALERT_MODULES,
   ALERT_SEVERITIES,
@@ -132,6 +133,31 @@ export const integrations = sqliteTable("integrations", {
   lastError: text(),
   ...timestamps,
 });
+
+/** A model server the app asks for text (ADR-0031, 6.9.0 Step 1b). */
+export const aiConnections = sqliteTable(
+  "ai_connections",
+  {
+    id: id(),
+    name: text().notNull(),
+    protocol: text({ enum: AI_PROTOCOLS }).notNull(),
+    baseUrl: text().notNull(),
+    model: text().notNull(),
+    readsImages: integer({ mode: "boolean" }).notNull().default(false),
+    isDefault: integer({ mode: "boolean" }).notNull().default(false),
+    /**
+     * AES-256-GCM blob `{ v, iv, tag, data }` (ADR-0005) of `{ apiKey, origin }`: the key and the
+     * address origin it was saved for. Never returned by the API.
+     */
+    secrets: text(),
+    ...timestamps,
+  },
+  (t) => [
+    // At most one default.
+    uniqueIndex("ai_connections_default_uq").on(t.isDefault).where(sql`${t.isDefault} = 1`),
+    check("ai_connections_protocol_ck", oneOf(t.protocol, AI_PROTOCOLS)),
+  ],
+);
 
 // Sync policy per integration + type. Sparse: a type without a row follows core's `defaultPolicy`,
 // so a row appears when the user changes it or its first run finishes.

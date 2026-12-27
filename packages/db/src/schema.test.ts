@@ -3717,3 +3717,44 @@ describe("migration 0183", () => {
       .run();
   });
 });
+
+describe("migration 0184", () => {
+  it("adds ai_connections with one default, and both AI rights: Admin on, every other role off (6.9.0 Step 1b)", () => {
+    const now = migrateAcross(183, (sqlite) => {
+      sqlite.exec(
+        "insert into roles (id, name, permissions, project_rights, created_at, updated_at) values ('own', 'Own', '{\"settings.server\":true}', '{}', 'x', 'x')",
+      );
+    });
+    const ai = Object.fromEntries(
+      now
+        .select()
+        .from(s.roles)
+        .all()
+        .map((r) => {
+          const p = r.permissions as Record<string, unknown>;
+          return [r.builtIn ?? r.id, [p["settings.ai"], p["ai.use"]]];
+        }),
+    );
+    expect(ai).toEqual({
+      admin: [true, true],
+      editor: [false, false],
+      viewer: [false, false],
+      own: [false, false],
+    });
+    const add = (id: string, isDefault: boolean) =>
+      now
+        .insert(s.aiConnections)
+        .values({ id, name: id, protocol: "openai", baseUrl: "http://x", model: "m", isDefault })
+        .run();
+    add("a", true);
+    add("b", false);
+    expect(() => add("c", true)).toThrow(/UNIQUE/);
+    expect(() =>
+      now.$client
+        .prepare(
+          "insert into ai_connections (id, name, protocol, base_url, model, created_at, updated_at) values ('d', 'd', 'gemini', 'http://x', 'm', 'x', 'x')",
+        )
+        .run(),
+    ).toThrow(/CHECK/);
+  });
+});

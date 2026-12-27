@@ -1,6 +1,6 @@
 # ADR-0016: Roles, permissions and alerts per user
 
-- Status: Accepted (Plan 5.1.0 Step 6; partly supersedes ADR-0012). Amended by ADR-0020: a `catalog` module permission takes the catalog writes from `printers` and `filament`, and replaces `presets.manage` (ADR-0017). Amended by ADR-0021: five `machine.*` switches and a `presets` module permission. Amended in 6.4.0 Step 9: a `printers.loadSpools` switch for loading spools into printers. Amended in 6.4.0 Step 19: a `settings.emails` switch for the mail server and the email templates.
+- Status: Accepted (Plan 5.1.0 Step 6; partly supersedes ADR-0012). Amended by ADR-0020: a `catalog` module permission takes the catalog writes from `printers` and `filament`, and replaces `presets.manage` (ADR-0017). Amended by ADR-0021: five `machine.*` switches and a `presets` module permission. Amended in 6.4.0 Step 9: a `printers.loadSpools` switch for loading spools into printers. Amended in 6.4.0 Step 19: a `settings.emails` switch for the mail server and the email templates. Amended in 6.9.0 Step 1b: `settings.ai` and `ai.use` switches for the AI connections (ADR-0031).
 - Date: 2026-11-02
 
 ## Context
@@ -44,6 +44,8 @@ The table is today's role × prefix table (ADR-0012) and the rules `can()` adds 
 | `settings.logs` | `/logs`; keys `logActive`, `logLevels`, `logDetail`, `logModules`, `logRetentionDays`, `logMaxEntries`, `logRotation`, `logSizeWarningMb` (6.8.0 Step 46: types plus a detail level) | on | off | off |
 | `settings.branding` | `/branding` writes; keys `appName`, `brandShowName` | on | off | off |
 | `settings.alerts` | `/alerts/channels` (the ntfy server; the mail server is `settings.emails` since 6.4.0 Step 19); keys `lowSpoolGrams`, `maintenanceLeadDays`, `maintenanceLeadHours`, `maintenanceLeadPrints` | on | off | off |
+| `settings.ai` | `/ai` (the AI connections: set up, test, list models; 6.9.0 Step 1b, ADR-0031); key `aiEnabled` | on | off | off |
+| `ai.use` | `GET /ai/status`, and the AI tasks of later steps (a cloud call costs money, so an admin gives it out; 6.9.0 Step 1b) | on | off | off |
 | `users.manage` | `/users`, `/roles`. `GET /users` also with `projects` manage, for a root's picked editors | on | off | off |
 
 *Amended by ADR-0020: catalog writes (`/brands`, `/printer-models`, `/machine-profiles`, `/print-profiles`, `/filament/profiles`, `/filament-brands`, `/filament-materials`) move from `printers` and `filament` manage to a new `catalog` module (none · read · write · manage), which also replaces `presets.manage`. Their reads stay open to `printers` or `filament` read, for the pickers.*

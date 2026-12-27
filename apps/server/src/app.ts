@@ -73,6 +73,7 @@ import { useDeviceFiles } from "./projects/rootFs.ts";
 import { createProjectScanner } from "./projects/scanner.ts";
 import { createSliceQueue, useSliceWorkers } from "./projects/sliceQueue.ts";
 import { accessoriesRoutes } from "./routes/accessories.ts";
+import { aiRoutes } from "./routes/ai.ts";
 import { alertsRoutes } from "./routes/alerts.ts";
 import { authRoutes } from "./routes/auth.ts";
 import { backupsRoutes } from "./routes/backups.ts";
@@ -674,6 +675,7 @@ export async function buildApp(
   await app.register(documentTemplatesRoutes(db, dataDir), { prefix: "/api/document-templates" });
   await app.register(emailTemplatesRoutes(db, dataDir), { prefix: "/api/email-templates" });
   await app.register(emailsRoutes(db, dataDir, key), { prefix: "/api/emails" });
+  await app.register(aiRoutes(db, key), { prefix: "/api/ai" });
   await app.register(statsRoutes(db), { prefix: "/api/stats" });
   // Devices pull the changes when told; one nudge for a burst of them.
   let nudge: NodeJS.Timeout | undefined;

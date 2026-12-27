@@ -144,6 +144,10 @@ const MATRIX: Record<string, [viewer: string, editor: string]> = {
   // ADR-0020: Sources settings and the catalog source are catalog manage (Admin by 0103).
   "/api/catalog/sources": ["R", "R"],
   "/api/docs": ["-", "-"],
+  // ADR-0031 (6.9.0 Step 1b): Settings → AI and `ai.use` are the Admin role's only.
+  "/api/ai/connections": ["-", "-"],
+  "/api/ai/connections/test": ["-", "-"],
+  "/api/ai/status": ["-", "-"],
   "/api/not-yet-in-the-table": ["-", "-"],
 };
 

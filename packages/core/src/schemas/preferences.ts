@@ -123,6 +123,8 @@ const shape = {
   dashboardLayout: z.array(dashboardWidgetSchema),
   /** Off only hides tags in the UI: data, API, backups and exports stay. */
   tagsEnabled: z.boolean(),
+  /** The AI connections (ADR-0031): off hides every AI button; the connections stay. */
+  aiEnabled: z.boolean(),
   /**
    * Off: the no-users mode (host guard, `APP_PASSWORD`); users and roles stay. Turning it back on
    * ends every session, so the next request signs in.
@@ -229,6 +231,7 @@ export const PREFERENCE_DEFAULTS: z.infer<typeof preferencesSchema> = {
     "Other",
   ],
   tagsEnabled: true,
+  aiEnabled: false,
   accountsEnabled: true,
   hubEnabled: false,
   hubDeleteGuard: 20,

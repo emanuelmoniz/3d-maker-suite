@@ -41,8 +41,11 @@ export interface RequestLine {
 
 const SECRET_KEY =
   /password|passcode|token|secret|api[-_]?key|authorization|cookie|credential|private|^code$/i;
-/** Sign-ins, setup and the email history: no body, changed keys or query (ADR-0027). */
-const NO_CONTENT = /^\/api\/(auth|setup|emails)(\/|\?|$)/;
+/**
+ * Sign-ins, setup, the email history and the AI connections (their keys, ADR-0031): no body,
+ * changed keys or query (ADR-0027).
+ */
+const NO_CONTENT = /^\/api\/(auth|setup|emails|ai)(\/|\?|$)/;
 const MAX_STRING = 500;
 const MAX_DEPTH = 6;
 const MAX_NAME = 80;
