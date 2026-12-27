@@ -1,6 +1,6 @@
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "./fixtures.ts";
 import { asAdmin, pick } from "./helpers.ts";
 
@@ -50,6 +50,18 @@ const connections = async (page: Page) =>
   (await page.request.get("/api/ai/connections")).json() as Promise<Connection[]>;
 
 const row = (page: Page, name: string) => page.getByRole("row").filter({ hasText: name });
+
+/** The text of `el` sits on one line: every client rect shares the same top. */
+const lineCount = (el: Locator) =>
+  el.evaluate((node) => {
+    const r = document.createRange();
+    r.selectNodeContents(node);
+    return new Set([...r.getClientRects()].map((b) => Math.round(b.top))).size;
+  });
+
+/** The dialog doesn't scroll sideways. */
+const noSidewaysScroll = (el: Locator) =>
+  el.evaluate((node) => node.scrollWidth <= node.clientWidth);
 
 test("ai settings: add a local connection, load its models, test it, and save it", async ({
   page,
@@ -138,6 +150,38 @@ test("ai settings: the saved key stays when the edit leaves it out, and Delete r
     await model.close();
   }
 });
+
+for (const width of [1280, 390]) {
+  test(`ai settings: the connection dialog's buttons stay on one line at ${width} px`, async ({
+    page,
+  }) => {
+    const model = await modelServer();
+    try {
+      await asAdmin(page);
+      await page.request.post("/api/ai/connections", {
+        data: {
+          name: "One line",
+          protocol: "openai",
+          baseUrl: model.url,
+          model: "llama3",
+          readsImages: false,
+          apiKey: KEY,
+        },
+      });
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto("/settings/ai");
+      await row(page, "One line").getByRole("button", { name: "Edit" }).click();
+      const dialog = page.getByRole("dialog");
+      // The button keeps its text on one line; the field beside it gives up the space.
+      expect(await lineCount(dialog.getByRole("button", { name: "Load models" }))).toBe(1);
+      expect(await lineCount(dialog.getByRole("button", { name: "Remove key" }))).toBe(1);
+      // The dialog doesn't scroll sideways.
+      await expect(noSidewaysScroll(dialog)).resolves.toBe(true);
+    } finally {
+      await model.close();
+    }
+  });
+}
 
 test("ai settings: the tab is gone without the right", async ({ page }) => {
   await asAdmin(page);

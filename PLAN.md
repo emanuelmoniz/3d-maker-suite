@@ -25,7 +25,7 @@ Only the plan in progress lives here. Earlier plans: 6.7.0 is in its release com
 | 6b | Publishing: MakerWorld's rules | todo | Qwen | high | Sonnet | Medium | Opus | High |
 | 6 | Publishing: a platform's definition and its checks (core) | todo | none | - | Opus | High | Opus | High |
 | 5d | The AI switch in Settings → General, below Hub: off hides the AI tab and turns every AI function off | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
-| 5c | Add connection: "Load models" stays on one line | todo | Qwen | low | Haiku | Low | Sonnet | Medium |
+| 5c | Add connection: "Load models" stays on one line | ✅ verified | Qwen | low | Haiku | Low | Sonnet | Medium |
 | 5b | Settings: the (i) of a switch lines up with its label | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 5k | Tags on users | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 5j | Tags on quotes and orders | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
@@ -489,7 +489,7 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 - Round 1 · verified · clean · nothing to fix; alignment measured by the new e2e at 1280 and 390 px (no extra screenshots)
 
 ### Step 5c - Add connection: "Load models" stays on one line
-**Status:** todo
+**Status:** verified
 **Local builder:** Qwen · low · **Claude builder:** Haiku · Low · **Verifier:** Sonnet · Medium
 **Needs:** Step 2
 **Read first:** `apps/web/src/pages/settings/AiPage.tsx` (`ConnectionDialog`, its Key and Model fields) · `e2e/ai-settings.e2e.ts`
@@ -506,7 +506,8 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 **Commit:** `fix(ai): keep the connection dialog's buttons on one line`
 **Handoff:** -
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · clean · nothing (diff and checks reviewed; dialog not re-screenshotted, the change is one class and the e2e asserts one-line text at 1280 and 390 px)
 
 ### Step 5d - The AI switch in Settings → General, below Hub: off hides the AI tab and turns every AI function off
 **Status:** todo

@@ -187,7 +187,12 @@ function ConnectionDialog({
               onChange={(e) => setKey(e.target.value)}
             />
             {hasKey && (
-              <Button type="button" variant="ghost" onClick={() => setRemoveKey((v) => !v)}>
+              <Button
+                type="button"
+                variant="ghost"
+                className="shrink-0"
+                onClick={() => setRemoveKey((v) => !v)}
+              >
                 {removeKey ? t("ai:keepKey") : t("ai:removeKey")}
               </Button>
             )}
@@ -206,7 +211,12 @@ function ConnectionDialog({
               required
               className={inputClass}
             />
-            <Button type="button" busy={loadModels.isPending} onClick={runModels}>
+            <Button
+              type="button"
+              busy={loadModels.isPending}
+              className="shrink-0"
+              onClick={runModels}
+            >
               {t("ai:loadModels")}
             </Button>
           </div>
