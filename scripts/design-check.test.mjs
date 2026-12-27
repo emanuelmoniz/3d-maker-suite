@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checkFile } from "./design-check.mjs";
+import { checkFile, undocumentedComponents } from "./design-check.mjs";
 
 const rulesOf = (path, text) => checkFile(path, text).map((f) => f.rule);
 
@@ -84,5 +84,48 @@ describe("checkFile", () => {
         '  <div className="rounded-md rounded-t-lg shadow-lg bg-black/60" />',
       ),
     ).toEqual([]);
+  });
+});
+
+describe("menu-trigger", () => {
+  const line = '  <Menu label="x" triggerClass="h-8 px-2">';
+
+  it("fails triggerClass in a page and in a component", () => {
+    expect(rulesOf("apps/web/src/pages/x.tsx", line)).toEqual(["menu-trigger"]);
+    expect(rulesOf("apps/web/src/components/Other.tsx", line)).toEqual(["menu-trigger"]);
+  });
+
+  it("passes in Menu.tsx and with design-ok", () => {
+    expect(rulesOf("apps/web/src/components/Menu.tsx", line)).toEqual([]);
+    expect(
+      rulesOf(
+        "apps/web/src/pages/x.tsx",
+        `// design-ok: a nav row
+${line}`,
+      ),
+    ).toEqual([]);
+    expect(rulesOf("apps/web/src/pages/x.tsx", `${line} // design-ok: a nav row`)).toEqual([]);
+  });
+});
+
+describe("undocumentedComponents", () => {
+  const dir = "apps/web/src/components/";
+
+  it("fails a component no design doc names, and passes one that is named", () => {
+    const files = [`${dir}Menu.tsx`, `${dir}Swatch.tsx`];
+    expect(undocumentedComponents(files, "## Menu Source: Menu.tsx")).toEqual(["Swatch"]);
+    expect(undocumentedComponents(files, "## Menu ## Swatch")).toEqual([]);
+  });
+
+  it("does not count a name inside a longer word", () => {
+    expect(undocumentedComponents([`${dir}Menu.tsx`], "the AiMenu and MenuItems")).toEqual([
+      "Menu",
+    ]);
+    expect(undocumentedComponents([`${dir}Menu.tsx`], "a `Menu` with text")).toEqual([]);
+  });
+
+  it("leaves tests and files outside the components folder out", () => {
+    const files = [`${dir}Menu.test.tsx`, `${dir}richText/Toolbar.tsx`, "apps/web/src/pages/X.tsx"];
+    expect(undocumentedComponents(files, "")).toEqual([]);
   });
 });

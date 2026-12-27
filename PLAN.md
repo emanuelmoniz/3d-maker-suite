@@ -36,7 +36,7 @@ Only the plan in progress lives here. Earlier plans: 6.7.0 is in its release com
 | 5e | A tag is a pill in its own color, without the bullet | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 4e | See and change the prompt before it is sent, for every AI task | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 4d | AI runs take the prompt the person edited (API) | todo | none | - | Sonnet | High | Opus | High |
-| 4c | The design system can't be missed: every component documented, checked and looked at | todo | none | - | Sonnet | High | Opus | High |
+| 4c | The design system can't be missed: every component documented, checked and looked at | ✅ verified | none | - | Sonnet | High | Opus | High |
 | 4b | The AI buttons of the project form, "AI Info" and "AI Tags": real buttons of the design system | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 5 | Suggest project tags with AI, accept or reject each one | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 4 | Project info: write the README with AI, improve, shorten and translate it | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
@@ -232,7 +232,7 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 - Round 1 · verified · small fixes · design.json indent and biome import order/format
 
 ### Step 4c - The design system can't be missed: every component documented, checked and looked at
-**Status:** todo
+**Status:** verified
 **Local builder:** none (writes the rules the builders and verifiers follow) · **Claude builder:** Sonnet · High · **Verifier:** Opus · High
 **Needs:** Step 4b
 **Read first:** `docs/design/README.md` · `docs/design/components.md` · `scripts/design-check.mjs` and its test · `.claude/skills/plan-step/SKILL.md`, `.claude/skills/build-step/SKILL.md`, `.claude/skills/verify-step/SKILL.md` · `docs/dev/builder.md` · CLAUDE.md "Golden rules"
@@ -252,7 +252,8 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 **Commit:** `docs(design): every component documented, checked and looked at`
 **Handoff:** -
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · small fixes · components.md: Tags section said the color goes through `ColorChip` (it is an inline style), Menu section names the `menu-trigger` rule, a missing blank line; no screen changed, so none looked at; probed a new undocumented component and a page `triggerClass`: both fail
 
 ### Step 4d - AI runs take the prompt the person edited (API)
 **Status:** todo

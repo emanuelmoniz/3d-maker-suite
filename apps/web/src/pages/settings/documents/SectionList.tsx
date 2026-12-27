@@ -228,6 +228,7 @@ export function SortableSections<S extends Item>({
         {addable.length > 0 && (
           <Menu
             label={addLabel}
+            /* design-ok: a compact add trigger inside a section list header */
             triggerClass="h-8 gap-1 px-2 text-sm font-medium"
             trigger={
               <>

@@ -34,7 +34,8 @@ Don't trust its Handoff: read the diff and run the checks yourself.
 - Check against CLAUDE.md's golden rules:
   - no text in components (only `t()`), no sentences glued from pieces, `_one`/`_other` plurals,
     `lib/format.ts` for numbers, money and dates;
-  - lists are `DataTable` with filters in the headers; dropdowns are `Combobox`; hints use the (i) icon;
+  - lists are `DataTable` with their search, filters and sort in the **Filters & Order** card above the list; dropdowns are `Combobox`; hints use the (i) icon;
+  - every control is a component of `docs/design/components.md` with one of its variants (anything clickable with a text is a `Button`, a `Menu` with `text`, or a link), and a new or changed component has its section there;
   - canonical Tailwind: run getDiagnostics on the changed `.tsx` files if the tool is available;
   - core and apps import no vendor adapter outside the two registries; types come from the zod schemas;
   - DB changes have a generated migration, and no applied migration was edited;
@@ -43,6 +44,10 @@ Don't trust its Handoff: read the diff and run the checks yourself.
   - tests cover the new behaviour, and none was skipped, deleted or loosened (`.skip`, `.only`, a
     weaker `expect`, a longer timeout written into a test);
   - docs follow the code: the wiki page and screenshots, and the docs the step's Docs line names.
+- **Look at the screens** the step changed: open each at 1280 and 390 px, in light and dark, with Playwright
+  screenshots saved outside the repo, and compare every new control with the same kind of control on that
+  page. A control that doesn't match the design system is a reason to fix it (small) or send the step back
+  (structural). A step that changes no screen skips this. Name what you looked at in the Verify log line.
 - Run the step's **Checks** command yourself (PowerShell, `C:\3d-maker-suite`), with CLAUDE.md's
   timeout rules.
 - A failure that comes from a **later** built step isn't this step's: don't fix it here. Add it to

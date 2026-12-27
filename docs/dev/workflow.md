@@ -34,9 +34,9 @@ their Local builder, Claude builder and Verifier. The skills update it; after ch
 | Stage | Where | Before the command | Command | You get |
 |---|---|---|---|---|
 | Plan | Claude profile | `/model opus`, `/effort high` | `/plan-step <request or list>` | One or more steps in `PLAN.md`, committed |
-| Build | **Qwen local** profile (Claude profile with the Claude builder when Qwen isn't running, or Local builder is `none`) | Qwen server running; `/clear`; `/effort <Local builder level>` | `/build-step N` | A `wip(…)` commit and a Handoff in the step |
+| Build | **Qwen local** profile (Claude profile with the Claude builder when Qwen isn't running, or Local builder is `none`) | Qwen server running; `/clear`; `/effort <Local builder level>` | `/build-step N` | A `wip(…)` commit and a Handoff in the step; the builder has looked at each changed screen (1280 and 390 px, light and dark) |
 | A batch, by itself | Any terminal (`C:\3d-maker-suite`) | Clean tree on `dev` | `pnpm step run build 13,14` / `verify …` / `pipeline …` | The same commands, one fresh session per step: see [Run a batch by itself](#run-a-batch-by-itself) |
-| Verify | Claude profile | `/clear`; `/model <Verifier>`; `/effort <Verifier level>` | `/verify-step N` | One conventional commit, or `rework` with a Fix list |
+| Verify | Claude profile | `/clear`; `/model <Verifier>`; `/effort <Verifier level>` | `/verify-step N` | One conventional commit, or `rework` with a Fix list; the verifier has looked at the changed screens too (a control that doesn't match the design system is a reason to fix or send back) |
 | Release | Claude profile | At least one step `verified` since the last release | `/release alpha X.Y.Z-alpha.N` or `/release stable X.Y.Z` | Tag, pushed branches, GitHub release with the verified steps; the others stay open |
 
 **Two builders.** Every step names a **Local builder** (Qwen) and a **Claude builder**:

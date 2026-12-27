@@ -82,6 +82,9 @@ For each step, find with Grep/Glob and short reads:
     `Sonnet · High` (the same defaults `pnpm step` uses for steps written before both were named).
     With Local builder `none`, choose for the step: `Sonnet · High` by default, `Opus · High` for a
     big or subtle one.
+- **Components in the Scope:** for every new control, the Scope names the component and its variant
+  ("a secondary `Button`", "`Menu` with `text`", "a `Combobox`"), never only "a button". The names are in
+  `docs/design/components.md`; a control with no component there needs its section in the same step.
 - **Verifier:** `Sonnet · Medium` by default; `Opus · High` for big or risky steps.
 - Models are `Opus`, `Sonnet`, `Haiku` or `Fable`, levels `Low`, `Medium`, `High`, `Xhigh` or `Max`
   (Qwen's in lower case): `pnpm step run` passes them to `claude --model` and `--effort`, and stops

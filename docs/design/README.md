@@ -22,7 +22,10 @@ type style, the buttons, fields, badges, notices and shapes, with sample data, i
    the accent (what you can act on) and on state (`ok`, `warn`, `bad`). A page is never decorated.
 2. **One way to do each thing.** Every list is a `DataTable`, every pick list a `Combobox`, every page
    saves with the one `SaveBar`, every hint is an (i) icon, every request button uses `busy`. A new page
-   copies an existing one (docs/dev/builder.md); it never invents its own layout.
+   copies an existing one (docs/dev/builder.md); it never invents its own layout. Every control on a screen
+   is a component of [components.md](components.md) with one of its variants; anything clickable with a
+   text is a `Button`, a `Menu` with `text`, or a link; a new or changed component gets its section in
+   the same commit.
 3. **Mobile first, keyboard always.** Layouts start at phone width and grow; every control is reachable
    by keyboard and shows the accent focus ring.
 4. **Brand-agnostic.** Printer vendors never style the app: no vendor colours, logos or thumbnails in

@@ -35,6 +35,11 @@ it is cut off and its planning is lost:
 5. **Build.** Do the **Scope** items, the **i18n** keys, the **Tests** and the **Docs**, in that order,
    copying the patterns the step names. Use Edit for existing files. In `rework`: do only the Fix list
    and tick each item you did (`- [x]`).
+5b. **Look at it.** A step that changes a screen: open each changed screen at 1280 and 390 px, in light and
+   dark, with Playwright screenshots saved outside the repo (a temp folder), and look at them. Compare every
+   new control with the same kind of control on that page (a button next to its buttons, a menu trigger
+   next to its menus): the same component, the same look. Anything that doesn't match the design system
+   (`docs/design/components.md`) is fixed now. A step that changes no screen skips this.
 6. **Check.** Run the step's **Checks** command (PowerShell, from `C:\3d-maker-suite`). If the getDiagnostics tool is available, run it on the `.tsx`
    files you changed and fix the Tailwind warnings too.
    - A failure: fix it and run the checks again.

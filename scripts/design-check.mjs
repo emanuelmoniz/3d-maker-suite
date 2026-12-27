@@ -1,7 +1,8 @@
 // Checks the design system's rules on apps/web/src (docs/design/foundations.md): no palette colours,
 // no raw `<select>`, `<button>`/`<textarea>` instead of Button/Textarea, `<input>` without
 // inputClass, arbitrary values and retired classes when a token exists. A line is exempt when it, or
-// the line above it, contains `design-ok:`. Run: pnpm design:check.
+// the line above it, contains `design-ok:`. Also: every component in apps/web/src/components must be
+// named in a file of docs/design/ (rule `undocumented`). Run: pnpm design:check.
 import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -58,7 +59,33 @@ const rules = [
     test: (line) => line.includes("[var(--"),
     hint: "a token utility exists for it",
   },
+  {
+    name: "menu-trigger",
+    test: (line, ctx) =>
+      line.includes("triggerClass=") && ctx.path !== "apps/web/src/components/Menu.tsx",
+    hint: "use Menu's `text` (a secondary Button with a chevron); a trigger that needs its own look says why with `design-ok: <reason>`",
+  },
 ];
+
+const COMPONENTS_DIR = "apps/web/src/components/";
+
+/**
+ * Components (top-level `apps/web/src/components/*.tsx`, tests aside) that no design doc names.
+ * `files` are repo-relative paths with forward slashes; `docsText` is every `docs/design/*.md` joined.
+ * A name counts as a whole word: `Menu` is not found inside `AiMenu`.
+ */
+export function undocumentedComponents(files, docsText) {
+  return files
+    .filter(
+      (f) =>
+        f.startsWith(COMPONENTS_DIR) &&
+        f.endsWith(".tsx") &&
+        !f.endsWith(".test.tsx") &&
+        !f.slice(COMPONENTS_DIR.length).includes("/"),
+    )
+    .map((f) => f.slice(COMPONENTS_DIR.length, -".tsx".length))
+    .filter((name) => !new RegExp(`(?<![A-Za-z0-9_])${name}(?![A-Za-z0-9_])`).test(docsText));
+}
 
 /** Each `<input` tag's start index and its text, up to the `>` that closes it. */
 function inputTags(text) {
@@ -129,6 +156,17 @@ function main() {
       console.error(`${f}:${line}  ${rule}  ${text}`);
       count++;
     }
+  const designDir = join(root, "docs/design");
+  const docsText = readdirSync(designDir)
+    .filter((f) => f.endsWith(".md"))
+    .map((f) => readFileSync(join(designDir, f), "utf8"))
+    .join("\n");
+  for (const name of undocumentedComponents(files, docsText)) {
+    console.error(
+      `${COMPONENTS_DIR}${name}.tsx  undocumented  no file of docs/design/ names ${name}: give it a section in components.md`,
+    );
+    count++;
+  }
   process.exit(count ? 1 : 0);
 }
 

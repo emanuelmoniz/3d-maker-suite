@@ -289,6 +289,7 @@ export function Toolbar({
             <Menu
               label={t("editor:block.label")}
               trigger={<MenuTrigger icon={Heading} text={blockLabel} />}
+              /* design-ok: toolbar trigger: the editor toolbar sets its own compact look */
               triggerClass={TRIGGER}
             >
               <button
@@ -361,6 +362,7 @@ export function Toolbar({
                 }
               />
             }
+            /* design-ok: toolbar trigger: the editor toolbar sets its own compact look */
             triggerClass={TRIGGER}
           >
             <button
@@ -455,6 +457,7 @@ export function Toolbar({
             <Menu
               label={t("editor:variable.insert")}
               trigger={<MenuTrigger icon={Braces} text={t("editor:variable.insert")} />}
+              /* design-ok: toolbar trigger: the editor toolbar sets its own compact look */
               triggerClass={TRIGGER}
             >
               <div className="grid max-h-80 gap-0.5 overflow-y-auto">
@@ -554,6 +557,7 @@ export function Toolbar({
             <Menu
               label={t("editor:table.borders")}
               trigger={<MenuTrigger icon={Square} />}
+              /* design-ok: toolbar trigger: the editor toolbar sets its own compact look */
               triggerClass={TRIGGER}
             >
               <button type="button" className={MENU_ITEM} onClick={() => setSides(RICH_CELL_SIDES)}>

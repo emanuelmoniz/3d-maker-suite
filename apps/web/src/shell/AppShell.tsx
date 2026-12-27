@@ -314,6 +314,7 @@ function UserMenu() {
   return (
     <Menu
       label={t("common:userMenu.label", { name: user.displayName })}
+      /* design-ok: the sidebar user menu is a nav row, not a button */
       triggerClass="h-9 w-full gap-3 px-2.5 text-muted hover:text-fg"
       trigger={
         <>

@@ -23,7 +23,7 @@ Source: `apps/web/src/components/Button.tsx`. The class string is exported as `b
 Several actions on one thing: native `<details>`, Enter/Space open it, a click outside, Escape or a pick closes it. The panel is fixed and follows the trigger, so a scrolling table doesn't clip it.
 
 - **A text trigger is always `text`**: `<Menu label text={<>…</>}>` draws a secondary `Button` (via `buttonClass`) with the text and a `ChevronDown`, as wide as its content, and the panel opens under its left edge. Never a text trigger styled by hand: a plain text with no border reads as a label, not a button.
-- The **"⋯" is the default** trigger (`MoreHorizontal`, `triggerClass` styles it).
+- The **"⋯" is the default** trigger (`MoreHorizontal`). `triggerClass` restyles a trigger; outside `Menu.tsx` it fails `pnpm design:check` (rule `menu-trigger`) unless a `design-ok: <reason>` comment above it says why (the editor toolbar, the sidebar user menu).
 - Items are ghost `Button`s with `justify-start`.
 
 Source: `apps/web/src/components/Menu.tsx`. Copy from: `AiMenu.tsx`.
@@ -236,3 +236,129 @@ A message box on a page: one bordered, tinted box with the text and any buttons 
 - No `role` of its own: a caller passes `role="alert"` or `role="status"` when the box had one.
 
 Source: `apps/web/src/components/Notice.tsx`.
+
+## Dates and times
+
+A date or time is typed in the format chosen in Settings, never a bare `type="date"` or `datetime-local`.
+
+- `DateInput`: a day. Works controlled or not; with `name` the form gets the ISO day, empty if the text is not a valid day in `min`..`max`.
+- `TimeInput`: a time of day, in the locale's 12 or 24 hour clock.
+- `DateTimeInput`: a day and a time as `yyyy-mm-ddThh:mm`.
+- `DateRangePicker`: a from and a to day for a filter (`{ from?, to? }`, ISO days).
+- Inside a `FormField`: `{(p) => <DateInput {...p} … />}`. Showing a date is `formatDate` from `lib/format.ts`.
+
+Source: `apps/web/src/components/DateInput.tsx`, `TimeInput.tsx`, `DateTimeInput.tsx`, `DateRangePicker.tsx`.
+
+## Cost fields
+
+The money and count fields of quotes, projects and print setups. They share one look so a figure is edited the same everywhere.
+
+- `DiscountFields`: a discount as a percent or an amount, with the type picked beside it.
+- `PlateCostFields`: a plate's cost items (labor, energy, …), each either "what the settings say" or an override.
+- `PrintsInput`: the "Prints" count of a file or plate, a whole number that never drops to 0 while it is being retyped.
+- A number that can be emptied is a `DecimalInput` (see [Input](#input)).
+
+Source: `apps/web/src/components/DiscountFields.tsx`, `PlateCostFields.tsx`, `PrintsInput.tsx`.
+
+## AI actions
+
+Anything that sends a text to the AI model goes through these two, so the person always sees what happens ([Patterns](patterns.md)).
+
+- `AiMenu`: the **AI Info** button of a text field, a `Menu` with `text`: Write a README, Improve, Shorten, Translate.
+- `AiDraftDialog`: the window with the model's answer (a draft): the connection used, the text, and Use, Try again or Cancel. Nothing is saved until the page's own Save.
+- A one-off AI action (**AI Tags**) is a `Button`; its answer goes through the same error texts.
+
+Source: `apps/web/src/components/AiMenu.tsx` and `AiDraftDialog.tsx`.
+
+## Tags
+
+A tag is a name with a color. Today a `TagChip` is a small pill with the color as a bullet before the name; `TagList` shows an item's tags, wrapping, and nothing at all while tags are switched off. `TagPicker` edits an item's tags in a form.
+
+- The tag's color comes from data, so it is an inline `style` (as in `ColorChip`), never a palette class.
+- In a list the tags go in their own column, as `TagList`.
+
+Source: `apps/web/src/components/TagList.tsx` (`TagChip`, `TagList`) and `TagPicker.tsx`.
+
+## Swatch and AccentField
+
+- `Swatch`: a filament color as a small square with a mid-gray edge, decorative (the text beside it says what it is). `lg` is the square of a print setup's slots. In a list a color is a `ColorChip`.
+- `AccentField`: the accent color pick in Settings: the five names plus **Custom**, which shows a color box under the `Combobox`.
+
+Source: `apps/web/src/components/Swatch.tsx` and `AccentField.tsx`.
+
+## Links and references
+
+Small pieces that point somewhere. Anything clickable with a text that goes to another page is one of these, a `Button` or a router link, never a bare `<a>` with its own classes.
+
+- `BackLink`: back in history when the app has some, else to a fixed route; the first thing in a `PageHeader` of a sub-page.
+- `HelpLink`: the Help icon that opens a section of the guide in a new tab. `PageHeader` draws it; a page rarely needs it alone.
+- `SettingsLink`: the link to a module's settings, shown only to who may open them (`useSettingsAccess`).
+- `ProjectRef`: a project's name linked to its page, or "Other project" for one the user can't see.
+- `ItemMissing`: the page of an item that is gone or private, with one text for both and a link back to its list.
+
+Source: `apps/web/src/components/BackLink.tsx`, `HelpLink.tsx`, `SettingsLink.tsx`, `ProjectRef.tsx`, `ItemMissing.tsx`.
+
+## Archive, restore and delete
+
+`ArchiveActions` is the one set of buttons for an item of any of the entities that can be archived (ADR-0018): Archive or Restore, and Delete, as buttons on its page or as icons in a list row (`compact`). A delete the server refuses names what uses the item (`Dependents`) and offers Archive instead. `ArchivedBadge` is the "Archived" `Badge`.
+
+Source: `apps/web/src/components/ArchiveActions.tsx`.
+
+## List bar and selection
+
+The parts `DataTable` is made of; a page uses `DataTable`, not these.
+
+- `ListBar`: the **Filters & Order** card above a list, built from the column settings.
+- `SelectionBar` and `SelectionResult`: the bar of ticked rows under it and a bulk change's result (`DataTable`'s `select` and `notice`).
+- `numberColumn`: the "#" column of a numbered list: the number, linked like the title.
+
+Source: `apps/web/src/components/ListBar.tsx`, `SelectionBar.tsx`, `NumberColumn.tsx`.
+
+## Root badges
+
+`RootStateBadge` says what state a project root is in; `RootMountBadges` adds "Rescanned only" (a network share) and "Read-only" (a read-only mount). Both are `Badge`s.
+
+Source: `apps/web/src/components/RootStateBadge.tsx`.
+
+## Text, pictures and documents
+
+- `Markdown`: a Markdown text as safe HTML (a README, a description); relative links and images go through `resolve`.
+- `ImageViewer`: the full-screen picture viewer (zoom, pan, next and previous), mounted only while open.
+- `PdfPreview` and `PdfPages`: a PDF's pages drawn with pdf.js (loaded when first shown), with zoom steps in the editor.
+- `VariableChips`: the click-to-insert `{{variables}}` of a template editor; `useVariableInsert` keeps the cursor's place.
+
+Source: `apps/web/src/components/Markdown.tsx`, `ImageViewer.tsx`, `PdfPreview.tsx`, `PdfPages.tsx`, `VariableChips.tsx`.
+
+## Email
+
+- `EmailListInput`: addresses as removable chips: Enter, a comma, a semicolon, leaving the field or a paste turns the text into chips. `invalidAddresses` names the ones to fix.
+- `SendEmailDialog`: the window that fills a template and sends a quote or an order by email (To, Cc, Bcc, subject, text); `SendQuoteDialog` and `SendOrderDialog` wrap it.
+
+Source: `apps/web/src/components/EmailListInput.tsx` and `SendEmailDialog.tsx`.
+
+## Quotes and print setup
+
+- `SliceSetup`: the plates of a project's or a quote's 3MF files with their printer, preset and filament slots, and each plate's slice state.
+- `CostBreakdown`: the pieces of a cost summary (`MaterialUsage`, `ProductionCost`, …): label and value rows, the total strong.
+- `ReviewLevelField`: the review level of prints recorded automatically (never, when unsure, always, or "use the default" that follows the level above, shown with whose it is).
+
+Source: `apps/web/src/components/SliceSetup.tsx`, `CostBreakdown.tsx`, `ReviewLevelField.tsx`.
+
+## BarSeries
+
+A bar chart of prints, hours or a total per period, with round-number ticks (`niceTicks`), value axes on both sides and a date and value tooltip (hover, tap, keyboard). Axis and grid colors are the `muted` and `border` tokens.
+
+Source: `apps/web/src/components/BarSeries.tsx`.
+
+## SystemInfo
+
+A machine's live CPU, memory, disks and addresses as one panel of meters with the same number of lines, and `SystemUpdated` for when it was read.
+
+Source: `apps/web/src/components/SystemInfo.tsx`.
+
+## CopyButton and Write
+
+- `CopyButton`: copies a one-time code; the result is announced in an `aria-live` region and shown for a moment, and a failure asks the person to select the code by hand.
+- `Write`: shows its children only to who has the permission (write, or a module's `level`) and only `when` that one thing can be changed. The server enforces the same; this hides dead buttons.
+
+Source: `apps/web/src/components/CopyButton.tsx` and `Write.tsx`.
