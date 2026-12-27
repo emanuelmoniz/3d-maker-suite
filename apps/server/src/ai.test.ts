@@ -472,6 +472,16 @@ describe("AI tasks", () => {
     expect((await ask("POST", "/api/ai/preview", runs()[1])).json().user).toContain("Kitchen");
   });
 
+  it("projectTags sends only the tags that can be used on projects (6.9.0 Step 5g)", async () => {
+    const tag = (name: string, entityTypes: string[]) =>
+      ask("POST", "/api/tags", { name, color: "#123456", entityTypes });
+    expect((await tag("Wholesale buyer", ["user"])).statusCode).toBe(201);
+    expect((await tag("Garden decor", ["project", "quote"])).statusCode).toBe(201);
+    const user = (await ask("POST", "/api/ai/preview", runs()[1])).json().user;
+    expect(user).toContain("Garden decor");
+    expect(user).not.toContain("Wholesale buyer");
+  });
+
   it("the preview is exactly what the model server receives, and the run streams the answer", async () => {
     for (const body of runs()) {
       const preview = (await ask("POST", "/api/ai/preview", body)).json();

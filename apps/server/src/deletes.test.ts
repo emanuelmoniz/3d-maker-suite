@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { BULK_ITEMS, inUseDetailsSchema } from "@3d-maker-suite/core";
+import { BUILT_IN_ROLE_IDS, BULK_ITEMS, inUseDetailsSchema } from "@3d-maker-suite/core";
 import { openDb, schema } from "@3d-maker-suite/db";
 import { and, eq, getTableName } from "drizzle-orm";
 import type { SQLiteColumn } from "drizzle-orm/sqlite-core";
@@ -10,6 +10,7 @@ import { buildApp } from "./app.ts";
 import type { Rights } from "./lib/auth.ts";
 import { dependentsOf, ITEMS } from "./lib/dependents.ts";
 import { readPreferences } from "./lib/preferences.ts";
+import { signedIn } from "./testRealDb.ts";
 import { insertPreset } from "./testSeed.ts";
 
 let db: ReturnType<typeof openDb>;
@@ -383,7 +384,10 @@ describe("what goes with an item", () => {
       .all()
       .filter((a) => !a.resolvedAt)
       .map((a) => a.task);
-  const tag = async (entityType: "printer" | "spool" | "project", entityId: string) => {
+  const tag = async (
+    entityType: "printer" | "spool" | "project" | "quote" | "order" | "user",
+    entityId: string,
+  ) => {
     const tagId = db
       .insert(schema.tags)
       .values({ name: unique("t"), color: "#000000" })
@@ -489,6 +493,30 @@ describe("what goes with an item", () => {
     expect((await del("orders", id)).statusCode).toBe(204);
     expect(db.select().from(schema.orderProjects).all()).toEqual([]);
     expect((await app.inject(`/api/projects/${projectId}`)).statusCode).toBe(200);
+  });
+
+  it("quote and order: their tags go (6.9.0 Step 5g)", async () => {
+    const quoteId = await quote();
+    const orderId = await order();
+    await tag("quote", quoteId);
+    await tag("order", orderId);
+    expect((await del("orders", orderId)).statusCode).toBe(204);
+    expect(db.select().from(schema.taggings).all()).toMatchObject([{ entityType: "quote" }]);
+    expect((await del("quotes", quoteId)).statusCode).toBe(204);
+    expect(db.select().from(schema.taggings).all()).toEqual([]);
+  });
+
+  it("user: their tags go (6.9.0 Step 5g)", async () => {
+    const { cookie } = await signedIn(db, app, "boss", {}, BUILT_IN_ROLE_IDS.admin);
+    const { user } = await signedIn(db, app, "gone", {});
+    await tag("user", user.id);
+    const res = await app.inject({
+      method: "DELETE",
+      url: `/api/users/${user.id}`,
+      headers: { cookie },
+    });
+    expect(res.statusCode, res.body).toBe(204);
+    expect(db.select().from(schema.taggings).all()).toEqual([]);
   });
 
   it("project: tags, plates and alerts go; so does its thumbnail", async () => {

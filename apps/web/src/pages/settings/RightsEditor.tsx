@@ -120,6 +120,7 @@ const GROUPS: { title: string; rows: Row[] }[] = [
     rows: [
       on("permissions", "hub.manage", "users:rights.hub", "users:rights.hubHint"),
       on("permissions", "settings.server", "users:rights.server", "users:rights.serverHint"),
+      on("permissions", "tags.manage", "users:rights.tags", "users:rights.tagsHint"),
       on("permissions", "settings.backup", "users:rights.backup", "users:rights.backupHint"),
       on("permissions", "settings.logs", "users:rights.logs", "users:rights.logsHint"),
       on("permissions", "settings.branding", "users:rights.branding", "users:rights.brandingHint"),

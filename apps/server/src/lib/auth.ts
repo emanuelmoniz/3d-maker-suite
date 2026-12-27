@@ -15,6 +15,7 @@ import {
   type PermissionSwitch,
   ROOT_HUB,
   receivedKinds,
+  type TaggableType,
   USER_PREFERENCE_KEYS,
 } from "@3d-maker-suite/core";
 import { type Db, schema } from "@3d-maker-suite/db";
@@ -75,17 +76,29 @@ const ADMIN_ROLE: Need = () => false;
 /** Write or manage on a module, or any on/off permission. */
 const ANY_WRITE: Need = (r) =>
   Object.values(r.permissions).some((v) => v === true || v === "write" || v === "manage");
-const TAG_MODULE: Record<string, PermissionModule> = {
-  project: "projects",
-  print: "prints",
-  spool: "filament",
-  printer: "printers",
-  accessory: "printers",
+/** Who reads and who changes the tags of each taggable type (6.9.0 Step 5g, ADR-0016). */
+const TAG_RIGHTS: Record<TaggableType, { read: Need; write: Need }> = {
+  project: { read: at("projects", "read"), write: at("projects", "write") },
+  print: { read: at("prints", "read"), write: at("prints", "write") },
+  spool: { read: at("filament", "read"), write: at("filament", "write") },
+  printer: { read: at("printers", "read"), write: at("printers", "write") },
+  accessory: { read: at("printers", "read"), write: at("printers", "write") },
+  quote: { read: at("costs", "read"), write: at("costs", "write") },
+  order: { read: at("costs", "read"), write: at("costs", "write") },
+  user: { read: on("users.manage"), write: on("users.manage") },
 };
+/** Types whose taggings only some callers read: the rest are read by everyone, as before. */
+const TAG_READ_LIMITED: readonly TaggableType[] = ["quote", "order", "user"];
 const TAGGED: Need = (r, m) => {
-  const module = TAG_MODULE[m?.[1] ?? ""];
-  return !!module && hasLevel(r.permissions, module, "write");
+  const rights = TAG_RIGHTS[m?.[1] as TaggableType];
+  return !!rights && rights.write(r);
 };
+/** Whether the caller may read the taggings of `type` (no user = the no-users mode, everything). */
+export const mayReadTags = (user: SessionUser | undefined, type: TaggableType) =>
+  !user ||
+  user.rights.admin ||
+  !TAG_READ_LIMITED.includes(type) ||
+  TAG_RIGHTS[type].read(user.rights);
 /** Bulk needs manage on the item's module, whatever one row of it needs (ADR-0018). */
 const BULK: Need = (r, m) => {
   const module = BULK_ITEMS[m?.[1] as BulkKind]?.module;
@@ -128,6 +141,11 @@ const RULES: [RegExp, string, Need][] = [
   // `POST /alerts/evaluate`.
   [p("alerts"), "W", ANY_WRITE],
   [/^\/api\/tags\/taggings\/([^/]+)\//, "W", TAGGED],
+  // 6.9.0 Step 5g: changing or deleting a tag is everyone's, so its own right; adding one stays
+  // with anyone who writes something (below).
+  [/^\/api\/tags\/usage$/, "*", on("tags.manage")],
+  [/^\/api\/tags\/[^/]+$/, "PATCH", on("tags.manage")],
+  [/^\/api\/tags\/[^/]+$/, "DELETE", on("tags.manage")],
   [p("tags"), "R", SESSION],
   [p("tags"), "W", ANY_WRITE],
   [/^\/api\/bulk\/([^/]+)$/, "POST", BULK],

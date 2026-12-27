@@ -652,7 +652,18 @@ export const printFilamentUsageSchema = z.object({
   suggestedSpoolId: id.nullable(),
 });
 
-export const tagSchema = z.object({ id, name: z.string().min(1), color: hexColor, ...timestamps });
+/** Where a tag can be used (6.9.0 Step 5g): at least one type, none twice. */
+export const tagEntityTypesSchema = z
+  .array(z.enum(TAGGABLE_TYPES))
+  .min(1)
+  .refine((v) => new Set(v).size === v.length, { message: "A type is listed twice" });
+export const tagSchema = z.object({
+  id,
+  name: z.string().min(1),
+  color: hexColor,
+  entityTypes: tagEntityTypesSchema,
+  ...timestamps,
+});
 export const taggingSchema = z.object({
   tagId: id,
   entityType: z.enum(TAGGABLE_TYPES),

@@ -276,7 +276,14 @@ export function DesignPage() {
             {TAG_SAMPLES.map((s) => (
               <TagChip
                 key={s.id}
-                tag={{ id: s.id, name: t(s.label), color: s.color, createdAt: "", updatedAt: "" }}
+                tag={{
+                  id: s.id,
+                  name: t(s.label),
+                  color: s.color,
+                  entityTypes: ["project"],
+                  createdAt: "",
+                  updatedAt: "",
+                }}
               />
             ))}
           </div>

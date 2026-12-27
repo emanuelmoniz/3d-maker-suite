@@ -3758,3 +3758,58 @@ describe("migration 0184", () => {
     ).toThrow(/CHECK/);
   });
 });
+
+describe("migration 0185", () => {
+  it("lets quotes, orders and users be tagged, sets each tag in use to its types, and adds tags.manage for Admin (6.9.0 Step 5g)", () => {
+    const now = migrateAcross(184, (sqlite) => {
+      sqlite.exec(`
+        insert into printers (id, name, created_at, updated_at) values ('p', 'P', 'x', 'x');
+        insert into prints (id, number, printer_id, title, started_at, outcome, origin, created_at, updated_at) values ('r', 1, 'p', 'T', 'x', 'success', 'manual', 'x', 'x');
+        insert into tags (id, name, color, created_at, updated_at) values ('two', 'Two', '#ff0000', 'x', 'x'), ('none', 'None', '#00ff00', 'x', 'x'), ('all', 'All', '#0000ff', 'x', 'x');
+        insert into taggings (tag_id, entity_type, entity_id) values
+          ('two', 'print', 'r'), ('two', 'project', 'p1'), ('two', 'project', 'p2'),
+          ('all', 'project', 'p1'), ('all', 'print', 'r'), ('all', 'spool', 's1'), ('all', 'printer', 'p'), ('all', 'accessory', 'a1');
+        insert into roles (id, name, permissions, project_rights, created_at, updated_at) values ('own', 'Own', '{"settings.server":true}', '{}', 'x', 'x');
+      `);
+    });
+    const types = Object.fromEntries(
+      now
+        .select()
+        .from(s.tags)
+        .all()
+        .map((t) => [t.id, t.entityTypes]),
+    );
+    expect(types).toEqual({
+      two: ["project", "print"],
+      none: ["project", "print", "spool", "printer", "accessory", "quote", "order", "user"],
+      all: ["project", "print", "spool", "printer", "accessory"],
+    });
+    // Every tagging of the five old types is kept, with its index.
+    expect(now.select().from(s.taggings).all()).toHaveLength(8);
+    expect(
+      now.$client
+        .prepare("select name from sqlite_master where type = 'index' and tbl_name = 'taggings'")
+        .all(),
+    ).toContainEqual({ name: "taggings_entity_idx" });
+    expect(now.$client.pragma("foreign_key_check")).toEqual([]);
+    const tag = (type: string) =>
+      now.$client
+        .prepare(`insert into taggings (tag_id, entity_type, entity_id) values ('none', ?, 'x')`)
+        .run(type);
+    for (const type of ["quote", "order", "user"]) tag(type);
+    expect(() => tag("client")).toThrow(/CHECK/);
+    // The trigger on prints is back.
+    now.$client.prepare("delete from prints").run();
+    expect(
+      now.$client.prepare("select count(*) as n from taggings where entity_type = 'print'").get(),
+    ).toEqual({ n: 0 });
+    const manage = Object.fromEntries(
+      now
+        .select()
+        .from(s.roles)
+        .all()
+        .map((r) => [r.builtIn ?? r.id, (r.permissions as Record<string, unknown>)["tags.manage"]]),
+    );
+    expect(manage).toEqual({ admin: true, editor: false, viewer: false, own: false });
+  });
+});

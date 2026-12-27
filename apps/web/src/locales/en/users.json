@@ -205,6 +205,8 @@
     "machineProjectsHint": "Turn Get projects from server and Send projects to server on or off on machines paired to them. Also needs Projects at Write.",
     "server": "Server and updates",
     "serverHint": "Address, restart and updates.",
+    "tags": "Manage tags",
+    "tagsHint": "The Tags tab in Settings: change and delete tags for everyone, and say where each one can be used. Adding tags to an item only needs the right to edit that item.",
     "backup": "Backups",
     "backupHint": "Make, download and delete backups. Only admins restore one.",
     "logs": "Logs",

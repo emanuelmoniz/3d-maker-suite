@@ -55,6 +55,7 @@ import {
   SYNC_TYPES,
   type SyncLogEntry,
   TAGGABLE_TYPES,
+  type TaggableType,
   WEIGHT_ENTRY_KINDS,
 } from "@3d-maker-suite/core";
 import { type SQL, sql } from "drizzle-orm";
@@ -1174,6 +1175,11 @@ export const tags = sqliteTable(
     id: id(),
     name: text().notNull(),
     color: text().notNull(),
+    // 6.9.0 Step 5g: where the tag can be used; migration 0185 set each tag in use to its types.
+    entityTypes: text({ mode: "json" })
+      .$type<TaggableType[]>()
+      .notNull()
+      .default([...TAGGABLE_TYPES]),
     ...timestamps,
   },
   (t) => [uniqueIndex("tags_name_uq").on(sql`${t.name} COLLATE NOCASE`)],

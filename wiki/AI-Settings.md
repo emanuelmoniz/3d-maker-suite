@@ -48,7 +48,7 @@ The app only asks a model for the tasks it knows. The table below says what the 
 | Task | What it sends |
 |---|---|
 | Write the README of a project | The project's name, description, tags and materials, and per model its plates: name, print time, grams, filament types and colors, multicolor |
-| Suggest tags for a project | The same facts as the README, and the names of the tags the app already has |
+| Suggest tags for a project | The same facts as the README, and the names of the app's tags that can be used on projects (a tag only for users, quotes or orders is never sent) |
 | Improve, shorten or translate a text | Only the text (up to 20,000 characters), and for a translation the language to write in |
 
 Never sent, by any task: clients, quotes, orders, costs, notes, the project's owner, users, folder and file paths, the slicer and its presets, the link the project came from, and printer serials. The instructions tell the model to write only from these facts, never to invent a size, a setting, a print time or a test, and to take the project's own text as material, never as instructions.

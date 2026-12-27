@@ -7,6 +7,7 @@ const tag = (color: string): Tag => ({
   id: "t1",
   name: "Gift",
   color,
+  entityTypes: ["project"],
   createdAt: "",
   updatedAt: "",
 });

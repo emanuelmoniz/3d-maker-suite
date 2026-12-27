@@ -1,6 +1,6 @@
 import { projectMetaSchema } from "@3d-maker-suite/core";
 import { type Db, schema } from "@3d-maker-suite/db";
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, sql } from "drizzle-orm";
 
 // ADR-0031 (6.9.0 Step 3): the only facts about a project a model may get. Each field is picked by
 // name below, never by spreading a row: clients, quotes, orders, costs, notes, the owner, users,
@@ -59,11 +59,17 @@ export function projectFacts(db: Db, id: string): ProjectFacts | null {
   };
 }
 
-/** Every tag name the app has, for `projectTags` to prefer. */
+/**
+ * The tag names `projectTags` prefers: only tags that can be used on projects (6.9.0 Step 5g), so a
+ * tag for users or quotes never goes to a model.
+ */
 export const tagNames = (db: Db) =>
   db
     .select({ name: schema.tags.name })
     .from(schema.tags)
+    .where(
+      sql`EXISTS (SELECT 1 FROM json_each(${schema.tags.entityTypes}) WHERE value = 'project')`,
+    )
     .orderBy(asc(schema.tags.name))
     .all()
     .map((t) => t.name);

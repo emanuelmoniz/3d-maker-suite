@@ -187,6 +187,12 @@ export const usersRoutes =
             .set({ ownerId: null })
             .where(eq(schema.projects.ownerId, row.id))
             .run();
+          // Taggings have no FK to the tagged row (6.9.0 Step 5g).
+          tx.delete(schema.taggings)
+            .where(
+              and(eq(schema.taggings.entityType, "user"), eq(schema.taggings.entityId, row.id)),
+            )
+            .run();
           tx.delete(users).where(eq(users.id, row.id)).run();
         });
         return reply.status(204).send(null);

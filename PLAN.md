@@ -31,7 +31,7 @@ Only the plan in progress lives here. Earlier plans: 6.7.0 is in its release com
 | 5j | Tags on quotes and orders | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 5i | Edit pages show only the item's own tags, with one searchable field to add or create a tag | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 5h | Settings → Tags: every tag, where it can be used, how much it is used, and deleting it for good | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
-| 5g | Tags: where each one can be used, the right to manage them, and tags for quotes, orders and users (database and API) | todo | none | - | Opus | High | Opus | High |
+| 5g | Tags: where each one can be used, the right to manage them, and tags for quotes, orders and users (database and API) | ✅ verified | none | - | Opus | High | Opus | High |
 | 5f | Tags never make a list break into several lines: "tag1 +2", the others on hover or press | ✅ verified | Qwen | xhigh | Sonnet | High | Opus | High |
 | 5e | A tag is a pill in its own color, without the bullet | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 4e | See and change the prompt before it is sent, for every AI task | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
@@ -348,7 +348,7 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 - Round 1 · verified · small fixes · `fitTags`: a lone tag is cut down to 40 px (it needs no "+x"), not 76; its test follows the step. Looked at Projects and Printers at 1280 and 390 px, light and dark, and the "+x" card
 
 ### Step 5g - Tags: where each one can be used, the right to manage them, and tags for quotes, orders and users (database and API)
-**Status:** todo
+**Status:** verified
 **Local builder:** none (a migration of existing data, and rights) · **Claude builder:** Opus · High · **Verifier:** Opus · High
 **Needs:** none
 **Read first:** `apps/server/src/routes/tags.ts` · `apps/server/src/lib/auth.ts` (`TAG_MODULE`, `TAGGED`, `RULES`) · `packages/core/src/schemas/tags.ts`, `entities.ts` (`tagSchema`), `enums.ts` (`TAGGABLE_TYPES`) and `roles.ts` · `packages/db/src/schema.ts` (`tags`, `taggings`) · `packages/db/migrations/0041_accessory_photos_tags.sql`, `0155_print_unknown.sql` and `0184_organic_archangel.sql` · `apps/server/src/lib/dependents.ts` (`ITEMS`) · ADR-0016
@@ -369,7 +369,8 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 **Commit:** `feat(tags): where a tag can be used, the right to manage tags, and tags for quotes, orders and users`
 **Handoff:** -
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · clean · nothing (looked at the role page, Manage tags row, at 1280 light and 390 dark)
 
 ### Step 5h - Settings → Tags: every tag, where it can be used, how much it is used, and deleting it for good
 **Status:** todo

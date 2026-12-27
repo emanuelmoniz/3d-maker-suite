@@ -36,6 +36,8 @@ export const permissionsSchema = z.object({
   // 6.9.0 Step 1b (ADR-0031): set the AI connections up, and use them (a cloud call costs money).
   "settings.ai": z.boolean(),
   "ai.use": z.boolean(),
+  // 6.9.0 Step 5g: the Tags tab, change and delete anyone's tags and say where each can be used.
+  "tags.manage": z.boolean(),
   "users.manage": z.boolean(),
   // ADR-0021: a machine's own user edits these sections of its page.
   "machine.connection": z.boolean(),
@@ -91,6 +93,7 @@ const switches = (on: boolean) => ({
   "settings.emails": on,
   "settings.ai": on,
   "ai.use": on,
+  "tags.manage": on,
   "users.manage": on,
   "machine.connection": on,
   "machine.catalog": on,

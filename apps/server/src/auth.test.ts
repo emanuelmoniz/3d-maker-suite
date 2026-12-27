@@ -95,6 +95,12 @@ const MATRIX: Record<string, [viewer: string, editor: string]> = {
   "/api/filament/presets": ["R", "R"],
   "/api/stats": ["R", "R"],
   "/api/tags": ["R", "RW"],
+  // 6.9.0 Step 5g: how much each tag is used is the Tags tab's (`tags.manage`, the Admin role's
+  // only); PATCH and DELETE of a tag too (below). Quotes and orders are tagged with costs write.
+  "/api/tags/usage": ["-", "-"],
+  "/api/tags/taggings/quote/abc": ["R", "RW"],
+  "/api/tags/taggings/order/abc": ["R", "RW"],
+  "/api/tags/taggings/user/abc": ["R", "R"],
   // Manage on the item's module, which neither seeded role has on costs.
   "/api/bulk/clients": ["-", "-"],
   "/api/alerts": ["R", "RW"],
@@ -201,6 +207,16 @@ describe("permissions", () => {
     expect(can(helper, "/api/tags/taggings/print/abc", "PUT")).toBe(false);
     expect(can(helper, "/api/tags", "POST")).toBe(true); // any write permission
     expect(can(rights({ prints: "read" }), "/api/tags", "POST")).toBe(false);
+    // 6.9.0 Step 5g: a tag's change and delete are `tags.manage`, whatever else one may write.
+    const tagger = rights({ "tags.manage": true });
+    for (const method of ["PATCH", "DELETE"]) {
+      expect(can(tagger, "/api/tags/abc", method)).toBe(true);
+      expect(can(seeded.editor, "/api/tags/abc", method)).toBe(false);
+    }
+    expect(can(tagger, "/api/tags/usage", "GET")).toBe(true);
+    expect(can(rights({ costs: "write" }), "/api/tags/taggings/quote/abc", "PUT")).toBe(true);
+    expect(can(rights({ costs: "read" }), "/api/tags/taggings/order/abc", "PUT")).toBe(false);
+    expect(can(rights({ "users.manage": true }), "/api/tags/taggings/user/abc", "PUT")).toBe(true);
     const roots = rights({ projects: "manage" });
     expect(can(roots, "/api/users", "GET")).toBe(true);
     expect(can(roots, "/api/users", "POST")).toBe(false);
@@ -383,6 +399,38 @@ describe("permissions", () => {
 
     expect((await viewer.send("POST", "/api/auth/logout")).statusCode).toBe(204);
     expect((await viewer.get("/api/printers")).statusCode).toBe(401);
+  });
+
+  it("tags (6.9.0 Step 5g): an editor creates a tag and tags a print, but can't change, delete or count tags", async () => {
+    const { db, app } = await setup();
+    for (const role of ["admin", "editor"] as const) addUser(db, role);
+    const admin = as(app, cookieOf(await login(app, "admin@x.io")));
+    const editor = as(app, cookieOf(await login(app, "editor@x.io")));
+    const printer = (
+      await admin.send("POST", "/api/printers", { name: "P", modelId: modelIdFor(db, "x", "y") })
+    ).json();
+    const print = await admin.send("POST", "/api/prints", {
+      printerId: printer.id,
+      title: "Body",
+      startedAt: "2026-01-01T10:00:00.000Z",
+      durationSec: 60,
+      outcome: "success",
+    });
+    expect(print.statusCode, print.body).toBe(201);
+    const made = await editor.send("POST", "/api/tags", { name: "Gift", color: "#ff0000" });
+    expect(made.statusCode).toBe(201);
+    const tagged = await editor.send("PUT", `/api/tags/taggings/print/${print.json().id}`, {
+      tagIds: [made.json().id],
+    });
+    expect(tagged.statusCode).toBe(200);
+    const id = made.json().id;
+    expect((await editor.send("PATCH", `/api/tags/${id}`, { name: "New" })).statusCode).toBe(403);
+    expect((await editor.send("DELETE", `/api/tags/${id}`)).statusCode).toBe(403);
+    expect((await editor.get("/api/tags/usage")).statusCode).toBe(403);
+    expect((await admin.send("PATCH", `/api/tags/${id}`, { name: "New" })).statusCode).toBe(200);
+    expect((await admin.get("/api/tags/usage")).json()).toEqual([
+      { tagId: id, entityType: "print", count: 1 },
+    ]);
   });
 
   it("alerts: read, snooze and dismiss are per user; resolving is for everyone", async () => {

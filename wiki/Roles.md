@@ -118,6 +118,7 @@ Admin has all three. Editor and Viewer have none.
 |---|---|
 | **Manage the hub** | Pair and edit workstations, and change hub settings |
 | **Server and updates** | The address, restart and updates |
+| **Manage tags** | Change and delete tags for everyone, and say where each tag can be used (projects, prints, spools, printers, accessories, quotes, orders, users). Only the Admin role has it at first. Adding a tag to an item, or making a new tag, only needs the right to edit that item |
 | **Backups** | Make, download and delete backups. Only an admin restores one |
 | **Logs** | Read the logs and change what is logged, see [Logs](Logs.md) |
 | **Branding** | The app name, logo and icon, and the company details and logo, for everyone |

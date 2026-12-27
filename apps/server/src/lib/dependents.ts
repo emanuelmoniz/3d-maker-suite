@@ -386,6 +386,7 @@ export const ITEMS = {
     uses: [on(PRINT, prints.orderId)],
     goes: [orderProjects.orderId],
     clears: [emails.orderId],
+    tag: "order",
   },
   quotes: {
     table: quotes,
@@ -394,6 +395,7 @@ export const ITEMS = {
     // The emails sent stay in the history, without the link (FK `set null`, ADR-0027).
     clears: [emails.quoteId],
     file: quoteDocPath,
+    tag: "quote",
   },
   clients: {
     table: clients,
