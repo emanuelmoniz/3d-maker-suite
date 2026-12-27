@@ -330,6 +330,83 @@ test("publishing: the checklist runs from an empty listing to Ready, and a photo
   await expect(page.getByText("Preparing", { exact: true })).toBeVisible();
 });
 
+test("publishing: copy, download, mark as published, and mark again after the model changed", async ({
+  page,
+  app,
+}) => {
+  await app.api("PATCH", "/api/preferences", { publishingEnabled: true });
+  const root = app.makeProjectDir("Widget");
+  const dir = join(root, "Widget");
+  writeFileSync(join(dir, "widget.stl"), "solid widget\nendsolid widget\n");
+  await addRoots(app.api, root);
+  await app.api("POST", "/api/projects/scan");
+  await expect
+    .poll(
+      async () => (await app.api<{ items: { id: string }[] }>("GET", "/api/projects")).items.length,
+    )
+    .toBe(1);
+  const project = (await app.api<{ items: { id: string }[] }>("GET", "/api/projects")).items[0];
+  const created = await app.api<{ created: string[] }>("POST", "/api/publications", {
+    platform: "makerworld",
+    projectIds: [project.id],
+  });
+  await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto(`/publishing/${created.created[0]}`);
+
+  await page.getByLabel("Title").fill("My widget");
+  await page.getByLabel("Description").fill("A **sturdy** widget.\n\n- holds things");
+  await page.getByRole("checkbox", { name: "widget.stl" }).check();
+  await saveChanges(page);
+
+  const publish = page.getByRole("region", { name: "Publish", exact: true });
+  // The open required items are a note, not a block: the copy works all the same.
+  await expect(publish.getByText(/required items are still open/)).toBeVisible();
+
+  // Copy the title: plain text.
+  await publish.getByRole("button", { name: "Copy", exact: true }).click();
+  await expect(publish.getByText("Copied")).toBeVisible();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("My widget");
+
+  // Copy the description with formatting: the rendered markdown, headings and list and all.
+  await publish.getByRole("button", { name: "Copy with formatting" }).click();
+  const html = await page.evaluate(async () => {
+    const [item] = await navigator.clipboard.read();
+    return (await item.getType("text/html")).text();
+  });
+  expect(html).toContain("<strong>sturdy</strong>");
+  expect(html).toContain("<li>");
+  await publish.getByRole("button", { name: "Copy as Markdown" }).click();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toContain("**sturdy**");
+
+  // Download files: the zip named after the project.
+  const [download] = await Promise.all([
+    page.waitForEvent("download"),
+    publish.getByRole("link", { name: "Download files" }).click(),
+  ]);
+  expect(download.suggestedFilename()).toContain("Widget");
+
+  // Mark as published: the dialog asks the page's address, which can be left empty.
+  await publish.getByRole("button", { name: "Mark as published" }).click();
+  const ask = page.getByRole("dialog", { name: "Mark as published" });
+  await ask.getByLabel("Address of the page").fill("https://makerworld.com/en/models/123");
+  await ask.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByText("Published", { exact: true })).toBeVisible();
+  await expect(publish.getByRole("link", { name: "Open the listing on the site" })).toBeVisible();
+
+  // The model replaced: changed on the page and in the list, and marked again.
+  writeFileSync(join(dir, "widget.stl"), "solid changed widget\nendsolid changed widget\n");
+  await page.reload();
+  await expect(page.getByText("Changed since published", { exact: true })).toBeVisible();
+  await page.goto("/publishing");
+  await expect(page.getByRole("row").filter({ hasText: "Widget" })).toContainText(
+    "Changed since published",
+  );
+  await page.getByRole("link", { name: "Widget" }).click();
+  await publish.getByRole("button", { name: "Mark this version as published" }).click();
+  await expect(page.getByText("Published", { exact: true })).toBeVisible();
+});
+
 test("publishing: a reader sees the listings and no buttons", async ({ page, app }) => {
   await app.api("PATCH", "/api/preferences", { publishingEnabled: true });
   const project = await seedProject(app.api, "Widget");

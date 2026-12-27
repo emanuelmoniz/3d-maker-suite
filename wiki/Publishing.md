@@ -16,7 +16,7 @@ A row you can change has **Remove**, which asks first: **Remove the listing?** T
 
 ## A listing
 
-Each listing belongs to one project and one platform. Its page holds its texts, images and checklist; opening it from the list shows its title and status, a link back to the list and a link to the project.
+Each listing belongs to one project and one platform. Its page holds its texts, images, checklist and the publish steps; opening it from the list shows its title and status, a link back to the list and a link to the project.
 
 ### The listing's texts and fields
 
@@ -80,3 +80,15 @@ Sources, compared on 2026-12-27; the card links them in a new tab:
 - [Exclusive model guideline](https://wiki.bambulab.com/en/makerworld/tutorials/exclusive-model-guideline)
 - [MakerWorld news](https://makerworld.com/en/community/post/1934883)
 - [Community guidelines](https://makerworld.com/en/community-guidelines)
+
+### Publish
+
+The **Publish** card under the form is the step you do on the site, in the order of its form:
+
+- **Download files**: the listing's models and images as one zip named after the project, with `listing.md` holding its texts.
+- A copy button per text: the title, the tags, the description and, with a print profile, its title and its **What to know**. The description has **Copy with formatting** (its headings, lists and links as they show) and **Copy as Markdown** (the markdown source).
+- **MakerWorld** opens the site in a new tab.
+
+The card works on the saved listing: with changes you have not saved it says **Save your changes first.** Required checks still open are a note (**3 required items are still open.**) that blocks nothing.
+
+**Mark as published** asks the page's address (you can leave it empty) and marks the listing published now, taking the fingerprints of its files. Published, the card shows the date and a link to the page on the site. When a model file changes after publishing, the status becomes **Changed since published** and the card says the files changed after you published: upload them again, then **Mark this version as published**. **Not published any more** takes the mark away and keeps the address.

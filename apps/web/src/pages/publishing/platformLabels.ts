@@ -6,6 +6,12 @@ export const PLATFORM_LABELS: Record<string, string> = {
   makerworld: "publishing:platforms.makerworld",
 };
 
+// The site a platform's form lives on, opened in a new tab. A platform the map doesn't name
+// gets no Open button.
+export const PLATFORM_SITES: Record<string, string> = {
+  makerworld: "https://makerworld.com",
+};
+
 // Literal keys so `pnpm i18n:check` sees them. A platform option the labels don't name shows its own id.
 export const OPTION_LABELS: Record<string, string> = {
   exclusive: "publishing:form.option.exclusive",

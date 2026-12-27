@@ -314,3 +314,16 @@ docker run --rm --network host -v "$PWD/listen.mjs:/listen.mjs:ro" node:22-trixi
 - [ ] **Stop mid-answer.** Start a long README (press **Send** in the prompt window) and press **Stop** while it streams. Pass: the text that came stays in the dialog, **Replace text** works on it, and the model server's log shows the call ended.
 
 **Write down:** a line in the CHANGELOG's next entry ("Tested by hand: AI README and translation with a local model and a cloud key"), or the failure as a fix or plan step.
+
+## R19 - Publish one real model on MakerWorld
+
+**Why open:** Step 10b of 6.9.0 was built against the platform's rules as data and stubs in the tests. The real site's upload form, its limits and what its editor keeps from a paste are not tested there.
+
+**Have ready:** the app with Publishing on, one real project with its model files and photos, and a MakerWorld account.
+
+- [ ] **Fill the site's form from the Publish card.** Open the listing, press **Download files** (the zip holds the models, the images and `listing.md` with the texts), copy the title and the description (**Copy with formatting** into the site's description field), and fill the rest of MakerWorld's upload form from the card. Pass: everything the form needs is reachable from the card, the copy buttons work, and the zip opens with the right files.
+- [ ] **The form's required marks and limits.** Walk MakerWorld's upload form and note every required mark, the title limit, the tag limit (the app assumes 10 tags) and anything the checks don't cover. Write what differs into `packages/adapters/makerworld` (its checks and limits) and its `checkedOn`.
+- [ ] **The cover shapes.** Upload the cover and compare the site's accepted shapes with the check's ratios; write what differs into the adapter and its `checkedOn`.
+- [ ] **Whether pasted formatting stays.** Paste the copied description with formatting into the site's description field. Pass: headings, lists and links survive the paste (or note what doesn't), and say so in the adapter.
+
+**Write down:** the answers into `packages/adapters/makerworld` and its `checkedOn`, and a line in the CHANGELOG's next entry ("Tested by hand: publishing one real model on MakerWorld"), or the failure as a fix or plan step.

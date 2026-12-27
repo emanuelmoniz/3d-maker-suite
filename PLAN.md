@@ -14,7 +14,7 @@ Only the plan in progress lives here. Earlier plans: 6.7.0 is in its release com
 | 13 | Closing: 6.9.0's screens (Steps 1 to 12), the sideways test and new screenshots | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 12 | AI looks at a listing's photos: a render, blurry, cut off, other colors | todo | none | - | Sonnet | High | Opus | High |
 | 11 | AI in a listing: title ideas, description, tags and the profile's text | todo | Qwen | high | Sonnet | Medium | Opus | High |
-| 10b | A listing: copy each text, download the files, mark as published | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 10b | A listing: copy each text, download the files, mark as published | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 10 | Publishing: download a listing's files, and mark it published (API) | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 9c | A listing's checklist | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 9b | A listing's images: cover, real photos, profile photos and renders | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
@@ -749,7 +749,7 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 - Round 1 · verified · clean · nothing (API only, no screen; presets.test timeout was load, passed at TEST_TIMEOUT=30000)
 
 ### Step 10b - A listing: copy each text, download the files, mark as published
-**Status:** todo
+**Status:** verified
 **Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
 **Needs:** Steps 9c and 10
 **Read first:** `apps/web/src/lib/clipboard.ts` · `apps/web/src/components/CopyButton.tsx` · `apps/web/src/components/Markdown.tsx` · `apps/web/src/pages/publishing/PublicationPage.tsx`
@@ -767,7 +767,8 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 **Commit:** `feat(publishing): copy, download and mark as published`
 **Handoff:** -
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · small fixes · copyRich's doc comment had split copyText's from its function, and Publishing.md's Publish heading lacked its blank line; screens not opened in a browser (e2e covers the card)
 
 ### Step 11 - AI in a listing: title ideas, description, tags and the profile's text
 **Status:** todo

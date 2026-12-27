@@ -23,6 +23,9 @@ export const usePublication = (id: string) =>
     enabled: !!id,
   });
 
+/** The listing's files and images as one zip, named after the project. */
+export const publicationDownloadUrl = (id: string) => `/api/publications/${id}/download`;
+
 /** The platforms as data (ADR-0032): their labels, checks and sources. */
 export const usePlatforms = () =>
   useQuery({
@@ -54,6 +57,31 @@ export const usePatchPublication = (id: string) => {
   return useMutation({
     mutationFn: (fields: PublicationPatch) =>
       api<Publication>("PATCH", `/api/publications/${id}`, fields),
+    onSuccess: (pub) => {
+      qc.setQueryData(["publications", id], pub);
+      qc.invalidateQueries({ queryKey: ["publications"] });
+    },
+  });
+};
+
+/** Marks the listing published now: its address (kept when left out) and its files' hashes. */
+export const useMarkPublished = (id: string) => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: { url?: string }) =>
+      api<Publication>("POST", `/api/publications/${id}/published`, body),
+    onSuccess: (pub) => {
+      qc.setQueryData(["publications", id], pub);
+      qc.invalidateQueries({ queryKey: ["publications"] });
+    },
+  });
+};
+
+/** Takes the published mark away and keeps the address. */
+export const useUnmarkPublished = (id: string) => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => api<Publication>("DELETE", `/api/publications/${id}/published`),
     onSuccess: (pub) => {
       qc.setQueryData(["publications", id], pub);
       qc.invalidateQueries({ queryKey: ["publications"] });

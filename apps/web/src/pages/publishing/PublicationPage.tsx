@@ -31,6 +31,7 @@ import { useProject } from "../../lib/projects.ts";
 import { usePatchPublication, usePlatforms, usePublication } from "../../lib/publishing.ts";
 import { Checklist } from "./Checklist.tsx";
 import { ListingImages } from "./ListingImages.tsx";
+import { PublishSteps } from "./PublishSteps.tsx";
 import { OPTION_LABELS, STATUS_LABELS, STATUS_TONES } from "./platformLabels.ts";
 
 const ext = (path: string) => path.slice(path.lastIndexOf(".") + 1).toLowerCase();
@@ -545,6 +546,7 @@ function PublicationForm({
             />
           )}
         </form>
+        <PublishSteps data={data} dirty={draft.dirty} />
       </div>
       <ConfirmDialog
         open={askingFill}

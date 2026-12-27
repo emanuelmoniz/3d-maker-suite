@@ -37,6 +37,21 @@
     "published": "Published",
     "changed": "Changed since published"
   },
+  "publish": {
+    "title": "Publish",
+    "download": "Download files",
+    "copy": "Copy",
+    "copyRich": "Copy with formatting",
+    "copyMarkdown": "Copy as Markdown",
+    "saveFirst": "Save your changes first.",
+    "open_one": "{{count, number}} required item is still open.",
+    "open_other": "{{count, number}} required items are still open.",
+    "mark": "Mark as published",
+    "markAgain": "Mark this version as published",
+    "unmark": "Not published any more",
+    "url": "Address of the page",
+    "changed": "The model files changed after you published. Upload them again, then mark this version."
+  },
   "platforms": {
     "makerworld": "MakerWorld"
   },

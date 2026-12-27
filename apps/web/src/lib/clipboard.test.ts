@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { copyText } from "./clipboard.ts";
+import { copyRich, copyText } from "./clipboard.ts";
 
 // No DOM in this test run: just enough of one to see where the fallback's textarea goes.
 function fakePage(copies: boolean) {
@@ -32,6 +32,58 @@ function fakePage(copies: boolean) {
 }
 
 afterEach(() => vi.unstubAllGlobals());
+
+describe("copyRich", () => {
+  const element = { innerHTML: "<h1>Hi</h1>", innerText: "Hi" } as HTMLElement;
+
+  it("writes text/html and text/plain through the clipboard API", async () => {
+    const sent: unknown[] = [];
+    vi.stubGlobal("navigator", {
+      clipboard: { write: async (items: unknown) => sent.push(items) },
+    });
+    vi.stubGlobal(
+      "ClipboardItem",
+      class {
+        types: Record<string, Blob>;
+        constructor(types: Record<string, Blob>) {
+          this.types = types;
+        }
+      },
+    );
+    expect(await copyRich(element)).toBe(true);
+    const item = (sent[0] as unknown[])[0] as { types: Record<string, Blob> };
+    expect(item.types["text/html"]).toBeInstanceOf(Blob);
+    expect(item.types["text/plain"]).toBeInstanceOf(Blob);
+  });
+
+  it("falls back to selecting the element and execCommand, and gives focus back", async () => {
+    const log: string[] = [];
+    vi.stubGlobal("navigator", {});
+    vi.stubGlobal("document", {
+      activeElement: { focus: () => log.push("button.focus") },
+      execCommand: () => {
+        log.push("copy");
+        return true;
+      },
+      createRange: () => ({ selectNodeContents: () => log.push("range.select") }),
+    });
+    vi.stubGlobal("window", {
+      getSelection: () => ({
+        removeAllRanges: () => log.push("sel.clear"),
+        addRange: () => log.push("sel.add"),
+      }),
+    });
+    expect(await copyRich(element)).toBe(true);
+    expect(log).toEqual([
+      "range.select",
+      "sel.clear",
+      "sel.add",
+      "copy",
+      "sel.clear",
+      "button.focus",
+    ]);
+  });
+});
 
 describe("copyText fallback (no clipboard API: http://<lan-ip>)", () => {
   it("selects the text inside the open modal dialog, not the inert page, and gives focus back", async () => {

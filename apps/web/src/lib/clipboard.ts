@@ -1,4 +1,42 @@
 /**
+ * Copies a shown element with its formatting (headings, lists, links): `text/html` and
+ * `text/plain` through the clipboard API. Without it (http://<lan-ip>) it falls back like
+ * `copyText`: select the element's contents and `execCommand("copy")`, which carries the
+ * element's HTML. Resolves to false when neither works.
+ */
+export async function copyRich(element: HTMLElement): Promise<boolean> {
+  const html = element.innerHTML;
+  const text = element.innerText;
+  try {
+    if (typeof ClipboardItem !== "undefined" && navigator.clipboard?.write) {
+      await navigator.clipboard.write([
+        new ClipboardItem({
+          "text/html": new Blob([html], { type: "text/html" }),
+          "text/plain": new Blob([text], { type: "text/plain" }),
+        }),
+      ]);
+      return true;
+    }
+  } catch {
+    // Denied or unavailable: try the fallback below.
+  }
+  const before = document.activeElement as HTMLElement | null;
+  const sel = window.getSelection();
+  const range = document.createRange();
+  range.selectNodeContents(element);
+  sel?.removeAllRanges();
+  sel?.addRange(range);
+  try {
+    return document.execCommand("copy") === true;
+  } catch {
+    return false;
+  } finally {
+    sel?.removeAllRanges();
+    before?.focus();
+  }
+}
+
+/**
  * Copies text to the clipboard. `navigator.clipboard` exists only in a secure context, and a hub
  * opened at http://<lan-ip> isn't one, so this falls back to a hidden textarea and execCommand.
  * The textarea goes inside the open modal dialog, if any: `showModal()` makes the rest of the page
