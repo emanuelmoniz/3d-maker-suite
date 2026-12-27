@@ -23,13 +23,13 @@ import { isHidden, sha256Of } from "@3d-maker-suite/host";
 import { eq } from "drizzle-orm";
 import type { FastifyReply } from "fastify";
 import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
-import yazl from "yazl";
 import { z } from "zod";
 import { raise } from "../alerts/evaluate.ts";
 import { HttpError } from "../errors.ts";
 import { mayEditRoot, type Rights, rootRule } from "../lib/auth.ts";
 import { readPreferences } from "../lib/preferences.ts";
 import { repathPublications } from "../lib/publications.ts";
+import { attachment, sendZip } from "../lib/sendZip.ts";
 import type { HubFiles } from "../projects/hubFiles.ts";
 import { projectPath, segments } from "../projects/paths.ts";
 import {
@@ -75,9 +75,6 @@ const repath = (path: string, from: string, to: string | null) =>
       : to + path.slice(from.length)
     : path;
 
-const attachment = (reply: FastifyReply, name: string) =>
-  reply.header("content-disposition", `attachment; filename*=UTF-8''${encodeURIComponent(name)}`);
-
 /** Every file below `abs` as `rel/...`, like the list: no hidden files, no links. */
 async function walk(abs: string, rel: string): Promise<{ abs: string; path: string }[]> {
   const out: { abs: string; path: string }[] = [];
@@ -96,30 +93,6 @@ const sendFile = async (reply: FastifyReply, abs: string, name: string) =>
     .type("application/octet-stream")
     .header("etag", `"${await sha256Of(abs)}"`)
     .send(createReadStream(abs));
-
-/**
- * A zip streamed as it is made, stored (3MF is a zip already); each file is opened only when its
- * turn comes, one at a time. A failure then cuts the connection: the browser reports a failed
- * download instead of saving a broken zip.
- */
-function sendZip(
-  reply: FastifyReply,
-  name: string,
-  files: { path: string; open: () => Promise<string> }[],
-) {
-  const zip = new yazl.ZipFile();
-  const out = zip.outputStream as Readable;
-  zip.on("error", (e) => out.destroy(e));
-  for (const f of files)
-    zip.addReadStreamLazy(f.path, { compress: false }, (cb) =>
-      f.open().then(
-        (abs) => cb(null, createReadStream(abs)),
-        (e) => cb(e, undefined as never),
-      ),
-    );
-  zip.end();
-  return attachment(reply, `${name}.zip`).type("application/zip").send(out);
-}
 
 /**
  * File manager for a project folder: every path is project-relative and checked by `projectPath`,

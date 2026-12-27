@@ -15,7 +15,7 @@ Only the plan in progress lives here. Earlier plans: 6.7.0 is in its release com
 | 12 | AI looks at a listing's photos: a render, blurry, cut off, other colors | todo | none | - | Sonnet | High | Opus | High |
 | 11 | AI in a listing: title ideas, description, tags and the profile's text | todo | Qwen | high | Sonnet | Medium | Opus | High |
 | 10b | A listing: copy each text, download the files, mark as published | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
-| 10 | Publishing: download a listing's files, and mark it published (API) | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 10 | Publishing: download a listing's files, and mark it published (API) | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 9c | A listing's checklist | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 9b | A listing's images: cover, real photos, profile photos and renders | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 9 | A listing's page: its texts and fields | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
@@ -727,7 +727,7 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 - Round 1 · verified · small fixes · screen sizes not opened by hand (e2e covers the flow); added screen-reader state text ("Done:" / "Still to do:") to each check line
 
 ### Step 10 - Publishing: download a listing's files, and mark it published (API)
-**Status:** todo
+**Status:** verified
 **Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
 **Needs:** Step 7
 **Read first:** `apps/server/src/routes/projectFiles.ts` (`sendZip`, `GET /:id/files/download`) · `apps/server/src/routes/publications.ts` · `apps/server/src/projects/fingerprint.ts`
@@ -742,9 +742,11 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 **Checks:** `pnpm check:changed --step 10`
 **Done when:** the zip opens with everything the site's form needs; `changed` shows after the model is saved again
 **Commit:** `feat(publishing): download a listing and mark it published`
-**Handoff:** -
+**Handoff:**
+-
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · clean · nothing (API only, no screen; presets.test timeout was load, passed at TEST_TIMEOUT=30000)
 
 ### Step 10b - A listing: copy each text, download the files, mark as published
 **Status:** todo

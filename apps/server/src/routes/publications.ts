@@ -1,5 +1,9 @@
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { basename, extname, join } from "node:path";
 import {
   apiErrorSchema,
+  type ImageRole,
   type Publication,
   publicationCreateResultSchema,
   publicationCreateSchema,
@@ -22,10 +26,14 @@ import {
   filesChanged,
   forChecks,
   imagesOf,
+  metaOf,
   newListing,
   type PublicationRow,
   publishedFilesOf,
 } from "../lib/publications.ts";
+import { sendZip } from "../lib/sendZip.ts";
+import { projectPath } from "../projects/paths.ts";
+import { onDeviceRoot, projectDir, projectFile } from "../projects/rootFs.ts";
 
 /** A project's listings on the publishing platforms (ADR-0032), with the rights of Projects. */
 
@@ -36,6 +44,40 @@ const errors = { 400: apiErrorSchema, 403: apiErrorSchema, 404: apiErrorSchema }
 
 const notFound = () => new HttpError(404, "not_found", "Listing not found");
 const readOnly = () => new HttpError(403, "forbidden", "This project is download-only for you");
+
+/** Each role's first number in the zip, with room for several of its images (`02`…`09` photos). */
+const IMAGE_ORDER: Record<ImageRole, [number, string]> = {
+  cover: [1, "cover"],
+  photo: [2, "photo"],
+  profilePhoto: [10, "profile-photo"],
+  render: [20, "render"],
+};
+
+/**
+ * A listing's images as zip names, by role and order (`01-cover.jpg`, `02-photo.jpg`,
+ * `10-profile-photo.jpg`, `20-render.png`): the same file under two roles keeps both names.
+ */
+function imageNames(images: { path: string; role: ImageRole }[]) {
+  const seen = new Map<ImageRole, number>();
+  return images.map((image) => {
+    const [base, label] = IMAGE_ORDER[image.role];
+    const n = (seen.get(image.role) ?? 0) + 1;
+    seen.set(image.role, n);
+    return `images/${String(base + n - 1).padStart(2, "0")}-${label}${extname(image.path).toLowerCase()}`;
+  });
+}
+
+/** The listing's texts as Markdown: its title, tags, description and print profile. */
+function listingMd(row: PublicationRow) {
+  const lines = [`# ${row.title}`, ""];
+  if (row.tags.length) lines.push(`Tags: ${row.tags.join(", ")}`, "");
+  if (row.description) lines.push("## Description", "", row.description, "");
+  if (row.withProfile && row.profileFile) {
+    lines.push("## Print profile", "", `### ${row.profileTitle ?? basename(row.profileFile)}`, "");
+    if (row.profileDescription) lines.push(row.profileDescription, "");
+  }
+  return lines.join("\n");
+}
 
 export const publicationsRoutes =
   (db: Db, platforms = publishPlatforms()): FastifyPluginAsyncZod =>
@@ -172,6 +214,133 @@ export const publicationsRoutes =
       "/:id",
       { schema: { params, response: { 200: publicationSchema, ...errors } } },
       async (req) => view(req.params.id, req.user),
+    );
+
+    /**
+     * Everything the site's form needs, as a zip named after the project: `models/` (the listing's
+     * files and the profile's), `images/` by role and order, and `listing.md`. Every path goes
+     * through the project's files guard; a file that is gone answers before the first byte.
+     */
+    app.get(
+      "/:id/download",
+      { schema: { params, response: { ...errors, 409: apiErrorSchema } } },
+      async (req, reply) => {
+        const { row, project } = load(req.params.id, req.user);
+        const models = [
+          ...new Set([
+            ...row.files,
+            ...(row.withProfile && row.profileFile ? [row.profileFile] : []),
+          ]),
+        ];
+        const images = imagesOf(db, row.id);
+        const names = imageNames(images);
+        const paths = [...models, ...images.map((i) => i.path)];
+        const open = new Map<string, () => Promise<string>>();
+        const missing: string[] = [];
+        if (
+          project.rootId !== null &&
+          project.folder !== null &&
+          onDeviceRoot(db, project.rootId)
+        ) {
+          // Only what its device's last scan listed can be pulled.
+          const listed = metaOf(project).files.filter((f) => f.kind !== "shortcut");
+          for (const path of paths) {
+            if (!listed.some((f) => f.path === path)) {
+              missing.push(path);
+              continue;
+            }
+            open.set(path, async () => {
+              const abs = await projectFile(db, project, path);
+              if (!abs) throw new HttpError(404, "path_not_found", "Path not found");
+              return abs;
+            });
+          }
+          // An offline device fails here, as a normal error before the first byte.
+          const first = paths[0];
+          if (first && !missing.length) await open.get(first)?.();
+        } else {
+          // Null when the project has no folder in a root: its files are all missing.
+          const own = await projectDir(db, project);
+          for (const path of paths) {
+            if (!own) {
+              missing.push(path);
+              continue;
+            }
+            try {
+              const { abs, isDir } = await projectPath(own.dir, path, "existing");
+              if (isDir) missing.push(path);
+              else open.set(path, async () => abs);
+            } catch (e) {
+              if (!(e instanceof HttpError && e.code === "path_not_found")) throw e;
+              missing.push(path);
+            }
+          }
+        }
+        if (missing.length)
+          throw new HttpError(409, "files_missing", "Some of the listing's files are missing", {
+            missing,
+          });
+
+        // `listing.md` is made here, not read: a temp file the zip streams when its turn comes.
+        const tmp = await mkdtemp(join(tmpdir(), "publication-"));
+        const md = join(tmp, "listing.md");
+        await writeFile(md, listingMd(row));
+        reply.raw.on("close", () => void rm(tmp, { recursive: true, force: true }));
+        return sendZip(reply, project.name, [
+          ...models.map((path) => ({
+            path: `models/${basename(path)}`,
+            open: open.get(path) as () => Promise<string>,
+          })),
+          ...images.map((image, i) => ({
+            path: names[i] as string,
+            open: open.get(image.path) as () => Promise<string>,
+          })),
+          { path: "listing.md", open: async () => md },
+        ]);
+      },
+    );
+
+    /** Marks the listing published now: its address (kept when left out) and its files' hashes. */
+    app.post(
+      "/:id/published",
+      {
+        schema: {
+          params,
+          body: z.object({ url: z.httpUrl().optional() }).nullish(),
+          response: { 200: publicationSchema, ...errors },
+        },
+      },
+      async (req) => {
+        const { row, project } = load(req.params.id, req.user, true);
+        const { url } = req.body ?? {};
+        const set: Partial<PublicationRow> = {
+          publishedAt: new Date().toISOString(),
+          publishedFiles: await publishedFilesOf(db, project, row),
+          updatedAt: new Date().toISOString(),
+        };
+        if (url !== undefined) set.url = url;
+        // Again after a change: the new version is on the site, so it is published again.
+        db.update(publications).set(set).where(eq(publications.id, row.id)).run();
+        return view(row.id, req.user);
+      },
+    );
+
+    /** Takes the mark away and keeps the address. */
+    app.delete(
+      "/:id/published",
+      { schema: { params, response: { 200: publicationSchema, ...errors } } },
+      async (req) => {
+        load(req.params.id, req.user, true);
+        db.update(publications)
+          .set({
+            publishedAt: null,
+            publishedFiles: [],
+            updatedAt: new Date().toISOString(),
+          })
+          .where(eq(publications.id, req.params.id))
+          .run();
+        return view(req.params.id, req.user);
+      },
     );
 
     app.patch(

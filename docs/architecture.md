@@ -326,6 +326,11 @@ A platform is data, `PublishPlatform` (`publishPlatformSchema` in core `schemas/
 - **A new listing** starts from the project (`newListing` in `lib/publications.ts`): its name, its description, its tag names, its main model (`filePath`) and its chosen cover (`coverFile`, role `cover`). Nothing is written back.
 - **Changed**: published, and a file of `published_files` (the models and, with a profile, its file) is gone or differs: `stateOf` on this server's files; a workstation's by its last scan (`sameAsScanned`, then the scan's hash), so nothing is pulled and an offline one isn't changed. A move or rename in the app (`changed` in `projectFiles.ts`, `repath`) moves `files`, `profile_file`, `published_files` and the images' paths; a deleted file's image rows go and it leaves `files`, while `published_files` keeps it, so the listing reads `changed`.
 
+### Publishing: the download and the published mark (6.9.0 Step 10, ADR-0032)
+
+- **`GET /api/publications/:id/download`** (`routes/publications.ts`): a zip named after the project (`sendZip`, `lib/sendZip.ts`, shared with the project files route). `models/` holds the listing's files and, with a profile, its file, by their names; `images/` names each image by role and order (`01-cover.png`, `02-photo.jpg`, `10-profile-photo.jpg`, `20-render.png`, the number counting up within its role, so one file under two roles keeps both names); `listing.md` holds the title, tags, description and print profile. Every path goes through the project files guard (`projectPath`; a workstation's files by its last scan, pulled like its project download). A file that is gone answers 409 `files_missing` with the names, before the first byte.
+- **`POST /api/publications/:id/published`** `{ url? }`: stamps `publishedAt`, stores the `url` (kept when left out) and the files' fingerprints (`publishedFilesOf`); again after a change = the new version is on the site. **`DELETE /:id/published`** takes the mark away and keeps the `url`. Both are allowed while required checks are open: the site decides, not the app. Rights as the other writes.
+
 ### Sync flow
 
 ```mermaid

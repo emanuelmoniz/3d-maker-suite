@@ -14,6 +14,7 @@ import { buildApp } from "./app.ts";
 import { hashPassword } from "./lib/password.ts";
 import { filesChanged, publishedFilesOf } from "./lib/publications.ts";
 import { setRoots } from "./testRoots.ts";
+import { unzip } from "./testZip.ts";
 
 type Method = "GET" | "POST" | "PATCH" | "DELETE";
 type Send = (
@@ -345,6 +346,124 @@ describe("published files", () => {
   });
 });
 
+describe("download", () => {
+  it("zips the models, the images by role and order, and the texts", async () => {
+    const { db, send } = await setup();
+    const a = await project(db, send, "Box");
+    writeFileSync(join(a.folderPath, "lid.stl"), "solid lid");
+    writeFileSync(join(a.folderPath, "cover.png"), "png");
+    writeFileSync(join(a.folderPath, "a.jpg"), "jpg");
+    writeFileSync(join(a.folderPath, "b.png"), "render");
+    const id = (await create(send, [a.id])).json().created[0];
+    await send("PATCH", `/api/publications/${id}`, {
+      title: "Box for screws",
+      tags: ["box", "screws"],
+      description: "A box **for screws**.",
+      withProfile: true,
+      profileFile: "lid.stl",
+      profileTitle: "0.2 mm",
+      profileDescription: "Layer 0.2.",
+      images: [
+        { path: "cover.png", role: "cover" },
+        { path: "a.jpg", role: "photo" },
+        // The same file under two roles keeps both names.
+        { path: "a.jpg", role: "profilePhoto" },
+        { path: "b.png", role: "render" },
+      ],
+    });
+    const res = await send("GET", `/api/publications/${id}/download`);
+    expect(res.statusCode).toBe(200);
+    expect(res.headers["content-type"]).toBe("application/zip");
+    expect(res.headers["content-disposition"]).toBe(
+      `attachment; filename*=UTF-8''${encodeURIComponent("Box.zip")}`,
+    );
+    const entries = await unzip(res.rawPayload);
+    expect(entries).toMatchObject({
+      "models/box.stl": "solid box",
+      "models/lid.stl": "solid lid",
+      "images/01-cover.png": "png",
+      "images/02-photo.jpg": "jpg",
+      "images/10-profile-photo.jpg": "jpg",
+      "images/20-render.png": "render",
+    });
+    expect(Object.keys(entries)).toHaveLength(7);
+    expect(entries["listing.md"]).toContain("# Box for screws");
+    expect(entries["listing.md"]).toContain("Tags: box, screws");
+    expect(entries["listing.md"]).toContain("A box **for screws**.");
+    expect(entries["listing.md"]).toContain("## Print profile");
+    expect(entries["listing.md"]).toContain("### 0.2 mm");
+    expect(entries["listing.md"]).toContain("Layer 0.2.");
+  });
+
+  it("answers 409 with the names when a file is gone", async () => {
+    const { db, send } = await setup();
+    const a = await project(db, send, "Box");
+    const id = (await create(send, [a.id])).json().created[0];
+    await send("PATCH", `/api/publications/${id}`, { files: ["box.stl", "gone.stl"] });
+    const res = await send("GET", `/api/publications/${id}/download`);
+    expect(res.statusCode).toBe(409);
+    expect(res.json()).toMatchObject({
+      error: { code: "files_missing", details: { missing: ["gone.stl"] } },
+    });
+  });
+
+  it("refuses a path out of the folder", async () => {
+    const { db, send } = await setup();
+    const a = await project(db, send, "Box");
+    const id = (await create(send, [a.id])).json().created[0];
+    await send("PATCH", `/api/publications/${id}`, { files: ["../secret"] });
+    expect((await send("GET", `/api/publications/${id}/download`)).statusCode).toBe(400);
+  });
+});
+
+describe("marking published", () => {
+  it("publishes with its address, follows a change, publishes again and unmarks", async () => {
+    const { db, send } = await setup();
+    const a = await project(db, send, "Box");
+    const id = (await create(send, [a.id])).json().created[0];
+    const res = await send("POST", `/api/publications/${id}/published`, {
+      url: "https://makerworld.com/en/models/1",
+    });
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toMatchObject({
+      status: "published",
+      publishedAt: expect.any(String),
+      url: "https://makerworld.com/en/models/1",
+      publishedFiles: [{ path: "box.stl", size: 9, sha256: expect.any(String) }],
+    });
+    writeFileSync(join(a.folderPath, "box.stl"), "solid lid");
+    expect((await listing(send, id)).status).toBe("changed");
+    // Again after a change: the new version is on the site.
+    const again = await send("POST", `/api/publications/${id}/published`);
+    expect(again.statusCode).toBe(200);
+    expect(again.json()).toMatchObject({
+      status: "published",
+      url: "https://makerworld.com/en/models/1",
+    });
+    // Unmarking takes the mark away and keeps the address.
+    const off = await send("DELETE", `/api/publications/${id}/published`);
+    expect(off.statusCode).toBe(200);
+    expect(off.json()).toMatchObject({
+      publishedAt: null,
+      publishedFiles: [],
+      url: "https://makerworld.com/en/models/1",
+    });
+  });
+
+  it("publishes while required checks are open: the site decides, not the app", async () => {
+    const { db, send } = await setup();
+    const a = await project(db, send, "Box");
+    const id = (await create(send, [a.id])).json().created[0];
+    expect((await listing(send, id)).status).toBe("preparing");
+    const res = await send("POST", `/api/publications/${id}/published`);
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toMatchObject({
+      status: "published",
+      publishedFiles: [{ path: "box.stl" }],
+    });
+  });
+});
+
 describe("rights", () => {
   async function people() {
     const ctx = await setup();
@@ -421,5 +540,13 @@ describe("rights", () => {
     expect((await asViewer("PATCH", `/api/publications/${mine}`, { title: "x" })).statusCode).toBe(
       403,
     );
+
+    // The download reads like the listing; the marks need write.
+    expect((await asSolo("GET", `/api/publications/${mine}/download`)).statusCode).toBe(404);
+    expect((await asHelper("GET", `/api/publications/${mine}/download`)).statusCode).toBe(200);
+    expect((await asViewer("GET", `/api/publications/${mine}/download`)).statusCode).toBe(200);
+    expect((await asHelper("POST", `/api/publications/${mine}/published`)).statusCode).toBe(403);
+    expect((await asHelper("DELETE", `/api/publications/${mine}/published`)).statusCode).toBe(403);
+    expect((await asViewer("POST", `/api/publications/${mine}/published`)).statusCode).toBe(403);
   });
 });
