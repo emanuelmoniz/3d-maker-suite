@@ -1,8 +1,9 @@
 // Checks the design system's rules on apps/web/src (docs/design/foundations.md): no palette colours,
 // no raw `<select>`, `<button>`/`<textarea>` instead of Button/Textarea, `<input>` without
-// inputClass, arbitrary values and retired classes when a token exists. A line is exempt when it, or
-// the line above it, contains `design-ok:`. Also: every component in apps/web/src/components must be
-// named in a file of docs/design/ (rule `undocumented`). Run: pnpm design:check.
+// inputClass, arbitrary values and retired classes when a token exists, a card that brings an outer
+// margin (the page's container spaces them). A line is exempt when it, or the line above it, contains
+// `design-ok:`. Also: every component in apps/web/src/components must be named in a file of
+// docs/design/ (rule `undocumented`). Run: pnpm design:check.
 import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -87,12 +88,17 @@ export function undocumentedComponents(files, docsText) {
     .filter((name) => !new RegExp(`(?<![A-Za-z0-9_])${name}(?![A-Za-z0-9_])`).test(docsText));
 }
 
-/** Each `<input` tag's start index and its text, up to the `>` that closes it. */
-function inputTags(text) {
+/** Each `<name` tag's start index and its text, up to the `>` that closes it (not `<nameRow`). */
+function tagsNamed(text, name) {
+  const needle = `<${name}`;
   const tags = [];
-  let i = text.indexOf("<input");
+  let i = text.indexOf(needle);
   while (i !== -1) {
-    let j = i + "<input".length;
+    let j = i + needle.length;
+    if (/[\w$]/.test(text[j] ?? "")) {
+      i = text.indexOf(needle, j);
+      continue;
+    }
     while (j < text.length) {
       const two = text.slice(j, j + 2);
       if (two === "=>" || two === ">=") {
@@ -109,12 +115,21 @@ function inputTags(text) {
       j++;
     }
     tags.push({ index: i, tag: text.slice(i, j + 1) });
-    i = text.indexOf("<input", j + 1);
+    i = text.indexOf(needle, j + 1);
   }
   return tags;
 }
 
-/** Findings in one file: { line, rule, text }. `path` is repo-relative, forward slashes. */
+// A card never brings an outer margin: the page's container spaces the cards
+// (docs/design/patterns.md, Page spacing). `Collapsible` and `Section` are checked everywhere and
+// their bottom margin too; a page's `<section` in pages/ only its top margin. `scroll-mt-4` (the
+// lookbehind's `-`) and `mt-0` are not one; a `<section` with `border-t` is a part inside a card.
+const OUTER_MARGIN = /(?<![\w-])(?:mb|mt|my)-(?!0\b)[\w.[\]]+/;
+const TOP_MARGIN = /(?<![\w-])mt-(?!0\b)[\w.[\]]+/;
+const CARD_MARGIN_HINT =
+  "the container spaces cards: `grid gap-6` on an item's page, `grid gap-4` in settings and forms (docs/design/patterns.md, Page spacing)";
+
+/** Findings in one file: { line, rule, text }, and `hint` where a rule has one. `path` is repo-relative, forward slashes. */
 export function checkFile(path, text) {
   const lines = text.split("\n");
   const out = [];
@@ -124,9 +139,29 @@ export function checkFile(path, text) {
     for (const rule of rules)
       if (rule.test(line, { path })) out.push({ line: i + 1, rule: rule.name, text: line.trim() });
   }
+  // A card component or a page's <section> that brings an outer margin: its tag may span lines, and
+  // the finding's line is its opening line.
+  const cards = [
+    { name: "Collapsible", margin: OUTER_MARGIN },
+    { name: "Section", margin: OUTER_MARGIN },
+  ];
+  if (path.startsWith("apps/web/src/pages/")) cards.push({ name: "section", margin: TOP_MARGIN });
+  for (const { name, margin } of cards)
+    for (const m of tagsNamed(text, name)) {
+      if (!margin.test(m.tag)) continue;
+      if (name === "section" && m.tag.includes("border-t")) continue;
+      const line = text.slice(0, m.index).split("\n").length - 1;
+      if (lines[line].includes("design-ok:") || lines[line - 1]?.includes("design-ok:")) continue;
+      out.push({
+        line: line + 1,
+        rule: "card-margin",
+        text: lines[line].trim(),
+        hint: CARD_MARGIN_HINT,
+      });
+    }
   // An <input> tag may span lines: its text runs from `<input` to the `>` that closes it
   // (`=>` arrows inside the tag are skipped); the finding's line is the `<input` line.
-  for (const m of inputTags(text)) {
+  for (const m of tagsNamed(text, "input")) {
     const tag = m.tag;
     const type = /\btype=(?:"(\w+)"|(\w+))/.exec(tag);
     const typeValue = type ? (type[1] ?? type[2]) : undefined;
@@ -152,8 +187,8 @@ function main() {
     .map((f) => relative(root, f).replaceAll("\\", "/"));
   let count = 0;
   for (const f of files)
-    for (const { line, rule, text } of checkFile(f, readFileSync(f, "utf8"))) {
-      console.error(`${f}:${line}  ${rule}  ${text}`);
+    for (const { line, rule, text, hint } of checkFile(f, readFileSync(f, "utf8"))) {
+      console.error(`${f}:${line}  ${rule}  ${text}${hint ? `  — ${hint}` : ""}`);
       count++;
     }
   const designDir = join(root, "docs/design");

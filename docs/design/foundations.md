@@ -54,9 +54,9 @@ Tailwind's 4px steps; the common ones are tokens.
 | space-1.5 | 6px | Label to control, label to its (i) icon, between list cards (`gap-1.5`). |
 | space-2 | 8px | Between buttons in a row, inside a Combobox pick-and-add row (`gap-2`). |
 | space-3 | 12px | Button side padding, between header blocks (`px-3`, `gap-3`). |
-| space-4 | 16px | Card padding on a phone, the gap of a form grid and between sections (`p-4`, `gap-4`). |
+| space-4 | 16px | Card padding on a phone, the gap of a form grid, between sections and between the cards of settings and forms (`p-4`, `gap-4`). |
 | space-5 | 20px | Card padding from `sm` up, dialog padding, under the page header (`sm:p-5`, `mb-5`). |
-| space-6 | 24px | Between tabs and under the tab bar (`gap-6`, `mb-6`). |
+| space-6 | 24px | Between tabs and under the tab bar, and between the cards of an item's page (`gap-6`, `mb-6`). |
 | space-12 | 48px | Vertical padding of an EmptyState (`py-12`). |
 
 ## Radius

@@ -94,8 +94,10 @@ through `lib/branding.ts`, never from a file path.
   Use the token utility, never an arbitrary value (`[var(--accent)]`) or a raw hex.
 - Components live in `apps/web/src/components/`. Each card in [Components](components.md) names its
   source file; the live versions are on the `/design` page of a dev build (`pnpm dev`).
+- The container spaces a page's cards (`grid gap-6` on an item's page, `gap-4` in settings and forms);
+  a card never brings an outer margin (Patterns, Page spacing).
 - `pnpm design:check` (Step 51) fails on raw colours in classes, palette classes, bare `<select>`,
-  bare `<button>` and `<textarea>` in pages, hand-written dialog widths and retired shapes. A real
-  exception carries a `design-ok: <reason>` comment.
+  bare `<button>` and `<textarea>` in pages, hand-written dialog widths, retired shapes and a card
+  with an outer margin (`card-margin`). A real exception carries a `design-ok: <reason>` comment.
 - Patterns (lists, forms, saving, dropdowns, hints, busy buttons, dialogs, notices) are in
   [Patterns](patterns.md).

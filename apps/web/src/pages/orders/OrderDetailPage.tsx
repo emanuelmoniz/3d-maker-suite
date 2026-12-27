@@ -74,7 +74,7 @@ function OrderPrints({ order }: { order: OrderDetail }) {
   const [pick, setPick] = useState("");
 
   return (
-    <section aria-labelledby="order-prints" className="mt-6">
+    <section aria-labelledby="order-prints">
       <h2 id="order-prints" className="mb-3 text-base font-semibold">
         {t("orders:detail.prints")}
       </h2>
@@ -156,7 +156,7 @@ function OrderEmails({ order }: { order: OrderDetail }) {
   const list = [...new Set([...statuses, order.status])];
 
   return (
-    <section aria-labelledby="order-emails" className="mt-6">
+    <section aria-labelledby="order-emails">
       <h2 id="order-emails" className="mb-3 flex items-center gap-1.5 text-base font-semibold">
         {t("orders:emails.title")}
         <HintIcon text={t("orders:emails.hint")} />
@@ -248,84 +248,87 @@ export function OrderDetailPage() {
           </Write>
         }
       />
-      <section className="rounded-lg border border-border bg-surface p-4 sm:p-5">
-        <div className="mb-4 max-w-xs">
-          {/* Changing the status saves the order: costs write. */}
-          {mayEdit ? (
-            <FormField label={t("orders:form.status")}>
-              {(p) => (
-                <Combobox
-                  {...p}
-                  value={order.status}
-                  onChange={(status) =>
-                    status !== order.status &&
-                    save.mutate({ status }, { onSuccess: () => setAsk({ status }) })
-                  }
-                  options={[...new Set([...statuses, order.status])].map((s) => ({
-                    value: s,
-                    label: statusLabel(s),
-                  }))}
-                />
-              )}
-            </FormField>
-          ) : (
-            <dl>
-              <Info label={t("orders:form.status")}>{statusLabel(order.status)}</Info>
-            </dl>
-          )}
-        </div>
-        <dl className="grid gap-3 sm:grid-cols-3">
-          <Info label={t("orders:detail.price")}>
-            <span className="tabular-nums">{money(order.price)}</span>
-          </Info>
-          <Info label={t("orders:detail.printsCost", { count: order.printCount })}>
-            <span className="tabular-nums">{money(order.printsCost)}</span>
-          </Info>
-          <Info label={t("orders:detail.margin")}>
-            <span className={`tabular-nums ${order.price < order.printsCost ? "text-bad" : ""}`}>
-              {money(order.price - order.printsCost)}
-            </span>
-          </Info>
-          <Info label={t("orders:form.client")}>
-            {client ? (
-              <Link to="/clients/$id" params={{ id: client.id }} className={textLink}>
-                {client.name}
-              </Link>
+      {/* The container gives the cards their space; none of them brings an outer margin. */}
+      <div className="grid grid-cols-1 gap-6">
+        <section className="rounded-lg border border-border bg-surface p-4 sm:p-5">
+          <div className="mb-4 max-w-xs">
+            {/* Changing the status saves the order: costs write. */}
+            {mayEdit ? (
+              <FormField label={t("orders:form.status")}>
+                {(p) => (
+                  <Combobox
+                    {...p}
+                    value={order.status}
+                    onChange={(status) =>
+                      status !== order.status &&
+                      save.mutate({ status }, { onSuccess: () => setAsk({ status }) })
+                    }
+                    options={[...new Set([...statuses, order.status])].map((s) => ({
+                      value: s,
+                      label: statusLabel(s),
+                    }))}
+                  />
+                )}
+              </FormField>
             ) : (
-              none
+              <dl>
+                <Info label={t("orders:form.status")}>{statusLabel(order.status)}</Info>
+              </dl>
             )}
-          </Info>
-          <Info label={t("orders:form.quote")}>
-            {quote ? (
-              <Link to="/quotes/$id" params={{ id: quote.id }} className={textLink}>
-                {quoteName(t, quote)}
-              </Link>
-            ) : (
-              none
-            )}
-          </Info>
-          <Info label={t("orders:form.projects")}>
-            {order.projectIds.map((pid, i) => (
-              <Fragment key={pid}>
-                {i > 0 && ", "}
-                <ProjectRef id={pid} />
-              </Fragment>
-            ))}
-          </Info>
-          {tagsOn && tagsOf(order.id).length > 0 && (
-            <Info label={t("tags:column")}>
-              <TagList tags={tagsOf(order.id)} />
-            </Info>
-          )}
-          <div className="sm:col-span-3">
-            <Info label={t("orders:form.notes")}>
-              <span className="whitespace-pre-line">{order.notes ?? none}</span>
-            </Info>
           </div>
-        </dl>
-      </section>
-      <OrderEmails order={order} />
-      <OrderPrints order={order} />
+          <dl className="grid gap-3 sm:grid-cols-3">
+            <Info label={t("orders:detail.price")}>
+              <span className="tabular-nums">{money(order.price)}</span>
+            </Info>
+            <Info label={t("orders:detail.printsCost", { count: order.printCount })}>
+              <span className="tabular-nums">{money(order.printsCost)}</span>
+            </Info>
+            <Info label={t("orders:detail.margin")}>
+              <span className={`tabular-nums ${order.price < order.printsCost ? "text-bad" : ""}`}>
+                {money(order.price - order.printsCost)}
+              </span>
+            </Info>
+            <Info label={t("orders:form.client")}>
+              {client ? (
+                <Link to="/clients/$id" params={{ id: client.id }} className={textLink}>
+                  {client.name}
+                </Link>
+              ) : (
+                none
+              )}
+            </Info>
+            <Info label={t("orders:form.quote")}>
+              {quote ? (
+                <Link to="/quotes/$id" params={{ id: quote.id }} className={textLink}>
+                  {quoteName(t, quote)}
+                </Link>
+              ) : (
+                none
+              )}
+            </Info>
+            <Info label={t("orders:form.projects")}>
+              {order.projectIds.map((pid, i) => (
+                <Fragment key={pid}>
+                  {i > 0 && ", "}
+                  <ProjectRef id={pid} />
+                </Fragment>
+              ))}
+            </Info>
+            {tagsOn && tagsOf(order.id).length > 0 && (
+              <Info label={t("tags:column")}>
+                <TagList tags={tagsOf(order.id)} />
+              </Info>
+            )}
+            <div className="sm:col-span-3">
+              <Info label={t("orders:form.notes")}>
+                <span className="whitespace-pre-line">{order.notes ?? none}</span>
+              </Info>
+            </div>
+          </dl>
+        </section>
+        <OrderEmails order={order} />
+        <OrderPrints order={order} />
+      </div>
       {ask && mayEdit && smtpAsk === true && (
         <ConfirmDialog
           open

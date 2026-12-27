@@ -3,6 +3,32 @@
 How the components combine into pages. Each rule is already a standing rule in CLAUDE.md or a
 design doc; this page puts them in one place with the code to copy.
 
+## Page spacing
+
+- A page is the `PageHeader`, then **one container with the cards**. The container gives the space;
+  a card never has an outer margin (`mt-`, `mb-`, `my-` on a card fail `pnpm design:check`).
+- The table: an item's page `grid grid-cols-1 gap-6`, settings pages and forms `grid gap-4` (halves
+  in `cardGrid`), rows in a card `gap-1.5` to `gap-4`.
+- A new card goes **inside** the container, never after it — after it, the card touches the one above:
+
+  ```jsx
+  // wrong: the card is after the page's grid
+  <div className="grid gap-6 lg:grid-cols-2">…</div>
+  {publishingEnabled && (
+    <PublishingSection project={project} />
+  )}
+  ```
+
+  ```jsx
+  // right: the same card inside the container
+  <div className="grid grid-cols-1 gap-6">
+    <div className="grid gap-6 lg:grid-cols-2">…</div>
+    {publishingEnabled && <PublishingSection project={project} />}
+  </div>
+  ```
+
+- **Copy:** `apps/web/src/pages/clients/ClientDetailPage.tsx`.
+
 ## Lists: `DataTable`
 
 - **Every list is a `DataTable`.** Rows are cards (ADR-0028), no pictures in them; a colour is a

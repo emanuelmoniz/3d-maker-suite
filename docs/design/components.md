@@ -137,6 +137,7 @@ Source: `apps/web/src/components/PageHeader.tsx`.
 A titled card that groups related fields or content on a page.
 
 - `radius-lg`, `border`, `surface`; padding 16px on a phone, 20px from `sm`. No shadow.
+- No outer margin: the page's container spaces it (Patterns, Page spacing).
 - Heading row: `section-title` (h2) with its optional (i) hint on the left and an optional link on the right.
 - Content is a `grid gap-4`.
 - For content that can be hidden, use `Collapsible` instead.
@@ -151,6 +152,7 @@ A card that folds: a header button with a chevron, the name and an optional subt
 - The header is at least 56px, `surface-2` on hover, with the accent focus ring. The chevron turns 90° when open.
 - On a narrow card the name takes its own line: fields and buttons go in `end`, a checkbox or picture in `start`, one icon button in `corner`. The hint stays at the right of the name's line.
 - `FoldHeader` for a custom header with the same behaviour.
+- No outer margin: the page's container spaces it (Patterns, Page spacing).
 - The Filters & Order card above every list is one of these.
 
 Source: `apps/web/src/components/Collapsible.tsx` and `FoldHeader.tsx`.

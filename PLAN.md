@@ -15,7 +15,7 @@ Only the plan in progress lives here. Earlier plans: 6.7.0 is in its release com
 | 13 | Closing: 6.9.0's screens (Steps 1 to 12b), the sideways test and new screenshots | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 12i | The rule for a list's row actions and bulk actions, in the design system and checked | todo | Qwen | high | Sonnet | Medium | Opus | High |
 | 12h | The publishing list like every other list: the trash icon, and ticked rows deleted together | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
-| 12g | The spacing rule in the design system, checked: no card brings a margin, no two cards touch | todo | Qwen | high | Sonnet | Medium | Opus | High |
+| 12g | The spacing rule in the design system, checked: no card brings a margin, no two cards touch | ✅ verified | Qwen | high | Sonnet | Medium | Opus | High |
 | 12f | The space between a page's cards comes from their container: the project and client pages | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 12e | The project page's header: tags under the name, the owner beside the folder, and a Publish button | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 12d | A listing's files: the same file picker as the print setup and quotes | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
@@ -952,7 +952,7 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 - Round 1 · verified · small fixes · restored the three e2e tests the builder had deleted from project-empty-cards.e2e.ts; new gap test appended (screens judged by the 24 px gap test, not looked at by eye)
 
 ### Step 12g - The spacing rule in the design system, checked: no card brings a margin, no two cards touch
-**Status:** todo
+**Status:** verified
 **Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Opus · High
 **Needs:** Steps 12c, 12e and 12f
 **Read first:** `scripts/design-check.mjs` and `scripts/design-check.test.mjs` · `docs/design/patterns.md` · `docs/design/foundations.md`, Spacing · `e2e/helpers.ts`, `ROUTES`, `seedRichProject`
@@ -972,7 +972,8 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 **Commit:** `feat(design): a page's cards are spaced by their container, and it is checked`
 **Handoff:** -
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · small fixes · `card-margin` no longer matches longer tag names (`<SectionRow`); the e2e sweep also counts sections on the page's level (a list's titled section, an order's Prints), and the project is seeded with a description: the project page's gap taken off now fails it ("Project info and Orders: 0 px"). Looked at: order and spool pages, 1280 and 390, light and dark
 
 ### Step 12h - The publishing list like every other list: the trash icon, and ticked rows deleted together
 **Status:** todo

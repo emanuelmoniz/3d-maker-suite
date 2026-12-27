@@ -108,6 +108,37 @@ ${line}`,
   });
 });
 
+describe("card-margin", () => {
+  const page = "apps/web/src/pages/x.tsx";
+
+  it("fails a card that brings an outer margin, on one line, several or a template literal", () => {
+    expect(rulesOf(page, '  <Collapsible className="mt-6">')).toEqual(["card-margin"]);
+    expect(rulesOf(page, '  <Collapsible\n    className="mt-6"\n  >')).toEqual(["card-margin"]);
+    expect(rulesOf(page, "  <Section className={`mt-6 ${extra}`}>")).toEqual(["card-margin"]);
+    expect(rulesOf(page, '  <Section className="mb-6">')).toEqual(["card-margin"]);
+    expect(rulesOf(page, '  <section className="mt-6">')).toEqual(["card-margin"]);
+  });
+
+  it("passes mt-0, scroll-mt-4, a border-t section and another tag's margin", () => {
+    expect(rulesOf(page, '  <Collapsible className="mt-0">')).toEqual([]);
+    expect(rulesOf(page, '  <Collapsible className="scroll-mt-4">')).toEqual([]);
+    expect(rulesOf(page, '  <section className="border-t pt-4">')).toEqual([]);
+    expect(
+      rulesOf(page, '  <Collapsible>\n    <div className="mt-2" />\n  </Collapsible>'),
+    ).toEqual([]);
+    // Another component whose name starts the same is not a card.
+    expect(rulesOf(page, '  <SectionRow className="mt-6">')).toEqual([]);
+    // A section's bottom margin is not one; only its top margin is.
+    expect(rulesOf(page, '  <section className="mb-6">')).toEqual([]);
+  });
+
+  it("exempts a design-ok line", () => {
+    expect(
+      rulesOf(page, `// design-ok: a part under a line\n  <section className="mt-6">`),
+    ).toEqual([]);
+  });
+});
+
 describe("undocumentedComponents", () => {
   const dir = "apps/web/src/components/";
 

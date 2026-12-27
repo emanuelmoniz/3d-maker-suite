@@ -825,42 +825,45 @@ export function IntegrationEditPage() {
       {integrations.isSuccess && (!saved || (adapter && !editable)) ? (
         <p className="text-muted">{t("integrations:form.notEditable")}</p>
       ) : (
-        <form
-          // A new form once the row is there: the fields start from what is saved.
-          key={formKey}
-          ref={dirty.ref}
-          onSubmit={onSubmit}
-          onInput={form.changed}
-          className="grid max-w-2xl gap-8"
-        >
-          {form.fields}
-          <TestLine tryOut={form.tryOut} saved={saved} />
-          {patch.isError && (
-            <p role="alert" className="text-bad">
-              {t(
-                errorKey(patch.error, saved?.adapterId, patch.variables?.config) ??
-                  "integrations:form.editError",
-              )}
-            </p>
-          )}
-          <SaveBar
-            dirty={dirty.dirty}
-            busy={patch.isPending}
-            blocked={!saved || !editable}
-            saveLabel={t("integrations:form.saveChanges")}
-            onCancel={back}
+        // The container gives the form and the login block their space.
+        <div className="grid max-w-2xl gap-10">
+          <form
+            // A new form once the row is there: the fields start from what is saved.
+            key={formKey}
+            ref={dirty.ref}
+            onSubmit={onSubmit}
+            onInput={form.changed}
+            className="grid gap-8"
           >
-            <Button
-              disabled={!saved || !editable}
-              busy={form.tryOut.isPending}
-              onClick={(e) => form.test(e.currentTarget.form)}
+            {form.fields}
+            <TestLine tryOut={form.tryOut} saved={saved} />
+            {patch.isError && (
+              <p role="alert" className="text-bad">
+                {t(
+                  errorKey(patch.error, saved?.adapterId, patch.variables?.config) ??
+                    "integrations:form.editError",
+                )}
+              </p>
+            )}
+            <SaveBar
+              dirty={dirty.dirty}
+              busy={patch.isPending}
+              blocked={!saved || !editable}
+              saveLabel={t("integrations:form.saveChanges")}
+              onCancel={back}
             >
-              {t("integrations:form.test")}
-            </Button>
-          </SaveBar>
-        </form>
+              <Button
+                disabled={!saved || !editable}
+                busy={form.tryOut.isPending}
+                onClick={(e) => form.test(e.currentTarget.form)}
+              >
+                {t("integrations:form.test")}
+              </Button>
+            </SaveBar>
+          </form>
+          {saved && adapter?.login && <SignInBlock integration={saved} />}
+        </div>
       )}
-      {saved && adapter?.login && <SignInBlock integration={saved} />}
     </>
   );
 }
@@ -898,7 +901,7 @@ function SignInBlock({ integration: i }: { integration: Integration }) {
   };
 
   return (
-    <section aria-labelledby={heading} className="mt-10 grid max-w-2xl gap-4">
+    <section aria-labelledby={heading} className="grid gap-4">
       <h2 id={heading} className="text-lg font-semibold">
         {t("integrations:login.section")}
       </h2>

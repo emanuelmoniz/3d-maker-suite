@@ -207,79 +207,82 @@ export default function EmailPage() {
           {t("emails:page.resent")}
         </p>
       )}
-      <section className={card}>
-        <dl className="grid gap-3 sm:grid-cols-3">
-          <Info label={t("emails:page.type")}>{t(TYPE_LABELS[email.type])}</Info>
-          <Info label={t("emails:page.sentAt")}>{formatDateTime(email.sentAt)}</Info>
-          {email.userName && <Info label={t("emails:page.user")}>{email.userName}</Info>}
-          {from && <Info label={t("emails:page.from")}>{from}</Info>}
-          <Info label={t("emails:recipients.to")}>{email.to.join(", ")}</Info>
-          {email.cc.length > 0 && (
-            <Info label={t("emails:recipients.cc")}>{email.cc.join(", ")}</Info>
-          )}
-          {email.bcc.length > 0 && (
-            <Info label={t("emails:recipients.bcc")}>{email.bcc.join(", ")}</Info>
-          )}
-          <Info label={t("emails:page.item")}>{itemLink}</Info>
-          {email.orderStatus && (
-            <Info label={t("emails:page.status")}>{statusLabel(email.orderStatus)}</Info>
-          )}
-          {email.templateName && (
-            <Info label={t("emails:page.template")}>{email.templateName}</Info>
-          )}
-          <Info label={t("emails:page.size")}>
-            {formatBytes(email.contentSize + email.attachmentSize)}
-          </Info>
-          {email.resentFromId && (
-            <Info label={t("emails:page.resentFrom")}>
-              <Link
-                to="/emails/$id"
-                params={{ id: email.resentFromId }}
-                className={cx(textLink, "wrap-anywhere")}
-              >
-                {email.subject}
-              </Link>
+      {/* The container gives the cards their space; none of them brings an outer margin. */}
+      <div className="grid grid-cols-1 gap-6">
+        <section className={card}>
+          <dl className="grid gap-3 sm:grid-cols-3">
+            <Info label={t("emails:page.type")}>{t(TYPE_LABELS[email.type])}</Info>
+            <Info label={t("emails:page.sentAt")}>{formatDateTime(email.sentAt)}</Info>
+            {email.userName && <Info label={t("emails:page.user")}>{email.userName}</Info>}
+            {from && <Info label={t("emails:page.from")}>{from}</Info>}
+            <Info label={t("emails:recipients.to")}>{email.to.join(", ")}</Info>
+            {email.cc.length > 0 && (
+              <Info label={t("emails:recipients.cc")}>{email.cc.join(", ")}</Info>
+            )}
+            {email.bcc.length > 0 && (
+              <Info label={t("emails:recipients.bcc")}>{email.bcc.join(", ")}</Info>
+            )}
+            <Info label={t("emails:page.item")}>{itemLink}</Info>
+            {email.orderStatus && (
+              <Info label={t("emails:page.status")}>{statusLabel(email.orderStatus)}</Info>
+            )}
+            {email.templateName && (
+              <Info label={t("emails:page.template")}>{email.templateName}</Info>
+            )}
+            <Info label={t("emails:page.size")}>
+              {formatBytes(email.contentSize + email.attachmentSize)}
             </Info>
-          )}
-        </dl>
-      </section>
-      {email.attachments.length > 0 && (
-        <section className={cx(card, "mt-4")}>
-          <h2 className="mb-3 text-base font-semibold">{t("emails:page.attachments")}</h2>
-          <ul className="grid gap-2">
-            {email.attachments.map((a) => (
-              <li key={a.id} className="flex flex-wrap items-center gap-2">
-                <span className="wrap-anywhere font-medium">{a.filename}</span>
-                <span className="text-muted tabular-nums">{formatBytes(a.size)}</span>
-                {a.removedAt === null ? (
-                  <a
-                    href={attachmentUrl(email.id, a.id)}
-                    download
-                    aria-label={t("emails:page.download", { name: a.filename })}
-                    className={download}
-                  >
-                    <Download className="size-4" aria-hidden />
-                  </a>
-                ) : (
-                  <span className="text-muted">{t("emails:history.removed")}</span>
-                )}
-              </li>
-            ))}
-          </ul>
+            {email.resentFromId && (
+              <Info label={t("emails:page.resentFrom")}>
+                <Link
+                  to="/emails/$id"
+                  params={{ id: email.resentFromId }}
+                  className={cx(textLink, "wrap-anywhere")}
+                >
+                  {email.subject}
+                </Link>
+              </Info>
+            )}
+          </dl>
         </section>
-      )}
-      <section className={cx(card, "mt-4")}>
-        {email.hasContent ? (
-          <EmailPreview
-            label={t("emails:page.message")}
-            subject={email.subject}
-            html={email.html ?? ""}
-            text={email.text ?? undefined}
-          />
-        ) : (
-          <p className="text-muted">{contentGone}</p>
+        {email.attachments.length > 0 && (
+          <section className={card}>
+            <h2 className="mb-3 text-base font-semibold">{t("emails:page.attachments")}</h2>
+            <ul className="grid gap-2">
+              {email.attachments.map((a) => (
+                <li key={a.id} className="flex flex-wrap items-center gap-2">
+                  <span className="wrap-anywhere font-medium">{a.filename}</span>
+                  <span className="text-muted tabular-nums">{formatBytes(a.size)}</span>
+                  {a.removedAt === null ? (
+                    <a
+                      href={attachmentUrl(email.id, a.id)}
+                      download
+                      aria-label={t("emails:page.download", { name: a.filename })}
+                      className={download}
+                    >
+                      <Download className="size-4" aria-hidden />
+                    </a>
+                  ) : (
+                    <span className="text-muted">{t("emails:history.removed")}</span>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </section>
         )}
-      </section>
+        <section className={card}>
+          {email.hasContent ? (
+            <EmailPreview
+              label={t("emails:page.message")}
+              subject={email.subject}
+              html={email.html ?? ""}
+              text={email.text ?? undefined}
+            />
+          ) : (
+            <p className="text-muted">{contentGone}</p>
+          )}
+        </section>
+      </div>
       {sending && (
         <ResendDialog
           email={email}

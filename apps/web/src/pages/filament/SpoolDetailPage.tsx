@@ -179,7 +179,7 @@ function SpoolUse({ spoolId }: { spoolId: string }) {
   const archivedPrints = useHasArchived(["prints", "list"], "/api/prints", { spoolId });
   return (
     <>
-      <section className="mt-6">
+      <section>
         <h2 className="mb-3 text-base font-semibold">{t("filament:detail.projects")}</h2>
         {projects.data &&
           (projects.data.total || Object.keys(projectQuery).length || archivedProjects ? (
@@ -194,7 +194,7 @@ function SpoolUse({ spoolId }: { spoolId: string }) {
             <p className="text-muted">{t("filament:detail.projectsNone")}</p>
           ))}
       </section>
-      <section className="mt-6">
+      <section>
         <h2 className="mb-3 text-base font-semibold">{t("filament:detail.prints")}</h2>
         {prints.data &&
           (prints.data.total || Object.keys(printQuery).length || archivedPrints ? (
@@ -251,84 +251,87 @@ export function SpoolDetailPage() {
           </Write>
         }
       />
-      <section className="rounded-lg border border-border bg-surface p-4 sm:p-5">
-        <h2 className="mb-3 flex items-center gap-2 text-base font-semibold">
-          <Swatch hex={spool.colorHex} />
-          {t("filament:detail.title")}
-          {archived && <ArchivedBadge />}
-        </h2>
-        <dl className="grid gap-3 sm:grid-cols-2">
-          <Info label={t("filament:spools.number")}>{spool.number}</Info>
-          <Info label={t("filament:spools.brand")}>{spool.brand || none}</Info>
-          <Info label={t("filament:spools.material")}>{spool.material}</Info>
-          <Info label={t("filament:spools.filamentName")}>{spool.name ?? none}</Info>
-          <Info label={t("filament:spools.preset")}>
-            <SpoolPreset id={spool.presetId} />
-          </Info>
-          <Info label={t("filament:spools.colorName")}>
-            {spool.colorId !== null && canReadCatalog ? (
-              <Link
-                to="/filament/colors/$id/edit"
-                params={{ id: spool.colorId }}
-                className={textLink}
-              >
-                {spool.colorName ?? spool.colorHex}
-              </Link>
-            ) : (
-              (spool.colorName ?? none)
-            )}
-          </Info>
-          <Info label={t("filament:spools.color")}>
-            <span className="flex flex-wrap items-center gap-2">
-              <span className="font-mono">{spool.colorHex}</span>
-              <CopyButton value={spool.colorHex} label={t("filament:detail.copyHex")} />
-            </span>
-          </Info>
-          <SpoolCodes colorId={spool.colorId} />
-          <Info label={t("filament:spools.remaining")}>
-            {t("filament:spoolImport.remainingOf", {
-              remaining: formatWeight(spool.remainingGrams),
-              initial: formatWeight(spool.initialGrams),
-            })}
-          </Info>
-          <Info label={t("filament:spools.emptyWeight")}>
-            {spool.emptyWeightGrams === null ? none : formatWeight(spool.emptyWeightGrams)}
-          </Info>
-          <Info label={t("filament:spools.price")}>
-            {spool.pricePaid === null ? none : formatCurrency(spool.pricePaid / 100, currency)}
-          </Info>
-          <Info label={t("filament:spools.location")}>{spool.location ?? none}</Info>
-          <Info label={t("filament:detail.loaded")}>
-            {spool.loadedPrinterId ? (
-              <LoadedIn printerId={spool.loadedPrinterId} slot={spool.loadedSlot ?? 0} />
-            ) : (
-              none
-            )}
-          </Info>
-          <Info label={t("filament:detail.rfid")}>
-            {spool.rfid ? (
-              <SpoolTag spoolId={spool.id} rfid={spool.rfid} />
-            ) : (
-              t("filament:detail.rfidNone")
-            )}
-          </Info>
-          <Info label={t("filament:spools.purchasedAt")}>
-            {spool.purchasedAt ? formatDate(spool.purchasedAt) : none}
-          </Info>
-          <Info label={t("filament:spools.openedAt")}>
-            {spool.openedAt ? formatDate(spool.openedAt) : none}
-          </Info>
-          <Info label={t("filament:detail.source")}>
-            <SpoolSources spool={spool} />
-          </Info>
-          {tagsOn && (
-            <Info label={t("tags:column")}>
-              <TagList tags={tagsOf(spool.id)} />
+      {/* The container gives the cards their space; none of them brings an outer margin. */}
+      <div className="grid grid-cols-1 gap-6">
+        <section className="rounded-lg border border-border bg-surface p-4 sm:p-5">
+          <h2 className="mb-3 flex items-center gap-2 text-base font-semibold">
+            <Swatch hex={spool.colorHex} />
+            {t("filament:detail.title")}
+            {archived && <ArchivedBadge />}
+          </h2>
+          <dl className="grid gap-3 sm:grid-cols-2">
+            <Info label={t("filament:spools.number")}>{spool.number}</Info>
+            <Info label={t("filament:spools.brand")}>{spool.brand || none}</Info>
+            <Info label={t("filament:spools.material")}>{spool.material}</Info>
+            <Info label={t("filament:spools.filamentName")}>{spool.name ?? none}</Info>
+            <Info label={t("filament:spools.preset")}>
+              <SpoolPreset id={spool.presetId} />
             </Info>
-          )}
-        </dl>
-      </section>
-      <SpoolUse spoolId={id} />
+            <Info label={t("filament:spools.colorName")}>
+              {spool.colorId !== null && canReadCatalog ? (
+                <Link
+                  to="/filament/colors/$id/edit"
+                  params={{ id: spool.colorId }}
+                  className={textLink}
+                >
+                  {spool.colorName ?? spool.colorHex}
+                </Link>
+              ) : (
+                (spool.colorName ?? none)
+              )}
+            </Info>
+            <Info label={t("filament:spools.color")}>
+              <span className="flex flex-wrap items-center gap-2">
+                <span className="font-mono">{spool.colorHex}</span>
+                <CopyButton value={spool.colorHex} label={t("filament:detail.copyHex")} />
+              </span>
+            </Info>
+            <SpoolCodes colorId={spool.colorId} />
+            <Info label={t("filament:spools.remaining")}>
+              {t("filament:spoolImport.remainingOf", {
+                remaining: formatWeight(spool.remainingGrams),
+                initial: formatWeight(spool.initialGrams),
+              })}
+            </Info>
+            <Info label={t("filament:spools.emptyWeight")}>
+              {spool.emptyWeightGrams === null ? none : formatWeight(spool.emptyWeightGrams)}
+            </Info>
+            <Info label={t("filament:spools.price")}>
+              {spool.pricePaid === null ? none : formatCurrency(spool.pricePaid / 100, currency)}
+            </Info>
+            <Info label={t("filament:spools.location")}>{spool.location ?? none}</Info>
+            <Info label={t("filament:detail.loaded")}>
+              {spool.loadedPrinterId ? (
+                <LoadedIn printerId={spool.loadedPrinterId} slot={spool.loadedSlot ?? 0} />
+              ) : (
+                none
+              )}
+            </Info>
+            <Info label={t("filament:detail.rfid")}>
+              {spool.rfid ? (
+                <SpoolTag spoolId={spool.id} rfid={spool.rfid} />
+              ) : (
+                t("filament:detail.rfidNone")
+              )}
+            </Info>
+            <Info label={t("filament:spools.purchasedAt")}>
+              {spool.purchasedAt ? formatDate(spool.purchasedAt) : none}
+            </Info>
+            <Info label={t("filament:spools.openedAt")}>
+              {spool.openedAt ? formatDate(spool.openedAt) : none}
+            </Info>
+            <Info label={t("filament:detail.source")}>
+              <SpoolSources spool={spool} />
+            </Info>
+            {tagsOn && (
+              <Info label={t("tags:column")}>
+                <TagList tags={tagsOf(spool.id)} />
+              </Info>
+            )}
+          </dl>
+        </section>
+        <SpoolUse spoolId={id} />
+      </div>
       <AdjustDialog
         spool={adjusting ? spool : null}
         title={title}
