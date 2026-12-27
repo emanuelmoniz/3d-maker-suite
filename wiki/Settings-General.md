@@ -4,7 +4,7 @@ The page for how the app looks and behaves for you, and for the server it runs o
 
 ![The Settings page](../docs/images/wiki-settings.png)
 
-Open **Settings** at the bottom of the menu. The page opens on its **General** tab, which holds the cards below. The other tabs (**Hub**, **Tags**, **Integrations**, **Users and roles**, **Accounting**, **Documents**, **Emails**, **AI**, **Data** and **Logs**) have their own pages, and each shows only if you have its right. **Hub**, **Tags**, **Accounting**, **Documents** and **AI** also need their switch on this tab. At the top, the title shows **Server up time**, counting from when the app last started.
+Open **Settings** at the bottom of the menu. The page opens on its **General** tab, which holds the cards below. The other tabs (**Hub**, **Tags**, **Integrations**, **Users and roles**, **Accounting**, **Documents**, **Emails**, **AI**, **Data** and **Logs**) have their own pages, and each shows only if you have its right. **Hub**, **Tags**, **Accounting**, **Documents** and **AI** also need their switch on this tab. On a narrow window the tabs that don't fit the row go under **More** at its end; the open tab always stays in the row. At the top, the title shows **Server up time**, counting from when the app last started.
 
 ## Who can use it
 

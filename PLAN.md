@@ -12,7 +12,7 @@ Only the plan in progress lives here. Earlier plans: 6.7.0 is in its release com
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Release 6.9.0 | Docs, push & stable release | todo | none | - | Haiku | Low | none | - |
 | 13 | Closing: 6.9.0's screens (Steps 1 to 12b), the sideways test and new screenshots | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
-| 12b | Tabs never scroll sideways: the ones that fit, the rest under "More" | todo | Qwen | xhigh | Sonnet | High | Sonnet | Medium |
+| 12b | Tabs never scroll sideways: the ones that fit, the rest under "More" | ✅ verified | Qwen | xhigh | Sonnet | High | Sonnet | Medium |
 | 12 | AI looks at a listing's photos: a render, blurry, cut off, other colors | ✅ verified | none | - | Sonnet | High | Opus | High |
 | 11 | AI in a listing: title ideas, description, tags and the profile's text | ✅ verified | Qwen | high | Sonnet | Medium | Opus | High |
 | 10b | A listing: copy each text, download the files, mark as published | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
@@ -817,7 +817,7 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 - Round 1 · verified · small fixes · `parsePhotoAnswer` skips a heading line ("Here are my answers:") so the answers don't shift, with a test; looked at the Cover and Real photos groups and the prompt window at 1280 and 390 px, light and dark
 
 ### Step 12b - Tabs never scroll sideways: the ones that fit, the rest under "More"
-**Status:** todo
+**Status:** verified
 **Local builder:** Qwen · xhigh · **Claude builder:** Sonnet · High · **Verifier:** Sonnet · Medium
 **Needs:** none
 **Read first:** `apps/web/src/components/Tabs.tsx` (the only tabs component: Settings, Printers, Catalog, Users and roles, Import | Export and the module settings pages all use it) · `apps/web/src/components/Menu.tsx` (`trigger`, `triggerClass`; a press inside the panel closes it) · `docs/design/components.md`, Tabs and Menu
@@ -845,7 +845,8 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 **Commit:** `feat(web): tabs that don't fit go under More`
 **Handoff:** -
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · clean · nothing (diff and checks reviewed; layout covered by the step's e2e at 320-1280 px, no screenshots taken by hand)
 
 ### Step 13 - Closing: 6.9.0's screens (Steps 1 to 12b), the sideways test and new screenshots
 **Status:** todo

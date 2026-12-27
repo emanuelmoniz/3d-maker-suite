@@ -151,7 +151,7 @@ Source: `apps/web/src/components/Collapsible.tsx` and `FoldHeader.tsx`.
 Links between the sub-pages of one area, drawn as a row on a rule.
 
 - Each tab is a router link; the active one (`data-status="active"`) has the accent underline and `text` colour, the others `muted`.
-- At least 40px tall, `space-6` apart; the row scrolls sideways on a phone instead of wrapping.
+- At least 40px tall, `space-6` apart. The row never scrolls sideways: the tabs that fit show, the open tab always, and the rest go under **More** at the row's end, measured by `fitTabs`. A row whose tabs fit looks as before.
 - Tabs switch pages, not form sections: a long form uses `Section`s.
 
 Source: `apps/web/src/components/Tabs.tsx`.

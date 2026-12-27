@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures.ts";
-import { asAdmin, pick } from "./helpers.ts";
+import { asAdmin, hasHorizontalScroll, pick } from "./helpers.ts";
 
 const PASSWORD = "correct horse";
 // The seeded Viewer role (migration 0086).
@@ -208,21 +208,98 @@ test("settings tabs: a switch's (i) sits level with its label, at 1280 and 390 p
   }
 });
 
-test("settings tabs: work by keyboard and scroll inside their row at 375 px", async ({ page }) => {
+test("settings tabs: work by keyboard at 375 px", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 800 });
   await asAdmin(page);
+  await page.request.patch("/api/preferences", { data: { aiEnabled: true } });
   await page.goto("/settings/logs");
-  const logs = tabs(page).getByRole("link", { name: "Logs" });
-  await expect(logs).toBeInViewport();
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+  // Logs is the open tab, so it shows in the row; Data does not fit, so it is under More.
+  await expect(tabs(page).getByRole("link", { name: "Logs" })).toBeVisible();
+  await expect(tabs(page).getByRole("link", { name: "Data", exact: true })).toHaveCount(0);
 
-  const data = tabs(page).getByRole("link", { name: "Data" });
+  const details = tabs(page).locator("details");
+  const more = tabs(page).locator("summary");
+  await more.focus();
+  await page.keyboard.press("Enter");
+  const data = tabs(page).getByRole("link", { name: "Data", exact: true });
+  await expect(data).toBeVisible();
   await data.focus();
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/settings\/data\/import$/);
+  await expect(details).not.toHaveAttribute("open", "");
   await expect(data).toHaveAttribute("aria-current", "page");
-  await expect(data).toBeInViewport();
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+  await expect(data).toBeFocused();
+  expect(await hasHorizontalScroll(page)).toBe(false);
+
+  // Escape closes an open menu.
+  await more.focus();
+  await page.keyboard.press("Enter");
+  await expect(details).toHaveAttribute("open", "");
+  await page.keyboard.press("Escape");
+  await expect(details).not.toHaveAttribute("open", "");
+});
+
+test("settings tabs: no row scrolls sideways, from 320 to 1280 px", async ({ page }) => {
+  await asAdmin(page);
+  await page.request.patch("/api/preferences", { data: { aiEnabled: true } });
+  for (const path of [
+    "/settings",
+    "/settings/users/roles",
+    "/settings/data/import",
+    "/printers/maintenance",
+    "/catalog/filament",
+    "/catalog/settings/sources",
+  ]) {
+    for (const width of [320, 390, 768, 1280]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(path);
+      // The tab rows draw once the route renders; wait for a tab, then read every row.
+      await page.locator("[data-tab]").first().waitFor();
+      const report = await page.evaluate(() => {
+        const navs = [...document.querySelectorAll("nav")].filter((n) =>
+          n.querySelector("[data-tab]"),
+        );
+        return navs.map((n) => {
+          const open = n.querySelector('[aria-current="page"]');
+          return {
+            fits: n.scrollWidth <= n.clientWidth,
+            openVisible:
+              !!open &&
+              open.getBoundingClientRect().width > 0 &&
+              getComputedStyle(open).visibility !== "hidden",
+          };
+        });
+      });
+      expect(report.length, `${path}: has a tab row`).toBeGreaterThan(0);
+      for (const r of report) {
+        expect(r.fits, `${path} @ ${width}: the row fits its box`).toBe(true);
+        expect(r.openVisible, `${path} @ ${width}: open tab visible`).toBe(true);
+      }
+      expect(await hasHorizontalScroll(page), `${path} @ ${width}: the page`).toBe(false);
+    }
+  }
+});
+
+test("settings tabs: the row and More together are every tab, and a resize moves them", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 800 });
+  await asAdmin(page);
+  await page.request.patch("/api/preferences", { data: { aiEnabled: true } });
+  await page.goto("/settings");
+  const row = tabs(page);
+  const more = row.locator("summary");
+  await more.focus();
+  await page.keyboard.press("Enter");
+  // The row's tabs plus the menu's are every tab, each once.
+  expect((await row.getByRole("link").allTextContents()).sort()).toEqual([...ALL_TABS].sort());
+
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await expect(row.getByRole("link")).toHaveText(ALL_TABS);
+  await expect(more).toBeHidden();
+
+  await page.setViewportSize({ width: 390, height: 800 });
+  await expect(more).toBeVisible();
 });
 
 test("settings tabs: Users and roles has a Users and a Roles tab", async ({ page }) => {
