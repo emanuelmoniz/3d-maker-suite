@@ -22,7 +22,7 @@ Only the plan in progress lives here. Earlier plans: 6.7.0 is in its release com
 | 8b | Publishing: pick the projects to publish, and the project page's Publishing section | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 8 | Publishing: the module's switch, menu item and list | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 7 | Publishing: the listings (tables and API) | todo | none | - | Opus | High | Opus | High |
-| 6b | Publishing: MakerWorld's rules | todo | Qwen | high | Sonnet | Medium | Opus | High |
+| 6b | Publishing: MakerWorld's rules | ✅ verified | Qwen | high | Sonnet | Medium | Opus | High |
 | 6 | Publishing: a platform's definition and its checks (core) | ✅ verified | none | - | Opus | High | Opus | High |
 | 5d | The AI switch in Settings → General, below Hub: off hides the AI tab and turns every AI function off | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 5c | Add connection: "Load models" stays on one line | ✅ verified | Qwen | low | Haiku | Low | Sonnet | Medium |
@@ -561,7 +561,7 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 - Round 1 · verified · clean · nothing fixed; no screen changed (core only)
 
 ### Step 6b - Publishing: MakerWorld's rules
-**Status:** todo
+**Status:** verified
 **Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Opus · High
 **Needs:** Step 6
 **Read first:** ADR-0032 · `packages/core/src/schemas/publishing.ts` · `packages/core/src/services/publishChecks.ts` · `apps/server/src/integrations/registry.ts`
@@ -581,7 +581,8 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 **Commit:** `feat(publishing): MakerWorld's rules`
 **Handoff:** -
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · small fixes · ADR-0032 named the cover ratio and categories as unconfirmed too (it said only the tag count); tests take away each profile and remix item alone, a confirmed banned word, 2 of 3 photos; no screen
 
 ### Step 7 - Publishing: the listings (tables and API)
 **Status:** todo

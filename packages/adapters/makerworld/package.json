@@ -1,0 +1,13 @@
+{
+  "name": "@3d-maker-suite/adapter-makerworld",
+  "version": "6.8.0",
+  "private": true,
+  "type": "module",
+  "main": "src/index.ts",
+  "scripts": {
+    "typecheck": "tsc -p ."
+  },
+  "dependencies": {
+    "@3d-maker-suite/core": "workspace:*"
+  }
+}

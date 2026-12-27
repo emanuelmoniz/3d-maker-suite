@@ -6,6 +6,7 @@ import {
   bambuStudioServerAdapter,
   bambuStudioWorkerAdapter,
 } from "@3d-maker-suite/adapter-bambu";
+import { makerworld } from "@3d-maker-suite/adapter-makerworld";
 import {
   mockAdapter,
   mockHostAdapter,
@@ -22,7 +23,10 @@ import {
 } from "@3d-maker-suite/adapter-orca";
 import { prusalinkAdapter } from "@3d-maker-suite/adapter-prusalink";
 import { spoolmanAdapter } from "@3d-maker-suite/adapter-spoolman";
-import type { IntegrationAdapter } from "@3d-maker-suite/core";
+import type { IntegrationAdapter, PublishPlatform } from "@3d-maker-suite/core";
+
+// Publishing platforms (ADR-0032): plain data, no upload. Step 7 serves them from `GET /platforms`.
+export const publishPlatforms = (): PublishPlatform[] => [makerworld];
 
 // The AI connection (ADR-0031) is not an integration adapter: Step 1b calls `aiProvider` directly.
 export { aiProvider };
