@@ -1,5 +1,7 @@
 {
   "column": "Tags",
+  "all": "Tags: {{names}}",
+  "more": "+{{count, number}}",
   "picker": {
     "label": "Tags",
     "empty": "No tags yet. Create the first one below.",

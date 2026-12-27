@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createElement, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { Column } from "../components/DataTable.tsx";
-import { TagList } from "../components/TagList.tsx";
+import { TagCell } from "../components/TagList.tsx";
 import { api } from "./api.ts";
 import { usePreferences } from "./preferences.ts";
 
@@ -51,9 +51,11 @@ export function useTagColumn<T extends { id: string }>(type: TaggableType): Colu
     {
       id: "tags",
       header: t("tags:column"),
-      cell: (row) => createElement(TagList, { tags: tagsOf(row.id) }),
+      cell: (row) => createElement(TagCell, { tags: tagsOf(row.id) }),
       filter: "tagId",
       filterOptions: tags.map((x) => ({ value: x.id, label: x.name })),
+      // Step 5f: the column asks for no width of its own; its tags never break the line.
+      fit: true,
     },
   ];
 }

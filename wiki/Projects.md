@@ -49,7 +49,7 @@ The projects show as one list of cards. A project's pictures are on its page. On
 | **Materials** | The materials of the project's models, then **Multicolor** when it uses more than one color. A filter lists the materials found |
 | **Cost** | The estimated production cost of its print setup, as the slice results add up. **No print setup yet** when the project has no setup. Sorting by it puts those first going up, and last going down |
 | **Slicing** | **Needs slicing** (in orange) or **Sliced**. Empty when no print setup exists. The filter also has **Not set up** |
-| **Tags** | The project's tags, each a pill in its color, when tags are on |
+| **Tags** | The project's tags, each a pill in its color, when tags are on. The ones that fit show; **+2** stands for the tags that don't fit — point at a tag or press it to see them |
 | The last column | **Archive** or **Restore**, and the selection checkbox for people with **Manage** |
 
 How the checkboxes, **Archive**, **Restore** and **Delete** work is on [Archive and delete](Archive-and-Delete.md).

@@ -40,7 +40,7 @@ When imported prints have filament slots that no one has matched to a spool, a l
 | **Started** | When the print began |
 | **Printer** | The printer's name, which opens its page, with an **Archived** label if it is archived |
 | **Outcome** | **Success**, **Failed**, **Cancelled** or [**Unknown**](#a-print-with-an-unknown-outcome), and the failure reason if there is one. Failed and cancelled show in red, unknown in amber |
-| **Tags** | The print's tags, when tags are on |
+| **Tags** | The print's tags, when tags are on. The ones that fit show; **+2** stands for the tags that don't fit — point at a tag or press it to see them |
 | The last column | **Archive** or **Restore** for the row, and the selection checkbox |
 
 Search, filter and sort in **Filters & Order** above the list. The list is sorted by **#**, highest first. **Print** sorts by the name. **#**, **Print**, **Project**, **Started**, **Printer** and **Outcome** have filters too; **#** filters from one number to another, and the **Print** search finds a number or a word of the name. To filter by part of a name, type it in the **Project** or **Printer** filter and press **Apply** without ticking any: the list shows every print whose project or printer has that text in its name. The **Archived** filter finds archived prints: **Archived** for only those, **All** for both. You can tick rows to archive, restore or delete many at once. How this works is on [Archive and delete](Archive-and-Delete.md). Elsewhere a print keeps its number and name, for example `42-Benchy`.

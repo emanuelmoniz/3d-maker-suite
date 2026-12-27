@@ -746,7 +746,7 @@ const seedLong = async <T = unknown>(api: (m: string, p: string, b?: unknown) =>
     colorName: LONG,
     initialGrams: 1000,
   });
-  await api("POST", "/api/prints", {
+  const print = await api<{ id: string }>("POST", "/api/prints", {
     printerId: printer.id,
     projectId: project.id,
     startedAt: new Date().toISOString(),
@@ -754,6 +754,18 @@ const seedLong = async <T = unknown>(api: (m: string, p: string, b?: unknown) =>
     outcome: "success",
     usages: [],
   });
+  // Step 5f: six tags on the project, the printer, the spool and the print, one with a long name,
+  // so the tags column's content is wide where the layout is judged.
+  const tagIds: string[] = [];
+  for (const name of ["Gift", "Home", LONG, "Kids", "Sale", "Pets"])
+    tagIds.push((await api<{ id: string }>("POST", "/api/tags", { name, color: "#3b82f6" })).id);
+  for (const [type, id] of [
+    ["printer", printer.id],
+    ["project", project.id],
+    ["spool", spool.id],
+    ["print", print.id],
+  ] as [string, string][])
+    await api("PUT", `/api/tags/taggings/${type}/${id}`, { tagIds });
   await api("POST", "/api/costs/quotes", {
     form: { grams: 120 },
     cost: { material: 1, energy: 1, wear: 0, maintenance: 0, total: 2, unpricedGrams: 0 },

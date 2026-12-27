@@ -57,6 +57,18 @@ export function nextLayout(
 
 const LAYOUT = "data-layout";
 
+/** The gap between two tags of a cell, px (`gap-1`, Step 5f). */
+const TAG_GAP = 4;
+
+/**
+ * A chip's width with its name uncut (Step 5f): its box minus the truncated name, plus the name's
+ * full width. `TagCell` fits the chips with it; `measure` sums them for the column's `--fit`.
+ */
+export function chipFullWidth(chip: HTMLElement): number {
+  const inner = chip.firstElementChild as HTMLElement | null;
+  return chip.offsetWidth - (inner?.offsetWidth ?? 0) + (inner?.scrollWidth ?? 0);
+}
+
 /**
  * Picks the layout of one list, before the browser paints. `box` is the list's box and `table`
  * the element that carries `data-layout`; `content` (the columns and rows shown) and `data` (the
@@ -72,9 +84,11 @@ export function useCardLayout(
   table: RefObject<HTMLElement | null>,
   content: string,
   data?: unknown,
-): { layout: CardLayout; width: number } {
+): { layout: CardLayout; width: number; fit: number } {
   const [state, setState] = useState<LayoutState>({ layout: "line", need: 0 });
   const [width, setWidth] = useState(0);
+  // The widest tags cell's content, px (Step 5f): what a `fit` column's track grows to.
+  const [fit, setFit] = useState(0);
   const stateRef = useRef(state);
   stateRef.current = state;
   // The layout is judged on the box minus the room the shell's sidebar gives back (6.7.0 Step 44);
@@ -94,6 +108,10 @@ export function useCardLayout(
     // put it back so measuring never moves the reader (a short list sits at max scroll).
     const x = window.scrollX;
     const y = window.scrollY;
+    // Step 5f: while drawn as `line`, a `fit` column counts at its header's width (`--fit` 0), so
+    // its tags never decide the layout; its widest content is read in the same moment.
+    const oldFit = t.style.getPropertyValue("--fit");
+    t.style.setProperty("--fit", "0px");
     for (const el of els) el.setAttribute(LAYOUT, "line");
     // `line` fills its box (`w-full`), so `scrollWidth` alone cannot tell content narrower than
     // the box; measure the content's own width, the width judged against `room` (Step 44).
@@ -101,6 +119,17 @@ export function useCardLayout(
     t.style.width = "max-content";
     const lineWidth = t.scrollWidth;
     t.style.width = own;
+    let widest = 0;
+    for (const cell of t.querySelectorAll<HTMLElement>("[data-fit]")) {
+      let w = 24; // the cell's padding (`px-3`)
+      const chips = cell.querySelectorAll<HTMLElement>("[data-chip]");
+      chips.forEach((chip, i) => {
+        w += (i ? TAG_GAP : 0) + chipFullWidth(chip);
+      });
+      widest = Math.max(widest, w);
+    }
+    if (oldFit) t.style.setProperty("--fit", oldFit);
+    else t.style.removeProperty("--fit");
     els.forEach((el, i) => {
       const v = before[i];
       if (v == null) el.removeAttribute(LAYOUT);
@@ -109,6 +138,7 @@ export function useCardLayout(
     if (window.scrollY !== y) window.scrollTo(x, y);
     const next = nextLayout(stateRef.current, { box: room(b), lineWidth });
     setWidth(Math.max(0, room(b)));
+    setFit(widest);
     if (next.layout !== stateRef.current.layout || next.need !== stateRef.current.need)
       setState(next);
   }, [box, room, table]);
@@ -194,5 +224,5 @@ export function useCardLayout(
     return () => ro.disconnect();
   }, [box, measure, room, table]);
 
-  return { layout: state.layout, width };
+  return { layout: state.layout, width, fit };
 }

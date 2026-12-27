@@ -45,7 +45,7 @@ With no printers yet, the page says **No printers yet** and shows the same butto
 | **Model** | Brand and model |
 | **State** | **Working**, **Maintenance**, **Out of order**, **Retired**, or a state you added |
 | **Monitoring** | Whether the app can see the printer right now. See [Connection and monitoring](#connection-and-monitoring) |
-| **Tags** | The printer's tags, when tags are on |
+| **Tags** | The printer's tags, when tags are on. The ones that fit show; **+2** stands for the tags that don't fit — point at a tag or press it to see them |
 | **Prints** | How many prints are logged on it, with corrections |
 | **Print time** | Total print time |
 | **Success rate** | Share of prints that succeeded, of those whose outcome is [known](Prints.md#a-print-with-an-unknown-outcome) |

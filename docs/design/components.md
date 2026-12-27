@@ -159,7 +159,7 @@ Every list in the app: a table whose rows are cards, with its search, filters an
 
 - **Layouts (ADR-0028):** DataTable measures and picks. **One line** under the headers when every card fits; else **several lines**, with the title on top and each other field under its label. Never a list that scrolls sideways.
 - **Filters & Order:** a `Collapsible` above the list, closed at first, built from the column settings (`filterValue`, `filterOptions`, `sortValue` in client mode; `filter`, `sort` with `server`). The title column's text filter is the search box. A page never adds its own bar. It stays at the top while scrolling, with the bar of ticked rows under it.
-- **Columns:** `title: true` on the one that names the row; a shared width is `width: "16rem"`, never classes; numbers align right with tabular figures.
+- **Columns:** `title: true` on the one that names the row; a shared width is `width: "16rem"`, never classes; numbers align right with tabular figures. A `fit` column (`fit: true`, the tags column) asks for no width of its own — it takes the free space first, up to the widest content the list measures — so its tags never break a one-line list.
 - **Row actions:** a column with `rowActions` (`corner` for icon buttons, `row` for buttons with text).
 - **No pictures** in rows (thumbnails, logos); a colour is a `ColorChip`.
 - Start order is `defaultSort`, shown in Order. A bulk change's result goes in `notice`.
@@ -276,9 +276,9 @@ Source: `apps/web/src/components/AiMenu.tsx`, `AiPromptDialog.tsx` and `AiDraftD
 A tag is a name with a color. A `TagChip` is a small pill filled with the tag's own color, the text black or white as `textOn` (in `accent.ts`) picks the readable one; never a bullet. `TagList` shows an item's tags, wrapping, and nothing at all while tags are switched off. `TagPicker` edits an item's tags in a form.
 
 - The tag's color comes from data, so it is an inline `style` (as in `ColorChip`), never a palette class.
-- In a list the tags go in their own column, as `TagList`.
+- In a list the tags go in their own `fit` column, as `TagCell`: in a one-line list as many as fit, the rest behind a **+x** pill (hover, focus and press open a card with them, as `ColorChip`'s does); in several lines, all of them, wrapping.
 
-Source: `apps/web/src/components/TagList.tsx` (`TagChip`, `TagList`) and `TagPicker.tsx`.
+Source: `apps/web/src/components/TagList.tsx` (`TagChip`, `TagList`, `TagCell`) and `TagPicker.tsx`.
 
 ## Swatch and AccentField
 

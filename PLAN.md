@@ -32,7 +32,7 @@ Only the plan in progress lives here. Earlier plans: 6.7.0 is in its release com
 | 5i | Edit pages show only the item's own tags, with one searchable field to add or create a tag | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 5h | Settings → Tags: every tag, where it can be used, how much it is used, and deleting it for good | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 5g | Tags: where each one can be used, the right to manage them, and tags for quotes, orders and users (database and API) | todo | none | - | Opus | High | Opus | High |
-| 5f | Tags never make a list break into several lines: "tag1 +2", the others on hover or press | todo | Qwen | xhigh | Sonnet | High | Opus | High |
+| 5f | Tags never make a list break into several lines: "tag1 +2", the others on hover or press | ✅ verified | Qwen | xhigh | Sonnet | High | Opus | High |
 | 5e | A tag is a pill in its own color, without the bullet | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 4e | See and change the prompt before it is sent, for every AI task | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 4d | AI runs take the prompt the person edited (API) | ✅ verified | none | - | Sonnet | High | Opus | High |
@@ -324,7 +324,7 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 - Round 1 · verified · small fixes · TagChip root got `inline-flex` so the inner name truncates; no screenshots taken by the verifier (builder looked at them)
 
 ### Step 5f - Tags never make a list break into several lines: "tag1 +2", the others on hover or press
-**Status:** todo
+**Status:** verified
 **Local builder:** Qwen · xhigh · **Claude builder:** Sonnet · High · **Verifier:** Opus · High
 **Needs:** Step 5e
 **Read first:** ADR-0028 (Cards, and which layout; Measuring) · `apps/web/src/lib/cardLayout.ts` (`measure`) and its test · `apps/web/src/components/DataTable.tsx` (`gridStyle`, the `td`) · `apps/web/src/lib/tags.ts` (`useTagColumn`, used by all five lists with tags) · `apps/web/src/components/TagList.tsx` (after Step 5e)
@@ -344,7 +344,8 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 **Commit:** `feat(lists): tags never break a one-line list`
 **Handoff:** -
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · small fixes · `fitTags`: a lone tag is cut down to 40 px (it needs no "+x"), not 76; its test follows the step. Looked at Projects and Printers at 1280 and 390 px, light and dark, and the "+x" card
 
 ### Step 5g - Tags: where each one can be used, the right to manage them, and tags for quotes, orders and users (database and API)
 **Status:** todo

@@ -41,7 +41,7 @@ The list starts on the spools in play: the **Status** filter is set to **New** a
 | **Name** | The filament's name, for example `PLA Matte`, or its material when it has none |
 | **Remaining** | The weight left. A **Low** label shows when it is at or under the low weight warning and the spool is not empty |
 | **Status** | **New**, **In use** or **Empty** |
-| **Tags** | The spool's tags, when tags are on |
+| **Tags** | The spool's tags, when tags are on. The ones that fit show; **+2** stands for the tags that don't fit — point at a tag or press it to see them |
 | **Price** | What you paid. A grey price is an estimate from the material's **Default price per kg**, used when you gave no price paid |
 | The last column | **Archive** or **Restore** for the row, and the selection checkbox |
 

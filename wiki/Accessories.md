@@ -35,7 +35,7 @@ The **Add accessory** button at the top right opens [the add form](#add-or-edit-
 | **Name** | The accessory's name, for example `AMS lite`. It opens the accessory's page |
 | **Type** | What kind of part it is, for example `AMS` |
 | **State** | **Working**, **Maintenance**, **Out of order**, **Retired**, or a state you added |
-| **Tags** | The accessory's tags, when tags are on |
+| **Tags** | The accessory's tags, when tags are on. The ones that fit show; **+2** stands for the tags that don't fit — point at a tag or press it to see them |
 | **Printer** | The printer it is on now, with an **Archived** label if that printer is archived. Empty when it is not installed |
 | **Prints** | How many prints it has, with corrections |
 | **Print time** | Its total print time |

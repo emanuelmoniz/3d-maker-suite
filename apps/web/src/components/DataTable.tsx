@@ -29,6 +29,11 @@ export type Column<T> = {
    */
   width?: string;
   /**
+   * Asks for no width of its own (the track's least is the header's); it gets the free space first,
+   * up to the widest content the list measures (Step 5f: the tags column, `--fit`).
+   */
+  fit?: boolean;
+  /**
    * The row's actions, without a label: `corner` (icon buttons, set by `archiveColumn`) beside a
    * card's title, `row` (buttons with text) on a line of their own at the bottom of the card.
    */
@@ -331,7 +336,7 @@ export function DataTable<T>({
   // ADR-0028: one line per row while that fits the box, else cards with their fields on several lines.
   const boxRef = useRef<HTMLElement>(null);
   const tableRef = useRef<HTMLTableElement>(null);
-  const { layout, width } = useCardLayout(
+  const { layout, width, fit } = useCardLayout(
     boxRef,
     tableRef,
     `${shown.map((c) => c.id).join()}|${sorted.map(rowKey).join()}`,
@@ -356,14 +361,18 @@ export function DataTable<T>({
   const gridStyle = {
     gridTemplateColumns: shown
       .map((c) =>
-        c.width
-          ? `minmax(max-content, ${c.width})`
-          : roleOf(c) === "field" || roleOf(c) === "title"
-            ? "auto"
-            : "max-content",
+        c.fit
+          ? // Step 5f: no width of its own (the header's is the least); the free space first, up to `--fit`.
+            `minmax(max-content, var(--fit, 0px))`
+          : c.width
+            ? `minmax(max-content, ${c.width})`
+            : roleOf(c) === "field" || roleOf(c) === "title"
+              ? "auto"
+              : "max-content",
       )
       .join(" "),
     "--per": per,
+    ...(shown.some((c) => c.fit) ? { "--fit": `${fit}px` } : {}),
   } as CSSProperties;
 
   return (
