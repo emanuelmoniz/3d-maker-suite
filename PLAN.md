@@ -17,7 +17,7 @@ Only the plan in progress lives here. Earlier plans: 6.7.0 is in its release com
 | 10b | A listing: copy each text, download the files, mark as published | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 10 | Publishing: download a listing's files, and mark it published (API) | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 9c | A listing's checklist | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
-| 9b | A listing's images: cover, real photos, profile photos and renders | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 9b | A listing's images: cover, real photos, profile photos and renders | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 9 | A listing's page: its texts and fields | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 8b | Publishing: pick the projects to publish, and the project page's Publishing section | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 8 | Publishing: the module's switch, menu item and list | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
@@ -679,7 +679,7 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 - Round 1 · verified · small fixes · e2e Fill test reloaded after patching the project (stale cache); screens not re-screenshotted by the verifier, the builder's 1280/390 light/dark look is in the commit only
 
 ### Step 9b - A listing's images: cover, real photos, profile photos and renders
-**Status:** todo
+**Status:** verified
 **Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
 **Needs:** Step 9
 **Read first:** `apps/web/src/pages/projects/GalleryPicker.tsx` · `apps/web/src/lib/projectFiles.ts` (`uploadProjectFile`) · `apps/web/src/pages/publishing/PublicationPage.tsx`
@@ -696,9 +696,11 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 **Checks:** `pnpm check:changed --step 9b --e2e e2e/publishing.e2e.ts`
 **Done when:** images are sorted into roles and saved; uploads land in the project's folder; nothing is deleted or replaced on disk
 **Commit:** `feat(publishing): a listing's images by role`
-**Handoff:** -
+**Handoff:**
+-
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · clean · nothing (diff read, checks re-run; screens not re-opened, the builder's screenshot review and the e2e stand)
 
 ### Step 9c - A listing's checklist
 **Status:** todo

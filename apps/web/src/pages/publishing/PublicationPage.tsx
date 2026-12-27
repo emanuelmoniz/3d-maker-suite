@@ -1,4 +1,10 @@
-import type { Project, Publication, PublishPlatform, UploadType } from "@3d-maker-suite/core";
+import type {
+  Project,
+  ProjectDetail,
+  Publication,
+  PublishPlatform,
+  UploadType,
+} from "@3d-maker-suite/core";
 import { useParams } from "@tanstack/react-router";
 import type { TFunction } from "i18next";
 import { Plus, X } from "lucide-react";
@@ -21,6 +27,7 @@ import { useDraft } from "../../lib/draft.ts";
 import { formatDuration, formatList, formatWeight } from "../../lib/format.ts";
 import { useProject } from "../../lib/projects.ts";
 import { usePatchPublication, usePlatforms, usePublication } from "../../lib/publishing.ts";
+import { ListingImages } from "./ListingImages.tsx";
 import { OPTION_LABELS, STATUS_LABELS, STATUS_TONES } from "./platformLabels.ts";
 
 const ext = (path: string) => path.slice(path.lastIndexOf(".") + 1).toLowerCase();
@@ -109,7 +116,7 @@ function PublicationForm({
   platform,
 }: {
   data: Publication;
-  project?: Project;
+  project?: ProjectDetail;
   platform?: PublishPlatform;
 }) {
   const { t } = useTranslation();
@@ -175,6 +182,7 @@ function PublicationForm({
         licence: values.licence,
         visibility: values.visibility,
         files: values.files,
+        images: values.images,
         withProfile: values.withProfile,
         profileFile: values.profileFile,
         profileTitle: values.profileTitle,
@@ -453,6 +461,18 @@ function PublicationForm({
             </div>
           )}
         </Section>
+        {project && (
+          <Section title={t("publishing:images.title")}>
+            <ListingImages
+              project={project}
+              images={values.images}
+              onChange={(images) => set({ images })}
+              platform={platform}
+              withProfile={values.withProfile}
+              readOnly={readOnly}
+            />
+          </Section>
+        )}
         {patch.isError && (
           <p role="alert" className="text-bad">
             {t("publishing:form.saveError")}

@@ -1,6 +1,8 @@
+import { writeFileSync } from "node:fs";
+import { join } from "node:path";
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures.ts";
-import { type Api, pick, saveChanges, seedProject } from "./helpers.ts";
+import { type Api, addRoots, pick, png, saveChanges, seedProject } from "./helpers.ts";
 
 // The seeded viewer role: reads everything, writes nothing.
 const VIEWER = "00000000-0000-4000-8000-000000000003";
@@ -41,7 +43,7 @@ test("publishing: add two projects, open one from its page, remove a listing", a
 }) => {
   await app.api("PATCH", "/api/preferences", { publishingEnabled: true });
   const a = await seedProject(app.api, "Widget A");
-  const b = await seedProject(app.api, "Widget B");
+  await seedProject(app.api, "Widget B");
   await seedProject(app.api, "Widget C");
 
   await page.setViewportSize({ width: 1280, height: 900 });
@@ -167,6 +169,88 @@ test("publishing: leaving with changes asks", async ({ page, app }) => {
   await ask.getByRole("button", { name: "Cancel" }).click();
   await expect(page.getByLabel("Title")).toHaveValue("Unsaved");
   await expect(ask).toHaveCount(0);
+});
+
+test("publishing: a listing's images are sorted into roles, uploaded, moved, ordered and saved", async ({
+  page,
+  app,
+}) => {
+  await app.api("PATCH", "/api/preferences", { publishingEnabled: true });
+  const root = app.makeProjectDir("Widget");
+  const dir = join(root, "Widget");
+  for (const n of ["front.png", "back.png"]) writeFileSync(join(dir, n), png(30));
+  await addRoots(app.api, root);
+  await app.api("POST", "/api/projects/scan");
+  await expect
+    .poll(
+      async () => (await app.api<{ items: { id: string }[] }>("GET", "/api/projects")).items.length,
+    )
+    .toBe(1);
+  const project = (await app.api<{ items: { id: string }[] }>("GET", "/api/projects")).items[0];
+  const created = await app.api<{ created: string[] }>("POST", "/api/publications", {
+    platform: "makerworld",
+    projectIds: [project.id],
+  });
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto(`/publishing/${created.created[0]}`);
+
+  const cover = page.getByRole("region", { name: /^Cover/ });
+  const photos = page.getByRole("region", { name: /^Real photos/ });
+  const renders = page.getByRole("region", { name: /^Renders/ });
+
+  // From the project: the cover takes front.png; back.png stays for the photos.
+  await cover.getByRole("button", { name: "Add images" }).click();
+  await cover.getByLabel("Cover").fill("front");
+  await cover.getByRole("button", { name: "front.png" }).click();
+  await cover.getByRole("button", { name: "Add selected" }).click();
+  await expect(cover.getByText("front.png")).toBeVisible();
+  await expect(cover.getByText("1 of 1")).toBeVisible();
+
+  // Real photos: back.png from the project, and an upload into the project's photos folder.
+  await photos.getByRole("button", { name: "Add images" }).click();
+  await photos.getByLabel("Real photos").fill("back");
+  await photos.getByRole("button", { name: "back.png" }).click();
+  await photos.getByRole("button", { name: "Add selected" }).click();
+  // The panel closed with the add; open it again for the upload.
+  await photos.getByRole("button", { name: "Add images" }).click();
+  await photos.getByRole("button", { name: "Upload" }).click();
+  await photos
+    .getByLabel("Upload images")
+    .setInputFiles({ name: "shot.png", mimeType: "image/png", buffer: png(60) });
+  await expect(photos.getByText("photos/shot.png")).toBeVisible();
+
+  // Renders: upload one, move it to real photos and back.
+  await renders.getByRole("button", { name: "Add images" }).click();
+  await renders.getByRole("button", { name: "Upload" }).click();
+  await renders
+    .getByLabel("Upload images")
+    .setInputFiles({ name: "art.png", mimeType: "image/png", buffer: png(90) });
+  await expect(renders.getByText("renders/art.png")).toBeVisible();
+  await page.getByLabel("Move renders/art.png", { exact: true }).click();
+  await page.getByRole("button", { name: "Move to Real photos" }).click();
+  await expect(photos.getByText("renders/art.png")).toBeVisible();
+  await expect(renders.getByText("renders/art.png")).toHaveCount(0);
+  await page.getByLabel("Move renders/art.png", { exact: true }).click();
+  await page.getByRole("button", { name: "Move to Renders" }).click();
+  await expect(renders.getByText("renders/art.png")).toBeVisible();
+
+  // Order inside the group: shot.png moves left, before back.png.
+  await photos.getByRole("button", { name: "Move left" }).nth(1).click();
+  await expect(photos.getByRole("listitem").first()).toContainText("photos/shot.png");
+
+  // Save and reload: the roles, the order and the uploads stay.
+  await saveChanges(page);
+  await page.reload();
+  await expect(cover.getByText("front.png")).toBeVisible();
+  await expect(photos.getByRole("listitem").first()).toContainText("photos/shot.png");
+  await expect(renders.getByText("renders/art.png")).toBeVisible();
+  // The files are on disk, not replaced: the project keeps its own two.
+  const files = await app.api<{ meta: { files: { path: string }[] } }>(
+    "GET",
+    `/api/projects/${project.id}`,
+  );
+  expect(files.meta.files.some((f) => f.path === "photos/shot.png")).toBe(true);
+  expect(files.meta.files.some((f) => f.path === "renders/art.png")).toBe(true);
 });
 
 test("publishing: a reader sees the listings and no buttons", async ({ page, app }) => {
