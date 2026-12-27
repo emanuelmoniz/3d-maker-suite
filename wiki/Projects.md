@@ -233,6 +233,10 @@ The prints of this project, as a table like the one on the **Prints** page. It o
 
 The quotes and orders that include this project, as tables like the ones on the **Quotes** and **Orders** pages. A section only shows when the project has any, and neither shows with [Accounting](Settings-General.md#accounting) off.
 
+### Publishing
+
+While the [Publishing](Publishing.md) module is on, a card lists the project's listings: the platform, its status, how many required checks are missing, a link to the listing's page, and the link to the site once it is published. When a platform has no listing yet and you can change the project, **Prepare for publishing** makes one and opens it. The card shows only when the project has a listing or one can be started; with the module off it never shows.
+
 ### Files
 
 A card, closed at first. It lists the project's folder as a tree. A folder opens with its arrow, and says **Empty folder** when it has nothing.

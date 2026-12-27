@@ -10,6 +10,8 @@ import { ExternalLink } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ArchiveActions, ArchivedBadge } from "../../components/ArchiveActions.tsx";
+import { Badge } from "../../components/Badge.tsx";
+import { Button } from "../../components/Button.tsx";
 import { Collapsible } from "../../components/Collapsible.tsx";
 import { Combobox } from "../../components/Combobox.tsx";
 import {
@@ -23,10 +25,11 @@ import { ItemMissing } from "../../components/ItemMissing.tsx";
 import { Markdown } from "../../components/Markdown.tsx";
 import { PageHeader } from "../../components/PageHeader.tsx";
 import { RootStateBadge } from "../../components/RootStateBadge.tsx";
+import { Section } from "../../components/Section.tsx";
 import { TagList } from "../../components/TagList.tsx";
 import { Write } from "../../components/Write.tsx";
 import { currentPlates, estimateSlicedPlates, useCostContext } from "../../lib/cost.ts";
-import { cx } from "../../lib/cx.ts";
+import { cx, textLink } from "../../lib/cx.ts";
 import { useFilamentPresets, useSpools } from "../../lib/filament.ts";
 import { formatDuration, formatWeight } from "../../lib/format.ts";
 import { useHasArchived, useUrlListQuery } from "../../lib/list.ts";
@@ -41,10 +44,17 @@ import {
   useProject,
   useProjectSlicing,
 } from "../../lib/projects.ts";
+import {
+  useCreatePublications,
+  usePlatforms,
+  usePublicationsOfProject,
+  usePublishingEnabled,
+} from "../../lib/publishing.ts";
 import { useRoots } from "../../lib/roots.ts";
 import { useTagsOf } from "../../lib/tags.ts";
 import { OrdersTable } from "../orders/OrdersTable.tsx";
 import { PrintsTable } from "../prints/PrintsPage.tsx";
+import { PLATFORM_LABELS, STATUS_LABELS, STATUS_TONES } from "../publishing/platformLabels.ts";
 import { QuotesTable } from "../quotes/QuotesTable.tsx";
 import { ModelPreview } from "./ModelPreview.tsx";
 import { DeviceFileList, ProjectFiles } from "./ProjectFiles.tsx";
@@ -342,6 +352,70 @@ function SlicedEstimate({ project }: { project: ProjectDetail }) {
   );
 }
 
+/** The project's listings (ADR-0032): one line each, and a way to start one when none exists. */
+function PublishingSection({ project }: { project: ProjectDetail }) {
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+  const listings = usePublicationsOfProject(project.id);
+  const platforms = usePlatforms().data ?? [];
+  const create = useCreatePublications();
+  const statusLabel = (s: keyof typeof STATUS_LABELS) => t(STATUS_LABELS[s]);
+  const platformLabel = (p: string) => {
+    const key = PLATFORM_LABELS[p];
+    return key ? t(key) : p;
+  };
+  const listed = new Set(listings.map((l) => l.platform));
+  // A platform the project has no listing on yet: what "Prepare for publishing" starts.
+  const toPrepare = platforms.find((p) => !listed.has(p.id));
+  if (!listings.length && !toPrepare) return null;
+  return (
+    <Section title={t("publishing:project.title")} help={{ page: "Publishing" }}>
+      {listings.map((l) => (
+        <div key={l.id} className="flex flex-wrap items-center gap-2">
+          <Link to="/publishing/$id" params={{ id: l.id }} className={textLink}>
+            <span className="wrap-anywhere">{platformLabel(l.platform)}</span>
+          </Link>
+          <Badge tone={STATUS_TONES[l.status]}>{statusLabel(l.status)}</Badge>
+          {l.todo > 0 && (
+            <span className="text-muted">{t("publishing:project.missing", { count: l.todo })}</span>
+          )}
+          {l.url && (
+            <a
+              href={l.url}
+              target="_blank"
+              rel="noreferrer"
+              aria-label={t("publishing:list.openSite")}
+              className="text-muted hover:text-fg"
+            >
+              <ExternalLink className="size-4" aria-hidden />
+            </a>
+          )}
+        </div>
+      ))}
+      {project.canEdit && toPrepare && (
+        <Write can="projects">
+          <Button
+            variant="primary"
+            busy={create.isPending}
+            onClick={() =>
+              create.mutate(
+                { platform: toPrepare.id, projectIds: [project.id] },
+                {
+                  onSuccess: (r) =>
+                    r.created[0] &&
+                    navigate({ to: "/publishing/$id", params: { id: r.created[0] } }),
+                },
+              )
+            }
+          >
+            {t("publishing:project.prepare")}
+          </Button>
+        </Write>
+      )}
+    </Section>
+  );
+}
+
 function PrintedCost({ id }: { id: string }) {
   const { t } = useTranslation();
   const prints = usePrintsOfProject(id).data?.items ?? [];
@@ -360,6 +434,7 @@ export function ProjectDetailPage() {
   const navigate = useNavigate();
   const { id } = useParams({ strict: false }) as { id: string };
   const { data: project, isError } = useProject(id);
+  const publishingEnabled = usePublishingEnabled();
   const tags = useTagsOf("project")(id);
   const [picked, setPicked] = useState<string | null>(null);
   // null: the whole file ("View all").
@@ -535,6 +610,8 @@ export function ProjectDetailPage() {
           <OrdersTable fixed={{ projectId: id }} title={t("orders:list.table")} />
         </>
       )}
+
+      {publishingEnabled && <PublishingSection project={project} />}
 
       {onDevice ? (
         <DeviceFileList project={project} />

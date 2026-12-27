@@ -19,7 +19,7 @@ Only the plan in progress lives here. Earlier plans: 6.7.0 is in its release com
 | 9c | A listing's checklist | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 9b | A listing's images: cover, real photos, profile photos and renders | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 9 | A listing's page: its texts and fields | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
-| 8b | Publishing: pick the projects to publish, and the project page's Publishing section | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 8b | Publishing: pick the projects to publish, and the project page's Publishing section | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 8 | Publishing: the module's switch, menu item and list | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 7 | Publishing: the listings (tables and API) | ✅ verified | none | - | Opus | High | Opus | High |
 | 6b | Publishing: MakerWorld's rules | ✅ verified | Qwen | high | Sonnet | Medium | Opus | High |
@@ -633,7 +633,7 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 - Round 1 · verified · small fixes · PublishingSwitch called useIsAdmin after a short-circuit (conditional hook), moved above it; screens not opened in a browser, covered by the e2e no-horizontal-scroll checks
 
 ### Step 8b - Publishing: pick the projects to publish, and the project page's Publishing section
-**Status:** todo
+**Status:** verified
 **Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
 **Needs:** Step 8
 **Read first:** `apps/web/src/pages/publishing/PublishingPage.tsx` · `apps/web/src/components/SearchPicker.tsx` · `apps/web/src/pages/projects/ProjectDetailPage.tsx` (where `QuotesTable` shows) · `apps/web/src/lib/projects.ts` (`useProjects`, `projectName`)
@@ -648,9 +648,11 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 **Checks:** `pnpm check:changed --step 8b --e2e e2e/publishing.e2e.ts`
 **Done when:** several projects are added at once; the section shows on a project's page only while the module is on
 **Commit:** `feat(publishing): pick projects, and the project page's section`
-**Handoff:** -
+**Handoff:**
+-
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · clean · nothing (looked at Publishing page add dialog and the project page at 1280 and 390 px, light/dark)
 
 ### Step 9 - A listing's page: its texts and fields
 **Status:** todo

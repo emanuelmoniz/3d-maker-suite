@@ -14,6 +14,23 @@
     },
     "openSite": "Open the listing on the site"
   },
+  "add": {
+    "button": "Add projects",
+    "projects": "Projects",
+    "failed": "Couldn't add the projects.",
+    "done_one": "{{count, number}} project added.",
+    "done_other": "{{count, number}} projects added."
+  },
+  "remove": {
+    "action": "Remove",
+    "title": "Remove the listing?",
+    "body": "The texts, image choices and checklist are deleted. The project, its files and the page on the site stay."
+  },
+  "project": {
+    "title": "Publishing",
+    "prepare": "Prepare for publishing",
+    "missing": "{{count, number}} missing"
+  },
   "status": {
     "preparing": "Preparing",
     "ready": "Ready",

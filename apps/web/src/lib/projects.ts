@@ -10,6 +10,7 @@ import type {
   ProjectFolderResult,
   ProjectFolderRow,
   ProjectInput,
+  ProjectListItem,
   ProjectPaint,
   ProjectPatch,
   ProjectRelink,
@@ -31,9 +32,9 @@ export const useProjects = (withArchived = false) =>
   useQuery({
     queryKey: ["projects", "list", withArchived ? "withArchived" : "all"],
     queryFn: async () => {
-      const items: Project[] = [];
+      const items: ProjectListItem[] = [];
       for (let page = 1; ; page++) {
-        const p = await api<Page<Project>>(
+        const p = await api<Page<ProjectListItem>>(
           "GET",
           `/api/projects?pageSize=100&sort=-number&page=${page}${withArchived ? "&archived=all" : ""}`,
         );

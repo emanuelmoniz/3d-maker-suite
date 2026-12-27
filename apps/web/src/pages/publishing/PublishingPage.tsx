@@ -1,31 +1,79 @@
-import { PUBLICATION_STATUSES } from "@3d-maker-suite/core";
-import { Link } from "@tanstack/react-router";
-import { ExternalLink, Upload } from "lucide-react";
+import { PUBLICATION_STATUSES, type PublicationListItem } from "@3d-maker-suite/core";
+import { Link, useNavigate } from "@tanstack/react-router";
+import { ExternalLink, Plus, Upload } from "lucide-react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Badge } from "../../components/Badge.tsx";
+import { Button } from "../../components/Button.tsx";
+import { Combobox } from "../../components/Combobox.tsx";
+import { ConfirmDialog } from "../../components/ConfirmDialog.tsx";
 import { DataTable } from "../../components/DataTable.tsx";
 import { EmptyState } from "../../components/EmptyState.tsx";
+import { FormDialog } from "../../components/FormDialog.tsx";
+import { FormField } from "../../components/FormField.tsx";
 import { PageHeader } from "../../components/PageHeader.tsx";
+import { SearchPicker } from "../../components/SearchPicker.tsx";
+import { Write } from "../../components/Write.tsx";
+import { useCan } from "../../lib/auth.ts";
 import { textLink } from "../../lib/cx.ts";
 import { formatDate } from "../../lib/format.ts";
 import { useUrlListQuery } from "../../lib/list.ts";
-import { usePlatforms, usePublications } from "../../lib/publishing.ts";
+import { projectName, useProjects } from "../../lib/projects.ts";
+import {
+  useCreatePublications,
+  usePlatforms,
+  usePublications,
+  useRemovePublication,
+} from "../../lib/publishing.ts";
 import { PLATFORM_LABELS, STATUS_LABELS, STATUS_TONES } from "./platformLabels.ts";
 
 export function PublishingPage() {
   const { t } = useTranslation();
+  const navigate = useNavigate();
   const [query, setQuery] = useUrlListQuery();
   const { data, isError } = usePublications();
   const platforms = usePlatforms().data ?? [];
+  const projects = useProjects().data?.items ?? [];
+  const create = useCreatePublications();
+  const remove = useRemovePublication();
+  const [adding, setAdding] = useState(false);
+  const [platform, setPlatform] = useState("");
+  const [picked, setPicked] = useState<string[]>([]);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [removing, setRemoving] = useState<PublicationListItem | null>(null);
+  const mayAdd = useCan("projects");
   const statusLabel = (s: keyof typeof STATUS_LABELS) => t(STATUS_LABELS[s]);
   const platformLabel = (p: string) => {
     const key = PLATFORM_LABELS[p];
     return key ? t(key) : p;
   };
 
+  // The projects that may get a listing on `platform`: editable ones without one there yet.
+  const listedOn = new Set(
+    (data ?? []).filter((p) => p.platform === platform).map((p) => p.projectId),
+  );
+  const offerable = projects.filter((p) => p.canEdit && !listedOn.has(p.id));
+
+  const openAdd = () => {
+    create.reset();
+    setPlatform((p) => p || platforms[0]?.id || "");
+    setPicked([]);
+    setNotice(null);
+    setAdding(true);
+  };
+  const add = (
+    <Button variant="primary" onClick={openAdd}>
+      <Plus className="size-4" aria-hidden />
+      {t("publishing:add.button")}
+    </Button>
+  );
+
   return (
     <>
-      <PageHeader title={t("nav:items.publishing.label")} />
+      <PageHeader
+        title={t("nav:items.publishing.label")}
+        actions={<Write can="projects">{add}</Write>}
+      />
       {isError && (
         <p role="alert" className="text-bad">
           {t("publishing:loadError")}
@@ -36,6 +84,7 @@ export function PublishingPage() {
           icon={Upload}
           title={t("publishing:list.emptyTitle")}
           description={t("publishing:list.emptyBody")}
+          action={mayAdd ? add : undefined}
         />
       ) : (
         data && (
@@ -44,6 +93,7 @@ export function PublishingPage() {
             rows={data}
             rowKey={(r) => r.id}
             defaultSort="-updatedAt"
+            notice={notice && <p role="status">{notice}</p>}
             client={{ query, onQueryChange: setQuery }}
             columns={[
               {
@@ -113,10 +163,79 @@ export function PublishingPage() {
                     </a>
                   ) : null,
               },
+              {
+                id: "actions",
+                header: "",
+                rowActions: "row",
+                cell: (r) =>
+                  r.canEdit ? (
+                    <Button
+                      onClick={() => {
+                        remove.reset();
+                        setRemoving(r);
+                      }}
+                    >
+                      {t("publishing:remove.action")}
+                    </Button>
+                  ) : null,
+              },
             ]}
           />
         )
       )}
+
+      <FormDialog
+        open={adding}
+        title={t("publishing:add.button")}
+        error={create.error ? t("publishing:add.failed") : undefined}
+        busy={create.isPending}
+        submitDisabled={!platform || !picked.length}
+        onSubmit={() =>
+          create.mutate(
+            { platform, projectIds: picked },
+            {
+              onSuccess: (r) => {
+                setAdding(false);
+                // One project opens its listing; several stay on the list with the result.
+                if (r.created.length === 1)
+                  navigate({ to: "/publishing/$id", params: { id: r.created[0] } });
+                else setNotice(t("publishing:add.done", { count: r.created.length }));
+              },
+            },
+          )
+        }
+        onCancel={() => setAdding(false)}
+      >
+        <FormField label={t("publishing:list.columns.platform")}>
+          {(p) => (
+            <Combobox
+              {...p}
+              options={platforms.map((pl) => ({ value: pl.id, label: platformLabel(pl.id) }))}
+              value={platform}
+              onChange={setPlatform}
+            />
+          )}
+        </FormField>
+        <SearchPicker
+          browse
+          label={t("publishing:add.projects")}
+          options={offerable.map((pr) => ({ id: pr.id, label: projectName(t, pr) }))}
+          value={picked}
+          onChange={setPicked}
+        />
+      </FormDialog>
+
+      <ConfirmDialog
+        open={!!removing}
+        title={t("publishing:remove.title")}
+        description={t("publishing:remove.body")}
+        destructive
+        busy={remove.isPending}
+        onConfirm={() =>
+          removing && remove.mutate(removing.id, { onSuccess: () => setRemoving(null) })
+        }
+        onCancel={() => setRemoving(null)}
+      />
     </>
   );
 }

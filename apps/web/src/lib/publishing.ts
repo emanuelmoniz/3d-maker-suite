@@ -1,5 +1,5 @@
 import type { Publication, PublicationListItem, PublishPlatform } from "@3d-maker-suite/core";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { moduleOn } from "../shell/nav.ts";
 import { api } from "./api.ts";
 import { usePreferences } from "./preferences.ts";
@@ -28,3 +28,26 @@ export const usePlatforms = () =>
 /** Whether the Publishing module shows (ADR-0032): off by default, so hidden while loading. */
 export const usePublishingEnabled = () =>
   moduleOn(usePreferences().data?.values, "publishingEnabled");
+
+/** The listings of one project (the list's own rows, filtered); the project page's section. */
+export const usePublicationsOfProject = (projectId: string) =>
+  (usePublications().data ?? []).filter((p) => p.projectId === projectId);
+
+/** A listing on `platform` for each project that has none yet; refreshes the list. */
+export const useCreatePublications = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { platform: string; projectIds: string[] }) =>
+      api<{ created: string[]; skipped: string[] }>("POST", "/api/publications", v),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["publications"] }),
+  });
+};
+
+/** Deletes one listing (its texts, images and confirmations); the project stays. */
+export const useRemovePublication = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => api("DELETE", `/api/publications/${id}`),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["publications"] }),
+  });
+};
