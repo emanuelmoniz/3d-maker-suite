@@ -104,12 +104,7 @@ export function AiPromptDialog({
             <Textarea {...p} size="editor" value={user} onChange={(e) => setUser(e.target.value)} />
           )}
         </FormField>
-        <Collapsible
-          title={t("ai:prompt.rules")}
-          hint={t("ai:prompt.rulesHint")}
-          className="mt-0"
-          as="h3"
-        >
+        <Collapsible title={t("ai:prompt.rules")} hint={t("ai:prompt.rulesHint")} as="h3">
           <Textarea
             size="xl"
             aria-label={t("ai:prompt.rules")}

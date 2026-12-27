@@ -136,7 +136,7 @@ export function OrdersTable({
   );
 
   return title ? (
-    <section aria-labelledby="orders" className="mt-6">
+    <section aria-labelledby="orders">
       <h2 id="orders" className="mb-2 text-base font-semibold">
         {title}
       </h2>

@@ -951,15 +951,9 @@ export function SliceSetup({
           <HintIcon text={t("projects:slicing.defaults.hint")} />
         </FileHeading>
         {fold ? (
-          <>
-            <Collapsible title={t("projects:slicing.configurations")} className="mb-3">
-              {rail}
-            </Collapsible>
-            <Collapsible
-              title={t("costs:options.title")}
-              hint={t("costs:options.hint")}
-              className="mb-3"
-            >
+          <div className="grid gap-3">
+            <Collapsible title={t("projects:slicing.configurations")}>{rail}</Collapsible>
+            <Collapsible title={t("costs:options.title")} hint={t("costs:options.hint")}>
               <PlateCostFields
                 as={PlateHeading}
                 hideHeading
@@ -977,7 +971,7 @@ export function SliceSetup({
                 {t("projects:slicing.reset")}
               </Button>
             </div>
-          </>
+          </div>
         ) : (
           <>
             {rail}

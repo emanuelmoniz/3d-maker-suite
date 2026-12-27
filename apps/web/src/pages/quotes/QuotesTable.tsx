@@ -162,7 +162,7 @@ export function QuotesTable({
   );
 
   return title ? (
-    <section aria-labelledby="quotes" className="mt-6">
+    <section aria-labelledby="quotes">
       <h2 id="quotes" className="mb-2 text-base font-semibold">
         {title}
       </h2>

@@ -656,7 +656,7 @@ export function ProjectFiles({ project }: { project: ProjectDetail }) {
   return (
     <Collapsible
       title={t("projects:detail.files")}
-      className={`mt-6 rounded-lg ${over ? "outline-2 outline-accent" : ""}`}
+      className={`rounded-lg ${over ? "outline-2 outline-accent" : ""}`}
       onDragOver={(e) => {
         e.preventDefault();
         setOver(true);
@@ -862,7 +862,7 @@ export function DeviceFileList({ project }: { project: ProjectDetail }) {
   return (
     <Collapsible
       title={t("projects:detail.files")}
-      className={`mt-6 rounded-lg ${over ? "outline-2 outline-accent" : ""}`}
+      className={`rounded-lg ${over ? "outline-2 outline-accent" : ""}`}
       onDragOver={(e) => {
         if (!online) return;
         e.preventDefault();

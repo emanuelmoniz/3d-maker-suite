@@ -264,7 +264,7 @@ export function MissingFolderBanner({ project }: { project: ProjectDetail }) {
   const roots = useRoots().map((r) => r.path);
   if (project.folderState !== "missing") return null;
   return (
-    <Notice tone="warn" role="alert" aria-labelledby="missing-folder" className="mb-4 grid gap-3">
+    <Notice tone="warn" role="alert" aria-labelledby="missing-folder" className="grid gap-3">
       <h2 id="missing-folder" className="font-semibold">
         {t("projects:folder.missingTitle")}
       </h2>

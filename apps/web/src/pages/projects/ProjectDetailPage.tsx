@@ -522,98 +522,103 @@ export function ProjectDetailPage() {
           )}
         </p>
       ) : null}
-      <MissingFolderBanner project={project} />
-      <div className="grid gap-6 lg:grid-cols-2">
-        {hasGallery && <ProjectGallery project={project} />}
-        {hasPreview && (
-          <div className="flex min-w-0 flex-col gap-2">
-            <div className="relative lg:min-h-112 lg:flex-1">
-              {current ? (
-                <ModelPreview
-                  projectId={project.id}
-                  path={current.path}
-                  url={projectFileUrl(project.id, current.path)}
-                  ext={current.path.slice(current.path.lastIndexOf(".")).toLowerCase()}
-                  size={current.size}
-                  items={selected?.items ?? []}
-                  partColors={info?.partColors ?? []}
-                  thumbnail={thumbnail}
-                  name={project.name}
-                />
-              ) : (
-                thumbnail && (
-                  <img
-                    src={thumbnail}
-                    alt={projectName(t, project)}
-                    className="w-full rounded-lg border border-border"
+      {/* The container gives the cards their space; none of them brings an outer margin. */}
+      <div className="grid grid-cols-1 gap-6">
+        <MissingFolderBanner project={project} />
+        <div className="grid gap-6 lg:grid-cols-2">
+          {hasGallery && <ProjectGallery project={project} />}
+          {hasPreview && (
+            <div className="flex min-w-0 flex-col gap-2">
+              <div className="relative lg:min-h-112 lg:flex-1">
+                {current ? (
+                  <ModelPreview
+                    projectId={project.id}
+                    path={current.path}
+                    url={projectFileUrl(project.id, current.path)}
+                    ext={current.path.slice(current.path.lastIndexOf(".")).toLowerCase()}
+                    size={current.size}
+                    items={selected?.items ?? []}
+                    partColors={info?.partColors ?? []}
+                    thumbnail={thumbnail}
+                    name={project.name}
                   />
-                )
+                ) : (
+                  thumbnail && (
+                    <img
+                      src={thumbnail}
+                      alt={projectName(t, project)}
+                      className="w-full rounded-lg border border-border"
+                    />
+                  )
+                )}
+              </div>
+              {models.length > 1 && (
+                <label className="grid content-start gap-1 lg:h-16">
+                  <span className="text-muted">{t("projects:detail.model")}</span>
+                  <Combobox
+                    className="h-9 w-full rounded-md border border-border bg-surface px-2"
+                    value={current?.path ?? ""}
+                    onChange={(v) => {
+                      setPicked(v);
+                      setPlate(null);
+                    }}
+                    options={models.map((f) => ({
+                      value: f.path,
+                      label: VIEWABLE.test(f.path)
+                        ? f.path
+                        : `${f.path} (${t("projects:viewer.noPreview")})`,
+                    }))}
+                  />
+                </label>
               )}
             </div>
-            {models.length > 1 && (
-              <label className="grid content-start gap-1 lg:h-16">
-                <span className="text-muted">{t("projects:detail.model")}</span>
-                <Combobox
-                  className="h-9 w-full rounded-md border border-border bg-surface px-2"
-                  value={current?.path ?? ""}
-                  onChange={(v) => {
-                    setPicked(v);
-                    setPlate(null);
-                  }}
-                  options={models.map((f) => ({
-                    value: f.path,
-                    label: VIEWABLE.test(f.path)
-                      ? f.path
-                      : `${f.path} (${t("projects:viewer.noPreview")})`,
-                  }))}
-                />
-              </label>
-            )}
-          </div>
+          )}
+          {!hasGallery && (
+            <div className="grid min-w-0 content-start gap-4 only:lg:col-span-2">
+              <SlicedEstimate project={project} />
+              <PrintedCost id={id} />
+            </div>
+          )}
+        </div>
+
+        {current && (
+          <Plates project={project} file={current.path} plate={plate} onPlate={setPlate} />
         )}
-        {!hasGallery && (
-          <div className="grid min-w-0 content-start gap-4 [&>section]:mt-0 only:lg:col-span-2">
+        {hasGallery && (
+          /* One card (no prints yet, or no estimate) takes the whole row. */
+          <div className="grid items-start gap-6 lg:grid-cols-2 *:only:lg:col-span-2">
             <SlicedEstimate project={project} />
             <PrintedCost id={id} />
           </div>
         )}
+        {project.description && (
+          <Collapsible title={t("projects:detail.description")} defaultOpen>
+            <div>
+              {project.descriptionFile?.toLowerCase().endsWith(".txt") ? (
+                <p className="whitespace-pre-line">{project.description}</p>
+              ) : (
+                <Markdown resolve={projectDocResolver(project, project.descriptionFile)}>
+                  {project.description}
+                </Markdown>
+              )}
+            </div>
+          </Collapsible>
+        )}
+
+        <LinkedPrints id={id} />
+        {accounting && (
+          <>
+            <QuotesTable fixed={{ projectId: id }} title={t("costs:saved.title")} />
+            <OrdersTable fixed={{ projectId: id }} title={t("orders:list.table")} />
+          </>
+        )}
+
+        {onDevice ? (
+          <DeviceFileList project={project} />
+        ) : (
+          project.folderState !== "missing" && <ProjectFiles project={project} />
+        )}
       </div>
-
-      {current && <Plates project={project} file={current.path} plate={plate} onPlate={setPlate} />}
-      {hasGallery && (
-        /* One card (no prints yet, or no estimate) takes the whole row. */
-        <div className="mt-6 grid items-start gap-6 lg:grid-cols-2 *:only:lg:col-span-2">
-          <SlicedEstimate project={project} />
-          <PrintedCost id={id} />
-        </div>
-      )}
-      {project.description && (
-        <Collapsible title={t("projects:detail.description")} defaultOpen>
-          <div>
-            {project.descriptionFile?.toLowerCase().endsWith(".txt") ? (
-              <p className="whitespace-pre-line">{project.description}</p>
-            ) : (
-              <Markdown resolve={projectDocResolver(project, project.descriptionFile)}>
-                {project.description}
-              </Markdown>
-            )}
-          </div>
-        </Collapsible>
-      )}
-
-      <LinkedPrints id={id} />
-      {accounting && (
-        <>
-          <QuotesTable fixed={{ projectId: id }} title={t("costs:saved.title")} />
-          <OrdersTable fixed={{ projectId: id }} title={t("orders:list.table")} />
-        </>
-      )}
-
-      {onDevice ? (
-        <DeviceFileList project={project} />
-      ) : (
-        project.folderState !== "missing" && <ProjectFiles project={project} />
-      )}
     </>
   );
 }

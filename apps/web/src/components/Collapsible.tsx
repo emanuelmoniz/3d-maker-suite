@@ -6,6 +6,7 @@ import { HintIcon } from "./HintIcon.tsx";
 /**
  * A page section card that starts closed. The body stays mounted while closed (so form fields and
  * file inputs inside keep their state) and is hidden from view and from assistive tech.
+ * No outer margin: the page's container gives the space (docs/design/patterns.md, Page spacing).
  */
 export function Collapsible({
   title,
@@ -13,7 +14,7 @@ export function Collapsible({
   hint,
   end,
   children,
-  className = "mt-6",
+  className = "",
   defaultOpen = false,
   as: Heading = "h2",
   ...rest

@@ -16,7 +16,7 @@ Only the plan in progress lives here. Earlier plans: 6.7.0 is in its release com
 | 12i | The rule for a list's row actions and bulk actions, in the design system and checked | todo | Qwen | high | Sonnet | Medium | Opus | High |
 | 12h | The publishing list like every other list: the trash icon, and ticked rows deleted together | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 12g | The spacing rule in the design system, checked: no card brings a margin, no two cards touch | todo | Qwen | high | Sonnet | Medium | Opus | High |
-| 12f | The space between a page's cards comes from their container: the project and client pages | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 12f | The space between a page's cards comes from their container: the project and client pages | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 12e | The project page's header: tags under the name, the owner beside the folder, and a Publish button | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 12d | A listing's files: the same file picker as the print setup and quotes | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 12c | The listing page: Listing and Checklist at full width, the checklist in two columns, and the Publish card's order | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
@@ -928,7 +928,7 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 - Round 1 · verified · small fixes · stale router comment; checks re-run (e2e 78 passed, default limits); screens not re-opened, builder looked at 1280/390 light/dark
 
 ### Step 12f - The space between a page's cards comes from their container: the project and client pages
-**Status:** todo
+**Status:** verified
 **Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
 **Needs:** Step 12e
 **Read first:** `apps/web/src/components/Collapsible.tsx` and `Section.tsx` · `apps/web/src/pages/projects/ProjectDetailPage.tsx`, from `return (` · `apps/web/src/pages/clients/ClientDetailPage.tsx`
@@ -945,9 +945,11 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 **Checks:** `pnpm check:changed --step 12f --e2e e2e/project-empty-cards.e2e.ts e2e/collapsible-card.e2e.ts e2e/project-files.e2e.ts e2e/project-folder.e2e.ts e2e/project-gallery.e2e.ts e2e/project-slicing.e2e.ts e2e/quote-slicing.e2e.ts e2e/clients.e2e.ts e2e/mobile-detail.e2e.ts e2e/ai-project.e2e.ts`
 **Done when:** the cards of a project's and a client's page are 24 px apart, whatever cards show; no card brings its own outer margin there
 **Commit:** `fix(web): the container spaces a page's cards, not each card`
-**Handoff:** -
+**Handoff:**
+-
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · small fixes · restored the three e2e tests the builder had deleted from project-empty-cards.e2e.ts; new gap test appended (screens judged by the 24 px gap test, not looked at by eye)
 
 ### Step 12g - The spacing rule in the design system, checked: no card brings a margin, no two cards touch
 **Status:** todo
