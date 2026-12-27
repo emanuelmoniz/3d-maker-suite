@@ -27,6 +27,11 @@ Only the plan in progress lives here. Earlier plans: 6.7.0 is in its release com
 | 5d | The AI switch in Settings → General, below Hub: off hides the AI tab and turns every AI function off | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 5c | Add connection: "Load models" stays on one line | todo | Qwen | low | Haiku | Low | Sonnet | Medium |
 | 5b | Settings: the (i) of a switch lines up with its label | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 5k | Tags on users | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 5j | Tags on quotes and orders | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 5i | Edit pages show only the item's own tags, with one searchable field to add or create a tag | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 5h | Settings → Tags: every tag, where it can be used, how much it is used, and deleting it for good | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 5g | Tags: where each one can be used, the right to manage them, and tags for quotes, orders and users (database and API) | todo | none | - | Opus | High | Opus | High |
 | 5f | Tags never make a list break into several lines: "tag1 +2", the others on hover or press | todo | Qwen | xhigh | Sonnet | High | Opus | High |
 | 5e | A tag is a pill in its own color, without the bullet | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 4e | See and change the prompt before it is sent, for every AI task | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
@@ -292,18 +297,18 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 **Status:** todo
 **Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
 **Needs:** Step 4c
-**Read first:** `apps/web/src/components/TagList.tsx` · `apps/web/src/components/TagPicker.tsx` (the list of tags) · `packages/core/src/services/accent.ts` (`luminance`, `contrast`) and its test
+**Read first:** `apps/web/src/components/TagList.tsx` · `packages/core/src/services/accent.ts` (`luminance`, `contrast`) and its test
 **Copy from:** `accent.ts`, `readableAccent` (a pure color function with tests)
 **Scope:**
 1. `accent.ts`: `textOn(hex: string): "#ffffff" | "#000000"`, the one with the higher contrast on `hex` (white when equal). One of the two always reaches 4.5:1. Examples: `#3b82f6` → black (5.71 against 3.68) · `#ef4444` → black (5.58) · `#facc15` → black (13.71) · `#1f2937` → white (14.68) · `#7c3aed` → white (5.70) · `#757575` → white (4.61 against 4.56) · `#ffffff` → black.
 2. `TagList.tsx`: `tagColors(hex)` = `{ backgroundColor: hex, color: textOn(hex) }` as an inline `style`. `TagChip` uses it and loses the bullet and its `gap`; it keeps `rounded-full border border-border px-2 py-0.5 text-xs` (the border shows a white tag on a white card), and gets `max-w-full whitespace-nowrap` with the name in an inner `<span className="truncate">`.
-3. `TagPicker.tsx`: each tag button is filled with `tagColors` and has no bullet. A picked one has a `Check` icon (`size-4`) before the name, `font-medium` and `ring-2 ring-accent ring-offset-2 ring-offset-surface`; one not picked has neither. `aria-pressed` stays. The suggested names of the AI have no color yet and stay as they are.
+3. `TagPicker.tsx` stays as it is: Step 5i replaces its list of tags with pills like these.
 4. `DesignPage.tsx`: in the badges section, a `TagChip` in a light, a middle and a dark color.
 **i18n:** `design:tags.light` "Light" · `design:tags.middle` "Middle" · `design:tags.dark` "Dark"
-**Tests:** `accent.test.ts`: the examples, and at least 4.5:1 for every color of a grid (each channel 0, 51, … 255) · new `apps/web/src/components/TagList.test.tsx`: the pill has the tag's background and the text color, and holds nothing but the name · e2e `e2e/tags-setting.e2e.ts`: in the project form the picked tag has the check, and the list shows the pill in its color
-**Docs:** `docs/design/components.md`, the tags' section (the color fills the pill, text from `textOn`, never a bullet; the one place besides `ColorChip` where a color comes from data) and the same in `docs/design/README.md` where it says a color in lists is a `ColorChip` · CLAUDE.md, the `DataTable` rule ("a color in a card is a `ColorChip`": and a tag its own pill) · `wiki/Projects.md` (the Tags row of Details: the color fills the tag, a check marks the picked ones) · screenshots: Step 13
-**Checks:** `pnpm check:changed --step 5e --e2e e2e/tags-setting.e2e.ts e2e/ai-project.e2e.ts`
-**Done when:** every tag in lists, item pages and forms is a filled pill without a bullet, readable in light and dark; picked and not picked are easy to tell apart
+**Tests:** `accent.test.ts`: the examples, and at least 4.5:1 for every color of a grid (each channel 0, 51, … 255) · new `apps/web/src/components/TagList.test.tsx`: the pill has the tag's background and the text color, and holds nothing but the name · e2e `e2e/tags-setting.e2e.ts`: the projects list shows the pill in its color
+**Docs:** `docs/design/components.md`, the tags' section (the color fills the pill, text from `textOn`, never a bullet; the one place besides `ColorChip` where a color comes from data) and the same in `docs/design/README.md` where it says a color in lists is a `ColorChip` · CLAUDE.md, the `DataTable` rule ("a color in a card is a `ColorChip`": and a tag its own pill) · `wiki/Projects.md`, only where it describes how a tag looks in lists and on the project page · screenshots: Step 13
+**Checks:** `pnpm check:changed --step 5e --e2e e2e/tags-setting.e2e.ts`
+**Done when:** every tag in lists and on item pages is a filled pill without a bullet, readable in light and dark (the forms: Step 5i)
 **Commit:** `feat(tags): the tag's color fills its pill`
 **Handoff:** -
 **Fix list:** -
@@ -328,6 +333,119 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 **Checks:** `pnpm check:changed --step 5f --e2e e2e/tags-lists.e2e.ts e2e/tags-setting.e2e.ts e2e/list-cards.e2e.ts`
 **Done when:** no list turns into several lines because of its tags; what fits is shown, the rest is behind "+x" on hover, focus and press; a list in several lines shows every tag
 **Commit:** `feat(lists): tags never break a one-line list`
+**Handoff:** -
+**Fix list:** -
+**Verify log:** -
+
+### Step 5g - Tags: where each one can be used, the right to manage them, and tags for quotes, orders and users (database and API)
+**Status:** todo
+**Local builder:** none (a migration of existing data, and rights) · **Claude builder:** Opus · High · **Verifier:** Opus · High
+**Needs:** none
+**Read first:** `apps/server/src/routes/tags.ts` · `apps/server/src/lib/auth.ts` (`TAG_MODULE`, `TAGGED`, `RULES`) · `packages/core/src/schemas/tags.ts`, `entities.ts` (`tagSchema`), `enums.ts` (`TAGGABLE_TYPES`) and `roles.ts` · `packages/db/src/schema.ts` (`tags`, `taggings`) · `packages/db/migrations/0041_accessory_photos_tags.sql`, `0155_print_unknown.sql` and `0184_organic_archangel.sql` · `apps/server/src/lib/dependents.ts` (`ITEMS`) · ADR-0016
+**Copy from:** `0041` (rebuilding `taggings` around its trigger) · `0155` (the trigger as it is today) · `0184` (a new right for the roles) · `routes/users.ts`, `deliveryOf` (403 `admin_only`)
+**Scope:**
+1. `TAGGABLE_TYPES` gets `quote`, `order` and `user`, at the end. `tags` gets `entityTypes` (JSON list, not null, default all eight types); `tagSchema` and `tagInputSchema` get it (at least one, no repeats; on POST it may be left out = all). One migration: rebuild `taggings` for its CHECK, keeping every row, its index and the `prints_taggings_cleanup` trigger; add the column; then set each tag **in use** to the types it is used on. Example: a tag on 2 projects and 1 print → `["project","print"]`; a tag on nothing → all eight.
+2. New right `tags.manage` ("Manage tags"), in the Admin role only (migration as `0184`; `roles.ts`; `RightsEditor.tsx`, admin group, after `settings.server`). It is needed for `PATCH` and `DELETE /api/tags/:id` and for the new `GET /api/tags/usage`. `POST /api/tags` stays with anyone who can write something.
+3. `GET /api/tags/usage`: `[{ tagId, entityType, count }]`, one row per tag and type in use, archived items and hidden projects counted (a number, no names).
+4. `PATCH /api/tags/:id` that takes away a type the tag is used on: 409 `tag_in_use` with `details` = the counts of those types, and nothing changes; with `?detach=true` it saves and removes those taggings, in one transaction. `DELETE` stays: the taggings go with it.
+5. `PUT /api/tags/taggings/:type/:id`: a tag not allowed for this type gets the type added, in the same transaction (this needs no `tags.manage`). Rights: `quote` and `order` need `costs` write, `user` needs `users.manage`, and an Admin-role user's tags only an admin changes (403 `admin_only`).
+6. Reading: `GET /api/tags/taggings` answers an empty list for `quote` and `order` without `costs` read, and for `user` without `users.manage`. `GET /api/tags` leaves out a tag whose **every** type is one of those the caller can't read. No-users mode reads everything.
+7. Deleting a quote, an order (`ITEMS` gets their `tag`) or a user (`routes/users.ts`, in its transaction) removes its taggings. `lib/ai/facts.ts`, `tagNames`: only tags allowed for projects, so a tag for users or quotes never goes to a model.
+**i18n:** `users:rights.tags` "Manage tags" · `users:rights.tagsHint` "The Tags tab in Settings: change and delete tags for everyone, and say where each one can be used. Adding tags to an item only needs the right to edit that item."
+**Tests:** `packages/db/src/schema.test.ts`, with `migrateAcross(184, …)`: both examples of Scope 1, a tagging of each of the five old types kept, the trigger still cleans up after a deleted print, `quote`, `order` and `user` accepted, another word refused, the Admin role has the right and the others don't · `tags.test.ts`: Scope 3 to 6, one test each; the old data read through the API · `auth.test.ts`: the rights table; an editor gets 403 on PATCH, DELETE and usage, and still creates a tag and tags a print · `deletes.test.ts`: quote, order and user · `ai.test.ts`: a tag only for users isn't in the prompt of `projectTags`
+**Docs:** ADR-0016 (the right's row, amended by Step 5g) · ADR-0031 (which tag names are sent) · `docs/architecture.md` (a short "Tags" part: the types, who reads and changes what, `tag_in_use`) · `wiki/Roles.md` (**Manage tags**) · `wiki/AI-Settings.md` (what is sent: the tags that can be used in projects) · screenshots: Step 13
+**Checks:** `pnpm check:changed --step 5g --e2e e2e/tags-setting.e2e.ts e2e/roles.e2e.ts`
+**Done when:** every existing tag and tagging survives the upgrade; each tag knows where it can be used; only **Manage tags** changes or deletes a tag; quotes, orders and users can have tags through the API, read only by who may read those items
+**Commit:** `feat(tags): where a tag can be used, the right to manage tags, and tags for quotes, orders and users`
+**Handoff:** -
+**Fix list:** -
+**Verify log:** -
+
+### Step 5h - Settings → Tags: every tag, where it can be used, how much it is used, and deleting it for good
+**Status:** todo
+**Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
+**Needs:** Steps 4c, 5f and 5g
+**Read first:** `apps/web/src/pages/settings/AiPage.tsx` · `apps/web/src/pages/hub/HubPage.tsx` (`DeviceBar`, `select`) · `apps/web/src/pages/settings/SettingsShell.tsx` (`useSettingsTabs`) · `apps/web/src/components/DataTable.tsx` (`Column`, `viewOf`) · `apps/web/src/lib/tags.ts`
+**Copy from:** `AiPage.tsx` (a settings list with an add and edit `FormDialog` and a `ConfirmDialog`) · `HubPage.tsx`, `DeviceBar` (ticked rows, one DELETE each, what failed stays ticked) · `CatalogForms.tsx`, the `colorHex` field (a color in a form)
+**Scope:**
+1. New `apps/web/src/pages/settings/TagsPage.tsx` at `/settings/tags`: a primary `Button` **Add tag** and a client-mode `DataTable`. Columns: **Tag** (the title: a `TagChip`; sort and search by name) · **Used in** (the types as a list, **Everywhere** for all eight; a filter with the eight types) · **Items** (numeric, the sum of `GET /api/tags/usage`; sort, and a filter, so 0 to 0 finds the unused ones) · actions (`rowActions: "corner"`: ghost `Button`s with `Pencil` and `Trash2`).
+2. `DataTable.tsx`: a column's `filterValue` may return a list of strings, and a row matches when **any** of them is picked (with `~text`, when any of their labels holds the text). A tag for projects and prints shows for the filter "Prints" and for "Prints, Spools".
+3. Add and edit: a `FormDialog` with **Name**, **Color** (`FormField`s) and a `fieldset` **Where it can be used** with eight checkboxes. A new tag starts with none ticked, and Save is disabled until one is. Unticking a type the tag is used on shows a `Notice` (`tone="warn"`): "Saving also takes this tag off 3 prints and 1 spool.", and Save then sends `?detach=true`. 409 `duplicate_tag` shows under Name; 409 `tag_in_use` (used meanwhile) loads the usage again, so the notice appears.
+4. Deleting: a `ConfirmDialog` (`destructive`) that says "Used by 12 projects and 3 prints. The tag is removed from all of them." or "No item uses it.". Several: tick rows (`select`, open to who sees the page), `SelectionBar` with a danger `Button` **Delete**, the same dialog with the sums, then `SelectionResult`.
+5. `SettingsShell.tsx`: the tab **Tags** after **Hub**, only with `tags.manage` and while **Tags** is on, like the hub line; off, the address lands on General. The route in `router.tsx` (`settingsTab("tags", …, on("tags.manage"))`), and `wikiRoutes.ts`: a page `Tags` under Administration and `/settings/tags` → its section `manage-tags`.
+6. `lib/tags.ts`: `TAG_TYPES` (each type with its `types` and `count` key), `useTagUsage`, `useSaveTag`, `useDeleteTag` (they refresh `["tags"]`) and `useTagsFor(type)` = the tags allowed for a type. `useTagColumn`'s filter and the **Tag** filter of `StatsPage.tsx` (type `print`) list only those.
+**i18n:** `settings:tabs.tags` "Tags" · `tags:manage.add` "Add tag" · `tags:manage.edit` "Edit tag" · `tags:manage.name` "Name" · `tags:manage.color` "Color" · `tags:manage.usedIn` "Used in" · `tags:manage.everywhere` "Everywhere" · `tags:manage.items` "Items" · `tags:manage.where` "Where it can be used" · `tags:manage.detach` "Saving also takes this tag off {{items}}." · `tags:manage.deleteTitle` "Delete {{name}}?" · `tags:manage.deleteMany_one` "Delete {{count}} tag?" / `_other` "Delete {{count}} tags?" · `tags:manage.deleteUsed` "Used by {{items}}. The tag is removed from all of them." · `tags:manage.deleteUnused` "No item uses it." · `tags:manage.taken` "A tag with this name exists already." · `tags:types.*` "Projects", "Prints", "Spools", "Printers", "Accessories", "Quotes", "Orders", "Users" · `tags:count.<type>_one` / `_other` "{{count}} project" / "{{count}} projects", and so on for the eight · the row buttons' names ("Edit {{name}}", "Delete {{name}}"), the empty list and the bulk result as in `hub:devices.bulk`
+**Tests:** `DataTable.test.ts`: `viewOf` with a list `filterValue` (one match of two, none, `~text`), a single value as before · new e2e `e2e/tags-manage.e2e.ts`: add, with Save disabled until a place is ticked; rename and recolor, and a project's list shows it; untick **Prints** on a tag two prints have → the notice says "2 prints", after Save they lost it and its project kept it; delete one with the count in the dialog; tick three and delete; the filter **Used in**; the tab is gone while **Tags** is off and without the right · `e2e/settings-tabs.e2e.ts`: `ALL_TABS` · `e2e/list-cards.e2e.ts`: `/settings/tags` in `LIST_ROUTES`, one tag with a long name and all types but one
+**Docs:** new `wiki/Tags.md` (what tags are for, adding one to an item, `## Manage tags` with each column, field and what deleting does; a quote whose project loses a tag, or has one renamed, shows as outdated), with its line in `wiki/_Sidebar.md` · `wiki/Settings-General.md` (the tab, and the **Tags** row: Off also hides the tab) · `wiki/Stats.md` (**Tag** lists the tags for prints) · `docs/design/components.md` (`DataTable`: a filter over several values) · README's feature list · screenshots: Step 13 (`wiki-tags`)
+**Checks:** `pnpm check:changed --step 5h --e2e e2e/tags-manage.e2e.ts e2e/settings-tabs.e2e.ts e2e/list-cards.e2e.ts`, then `pnpm wiki:check`
+**Done when:** a tag can be added, renamed, recolored, limited to some kinds of items and deleted for good, one or several at a time, and the page says first how many items lose it
+**Commit:** `feat(tags): manage all tags in Settings`
+**Handoff:** -
+**Fix list:** -
+**Verify log:** -
+
+### Step 5i - Edit pages show only the item's own tags, with one searchable field to add or create a tag
+**Status:** todo
+**Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
+**Needs:** Steps 4e, 5e and 5h
+**Read first:** `apps/web/src/components/TagPicker.tsx` · `apps/web/src/components/TagList.tsx` (`TagChip`, `tagColors`, after Step 5f) · `apps/web/src/components/Combobox.tsx` (`free`) · `apps/web/src/lib/tags.ts` (`useTagsFor`, after Step 5h) · `docs/design/components.md`, the tags' section
+**Copy from:** `OrderFormPage.tsx`, the Projects field (picked items as pills with an **x**, a `Combobox` below) · the quote page's Project field (label, `Combobox` and Add in a `flex gap-2` row)
+**Scope:** 100 tags in the app no longer make an edit page longer: the tags that aren't on the item are only in the field's list.
+1. `TagChip` gets `onRemove?: () => void`: a `<button type="button">` after the name with `X` (`size-3`), `size-6` with `rounded-full` and `hover:bg-current/20`, named `common:picker.remove`. Without it the pill is as before.
+2. `Combobox.tsx`: `freeLabel?: (name: string) => string`, only with `free`: the typed name is then listed **last**, under that text, so Enter takes the first match. The value and the text left in the field are still the plain name. Without it nothing changes.
+3. `TagPicker` gets `type: TaggableType` (each form passes its own). From top to bottom: the item's tags as `TagChip`s with `onRemove` (nothing when it has none), then one row with the `Combobox` (`free`, value held in the picker), the color input and a secondary `Button`. The list holds `useTagsFor(type)` without the ones already on the item, each with its `color`. The big list of tag buttons goes.
+4. What the row does, by what the field holds: **an existing tag** → the button says **Add**, the color input is disabled and shows the tag's color. **A name nobody uses** → the list offers `Create "name"`, the button says **Create**, the color can be picked; pressing it makes the tag for this kind of item only (`entityTypes: [type]`) and puts it on the item. **The name of a tag not allowed here** → the list offers `Use "name" here too`, the button says **Add** (the server allows it for this kind on Save, Step 5g). After each, the field is empty again. Enter in the closed field presses the button and never submits the form. Names compare in any case. At 50 tags the row is disabled.
+5. A create that answers 409 `duplicate_tag` (a tag this person can't see) says so under the row.
+6. **Suggest tags** keeps its button and prompt (Step 4e). Its names appear right under the row as pills with Add and Dismiss; one that exists already shows in its color. Add does exactly what the field does.
+**i18n:** `tags:picker.search` "Find or create a tag" · `tags:picker.add` becomes "Add" · `tags:picker.create` "Create" · `tags:picker.createNamed` "Create "{{name}}"" · `tags:picker.useHere` "Use "{{name}}" here too" · `tags:picker.taken` "This name belongs to a tag you can't see. Pick another name." · `tags:picker.empty` and `tags:picker.newName` go
+**Tests:** `e2e/combobox.e2e.ts` stays green · new e2e `e2e/tags-edit.e2e.ts`: a project with 2 of 60 tags shows 2 pills; adding an existing one, creating one with a color (allowed only for projects afterwards) and removing one with **x**, then Save, and the API has exactly those; before Save nothing on the item changed; a tag only for prints isn't listed, typing its name offers `Use "name" here too`, and after Save it is allowed for both; Enter adds and doesn't save the form; leaving the field with a typed name creates nothing; one test each opens the print, spool, printer and accessory form and adds a tag; at 390 px nothing scrolls sideways · the specs that use the old picker (`grep -ln "New tag name\|Add tag" e2e/*.ts`, `tags-setting`, `ai-project`) follow the new one
+**Docs:** `docs/design/components.md` (the tags' section: `TagPicker`, `onRemove`; `Combobox`: `freeLabel`) · `DesignPage.tsx`: a `TagChip` with **x** · `wiki/Tags.md` ("Add a tag to an item"; the **x** only takes it off this item, deleting it for good is in Settings; a new tag exists at once, and is on the item after Save) · the Tags row of the forms in `wiki/Projects.md`, `wiki/Prints.md`, `wiki/Filament.md`, `wiki/Printers.md` and `wiki/Accessories.md` · screenshots: Step 13
+**Checks:** `pnpm check:changed --step 5i --e2e e2e/tags-edit.e2e.ts e2e/tags-setting.e2e.ts e2e/ai-project.e2e.ts e2e/combobox.e2e.ts`
+**Done when:** each edit page shows only its item's tags, however many exist; one field finds, adds or creates a tag; the **x** takes a tag off that item only; suggested tags go through the same path
+**Commit:** `feat(tags): one searchable field to add a tag, and only the item's tags on its page`
+**Handoff:** -
+**Fix list:** -
+**Verify log:** -
+
+### Step 5j - Tags on quotes and orders
+**Status:** todo
+**Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
+**Needs:** Step 5i
+**Read first:** `apps/web/src/pages/quotes/QuotesTable.tsx` · `apps/web/src/pages/quotes/QuoteFormPage.tsx` (only `saveNew`, `content`, `dirty` and the form with Notes and the save buttons) · `apps/web/src/pages/orders/OrdersTable.tsx`, `OrderFormPage.tsx`, `OrderDetailPage.tsx` (the `Info` rows) · `apps/server/src/routes/costs.ts` (GET `/quotes`) · `apps/server/src/routes/orders.ts` (GET `/`)
+**Copy from:** `apps/server/src/routes/prints.ts`, its list (`tagId: "tag"` in `withEntities`, `taggedWith`) · `PrintFormPage.tsx` (`useTagEditor`, `tags.persist` after the save, `TagPicker` above Notes, `tags.dirty` in the `SaveBar`)
+**Scope:**
+1. `quoteFilters` and `orderFilters` get `tagId: { kind: "entity" }`; both list routes resolve it and filter with `taggedWith`.
+2. `QuotesTable` and `OrdersTable`: `...useTagColumn("quote")` / `("order")` before the date column. So the lists on a client's and a project's page have it too.
+3. `OrderFormPage.tsx`: `TagPicker` (`fullRow`) above Notes, saved after the order and before leaving the page. `OrderDetailPage.tsx`: an `Info` **Tags** with `TagList` after Projects, only when the order has tags and tags are on.
+4. `QuoteFormPage.tsx`: `TagPicker` above Notes, saved by **Save changes** and by **Save as new**. **Save as new** gives the new quote the tags on the screen even when nobody touched them: `useTagEditor`'s `persist(id, copy?)` also sends the saved ones with `copy`. A failure shows the form's `costs:saved.saveError`. Without `costs` write the page shows a `TagList` instead.
+5. A quote's own tags are for finding it: they are not in the document, don't make it wait for a save (`dirty`), don't mark it outdated, and aren't copied to an order made from it. The project's tags in the document stay as they are.
+**i18n:** none (`tags:column`, `tags:picker.*`)
+**Tests:** `apps/server/src/orders.test.ts` and `costs.test.ts` (quotes): `?tagId=` with one id, two ids and a `~text`; tagging a quote leaves `outdated` empty · `entityFilter.test.ts`: the two new keys · e2e `e2e/tags-edit.e2e.ts`: a new order and an existing one get a tag; a quote gets a tag by **Save changes**, **Save as new** keeps it, and the document can still be opened after only a tag changed · `e2e/tags-lists.e2e.ts`: Quotes and Orders, as the other lists, and the filter · `e2e/list-cards.e2e.ts`, `seedLong`: 6 tags on the quote and on the order
+**Docs:** `wiki/Quotes.md` and `wiki/Orders.md` (the Tags column and filter, the field; for quotes, that they aren't in the document) · `wiki/Tags.md` (the kinds of items) · README's quotes and orders lines · screenshots: Step 13
+**Checks:** `pnpm check:changed --step 5j --e2e e2e/tags-edit.e2e.ts e2e/tags-lists.e2e.ts e2e/quotes.e2e.ts e2e/orders.e2e.ts e2e/list-cards.e2e.ts`
+**Done when:** quotes and orders get tags on their pages and show and filter by them in every list, the ones on client and project pages included; no document and no "outdated" mark changes because of them
+**Commit:** `feat(accounting): tags on quotes and orders`
+**Handoff:** -
+**Fix list:** -
+**Verify log:** -
+
+### Step 5k - Tags on users
+**Status:** todo
+**Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
+**Needs:** Steps 5h and 5i
+**Read first:** `apps/web/src/pages/settings/UsersSection.tsx` (the `DataTable`) · `apps/web/src/pages/settings/UserEditPage.tsx` (`UserForm`) · `apps/web/src/lib/tags.ts` (`useTagColumn`, `useTagEditor`)
+**Copy from:** `PrintFormPage.tsx` (`useTagEditor`, `persist` after the save, `tags.dirty`)
+**Scope:**
+1. `useTagColumn`: also gives `filterValue: (row) => ` the row's tag ids, for lists in client mode (Step 5h lets it be a list). Lists in server mode don't read it.
+2. `UsersSection.tsx`: `...useTagColumn<User>("user")` after **Role**.
+3. `UserEditPage.tsx`: `TagPicker` (`type="user"`, `className="sm:col-span-2"`) as the last field of the first section. The form saves the user, then the tags, and only then says **Saved**; the `SaveBar`'s `dirty` includes `tags.dirty`; a failure of either shows in the bar. A locked user (an admin's account, seen by someone who isn't an admin) shows a `TagList` instead. You may change your own account's tags here: they give no rights.
+4. The **Add user** dialog has no tags: add them on the user's page. **My account** doesn't show them: they are the managers' notes, and only who manages users reads them (Step 5g).
+**i18n:** none (`tags:column`, `tags:picker.*`)
+**Tests:** e2e `e2e/tags-edit.e2e.ts`: a user gets an existing and a new tag, Save says **Saved**, a reload shows both; the list shows them and the filter keeps only that user; a tag made there isn't listed on a project's form; an editor's `GET /api/tags` doesn't have it · `e2e/tags-lists.e2e.ts`: Users, as the other lists · `e2e/list-cards.e2e.ts`, `seedLongAdmin`: 6 tags on a user
+**Docs:** `wiki/Users.md` (the Tags column and field, who sees them) · `wiki/Tags.md` (users, and that these tags are private to who manages users) · `wiki/Home.md` or README only where they list what can have tags · screenshots: Step 13
+**Checks:** `pnpm check:changed --step 5k --e2e e2e/tags-edit.e2e.ts e2e/tags-lists.e2e.ts e2e/users.e2e.ts e2e/list-cards.e2e.ts`
+**Done when:** a user's page adds, creates and removes tags; the users list shows them and filters by them; nobody without the **Users and roles** right reads them
+**Commit:** `feat(users): tags on users`
 **Handoff:** -
 **Fix list:** -
 **Verify log:** -
@@ -393,7 +511,7 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 - e2e `e2e/ai-project.e2e.ts`: in one test, turn the switch off in General (a click in the app, no reload in between) and open the project's edit form through the menu: no **Use AI** and no **Suggest tags** button.
 - e2e `e2e/settings-tabs.e2e.ts`: the test that expects `ALL_TABS` turns AI on first; Step 5b's alignment test covers the **AI** switch too.
 - e2e `e2e/list-cards.e2e.ts`, `seedLongAdmin`: turn AI on before it adds the connection, or `/settings/ai` lands on General and the list isn't tested.
-**Docs:** `wiki/Settings-General.md`: a row **AI** after **Hub** in the General table (default Off), **AI** in "Who can use it" (**AI settings**), the tab list's sentence (Hub, Accounting, Documents and AI also need their switch on), and a new `### AI` section between Hub and Accounting (what on and off do, nothing is deleted) · `wiki/AI-Settings.md`: the intro, "AI help" (now: turn it on in Settings → General, link to the new section), "Where AI shows", a first step in both "Common tasks", and a "Problems and fixes" row "There is no **AI** tab" · `wiki/Roles.md` (**AI settings**) · `wiki/Projects.md` (Project info) · `wiki/Configuration.md` (the Settings → General line) · README's AI line · `docs/architecture.md` "AI connections" (test and models: 409 `ai_off`) · ADR-0031 (amended by Step 5d: the switch is in General, off calls no model) · `plans/real-world-tests.md` R18 ("with AI on") · the name **AI help** for the switch is gone: `grep -rn "AI help" wiki docs README.md plans/real-world-tests.md apps` leaves only sentences that aren't about the switch · screenshots: Step 13
+**Docs:** `wiki/Settings-General.md`: a row **AI** after **Hub** in the General table (default Off), **AI** in "Who can use it" (**AI settings**), the tab list's sentence (Hub, Tags, Accounting, Documents and AI also need their switch on), and a new `### AI` section between Hub and Accounting (what on and off do, nothing is deleted) · `wiki/AI-Settings.md`: the intro, "AI help" (now: turn it on in Settings → General, link to the new section), "Where AI shows", a first step in both "Common tasks", and a "Problems and fixes" row "There is no **AI** tab" · `wiki/Roles.md` (**AI settings**) · `wiki/Projects.md` (Project info) · `wiki/Configuration.md` (the Settings → General line) · README's AI line · `docs/architecture.md` "AI connections" (test and models: 409 `ai_off`) · ADR-0031 (amended by Step 5d: the switch is in General, off calls no model) · `plans/real-world-tests.md` R18 ("with AI on") · the name **AI help** for the switch is gone: `grep -rn "AI help" wiki docs README.md plans/real-world-tests.md apps` leaves only sentences that aren't about the switch · screenshots: Step 13
 **Checks:** `pnpm check:changed --step 5d --e2e e2e/ai-settings.e2e.ts e2e/ai-project.e2e.ts e2e/settings-tabs.e2e.ts e2e/accounting-settings.e2e.ts e2e/list-cards.e2e.ts`
 **Done when:** the **AI** switch is in Settings → General right below **Hub**, for who has **AI settings**; off, there is no AI tab, no AI button on any page and no call to a model server; on again, the tab and the saved connections are back; both without a reload
 **Commit:** `feat(ai): the AI switch in Settings → General, with the AI tab behind it`
@@ -621,9 +739,9 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 ### Step 11 - AI in a listing: title ideas, description, tags and the profile's text
 **Status:** todo
 **Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Opus · High
-**Needs:** Steps 4e, 5e and 10b
-**Read first:** ADR-0031 · `apps/server/src/lib/ai/prompts.ts` and `facts.ts` · `apps/web/src/components/AiMenu.tsx`, `AiDraftDialog.tsx`, `AiPromptDialog.tsx` (Step 4e) · `apps/web/src/components/TagPicker.tsx` (the suggested chips)
-**Copy from:** the task `readme` in `prompts.ts` · `DescriptionEditor.tsx` (its `AiMenu`) · `TagPicker.tsx` (the chips of Step 5)
+**Needs:** Steps 4e, 5i and 10b
+**Read first:** ADR-0031 · `apps/server/src/lib/ai/prompts.ts` and `facts.ts` · `apps/web/src/components/AiMenu.tsx`, `AiDraftDialog.tsx`, `AiPromptDialog.tsx` (Step 4e) · `apps/web/src/components/TagPicker.tsx` (the suggested pills, after Step 5i)
+**Copy from:** the task `readme` in `prompts.ts` · `DescriptionEditor.tsx` (its `AiMenu`) · `TagPicker.tsx` (the suggested pills)
 **Scope:**
 1. New tasks `listingTitles` (5, one per line), `listingDescription` (Markdown), `listingTags` (at most 10, one per line), `profileText` (a title on the first line, then a short note). They need `publicationId`; the server checks its project's access as the other routes do.
 2. The facts are Step 3's `projectFacts` plus the listing's own title, description, tags, category, upload type and the profile file's plates. Same rule: a written list of fields; `url`, `sourceLink`, file names and image paths stay out.
@@ -665,19 +783,19 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 **Status:** todo
 **Closing step:** yes (6.9.0's last step: every new 6.9.0 step goes above it, into its Needs and its Scope)
 **Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
-**Needs:** Steps 1 to 12 (1b, 4b, 4c, 4d, 4e, 5b, 5c, 5d, 5e, 5f, 6b, 8b, 9b, 9c and 10b included)
+**Needs:** Steps 1 to 12 (1b, 4b, 4c, 4d, 4e, 5b, 5c, 5d, 5e, 5f, 5g, 5h, 5i, 5j, 5k, 6b, 8b, 9b, 9c and 10b included)
 **Read first:** `e2e/list-cards.e2e.ts` (`LIST_ROUTES`, `seedLong`, the `for (const width of WIDTHS)` test) · `scripts/screenshots.shot.ts` · `packages/core/src/wikiRoutes.ts` · the Docs lines of Steps 2 to 12
 **Copy from:** `scripts/screenshots.shot.ts`, the `clients` shots (a list, an item, seeded data)
-**Scope:** Steps 1, 1b, 3, 4c, 4d, 6, 6b, 7 and 10 change no screen. Step 2 adds Settings → AI (a list and its dialog) and two rights in the role form; Steps 4 and 5 add the AI menu, the draft dialog and the suggested tags to the project form; Step 4b makes the AI button **Use AI**, a secondary button; Step 4e shows the prompt, editable, before anything is sent; Step 5e fills each tag with its color; Step 5f keeps a list on one line whatever its tags, with "+x" for the ones that don't fit; Step 5b lines up the (i) of the switches in Settings → General, the user and role forms, a hub machine and the document editor; Step 5c keeps the buttons of the AI connection dialog on one line; Step 5d moves the AI switch to Settings → General, below Hub, and shows the AI tab only while it is on; Steps 8 and 8b add the Publishing page, its menu item, its switch in Settings → General and the project page's section; Steps 9, 9b, 9c and 10b make the listing page (form, images, checklist, publish section); Steps 11 and 12 add AI to it. No app change is planned: a fix is only what the tests find.
-1. `LIST_ROUTES` gets `/publishing` and `/settings/ai`, and the listing page joins the item pages; `seedLong` turns the module on and makes a listing and an AI connection with long names (AI must be on, Step 5d, or `/settings/ai` lands on General). Check with `grep -rl "<DataTable" apps/web/src/pages`.
-2. Run `e2e/list-cards.e2e.ts`, `e2e/app.e2e.ts`, `e2e/settings-tabs.e2e.ts`, `e2e/ai-settings.e2e.ts`, `e2e/ai-project.e2e.ts`, `e2e/ai-publishing.e2e.ts`, `e2e/publishing.e2e.ts`, `e2e/tags-lists.e2e.ts` and `e2e/tags-setting.e2e.ts`. At 390 px the listing page is one column with the checklist on top. A failure: fix it in the page when it is a class or a column setting; anything bigger goes in the Doubts.
-3. Shots: `wiki-ai-settings`, `wiki-ai-prompt`, `wiki-ai-draft`, `publishing`, `wiki-listing`, `wiki-listing-images`, `wiki-listing-checklist`, with AI on, a few tags in different colors on the seeded rows, and a seeded project that has photos and a listing near ready (no real site pictures or logos). Then `pnpm screenshots`, and commit only the images that changed.
+**Scope:** Steps 1, 1b, 3, 4c, 4d, 5g, 6, 6b, 7 and 10 change no screen. Step 2 adds Settings → AI (a list and its dialog) and two rights in the role form; Steps 4 and 5 add the AI menu, the draft dialog and the suggested tags to the project form; Step 4b makes the AI button **Use AI**, a secondary button; Step 4e shows the prompt, editable, before anything is sent; Step 5e fills each tag with its color; Step 5f keeps a list on one line whatever its tags, with "+x" for the ones that don't fit; Step 5g adds a right to the role form; Step 5h adds Settings → Tags (a list, its dialog and its bulk delete); Step 5i makes the tag field of every form one searchable field under the item's own tags; Steps 5j and 5k add tags to the lists and pages of quotes, orders and users; Step 5b lines up the (i) of the switches in Settings → General, the user and role forms, a hub machine and the document editor; Step 5c keeps the buttons of the AI connection dialog on one line; Step 5d moves the AI switch to Settings → General, below Hub, and shows the AI tab only while it is on; Steps 8 and 8b add the Publishing page, its menu item, its switch in Settings → General and the project page's section; Steps 9, 9b, 9c and 10b make the listing page (form, images, checklist, publish section); Steps 11 and 12 add AI to it. No app change is planned: a fix is only what the tests find.
+1. `LIST_ROUTES` gets `/publishing` and `/settings/ai` (`/settings/tags` is there since Step 5h), and the listing page joins the item pages; `seedLong` turns the module on and makes a listing and an AI connection with long names (AI must be on, Step 5d, or `/settings/ai` lands on General). Check with `grep -rl "<DataTable" apps/web/src/pages`.
+2. Run `e2e/list-cards.e2e.ts`, `e2e/app.e2e.ts`, `e2e/settings-tabs.e2e.ts`, `e2e/ai-settings.e2e.ts`, `e2e/ai-project.e2e.ts`, `e2e/ai-publishing.e2e.ts`, `e2e/publishing.e2e.ts`, `e2e/tags-lists.e2e.ts`, `e2e/tags-setting.e2e.ts`, `e2e/tags-manage.e2e.ts` and `e2e/tags-edit.e2e.ts`. At 390 px the listing page is one column with the checklist on top. A failure: fix it in the page when it is a class or a column setting; anything bigger goes in the Doubts.
+3. Shots: `wiki-tags`, `wiki-ai-settings`, `wiki-ai-prompt`, `wiki-ai-draft`, `publishing`, `wiki-listing`, `wiki-listing-images`, `wiki-listing-checklist`, with AI on, a few tags in different colors on the seeded rows, and a seeded project that has photos and a listing near ready (no real site pictures or logos). Then `pnpm screenshots`, and commit only the images that changed.
 4. The wiki pages Steps 2 to 12 changed match the new pictures, and each new picture is shown on its page with an alt text; fix a stale line where it is.
 **i18n:** none
-**Tests:** e2e: the nine specs above, passing
+**Tests:** e2e: the eleven specs above, passing
 **Docs:** what Scope 3 and 4 find in `wiki/`, `docs/` and README · screenshots: yes, all (`pnpm screenshots`)
-**Checks:** `pnpm check:changed --step 13 --e2e e2e/list-cards.e2e.ts e2e/app.e2e.ts e2e/settings-tabs.e2e.ts e2e/ai-settings.e2e.ts e2e/ai-project.e2e.ts e2e/ai-publishing.e2e.ts e2e/publishing.e2e.ts e2e/tags-lists.e2e.ts e2e/tags-setting.e2e.ts`, then `pnpm wiki:check --strict`
-**Done when:** no list scrolls sideways at 390, 768, 1280 and 1440 px, the new ones included; the (i) of each switch in Settings → General is level with its label; the AI tab shows only with the AI switch on; no list breaks into several lines because of its tags; `docs/images` shows 6.9.0's screens; `pnpm wiki:check --strict` passes
+**Checks:** `pnpm check:changed --step 13 --e2e e2e/list-cards.e2e.ts e2e/app.e2e.ts e2e/settings-tabs.e2e.ts e2e/ai-settings.e2e.ts e2e/ai-project.e2e.ts e2e/ai-publishing.e2e.ts e2e/publishing.e2e.ts e2e/tags-lists.e2e.ts e2e/tags-setting.e2e.ts e2e/tags-manage.e2e.ts e2e/tags-edit.e2e.ts`, then `pnpm wiki:check --strict`
+**Done when:** no list scrolls sideways at 390, 768, 1280 and 1440 px, the new ones included; the (i) of each switch in Settings → General is level with its label; the AI tab shows only with the AI switch on; no list breaks into several lines because of its tags; an edit page shows only its item's tags; `docs/images` shows 6.9.0's screens; `pnpm wiki:check --strict` passes
 **Commit:** `test(lists): 6.9.0's screens, the sideways test and new screenshots`
 **Handoff:** -
 **Fix list:** -
