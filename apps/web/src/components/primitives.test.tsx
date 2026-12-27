@@ -4,8 +4,10 @@ import { act, type ReactElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, it } from "vitest";
 import "../i18n.ts";
+import { Button, buttonClass } from "./Button.tsx";
 import { IconButton } from "./IconButton.tsx";
 import { Input } from "./Input.tsx";
+import { Menu } from "./Menu.tsx";
 import { Textarea } from "./Textarea.tsx";
 
 // The three small field/button primitives (Step 48): Input on inputClass, Textarea's size heights,
@@ -50,6 +52,42 @@ describe("Textarea", () => {
     const lg = render(<Textarea size="lg" />).querySelector("textarea")?.className ?? "";
     expect(lg).toContain("h-24");
     expect(lg).not.toContain("h-20");
+  });
+});
+
+describe("Button", () => {
+  it("draws the same classes as before the move into buttonClass", () => {
+    const button = render(<Button>Save</Button>).querySelector("button");
+    expect(button?.className).toBe(
+      "inline-flex h-9 items-center justify-center gap-2 rounded-md px-3 font-medium transition-colors disabled:opacity-50 border border-border bg-surface hover:bg-surface-2",
+    );
+    expect(buttonClass("ghost", "w-full")).toBe(
+      "inline-flex h-9 items-center justify-center gap-2 rounded-md px-3 font-medium transition-colors disabled:opacity-50 hover:bg-surface-2 w-full",
+    );
+  });
+});
+
+describe("Menu", () => {
+  it("a text trigger is a secondary Button with a chevron, and opens", () => {
+    const host = render(
+      <Menu label="AI Info" text={<>AI Info</>}>
+        <Button variant="ghost">Write a README</Button>
+      </Menu>,
+    );
+    const summary = host.querySelector("summary");
+    expect(summary?.className).toBe(
+      `${buttonClass("secondary", "cursor-pointer list-none [&::-webkit-details-marker]:hidden")}`,
+    );
+    expect(summary?.querySelector("svg")).not.toBeNull(); // the chevron
+    expect(host.querySelector("details")?.open).toBe(false);
+    act(() => summary?.dispatchEvent(new MouseEvent("click", { bubbles: true })));
+    expect(host.querySelector("details")?.open).toBe(true);
+  });
+
+  it("without text the trigger keeps its old look", () => {
+    const summary = render(<Menu label="More">-</Menu>).querySelector("summary");
+    expect(summary?.className).toContain("flex");
+    expect(summary?.className).not.toContain("h-9");
   });
 });
 

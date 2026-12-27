@@ -37,6 +37,20 @@ design doc; this page puts them in one place with the code to copy.
   `flex gap-2` row (the quote page's Project field); `PickerWithAdd` when Add opens a dialog.
 - **Copy:** the Preview file field of `ProjectFormPage.tsx`.
 
+## Menus
+
+- Several actions on one thing: one `Menu` with `text` (a secondary `Button` with a chevron), never a
+  text without a border. A single action is a `Button`, not a menu.
+- Items are ghost `Button`s with `justify-start`. The "⋯" stays the default for a row or a corner.
+- Source: [Menu](components.md#menu).
+
+## AI actions
+
+- An AI button carries the `Sparkles` icon and is named "AI" plus what it is for: **AI Info**,
+  **AI Tags** — never a bare "AI". Several actions: a `Menu` with `text`; one action: a secondary
+  `Button`.
+- Source: `AiMenu.tsx`, `TagPicker.tsx`.
+
 ## Hints: the (i) icon
 
 - Explanations live behind `HintIcon`, through the `hint` prop of `FormField`, `Section`,

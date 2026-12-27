@@ -9,6 +9,15 @@ const variants = {
   danger: "bg-bad text-bad-fg hover:opacity-90",
 };
 
+/** The look of a `Button`: the same classes for anything drawn as a button (`Menu`'s text trigger). */
+export function buttonClass(variant: keyof typeof variants = "secondary", className?: string) {
+  return cx(
+    "inline-flex h-9 items-center justify-center gap-2 rounded-md px-3 font-medium transition-colors disabled:opacity-50",
+    variants[variant],
+    className,
+  );
+}
+
 export function Button({
   variant = "secondary",
   className,
@@ -27,11 +36,7 @@ export function Button({
   return (
     <button
       type="button"
-      className={cx(
-        "inline-flex h-9 items-center justify-center gap-2 rounded-md px-3 font-medium transition-colors disabled:opacity-50",
-        variants[variant],
-        className,
-      )}
+      className={buttonClass(variant, className)}
       disabled={disabled || busy}
       aria-busy={busy || undefined}
       {...props}

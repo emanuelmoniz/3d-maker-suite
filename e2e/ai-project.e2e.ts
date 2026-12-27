@@ -1,6 +1,6 @@
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "./fixtures.ts";
 import { asAdmin, openSections } from "./helpers.ts";
 
@@ -74,7 +74,7 @@ const seed = async (page: Page) => {
 };
 
 const openDraft = async (page: Page, task = "Write a README") => {
-  await page.getByLabel("AI", { exact: true }).click();
+  await page.getByLabel("AI Info", { exact: true }).click();
   await page.getByRole("button", { name: task }).click();
   return page.getByRole("dialog");
 };
@@ -161,12 +161,60 @@ test("ai project: an error shows its message", async ({ page }) => {
   }
 });
 
+test("ai project: AI Info and AI Tags look like the other secondary buttons", async ({ page }) => {
+  const model = await modelServer([README]);
+  try {
+    await setup(page, model.url);
+    const project = await seed(page);
+    for (const width of [1280, 390]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(`/projects/${project.id}/edit`);
+      await openSections(page, "Project info");
+      await openSections(page, "Details");
+      // The look the step compares: height, border, corners and background of a secondary Button.
+      const look = async (loc: Locator) =>
+        loc.evaluate((el) => {
+          const s = getComputedStyle(el);
+          return {
+            height: s.height,
+            borderTopWidth: s.borderTopWidth,
+            borderTopColor: s.borderTopColor,
+            borderRadius: s.borderTopLeftRadius,
+            backgroundColor: s.backgroundColor,
+          };
+        });
+      const info = page.getByLabel("AI Info", { exact: true });
+      const tags = page.getByRole("button", { name: "AI Tags" });
+      expect(await look(info)).toEqual(
+        await look(page.getByRole("button", { name: "Add tag", exact: true })),
+      );
+      expect(await look(tags)).toEqual(
+        await look(page.getByRole("button", { name: "Add tag", exact: true })),
+      );
+      expect(await info.locator("svg").count()).toBeGreaterThan(0); // the Sparkles icon
+      expect(await tags.locator("svg").count()).toBeGreaterThan(0);
+      // Neither is stretched past its content: it is narrower than its container.
+      const fits = async (loc: Locator) =>
+        loc.evaluate((el) => [
+          el.getBoundingClientRect().width,
+          el.parentElement?.getBoundingClientRect().width ?? 0,
+        ]);
+      const [infoW, infoParent] = await fits(info);
+      const [tagsW, tagsParent] = await fits(tags);
+      expect(infoW).toBeLessThan(infoParent);
+      expect(tagsW).toBeLessThan(tagsParent);
+    }
+  } finally {
+    await model.close();
+  }
+});
+
 test("ai project: with AI off there is no AI button", async ({ page }) => {
   await asAdmin(page); // aiEnabled stays off
   const project = await seed(page);
   await page.goto(`/projects/${project.id}/edit`);
   await openSections(page, "Project info");
-  await expect(page.getByLabel("AI", { exact: true })).toHaveCount(0);
+  await expect(page.getByLabel("AI Info", { exact: true })).toHaveCount(0);
 });
 
 test("ai project: suggest tags, add an existing and a new one, dismiss one, save", async ({
@@ -180,7 +228,7 @@ test("ai project: suggest tags, add an existing and a new one, dismiss one, save
     const project = await seed(page);
     await page.goto(`/projects/${project.id}/edit`);
     await openSections(page, "Details");
-    await page.getByRole("button", { name: "Suggest tags" }).click();
+    await page.getByRole("button", { name: "AI Tags" }).click();
     await expect(page.getByRole("button", { name: "Add Kitchen", exact: true })).toBeVisible();
     // Nothing is added by itself: the tag stays unpressed until Add.
     await expect(page.getByRole("button", { name: "Kitchen", exact: true })).toHaveAttribute(

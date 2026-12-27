@@ -12,6 +12,7 @@ import { EmptyState } from "../components/EmptyState.tsx";
 import { FormField, inputClass } from "../components/FormField.tsx";
 import { IconButton } from "../components/IconButton.tsx";
 import { Input } from "../components/Input.tsx";
+import { Menu } from "../components/Menu.tsx";
 import { Notice } from "../components/Notice.tsx";
 import { PageHeader } from "../components/PageHeader.tsx";
 import { LazyRichTextEditor } from "../components/richText/index.tsx";
@@ -215,6 +216,14 @@ export function DesignPage() {
           <Button variant="danger">{t("design:samples.danger")}</Button>
           <Button busy>{t("design:samples.busy")}</Button>
           <Button disabled>{t("design:samples.disabled")}</Button>
+          <Menu label={t("design:menu.open")} text={t("design:menu.open")}>
+            <Button variant="ghost" className="justify-start">
+              {t("design:menu.first")}
+            </Button>
+            <Button variant="ghost" className="justify-start">
+              {t("design:menu.second")}
+            </Button>
+          </Menu>
           <IconButton label={t("design:samples.edit")}>
             <Pencil aria-hidden />
           </IconButton>

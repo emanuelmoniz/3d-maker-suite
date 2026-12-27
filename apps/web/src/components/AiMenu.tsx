@@ -1,4 +1,5 @@
 import { AI_LANGUAGES, type AiTask } from "@3d-maker-suite/core";
+import { Sparkles } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useAiStatus } from "../lib/ai.ts";
@@ -16,9 +17,12 @@ export type AiTaskItem = { task: AiTask; label: string };
  * nothing while AI is off or has no connection. Translate asks the language first.
  */
 export function AiMenu({
+  label,
   tasks,
   onPick,
 }: {
+  /** The button's name, translated by the page ("AI Info" on the project page). */
+  label: string;
   tasks: AiTaskItem[];
   onPick: (task: AiTask, language?: string) => void;
 }) {
@@ -29,7 +33,15 @@ export function AiMenu({
   const names = new Intl.DisplayNames([i18n.language], { type: "language" });
   return (
     <>
-      <Menu label={t("ai:menu")} trigger={t("ai:menu")} triggerClass="px-3">
+      <Menu
+        label={label}
+        text={
+          <>
+            <Sparkles className="size-4" aria-hidden />
+            {label}
+          </>
+        }
+      >
         {tasks.map(({ task, label }) => (
           <Button
             key={task}

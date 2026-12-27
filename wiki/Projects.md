@@ -94,7 +94,7 @@ When you edit, only the fields you changed count as edited. Those are kept when 
 | **Owner** | Who owns the project. Only when you edit, and only an administrator sees it. Not shown for a folder on someone's workstation, which belongs to that workstation's user. **Nobody** is allowed | No | |
 | **Folder** | Only on the add form. The full path of a folder with the model files. The folder is scanned right away. The browse button picks it | No | `D:\3d\designs\Dragon` |
 | **Create the project folder in** | Only on the add form, when **Folder** is empty and you can change files in a project folder. A folder named after the project is made there. Pick **No folder** to make a project with none. You upload its files on the next page | No | |
-| **Tags** | Toggle your tags, or type a name and press **Add tag** to make one. On a saved project with AI help on, **Suggest tags** lists names the model suggests under the tags: **Add** picks an existing one or makes a new one, **Dismiss** drops it, and the page's Save saves the picks. Shown when tags are on | No | `gift` |
+| **Tags** | Toggle your tags, or type a name and press **Add tag** to make one. On a saved project with AI help on, **AI Tags** lists names the model suggests under the tags: **Add** picks an existing one or makes a new one, **Dismiss** drops it, and the page's Save saves the picks. Shown when tags are on | No | `gift` |
 
 After you save a new project that has a folder, the app opens it. With no folder, it goes back to the list.
 
@@ -144,7 +144,7 @@ The text shown on the project's page, written in Markdown.
 
 A project with no folder has no file to pick, and the text stays in the app.
 
-Beside the field, the **AI** button ([AI settings](AI-Settings.md), when AI help is on) offers the tasks for the text: **Write a README** on a saved project, from its facts; **Improve**, **Shorten** and **Translate…** when there is text (Translate asks the language first). The answer streams into a draft dialog that names the connection it calls (**On your network** or **In the cloud**) and shows **What is sent**; **Replace text** or **Add below** puts it in the editor, **Stop** keeps what came, and nothing is saved until the page's **Save**. An answer that hit the model's length limit says **The answer was cut off.**
+Beside the field, the **AI Info** button ([AI settings](AI-Settings.md), when AI help is on) offers the tasks for the text: **Write a README** on a saved project, from its facts; **Improve**, **Shorten** and **Translate…** when there is text (Translate asks the language first). The answer streams into a draft dialog that names the connection it calls (**On your network** or **In the cloud**) and shows **What is sent**; **Replace text** or **Add below** puts it in the editor, **Stop** keeps what came, and nothing is saved until the page's **Save**. An answer that hit the model's length limit says **The answer was cut off.**
 
 ### Preview and gallery
 

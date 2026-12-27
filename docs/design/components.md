@@ -16,7 +16,17 @@ Every clickable action that isn't a link: four variants, one height, and a `busy
 
 Consumer supplies: `variant`, `busy`, children (an i18n string, optionally an icon), and the usual button props. `type` defaults to `"button"`.
 
-Source: `apps/web/src/components/Button.tsx`.
+Source: `apps/web/src/components/Button.tsx`. The class string is exported as `buttonClass(variant, className)`; anything drawn as a button takes it, so the look is never copied by hand.
+
+## Menu
+
+Several actions on one thing: native `<details>`, Enter/Space open it, a click outside, Escape or a pick closes it. The panel is fixed and follows the trigger, so a scrolling table doesn't clip it.
+
+- **A text trigger is always `text`**: `<Menu label text={<>…</>}>` draws a secondary `Button` (via `buttonClass`) with the text and a `ChevronDown`, as wide as its content, and the panel opens under its left edge. Never a text trigger styled by hand: a plain text with no border reads as a label, not a button.
+- The **"⋯" is the default** trigger (`MoreHorizontal`, `triggerClass` styles it).
+- Items are ghost `Button`s with `justify-start`.
+
+Source: `apps/web/src/components/Menu.tsx`. Copy from: `AiMenu.tsx`.
 
 ## FormField
 

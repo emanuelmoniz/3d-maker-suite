@@ -1,4 +1,4 @@
-import { Plus, X } from "lucide-react";
+import { Plus, Sparkles, X } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { aiLines, runAi, useAiStatus } from "../lib/ai.ts";
@@ -10,9 +10,9 @@ import { IconButton } from "./IconButton.tsx";
 /**
  * Controlled tag selector: toggle existing tags, or create one inline. Persisting is the caller's
  * job (`useSetTags`), so it works the same on create and edit forms, for any taggable type.
- * With a `projectId` and AI help on, **Suggest tags** asks the model for names and lists them
- * under the tags; **Add** picks or makes one like the field below, **Dismiss** drops it, and the
- * page's Save saves the picks.
+ * With a `projectId` and AI help on, **AI Tags** asks the model for names and lists them under the
+ * tags; **Add** picks or makes one like the field below, **Dismiss** drops it, and the page's Save
+ * saves the picks.
  */
 export function TagPicker({
   value,
@@ -24,7 +24,7 @@ export function TagPicker({
   onChange: (tagIds: string[]) => void;
   /** E.g. `fullRow` in a `formGrid`. */
   className?: string;
-  /** A saved row's id: with it and AI help on, the **Suggest tags** button shows. */
+  /** A saved row's id: with it and AI help on, the **AI Tags** button shows. */
   projectId?: string;
 }) {
   const { t } = useTranslation();
@@ -122,7 +122,9 @@ export function TagPicker({
       {ai && (
         <>
           <Button className="justify-self-start" busy={busy} onClick={suggest}>
-            {t("ai:tags.suggest")}
+            {/* While busy the button shows its spinner where the icon goes. */}
+            {!busy && <Sparkles className="size-4" aria-hidden />}
+            {t("ai:buttons.tags")}
           </Button>
           {failed && (
             <p role="alert" className="text-bad">

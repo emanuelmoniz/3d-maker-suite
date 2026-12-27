@@ -309,8 +309,8 @@ docker run --rm --network host -v "$PWD/listen.mjs:/listen.mjs:ro" node:22-trixi
 
 **Have ready:** the app with AI help on, one OpenAI-compatible connection to a model server on your network (citron or Ollama) and one cloud connection (OpenAI or Anthropic) with a real key, and a saved project with a folder.
 
-- [ ] **README on the local model.** Open the project's Edit page, press **AI** → **Write a README**. Pass: the answer streams into the draft dialog, **Replace text** fills the editor, **Save** writes it, and the project page shows it.
-- [ ] **Translation on the cloud key.** Type a text, press **AI** → **Translate…**, pick a language. Pass: the translation arrives, **Add below** puts it under the editor's text, and the page's **Save** keeps it.
+- [ ] **README on the local model.** Open the project's Edit page, press **AI Info** → **Write a README**. Pass: the answer streams into the draft dialog, **Replace text** fills the editor, **Save** writes it, and the project page shows it.
+- [ ] **Translation on the cloud key.** Type a text, press **AI Info** → **Translate…**, pick a language. Pass: the translation arrives, **Add below** puts it under the editor's text, and the page's **Save** keeps it.
 - [ ] **Stop mid-answer.** Start a long README and press **Stop** while it streams. Pass: the text that came stays in the dialog, **Replace text** works on it, and the model server's log shows the call ended.
 
 **Write down:** a line in the CHANGELOG's next entry ("Tested by hand: AI README and translation with a local model and a cloud key"), or the failure as a fix or plan step.

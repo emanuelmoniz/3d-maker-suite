@@ -44,7 +44,10 @@
   "readsImages": "This model reads images",
   "deleteTitle": "Delete {{name}}?",
   "deleteBody": "The connection and its saved key are removed.",
-  "menu": "AI",
+  "buttons": {
+    "info": "AI Info",
+    "tags": "AI Tags"
+  },
   "language": "Language",
   "tasks": {
     "readme": "Write a README",
@@ -53,7 +56,6 @@
     "translate": "Translate…"
   },
   "tags": {
-    "suggest": "Suggest tags",
     "title": "Suggested tags",
     "add": "Add {{name}}",
     "dismiss": "Dismiss {{name}}",

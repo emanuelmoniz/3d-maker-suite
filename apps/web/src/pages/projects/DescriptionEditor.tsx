@@ -149,7 +149,7 @@ export function DescriptionEditor({
             )}
           </FormField>
         )}
-        <AiMenu tasks={tasks} onPick={ask} />
+        <AiMenu label={t("ai:buttons.info")} tasks={tasks} onPick={ask} />
       </div>
       <div className="grid gap-1">
         {/* Side by side from lg up; tabs below that. */}

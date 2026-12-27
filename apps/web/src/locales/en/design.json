@@ -40,6 +40,11 @@
     "body": "Its print history stays, but the printer is removed from the list.",
     "action": "Delete printer"
   },
+  "menu": {
+    "open": "Open a menu",
+    "first": "First action",
+    "second": "Second action"
+  },
   "sections": {
     "colors": "Colors",
     "type": "Type",

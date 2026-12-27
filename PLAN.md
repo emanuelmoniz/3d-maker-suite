@@ -37,7 +37,7 @@ Only the plan in progress lives here. Earlier plans: 6.7.0 is in its release com
 | 4e | See and change the prompt before it is sent, for every AI task | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 4d | AI runs take the prompt the person edited (API) | todo | none | - | Sonnet | High | Opus | High |
 | 4c | The design system can't be missed: every component documented, checked and looked at | todo | none | - | Sonnet | High | Opus | High |
-| 4b | The AI buttons of the project form, "AI Info" and "AI Tags": real buttons of the design system | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 4b | The AI buttons of the project form, "AI Info" and "AI Tags": real buttons of the design system | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 5 | Suggest project tags with AI, accept or reject each one | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 4 | Project info: write the README with AI, improve, shorten and translate it | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 3 | AI tasks: what is sent, the prompts and the streamed answer | ✅ verified | none | - | Opus | High | Opus | High |
@@ -208,7 +208,7 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 - Round 1 · verified · clean · nothing
 
 ### Step 4b - The AI buttons of the project form, "AI Info" and "AI Tags": real buttons of the design system
-**Status:** todo
+**Status:** verified
 **Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
 **Needs:** none
 **Read first:** `apps/web/src/components/Button.tsx` · `apps/web/src/components/Menu.tsx` · `apps/web/src/components/AiMenu.tsx` · `apps/web/src/components/TagPicker.tsx` (its **Suggest tags** button) · `apps/web/src/pages/DesignPage.tsx` (the buttons section) · `docs/design/components.md` (Button)
@@ -225,9 +225,11 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 **Checks:** `pnpm check:changed --step 4b --e2e e2e/ai-project.e2e.ts`
 **Done when:** the buttons read **AI Info** and **AI Tags**, both with the icon and with the border, height, color and corners of every other secondary button, in light and dark, at 1280 and 390 px; the other menus look as before
 **Commit:** `fix(ai): "AI Info" and "AI Tags" are buttons of the design system`
-**Handoff:** -
+**Handoff:**
+-
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · small fixes · design.json indent and biome import order/format
 
 ### Step 4c - The design system can't be missed: every component documented, checked and looked at
 **Status:** todo
