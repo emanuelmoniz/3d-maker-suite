@@ -97,6 +97,19 @@
     "api_changed": "The model server answered in a shape the app doesn't know.",
     "ai_busy": "Another AI run is going. Wait for it to finish.",
     "ai_no_connection": "No AI connection is set up. Add one in Settings → AI.",
-    "refused": "The model declined to answer."
+    "refused": "The model declined to answer.",
+    "ai_no_images": "None of your AI connections reads images. Turn on \"This model reads images\" for one in Settings → AI."
+  },
+  "photos": {
+    "check": "Check photos",
+    "ask_one": "Send {{count, number}} photo to {{name}}?",
+    "ask_other": "Send {{count, number}} photos to {{name}}?",
+    "render": "Looks like a render",
+    "blurry": "Looks blurry or dark",
+    "cropped": "Part of the object seems cut off",
+    "colors": "The colors look different from the file",
+    "fine": "Nothing found",
+    "advice": "AI can be wrong. You decide.",
+    "noModel": "None of your AI connections reads images."
   }
 }

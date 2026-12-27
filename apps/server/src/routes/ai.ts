@@ -1,5 +1,6 @@
 import type { ServerResponse } from "node:http";
 import {
+  AI_PHOTO_MAX_BYTES,
   AI_TASK_NEEDS,
   type AiConnection,
   type AiPreviewRequest,
@@ -11,6 +12,7 @@ import {
   aiConnectionSchema,
   aiModelsProbeSchema,
   aiModelsResultSchema,
+  aiPhotoCheckSchema,
   aiPreviewRequestSchema,
   aiPreviewSchema,
   aiRunSchema,
@@ -21,6 +23,7 @@ import {
   IntegrationError,
   isLocalAddress,
   type PublishPlatform,
+  photoCheckResultSchema,
 } from "@3d-maker-suite/core";
 import { type Db, schema } from "@3d-maker-suite/db";
 import { encrypt, readStored } from "@3d-maker-suite/host";
@@ -36,7 +39,7 @@ import {
   projectFacts,
   tagNames,
 } from "../lib/ai/facts.ts";
-import { promptFor } from "../lib/ai/prompts.ts";
+import { parsePhotoAnswer, promptFor } from "../lib/ai/prompts.ts";
 import { projectAccessOf } from "../lib/auth.ts";
 import { readPreferences } from "../lib/preferences.ts";
 import type { SessionUser } from "../lib/session.ts";
@@ -66,6 +69,19 @@ export const MAX_ANSWER_BYTES = 200 * 1024;
 /** The first `bytes` of `s` in UTF-8, never half a character. */
 const cutTo = (s: string, bytes: number) =>
   Buffer.from(s).subarray(0, Math.max(0, bytes)).toString("utf8").replace(/�+$/, "");
+
+/** A JPEG has an Exif segment (APP1, "Exif") before its image data starts. */
+function hasExif(jpeg: Buffer): boolean {
+  let i = 2;
+  while (i + 4 <= jpeg.length && jpeg[i] === 0xff) {
+    const marker = jpeg[i + 1] ?? 0;
+    // Start of scan: the pixels follow, no more headers.
+    if (marker === 0xda) return false;
+    if (marker === 0xe1 && jpeg.subarray(i + 4, i + 8).toString("latin1") === "Exif") return true;
+    i += 2 + jpeg.readUInt16BE(i + 2);
+  }
+  return false;
+}
 
 const originOf = (url: string) => new URL(url).origin;
 /** The AI switch off (Settings → General): every call to a model server answers 409 first. */
@@ -297,11 +313,22 @@ export const aiRoutes =
      */
     const build = (body: AiPreviewRequest, user: SessionUser | undefined) => {
       needAi(db);
+      const photos = body.task === "photoCheck";
+      const rows = all();
+      const standard = rows.find((r) => r.isDefault) ?? rows[0];
+      // The photo check needs a model that reads images: the default if it does, else the first.
       const row = body.connectionId
-        ? db.select().from(aiConnections).where(eq(aiConnections.id, body.connectionId)).get()
-        : (db.select().from(aiConnections).where(eq(aiConnections.isDefault, true)).get() ??
-          all()[0]);
+        ? rows.find((r) => r.id === body.connectionId)
+        : photos
+          ? standard?.readsImages
+            ? standard
+            : rows.find((r) => r.readsImages)
+          : standard;
+      if (!row && photos && rows.length)
+        throw new HttpError(409, "ai_no_images", "None of the AI connections reads images");
       if (!row) throw new HttpError(409, "ai_no_connection", "No AI connection is set up");
+      if (photos && !row.readsImages)
+        throw new HttpError(409, "ai_no_images", "This AI connection does not read images");
       let facts: ProjectFacts | undefined;
       if (AI_TASK_NEEDS[body.task].includes("project") && body.projectId) {
         // The project is in the body, so the guard of /api/projects/:id doesn't cover it.
@@ -439,6 +466,73 @@ export const aiRoutes =
           open.delete(res);
           if (!res.writableEnded) res.end();
         }
+      },
+    );
+
+    // One photo of a listing and its four questions (Step 12). The browser shrinks the picture to a
+    // JPEG first (no camera data); the answer is advice, so it is never saved here.
+    app.post(
+      "/photo-check",
+      {
+        schema: {
+          body: aiPhotoCheckSchema,
+          response: {
+            200: photoCheckResultSchema,
+            400: apiErrorSchema,
+            404: apiErrorSchema,
+            409: apiErrorSchema,
+            413: apiErrorSchema,
+            429: apiErrorSchema,
+            502: apiErrorSchema,
+          },
+        },
+        bodyLimit: 3 * 1024 * 1024,
+      },
+      async (req, reply) => {
+        const { publicationId, connectionId } = req.body;
+        // Every check of the preview comes first, the listing's access and the connection included.
+        const built = build({ task: "photoCheck", publicationId, connectionId }, req.user);
+        const bytes = Buffer.from(req.body.image, "base64");
+        if (bytes.length > AI_PHOTO_MAX_BYTES)
+          throw new HttpError(413, "image_too_big", "The photo is too big");
+        // A JPEG starts with FF D8 FF, whatever the field or the file was called.
+        if (bytes.length < 4 || bytes[0] !== 0xff || bytes[1] !== 0xd8 || bytes[2] !== 0xff)
+          throw new HttpError(400, "image_not_jpeg", "The photo is not a JPEG");
+        // The browser redraws the picture, so no camera data is left; a photo that still has some
+        // (an Exif segment) is not sent.
+        if (hasExif(bytes))
+          throw new HttpError(400, "image_has_exif", "The photo still has camera data");
+        const prompt = req.body.prompt ?? built.prompt;
+        const who = req.user?.id ?? "";
+        if (running.has(who))
+          throw new HttpError(429, "ai_busy", "Wait for your other AI run to finish");
+        running.add(who);
+        const stop = new AbortController();
+        // The browser giving up (Stop) stops the call to the model.
+        reply.raw.on("close", () => {
+          if (!reply.raw.writableFinished) stop.abort();
+        });
+        const signal = AbortSignal.any([stop.signal, AbortSignal.timeout(TEST_MS)]);
+        let got = "";
+        let refused = false;
+        try {
+          const images = [{ mediaType: "image/jpeg", base64: bytes.toString("base64") }];
+          for await (const ev of provider(built.config).run({ ...prompt, images }, signal)) {
+            if ("end" in ev) {
+              refused = ev.end === "refused";
+              break;
+            }
+            // Four short lines are the whole answer.
+            if (got.length < 2000) got += ev.text;
+          }
+        } catch (e) {
+          throw new HttpError(502, failure(e).code, "The AI model gave no answer");
+        } finally {
+          stop.abort();
+          running.delete(who);
+        }
+        if (refused) throw new HttpError(502, "refused", "The AI model refused");
+        return parsePhotoAnswer(got);
       },
     );
 

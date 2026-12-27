@@ -761,6 +761,7 @@ function PublicationForm({
                 platform={platform}
                 withProfile={values.withProfile}
                 readOnly={readOnly}
+                photoCheck={ai ? { publicationId: data.id, connections } : undefined}
               />
             </Section>
           )}

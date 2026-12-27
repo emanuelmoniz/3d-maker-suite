@@ -215,7 +215,7 @@ const RULES: [RegExp, string, Need][] = [
   // testing them, which may cost money) is Settings → AI.
   [/^\/api\/ai\/status$/, "GET", either(on("ai.use"), on("settings.ai"))],
   // A task's preview and run (6.9.0 Step 3): `ai.use`; the route checks the project in the body.
-  [/^\/api\/ai\/(preview|run)$/, "POST", on("ai.use")],
+  [/^\/api\/ai\/(preview|run|photo-check)$/, "POST", on("ai.use")],
   [p("ai"), "*", on("settings.ai")],
   [p("costs|orders|clients"), "R", at("costs", "read")],
   [p("costs|orders|clients"), "W", at("costs", "write")],

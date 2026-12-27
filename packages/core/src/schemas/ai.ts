@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { id } from "./entities.ts";
+import { IMAGE_ROLES } from "./publishing.ts";
 
 // The AI connection (ADR-0031): the two protocols a model server speaks. A connection is the
 // address, the model and (for a cloud one) a key; the key is never part of what comes back.
@@ -101,6 +102,7 @@ export const AI_TASKS = [
   "listingDescription",
   "listingTags",
   "profileText",
+  "photoCheck",
 ] as const;
 export type AiTask = (typeof AI_TASKS)[number];
 
@@ -136,6 +138,7 @@ export const AI_TASK_NEEDS: Record<
   listingDescription: ["publication"],
   listingTags: ["publication"],
   profileText: ["publication"],
+  photoCheck: ["publication"],
   improve: ["text"],
   shorten: ["text"],
   translate: ["text", "language"],
@@ -200,6 +203,40 @@ export const aiPreviewSchema = z.object({
   connection: aiConnectionSchema.pick({ id: true, name: true, model: true, local: true }),
 });
 
+/** The most a photo sent to a model may be (a JPEG, after the browser shrank it; Step 12). */
+export const AI_PHOTO_MAX_BYTES = 1_500_000;
+
+/**
+ * One photo of a listing sent to a model (6.9.0 Step 12): the task's own prompt, as edited, and the
+ * picture as base64 JPEG. The server checks the first bytes and the size, not the field's name.
+ */
+export const aiPhotoCheckSchema = z.object({
+  publicationId: id,
+  role: z.enum(IMAGE_ROLES),
+  connectionId: id.optional(),
+  prompt: aiPromptSchema.optional(),
+  image: z
+    .string()
+    .min(1)
+    .max(Math.ceil((AI_PHOTO_MAX_BYTES * 4) / 3) + 1024),
+});
+
+/** What the model said to one question: a line it couldn't read is `unsure`. */
+export const photoAnswerSchema = z.enum(["yes", "no", "unsure"]);
+export const photoCheckResultSchema = z.object({
+  /** Looks like a computer render. */
+  render: photoAnswerSchema,
+  /** Blurry or too dark. */
+  blurry: photoAnswerSchema,
+  /** The object is cut off or unfinished. */
+  cropped: photoAnswerSchema,
+  /** The colors differ from the file's filament colors. */
+  colors: photoAnswerSchema,
+});
+
+export type AiPhotoCheck = z.infer<typeof aiPhotoCheckSchema>;
+export type PhotoAnswer = z.infer<typeof photoAnswerSchema>;
+export type PhotoCheckResult = z.infer<typeof photoCheckResultSchema>;
 export type AiRun = z.infer<typeof aiRunSchema>;
 export type AiPreviewRequest = z.infer<typeof aiPreviewRequestSchema>;
 export type AiPrompt = z.infer<typeof aiPromptSchema>;

@@ -1,4 +1,10 @@
-import type { AiLanguage, AiTask, PublishPlatform } from "@3d-maker-suite/core";
+import type {
+  AiLanguage,
+  AiTask,
+  PhotoAnswer,
+  PhotoCheckResult,
+  PublishPlatform,
+} from "@3d-maker-suite/core";
 import type { ListingFacts, PlateFacts, ProjectFacts } from "./facts.ts";
 
 // ADR-0031 (6.9.0 Step 3): what each task asks. Pure: the same input gives the same text, so the
@@ -232,6 +238,72 @@ export const profileTextPrompt = (f: ListingFacts, limits: PlatformLimits): AiPr
   user: `Write the print profile's text from its facts.\n\n${material(listingFactsText(f))}`,
 });
 
+/**
+ * The file's filament colors as lines (a type and its hex), no twins: the profile file's plates when
+ * the listing has one, else the project's. Names the app has for them are not sent, only these.
+ */
+export function filamentColorLines(f: ListingFacts): string[] {
+  const plates = f.profilePlates.length
+    ? f.profilePlates
+    : f.project.models.flatMap((m) => m.plates);
+  const lines = plates
+    .flatMap((p) => p.filaments)
+    .map((x) => [x.type, x.color].filter(Boolean).join(" "))
+    .filter(Boolean);
+  return [...new Set(lines)];
+}
+
+/**
+ * The four questions about one photo (6.9.0 Step 12), one answer per line. The same prompt goes
+ * with every photo of a run; the photo itself travels as the request's image.
+ */
+export const photoCheckPrompt = (f: ListingFacts): AiPrompt => {
+  const colors = filamentColorLines(f);
+  return {
+    system: system(
+      "You look at one photo of a 3D printed object for a listing and answer four questions about it.",
+      "Answer with exactly four lines, in this order, each one only `yes`, `no` or `unsure`, with nothing else on the line.",
+      "Answer `unsure` when the photo doesn't show enough to tell.",
+    ),
+    user: [
+      "Look at the photo and answer, one line each:",
+      "1. Does it look like a computer render, not a photo of a real object?",
+      "2. Is it blurry or too dark?",
+      "3. Is the object cut off by the edge of the picture, or unfinished?",
+      "4. Do the colors of the object differ from the filament colors below?",
+      "",
+      `The object: ${f.project.name}`,
+      "The file's filament colors:",
+      material(colors.length ? colors.join("\n") : "(none)"),
+    ].join("\n"),
+  };
+};
+
+/**
+ * The model's four lines as answers: a line that is not exactly `yes`, `no` or `unsure` (after a
+ * number, a bullet or a label, and punctuation) is `unsure`, and so is a line that is missing.
+ */
+export function parsePhotoAnswer(text: string): PhotoCheckResult {
+  // A heading the model puts first ("Here are my answers:") would shift every answer down one.
+  const lines = text.split("\n").filter((l) => l.trim() && !/:\s*$/.test(l));
+  const read = (line: string | undefined): PhotoAnswer => {
+    const word = (line ?? "")
+      .trim()
+      .replace(/^(?:\d+[.)]|[-*•])\s*/, "")
+      .replace(/^.*:\s*/, "")
+      .replace(/[\s.*!`'"]+$/g, "")
+      .replace(/^[\s*`'"]+/, "")
+      .toLowerCase();
+    return word === "yes" || word === "no" ? word : "unsure";
+  };
+  return {
+    render: read(lines[0]),
+    blurry: read(lines[1]),
+    cropped: read(lines[2]),
+    colors: read(lines[3]),
+  };
+}
+
 export interface PromptInput {
   task: AiTask;
   facts?: ProjectFacts;
@@ -265,6 +337,9 @@ export function promptFor(input: PromptInput): AiPrompt {
     case "profileText":
       if (!listing) throw new Error("profileText needs a listing");
       return profileTextPrompt(listing, limits);
+    case "photoCheck":
+      if (!listing) throw new Error("photoCheck needs a listing");
+      return photoCheckPrompt(listing);
     case "improve":
       return improvePrompt(text);
     case "shorten":

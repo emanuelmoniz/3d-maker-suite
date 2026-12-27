@@ -1,5 +1,7 @@
 import type {
+  AiStatus,
   ImageRole,
+  PhotoCheckResult,
   ProjectDetail,
   ProjectFile,
   ProjectFilesList,
@@ -7,15 +9,17 @@ import type {
   PublishPlatform,
 } from "@3d-maker-suite/core";
 import { useQueryClient } from "@tanstack/react-query";
-import { ChevronLeft, ChevronRight, Eye, ImageOff, Plus, Upload, X } from "lucide-react";
-import { useRef, useState } from "react";
+import { ChevronLeft, ChevronRight, Eye, ImageOff, Plus, Sparkles, Upload, X } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { AiPromptDialog, type AiPromptSend } from "../../components/AiPromptDialog.tsx";
 import { Button } from "../../components/Button.tsx";
 import { HintIcon } from "../../components/HintIcon.tsx";
 import { IconButton } from "../../components/IconButton.tsx";
 import { ImageViewer } from "../../components/ImageViewer.tsx";
 import { Menu } from "../../components/Menu.tsx";
 import { SearchPicker } from "../../components/SearchPicker.tsx";
+import { aiErrorText, checkPhoto, shrinkToJpeg } from "../../lib/ai.ts";
 import { ApiError, api } from "../../lib/api.ts";
 import { cx } from "../../lib/cx.ts";
 import { formatList } from "../../lib/format.ts";
@@ -54,6 +58,24 @@ function sizeOf(src: string): Promise<{ width: number | null; height: number | n
 const tileButton =
   "inline-flex size-9 items-center justify-center rounded-full bg-black/60 text-white hover:bg-black/80";
 
+/** The roles whose photos AI may look at (Step 12): not the renders. */
+const CHECKED_ROLES = new Set<ImageRole>(["cover", "photo", "profilePhoto"]);
+const NOTE_KEYS = {
+  render: "ai:photos.render",
+  blurry: "ai:photos.blurry",
+  cropped: "ai:photos.cropped",
+  colors: "ai:photos.colors",
+} as const;
+
+/** What AI said about one picture: its answers, or the error code of its failed check. */
+type Note = { result: PhotoCheckResult } | { error: string };
+
+/** The connection the server picks for the photo check: the default if it reads images, else the first. */
+function photoConnection(connections: AiStatus["connections"]) {
+  const first = connections.find((c) => c.isDefault) ?? connections[0];
+  return first?.readsImages ? first : connections.find((c) => c.readsImages);
+}
+
 type Transfer = { key: number; role: ImageRole; name: string; fraction: number };
 
 type GroupProps = {
@@ -82,6 +104,18 @@ type GroupProps = {
   onAlsoProfile: (img: ImageRow) => void;
   onRemove: (img: ImageRow) => void;
   onPreview: (path: string) => void;
+  /** AI looks at this group's photos (Step 12); left out when AI is off or the group isn't checked. */
+  check?: {
+    /** The pictures AI can look at: their file is there. */
+    count: number;
+    noModel: boolean;
+    running: boolean;
+    /** Another group's check is going. */
+    otherRunning: boolean;
+    notes: Record<string, Note>;
+    onStart: () => void;
+    onStop: () => void;
+  };
 };
 
 /** One role's group: its tiles, its count against the platform, add and upload, order and remove. */
@@ -106,6 +140,7 @@ function Group({
   onAlsoProfile,
   onRemove,
   onPreview,
+  check,
 }: GroupProps) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
@@ -194,6 +229,7 @@ function Group({
                   </p>
                 )}
                 <p className="wrap-anywhere px-2 py-1.5 text-xs">{im.path}</p>
+                <PhotoNote note={check?.notes[`${im.role}:${im.path}`]} />
                 {!readOnly && (
                   <div className="flex items-center gap-0.5 px-1 pb-1">
                     <IconButton
@@ -252,6 +288,26 @@ function Group({
         </ul>
       ) : (
         <p className="text-muted">{t("publishing:images.empty")}</p>
+      )}
+
+      {check && check.count > 0 && (
+        <div className="flex flex-wrap items-center gap-2">
+          {check.noModel ? (
+            <p className="text-muted">{t("ai:photos.noModel")}</p>
+          ) : (
+            <>
+              <Button busy={check.running} disabled={check.otherRunning} onClick={check.onStart}>
+                {/* While busy the button shows its spinner where the icon goes. */}
+                {!check.running && <Sparkles className="size-4" aria-hidden />}
+                {t("ai:photos.check")}
+              </Button>
+              {check.running && <Button onClick={check.onStop}>{t("ai:draft.stop")}</Button>}
+            </>
+          )}
+          {Object.keys(check.notes).some((k) => k.startsWith(`${role}:`)) && (
+            <p className="text-muted">{t("ai:photos.advice")}</p>
+          )}
+        </div>
       )}
 
       {mine.length > 0 && (
@@ -333,6 +389,29 @@ function Group({
   );
 }
 
+/** What AI found in one picture: each question it answered `yes` to, or that it found nothing. */
+function PhotoNote({ note }: { note?: Note }) {
+  const { t } = useTranslation();
+  if (!note) return null;
+  if ("error" in note)
+    return (
+      <p role="alert" className="px-2 pb-1.5 text-xs text-bad">
+        {aiErrorText(note.error, t)}
+      </p>
+    );
+  const found = (Object.keys(NOTE_KEYS) as (keyof typeof NOTE_KEYS)[]).filter(
+    (k) => note.result[k] === "yes",
+  );
+  if (!found.length) return <p className="px-2 pb-1.5 text-xs text-muted">{t("ai:photos.fine")}</p>;
+  return (
+    <ul className="grid gap-0.5 px-2 pb-1.5 text-xs text-warn">
+      {found.map((k) => (
+        <li key={k}>{t(NOTE_KEYS[k])}</li>
+      ))}
+    </ul>
+  );
+}
+
 /**
  * A listing's images, one group per role, in the order they were added. The whole list is the
  * form's value, saved with the page's save bar. Nothing is deleted or replaced on disk: remove
@@ -345,6 +424,7 @@ export function ListingImages({
   platform,
   withProfile,
   readOnly,
+  photoCheck,
 }: {
   project: ProjectDetail;
   images: ImageRow[];
@@ -352,6 +432,8 @@ export function ListingImages({
   platform?: PublishPlatform;
   withProfile: boolean;
   readOnly: boolean;
+  /** AI may look at the photos (Step 12): the listing and the connections it could use. */
+  photoCheck?: { publicationId: string; connections: AiStatus["connections"] };
 }) {
   const { t } = useTranslation();
   const qc = useQueryClient();
@@ -362,6 +444,12 @@ export function ListingImages({
   const [uploads, setUploads] = useState<Transfer[]>([]);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const seq = useRef(0);
+  // AI's advice on the pictures (Step 12): only on this page, never saved.
+  const [asking, setAsking] = useState<ImageRole | null>(null);
+  const [checking, setChecking] = useState<ImageRole | null>(null);
+  const [notes, setNotes] = useState<Record<string, Note>>({});
+  const stopper = useRef<AbortController | null>(null);
+  useEffect(() => () => stopper.current?.abort(), []);
   const listed = new Set(project.meta.files.map((f) => f.path));
   const offline = project.folderState === "offline";
   const url = (path: string) => projectImageUrl(project.id, path);
@@ -504,6 +592,58 @@ export function ListingImages({
     qc.invalidateQueries({ queryKey: ["projects"] });
   };
 
+  /** The pictures of a group AI can look at: the file is there. */
+  const checkable = (role: ImageRole) =>
+    images.filter((im) => im.role === role && listed.has(im.path));
+  const model = photoCheck ? photoConnection(photoCheck.connections) : undefined;
+  const request = useMemo(
+    () =>
+      photoCheck ? { task: "photoCheck" as const, publicationId: photoCheck.publicationId } : null,
+    [photoCheck?.publicationId],
+  );
+
+  /** What **Send** does: one picture after the other, each shrunk in the browser first. */
+  const runCheck = async ({ prompt, connection }: AiPromptSend) => {
+    const role = asking;
+    setAsking(null);
+    if (!role || !photoCheck) return;
+    const list = checkable(role);
+    const stop = new AbortController();
+    stopper.current = stop;
+    setChecking(role);
+    setNotes((n) => {
+      const next = { ...n };
+      for (const im of list) delete next[`${role}:${im.path}`];
+      return next;
+    });
+    for (const im of list) {
+      if (stop.signal.aborted) break;
+      const key = `${role}:${im.path}`;
+      try {
+        const image = await shrinkToJpeg(url(im.path), stop.signal);
+        const result = await checkPhoto(
+          {
+            publicationId: photoCheck.publicationId,
+            role,
+            connectionId: connection.id,
+            prompt,
+            image,
+          },
+          stop.signal,
+        );
+        setNotes((n) => ({ ...n, [key]: { result } }));
+      } catch (e) {
+        if (stop.signal.aborted) break;
+        setNotes((n) => ({
+          ...n,
+          [key]: { error: e instanceof ApiError ? (e.code ?? "unknown") : "unknown" },
+        }));
+      }
+    }
+    if (stopper.current === stop) stopper.current = null;
+    setChecking(null);
+  };
+
   const preview = (role: ImageRole, path: string) => {
     const list = images.filter((im) => im.role === role && listed.has(im.path));
     setViewing({
@@ -561,9 +701,34 @@ export function ListingImages({
             onAlsoProfile={alsoProfile}
             onRemove={remove}
             onPreview={(path) => preview(role, path)}
+            check={
+              photoCheck && CHECKED_ROLES.has(role)
+                ? {
+                    count: checkable(role).length,
+                    noModel: !model,
+                    running: checking === role,
+                    otherRunning: checking !== null && checking !== role,
+                    notes,
+                    onStart: () => setAsking(role),
+                    onStop: () => stopper.current?.abort(),
+                  }
+                : undefined
+            }
           />
         );
       })}
+      {request && (
+        <AiPromptDialog
+          open={asking !== null}
+          title={t("ai:photos.ask", {
+            count: asking ? checkable(asking).length : 0,
+            name: model?.name ?? "",
+          })}
+          request={request}
+          onSend={(v) => void runCheck(v)}
+          onClose={() => setAsking(null)}
+        />
+      )}
       {viewing && viewed && viewed.length > 0 && (
         <ImageViewer
           images={viewed}

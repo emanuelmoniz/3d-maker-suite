@@ -26,6 +26,8 @@ let seen: Seen[];
 let status: number;
 /** How the fake model answers a run: at once, one piece and then nothing (held open), or a lot. */
 let mode: "ok" | "hold" | "big";
+/** What the fake model says in `ok` mode. */
+let answer: string;
 /** A held run's request was closed by the app. */
 let modelClosed: boolean;
 
@@ -40,6 +42,7 @@ beforeEach(async () => {
   seen = [];
   status = 200;
   mode = "ok";
+  answer = "OK";
   modelClosed = false;
   model = createServer((req, res) => {
     let body = "";
@@ -68,7 +71,7 @@ beforeEach(async () => {
         res.end(`${chunk({}, "stop")}data: [DONE]\n\n`);
       } else {
         res.writeHead(200, { "content-type": "text/event-stream" });
-        res.end(`${chunk({ content: "OK" })}${chunk({}, "stop")}data: [DONE]\n\n`);
+        res.end(`${chunk({ content: answer })}${chunk({}, "stop")}data: [DONE]\n\n`);
       }
     });
   });
@@ -770,5 +773,149 @@ describe("AI tasks", () => {
     expect((await ask("POST", "/api/ai/preview", runs()[0], noProjects.cookie)).statusCode).toBe(
       404,
     );
+  });
+
+  describe("photoCheck (6.9.0 Step 12)", () => {
+    /** A JPEG's start and a scan marker; `exif` adds a camera-data segment before it. */
+    const jpeg = (exif = false, size = 0) => {
+      const head = [
+        0xff, 0xd8, 0xff, 0xe0, 0, 16, 0x4a, 0x46, 0x49, 0x46, 0, 1, 1, 0, 0, 1, 0, 1, 0, 0,
+      ];
+      const camera = exif ? [0xff, 0xe1, 0, 8, 0x45, 0x78, 0x69, 0x66, 0, 0] : [];
+      const body = [...head, ...camera, 0xff, 0xda, 0, 2, 0xff, 0xd9];
+      return Buffer.concat([Buffer.from(body), Buffer.alloc(Math.max(0, size - body.length))]);
+    };
+    const shot = (extra: object = {}, image: Buffer = jpeg()) => ({
+      publicationId,
+      role: "cover",
+      image: image.toString("base64"),
+      ...extra,
+    });
+    const modelCalls = () => seen.filter((s) => s.url === "/chat/completions").length;
+    let eyes: string;
+    const conns = async () => (await ask("GET", "/api/ai/connections")).json() as { id: string }[];
+    beforeEach(async () => {
+      // The default one (from the outer beforeEach) doesn't read images.
+      const res = await ask(
+        "POST",
+        "/api/ai/connections",
+        form({ name: "Eyes", readsImages: true }),
+      );
+      expect(res.statusCode).toBe(201);
+      eyes = res.json().id;
+    });
+
+    it("the prompt asks four questions with the file's filament colors, and nothing private", async () => {
+      const preview = await ask("POST", "/api/ai/preview", { task: "photoCheck", publicationId });
+      expect(preview.statusCode).toBe(200);
+      const p = preview.json();
+      // The default doesn't read images: the first one that does is shown.
+      expect(p.connection).toMatchObject({ id: eyes, name: "Eyes" });
+      for (const fact of ["PLA #FF0000", "PETG #000000", "Desk Organizer"])
+        expect(p.user).toContain(fact);
+      expect(preview.body).not.toContain("SECRET");
+    });
+
+    it("the default connection is used when it reads images", async () => {
+      const first = (await conns())[0];
+      await ask("PATCH", `/api/ai/connections/${first?.id}`, { readsImages: true });
+      const p = (
+        await ask("POST", "/api/ai/preview", { task: "photoCheck", publicationId })
+      ).json();
+      expect(p.connection.id).toBe(first?.id);
+    });
+
+    it("answers yes, no or unsure for each question, and sends the picture as an image", async () => {
+      answer = "yes\nno\nunsure\nmaybe";
+      const res = await ask("POST", "/api/ai/photo-check", shot());
+      expect(res.statusCode).toBe(200);
+      expect(res.json()).toEqual({
+        render: "yes",
+        blurry: "no",
+        cropped: "unsure",
+        colors: "unsure",
+      });
+      const sent = seen.filter((s) => s.url === "/chat/completions").at(-1)?.body ?? "";
+      expect(sent).toContain("data:image/jpeg;base64,");
+      expect(sent).not.toContain("SECRET");
+      // Nothing is saved: the listing's images are as they were.
+      expect(db.select().from(schema.publicationImages).all()).toHaveLength(1);
+    });
+
+    it("an answer that can't be read is unsure; a prompt of the person's own goes as it is", async () => {
+      answer = "I think this is a nice photo.";
+      const res = await ask(
+        "POST",
+        "/api/ai/photo-check",
+        shot({ prompt: { system: "", user: "EDITED-PHOTO-PROMPT" } }),
+      );
+      expect(res.json()).toEqual({
+        render: "unsure",
+        blurry: "unsure",
+        cropped: "unsure",
+        colors: "unsure",
+      });
+      expect(seen.filter((s) => s.url === "/chat/completions").at(-1)?.body).toContain(
+        "EDITED-PHOTO-PROMPT",
+      );
+    });
+
+    it("refuses what is not one small JPEG without camera data, before the model sees it", async () => {
+      const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0]);
+      const bad = [
+        [shot({}, png), 400, "image_not_jpeg"],
+        [shot({ image: "not base64 at all!!" }), 400, "image_not_jpeg"],
+        [shot({}, jpeg(true)), 400, "image_has_exif"],
+        [shot({}, jpeg(false, 1_500_001)), 413, "image_too_big"],
+      ] as const;
+      for (const [body, status, code] of bad) {
+        const res = await ask("POST", "/api/ai/photo-check", body);
+        expect([res.statusCode, res.json().error.code]).toEqual([status, code]);
+      }
+      // A JPEG of exactly the limit passes.
+      expect(
+        (await ask("POST", "/api/ai/photo-check", shot({}, jpeg(false, 1_500_000)))).statusCode,
+      ).toBe(200);
+      expect(modelCalls()).toBe(1);
+      // An odd role or a missing picture is a 400 of the schema.
+      for (const extra of [{ role: "banner" }, { image: "" }, { publicationId: "nope" }])
+        expect((await ask("POST", "/api/ai/photo-check", shot(extra))).statusCode).toBe(400);
+    });
+
+    it("without a connection that reads images: 409 ai_no_images, and nothing is sent", async () => {
+      await ask("DELETE", `/api/ai/connections/${eyes}`);
+      for (const [url, body] of [
+        ["/api/ai/preview", { task: "photoCheck", publicationId }],
+        ["/api/ai/photo-check", shot()],
+        ["/api/ai/photo-check", shot({ connectionId: (await conns())[0]?.id })],
+      ] as const) {
+        const res = await ask("POST", url, body);
+        expect([res.statusCode, res.json().error.code]).toEqual([409, "ai_no_images"]);
+      }
+      expect(modelCalls()).toBe(0);
+    });
+
+    it("keeps the other checks: AI off 409, a hidden listing 404, no ai.use 403, a model failure 502", async () => {
+      const editor = (await signedIn(db, app, "editor3", {})).cookie;
+      expect((await ask("POST", "/api/ai/photo-check", shot(), editor)).statusCode).toBe(403);
+      const user = await signedIn(db, app, "seer2", { "ai.use": true } as never);
+      db.update(schema.users)
+        .set({ projectRights: { "projects.seeAll": false } })
+        .where(eq(schema.users.id, user.user.id))
+        .run();
+      const hidden = await ask("POST", "/api/ai/photo-check", shot(), user.cookie);
+      expect(hidden.statusCode).toBe(404);
+      expect(hidden.body).not.toContain("Organizer listing");
+      expect(modelCalls()).toBe(0);
+
+      status = 401;
+      const failed = await ask("POST", "/api/ai/photo-check", shot());
+      expect([failed.statusCode, failed.json().error.code]).toEqual([502, "auth_required"]);
+      status = 200;
+
+      await ask("PATCH", "/api/preferences", { aiEnabled: false });
+      const off = await ask("POST", "/api/ai/photo-check", shot());
+      expect([off.statusCode, off.json().error.code]).toEqual([409, "ai_off"]);
+    });
   });
 });

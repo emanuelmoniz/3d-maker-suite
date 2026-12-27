@@ -11,8 +11,9 @@ Only the plan in progress lives here. Earlier plans: 6.7.0 is in its release com
 | Step | Title | Status | Local builder | Effort | Claude builder | Effort | Verifier | Effort |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Release 6.9.0 | Docs, push & stable release | todo | none | - | Haiku | Low | none | - |
-| 13 | Closing: 6.9.0's screens (Steps 1 to 12), the sideways test and new screenshots | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
-| 12 | AI looks at a listing's photos: a render, blurry, cut off, other colors | todo | none | - | Sonnet | High | Opus | High |
+| 13 | Closing: 6.9.0's screens (Steps 1 to 12b), the sideways test and new screenshots | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 12b | Tabs never scroll sideways: the ones that fit, the rest under "More" | todo | Qwen | xhigh | Sonnet | High | Sonnet | Medium |
+| 12 | AI looks at a listing's photos: a render, blurry, cut off, other colors | ✅ verified | none | - | Sonnet | High | Opus | High |
 | 11 | AI in a listing: title ideas, description, tags and the profile's text | ✅ verified | Qwen | high | Sonnet | Medium | Opus | High |
 | 10b | A listing: copy each text, download the files, mark as published | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 10 | Publishing: download a listing's files, and mark it published (API) | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
@@ -793,7 +794,7 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 - Round 1 · verified · small fixes · title and tag suggestions get Dismiss and a "none" line (as TagPicker), titles uncut on a platform without a title limit, the profile title loses a heading or bold mark; e2e checks Dismiss; wiki names Dismiss · looked at the listing page with title and tag suggestions at 1280 and 390 px, light and dark
 
 ### Step 12 - AI looks at a listing's photos: a render, blurry, cut off, other colors
-**Status:** todo
+**Status:** verified
 **Local builder:** none (sends pictures out, and the answer must stay advice) · **Claude builder:** Sonnet · High · **Verifier:** Opus · High
 **Needs:** Step 11
 **Read first:** ADR-0031 · `apps/server/src/lib/ai/` · `apps/web/src/pages/publishing/ListingImages.tsx` · `apps/web/src/pages/filament/scan/PhotoScan.tsx` (a picture through a canvas)
@@ -812,25 +813,57 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 **Commit:** `feat(publishing): AI looks at the photos, as advice`
 **Handoff:** -
 **Fix list:** -
+**Verify log:**
+- Round 1 · verified · small fixes · `parsePhotoAnswer` skips a heading line ("Here are my answers:") so the answers don't shift, with a test; looked at the Cover and Real photos groups and the prompt window at 1280 and 390 px, light and dark
+
+### Step 12b - Tabs never scroll sideways: the ones that fit, the rest under "More"
+**Status:** todo
+**Local builder:** Qwen · xhigh · **Claude builder:** Sonnet · High · **Verifier:** Sonnet · Medium
+**Needs:** none
+**Read first:** `apps/web/src/components/Tabs.tsx` (the only tabs component: Settings, Printers, Catalog, Users and roles, Import | Export and the module settings pages all use it) · `apps/web/src/components/Menu.tsx` (`trigger`, `triggerClass`; a press inside the panel closes it) · `docs/design/components.md`, Tabs and Menu
+**Copy from:** `apps/web/src/components/TagList.tsx`, `FittedTags` (measuring in `useLayoutEffect`, the `ResizeObserver`, `invisible absolute` for what doesn't fit) · `apps/web/src/lib/fitTags.ts` and its test (a pure function with the numbers in its comment) · `apps/web/src/shell/AppShell.tsx`, `UserMenu` (a `Menu` with its own trigger, links inside, the `design-ok` comment)
+**Scope:** the user picked alternative A of a mockup: the row looks as it does now, and tabs that don't fit go into a **More** menu at its end. No page changes, only the component.
+1. New `apps/web/src/lib/fitTabs.ts`: `fitTabs(widths: number[], active: number, more: number, room: number): number[]`, the indexes of the tabs shown in the row, in order. `GAP` is 24 (`gap-6`); `active` is -1 when no tab is open; `more` is the width of the More trigger. Rules: `room` 0 or less (a test without layout) shows all; all shown, without More, when they fit; else the open tab and More keep their place first, and the others are added from the first one on, stopping at the first that doesn't fit (a later, shorter one never jumps ahead). Examples, widths 60, 40, 90, 110 and More 60:
+   - all need 60+40+90+110 + 3×24 = 372: room 372 → `[0,1,2,3]`.
+   - open tab 0: 60+24+60 = 144, with tab 1 208, with tab 2 322, with tab 3 456: room 371 and 322 → `[0,1,2]`; room 321 → `[0,1]`.
+   - open tab 3: 110+24+60 = 194, with tab 0 278, with tab 1 342: room 342 → `[0,1,3]`; room 321 → `[0,3]`; room 100 → `[3]` (the open tab always shows).
+   - no open tab (-1): 60, with tab 0 144: room 322 → `[0,1,2]`; room 100 → `[]` (only More).
+   - widths 60, 110, 40, open tab 0, room 257 → `[0]`: tab 1 needs 278, and tab 2 doesn't take its place.
+2. `Tabs.tsx`, the row: every item stays a `Link` in the row with its classes of today plus `data-tab`; one that isn't shown also gets `invisible absolute` (still measurable, but out of the Tab order and unseen by screen readers). The `nav` loses `overflow-x-auto`, gains `relative`, and keeps `pb-px`, `gap-6` and the rest, so a row that fits looks the same to the pixel. The effect that sets `scrollLeft` goes away.
+3. `Tabs.tsx`, measuring: a `useLayoutEffect` without dependencies (the open tab changes with the route; call `useLocation({ select: (l) => l.pathname })` in the component so a route change draws it again) reads each `[data-tab]`'s width (`Math.ceil(getBoundingClientRect().width)`), the open one (`aria-current="page"`), the More trigger's width and the `nav`'s `clientWidth`, and calls `fitTabs`. Set the state only when the indexes differ from the ones it holds, else it draws forever. A `ResizeObserver` on the `nav` and on each `[data-tab]` runs the same function: the window's size, and the font arriving late.
+4. `Tabs.tsx`, More: always drawn after the tabs, in a `div` with `shrink-0`, and `invisible absolute` while every tab fits, so its width can be read. It is a `Menu` with `label={t("common:tabs.more", { tabs: label })}`, `trigger` = `t("common:actions.more")` and a `ChevronDown` (`size-4`, `aria-hidden`), and `triggerClass="min-h-10 gap-1 px-1 font-medium text-muted hover:text-fg"`, with a `design-ok: More is the last tab of the row, not a button` comment above it. Not `text`: a bordered button in a row of tabs is what the mockup left out.
+5. `Tabs.tsx`, inside the menu: only the tabs that aren't shown, in order, each a `Link` with the same `to` and `activeOptions`, `className="flex min-h-10 items-center rounded-md px-3 font-medium hover:bg-surface-2"`. A pick opens the tab and closes the menu (`Menu` does that); the picked tab is then the open one, so it moves into the row.
+6. Focus: the picked link leaves the menu, so the focus would be lost. Keep the picked `to` in a ref; when the layout effect finds that this tab is the open one **and** is shown, focus it with `{ preventScroll: true }` and clear the ref. Opening a page any other way moves no focus.
+**i18n:** `common:tabs.more` "More: {{tabs}}" (the menu's accessible name, e.g. "More: Settings sections"; the phone's bottom bar has a **More** button of its own) · the visible word is `common:actions.more` "More", which exists
+**Tests:** `apps/web/src/lib/fitTabs.test.ts`: every example of Scope 1, room 0, no tabs · e2e `e2e/settings-tabs.e2e.ts` (the More trigger is a `<summary>`: find it with `tabs(page).locator("summary")`, it has no button role):
+   - replace "work by keyboard and scroll inside their row at 375 px": at 375 px on `/settings/logs` with AI on, **Logs** is visible in the row and **Data** is not; focus the summary, Enter opens it, Tab to **Data**, Enter: the address is `/settings/data/import`, the menu is closed, **Data** is in the row with `aria-current="page"` and has the focus. Escape closes an open menu.
+   - new: at 320, 390, 768 and 1280 px, on `/settings`, `/settings/users/roles`, `/settings/data/import`, `/printers/maintenance`, `/catalog/filament` and `/catalog/settings/sources`, no tab row is wider than its box (`scrollWidth <= clientWidth`), the open tab of each row is visible, and the page doesn't scroll sideways (`hasHorizontalScroll`).
+   - new: on `/settings`, the tabs in the row plus those in the menu are `ALL_TABS`, each once, at 390 px; resized to 1280 px all are in the row and More is hidden; back at 390 px it is there again.
+**Docs:** `docs/design/components.md`, Tabs: replace "the row scrolls sideways on a phone instead of wrapping" with the rule (what fits shows, the open tab always, the rest under **More**, measured by `fitTabs`; a row never scrolls sideways) · `wiki/Settings-General.md`, the paragraph under the title that lists the tabs: on a narrow window the tabs that don't fit are under **More** · the comment on `Tabs` in the code · screenshots: Step 13 (at 1280 px every tab fits, so none should change)
+**Checks:** `pnpm check:changed --step 12b --e2e e2e/settings-tabs.e2e.ts e2e/accessories.e2e.ts e2e/catalog.e2e.ts e2e/users.e2e.ts e2e/logs.e2e.ts e2e/presets.e2e.ts e2e/app.e2e.ts`
+**Done when:** no tab row scrolls sideways from 320 px up; the open tab is always in the row; every other tab is one press away under **More**, by mouse, touch and keyboard; a row whose tabs fit looks as before
+**Commit:** `feat(web): tabs that don't fit go under More`
+**Handoff:** -
+**Fix list:** -
 **Verify log:** -
 
-### Step 13 - Closing: 6.9.0's screens (Steps 1 to 12), the sideways test and new screenshots
+### Step 13 - Closing: 6.9.0's screens (Steps 1 to 12b), the sideways test and new screenshots
 **Status:** todo
 **Closing step:** yes (6.9.0's last step: every new 6.9.0 step goes above it, into its Needs and its Scope)
 **Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
-**Needs:** Steps 1 to 12 (1b, 4b, 4c, 4d, 4e, 5b, 5c, 5d, 5e, 5f, 5g, 5h, 5i, 5j, 5k, 6b, 8b, 9b, 9c and 10b included)
-**Read first:** `e2e/list-cards.e2e.ts` (`LIST_ROUTES`, `seedLong`, the `for (const width of WIDTHS)` test) · `scripts/screenshots.shot.ts` · `packages/core/src/wikiRoutes.ts` · the Docs lines of Steps 2 to 12
+**Needs:** Steps 1 to 12 (1b, 4b, 4c, 4d, 4e, 5b, 5c, 5d, 5e, 5f, 5g, 5h, 5i, 5j, 5k, 6b, 8b, 9b, 9c, 10b and 12b included)
+**Read first:** `e2e/list-cards.e2e.ts` (`LIST_ROUTES`, `seedLong`, the `for (const width of WIDTHS)` test) · `scripts/screenshots.shot.ts` · `packages/core/src/wikiRoutes.ts` · the Docs lines of Steps 2 to 12b
 **Copy from:** `scripts/screenshots.shot.ts`, the `clients` shots (a list, an item, seeded data)
-**Scope:** Steps 1, 1b, 3, 4c, 4d, 5g, 6, 6b, 7 and 10 change no screen. Step 2 adds Settings → AI (a list and its dialog) and two rights in the role form; Steps 4 and 5 add the AI menu, the draft dialog and the suggested tags to the project form; Step 4b makes the two AI buttons **AI Info** and **AI Tags**, secondary buttons with an icon; Step 4e shows the prompt, editable, before anything is sent; Step 5e fills each tag with its color; Step 5f keeps a list on one line whatever its tags, with "+x" for the ones that don't fit; Step 5g adds a right to the role form; Step 5h adds Settings → Tags (a list, its dialog and its bulk delete); Step 5i makes the tag field of every form one searchable field under the item's own tags; Steps 5j and 5k add tags to the lists and pages of quotes, orders and users; Step 5b lines up the (i) of the switches in Settings → General, the user and role forms, a hub machine and the document editor; Step 5c keeps the buttons of the AI connection dialog on one line; Step 5d moves the AI switch to Settings → General, below Hub, and shows the AI tab only while it is on; Steps 8 and 8b add the Publishing page, its menu item, its switch in Settings → General and the project page's section; Steps 9, 9b, 9c and 10b make the listing page (form, images, checklist, publish section); Steps 11 and 12 add AI to it. No app change is planned: a fix is only what the tests find.
+**Scope:** Steps 1, 1b, 3, 4c, 4d, 5g, 6, 6b, 7 and 10 change no screen. Step 2 adds Settings → AI (a list and its dialog) and two rights in the role form; Steps 4 and 5 add the AI menu, the draft dialog and the suggested tags to the project form; Step 4b makes the two AI buttons **AI Info** and **AI Tags**, secondary buttons with an icon; Step 4e shows the prompt, editable, before anything is sent; Step 5e fills each tag with its color; Step 5f keeps a list on one line whatever its tags, with "+x" for the ones that don't fit; Step 5g adds a right to the role form; Step 5h adds Settings → Tags (a list, its dialog and its bulk delete); Step 5i makes the tag field of every form one searchable field under the item's own tags; Steps 5j and 5k add tags to the lists and pages of quotes, orders and users; Step 5b lines up the (i) of the switches in Settings → General, the user and role forms, a hub machine and the document editor; Step 5c keeps the buttons of the AI connection dialog on one line; Step 5d moves the AI switch to Settings → General, below Hub, and shows the AI tab only while it is on; Steps 8 and 8b add the Publishing page, its menu item, its switch in Settings → General and the project page's section; Steps 9, 9b, 9c and 10b make the listing page (form, images, checklist, publish section); Steps 11 and 12 add AI to it; Step 12b puts the tabs that don't fit a narrow window under **More**, on every page with tabs (its tests are in `e2e/settings-tabs.e2e.ts`). No app change is planned: a fix is only what the tests find.
 1. `LIST_ROUTES` gets `/publishing` and `/settings/ai` (`/settings/tags` is there since Step 5h), and the listing page joins the item pages; `seedLong` turns the module on and makes a listing and an AI connection with long names (AI must be on, Step 5d, or `/settings/ai` lands on General). Check with `grep -rl "<DataTable" apps/web/src/pages`.
 2. Run `e2e/list-cards.e2e.ts`, `e2e/app.e2e.ts`, `e2e/settings-tabs.e2e.ts`, `e2e/ai-settings.e2e.ts`, `e2e/ai-project.e2e.ts`, `e2e/ai-publishing.e2e.ts`, `e2e/publishing.e2e.ts`, `e2e/tags-lists.e2e.ts`, `e2e/tags-setting.e2e.ts`, `e2e/tags-manage.e2e.ts` and `e2e/tags-edit.e2e.ts`. At 390 px the listing page is one column with the checklist on top. A failure: fix it in the page when it is a class or a column setting; anything bigger goes in the Doubts.
 3. Shots: `wiki-tags`, `wiki-ai-settings`, `wiki-ai-prompt`, `wiki-ai-draft`, `publishing`, `wiki-listing`, `wiki-listing-images`, `wiki-listing-checklist`, with AI on, a few tags in different colors on the seeded rows, and a seeded project that has photos and a listing near ready (no real site pictures or logos). Then `pnpm screenshots`, and commit only the images that changed.
-4. The wiki pages Steps 2 to 12 changed match the new pictures, and each new picture is shown on its page with an alt text; fix a stale line where it is.
+4. The wiki pages Steps 2 to 12b changed match the new pictures, and each new picture is shown on its page with an alt text; fix a stale line where it is.
 **i18n:** none
 **Tests:** e2e: the eleven specs above, passing
 **Docs:** what Scope 3 and 4 find in `wiki/`, `docs/` and README · screenshots: yes, all (`pnpm screenshots`)
 **Checks:** `pnpm check:changed --step 13 --e2e e2e/list-cards.e2e.ts e2e/app.e2e.ts e2e/settings-tabs.e2e.ts e2e/ai-settings.e2e.ts e2e/ai-project.e2e.ts e2e/ai-publishing.e2e.ts e2e/publishing.e2e.ts e2e/tags-lists.e2e.ts e2e/tags-setting.e2e.ts e2e/tags-manage.e2e.ts e2e/tags-edit.e2e.ts`, then `pnpm wiki:check --strict`
-**Done when:** no list scrolls sideways at 390, 768, 1280 and 1440 px, the new ones included; the (i) of each switch in Settings → General is level with its label; the AI tab shows only with the AI switch on; no list breaks into several lines because of its tags; an edit page shows only its item's tags; `docs/images` shows 6.9.0's screens; `pnpm wiki:check --strict` passes
+**Done when:** no list scrolls sideways at 390, 768, 1280 and 1440 px, the new ones included; no row of tabs scrolls sideways, and those that don't fit are under **More**; the (i) of each switch in Settings → General is level with its label; the AI tab shows only with the AI switch on; no list breaks into several lines because of its tags; an edit page shows only its item's tags; `docs/images` shows 6.9.0's screens; `pnpm wiki:check --strict` passes
 **Commit:** `test(lists): 6.9.0's screens, the sideways test and new screenshots`
 **Handoff:** -
 **Fix list:** -

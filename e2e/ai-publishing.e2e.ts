@@ -1,15 +1,20 @@
+import { writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
+import { join } from "node:path";
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures.ts";
-import { asAdmin, saveChanges } from "./helpers.ts";
+import { addRoots, asAdmin, png, saveChanges } from "./helpers.ts";
 
 // 6.9.0 Step 11: AI in a listing. A stub model server (as in ai-project.e2e.ts) answers in
 // chunks; the tests check what reaches the form and that only Save saves it.
 
 const KEY = "local-key";
 
-type StubBody = { messages?: { role: string; content: string }[] };
+/** A message's content is text, or text and pictures when the model is asked about an image. */
+type StubBody = {
+  messages?: { role: string; content: string | { type: string; text?: string }[] }[];
+};
 
 /** An OpenAI-compatible stub: streams `answer` in chunks and keeps every body it receives. */
 async function modelServer(answer: string[]) {
@@ -60,7 +65,7 @@ async function modelServer(answer: string[]) {
 }
 
 /** Admin, AI on, one connection to the stub. */
-async function setup(page: Page, url: string) {
+async function setup(page: Page, url: string, readsImages = false) {
   await asAdmin(page);
   await page.request.patch("/api/preferences", { data: { aiEnabled: true } });
   const made = await page.request.post("/api/ai/connections", {
@@ -69,7 +74,7 @@ async function setup(page: Page, url: string) {
       protocol: "openai",
       baseUrl: url,
       model: "llama3",
-      readsImages: false,
+      readsImages,
       apiKey: KEY,
     },
   });
@@ -201,4 +206,110 @@ test("ai publishing: with AI off no AI button shows", async ({ page }) => {
   await expect(page.getByLabel("AI Description", { exact: true })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "AI Titles" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "AI Tags" })).toHaveCount(0);
+});
+
+/**
+ * A project with a front.png and one listing with that picture as its cover, made before anyone
+ * signs in (the AI setup creates a user), then the AI connection and the listing's page.
+ */
+async function openListingWithCover(
+  page: Page,
+  app: {
+    api: <T = unknown>(method: string, path: string, body?: unknown) => Promise<T>;
+    makeProjectDir: (name: string) => string;
+  },
+  url: string,
+  readsImages: boolean,
+) {
+  await app.api("PATCH", "/api/preferences", { publishingEnabled: true });
+  const root = app.makeProjectDir("Widget");
+  writeFileSync(join(root, "Widget", "front.png"), png(30));
+  await addRoots(app.api, root);
+  await app.api("POST", "/api/projects/scan");
+  await expect
+    .poll(
+      async () => (await app.api<{ items: { id: string }[] }>("GET", "/api/projects")).items.length,
+    )
+    .toBe(1);
+  const project = (await app.api<{ items: { id: string }[] }>("GET", "/api/projects")).items[0];
+  const created = await app.api<{ created: string[] }>("POST", "/api/publications", {
+    platform: "makerworld",
+    projectIds: [project?.id],
+  });
+  const id = created.created[0] ?? "";
+  await setup(page, url, readsImages);
+  const cover = await page.request.patch(`/api/publications/${id}`, {
+    data: { images: [{ path: "front.png", role: "cover", width: null, height: null, sort: 0 }] },
+  });
+  expect(cover.ok()).toBe(true);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto(`/publishing/${id}`);
+  return id;
+}
+
+test("ai publishing: check photos sends nothing before Send, shows a note on the tile and changes nothing", async ({
+  page,
+  app,
+}) => {
+  const model = await modelServer(["yes\n", "no\n", "unsure\n", "no"]);
+  try {
+    const id = await openListingWithCover(page, app, model.url, true);
+    const before = JSON.stringify(await stored(page, id));
+    const cover = page.getByRole("region", { name: /^Cover/ });
+    await expect(cover.getByText("front.png")).toBeVisible();
+    const boxes = () =>
+      page
+        .getByRole("checkbox")
+        .evaluateAll((els) =>
+          els.map((e) => `${e.getAttribute("aria-label")}: ${(e as HTMLInputElement).checked}`),
+        );
+    const ticked = await boxes();
+
+    await cover.getByRole("button", { name: "Check photos" }).click();
+    const ask = page.getByRole("dialog", { name: "Send 1 photo to Local?" });
+    const box = ask.getByRole("textbox", { name: "Prompt" });
+    await expect(box).toBeVisible();
+    expect(model.bodies).toHaveLength(0);
+    // An edited prompt is what arrives.
+    await box.fill(`${await box.inputValue()}\nMY-EXTRA-QUESTION`);
+    await ask.getByRole("button", { name: "Send" }).click();
+
+    await expect(cover.getByText("Looks like a render")).toBeVisible();
+    await expect(cover.getByText("Looks blurry or dark")).toHaveCount(0);
+    await expect(cover.getByText("AI can be wrong. You decide.")).toBeVisible();
+    expect(model.bodies).toHaveLength(1);
+    const content = model.bodies[0]?.messages?.at(-1)?.content;
+    const parts = Array.isArray(content) ? content : [];
+    expect(parts.some((p) => p.text?.includes("MY-EXTRA-QUESTION"))).toBe(true);
+    // The picture is a JPEG drawn by the browser: no camera data in it.
+    const url = JSON.stringify(parts);
+    const base64 = /data:image\/jpeg;base64,([A-Za-z0-9+/=]+)/.exec(url)?.[1] ?? "";
+    expect(base64.length).toBeGreaterThan(100);
+    expect(Buffer.from(base64, "base64").includes("Exif")).toBe(false);
+
+    // Advice only: no check ticked, nothing to save, the listing as it was.
+    expect(await boxes()).toEqual(ticked);
+    await expect(page.getByText("Unsaved changes")).toHaveCount(0);
+    expect(JSON.stringify(await stored(page, id))).toBe(before);
+    // The notes go when the page closes.
+    await page.reload();
+    await expect(page.getByText("Looks like a render")).toHaveCount(0);
+  } finally {
+    await model.close();
+  }
+});
+
+test("ai publishing: without a model that reads images there is no Check photos button", async ({
+  page,
+  app,
+}) => {
+  const model = await modelServer(["yes"]);
+  try {
+    await openListingWithCover(page, app, model.url, false);
+    const cover = page.getByRole("region", { name: /^Cover/ });
+    await expect(cover.getByText("None of your AI connections reads images.")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Check photos" })).toHaveCount(0);
+  } finally {
+    await model.close();
+  }
 });

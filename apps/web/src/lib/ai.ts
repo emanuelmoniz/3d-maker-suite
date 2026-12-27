@@ -5,9 +5,11 @@ import type {
   AiConnectionProbe,
   AiModelsProbe,
   AiModelsResult,
+  AiPhotoCheck,
   AiRun,
   AiStatus,
   AiTestResult,
+  PhotoCheckResult,
 } from "@3d-maker-suite/core";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ApiError, api } from "./api.ts";
@@ -98,6 +100,7 @@ export const ERRORS: Record<string, string> = {
   ai_busy: "ai:errors.ai_busy",
   ai_no_connection: "ai:errors.ai_no_connection",
   refused: "ai:errors.refused",
+  ai_no_images: "ai:errors.ai_no_images",
 };
 
 /** An error code (an `ApiError`'s) as its message, whatever the dialogs show. */
@@ -186,3 +189,33 @@ export async function runAi(
   }
   return "done";
 }
+
+/** The longest side of a photo sent to a model, in pixels (Step 12). */
+export const PHOTO_SIDE = 1024;
+
+/**
+ * A picture redrawn on a canvas as a JPEG of at most `PHOTO_SIDE` px on its longest side, as
+ * base64 without the `data:` start. Redrawing drops what the camera wrote in the file (the place,
+ * the time); only the pixels go. Throws when the picture can't be read.
+ */
+export async function shrinkToJpeg(src: string, signal?: AbortSignal): Promise<string> {
+  const res = await fetch(src, { signal });
+  if (!res.ok) throw new Error("image_unreadable");
+  const bitmap = await createImageBitmap(await res.blob());
+  const scale = Math.min(1, PHOTO_SIDE / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+  canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error("image_unreadable");
+  // A JPEG has no see-through: a transparent picture goes on white.
+  ctx.fillStyle = "#fff";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  bitmap.close();
+  return canvas.toDataURL("image/jpeg", 0.85).replace(/^data:image\/jpeg;base64,/, "");
+}
+
+/** One photo and the four questions; the answer is advice and is not saved anywhere. */
+export const checkPhoto = (request: AiPhotoCheck, signal?: AbortSignal) =>
+  api<PhotoCheckResult>("POST", "/api/ai/photo-check", request, {}, signal);

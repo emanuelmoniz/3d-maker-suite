@@ -55,9 +55,11 @@ export async function api<T = void>(
   url: string,
   body?: unknown,
   headers: Record<string, string> = {},
+  signal?: AbortSignal,
 ): Promise<T> {
   const raw = body instanceof Blob;
   const res = await fetch(url, {
+    signal,
     method,
     headers:
       body === undefined || raw ? headers : { "content-type": "application/json", ...headers },

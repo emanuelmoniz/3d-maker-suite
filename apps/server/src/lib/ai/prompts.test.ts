@@ -1,7 +1,7 @@
 import { publishPlatformSchema } from "@3d-maker-suite/core";
 import { describe, expect, it } from "vitest";
 import type { ListingFacts, ProjectFacts } from "./facts.ts";
-import { factsText, MAX_TAGS, promptFor } from "./prompts.ts";
+import { factsText, MAX_TAGS, parsePhotoAnswer, promptFor } from "./prompts.ts";
 
 // ADR-0031 (6.9.0 Step 3): each task's text for one fixed project.
 
@@ -194,5 +194,64 @@ describe("AI listing prompts", () => {
     const p = promptFor({ task: "profileText", listing: LISTING, platform: PLATFORM });
     expect(p.system).toContain("title on the first line");
     expect(p.system).toContain("Never use these words: fast, best");
+  });
+
+  it("photo check: four questions, the file's filament colors, no twins", () => {
+    const p = promptFor({ task: "photoCheck", listing: LISTING });
+    for (const rule of RULES) expect(p.system).toContain(rule);
+    expect(p.system).toContain("exactly four lines");
+    expect(p.system).toContain("`yes`, `no` or `unsure`");
+    for (const q of [
+      "1. Does it look like a computer render",
+      "2. Is it blurry or too dark",
+      "3. Is the object cut off",
+      "4. Do the colors",
+    ])
+      expect(p.user).toContain(q);
+    // The profile file's plates when the listing has one, else the project's.
+    expect(p.user).toContain("<material>\nPLA #FF0000\n</material>");
+    const project = promptFor({ task: "photoCheck", listing: { ...LISTING, profilePlates: [] } });
+    expect(project.user).toContain("<material>\nPLA #FF0000\nPETG\n</material>");
+    const bare = promptFor({
+      task: "photoCheck",
+      listing: { ...LISTING, project: { ...LISTING.project, models: [] }, profilePlates: [] },
+    });
+    expect(bare.user).toContain("<material>\n(none)\n</material>");
+  });
+
+  it("photo answer: yes, no or unsure per line; anything else, and a missing line, is unsure", () => {
+    expect(parsePhotoAnswer("yes\nno\nunsure\nyes")).toEqual({
+      render: "yes",
+      blurry: "no",
+      cropped: "unsure",
+      colors: "yes",
+    });
+    // Numbers, bullets, labels, bold, case and a final period are read.
+    expect(parsePhotoAnswer("1. Yes.\n- NO\n3) **unsure**\nColors: no")).toEqual({
+      render: "yes",
+      blurry: "no",
+      cropped: "unsure",
+      colors: "no",
+    });
+    // A heading line before the answers doesn't shift them.
+    expect(parsePhotoAnswer("Here are my answers:\nyes\nno\nno\nyes")).toEqual({
+      render: "yes",
+      blurry: "no",
+      cropped: "no",
+      colors: "yes",
+    });
+    // A wordy line, an odd word and a short answer are unsure.
+    expect(parsePhotoAnswer("Yes, it does\nmaybe\n\nno")).toEqual({
+      render: "unsure",
+      blurry: "unsure",
+      cropped: "no",
+      colors: "unsure",
+    });
+    expect(parsePhotoAnswer("")).toEqual({
+      render: "unsure",
+      blurry: "unsure",
+      cropped: "unsure",
+      colors: "unsure",
+    });
   });
 });
