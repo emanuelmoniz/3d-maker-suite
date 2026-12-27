@@ -18,7 +18,7 @@ import {
   usableSpool,
 } from "@3d-maker-suite/core";
 import type { TFunction } from "i18next";
-import { ArrowRight, Plus, Trash2, TriangleAlert } from "lucide-react";
+import { ArrowRight, Trash2, TriangleAlert } from "lucide-react";
 import { type ReactNode, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useCatalogWithArchived, useModelInfo } from "../lib/catalog.ts";
@@ -31,6 +31,7 @@ import { printerName, usePrinters } from "../lib/printers.ts";
 import { Button } from "./Button.tsx";
 import { Collapsible } from "./Collapsible.tsx";
 import { Combobox, type ComboOption } from "./Combobox.tsx";
+import { FilePicker } from "./FilePicker.tsx";
 import { FoldHeader } from "./FoldHeader.tsx";
 import { HintIcon } from "./HintIcon.tsx";
 import { PlateCostFields } from "./PlateCostFields.tsx";
@@ -737,8 +738,6 @@ export function SliceSetup({
   const [defaultsCost, setDefaultsCost] = useState<PlateCost>({});
   const [spoolChoice, setSpoolChoice] = useState<SpoolChoice>("keep");
   const [oneSpoolId, setOneSpoolId] = useState("");
-  // The file the picker has selected, before its Add (6.6.0 Step 4).
-  const [toAdd, setToAdd] = useState("");
   const oneSpool = usableSpools.find((s) => s.id === oneSpoolId) ?? usableSpools[0];
   /** What the last Apply changed: plates, spool slots, and the slots left without a spool. */
   const [applied, setApplied] = useState<{
@@ -841,42 +840,20 @@ export function SliceSetup({
     ) : (
       <ReadOnly>{slicers.slicers[0]?.name}</ReadOnly>
     );
-  // The file picker: pick a file, Add puts all its plates on the list below (Step 4). The
-  // standard pick-and-add pattern: label, searchable Combobox, Add (the quote's Project field).
+  // The file picker (FilePicker, Step 12d): only the files not added yet are offered, and Add puts
+  // all its plates on the list below.
   const picker = (
-    <div className="grid max-w-md gap-1.5">
-      <label htmlFor={`${uid}-pick`} className="font-medium">
-        {t("projects:slicing.pickFile")}
-      </label>
-      <div className="flex gap-2">
-        <div className="min-w-0 flex-1">
-          <Combobox
-            id={`${uid}-pick`}
-            // Only the files not added yet: Add on an added one would tick its plates again.
-            options={files
-              .filter((f) => !added.includes(f))
-              .map((f) => ({ value: f.path, label: f.label }))}
-            value={toAdd}
-            disabled={disabled}
-            onChange={setToAdd}
-          />
-        </div>
-        <Button
-          disabled={disabled || !toAdd}
-          onClick={() => {
-            const f = files.find((x) => x.path === toAdd);
-            if (f) {
-              keep(f.path, true);
-              setFile(f, true);
-              setToAdd("");
-            }
-          }}
-        >
-          <Plus className="size-4" aria-hidden />
-          {t("projects:slicing.add")}
-        </Button>
-      </div>
-    </div>
+    <FilePicker
+      files={files.filter((f) => !added.includes(f))}
+      disabled={disabled}
+      onAdd={(path) => {
+        const f = files.find((x) => x.path === path);
+        if (f) {
+          keep(f.path, true);
+          setFile(f, true);
+        }
+      }}
+    />
   );
   const rail = (
     <SetupRail>

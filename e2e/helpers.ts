@@ -384,7 +384,11 @@ export const uploadQuoteFile = async (
 /** Adds a file to a print setup with the picker: picks it by label, clicks Add (6.6.0 Step 4). */
 export const addFile = async (within: Page | Locator, name: string) => {
   await pick(within.getByRole("combobox", { name: "Pick a file" }), name);
-  await within.getByRole("button", { name: "Add", exact: true }).click();
+  // The picker is a group of its own, so another Add button on the page is not in the way.
+  await within
+    .getByRole("group", { name: "Pick a file", exact: true })
+    .getByRole("button", { name: "Add", exact: true })
+    .click();
 };
 
 /** A w×h gradient PNG, so the gallery has something to show. */

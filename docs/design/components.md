@@ -55,6 +55,15 @@ The one pick list of the app: an input you type into to filter, with a list of o
 
 Copy from: the Preview file field of `ProjectFormPage.tsx`. Source: `apps/web/src/components/Combobox.tsx`.
 
+## FilePicker
+
+The one way to add a file of a project: the label, the `Combobox` and **Add** in a `grid max-w-md gap-1.5`, **Add** a secondary `Button` with `Plus` and disabled while nothing is picked.
+
+- Adding a file of a project is always this; the added ones are rows below, the others are never listed. The caller passes the files not added yet, so the picker offers only those; it keeps the picked path itself and clears it after **Add**.
+- The rows under it are the caller's own (`<ul>` of `<li>`, each with its remove button), never the picker's.
+
+Used by `SliceSetup` (the print setup's files) and the listing page's **Files** field. Source: `apps/web/src/components/FilePicker.tsx`.
+
 ## Switch
 
 An on/off setting that takes effect as a value of the form: a checkbox with `role="switch"` drawn as a track and knob.

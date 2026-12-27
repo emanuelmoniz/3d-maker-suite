@@ -11,7 +11,7 @@ import type {
 } from "@3d-maker-suite/core";
 import { useParams } from "@tanstack/react-router";
 import type { TFunction } from "i18next";
-import { Check, Plus, Sparkles, X } from "lucide-react";
+import { Check, Plus, Sparkles, Trash2, X } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AiDraftDialog } from "../../components/AiDraftDialog.tsx";
@@ -21,6 +21,7 @@ import { Badge } from "../../components/Badge.tsx";
 import { Button } from "../../components/Button.tsx";
 import { Combobox } from "../../components/Combobox.tsx";
 import { ConfirmDialog } from "../../components/ConfirmDialog.tsx";
+import { FilePicker } from "../../components/FilePicker.tsx";
 import { FormField, formGrid, inputClass } from "../../components/FormField.tsx";
 import { IconButton } from "../../components/IconButton.tsx";
 import { ItemMissing } from "../../components/ItemMissing.tsx";
@@ -637,27 +638,39 @@ function PublicationForm({
             <fieldset id="field-files" className="grid gap-2">
               <legend className="font-medium">{t("publishing:form.files")}</legend>
               {modelFiles.length ? (
-                <div className="grid gap-1.5">
-                  {modelFiles.map((f) => (
-                    <label key={f.path} className="inline-flex cursor-pointer items-center gap-2">
-                      <input
-                        type="checkbox"
-                        checked={values.files.includes(f.path)}
-                        disabled={readOnly}
-                        onChange={(e) =>
-                          set({
-                            files: e.target.checked
-                              ? [...values.files, f.path]
-                              : values.files.filter((x) => x !== f.path),
-                          })
-                        }
-                      />
-                      {f.path}
-                    </label>
-                  ))}
-                </div>
+                // Only the files not added yet: the added ones are the rows under the picker.
+                readOnly ? null : (
+                  <FilePicker
+                    files={modelFiles
+                      .filter((f) => !values.files.includes(f.path))
+                      .map((f) => ({ path: f.path, label: f.path }))}
+                    onAdd={(path) => set({ files: [...values.files, path] })}
+                  />
+                )
               ) : (
                 <p className="text-muted">{t("publishing:form.noFiles")}</p>
+              )}
+              {values.files.length ? (
+                <ul className="grid gap-1.5">
+                  {values.files.map((f) => (
+                    <li
+                      key={f}
+                      className="flex items-center justify-between gap-2 rounded-lg border border-border px-3 py-1.5"
+                    >
+                      <span className="min-w-0 wrap-anywhere">{f}</span>
+                      {!readOnly && (
+                        <IconButton
+                          label={t("publishing:form.filesRemove", { file: f })}
+                          onClick={() => set({ files: values.files.filter((x) => x !== f) })}
+                        >
+                          <Trash2 className="size-4 text-bad" aria-hidden />
+                        </IconButton>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-muted">{t("publishing:form.filesNone")}</p>
               )}
             </fieldset>
             {platform && platform.options.length > 0 && (

@@ -18,7 +18,7 @@ Only the plan in progress lives here. Earlier plans: 6.7.0 is in its release com
 | 12g | The spacing rule in the design system, checked: no card brings a margin, no two cards touch | todo | Qwen | high | Sonnet | Medium | Opus | High |
 | 12f | The space between a page's cards comes from their container: the project and client pages | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 12e | The project page's header: tags under the name, the owner beside the folder, and a Publish button | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
-| 12d | A listing's files: the same file picker as the print setup and quotes | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 12d | A listing's files: the same file picker as the print setup and quotes | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 12c | The listing page: Listing and Checklist at full width, the checklist in two columns, and the Publish card's order | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 12b | Tabs never scroll sideways: the ones that fit, the rest under "More" | ✅ verified | Qwen | xhigh | Sonnet | High | Sonnet | Medium |
 | 12 | AI looks at a listing's photos: a render, blurry, cut off, other colors | ✅ verified | none | - | Sonnet | High | Opus | High |
@@ -882,7 +882,7 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 - Round 1 · verified · clean · nothing (checks and e2e geometry test pass; screens not opened in a browser)
 
 ### Step 12d - A listing's files: the same file picker as the print setup and quotes
-**Status:** todo
+**Status:** verified
 **Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
 **Needs:** Step 12c
 **Read first:** `apps/web/src/components/SliceSetup.tsx` (Grep `const picker`, `toAdd` and `{picker}`; don't read the whole file, it is 58 KB) · `apps/web/src/pages/publishing/PublicationPage.tsx`, the `field-files` fieldset · `e2e/helpers.ts`, `addFile`
@@ -900,8 +900,8 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 **Commit:** `feat(publishing): a listing's files use the print setup's file picker`
 **Handoff:** -
 **Fix list:** -
-**Verify log:** -
-
+**Verify log:**
+- Round 1 · verified · small fixes · FilePicker is a fieldset group and `addFile` scopes Add to it (the quote-slicing e2e hit two Add buttons since the tag field); screens not re-opened (builder checked 1280/390, light/dark)
 ### Step 12e - The project page's header: tags under the name, the owner beside the folder, and a Publish button
 **Status:** todo
 **Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium

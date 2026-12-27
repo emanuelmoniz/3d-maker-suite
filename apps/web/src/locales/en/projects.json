@@ -188,8 +188,6 @@
     "autoSliceOff": "Off",
     "noFiles": "This project has no 3MF files.",
     "addFiles": "Add files",
-    "pickFile": "Pick a file",
-    "add": "Add",
     "removeFile": "Remove {{file}}",
     "configurations": "Configurations",
     "reset": "Reset values defaults",

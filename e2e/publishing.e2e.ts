@@ -4,6 +4,7 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures.ts";
 import {
   type Api,
+  addFile,
   addRoots,
   hasHorizontalScroll,
   pick,
@@ -297,7 +298,7 @@ test("publishing: the checklist runs from an empty listing to Ready, and a photo
   await page.getByLabel("Category").fill("Decor");
   await pick(page.getByLabel("Licence"), "CC BY");
   await pick(page.getByLabel("Visibility"), "public");
-  await page.getByRole("checkbox", { name: "widget.stl" }).check();
+  await addFile(page.getByRole("group", { name: "Files", exact: true }), "widget.stl");
 
   const cover = page.getByRole("region", { name: /^Cover/ });
   await cover.getByRole("button", { name: "Add images" }).click();
@@ -342,6 +343,61 @@ test("publishing: the checklist runs from an empty listing to Ready, and a photo
   await expect(page.getByText("Preparing", { exact: true })).toBeVisible();
 });
 
+test("publishing: the listing's files are picked, added, removed and saved", async ({
+  page,
+  app,
+}) => {
+  await app.api("PATCH", "/api/preferences", { publishingEnabled: true });
+  const root = app.makeProjectDir("Widget");
+  const dir = join(root, "Widget");
+  writeFileSync(join(dir, "widget.stl"), "solid widget\nendsolid widget\n");
+  writeFileSync(join(dir, "bracket.stl"), "solid bracket\nendsolid bracket\n");
+  await addRoots(app.api, root);
+  await app.api("POST", "/api/projects/scan");
+  await expect
+    .poll(
+      async () => (await app.api<{ items: { id: string }[] }>("GET", "/api/projects")).items.length,
+    )
+    .toBe(1);
+  const project = (await app.api<{ items: { id: string }[] }>("GET", "/api/projects")).items[0];
+  const created = await app.api<{ created: string[] }>("POST", "/api/publications", {
+    platform: "makerworld",
+    projectIds: [project.id],
+  });
+  // The listing starts with the project's main model file; the test starts from none added.
+  await app.api("PATCH", `/api/publications/${created.created[0]}`, { files: [] });
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto(`/publishing/${created.created[0]}`);
+
+  const files = page.getByRole("group", { name: "Files", exact: true });
+  const pickField = files.getByRole("combobox", { name: "Pick a file" });
+  const rows = files.getByRole("listitem");
+  // Nothing added yet: the text stands, and the picker offers both of the project's model files.
+  await expect(files.getByText("No files added yet.")).toBeVisible();
+  await pickField.click();
+  await expect(files.getByRole("option", { name: "widget.stl" })).toBeVisible();
+  await expect(files.getByRole("option", { name: "bracket.stl" })).toBeVisible();
+
+  // Added: it leaves the picker's options and stands as a row under it.
+  await addFile(files, "widget.stl");
+  await expect(rows).toHaveText(["widget.stl"]);
+  await pickField.click();
+  await expect(files.getByRole("option", { name: "widget.stl" })).toHaveCount(0);
+  await expect(files.getByRole("option", { name: "bracket.stl" })).toBeVisible();
+
+  // Removed: it is out of the rows and offered again.
+  await files.getByRole("button", { name: "Remove widget.stl" }).click();
+  await expect(rows.filter({ hasText: "widget.stl" })).toHaveCount(0);
+  await pickField.click();
+  await expect(files.getByRole("option", { name: "widget.stl" })).toBeVisible();
+
+  // Saved and reloaded: the choice stays, and the other file is still not added.
+  await addFile(files, "bracket.stl");
+  await saveChanges(page);
+  await page.reload();
+  await expect(rows).toHaveText(["bracket.stl"]);
+});
+
 test("publishing: copy, download, mark as published, and mark again after the model changed", async ({
   page,
   app,
@@ -370,7 +426,7 @@ test("publishing: copy, download, mark as published, and mark again after the mo
   await page
     .getByRole("textbox", { name: "Description" })
     .fill("A **sturdy** widget.\n\n- holds things");
-  await page.getByRole("checkbox", { name: "widget.stl" }).check();
+  await addFile(page.getByRole("group", { name: "Files", exact: true }), "widget.stl");
   await saveChanges(page);
 
   const publish = page.getByRole("region", { name: "Publish", exact: true });

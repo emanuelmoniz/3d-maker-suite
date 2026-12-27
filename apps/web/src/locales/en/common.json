@@ -63,6 +63,10 @@
     "none": "No matches",
     "more": "{{count, number}} more, keep typing to narrow down"
   },
+  "filePicker": {
+    "label": "Pick a file",
+    "add": "Add"
+  },
   "pathPicker": {
     "browse": "Browse…",
     "browseFor": "Browse for {{field}}",

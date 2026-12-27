@@ -70,6 +70,8 @@
     "remix": "Remix",
     "sourceLink": "Source model",
     "files": "Files",
+    "filesRemove": "Remove {{file}}",
+    "filesNone": "No files added yet.",
     "length": "{{used, number}} / {{max, number}}",
     "tooLong": "Too long for the site: {{max, number}} characters at most.",
     "fill": "Fill from the project",

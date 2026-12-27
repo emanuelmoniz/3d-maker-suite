@@ -24,6 +24,7 @@ rule from memory. The verifier adds a line under "Mistakes seen" each time a mis
 | A form page | `apps/web/src/pages/clients/ClientFormPage.tsx` | `grid gap-4 sm:grid-cols-2`, `FormField`, the save bar (`SaveBar` straight in the form or page, never in a `div` of its own). |
 | A dropdown | `ProjectFormPage.tsx`, the **Preview file** field | `<FormField label hint>{(p) => <Combobox {...p} … />}</FormField>`. Never a bare `<select>`. |
 | Pick and add | `QuoteFormPage.tsx`, the **Project** field | Visible label, `Combobox` and an Add `Button` (with `Plus`) in a `flex gap-2` row. `PickerWithAdd` when Add opens a dialog. |
+| Pick a file of a project | `FilePicker` | `apps/web/src/components/FilePicker.tsx`: the label, the `Combobox` and **Add**; pass the files not added yet, the added ones are rows below (as in `SliceSetup` and a listing's **Files**). |
 | A hint | `docs/design/hints.md` | The `hint` prop of `FormField`, `Section`, `PageHeader`, `AddDialog`/`FormDialog`, or `HintIcon`. Never a muted paragraph. |
 | A button that sends a request | `docs/design/busy.md` | `Button`'s `busy` prop (`busy={save.isPending}`); in a list, only on the pressed row (Delete in `BackupSection.tsx`). Never your own spinner or only `disabled`. |
 | A button that opens a menu | `apps/web/src/components/AiMenu.tsx` | A `Menu` with `text` (a secondary `Button` with a chevron), items are ghost `Button`s; one action stays a `Button`. |
