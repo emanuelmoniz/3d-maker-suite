@@ -11,8 +11,10 @@ Only the plan in progress lives here. Earlier plans: 6.7.0 is in its release com
 | Step | Title | Status | Local builder | Effort | Claude builder | Effort | Verifier | Effort |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Release 6.9.0 | Docs, push & stable release | todo | none | - | Haiku | Low | none | - |
-| 14 | Closing: the listing and project pages (Steps 12c to 12g), the sideways test and new screenshots | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 14 | Closing: the listing and project pages and the lists' actions (Steps 12c to 12i), the sideways test and new screenshots | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 13 | Closing: 6.9.0's screens (Steps 1 to 12b), the sideways test and new screenshots | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 12i | The rule for a list's row actions and bulk actions, in the design system and checked | todo | Qwen | high | Sonnet | Medium | Opus | High |
+| 12h | The publishing list like every other list: the trash icon, and ticked rows deleted together | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 12g | The spacing rule in the design system, checked: no card brings a margin, no two cards touch | todo | Qwen | high | Sonnet | Medium | Opus | High |
 | 12f | The space between a page's cards comes from their container: the project and client pages | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 12e | The project page's header: tags under the name, the owner beside the folder, and a Publish button | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
@@ -967,6 +969,54 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 **Fix list:** -
 **Verify log:** -
 
+### Step 12h - The publishing list like every other list: the trash icon, and ticked rows deleted together
+**Status:** todo
+**Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
+**Needs:** Step 12e
+**Read first:** `apps/web/src/pages/publishing/PublishingPage.tsx` (after Step 12e its # column has a filter) · `apps/web/src/pages/settings/TagsPage.tsx`, `TagBar`, `deleteText` and the `DataTable` · `apps/web/src/components/ArchiveActions.tsx`, `BulkBar` (how the bar of the other lists looks) · `apps/web/src/lib/tags.ts`, `useDeleteTag`
+**Copy from:** `TagsPage.tsx`, `TagBar` (it moves into the shared component) and its `select={{ … }}` · `TagsPage.tsx`, the delete `IconButton` of its `actions` column · `apps/web/src/lib/tags.ts`, `useDeleteTag` (several ids, gives back the ones that failed)
+**Scope:** listings can't be archived, so `archiveColumn` and `/api/bulk` (ADR-0018's kinds) don't fit; the list uses `DataTable`'s `select`, as Settings → Tags does. No API change: each listing goes with its own `DELETE /api/publications/:id`.
+1. New `apps/web/src/components/DeleteBar.tsx`, the bar for a list whose rows can only be deleted: `DeleteBar({ rows, clear, done, title, description, remove, busy })`, `rows`, `clear` and `done` as `DataTable`'s `select.bar` gives them, `title` and `description` strings for the confirm, `remove: (ids: string[]) => Promise<string[]>` (the ids that failed). It is `TagBar` made general:
+   - the `SelectionBar` with one **secondary** `Button`, `common:bulk.actions.delete` with the count ("Delete 3"), the same as `BulkBar`'s; `danger` is only for the confirm's button;
+   - the `ConfirmDialog` (`destructive`, `busy`, `confirmLabel` `common:archive.actions.delete`);
+   - the `SelectionResult`: `common:bulk.deleted` ("Deleted 2 of 3"), and when some failed `common:bulk.failed` with their names under it; those rows stay ticked (`done(failed)`).
+2. `TagsPage.tsx`: `TagBar` keeps only what is about tags (the usage, `title` from `deleteTitle`/`deleteMany`, `description` from `deleteText`) and draws a `DeleteBar`.
+3. `lib/publishing.ts`, `useRemovePublication`: takes `ids: string[]` and gives back the failed ones, as `useDeleteTag` does.
+4. `PublishingPage.tsx`, the `actions` column: `header: t("common:table.actions")`, `rowActions: "corner"`, and for a row with `canEdit` an `IconButton` (`ghost`, `label={t("publishing:delete.named", { name: r.projectName })}`) with `<Trash2 className="size-4 text-bad" aria-hidden />`. The **Remove** text button goes. Its confirm: `publishing:delete.title`, `publishing:delete.body` with count 1, `confirmLabel` `common:archive.actions.delete`; when the delete failed (the call gives the id back) it stays open with `common:archive.errors.generic` as `role="alert"`.
+5. `PublishingPage.tsx`, the `DataTable`: `select={{ can: useCan("projects", "manage"), name: (r) => r.projectName, when: (r) => r.canEdit, bar: (s) => <…> }}` (call the hook at the top of the component), the bar a `DeleteBar` with `publishing:delete.many` and `publishing:delete.body`. **Manage** on Projects, as for every bulk action (`wiki/Archive-and-Delete.md`); a row the person can't change has its checkbox off. The page's `notice` ("3 projects added.") stays.
+**i18n:** `common:bulk.failed_one` "{{count, number}} item couldn't be deleted. It stays selected:" · `common:bulk.failed_other` "{{count, number}} items couldn't be deleted. They stay selected:" · `publishing:delete.named` "Delete the listing of {{name}}" · `publishing:delete.title` "Delete the listing of {{name}}?" (names the listing, so nobody thinks the project goes) · `publishing:delete.many_one` "Delete {{count, number}} listing?" · `publishing:delete.many_other` "Delete {{count, number}} listings?" · `publishing:delete.body_one` "The listing's texts, image choices and checklist are deleted. The project, its files and the page on the site stay." · `publishing:delete.body_other` "The listings' texts, image choices and checklists are deleted. The projects, their files and the pages on the site stay." · gone: `publishing:remove.*`, `tags:manage.bulk.*`
+**Tests:** `apps/web/src/components/DeleteBar.test.tsx` (new): the button says "Delete 2"; the confirm calls `remove` with both ids; one failed shows "Deleted 1 of 2" and its name, and `done` gets its id · e2e `e2e/publishing.e2e.ts`: the test that removes a listing uses the icon ("Delete the listing of Widget A") and the new texts; new test: three listings, tick two, "2 selected", "Delete 2", confirm, "Deleted 2 of 2", the third is still there and so are the three projects; the reader's test also finds no checkbox and no trash icon · e2e `e2e/tags-manage.e2e.ts`: the bar's button is "Delete 3" and the result "Deleted 3 of 3"
+**Docs:** `docs/design/components.md`, "Archive, restore and delete": `DeleteBar` (what it is, `archiveColumn` for what can be archived, `DeleteBar` through `select` for what can only be deleted, source file) · `wiki/Publishing.md`, "Publishing list": the trash icon and its question instead of **Remove**; ticking rows and **Delete 2**, needs **Manage** on Projects · `wiki/Archive-and-Delete.md`, "Bulk actions": tags and listings can only be deleted, not archived · `wiki/Tags.md`: only if a text it quotes changed · screenshots: Step 14
+**Checks:** `pnpm check:changed --step 12h --e2e e2e/publishing.e2e.ts e2e/tags-manage.e2e.ts e2e/ai-publishing.e2e.ts`
+**Done when:** the publishing list has the red trash icon in the corner of each row and no text button; its rows can be ticked and deleted together, with the same bar, confirm and result as in Settings → Tags
+**Commit:** `feat(publishing): the trash icon and bulk delete in the publishing list`
+**Handoff:** -
+**Fix list:** -
+**Verify log:** -
+
+### Step 12i - The rule for a list's row actions and bulk actions, in the design system and checked
+**Status:** todo
+**Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Opus · High
+**Needs:** Steps 12g and 12h
+**Read first:** `scripts/design-check.mjs` and its test (after Step 12g it has `tagsNamed` and `card-margin`) · `docs/design/components.md`, DataTable, IconButton, List bar and selection · `docs/design/patterns.md`, "Lists: `DataTable`" · `apps/web/src/pages/settings/AiPage.tsx`, the `actions` column
+**Copy from:** `apps/web/src/pages/settings/TemplatesTable.tsx`, its `actions` column (Pencil, Star, Trash2 in a corner) · `apps/web/src/pages/settings/TagsPage.tsx`, the `IconButton`s of its `actions` column · `scripts/design-check.mjs`, the `menu-trigger` rule and its tests
+**Scope:** why it happened: the docs say `corner` for icons and `row` for texts, but not which action gets which, so **Remove** became a text button.
+1. `design-check.mjs`, rule `row-delete`: from a line with `rowActions:` to the end of that column (the first later line indented less than it), a line with a `t("…")` key that contains `remove` or `delete` (any case) fails, unless the line has `label=` (an `IconButton`'s or an `aria-label`). Hint: "deleting a row is an `IconButton` with a red `Trash2` in the corner (docs/design/patterns.md, Lists)". `design-ok: <reason>` exempts, as for the other rules.
+2. Same file, rule `trash-color`: a line with `<Trash2` and without `text-bad` fails. Hint: "the trash icon is `text-bad` everywhere".
+3. Fix what they find. `AiPage.tsx`: the three text buttons become `IconButton`s in a `rowActions: "corner"` column, `Pencil`, `Star` (not on the default one, `busy` as now) and `Trash2 text-bad`, in a `flex items-center justify-end gap-1`. `ScanPage.tsx`: **Edit** and the suggestion stay text buttons in the `row` column, **Remove** becomes an `IconButton` with the same label at the end of the row. `TagsPage.tsx` and `AccountingPage.tsx`: `text-bad` on their `Trash2`. `AlertsPage.tsx`: **Remove snooze** deletes nothing, so a `design-ok: ends a snooze, deletes nothing` comment. Anything else found: the same fix.
+4. `docs/design/patterns.md`, "Lists: `DataTable`", two new points. **Row actions:** edit, duplicate, make default, archive and delete are icon buttons in the `corner`, always in this order and with these icons (`Pencil`, `Copy`, `Star`, `Archive`/`ArchiveRestore`, `Trash2 text-bad` last), each with a label that names the row ("Delete {{name}}"); a text button (`row`) is only for an action that has no known icon, such as **Log done** or **Accept**; deleting is never a text button in a list. **Ticked rows:** a module's list, and a settings list that can grow long (tags, hub machines), lets rows be ticked: `archiveColumn` when they can be archived (it brings the bar), else `select` with a `DeleteBar`; a short settings table (roles, templates, AI connections, project folders) may go without. The bar's buttons are secondary with the count ("Delete 3"), the right is **Manage** on the module, the result is `SelectionResult`. Copy: `ClientsPage.tsx` (archive), `PublishingPage.tsx` (delete only).
+5. `docs/design/components.md`: DataTable's "Row actions" says the same in one line and links the pattern, plus a line "Ticked rows"; IconButton: the trash icon is always `text-bad`. `docs/design/README.md`: the two rules in the list of what `pnpm design:check` fails on.
+6. `docs/dev/builder.md`: the row "A list or table" names the trash icon and the ticked rows; a row "Delete rows of a list" → `PublishingPage.tsx`; a line in "Mistakes seen" (a text **Remove** in a list's row, and a new list without ticked rows). `CLAUDE.md`, the golden rule "Every list is a `DataTable`": after "Row actions are a column with `rowActions` …", add: "Deleting a row is always the red trash icon in the corner, never a text button; a module's list lets rows be ticked and acted on together (`archiveColumn`, or `select` with `DeleteBar` when rows can't be archived)."
+**i18n:** `ai:actions.editNamed` "Edit {{name}}" · `ai:actions.makeDefaultNamed` "Make {{name}} the default" · `ai:actions.deleteNamed` "Delete {{name}}" · gone when unused: `ai:actions.edit`, `ai:actions.makeDefault`
+**Tests:** `scripts/design-check.test.mjs`: `row-delete` fails a text `Button` with `t("x:remove.action")` in a `rowActions` column, in one line and over several; it passes an `IconButton` with `label={t("x:deleteNamed", …)}`, the same key outside a `rowActions` column (a confirm), and a `design-ok` line; `trash-color` fails `<Trash2 className="size-4" />` and passes one with `text-bad`, also through `cx(…)` · e2e `e2e/ai-settings.e2e.ts`: edit, make default and delete by the new labels · e2e `e2e/scan.e2e.ts` passes unchanged
+**Docs:** Scope 4 to 6 · `wiki/AI-Settings.md`, "Connections": the row actions are icons (edit, make default, delete) · `wiki/Filament.md`: **Remove** of a scanned line is the trash icon · screenshots: Step 14
+**Checks:** `pnpm check:changed --step 12i --e2e e2e/ai-settings.e2e.ts e2e/scan.e2e.ts e2e/tags-manage.e2e.ts e2e/publishing.e2e.ts e2e/accounting-settings.e2e.ts e2e/alert-view.e2e.ts`
+**Done when:** `pnpm design:check` fails on a text delete button in a list's row and on a trash icon that isn't red; no list in the app has either; the rule is in the design system, the builder's cookbook and CLAUDE.md
+**Commit:** `feat(design): row and bulk actions look the same in every list, and it is checked`
+**Handoff:** -
+**Fix list:** -
+**Verify log:** -
+
 ### Step 13 - Closing: 6.9.0's screens (Steps 1 to 12b), the sideways test and new screenshots
 **Status:** todo
 **Closing step:** yes (6.9.0's last step: every new 6.9.0 step goes above it, into its Needs and its Scope)
@@ -989,22 +1039,22 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 **Fix list:** -
 **Verify log:** -
 
-### Step 14 - Closing: the listing and project pages (Steps 12c to 12g), the sideways test and new screenshots
+### Step 14 - Closing: the listing and project pages and the lists' actions (Steps 12c to 12i), the sideways test and new screenshots
 **Status:** todo
 **Closing step:** yes (6.9.0's last step: every new 6.9.0 step goes above it, into its Needs and its Scope)
 **Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
-**Needs:** Steps 12c, 12d, 12e, 12f, 12g and 13
-**Read first:** `e2e/list-cards.e2e.ts` (`LIST_ROUTES`, `seedLong`) · `scripts/screenshots.shot.ts` · the Docs lines of Steps 12c to 12g
+**Needs:** Steps 12c, 12d, 12e, 12f, 12g, 12h, 12i and 13
+**Read first:** `e2e/list-cards.e2e.ts` (`LIST_ROUTES`, `seedLong`) · `scripts/screenshots.shot.ts` · the Docs lines of Steps 12c to 12i
 **Copy from:** Step 13's shots in `scripts/screenshots.shot.ts` (`publishing`, `wiki-listing`, `wiki-listing-checklist`)
-**Scope:** Step 13 was already being built when Steps 12c to 12g were planned, so it covers 6.9.0 up to Step 12b and this one covers the rest. Step 12c puts the listing page in one column (Listing, Checklist in two columns from 1024 px, Print profile, Images, Publish) and the copies before the download; Step 12d gives the listing's files the print setup's picker (`FilePicker`), which print setup and quotes now share; Step 12e puts a project's tags under its name, its owner beside the folder, and one **Publish** or **Publishing** button in the header instead of the section, and adds a # filter to the publishing list; Steps 12f and 12g space the cards of a page by their container (project, client, order, spool). No app change is planned: a fix is only what the tests find.
+**Scope:** Step 13 was already being built when Steps 12c to 12i were planned, so it covers 6.9.0 up to Step 12b and this one covers the rest. Step 12c puts the listing page in one column (Listing, Checklist in two columns from 1024 px, Print profile, Images, Publish) and the copies before the download; Step 12d gives the listing's files the print setup's picker (`FilePicker`), which print setup and quotes now share; Step 12e puts a project's tags under its name, its owner beside the folder, and one **Publish** or **Publishing** button in the header instead of the section, and adds a # filter to the publishing list; Steps 12f and 12g space the cards of a page by their container (project, client, order, spool); Step 12h gives the publishing list the trash icon and ticked rows with **Delete 2** (`DeleteBar`, which Settings → Tags shares); Step 12i makes the row actions of Settings → AI icons, and **Remove** of a scanned line and the trash icons of Tags and Accounting red icons. No app change is planned: a fix is only what the tests find.
 1. Run the specs in Checks. In a test Step 13 wrote, the checklist is no longer on top at 390 px but after the **Listing** card: change that expectation. `seedLong`'s project has long tags, an owner's name and a folder, so its header is checked for sideways scrolling too. A failure: fix it in the page when it is a class or a column setting; anything bigger goes in the Doubts.
-2. Shots: the seeded project of the `project` shot has two tags and the publishing module on, and the listing's shots show two added files. Then `pnpm screenshots`, and commit only the images that changed (expected: the project's page, the listing's, a client's or an order's if shown).
+2. Shots: the seeded project of the `project` shot has two tags and the publishing module on, and the listing's shots show two added files. Then `pnpm screenshots`, and commit only the images that changed (expected: the project's page, the listing's, the publishing list, Settings → AI, Tags and Accounting, the scan page, a client's or an order's if shown).
 3. `wiki/Publishing.md`, `wiki/Projects.md`, the design docs and README match the new pictures; fix a stale line where it is.
 **i18n:** none
 **Tests:** e2e: the specs in Checks, passing
 **Docs:** what Scope 3 finds · screenshots: yes, all (`pnpm screenshots`)
-**Checks:** `pnpm check:changed --step 14 --e2e e2e/list-cards.e2e.ts e2e/app.e2e.ts e2e/page-spacing.e2e.ts e2e/publishing.e2e.ts e2e/ai-publishing.e2e.ts e2e/project-slicing.e2e.ts e2e/quote-slicing.e2e.ts e2e/project-empty-cards.e2e.ts e2e/project-folder.e2e.ts e2e/tags-edit.e2e.ts e2e/clients.e2e.ts e2e/orders.e2e.ts`, then `pnpm wiki:check --strict`
-**Done when:** no page scrolls sideways at 390, 768, 1280 and 1440 px; no two cards touch; `docs/images` shows the listing's and the project's page as Steps 12c to 12g leave them; `pnpm wiki:check --strict` passes
+**Checks:** `pnpm check:changed --step 14 --e2e e2e/list-cards.e2e.ts e2e/app.e2e.ts e2e/page-spacing.e2e.ts e2e/publishing.e2e.ts e2e/ai-publishing.e2e.ts e2e/project-slicing.e2e.ts e2e/quote-slicing.e2e.ts e2e/project-empty-cards.e2e.ts e2e/project-folder.e2e.ts e2e/tags-edit.e2e.ts e2e/clients.e2e.ts e2e/orders.e2e.ts e2e/tags-manage.e2e.ts e2e/ai-settings.e2e.ts e2e/scan.e2e.ts`, then `pnpm wiki:check --strict`
+**Done when:** no page scrolls sideways at 390, 768, 1280 and 1440 px; no two cards touch; `docs/images` shows the listing's and the project's page as Steps 12c to 12g leave them, and the lists with the icons of Steps 12h and 12i; `pnpm wiki:check --strict` passes
 **Commit:** `test(lists): the listing and project pages, and new screenshots`
 **Handoff:** -
 **Fix list:** -
