@@ -120,6 +120,8 @@ describe("entity filters", () => {
     });
     const project = await made("/api/projects", { name: "Vase" });
     const onPrinter = await print(printer.id, project.id);
+    const order = await made("/api/orders", { projectIds: [project.id], price: 1 });
+    const quote = await made("/api/costs/quotes", { ...QUOTE_BODY, projectIds: [project.id] });
     const gift = await made("/api/tags", { name: "gift", color: "#00ff00" });
     for (const [type, id] of [
       ["printer", printer.id],
@@ -127,6 +129,8 @@ describe("entity filters", () => {
       ["spool", spool.id],
       ["project", project.id],
       ["print", onPrinter.id],
+      ["order", order.id],
+      ["quote", quote.id],
     ] as const)
       await send("PUT", `/api/tags/taggings/${type}/${id}`, { tagIds: [gift.id] });
 
@@ -145,6 +149,8 @@ describe("entity filters", () => {
       ["/api/printers", "tagId=~gif", [printer.id]],
       ["/api/projects", "tagId=~gif", [project.id]],
       ["/api/prints", "tagId=~gif", [onPrinter.id]],
+      ["/api/orders", "tagId=~gif", [order.id]],
+      ["/api/costs/quotes", "tagId=~gif", [quote.id]],
     ];
     for (const [url, q, want] of cases) expect(await ids(`${url}?${q}`), q).toEqual(want);
   });

@@ -23,7 +23,7 @@ import type { Rights } from "../lib/auth.ts";
 import { printCosts } from "../lib/cost.ts";
 import { deleteItem } from "../lib/dependents.ts";
 import { withEntities } from "../lib/entityFilter.ts";
-import { listPage } from "../lib/list.ts";
+import { listPage, taggedWith } from "../lib/list.ts";
 import { assertNumberFree, nextNumber } from "../lib/numbers.ts";
 import { setProjects } from "../lib/orders.ts";
 import { readPreferences } from "../lib/preferences.ts";
@@ -110,6 +110,7 @@ export const ordersRoutes =
         const q = withEntities(db, req.user, req.query, {
           clientId: "client",
           projectId: "project",
+          tagId: "tag",
         });
         const page = listPage(db, orders, q, {
           sort: {
@@ -128,6 +129,7 @@ export const ordersRoutes =
           },
           where: [
             archivedWhere(orders.archivedAt, q.archived),
+            taggedWith(db, "order", orders.id, q.tagId),
             q.projectId &&
               inArray(
                 orders.id,

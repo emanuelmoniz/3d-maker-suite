@@ -357,6 +357,7 @@ export const quoteFilters = {
   name: { kind: "text" },
   clientId: { kind: "entity" },
   projectId: { kind: "entity" },
+  tagId: { kind: "entity" },
   createdAt: { kind: "date" },
   status: { kind: "select", options: QUOTE_STATUSES },
 } as const satisfies Record<string, ColumnFilter>;

@@ -240,6 +240,56 @@ describe("costs", () => {
     expect((await list()).total).toBe(2);
   });
 
+  it("filters quotes by tag, and tagging one leaves its outdated list empty (6.9.0 Step 5j)", async () => {
+    const body = {
+      form: {},
+      cost: { material: 1, energy: 1, wear: 0, maintenance: 0, total: 2, unpricedGrams: 0 },
+      quote: {
+        unitCost: 2,
+        labor: 0,
+        failureMargin: 0,
+        subtotal: 2,
+        markup: 0,
+        unitPrice: 2,
+        quantity: 1,
+        total: 2,
+      },
+      validUntil: "2999-12-31",
+    };
+    const q1 = (await send("POST", "/api/costs/quotes", body)).json();
+    const q2 = (await send("POST", "/api/costs/quotes", body)).json();
+    const gift = (await send("POST", "/api/tags", { name: "Gift", color: "#ff0000" })).json();
+    const rush = (await send("POST", "/api/tags", { name: "Rush", color: "#00ff00" })).json();
+    expect(
+      (
+        await app.inject({
+          method: "PUT",
+          url: `/api/tags/taggings/quote/${q1.id}`,
+          payload: { tagIds: [gift.id] },
+        })
+      ).statusCode,
+    ).toBe(200);
+    expect(
+      (
+        await app.inject({
+          method: "PUT",
+          url: `/api/tags/taggings/quote/${q2.id}`,
+          payload: { tagIds: [gift.id, rush.id] },
+        })
+      ).statusCode,
+    ).toBe(200);
+    const ids = async (q: string) =>
+      (await app.inject(`/api/costs/quotes?${q}`)).json().items.map((x: { id: string }) => x.id);
+    expect(new Set(await ids(`tagId=${gift.id}`))).toEqual(new Set([q1.id, q2.id]));
+    expect(new Set(await ids(`tagId=${gift.id},${rush.id}`))).toEqual(new Set([q1.id, q2.id]));
+    expect(await ids(`tagId=${rush.id}`)).toEqual([q2.id]);
+    expect(new Set(await ids("tagId=~gif"))).toEqual(new Set([q1.id, q2.id]));
+    expect((await app.inject("/api/costs/quotes?tagId=~zzz")).json().total).toBe(0);
+    // Tagging is no project change: both quotes stay up to date.
+    for (const q of (await app.inject("/api/costs/quotes")).json().items)
+      expect(q.outdated).toEqual([]);
+  });
+
   it("keeps several projects in their order, and one print's cost per project (6.4.0 Step 20)", async () => {
     const [vase, lid, lamp] = await Promise.all(
       ["Vase", "Lid", "Lamp"].map(

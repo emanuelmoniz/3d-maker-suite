@@ -724,7 +724,7 @@ const routes: AnyRoute[] = [
         Promise.all(
           // "projects", "filament", "integrations": the slicing setup's labels, spools, slicers.
           // "emails", "editor": the Send quote window's preview and its message's rich-text editor.
-          // "settings": the document preview's zoom buttons.
+          // "settings": the document preview's zoom buttons. "tags": the tags column and picker.
           [
             "costs",
             "clients",
@@ -734,6 +734,7 @@ const routes: AnyRoute[] = [
             "emails",
             "editor",
             "settings",
+            "tags",
           ].map(loadNamespace),
         ),
       component: component as () => ReactNode,
@@ -788,7 +789,8 @@ const routes: AnyRoute[] = [
       getParentRoute: () => root,
       path: path as string,
       ...access(a as RouteAccess),
-      loader: () => Promise.all(["clients", "costs", "orders"].map(loadNamespace)),
+      // "tags": the saved quotes and orders tables' tags column and filter.
+      loader: () => Promise.all(["clients", "costs", "orders", "tags"].map(loadNamespace)),
       component: component as () => ReactNode,
     }),
   ),

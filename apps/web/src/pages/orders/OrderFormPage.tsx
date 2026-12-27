@@ -10,6 +10,7 @@ import { ItemMissing } from "../../components/ItemMissing.tsx";
 import { PageHeader } from "../../components/PageHeader.tsx";
 import { PickerWithAdd } from "../../components/PickerWithAdd.tsx";
 import { SaveBar, useBack, useChanged, useFormDirty } from "../../components/SaveBar.tsx";
+import { TagPicker } from "../../components/TagPicker.tsx";
 import { Textarea } from "../../components/Textarea.tsx";
 import { ApiError } from "../../lib/api.ts";
 import { useClient, useClients } from "../../lib/clients.ts";
@@ -18,6 +19,7 @@ import { withOwn } from "../../lib/list.ts";
 import { useOrder, useOrderStatusLabel, useSaveOrder } from "../../lib/orders.ts";
 import { usePreferences } from "../../lib/preferences.ts";
 import { projectName, useProjects } from "../../lib/projects.ts";
+import { useTagEditor } from "../../lib/tags.ts";
 import { NewClientDialog } from "../clients/NewClientDialog.tsx";
 
 /** Create (no `order`, optionally from a `quote`) or edit. */
@@ -25,6 +27,7 @@ function OrderForm({ order, quote }: { order?: OrderDetail; quote?: Quote }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const save = useSaveOrder(order?.id);
+  const tags = useTagEditor("order", order?.id);
   const statusLabel = useOrderStatusLabel();
   const statuses = usePreferences().data?.values.orderStatuses ?? [];
   // ponytail: first 100 clients and quotes in the pickers, as QuotesTable.
@@ -75,7 +78,9 @@ function OrderForm({ order, quote }: { order?: OrderDetail; quote?: Quote }) {
         status: String(f.get("status")),
         notes: String(f.get("notes") ?? ""),
       })
-      .then((saved) => {
+      .then(async (saved) => {
+        // The tags wait for the order itself (as PrintFormPage does).
+        await tags.persist(saved.id);
         // A new order with a quote (`&new=1`: the order confirmation), or an edited one saved with
         // another status, asks on its page whether to email the client; the keys go off the address there.
         const search =
@@ -211,6 +216,7 @@ function OrderForm({ order, quote }: { order?: OrderDetail; quote?: Quote }) {
             />
           )}
         </FormField>
+        <TagPicker type="order" value={tags.value} onChange={tags.onChange} className={fullRow} />
         <FormField label={t("orders:form.notes")} wide>
           {(p) => <Textarea {...p} name="notes" defaultValue={order?.notes ?? ""} />}
         </FormField>
@@ -224,7 +230,7 @@ function OrderForm({ order, quote }: { order?: OrderDetail; quote?: Quote }) {
         )}
         <SaveBar
           className={fullRow}
-          dirty={form.dirty || picked}
+          dirty={form.dirty || picked || tags.dirty}
           busy={save.isPending}
           isNew={!order}
           blocked={!projectIds.length}

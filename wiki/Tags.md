@@ -4,7 +4,7 @@ Tags are your own labels for items: a name, a color, and the kinds of items it c
 
 ## What tags are for
 
-Group what you print your own way: a gift, a customer, a season, a filament you like. Tags live on the item they are added to, and a tag can be used on several kinds of items at once.
+Group what you print your own way: a gift, a customer, a season, a filament you like. Tags live on the item they are added to, and a tag can be used on several kinds of items at once. The kinds of items are projects, prints, spools, printers, accessories, quotes, orders and users.
 
 Turning tags off in [Settings](Settings-General.md#general) hides every tag, pill, column and filter, and keeps them; turning it back on restores them.
 

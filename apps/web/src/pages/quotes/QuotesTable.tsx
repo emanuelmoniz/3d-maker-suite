@@ -12,6 +12,7 @@ import { textLink } from "../../lib/cx.ts";
 import { formatDate } from "../../lib/format.ts";
 import { useHasArchived, useUrlListQuery } from "../../lib/list.ts";
 import { projectName, useProjects } from "../../lib/projects.ts";
+import { useTagColumn } from "../../lib/tags.ts";
 import { QUOTE_STATUS_LABELS, QuoteStatusPill } from "./QuoteStatusPill.tsx";
 
 /**
@@ -33,6 +34,7 @@ export function QuotesTable({
   // ponytail: first 100 of each for names and filter options; a search filter if anyone has more.
   const clients = useClients({ pageSize: "100", archived: "all" }).data?.items ?? [];
   const projects = useProjects().data?.items ?? [];
+  const tagColumn = useTagColumn<Quote>("quote");
   const hasArchived = useHasArchived(["costs", "quotes", "list"], "/api/costs/quotes", fixed);
 
   if (!data) return null;
@@ -108,6 +110,7 @@ export function QuotesTable({
           filter: fixed && "projectId" in fixed ? undefined : "projectId",
           filterOptions: projects.map((p) => ({ value: p.id, label: projectName(t, p) })),
         },
+        ...tagColumn,
         {
           id: "createdAt",
           header: t("costs:saved.columns.createdAt"),

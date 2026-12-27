@@ -162,6 +162,95 @@ test("tags edit: leaving the field with a typed name creates nothing", async ({ 
   await expect(page.locator("[data-chip]")).toHaveCount(0);
 });
 
+test("tags edit: an order gets a tag on the new form and on an existing one", async ({
+  page,
+  app,
+}) => {
+  const lamp = await seedProject(app.api, "Lamp");
+  await app.api("POST", "/api/tags", { name: "Gift", color: "#3b82f6" });
+
+  // The new form: the tag is saved with the order.
+  await page.goto("/orders/new");
+  await pick(page.getByLabel("Projects"), "1-Lamp");
+  await page.getByLabel("Price").fill("100");
+  await field(page).fill("Gift");
+  await pick(field(page), "Gift");
+  await act(page).click();
+  await expect(page.getByRole("button", { name: "Remove Gift" })).toBeVisible();
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByRole("heading", { name: "Order 1" })).toBeVisible();
+
+  // An existing one: the edit page holds its tags, and the detail page lists them.
+  const order = await app.api<{ id: string }>("POST", "/api/orders", {
+    projectIds: [lamp.id],
+    price: 200,
+  });
+  await page.goto(`/orders/${order.id}/edit`);
+  await field(page).fill("Gift");
+  await pick(field(page), "Gift");
+  await act(page).click();
+  await expect(page.getByRole("button", { name: "Remove Gift" })).toBeVisible();
+  await page.getByRole("button", { name: "Save" }).click();
+  await page.waitForURL(new RegExp(`/orders/${order.id}$`));
+  await expect(page.locator("dl").getByText("Gift", { exact: true })).toBeVisible();
+
+  // The API: exactly one tagging per order.
+  const tagged = await app.api<{ entityId: string }[]>(
+    "GET",
+    "/api/tags/taggings?entityType=order",
+  );
+  expect(tagged).toHaveLength(2);
+});
+
+test("tags edit: a quote gets a tag by Save changes; Save as new keeps it, and the document stays open", async ({
+  page,
+  app,
+}) => {
+  const lamp = await seedProject(app.api, "Lamp");
+  await app.api("POST", "/api/tags", { name: "Gift", color: "#3b82f6" });
+  const q = await app.api<{ id: string }>("POST", "/api/costs/quotes", {
+    projectIds: [lamp.id],
+    form: {},
+    cost: { material: 0, energy: 0, wear: 0, maintenance: 0, total: 0, unpricedGrams: 0 },
+    quote: {
+      unitCost: 0,
+      labor: 0,
+      failureMargin: 0,
+      subtotal: 0,
+      markup: 0,
+      unitPrice: 0,
+      quantity: 1,
+      total: 0,
+    },
+  });
+
+  await page.goto(`/quotes/${q.id}`);
+  await field(page).fill("Gift");
+  await pick(field(page), "Gift");
+  await act(page).click();
+  await expect(page.getByRole("button", { name: "Remove Gift" })).toBeVisible();
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await expect(page.getByText("Changes saved.")).toBeVisible();
+  const taggings = async () =>
+    await app.api<{ entityId: string }[]>("GET", "/api/tags/taggings?entityType=quote");
+  await expect
+    .poll(async () => (await taggings()).filter((g) => g.entityId === q.id).length)
+    .toBe(1);
+
+  // Only a tag changed: the document does not wait for a save, so Generate stays enabled.
+  await expect(page.getByRole("button", { name: "Generate", exact: true })).toBeEnabled();
+
+  // Save as new: the new quote gets the tags on the screen.
+  await page.getByRole("button", { name: "Save as new" }).click();
+  await expect(
+    page.getByRole("heading", { name: `${new Date().getFullYear()}/2`, level: 1 }),
+  ).toBeVisible();
+  await expect(page.getByRole("button", { name: "Remove Gift" })).toBeVisible();
+  await expect
+    .poll(async () => (await taggings()).filter((g) => g.entityId !== q.id).length)
+    .toBe(1);
+});
+
 // One test each: every kind of form adds a tag through the field.
 for (const [kind, saveLabel, list, seed] of [
   [

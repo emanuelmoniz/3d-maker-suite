@@ -13,6 +13,7 @@ import { HintIcon } from "../../components/HintIcon.tsx";
 import { ItemMissing } from "../../components/ItemMissing.tsx";
 import { PageHeader } from "../../components/PageHeader.tsx";
 import { ProjectRef } from "../../components/ProjectRef.tsx";
+import { TagList } from "../../components/TagList.tsx";
 import { Write } from "../../components/Write.tsx";
 import { api } from "../../lib/api.ts";
 import { useCan } from "../../lib/auth.ts";
@@ -30,6 +31,7 @@ import {
 } from "../../lib/orders.ts";
 import { usePreferences } from "../../lib/preferences.ts";
 import { printName, usePrints } from "../../lib/prints.ts";
+import { useTagsEnabled, useTagsOf } from "../../lib/tags.ts";
 import { EmailsTable } from "../emails/EmailsTable.tsx";
 import { Info, linkButton } from "../filament/SpoolDetailPage.tsx";
 import { PrintsTable } from "../prints/PrintsPage.tsx";
@@ -204,6 +206,8 @@ export function OrderDetailPage() {
   const statuses = prefs?.values.orderStatuses ?? [];
   const client = useClient(order?.clientId ?? "").data;
   const quote = useQuote(order?.quoteId ?? undefined).data;
+  const tagsOf = useTagsOf("order");
+  const tagsOn = useTagsEnabled();
   const save = useSaveOrder(id);
   const mayEdit = useCan("costs");
   const [ask, setAsk] = useState<{ status: string; isNew?: boolean }>();
@@ -308,6 +312,11 @@ export function OrderDetailPage() {
               </Fragment>
             ))}
           </Info>
+          {tagsOn && tagsOf(order.id).length > 0 && (
+            <Info label={t("tags:column")}>
+              <TagList tags={tagsOf(order.id)} />
+            </Info>
+          )}
           <div className="sm:col-span-3">
             <Info label={t("orders:form.notes")}>
               <span className="whitespace-pre-line">{order.notes ?? none}</span>

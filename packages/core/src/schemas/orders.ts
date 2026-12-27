@@ -56,6 +56,7 @@ export const orderFilters = {
   clientId: { kind: "entity" },
   /** Orders that include the project. */
   projectId: { kind: "entity" },
+  tagId: { kind: "entity" },
   status: { kind: "select" },
   createdAt: { kind: "date" },
 } as const satisfies Record<string, ColumnFilter>;

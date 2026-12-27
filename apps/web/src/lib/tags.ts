@@ -101,7 +101,8 @@ export function useTagIds(type: TaggableType, entityId: string | undefined) {
 
 /**
  * Form state for a TagPicker. `persist(id)` saves the picked tags once the row itself is saved
- * (nothing is sent if the picker was never touched).
+ * (nothing is sent if the picker was never touched); with `copy` it sends the tags on the screen
+ * too, so a copy of a row gets them even when nobody touched them (a quote's Save as new).
  */
 export function useTagEditor(type: TaggableType, entityId?: string) {
   const saved = useTagIds(type, entityId);
@@ -111,8 +112,9 @@ export function useTagEditor(type: TaggableType, entityId?: string) {
     value: picked ?? saved ?? [],
     onChange: setPicked,
     dirty: picked !== null && JSON.stringify(picked) !== JSON.stringify(saved ?? []),
-    persist: async (id: string) => {
+    persist: async (id: string, copy = false) => {
       if (picked) await set.mutateAsync({ id, tagIds: picked });
+      else if (copy) await set.mutateAsync({ id, tagIds: saved ?? [] });
     },
   };
 }

@@ -69,6 +69,8 @@ import {
   type SliceSetupFile,
   useNewPlates,
 } from "../../components/SliceSetup.tsx";
+import { TagList } from "../../components/TagList.tsx";
+import { TagPicker } from "../../components/TagPicker.tsx";
 import { Textarea } from "../../components/Textarea.tsx";
 import { Write } from "../../components/Write.tsx";
 import { api } from "../../lib/api.ts";
@@ -112,6 +114,7 @@ import {
   storedProduction,
   type TypedPrint,
 } from "../../lib/quoteParts.ts";
+import { useTagEditor, useTagsOf } from "../../lib/tags.ts";
 import { useDocumentTemplates } from "../../lib/templates.ts";
 import { NewClientDialog } from "../clients/NewClientDialog.tsx";
 import { EmailsTable } from "../emails/EmailsTable.tsx";
@@ -646,6 +649,19 @@ function QuoteForm({ ctx, editing }: { ctx: CostContext; editing?: Quote }) {
   const mayManageTemplates = useCan("costs", "manage");
   const save = useSaveQuote();
   const patch = usePatchQuote();
+  // The quote's own tags (6.9.0 Step 5j): for finding it, not in the document, and not copied to
+  // an order made from it. A tag change never touches `content`, so the document doesn't wait.
+  const tags = useTagEditor("quote", editing?.id);
+  const tagsOf = useTagsOf("quote");
+  const quoteTags = tagsOf(editing?.id ?? "");
+  const [tagFailed, setTagFailed] = useState(false);
+  const saveTags = async (id: string, copy = false) => {
+    try {
+      await tags.persist(id, copy);
+    } catch {
+      setTagFailed(true);
+    }
+  };
   const qc = useQueryClient();
   // The sent emails' table query (Step 27e), in the URL as on the emails pages.
   const [emailsQuery, setEmailsQuery] = useUrlListQuery("emails.");
@@ -1020,7 +1036,14 @@ function QuoteForm({ ctx, editing }: { ctx: CostContext; editing?: Quote }) {
           : plates.length && !unsliced
             ? t("projects:slicing.upToDate")
             : t("costs:form.sliceHint");
-  const saveNew = () => save.mutate(body, { onSuccess: (q) => open(q.id) });
+  // Save as new: the new quote gets the tags on the screen, saved ones included (copy).
+  const saveNew = () =>
+    save.mutate(body, {
+      onSuccess: async (q) => {
+        await saveTags(q.id, !!editing);
+        open(q.id);
+      },
+    });
   // Update (6.5.0 Step 6b): the quote's plates, each with its project's newer slice where it
   // slices the same, priced with today's data.
   const update = async () => {
@@ -1499,12 +1522,18 @@ function QuoteForm({ ctx, editing }: { ctx: CostContext; editing?: Quote }) {
                       setSavedContent(sent);
                       setStatus(q.status);
                       setSavedStatus(q.status);
+                      void saveTags(q.id);
                     },
                   },
                 );
               else saveNew();
             }}
           >
+            {mayWrite ? (
+              <TagPicker type="quote" value={tags.value} onChange={tags.onChange} />
+            ) : (
+              quoteTags.length > 0 && <TagList tags={quoteTags} />
+            )}
             <FormField label={t("costs:saved.notes")}>
               {(p) => <Textarea {...p} value={notes} onChange={(e) => setNotes(e.target.value)} />}
             </FormField>
@@ -1530,7 +1559,7 @@ function QuoteForm({ ctx, editing }: { ctx: CostContext; editing?: Quote }) {
                 {t("costs:saved.updated")}
               </p>
             )}
-            {(save.isError || patch.isError) && (
+            {(save.isError || patch.isError || tagFailed) && (
               <p role="alert" className="text-bad">
                 {t("costs:saved.saveError")}
               </p>

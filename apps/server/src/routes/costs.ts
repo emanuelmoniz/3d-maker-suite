@@ -45,7 +45,7 @@ import { projectLabel, quoteLabel } from "../lib/catalog.ts";
 import { costContext } from "../lib/cost.ts";
 import { deleteItem } from "../lib/dependents.ts";
 import { withEntities } from "../lib/entityFilter.ts";
-import { listPage } from "../lib/list.ts";
+import { listPage, taggedWith } from "../lib/list.ts";
 import {
   quoteDocumentModel,
   renderQuoteDocument,
@@ -341,6 +341,7 @@ export const costsRoutes =
         const q = withEntities(db, req.user, req.query, {
           clientId: "client",
           projectId: "project",
+          tagId: "tag",
         });
         const page = listPage(db, quotes, q, {
           sort: {
@@ -364,6 +365,7 @@ export const costsRoutes =
           },
           where: [
             archivedWhere(quotes.archivedAt, q.archived),
+            taggedWith(db, "quote", quotes.id, q.tagId),
             q.projectId &&
               inArray(
                 quotes.id,

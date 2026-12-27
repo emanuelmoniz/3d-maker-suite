@@ -28,7 +28,7 @@ Only the plan in progress lives here. Earlier plans: 6.7.0 is in its release com
 | 5c | Add connection: "Load models" stays on one line | todo | Qwen | low | Haiku | Low | Sonnet | Medium |
 | 5b | Settings: the (i) of a switch lines up with its label | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 5k | Tags on users | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
-| 5j | Tags on quotes and orders | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 5j | Tags on quotes and orders | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 5i | Edit pages show only the item's own tags, with one searchable field to add or create a tag | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 5h | Settings → Tags: every tag, where it can be used, how much it is used, and deleting it for good | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 5g | Tags: where each one can be used, the right to manage them, and tags for quotes, orders and users (database and API) | ✅ verified | none | - | Opus | High | Opus | High |
@@ -421,7 +421,7 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 - Round 1 · verified · clean · nothing (diff, checks and e2e incl. 390 px test reviewed; no separate screenshot pass)
 
 ### Step 5j - Tags on quotes and orders
-**Status:** todo
+**Status:** verified
 **Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
 **Needs:** Step 5i
 **Read first:** `apps/web/src/pages/quotes/QuotesTable.tsx` · `apps/web/src/pages/quotes/QuoteFormPage.tsx` (only `saveNew`, `content`, `dirty` and the form with Notes and the save buttons) · `apps/web/src/pages/orders/OrdersTable.tsx`, `OrderFormPage.tsx`, `OrderDetailPage.tsx` (the `Info` rows) · `apps/server/src/routes/costs.ts` (GET `/quotes`) · `apps/server/src/routes/orders.ts` (GET `/`)
@@ -440,7 +440,8 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 **Commit:** `feat(accounting): tags on quotes and orders`
 **Handoff:** -
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · clean · nothing fixed; diff and checks reviewed, no screenshots taken (e2e covers 390 px overflow)
 
 ### Step 5k - Tags on users
 **Status:** todo

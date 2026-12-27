@@ -42,9 +42,10 @@ The table is called **Orders**:
 | **Projects** | The projects of the order, each linked. Filters by project |
 | **Status** | The status. Sorts, and filters by status |
 | **Price** | What you charge for the order |
+| **Tags** | The order's tags, each a pill in its color, when tags are on. The ones that fit show; **+2** stands for the tags that don't fit — point at a tag or press it to see them |
 | **Created** | The date. Sorts and filters by date |
 
-The list starts with the highest number first. Search, filter and sort in **Filters & Order** above the list. To filter by part of a name, type it in the **Client** or **Projects** filter and press **Apply** without ticking any: the list shows every order whose client or project has that text in its name. The **Archived** filter, archive, restore and delete work as on every list; see [Archive and delete](Archive-and-Delete.md). An order can't be deleted while prints belong to it. Archive it, or take the prints out first.
+The list starts with the highest number first. Search, filter and sort in **Filters & Order** above the list. To filter by part of a name, type it in the **Client** or **Projects** filter and press **Apply** without ticking any: the list shows every order whose client or project has that text in its name. The **Tags** filter keeps only the orders with that tag, shown when tags are on. The **Archived** filter, archive, restore and delete work as on every list; see [Archive and delete](Archive-and-Delete.md). An order can't be deleted while prints belong to it. Archive it, or take the prints out first.
 
 The same table, with its own filter, also shows on a [client's page](Clients.md#client-details) and a [project's page](Projects.md#saved-quotes-and-orders). A section there only shows when there are orders.
 
@@ -62,6 +63,7 @@ The same table, with its own filter, also shows on a [client's page](Clients.md#
 | **Projects** | The projects the order covers. At least one. Pick one from **Add a project**, and remove one with the **×** on its chip. Adding a print of another project to the order adds that project too | Yes | `Dragon` |
 | **Price** | What you charge, in your currency | Yes | `24.21` |
 | **Status** | One of the statuses in [Orders settings](Orders-Settings.md). A new order starts at the first | Yes | `Accepted` |
+| **Tags** | The order's own tags as pills; the **x** takes one off this order only. One field finds, adds or creates a tag (see [Tags](Tags.md)). Shown when tags are on | No | `gift` |
 | **Notes** | Anything you want to remember | No | `Pick up on Friday` |
 
 - **Save** saves the order and opens its page. **Cancel** goes back.
@@ -94,6 +96,7 @@ The **Status** box at the top of the card changes the status at once, without th
 | **Client** | The client, as a link, or `-` |
 | **Quote** | The quote it came from, as a link, or `-` |
 | **Projects** | Each project, linked |
+| **Tags** | The order's tags as pills, when it has any and tags are on |
 | **Notes** | Your notes |
 
 The cost uses what each print saved. It only counts prints you linked, so a margin with no prints is the whole price. See [Prints](Prints.md#print-details) for how a print's cost is made.

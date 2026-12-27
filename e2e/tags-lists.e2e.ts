@@ -82,6 +82,8 @@ type List = {
   name: string;
   route: string;
   type: string;
+  /** The first row's link name; most lists name rows after their own title. */
+  title?: string;
   seed: (api: Api) => Promise<[string, string]>;
 };
 
@@ -151,6 +153,50 @@ const LISTS: List[] = [
       (await api<{ id: string }>("POST", "/api/accessories", { name: "Solo Tag", type: "AMS" })).id,
     ],
   },
+  {
+    name: "Quotes",
+    route: "/quotes",
+    type: "quote",
+    // A quote goes by its year and number (6.4.0 Step 22).
+    title: `${new Date().getFullYear()}/1`,
+    seed: async (api) => {
+      const project = await seedProject(api, "Lamp");
+      const body = {
+        projectIds: [project.id],
+        form: {},
+        cost: { material: 0, energy: 0, wear: 0, maintenance: 0, total: 0, unpricedGrams: 0 },
+        quote: {
+          unitCost: 0,
+          labor: 0,
+          failureMargin: 0,
+          subtotal: 0,
+          markup: 0,
+          unitPrice: 0,
+          quantity: 1,
+          total: 0,
+        },
+      };
+      const quote = async () => (await api<{ id: string }>("POST", "/api/costs/quotes", body)).id;
+      return [await quote(), await quote()];
+    },
+  },
+  {
+    name: "Orders",
+    route: "/orders",
+    type: "order",
+    title: "1",
+    seed: async (api) => {
+      const project = await seedProject(api, "Lamp");
+      const order = async () =>
+        (
+          await api<{ id: string }>("POST", "/api/orders", {
+            projectIds: [project.id],
+            price: 100,
+          })
+        ).id;
+      return [await order(), await order()];
+    },
+  },
 ];
 
 for (const list of LISTS) {
@@ -160,6 +206,7 @@ for (const list of LISTS) {
   }) => {
     const [eight, one] = await list.seed(app.api);
     const put = await seed(app.api, list.type, [eight, one]);
+    const linkName = list.title ?? "Eight Tags";
 
     // The layout with the tags, the rows' heights and no sideways scroll, at each width.
     const layouts: (string | null)[] = [];
@@ -167,9 +214,9 @@ for (const list of LISTS) {
     for (const width of WIDTHS) {
       await page.setViewportSize({ width, height: 900 });
       await page.goto(list.route);
-      await expect(page.getByRole("link", { name: "Eight Tags", exact: true })).toBeVisible();
-      await expect(row(page, "Eight Tags").locator("[data-fit]")).toBeVisible();
-      layouts.push(await settledLayout(page, tableOf(row(page, "Eight Tags"))));
+      await expect(page.getByRole("link", { name: linkName, exact: true })).toBeVisible();
+      await expect(row(page, linkName).locator("[data-fit]")).toBeVisible();
+      layouts.push(await settledLayout(page, tableOf(row(page, linkName))));
       heights.push(await rowHeights(page));
       expect(await hasHorizontalScroll(page), `${list.name} at ${width} px`).toBe(false);
       const overflow = await page
@@ -188,9 +235,9 @@ for (const list of LISTS) {
     for (let i = 0; i < WIDTHS.length; i++) {
       await page.setViewportSize({ width: WIDTHS[i], height: 900 });
       await page.goto(list.route);
-      await expect(page.getByRole("link", { name: "Eight Tags", exact: true })).toBeVisible();
+      await expect(page.getByRole("link", { name: linkName, exact: true })).toBeVisible();
       expect(
-        await settledLayout(page, tableOf(row(page, "Eight Tags"))),
+        await settledLayout(page, tableOf(row(page, linkName))),
         `${list.name} at ${WIDTHS[i]} px: the tags changed the layout`,
       ).toBe(layouts[i]);
       if (layouts[i] === "line")
@@ -205,7 +252,7 @@ for (const list of LISTS) {
     await put();
     await page.setViewportSize({ width: 1024, height: 900 });
     await page.goto(list.route);
-    const root = row(page, "Eight Tags").locator("[data-fit]");
+    const root = row(page, linkName).locator("[data-fit]");
     await expect(root).toBeVisible();
     const shown = await shownChips(root);
     const button = root.getByRole("button");
@@ -238,7 +285,7 @@ for (const list of LISTS) {
     // At 390 px (cards) every tag shows and there is no "+x".
     await page.setViewportSize({ width: 390, height: 800 });
     await page.goto(list.route);
-    const phoneRoot = row(page, "Eight Tags").locator("[data-fit]");
+    const phoneRoot = row(page, linkName).locator("[data-fit]");
     await expect(phoneRoot.locator("[data-chip]")).toHaveCount(NAMES.length);
     expect(await shownChips(phoneRoot)).toBe(NAMES.length);
     await expect(phoneRoot.getByRole("button")).toHaveCount(0);

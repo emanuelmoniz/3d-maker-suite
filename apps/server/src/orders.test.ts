@@ -10,7 +10,7 @@ beforeEach(async () => {
   app = await buildApp(db, false, ".");
 });
 
-const send = (method: "GET" | "POST" | "PATCH" | "DELETE", url: string, payload?: object) =>
+const send = (method: "GET" | "POST" | "PATCH" | "PUT" | "DELETE", url: string, payload?: object) =>
   app.inject({ method, url, payload });
 
 async function setup() {
@@ -52,6 +52,28 @@ describe("orders", () => {
     expect((await send("POST", "/api/orders", { projectIds: [], price: 1 })).statusCode).toBe(400);
     expect((await send("PATCH", `/api/orders/${o.id}`, { projectIds: [] })).statusCode).toBe(400);
     expect((await send("GET", `/api/orders?projectId=${lamp.id}`)).json().total).toBe(1);
+  });
+
+  it("filters by tag: one id, two ids, or the tag's name (6.9.0 Step 5j)", async () => {
+    const { lamp } = await setup();
+    const o = (await send("POST", "/api/orders", { projectIds: [lamp.id], price: 1 })).json();
+    const other = (await send("POST", "/api/orders", { projectIds: [lamp.id], price: 2 })).json();
+    const gift = (await send("POST", "/api/tags", { name: "Gift", color: "#ff0000" })).json();
+    const rush = (await send("POST", "/api/tags", { name: "Rush", color: "#00ff00" })).json();
+    expect(
+      (await send("PUT", `/api/tags/taggings/order/${o.id}`, { tagIds: [gift.id] })).statusCode,
+    ).toBe(200);
+    expect(
+      (await send("PUT", `/api/tags/taggings/order/${other.id}`, { tagIds: [gift.id, rush.id] }))
+        .statusCode,
+    ).toBe(200);
+    const ids = async (q: string) =>
+      (await send("GET", `/api/orders?${q}`)).json().items.map((x: { id: string }) => x.id);
+    expect(new Set(await ids(`tagId=${gift.id}`))).toEqual(new Set([o.id, other.id]));
+    expect(new Set(await ids(`tagId=${gift.id},${rush.id}`))).toEqual(new Set([o.id, other.id]));
+    expect(await ids(`tagId=${rush.id}`)).toEqual([other.id]);
+    expect(new Set(await ids("tagId=~gif"))).toEqual(new Set([o.id, other.id]));
+    expect((await send("GET", "/api/orders?tagId=~zzz")).json().total).toBe(0);
   });
 
   it("linking a print of another project adds that project; one in use can't be dropped", async () => {

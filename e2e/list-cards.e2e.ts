@@ -756,24 +756,7 @@ const seedLong = async <T = unknown>(api: (m: string, p: string, b?: unknown) =>
     outcome: "success",
     usages: [],
   });
-  // Step 5f: six tags on the project, the printer, the spool and the print, one with a long name,
-  // so the tags column's content is wide where the layout is judged.
-  const tagIds: string[] = [];
-  for (const name of ["Gift", "Home", LONG, "Kids", "Sale", "Pets"])
-    tagIds.push((await api<{ id: string }>("POST", "/api/tags", { name, color: "#3b82f6" })).id);
-  for (const [type, id] of [
-    ["printer", printer.id],
-    ["project", project.id],
-    ["spool", spool.id],
-    ["print", print.id],
-  ] as [string, string][])
-    await api("PUT", `/api/tags/taggings/${type}/${id}`, { tagIds });
-  // Step 5h: the Tags list's row with the long name has every type but one, so its Used in cell
-  // is wide (a list of seven names, not "Everywhere").
-  await api("PATCH", `/api/tags/${tagIds[2]}`, {
-    entityTypes: TAGGABLE_TYPES.filter((type) => type !== "user"),
-  });
-  await api("POST", "/api/costs/quotes", {
+  const quote = await api<{ id: string }>("POST", "/api/costs/quotes", {
     form: { grams: 120 },
     cost: { material: 1, energy: 1, wear: 0, maintenance: 0, total: 2, unpricedGrams: 0 },
     quote: {
@@ -790,6 +773,25 @@ const seedLong = async <T = unknown>(api: (m: string, p: string, b?: unknown) =>
   const order = await api<{ id: string }>("POST", "/api/orders", {
     projectIds: [project.id],
     price: 1500,
+  });
+  // Step 5f: six tags on the project, the printer, the spool, the print, the quote and the order
+  // (Step 5j), one with a long name, so the tags column's content is wide where the layout is judged.
+  const tagIds: string[] = [];
+  for (const name of ["Gift", "Home", LONG, "Kids", "Sale", "Pets"])
+    tagIds.push((await api<{ id: string }>("POST", "/api/tags", { name, color: "#3b82f6" })).id);
+  for (const [type, id] of [
+    ["printer", printer.id],
+    ["project", project.id],
+    ["spool", spool.id],
+    ["print", print.id],
+    ["quote", quote.id],
+    ["order", order.id],
+  ] as [string, string][])
+    await api("PUT", `/api/tags/taggings/${type}/${id}`, { tagIds });
+  // Step 5h: the Tags list's row with the long name has every type but one, so its Used in cell
+  // is wide (a list of seven names, not "Everywhere").
+  await api("PATCH", `/api/tags/${tagIds[2]}`, {
+    entityTypes: TAGGABLE_TYPES.filter((type) => type !== "user"),
   });
   await api("POST", "/api/brands", { name: LONG });
   await api("POST", "/api/maintenance/types", { name: LONG, intervalDays: 10, warnLeadDays: 10 });

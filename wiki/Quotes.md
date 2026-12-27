@@ -40,12 +40,13 @@ The table is called **Saved quotes**:
 | **Quote** | The year and number, for example `2026/1`. Opens the quote. Sorts by year, then number, and filters by the text. While the quote is valid (today is on or before its **Valid until**), an **Outdated** pill follows the number when a project [changed after the quote was saved](#a-saved-quotes-page) (hint: "Project changed after quote was issued") |
 | **Client** | The client, linked. Sorts and filters by client |
 | **Projects** | Every project of the quote, linked. Sorts by the first, and filters by project |
+| **Tags** | The quote's tags, each a pill in its color, when tags are on. The ones that fit show; **+2** stands for the tags that don't fit — point at a tag or press it to see them |
 | **Created** | The date. Filters by date |
 | **Prints** | How many prints the quote is for |
 | **Total** | What the client pays for all the prints, after discounts and with tax included, in your currency. A quote with tax shows **Net** under it |
 | **Status** | Where the quote stands, as a pill: **Open**, **Sent**, **Accepted**, **Canceled** or **Expired**; see [Quote status](#quote-status). Sorts in that order, and filters by one or more statuses |
 
-The list starts with the newest number first. Search, filter and sort in **Filters & Order** above the list. To filter by part of a name, type it in the **Client** or **Projects** filter and press **Apply** without ticking any: the list shows every quote whose client or project has that text in its name. The **Archived** filter, archive, restore and delete work as on every list; see [Archive and delete](Archive-and-Delete.md). A quote can't be deleted while an order uses it. Archive it instead.
+The list starts with the newest number first. Search, filter and sort in **Filters & Order** above the list. To filter by part of a name, type it in the **Client** or **Projects** filter and press **Apply** without ticking any: the list shows every quote whose client or project has that text in its name. The **Tags** filter keeps only the quotes with that tag, shown when tags are on. The **Archived** filter, archive, restore and delete work as on every list; see [Archive and delete](Archive-and-Delete.md). A quote can't be deleted while an order uses it. Archive it instead.
 
 The same table, with its own filter, also shows on a client's page and a [project's page](Projects.md#saved-quotes-and-orders). A section there only shows when there are quotes. A quote with several projects shows on each of their pages.
 
@@ -240,7 +241,10 @@ With a typed price or labour in [Quote lines](#quote-lines), the card shows the 
 | Field | What it means | Required | Example |
 |---|---|---|---|
 | **Quote lines** | The quote's lines with their names and prices, prefilled with the calculated values. The last row is labour: its price is the total for the whole quote. Type over any of them, or **Add line** — see [Quote lines](#quote-lines) | No | `Table lamp` `50.00` |
+| **Tags** | The quote's own tags as pills; the **x** takes one off this quote only. One field finds, adds or creates a tag (see [Tags](Tags.md)). Shown when tags are on | No | `gift` |
 | **Notes** | Anything you want to remember. They go on the [quote document](#the-quote-document) | No | `Matte finish` |
+
+The quote's own tags are for finding it: they are not on the [document](#the-quote-document), don't make it wait for a save, never mark it outdated and aren't copied to an order made from it. The projects' tags it keeps on its lines stay as they are.
 
 The other fields of the form sit in their own sections: **Client**, **Client reference**, **Valid until** and **Status** in the [Client](#client) card, **Prints** in **Pricing**, and **Document template** in the [quote document](#the-quote-document) section.
 

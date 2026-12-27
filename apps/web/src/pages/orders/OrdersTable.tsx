@@ -13,6 +13,7 @@ import { useHasArchived, useUrlListQuery } from "../../lib/list.ts";
 import { orderName, useOrderStatusLabel, useOrders } from "../../lib/orders.ts";
 import { usePreferences } from "../../lib/preferences.ts";
 import { projectName, useProjects } from "../../lib/projects.ts";
+import { useTagColumn } from "../../lib/tags.ts";
 
 /**
  * Orders: all of them on the orders page, or one client's / project's (`fixed`). The name opens
@@ -35,6 +36,7 @@ export function OrdersTable({
   // ponytail: first 100 clients for names and filter options, as QuotesTable.
   const clients = useClients({ pageSize: "100", archived: "all" }).data?.items ?? [];
   const projects = useProjects().data?.items ?? [];
+  const tagColumn = useTagColumn<Order>("order");
   const hasArchived = useHasArchived(["orders", "list"], "/api/orders", fixed);
 
   if (!data) return null;
@@ -116,6 +118,7 @@ export function OrdersTable({
           cell: (o) => money(o.price),
           sort: "price",
         },
+        ...tagColumn,
         {
           id: "createdAt",
           header: t("orders:list.columns.createdAt"),
