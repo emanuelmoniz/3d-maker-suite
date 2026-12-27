@@ -16,7 +16,7 @@ The **AI help** switch is at the top of the page, in its Save bar. It reads **Sh
 
 ## Where AI shows
 
-The AI buttons live on the pages they help. On a project's Edit page, beside **Project info**, the **AI Info** button offers **Write a README** (saved projects), **Improve**, **Shorten** and **Translate…** (when there is text). Each draft dialog names the connection it calls (**On your network** or **In the cloud**) and folds **What is sent** below the answer. In the **Tags** field of a saved project, **AI Tags** lists names the model suggests under the tags: **Add** picks an existing one or makes a new one, **Dismiss** drops it, and the page's Save saves the picks. With AI help off, without the **Use AI** right, or with no connection, no button shows.
+The AI buttons live on the pages they help. On a project's Edit page, beside **Project info**, the **AI Info** button offers **Write a README** (saved projects), **Improve**, **Shorten** and **Translate…** (when there is text). Every task first opens a window with the whole prompt it will send, editable (**Prompt**, and the **Rules for the AI** folded under it, with **Reset**); **Send** runs the task with exactly what the window shows and the connection it names (**On your network** or **In the cloud**), and the answer streams into the draft window. In the **Tags** field of a saved project, **AI Tags** opens the same prompt window (**Suggest tags**); after **Send**, the names the model suggests are listed under the tags: **Add** picks an existing one or makes a new one, **Dismiss** drops it, and the page's Save saves the picks. With AI help off, without the **Use AI** right, or with no connection, no button shows.
 
 ## Connections
 
@@ -39,11 +39,11 @@ Row actions: **Edit** (the dialog with the connection's values), **Make default*
 
 ## What leaves your network
 
-Only what you send: the text of one task, and for a local connection nothing else — the call stays on your network. A cloud connection sends the text to the vendor (OpenAI or Anthropic), and a cloud model can cost money per use. The app never sends client, quote, cost, note, owner, user, folder or file paths to a model.
+Only what you send: the prompt the window shows when you press **Send** — the task's facts, plus anything you added to or changed in them — and for a local connection nothing else, the call stays on your network. A cloud connection sends the prompt to the vendor (OpenAI or Anthropic), and a cloud model can cost money per use. The app never sends client, quote, cost, note, owner, user, folder or file paths to a model.
 
 ## What is sent
 
-The app only asks a model for the tasks it knows, and each task sends a fixed list of facts. There is no free chat: nobody can type a question of their own.
+The app only asks a model for the tasks it knows. The table below says what the app writes into each task's prompt; before **Send** the window shows that whole prompt, and you can add to it or take from it — what you type is what is sent.
 
 | Task | What it sends |
 |---|---|

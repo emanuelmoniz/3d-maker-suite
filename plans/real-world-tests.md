@@ -309,8 +309,8 @@ docker run --rm --network host -v "$PWD/listen.mjs:/listen.mjs:ro" node:22-trixi
 
 **Have ready:** the app with AI help on, one OpenAI-compatible connection to a model server on your network (citron or Ollama) and one cloud connection (OpenAI or Anthropic) with a real key, and a saved project with a folder.
 
-- [ ] **README on the local model.** Open the project's Edit page, press **AI Info** → **Write a README**. Pass: the answer streams into the draft dialog, **Replace text** fills the editor, **Save** writes it, and the project page shows it.
-- [ ] **Translation on the cloud key.** Type a text, press **AI Info** → **Translate…**, pick a language. Pass: the translation arrives, **Add below** puts it under the editor's text, and the page's **Save** keeps it.
-- [ ] **Stop mid-answer.** Start a long README and press **Stop** while it streams. Pass: the text that came stays in the dialog, **Replace text** works on it, and the model server's log shows the call ended.
+- [ ] **README on the local model.** Open the project's Edit page, press **AI Info** → **Write a README**. The prompt window shows the whole prompt; change it (add a line to **Prompt**), then press **Send**. Pass: the model server's log shows exactly the edited prompt, the answer streams into the draft dialog, **Replace text** fills the editor, **Save** writes it, and the project page shows it.
+- [ ] **Translation on the cloud key.** Type a text, press **AI Info** → **Translate…**, pick a language, press **Send** in the prompt window. Pass: the translation arrives, **Add below** puts it under the editor's text, and the page's **Save** keeps it.
+- [ ] **Stop mid-answer.** Start a long README (press **Send** in the prompt window) and press **Stop** while it streams. Pass: the text that came stays in the dialog, **Replace text** works on it, and the model server's log shows the call ended.
 
 **Write down:** a line in the CHANGELOG's next entry ("Tested by hand: AI README and translation with a local model and a cloud key"), or the failure as a fix or plan step.

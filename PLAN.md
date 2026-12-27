@@ -34,7 +34,7 @@ Only the plan in progress lives here. Earlier plans: 6.7.0 is in its release com
 | 5g | Tags: where each one can be used, the right to manage them, and tags for quotes, orders and users (database and API) | todo | none | - | Opus | High | Opus | High |
 | 5f | Tags never make a list break into several lines: "tag1 +2", the others on hover or press | todo | Qwen | xhigh | Sonnet | High | Opus | High |
 | 5e | A tag is a pill in its own color, without the bullet | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
-| 4e | See and change the prompt before it is sent, for every AI task | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 4e | See and change the prompt before it is sent, for every AI task | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 4d | AI runs take the prompt the person edited (API) | ✅ verified | none | - | Sonnet | High | Opus | High |
 | 4c | The design system can't be missed: every component documented, checked and looked at | ✅ verified | none | - | Sonnet | High | Opus | High |
 | 4b | The AI buttons of the project form, "AI Info" and "AI Tags": real buttons of the design system | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
@@ -278,7 +278,7 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 - Round 1 · verified · clean · nothing; no screen changed, so none looked at; checked that a prompt passes through `build` (every check) and zod strips extra keys before it reaches the adapter
 
 ### Step 4e - See and change the prompt before it is sent, for every AI task
-**Status:** todo
+**Status:** verified
 **Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
 **Needs:** Steps 4b, 4c and 4d
 **Read first:** `apps/web/src/components/AiDraftDialog.tsx` · `apps/web/src/components/TagPicker.tsx` (`suggest`) · `apps/web/src/components/FormDialog.tsx` · `apps/web/src/components/Collapsible.tsx` · `apps/web/src/lib/ai.ts` (`runAi`) · `e2e/ai-project.e2e.ts`
@@ -294,9 +294,11 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 **Checks:** `pnpm check:changed --step 4e --e2e e2e/ai-project.e2e.ts`
 **Done when:** every AI action shows its whole prompt first, editable, and sends it only on **Send**; the model gets exactly what was on the screen; the page's Save still saves the result
 **Commit:** `feat(ai): see and change the prompt before it is sent`
-**Handoff:** -
+**Handoff:**
+-
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · clean · nothing (diff, checks and e2e 15/15 reviewed; screens not opened by hand, only the 390 px e2e)
 
 ### Step 5e - A tag is a pill in its own color, without the bullet
 **Status:** todo

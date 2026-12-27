@@ -49,7 +49,10 @@ design doc; this page puts them in one place with the code to copy.
 - An AI button carries the `Sparkles` icon and is named "AI" plus what it is for: **AI Info**,
   **AI Tags** — never a bare "AI". Several actions: a `Menu` with `text`; one action: a secondary
   `Button`.
-- Source: `AiMenu.tsx`, `TagPicker.tsx`.
+- Every AI action is the same path: the button → the prompt window (`AiPromptDialog`, the whole
+  prompt editable, **Send**) → the answer. Never a call without the prompt shown first: the model
+  gets exactly what was on the screen.
+- Source: `AiMenu.tsx`, `AiPromptDialog.tsx`, `TagPicker.tsx`.
 
 ## Hints: the (i) icon
 

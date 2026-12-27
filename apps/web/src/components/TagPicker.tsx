@@ -1,8 +1,10 @@
+import type { AiPrompt } from "@3d-maker-suite/core";
 import { Plus, Sparkles, X } from "lucide-react";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { aiLines, runAi, useAiStatus } from "../lib/ai.ts";
 import { useCreateTag, useTags, useTagsEnabled } from "../lib/tags.ts";
+import { AiPromptDialog, type AiPromptSend } from "./AiPromptDialog.tsx";
 import { Button } from "./Button.tsx";
 import { inputClass } from "./FormField.tsx";
 import { IconButton } from "./IconButton.tsx";
@@ -35,10 +37,16 @@ export function TagPicker({
   const on = useTagsEnabled();
   const { enabled, connections } = useAiStatus();
   const ai = !!projectId && enabled && connections.length > 0;
+  // The prompt window's request: a stable object, so its preview is fetched once per opening.
+  const request = useMemo(
+    () => (projectId ? { task: "projectTags" as const, projectId } : null),
+    [projectId],
+  );
   const [suggestions, setSuggestions] = useState<string[]>([]);
   const [ran, setRan] = useState(false);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [promptOpen, setPromptOpen] = useState(false);
   const toggle = (id: string) =>
     onChange(value.includes(id) ? value.filter((v) => v !== id) : [...value, id]);
 
@@ -68,11 +76,14 @@ export function TagPicker({
     );
   };
 
-  const suggest = () => {
+  // What **Send** in the prompt window does: close it and run the task with exactly that prompt,
+  // on the connection it showed.
+  const suggest = ({ prompt, connection }: AiPromptSend) => {
+    setPromptOpen(false);
     setBusy(true);
     setFailed(false);
     let got = "";
-    runAi({ task: "projectTags", projectId }, (chunk) => {
+    runAi({ task: "projectTags", projectId, prompt, connectionId: connection.id }, (chunk) => {
       got += chunk;
     })
       .then(() => {
@@ -121,11 +132,18 @@ export function TagPicker({
       )}
       {ai && (
         <>
-          <Button className="justify-self-start" busy={busy} onClick={suggest}>
+          <Button className="justify-self-start" busy={busy} onClick={() => setPromptOpen(true)}>
             {/* While busy the button shows its spinner where the icon goes. */}
             {!busy && <Sparkles className="size-4" aria-hidden />}
             {t("ai:buttons.tags")}
           </Button>
+          <AiPromptDialog
+            open={promptOpen}
+            title={t("ai:tasks.projectTags")}
+            request={request}
+            onSend={suggest}
+            onClose={() => setPromptOpen(false)}
+          />
           {failed && (
             <p role="alert" className="text-bad">
               {t("ai:failed")}

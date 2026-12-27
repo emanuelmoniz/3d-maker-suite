@@ -53,7 +53,8 @@
     "readme": "Write a README",
     "improve": "Improve",
     "shorten": "Shorten",
-    "translate": "Translate…"
+    "translate": "Translate…",
+    "projectTags": "Suggest tags"
   },
   "tags": {
     "title": "Suggested tags",
@@ -61,12 +62,20 @@
     "dismiss": "Dismiss {{name}}",
     "none": "No new tags to suggest."
   },
+  "prompt": {
+    "text": "Prompt",
+    "textHint": "This is what the AI gets. Change anything you want before you send it.",
+    "rules": "Rules for the AI",
+    "rulesHint": "Sent together with the prompt. You can change them too.",
+    "send": "Send",
+    "reset": "Reset"
+  },
   "draft": {
     "replace": "Replace text",
     "append": "Add below",
     "again": "Try again",
     "stop": "Stop",
-    "sent": "What is sent",
+    "editPrompt": "Edit prompt",
     "check": "Check the text before you use it. AI can get facts wrong.",
     "cut": "The answer was cut off."
   },

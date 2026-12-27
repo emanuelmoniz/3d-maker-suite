@@ -262,13 +262,14 @@ Source: `apps/web/src/components/DiscountFields.tsx`, `PlateCostFields.tsx`, `Pr
 
 ## AI actions
 
-Anything that sends a text to the AI model goes through these two, so the person always sees what happens ([Patterns](patterns.md)).
+Anything that sends a text to the AI model goes through these, so the person always sees what happens ([Patterns](patterns.md)).
 
 - `AiMenu`: the **AI Info** button of a text field, a `Menu` with `text`: Write a README, Improve, Shorten, Translate.
-- `AiDraftDialog`: the window with the model's answer (a draft): the connection used, the text, and Use, Try again or Cancel. Nothing is saved until the page's own Save.
-- A one-off AI action (**AI Tags**) is a `Button`; its answer goes through the same error texts.
+- `AiPromptDialog`: the task's whole prompt before it goes — a `FormDialog` (`wide`, **Send**) with the connection's name, an editable **Prompt** `Textarea`, a closed **Rules for the AI** fold and **Reset**. Nothing reaches the model until **Send**.
+- `AiDraftDialog`: opens with `AiPromptDialog`; **Send** runs the task with exactly that prompt and the connection that showed it, and the window with the model's answer (a draft) follows: the text, Replace text, Add below, Try again, Edit prompt or Cancel. Nothing is saved until the page's own Save.
+- A one-off AI action (**AI Tags**) is a `Button` that opens `AiPromptDialog`; its answer goes through the same error texts.
 
-Source: `apps/web/src/components/AiMenu.tsx` and `AiDraftDialog.tsx`.
+Source: `apps/web/src/components/AiMenu.tsx`, `AiPromptDialog.tsx` and `AiDraftDialog.tsx`.
 
 ## Tags
 

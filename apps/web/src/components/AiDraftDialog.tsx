@@ -1,28 +1,18 @@
-import type { AiPreview, AiRun } from "@3d-maker-suite/core";
+import type { AiPreview, AiPrompt, AiRun } from "@3d-maker-suite/core";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { runAi } from "../lib/ai.ts";
-import { ApiError, api } from "../lib/api.ts";
+import { aiErrorText, runAi } from "../lib/ai.ts";
+import { ApiError } from "../lib/api.ts";
 import { AddDialog } from "./AddDialog.tsx";
+import { AiPromptDialog, type AiPromptSend } from "./AiPromptDialog.tsx";
 import { Button } from "./Button.tsx";
-import { Collapsible } from "./Collapsible.tsx";
 import { Textarea } from "./Textarea.tsx";
 
-/** One message per error code; anything else gets `ai:failed`. */
-const ERRORS: Record<string, string> = {
-  auth_required: "ai:errors.auth_required",
-  rate_limited: "ai:errors.rate_limited",
-  unreachable: "ai:errors.unreachable",
-  api_changed: "ai:errors.api_changed",
-  ai_busy: "ai:errors.ai_busy",
-  ai_no_connection: "ai:errors.ai_no_connection",
-  refused: "ai:errors.refused",
-};
-
 /**
- * The draft of one AI task: the answer arrives in the text as it comes, and can be edited once the
- * run ended. **Replace text** and **Add below** hand it back (`onApply`); nothing is saved here,
- * the page's Save bar saves the editor's text. Closing the dialog aborts the run.
+ * The draft of one AI task (Step 4e). It first shows the prompt in `AiPromptDialog`; **Send** runs
+ * the task with exactly that prompt and the connection that showed it, and the answer arrives in
+ * the text below. **Replace text** and **Add below** hand it back (`onApply`); nothing is saved
+ * here, the page's Save bar saves the editor's text. Closing the dialog aborts the run.
  */
 export function AiDraftDialog({
   open,
@@ -39,27 +29,38 @@ export function AiDraftDialog({
   onApply: (text: string, mode: "replace" | "append") => void;
 }) {
   const { t } = useTranslation();
+  const [phase, setPhase] = useState<"prompt" | "draft">("prompt");
+  const [sent, setSent] = useState<AiPromptSend | null>(null);
+  const [initial, setInitial] = useState<AiPrompt | undefined>();
   const [text, setText] = useState("");
   const [running, setRunning] = useState(false);
   const [cut, setCut] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [preview, setPreview] = useState<AiPreview | null>(null);
   const [attempt, setAttempt] = useState(0);
   const stop = useRef<AbortController | null>(null);
 
+  // A new request starts from the beginning: the prompt window, no edit kept.
   useEffect(() => {
-    if (!open || !request) return;
+    setPhase("prompt");
+    setSent(null);
+    setInitial(undefined);
+    setText("");
+    setCut(false);
+    setError(null);
+  }, [request]);
+
+  useEffect(() => {
+    if (!open || phase !== "draft" || !request || !sent) return;
     const ac = new AbortController();
     stop.current = ac;
     setText("");
     setCut(false);
     setError(null);
     setRunning(true);
-    // The preview is exactly what the run sends; a failed one leaves the fold empty.
-    api<AiPreview>("POST", "/api/ai/preview", request).then(setPreview, () => {});
     let got = "";
+    // The connection the person saw is the one that gets it, even if the default changed meanwhile.
     runAi(
-      request,
+      { ...request, prompt: sent.prompt, connectionId: sent.connection.id },
       (chunk) => {
         got += chunk;
         setText(got);
@@ -76,14 +77,30 @@ export function AiDraftDialog({
         setError(e instanceof ApiError ? (e.code ?? "unknown") : "unknown");
       });
     return () => ac.abort();
-  }, [open, request, attempt]);
+  }, [open, phase, request, sent, attempt]);
 
+  if (!open || !request) return null;
+  if (phase === "prompt") {
+    return (
+      <AiPromptDialog
+        open={open}
+        title={title}
+        request={request}
+        initial={initial}
+        onSend={(v) => {
+          setSent(v);
+          setPhase("draft");
+        }}
+        onClose={onClose}
+      />
+    );
+  }
   return (
     <AddDialog open={open} title={title} hint={t("ai:draft.check")} onClose={onClose}>
       <div className="grid gap-3">
-        {preview && (
+        {sent && (
           <p className="text-sm text-muted">
-            {preview.connection.name} · {preview.connection.local ? t("ai:local") : t("ai:cloud")}
+            {sent.connection.name} · {sent.connection.local ? t("ai:local") : t("ai:cloud")}
           </p>
         )}
         <Textarea
@@ -95,22 +112,12 @@ export function AiDraftDialog({
         />
         {error && (
           <p role="alert" className="text-bad">
-            {t(ERRORS[error] ?? "ai:failed")}
+            {aiErrorText(error, t)}
           </p>
         )}
         {cut && <p className="text-muted">{t("ai:draft.cut")}</p>}
-        <Collapsible title={t("ai:draft.sent")} className="mt-0" as="h3">
-          <div className="grid gap-2">
-            <pre className="wrap-anywhere font-mono text-sm whitespace-pre-wrap text-muted">
-              {preview?.system}
-            </pre>
-            <pre className="wrap-anywhere font-mono text-sm whitespace-pre-wrap text-muted">
-              {preview?.user}
-            </pre>
-          </div>
-        </Collapsible>
         {/* Always in reach on a dialog longer than the screen. */}
-        <div className="sticky -bottom-5 -mb-5 flex gap-2 bg-surface pt-1 pb-5">
+        <div className="sticky -bottom-5 -mb-5 flex flex-wrap gap-2 bg-surface pt-1 pb-5">
           {running ? (
             <Button
               onClick={() => {
@@ -134,6 +141,15 @@ export function AiDraftDialog({
                 {t("ai:draft.append")}
               </Button>
               <Button onClick={() => setAttempt((n) => n + 1)}>{t("ai:draft.again")}</Button>
+              <Button
+                onClick={() => {
+                  // Back to the prompt window, with the sent prompt to go on with.
+                  if (sent) setInitial(sent.prompt);
+                  setPhase("prompt");
+                }}
+              >
+                {t("ai:draft.editPrompt")}
+              </Button>
             </>
           )}
           <Button onClick={onClose}>{t("common:actions.cancel")}</Button>

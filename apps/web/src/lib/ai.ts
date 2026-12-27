@@ -84,6 +84,22 @@ export function useAiModels() {
 /** How a run ended: `cut` = the model stopped at its length limit. */
 export type AiRunEnd = "done" | "cut";
 
+/** One message per error code; anything else gets `ai:failed`. */
+export const ERRORS: Record<string, string> = {
+  auth_required: "ai:errors.auth_required",
+  rate_limited: "ai:errors.rate_limited",
+  unreachable: "ai:errors.unreachable",
+  api_changed: "ai:errors.api_changed",
+  ai_busy: "ai:errors.ai_busy",
+  ai_no_connection: "ai:errors.ai_no_connection",
+  refused: "ai:errors.refused",
+};
+
+/** An error code (an `ApiError`'s) as its message, whatever the dialogs show. */
+export function aiErrorText(code: string, t: (key: string) => string): string {
+  return t(ERRORS[code] ?? "ai:failed");
+}
+
 /**
  * Splits an answer into its names (the `projectTags` task answers one per line): trimmed lines
  * without bullets, numbers, `#` or quotes, no doubles in any case, and none over 40 characters.
