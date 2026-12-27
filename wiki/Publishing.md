@@ -10,7 +10,7 @@ The module is off by default. An admin turns it on with the **Publishing** switc
 
 ![The Publishing list: every listing with its platform, status and missing checks](../docs/images/publishing.png)
 
-The list shows every listing: the project's number and name, its platform, its status (**Preparing**, **Ready**, **Published** or **Changed since published**), how many required checks are still missing, when it was published, and a link to the page on the site once it has one. Search, filters and the sort are in the bar above the list, as on every list.
+The list shows every listing: the project's number and name, its platform, its status (**Preparing**, **Ready**, **Published** or **Changed since published**), how many required checks are still missing, when it was published, and a link to the page on the site once it has one. Search, filters and the sort are in the bar above the list, as on every list; the **#** column filters a range like the other numbered lists, so project 12 filters with `12..12`. From the project's page, **Publish** starts a listing on the first platform and opens it, and **Publishing** opens this list filtered to that project's listings only.
 
 **Add projects** opens a window with two fields: the **Platform** (one picked) and the **Projects** to publish, searched and picked one by one. It offers only the projects you can change and that have no listing on that platform yet. Saving opens the new listing when you added one project; when you added several, the list stays and says how many were added, such as **3 projects added.**
 

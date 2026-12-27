@@ -709,7 +709,7 @@ const routes: AnyRoute[] = [
           loadNamespace("orders"),
           loadNamespace("filament"), // spool names in the slicing setup
           loadNamespace("ai"), // the AI menu beside the project info
-          loadNamespace("publishing"), // the project page's Publishing section
+          loadNamespace("publishing"), // the project page's Publish button
         ]),
       component: component as () => ReactNode,
     }),

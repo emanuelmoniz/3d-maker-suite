@@ -82,12 +82,15 @@ test("publishing: add two projects, open one from its page, remove a listing", a
   await expect(dialog.getByRole("button", { name: /Widget B/ })).toHaveCount(0);
   await dialog.getByRole("button", { name: "Cancel" }).click();
 
-  // The project's page opens its listing.
+  // The project's page links the list, filtered to its own listings.
   await page.goto(`/projects/${a.id}`);
-  const listing = page.getByRole("link", { name: "MakerWorld" });
-  await expect(listing).toBeVisible();
-  await listing.click();
-  await expect(page).toHaveURL(/\/publishing\/[0-9a-f-]+$/);
+  const header = page.locator("main header");
+  await expect(header.getByRole("link", { name: "Publishing" })).toBeVisible();
+  await header.getByRole("link", { name: "Publishing" }).click();
+  await expect(page).toHaveURL(/\/publishing\?number=/);
+  await expect(page.getByRole("row").filter({ hasText: "Widget A" })).toHaveCount(1);
+  await expect(page.getByRole("row").filter({ hasText: "Widget B" })).toHaveCount(0);
+  await expect(page.getByRole("row").filter({ hasText: "Widget C" })).toHaveCount(0);
 
   // Remove takes only the listing.
   await page.goto("/publishing");
@@ -99,11 +102,96 @@ test("publishing: add two projects, open one from its page, remove a listing", a
   await expect(rowA).toHaveCount(0);
   await expect(page.getByRole("row").filter({ hasText: "Widget B" })).toHaveCount(1);
 
-  // Back on the project's page, the listing can be prepared again.
+  // Back on the project's page, Publish starts a listing again.
   await page.goto(`/projects/${a.id}`);
-  await expect(page.getByRole("link", { name: "MakerWorld" })).toHaveCount(0);
-  await page.getByRole("button", { name: "Prepare for publishing" }).click();
+  const publish = page.locator("main header").getByRole("button", {
+    name: "Publish",
+    exact: true,
+  });
+  await expect(publish).toBeVisible();
+  await publish.click();
   await expect(page).toHaveURL(/\/publishing\/[0-9a-f-]+$/);
+});
+
+test("publishing: the project's link lists its own listings only, not the same name", async ({
+  page,
+  app,
+}) => {
+  await app.api("PATCH", "/api/preferences", { publishingEnabled: true });
+  const widget = await seedProject(app.api, "Widget");
+  const widgetB = await seedProject(app.api, "Widget B");
+  for (const p of [widget, widgetB])
+    await app.api("POST", "/api/publications", { platform: "makerworld", projectIds: [p.id] });
+
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto(`/projects/${widget.id}`);
+  await page.locator("main header").getByRole("link", { name: "Publishing" }).click();
+  // The exact project by its number: one row, "Widget B" stays out.
+  await expect(page.getByRole("row").filter({ hasText: "Widget" })).toHaveCount(1);
+});
+
+test("publishing: the project page's header order is Edit, Publish, Archive", async ({
+  page,
+  app,
+}) => {
+  await app.api("PATCH", "/api/preferences", { publishingEnabled: true });
+  const project = await seedProject(app.api, "Widget");
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto(`/projects/${project.id}`);
+  const header = page.locator("main header");
+  const edit = (await header.getByRole("link", { name: "Edit" }).boundingBox())!;
+  const publish = (await header
+    .getByRole("button", { name: "Publish", exact: true })
+    .boundingBox())!;
+  const archive = (await header.getByRole("button", { name: "Archive" }).boundingBox())!;
+  expect(edit.x).toBeLessThan(publish.x);
+  expect(publish.x).toBeLessThan(archive.x);
+});
+
+test("publishing: a reader sees the link on a project with a listing and nothing on one without", async ({
+  page,
+  app,
+}) => {
+  await app.api("PATCH", "/api/preferences", { publishingEnabled: true });
+  const listed = await seedProject(app.api, "Listed");
+  const plain = await seedProject(app.api, "Plain");
+  await app.api("POST", "/api/publications", { platform: "makerworld", projectIds: [listed.id] });
+  await page.request.post("/api/auth/setup", {
+    data: { displayName: "Ana Admin", email: "ana@example.com", password: PASSWORD },
+  });
+  await page.request.post("/api/users", {
+    data: {
+      displayName: "Vic Viewer",
+      email: "vic@example.com",
+      password: PASSWORD,
+      roleId: VIEWER,
+    },
+  });
+  await page.context().clearCookies();
+  await page.request.post("/api/auth/login", {
+    data: { email: "vic@example.com", password: PASSWORD },
+  });
+
+  await page.setViewportSize({ width: 1280, height: 900 });
+  const header = page.locator("main header");
+  await page.goto(`/projects/${listed.id}`);
+  await expect(header.getByRole("link", { name: "Publishing" })).toBeVisible();
+  await expect(header.getByRole("button", { name: "Publish", exact: true })).toHaveCount(0);
+  await page.goto(`/projects/${plain.id}`);
+  await expect(header.getByRole("link", { name: "Publishing" })).toHaveCount(0);
+  await expect(header.getByRole("button", { name: "Publish", exact: true })).toHaveCount(0);
+});
+
+test("publishing: with the module off the project page shows no publishing button", async ({
+  page,
+  app,
+}) => {
+  const project = await seedProject(app.api, "Widget");
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto(`/projects/${project.id}`);
+  const header = page.locator("main header");
+  await expect(header.getByRole("link", { name: "Publishing" })).toHaveCount(0);
+  await expect(header.getByRole("button", { name: "Publish", exact: true })).toHaveCount(0);
 });
 
 /** A listing page with publishing on and one listing of `name`, opened. */

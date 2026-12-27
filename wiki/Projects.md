@@ -174,9 +174,11 @@ Only when you edit a project that has `.3mf` files in a working folder. It is ex
 Press a project's name to open it. The header has the back arrow, the project's name, an **Archived** label when it is, and these buttons:
 
 - **Design page**, when the project has one. It opens in a new tab.
-- **Edit**, **Archive** or **Restore**, and **Delete**, for people who can change the project. **Delete** asks first. The text says **The project is deleted. This can't be undone.** When the project has a folder, it adds **and its folder too if no file is left in it**. A project with a kept folder says it is deleted once that folder has no files left. What blocks a delete is on [Archive and delete](Archive-and-Delete.md#a-projects-folder).
+- **Edit**, for people who can change the project.
+- While the [Publishing](Publishing.md) module is on: **Publishing**, when the project has a listing, opens the publishing list filtered to its listings only, and readers see it too; **Publish**, when it has none, makes a listing on the first platform and opens it, for people who can change the project.
+- **Archive** or **Restore**, and **Delete**, for people who can change the project. **Delete** asks first. The text says **The project is deleted. This can't be undone.** When the project has a folder, it adds **and its folder too if no file is left in it**. A project with a kept folder says it is deleted once that folder has no files left. What blocks a delete is on [Archive and delete](Archive-and-Delete.md#a-projects-folder).
 
-Under the name the page shows the project's folder, and **Offline** when its workstation isn't connected. A project in a folder that is gone shows a warning, **The project folder was not found**, with the same buttons as the edit page: **Recreate folder**, **Link another folder…** and **Unlink folder**. It says **{path} was deleted, renamed or is offline. Recreate it, link the folder where the files are now, or unlink it.** While the folder is missing, only the stored picture shows.
+Under the name are the project's tags, then its folder and its owner (**Owner: Alex**) on one line, and **Offline** when the folder's workstation isn't connected. A project in a folder that is gone shows a warning, **The project folder was not found**, with the same buttons as the edit page: **Recreate folder**, **Link another folder…** and **Unlink folder**. It says **{path} was deleted, renamed or is offline. Recreate it, link the folder where the files are now, or unlink it.** While the folder is missing, only the stored picture shows.
 
 ### Gallery
 
@@ -219,8 +221,6 @@ With nothing sliced, the card says **No estimate yet. Set up and slice the print
 
 **Cost of printed copies** appears once the project has prints. It adds the cost of all of them: **Material**, **Energy**, and **Printer wear** and **Maintenance** when those are on, then **Total cost**. The lines are set in [Quotes settings](Quotes-Settings.md).
 
-Below them, the project's tags.
-
 ### Project info
 
 The text from the project info file, or typed in the app, shown as Markdown. A `.txt` file shows as plain text. Open at first.
@@ -232,10 +232,6 @@ The prints of this project, as a table like the one on the **Prints** page. It o
 ### Saved quotes and Orders
 
 The quotes and orders that include this project, as tables like the ones on the **Quotes** and **Orders** pages. A section only shows when the project has any, and neither shows with [Accounting](Settings-General.md#accounting) off.
-
-### Publishing
-
-While the [Publishing](Publishing.md) module is on, a card lists the project's listings: the platform, its status, how many required checks are missing, a link to the listing's page, and the link to the site once it is published. When a platform has no listing yet and you can change the project, **Prepare for publishing** makes one and opens it. The card shows only when the project has a listing or one can be started; with the module off it never shows.
 
 ### Files
 

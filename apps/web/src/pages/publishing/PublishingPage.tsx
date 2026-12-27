@@ -101,6 +101,8 @@ export function PublishingPage() {
                 header: t("publishing:list.columns.number"),
                 cell: (r) => r.projectNumber ?? "",
                 sortValue: (r) => r.projectNumber ?? 0,
+                // The # range like the other numbered lists: project 12 filters to `12..12`.
+                filterValue: (r) => r.projectNumber ?? 0,
                 numeric: true,
               },
               {

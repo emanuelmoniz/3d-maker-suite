@@ -27,9 +27,8 @@
     "body": "The texts, image choices and checklist are deleted. The project, its files and the page on the site stay."
   },
   "project": {
-    "title": "Publishing",
-    "prepare": "Prepare for publishing",
-    "missing": "{{count, number}} missing"
+    "publish": "Publish",
+    "failed": "Couldn't start the listing."
   },
   "status": {
     "preparing": "Preparing",

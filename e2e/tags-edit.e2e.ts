@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures.ts";
 import {
+  addRoots,
   asAdmin,
   hasHorizontalScroll,
   openFilter,
@@ -399,5 +400,56 @@ test("tags edit: at 390 px nothing scrolls sideways", async ({ page, app }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(`/projects/${project.id}/edit`);
   await openSections(page, "Details");
+  expect(await hasHorizontalScroll(page)).toBe(false);
+});
+
+test("tags edit: the project page puts the tags under the name and the owner on the folder's line", async ({
+  page,
+  app,
+}) => {
+  await addRoots(app.api, app.makeProjectDir("Lamp"));
+  const project = await app.api<{ id: string }>("POST", "/api/projects", {
+    name: "Lamp",
+    createFolder: true,
+  });
+  const ids: string[] = [];
+  for (const [name, color] of [
+    ["Cozy", "#3b82f6"],
+    ["Warm", "#f97316"],
+  ])
+    ids.push((await app.api<{ id: string }>("POST", "/api/tags", { name, color })).id);
+  await app.api("PUT", `/api/tags/taggings/project/${project.id}`, { tagIds: ids });
+  // The user is made last: creating one turns accounts on, and the owner patch (only an admin
+  // changes it) then goes through the page's signed-in session.
+  const user = await app.api<{ id: string }>("POST", "/api/users", {
+    displayName: "Vic",
+    email: "vic@example.com",
+    password: "correct horse",
+    roleId: "00000000-0000-4000-8000-000000000001",
+  });
+  await page.request.post("/api/auth/login", {
+    data: { email: "vic@example.com", password: "correct horse" },
+  });
+  await page.request.patch(`/api/projects/${project.id}`, { data: { ownerId: user.id } });
+
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto(`/projects/${project.id}`);
+  // The tags stand under the name, in the header's description.
+  const header = page.locator("main header");
+  await expect(header.getByText("Cozy", { exact: true })).toBeVisible();
+  await expect(header.getByText("Warm", { exact: true })).toBeVisible();
+  const tagsBox = (await header.getByText("Cozy", { exact: true }).boundingBox())!;
+  const nameBox = (await header.locator("h1").boundingBox())!;
+  expect(tagsBox.y).toBeGreaterThan(nameBox.y);
+  // The folder and the owner stand on one line, under the tags.
+  const line = page.locator("main p").filter({ hasText: "Owner: Vic" });
+  await expect(line).toBeVisible();
+  const folderBox = (await line.locator("span").first().boundingBox())!;
+  const ownerBox = (await line.locator("span").last().boundingBox())!;
+  expect(tagsBox.y).toBeLessThan(folderBox.y);
+  expect(Math.abs(ownerBox.y - folderBox.y)).toBeLessThan(2);
+
+  // Phone: nothing scrolls sideways.
+  await page.setViewportSize({ width: 390, height: 844 });
   expect(await hasHorizontalScroll(page)).toBe(false);
 });

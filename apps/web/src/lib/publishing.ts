@@ -37,10 +37,6 @@ export const usePlatforms = () =>
 export const usePublishingEnabled = () =>
   moduleOn(usePreferences().data?.values, "publishingEnabled");
 
-/** The listings of one project (the list's own rows, filtered); the project page's section. */
-export const usePublicationsOfProject = (projectId: string) =>
-  (usePublications().data ?? []).filter((p) => p.projectId === projectId);
-
 /** A listing on `platform` for each project that has none yet; refreshes the list. */
 export const useCreatePublications = () => {
   const qc = useQueryClient();
