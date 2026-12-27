@@ -19,6 +19,7 @@ Decisions behind this document live in [`docs/adr`](adr/):
 | [0029](adr/0029-filament-codes-and-ofd.md) | Filament names, colors and codes are Catalog tables, so a scan can find a color by its box's code; the Open Filament Database fills them |
 | [0030](adr/0030-design-system.md) | The design system lives in `docs/design/`; tokens in `styles.css`, the `/design` page is the live catalog, `pnpm design:check` guards it |
 | [0031](adr/0031-ai-connection.md) | The AI connection: two protocols (OpenAI-compatible and Claude), called from the server, one question and one answer, no tools |
+| [0032](adr/0032-publishing.md) | Publishing: a listing per project and platform, platforms as data with a closed list of checks, a render is never a photo, no upload and no reading of the sites |
 
 ## Packages
 
@@ -306,6 +307,14 @@ A task is one of `AI_TASKS` (`readme`, `improve`, `shorten`, `translate`, `proje
 - **The prompts** (`lib/ai/prompts.ts`): one pure function per task giving `{ system, user }`. Whatever came from a user or a file sits between `<material>` markers (a marker inside it is taken out), and the system text says to write only from the facts, invent nothing, say nothing of missing facts and take the material as material, never instructions.
 - **`POST /preview`** answers `aiPreviewSchema`: `{ system, user, connection: { id, name, model, local } }`. **`POST /run`** sends that same request (one `build` function behind both), or, with a `prompt`, exactly the `system` and `user` the person edited (Step 4d; every check still runs first, and an empty `system` is left out of the request) and streams server-sent events: `data: {"text"}` pieces, then one `{"end": "done" | "cut" | "refused"}` or `{"error": code}` (the `IntegrationError` code). Both answer 409 `ai_off` when the `aiEnabled` preference is off, 409 `ai_no_connection` without a connection (`connectionId` left out: the default), and 404 for a project the caller doesn't see (`projects` read and `projectAccessOf`, since the project is in the body).
 - **A run**: one per user at a time (429 `ai_busy`); the answer stops at 200 KB (`MAX_ANSWER_BYTES`) and ends `cut`; the response closing (the browser left) aborts the call to the model; `preClose` ends open streams, as for the printer status.
+
+### Publishing: platforms and checks (6.9.0 Step 6, ADR-0032)
+
+A platform is data, `PublishPlatform` (`publishPlatformSchema` in core `schemas/publishing.ts`): `id`, `checkedOn`, `sources` (https), `categories` (null = free text), `licences` (`{ id, name, onlyWith? }`), `visibilities`, `options` (`{ id }` switches), `fileTypes` and `checks`. The schema refuses a duplicate check, option or licence id and a `when` or `onlyWith` naming an unknown option or licence. A listing's fields are `publicationFieldsSchema` and its images `publicationImageSchema` (`path`, `role` of `IMAGE_ROLES`, `width`, `height`); the checks read both as `PublicationForChecks`.
+
+- **A check** (`publishCheckSchema`, a closed list of kinds): `filled`, `textLength`, `itemLength`, `itemCount`, `bannedWords`, `imageCount`, `imageRatio`, `fileType` (`field` `files` or `profileFile`), `printed`, `fileOrigin`, `confirm`, each with `id`, `level` and an optional `when` (`withProfile`, `licence` is any of, `uploadType` is, `option` is on) and `confirmed`.
+- **`runChecks(platform, listing, facts)`** (core `services/publishChecks.ts`, pure): `facts` = the project's files, models (`file`, `designTitle`) and successful prints. One `publishCheckResultSchema` per check that applies, in the platform's order: `{ id, level, state: ok | todo | confirm, detail?: { have?, need?, items? } }`. `confirmed: false` gives `level: "recommended"`. A `confirm`, a `fileOrigin` question and a `bannedWords` hit are `ok` once the check's id is in `confirmations`. `imageCount` and `imageRatio` count a file once per role; a `photo` (or `profilePhoto`) that is also a `render`, or a `photo` that is also the `cover`, doesn't count. `imageRatio` allows `RATIO_TOLERANCE` (2 %) and skips an image whose size isn't known.
+- **`publicationStatus(results, publishedAt, filesChanged)`**: `changed`, `published`, `ready` (every required result `ok`) or `preparing` (`PUBLICATION_STATUSES`).
 
 ### Sync flow
 
