@@ -710,6 +710,7 @@ const LIST_ROUTES = [
   "/filament/spools/scan",
   "/prints",
   "/prints/review",
+  "/publishing",
   "/projects",
   "/quotes",
   "/orders",
@@ -811,13 +812,21 @@ const seedLong = async <T = unknown>(api: (m: string, p: string, b?: unknown) =>
     kind: "gtin",
     code: SCAN_GTIN,
   });
+  // 6.9.0 Steps 8 and 9: the publishing module on (Step 8's switch in Settings → General), and a
+  // listing of the long-named project, so its list and its own page are checked too.
+  await api("PATCH", "/api/preferences", { publishingEnabled: true });
+  const listing = await api<{ created: string[] }>("POST", "/api/publications", {
+    platform: "makerworld",
+    projectIds: [project.id],
+  });
   // An item's own page has lists too: a printer's maintenance history, a project's files, a
-  // spool's prints, an order's prints.
+  // spool's prints, an order's prints, a listing.
   return [
     `/printers/${printer.id}`,
     `/projects/${project.id}`,
     `/filament/spools/${spool.id}`,
     `/orders/${order.id}`,
+    `/publishing/${listing.created[0]}`,
   ];
 };
 

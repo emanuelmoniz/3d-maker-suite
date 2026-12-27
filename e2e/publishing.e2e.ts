@@ -366,18 +366,27 @@ test("publishing: copy, download, mark as published, and mark again after the mo
   // Copy the title: plain text.
   await publish.getByRole("button", { name: "Copy", exact: true }).click();
   await expect(publish.getByText("Copied")).toBeVisible();
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("My widget");
+  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe("My widget");
 
-  // Copy the description with formatting: the rendered markdown, headings and list and all.
+  // Copy the description with formatting: the rendered markdown, headings and list and all. The
+  // copy is async, so the item is read once the write has landed (an early read sees the plain
+  // copy's item, without the HTML).
+  const readHtml = () =>
+    page.evaluate(async () => {
+      try {
+        const [item] = await navigator.clipboard.read();
+        return await item.getType("text/html").then((b) => b.text());
+      } catch {
+        return "";
+      }
+    });
   await publish.getByRole("button", { name: "Copy with formatting" }).click();
-  const html = await page.evaluate(async () => {
-    const [item] = await navigator.clipboard.read();
-    return (await item.getType("text/html")).text();
-  });
-  expect(html).toContain("<strong>sturdy</strong>");
-  expect(html).toContain("<li>");
+  await expect.poll(readHtml).toContain("<strong>sturdy</strong>");
+  await expect.poll(readHtml).toContain("<li>");
   await publish.getByRole("button", { name: "Copy as Markdown" }).click();
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toContain("**sturdy**");
+  await expect
+    .poll(() => page.evaluate(() => navigator.clipboard.readText()))
+    .toContain("**sturdy**");
 
   // Download files: the zip named after the project.
   const [download] = await Promise.all([

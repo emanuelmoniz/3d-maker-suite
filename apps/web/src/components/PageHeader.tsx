@@ -44,7 +44,9 @@ export function PageHeader({
           className="order-first -mb-1 flex min-h-10 w-full items-center gap-1 text-muted hover:text-fg md:min-h-6"
         />
       )}
-      <div>
+      {/* `min-w-0` and `wrap-anywhere` let a long title or description break, so the header never
+          pushes the page wider than the window (a list page's long values). */}
+      <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-2">
           {nested ? (
             <h2 className="min-w-0 text-lg font-semibold wrap-anywhere">{withBreaks(title)}</h2>
@@ -57,7 +59,7 @@ export function PageHeader({
           {hint && <HintIcon text={hint} />}
           {help && <HelpLink {...help} />}
         </div>
-        {description && <p className="mt-0.5 text-muted">{description}</p>}
+        {description && <p className="mt-0.5 text-muted wrap-anywhere">{description}</p>}
       </div>
       {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
     </header>

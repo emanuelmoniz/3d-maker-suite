@@ -12,9 +12,15 @@ A model server to call. It can run on your own computer or network — [Ollama](
 
 ## AI help
 
+![Settings → AI: the connections table, with the AI tab of Settings](../docs/images/wiki-ai-settings.png)
+
 The **AI** switch is in [Settings → General](Settings-General.md#ai), saved with that page. Off, no AI button shows anywhere, nothing is sent to a model, and the connections stay as they are. On, this page's tab appears and the AI buttons show to people with the **Use AI** right. See [AI](Settings-General.md#ai).
 
 ## Where AI shows
+
+![The prompt window a task opens first: the whole prompt it will send, editable](../docs/images/wiki-ai-prompt.png)
+
+![The draft window the answer streams into, with Replace text and Add below](../docs/images/wiki-ai-draft.png)
 
 The AI buttons live on the pages they help. On a project's Edit page, beside **Project info**, the **AI Info** button offers **Write a README** (saved projects), **Improve**, **Shorten** and **Translate…** (when there is text). Every task first opens a window with the whole prompt it will send, editable (**Prompt**, and the **Rules for the AI** folded under it, with **Reset**); **Send** runs the task with exactly what the window shows and the connection it names (**On your network** or **In the cloud**), and the answer streams into the draft window. In the **Tags** field of a saved project, **AI Tags** opens the same prompt window (**Suggest tags**); after **Send**, the names the model suggests are listed under the tags: **Add** picks an existing one or makes a new one, **Dismiss** drops it, and the page's Save saves the picks. On a listing's page, **AI Description** offers **Write a description** (from the listing's facts) and the text tasks when there is text; **AI Titles** and **AI Tags** suggest titles and tags as pills (**Use** or **Add**, and **Dismiss**); **AI Profile** writes the print profile's text. A suggested title or tag over the platform's limit is left out, and the page's Save saves what you picked. On the Images card, **Check photos** looks at the cover, real photos and profile photos with a connection that reads images, and notes on each tile what looks wrong (a render, blurry, cut off, other colors); it is advice only and changes nothing. With the AI switch off, without the **Use AI** right, or with no connection, no button shows.
 

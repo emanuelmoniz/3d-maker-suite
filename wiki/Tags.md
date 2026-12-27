@@ -16,6 +16,8 @@ User tags are private: only people with the **Users and roles** right see a user
 
 ## Manage tags
 
+![The Tags tab of Settings: every tag as a pill in its color, where it can be used and how many items use it](../docs/images/wiki-tags.png)
+
 The **Tags** tab of [Settings](Settings-General.md) lists every tag, how much it is used, and deletes it for good.
 
 | Column | What it shows |

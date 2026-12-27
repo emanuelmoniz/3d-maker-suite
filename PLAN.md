@@ -12,7 +12,7 @@ Only the plan in progress lives here. Earlier plans: 6.7.0 is in its release com
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Release 6.9.0 | Docs, push & stable release | todo | none | - | Haiku | Low | none | - |
 | 14 | Closing: the listing and project pages and the lists' actions (Steps 12c to 12i), the sideways test and new screenshots | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
-| 13 | Closing: 6.9.0's screens (Steps 1 to 12b), the sideways test and new screenshots | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 13 | Closing: 6.9.0's screens (Steps 1 to 12b), the sideways test and new screenshots | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 12i | The rule for a list's row actions and bulk actions, in the design system and checked | todo | Qwen | high | Sonnet | Medium | Opus | High |
 | 12h | The publishing list like every other list: the trash icon, and ticked rows deleted together | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 12g | The spacing rule in the design system, checked: no card brings a margin, no two cards touch | todo | Qwen | high | Sonnet | Medium | Opus | High |
@@ -1018,7 +1018,7 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 **Verify log:** -
 
 ### Step 13 - Closing: 6.9.0's screens (Steps 1 to 12b), the sideways test and new screenshots
-**Status:** todo
+**Status:** verified
 **Closing step:** yes (6.9.0's last step: every new 6.9.0 step goes above it, into its Needs and its Scope)
 **Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
 **Needs:** Steps 1 to 12 (1b, 4b, 4c, 4d, 4e, 5b, 5c, 5d, 5e, 5f, 5g, 5h, 5i, 5j, 5k, 6b, 8b, 9b, 9c, 10b and 12b included)
@@ -1035,9 +1035,11 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 **Checks:** `pnpm check:changed --step 13 --e2e e2e/list-cards.e2e.ts e2e/app.e2e.ts e2e/settings-tabs.e2e.ts e2e/ai-settings.e2e.ts e2e/ai-project.e2e.ts e2e/ai-publishing.e2e.ts e2e/publishing.e2e.ts e2e/tags-lists.e2e.ts e2e/tags-setting.e2e.ts e2e/tags-manage.e2e.ts e2e/tags-edit.e2e.ts`, then `pnpm wiki:check --strict`
 **Done when:** no list scrolls sideways at 390, 768, 1280 and 1440 px, the new ones included; no row of tabs scrolls sideways, and those that don't fit are under **More**; the (i) of each switch in Settings → General is level with its label; the AI tab shows only with the AI switch on; no list breaks into several lines because of its tags; an edit page shows only its item's tags; `docs/images` shows 6.9.0's screens; `pnpm wiki:check --strict` passes
 **Commit:** `test(lists): 6.9.0's screens, the sideways test and new screenshots`
-**Handoff:** -
+**Handoff:**
+-
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · clean · nothing (diff read, 11 e2e specs 133 passed at TEST_TIMEOUT=120000, wiki:check --strict, new shots looked at)
 
 ### Step 14 - Closing: the listing and project pages and the lists' actions (Steps 12c to 12i), the sideways test and new screenshots
 **Status:** todo

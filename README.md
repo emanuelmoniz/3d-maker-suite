@@ -50,6 +50,7 @@ A local-first manager for your 3D printing: printers, accessories, maintenance, 
 | ![Print](docs/images/print.png) | ![Projects](docs/images/projects.png) |
 | ![New quote](docs/images/quote-new.png) | ![Settings](docs/images/settings.png) |
 | ![Orders](docs/images/orders.png) | ![Order](docs/images/order.png) |
+| ![Publishing](docs/images/publishing.png) | ![A listing](docs/images/wiki-listing.png) |
 | ![Clients](docs/images/clients.png) | ![Client](docs/images/client.png) |
 | ![Alerts](docs/images/alerts.png) | ![Alert](docs/images/alert.png) |
 | ![Import and export](docs/images/import.png) | ![Integrations](docs/images/integrations.png) |

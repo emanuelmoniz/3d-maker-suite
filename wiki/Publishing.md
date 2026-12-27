@@ -8,6 +8,8 @@ The module is off by default. An admin turns it on with the **Publishing** switc
 
 ## Publishing list
 
+![The Publishing list: every listing with its platform, status and missing checks](../docs/images/publishing.png)
+
 The list shows every listing: the project's number and name, its platform, its status (**Preparing**, **Ready**, **Published** or **Changed since published**), how many required checks are still missing, when it was published, and a link to the page on the site once it has one. Search, filters and the sort are in the bar above the list, as on every list.
 
 **Add projects** opens a window with two fields: the **Platform** (one picked) and the **Projects** to publish, searched and picked one by one. It offers only the projects you can change and that have no listing on that platform yet. Saving opens the new listing when you added one project; when you added several, the list stays and says how many were added, such as **3 projects added.**
@@ -31,6 +33,10 @@ With AI on and the right to use it, the listing has AI buttons like the project'
 
 ### The listing's images
 
+![A listing's page: its texts and fields, its images, its checklist and the publish steps](../docs/images/wiki-listing.png)
+
+![The Images card: one group per role, each with its count against what the platform asks](../docs/images/wiki-listing-images.png)
+
 The **Images** card sorts the listing's pictures into one group per role, each with its count against what the platform asks (MakerWorld: **1 of 1** cover, **3 of 3** real photos):
 
 - **Cover**: the main picture of the listing. MakerWorld asks for one, and its shape rules (4:3 or 3:4) are shown on the tile when the picture doesn't match — the app doesn't crop.
@@ -47,6 +53,8 @@ With AI on and a connection that reads images, the cover, real photos and profil
 An image whose file is gone shows a placeholder and its name, with remove. A project on an offline workstation offers only the images the server has, and uploads are off until the device is back. All of it is part of the page's form and the one save bar.
 
 ### The listing's checklist
+
+![The Checklist card: the platform's rules on the form's values, by group and level](../docs/images/wiki-listing-checklist.png)
 
 The **Checklist** card runs the platform's rules on the form's current values, so it follows your typing: a line is done, or it says what is missing (**1 of 3 real photos**). It sits beside the form on wide screens and above it on narrower ones, and starts open while a required rule is missing.
 

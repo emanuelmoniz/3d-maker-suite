@@ -1,5 +1,7 @@
 import { createHash } from "node:crypto";
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
 import { join } from "node:path";
 import { expect, test } from "../e2e/fixtures.ts";
 import {
@@ -16,6 +18,41 @@ import {
 import { BUILT_IN_ROLE_IDS } from "../packages/core/src/schemas/roles.ts";
 
 const IMAGES = "docs/images";
+
+/**
+ * A stub model server for the shots (ADR-0031): OpenAI-compatible, streaming `answer` in chunks.
+ * The AI windows' screenshots show a real answer, without a model on the machine.
+ */
+async function modelServer(answer: string[]) {
+  const server = createServer((req, res) => {
+    if (req.url !== "/v1/chat/completions") {
+      res.statusCode = 404;
+      res.end();
+      return;
+    }
+    res.setHeader("content-type", "text/event-stream");
+    let i = 0;
+    const send = () => {
+      if (i < answer.length) {
+        res.write(
+          `data: ${JSON.stringify({ choices: [{ delta: { content: answer[i++] } }] })}\n\n`,
+        );
+        setTimeout(send, 30);
+        return;
+      }
+      res.write(`data: ${JSON.stringify({ choices: [{ delta: {}, finish_reason: "stop" }] })}\n\n`);
+      res.write("data: [DONE]\n\n");
+      res.end();
+    };
+    send();
+  });
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const port = (server.address() as AddressInfo).port;
+  return {
+    url: `http://127.0.0.1:${port}/v1`,
+    close: () => new Promise<void>((resolve) => server.close(() => resolve())),
+  };
+}
 
 // The app's wide logo in the sidebar and on the sign-in card (Show the app name off), the same
 // logo, size and place as the documentation site's (site/.vitepress/theme/custom.css). Set before
@@ -245,6 +282,12 @@ test("README screenshots", async ({ page, app }) => {
   });
   const alerts = await app.api<{ id: string }[]>("GET", "/api/alerts");
   const presetId = preset.id;
+  // Publishing (6.9.0 Step 8): the module on and one listing of the dragon, for the list's shot.
+  await app.api("PATCH", "/api/preferences", { publishingEnabled: true });
+  await app.api("POST", "/api/publications", {
+    platform: "makerworld",
+    projectIds: [dragon.id],
+  });
 
   const shots: [string, string][] = [
     ["dashboard", "/"],
@@ -265,6 +308,7 @@ test("README screenshots", async ({ page, app }) => {
     ["quote-new", "/quotes/new"],
     ["orders", "/orders"],
     ["order", `/orders/${order.id}`],
+    ["publishing", "/publishing"],
     ["clients", "/clients"],
     ["client", `/clients/${client.id}`],
     ["stats", "/stats"],
@@ -864,4 +908,103 @@ test("wiki screenshots", async ({ page, app }) => {
   await expect(page.getByRole("dialog", { name: "Pair a NAS or server" })).toBeVisible();
   await page.screenshot({ path: `${IMAGES}/wiki-hub-pair-nas.png` });
   await tabs("projects-settings", "/projects/settings", ["consumers"]);
+
+  // 6.9.0's screens (Steps 2 to 12b): the Tags list, Settings → AI with a connection, the prompt
+  // and draft windows, and a listing near ready. The stub model answers so the windows show an
+  // answer; the pictures are the demo pngs, never a real site's.
+  const stub = await modelServer(["A sturdy desk holder.", "Holder"]);
+  await page.request.patch("/api/preferences", {
+    data: { aiEnabled: true, publishingEnabled: true },
+  });
+  await page.request.post("/api/ai/connections", {
+    data: {
+      name: "Workshop model",
+      protocol: "openai",
+      baseUrl: stub.url,
+      model: "llama3",
+      readsImages: false,
+    },
+  });
+  // A few tags in their colors, on the project and its print, so the lists show pills.
+  const tagIds: string[] = [];
+  for (const [name, color] of [
+    ["Gift", "#e53935"],
+    ["Home", "#1e88e5"],
+    ["Kids", "#43a047"],
+  ])
+    tagIds.push(
+      (
+        (await (await page.request.post("/api/tags", { data: { name, color } })).json()) as {
+          id: string;
+        }
+      ).id,
+    );
+  await page.request.put(`/api/tags/taggings/project/${project.id}`, { data: { tagIds } });
+  await page.request.put(`/api/tags/taggings/print/${print.id}`, { data: { tagIds } });
+
+  // A project with photos and a listing near ready: its texts, files, images and confirmations.
+  const dir = join(app.dataDir, "models", "Holder");
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(join(dir, "holder.stl"), "solid holder\nendsolid holder\n");
+  for (const n of ["front.png", "p1.png", "p2.png", "p3.png"]) writeFileSync(join(dir, n), png(30));
+  // The session is Ana's here (the fixture's `api` has no sign-in), so the root goes through it.
+  await page.request.post("/api/roots", { data: { path: join(app.dataDir, "models") } });
+  await page.request.post("/api/projects/scan");
+  await expect
+    .poll(async () => (await page.request.get("/api/projects/scan")).json().then((s) => s.state))
+    .toBe("idle");
+  const projects = (await (await page.request.get("/api/projects")).json()) as {
+    items: { id: string; name: string }[];
+  };
+  const holderId = projects.items.find((p) => p.name === "Holder")?.id;
+  if (!holderId) throw new Error("the scan did not find the Holder project");
+  const listing = (await (
+    await page.request.post("/api/publications", {
+      data: { platform: "makerworld", projectIds: [holderId] },
+    })
+  ).json()) as { created: string[] };
+  await page.request.patch(`/api/publications/${listing.created[0]}`, {
+    data: {
+      title: "Desk holder",
+      description: "A holder that keeps the desk tidy. Prints in one piece, no supports.",
+      category: "Desk",
+      licence: "cc-by",
+      visibility: "public",
+      tags: ["Home", "Desk"],
+      files: ["holder.stl"],
+      images: [
+        { path: "front.png", role: "cover", width: null, height: null },
+        { path: "p1.png", role: "photo", width: null, height: null },
+        { path: "p2.png", role: "photo", width: null, height: null },
+        { path: "p3.png", role: "photo", width: null, height: null },
+      ],
+      confirmations: ["coverMatches", "photosReal", "photosComplete"],
+    },
+  });
+
+  await shoot([
+    ["tags", "/settings/tags"],
+    ["ai-settings", "/settings/ai"],
+    ["listing", `/publishing/${listing.created[0]}`],
+  ]);
+  // The listing's two cards, on their own: the images and the checklist.
+  await page.goto(`/publishing/${listing.created[0]}`);
+  await page.waitForLoadState("networkidle");
+  await page
+    .getByRole("region", { name: /^Images/ })
+    .screenshot({ path: `${IMAGES}/wiki-listing-images.png` });
+  await page
+    .getByRole("region", { name: /^Checklist/ })
+    .screenshot({ path: `${IMAGES}/wiki-listing-checklist.png` });
+  // The prompt window and the draft window, on the listing's AI Description: the prompt it will
+  // send, then the answer it streams in.
+  // The AI menu's trigger is a `summary` with its label (AiMenu), so it is found by its label.
+  await page.getByLabel("AI Description", { exact: true }).click();
+  await page.getByRole("button", { name: "Write a description" }).click();
+  await expect(page.getByLabel("Prompt")).toBeVisible();
+  await page.screenshot({ path: `${IMAGES}/wiki-ai-prompt.png` });
+  await page.getByRole("button", { name: "Send" }).click();
+  await expect(page.getByRole("button", { name: "Replace text" })).toBeEnabled();
+  await page.screenshot({ path: `${IMAGES}/wiki-ai-draft.png` });
+  await stub.close();
 });

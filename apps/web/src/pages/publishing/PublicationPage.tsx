@@ -547,11 +547,13 @@ function PublicationForm({
                   {values.tags.map((tag) => (
                     <li
                       key={tag}
-                      className="inline-flex items-center gap-1 rounded-full border border-border bg-surface px-3 py-0.5 text-xs"
+                      // A long tag breaks inside the pill, so the row never pushes the page wider.
+                      className="inline-flex max-w-full items-center gap-1 wrap-anywhere rounded-full border border-border bg-surface px-3 py-0.5 text-xs"
                     >
-                      {tag}
+                      <span>{tag}</span>
                       {!readOnly && (
                         <IconButton
+                          className="shrink-0"
                           label={t("publishing:form.tagsRemove", { tag })}
                           onClick={() => set({ tags: values.tags.filter((x) => x !== tag) })}
                         >
