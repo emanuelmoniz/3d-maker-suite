@@ -2,6 +2,7 @@ import type { ScanCatalogHit, ScanDatabaseHit } from "@3d-maker-suite/core";
 import { expect, test } from "vitest";
 import { dateInputToIso } from "../../../lib/format.ts";
 import {
+  changeOf,
   codeOf,
   editLine,
   lineFor,
@@ -347,4 +348,42 @@ test("sameSource: the same name and color of two brands are two lines", () => {
     },
   } as const;
   expect(sameSource(sameBrand, otherBrand)).toBe(false);
+});
+
+const formOf = (fields: Record<string, string>) => {
+  const f = new FormData();
+  for (const [k, v] of Object.entries(fields)) f.set(k, v);
+  return f;
+};
+const asShown = {
+  brandId: "b1",
+  materialId: "m1",
+  name: "PLA Basic",
+  colorName: "Plum",
+  colorHex: "#800080",
+  initialGrams: "1000",
+  price: "20",
+  purchased: "2026/05/02",
+};
+const pageDefaults: ScanDefaults = { price: "20", purchased: "2026/05/02", location: "" };
+
+test("changeOf: fields left as they are change nothing, and the line follows the defaults", () => {
+  const line = lineFor(databaseHit(), code);
+  const next = editLine(line, changeOf(formOf(asShown), line, {}, pageDefaults, code, false));
+  expect(next.price).toBeUndefined();
+  expect(next.purchased).toBeUndefined();
+  expect(toBatchLine(next)).toEqual(toBatchLine(line));
+});
+
+test("changeOf: a found color's changed fields go on its line", () => {
+  const line = lineFor(databaseHit());
+  const f = formOf({ ...asShown, colorName: "Dark plum", initialGrams: "750", price: "15" });
+  const next = editLine(line, changeOf(f, line, {}, pageDefaults, code, true));
+  expect(next).toMatchObject({
+    source: line.source,
+    code,
+    price: "15",
+    saveToCatalog: false,
+    spool: { colorName: "Dark plum", initialGrams: 750 },
+  });
 });

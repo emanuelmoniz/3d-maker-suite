@@ -220,6 +220,54 @@ export type LineChange = {
   saveToCatalog?: boolean;
 };
 
+/** The Brand and Material rows a window's picks named. */
+export type PickedRows = {
+  brand?: { id: string; name: string };
+  material?: { id: string; name: string };
+};
+
+/**
+ * What a window's fields (`LineFields`) change on `line`: the Edit window, and the New spool window
+ * over a color its Find filled in. The brand and material keys go in only when the pick differs
+ * from the one the fields opened with, and the price and date only when they differ from `defaults`
+ * or the line's own, so a line that follows the default goes on following it. `saveToCatalog` is
+ * read only where its checkbox shows (`canSave`).
+ */
+export const changeOf = (
+  f: FormData,
+  line: ScanLine,
+  picked: PickedRows,
+  defaults: ScanDefaults,
+  code: ScanCode | null,
+  canSave: boolean,
+): LineChange => {
+  const text = (k: string) => String(f.get(k) ?? "").trim();
+  const brandId = text("brandId") || null;
+  const brandName = picked.brand?.name ?? line.brand;
+  const materialId = text("materialId") || line.materialId;
+  const materialName = picked.material?.name ?? line.material;
+  const shown = shownOf(line, defaults);
+  const grams = text("initialGrams");
+  const price = text("price");
+  const purchased = text("purchased");
+  return {
+    ...(brandId !== line.brandId || brandName !== line.brand
+      ? { brand: brandId ? { id: brandId, name: brandName } : null }
+      : {}),
+    ...(materialId !== line.materialId || materialName !== line.material
+      ? { material: { id: materialId ?? "", name: materialName } }
+      : {}),
+    name: text("name"),
+    colorName: text("colorName"),
+    colorHex: text("colorHex"),
+    grams: grams ? Math.round(Number(grams)) : null,
+    ...(price !== shown.price ? { price } : {}),
+    ...(purchased !== shown.purchased ? { purchased } : {}),
+    code,
+    ...(canSave ? { saveToCatalog: f.has("saveToCatalog") } : {}),
+  };
+};
+
 /**
  * The one way a line changes. By its source: `catalog` and `database` — the look takes the change
  * and `spool` holds only what differs from `hit`; `manual` — brand, material, name, color name and

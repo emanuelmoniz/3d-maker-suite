@@ -96,6 +96,8 @@
     "readCodeHint": "Check it against the box: if it's wrong, scan it again or type it.",
     "findInstead": "Find the color instead",
     "findColor": "Find the color",
+    "useColor": "Use this color",
+    "filled": "The fields are filled in. Change what you need, then press Add.",
     "brand": "Brand",
     "onlyInDatabase": "From the database",
     "articleCode": "Filament code",

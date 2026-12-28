@@ -35,6 +35,14 @@ const scan = async (page: Page, code: string) => {
   await page.getByRole("button", { name: "Search", exact: true }).click();
 };
 
+/** After the New spool window's Find: the fields are filled, no line is added yet; then Add. */
+const addFound = async (page: Page) => {
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByRole("status")).toContainText("The fields are filled in.");
+  await expect(dialog.getByLabel("Color name", { exact: true })).toHaveValue("Plum");
+  await dialog.getByRole("button", { name: "Add", exact: true }).click();
+};
+
 // The button on Filament opens the page under its own name.
 test("scan: the Bulk add spools link opens the page", async ({ page }) => {
   await page.goto("/filament");
@@ -405,6 +413,7 @@ test("scan: a code not found is identified once, and the next scan finds it", as
     await pick(find.getByRole("combobox", { name: "Brand" }), "Bambu Lab");
     await find.getByLabel("Filament code", { exact: true }).fill("11204");
     await find.getByRole("button", { name: "Find", exact: true }).click();
+    await addFound(page);
     await expect(page.getByRole("row").filter({ hasText: "Plum" })).toHaveCount(1);
     await page.getByRole("button", { name: "Save 1 spool" }).click();
     await expect(page).toHaveURL(/\/filament(\?.*)?$/);
@@ -483,9 +492,19 @@ test("scan: Search with no barcode opens the window to find the color by its fil
     await expect(article).toBeVisible();
     // The database is on, though no lookup has said so yet.
     await expect(find.getByText("Add the Open Filament Database")).toHaveCount(0);
+    // A price typed before the find stays.
+    await dialog.getByLabel("Price paid", { exact: true }).fill("19.5");
     await pick(find.getByRole("combobox", { name: "Brand" }), "Bambu Lab");
     await article.fill("11204");
     await find.getByRole("button", { name: "Find", exact: true }).click();
+    await expect(dialog.getByRole("status")).toContainText("The fields are filled in.");
+    // Nothing is added yet: the fields can be changed first, and Add makes the line.
+    await expect(page.locator("tbody tr")).toHaveCount(0);
+    await expect(dialog.getByRole("textbox", { name: "Name", exact: true })).toHaveValue("Matte");
+    await expect(dialog.getByLabel("Price paid", { exact: true })).toHaveValue("19.5");
+    await dialog.getByLabel("Initial weight (g)", { exact: true }).fill("750");
+    await dialog.getByRole("button", { name: "Add", exact: true }).click();
+    await expect(page.getByRole("row").filter({ hasText: "Plum" })).toContainText("750 g");
     await expect(page.getByRole("row").filter({ hasText: "Plum" })).toHaveCount(1);
     await expect(dialog).toHaveCount(0);
     const saved = page.waitForRequest((r) => r.url().endsWith("/api/filament/spools/batch"));
@@ -495,6 +514,34 @@ test("scan: Search with no barcode opens the window to find the color by its fil
   } finally {
     await stub.close();
   }
+});
+
+// A filament code two colors share: the window lists them, and the picked one fills the fields.
+test("scan: Find lists the colors that share a filament code, and the pick fills the window", async ({
+  page,
+  app,
+}) => {
+  const first = await seedColor(app.api);
+  const { nameId } = await app.api<{ nameId: string }>("GET", `/api/filament-colors/${first.id}`);
+  const second = await app.api<{ id: string }>("POST", "/api/filament-colors", {
+    nameId,
+    colorName: "Moss",
+    colorHex: "#4a5d23",
+  });
+  for (const { id } of [first, second])
+    await app.api("POST", "/api/filament-codes", { colorId: id, kind: "article", code: "77001" });
+  await scan(page, "");
+  const dialog = page.getByRole("dialog");
+  const find = page.getByRole("region", { name: "Find the color", exact: true });
+  await pick(find.getByRole("combobox", { name: "Brand" }), "Acme");
+  await find.getByLabel("Filament code", { exact: true }).fill("77001");
+  await find.getByRole("button", { name: "Find", exact: true }).click();
+  await find.getByRole("radio", { name: /Moss/ }).check();
+  await find.getByRole("button", { name: "Use this color" }).first().click();
+  await expect(dialog.getByLabel("Color name", { exact: true })).toHaveValue("Moss");
+  await dialog.getByRole("button", { name: "Add", exact: true }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByRole("row").filter({ hasText: "Moss" })).toHaveCount(1);
 });
 
 // Suggest to the database (Step 26b): a code the copy lacks offers the action; the dialog shows the
@@ -517,6 +564,7 @@ test("scan: suggest to the database opens its editor page and marks the code", a
     await pick(find.getByRole("combobox", { name: "Brand" }), "Bambu Lab");
     await find.getByLabel("Filament code", { exact: true }).fill("11204");
     await find.getByRole("button", { name: "Find", exact: true }).click();
+    await addFound(page);
     const row = page.getByRole("row").filter({ hasText: "Plum" });
     await expect(row).toHaveCount(1);
     const suggest = row.getByRole("button", { name: "Suggest to the database", exact: true });
@@ -580,6 +628,7 @@ test("scan: offline, the suggest action isn't offered", async ({ page, app }) =>
     await pick(find.getByRole("combobox", { name: "Brand" }), "Bambu Lab");
     await find.getByLabel("Filament code", { exact: true }).fill("11204");
     await find.getByRole("button", { name: "Find", exact: true }).click();
+    await addFound(page);
     await expect(page.getByRole("row").filter({ hasText: "Plum" })).toHaveCount(1);
     await expect(page.getByRole("button", { name: "Suggest to the database" })).toBeVisible();
     // Offline: the next render reads navigator.onLine, and the action is gone (no reload: the

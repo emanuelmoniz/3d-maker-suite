@@ -18,7 +18,6 @@ import { IconButton } from "../../components/IconButton.tsx";
 import { PageHeader } from "../../components/PageHeader.tsx";
 import { SaveBar, useBack } from "../../components/SaveBar.tsx";
 import { SelectionResult } from "../../components/SelectionBar.tsx";
-import { Swatch } from "../../components/Swatch.tsx";
 import { useCan } from "../../lib/auth.ts";
 import { useFilamentBrands, useFilamentMaterials } from "../../lib/catalog.ts";
 import { textLink } from "../../lib/cx.ts";
@@ -28,8 +27,10 @@ import { lookupCode, useDatabaseOn, useSaveBatch } from "../../lib/scan.ts";
 import { SuggestDialog } from "./SuggestDialog.tsx";
 import { BulkLinesDialog } from "./scan/BulkLinesDialog.tsx";
 import { CameraScan, canUseCamera } from "./scan/CameraScan.tsx";
+import { HitPicks } from "./scan/HitPicks.tsx";
 import { LineFields } from "./scan/LineFields.tsx";
 import {
+  changeOf,
   codeOf,
   DEFAULT_GRAMS,
   DEFAULTS_STORE,
@@ -38,6 +39,7 @@ import {
   type LineChange,
   type Look,
   lineFor,
+  type PickedRows,
   readDefaults,
   readStored,
   type ScanCode,
@@ -73,10 +75,7 @@ export function ScanPage() {
   const [suggesting, setSuggesting] = useState<ScanLine | null>(null);
   const [clearing, setClearing] = useState(false);
   // The brand and material Edit picked, for the change's keys.
-  const picked = useRef<{
-    brand?: { id: string; name: string };
-    material?: { id: string; name: string };
-  }>({});
+  const picked = useRef<PickedRows>({});
   const [defaults, setDefaults] = useState<ScanDefaults>(readDefaults);
   // Step 5: a code the lookup found nowhere opens the New spool window with it; Search with an
   // empty field opens it with no code.
@@ -85,7 +84,7 @@ export function ScanPage() {
   const cameraOk = canUseCamera();
   const [which, setWhich] = useState<{
     hits: (ScanCatalogHit | ScanDatabaseHit)[];
-    code?: ScanCode;
+    code: ScanCode;
     picked: number;
   } | null>(null);
   const capable = useCapable("spools").length > 0;
@@ -172,11 +171,7 @@ export function ScanPage() {
    * remembered. The weight, price and date go on through `editLine`; the price and date only when
    * they differ from the defaults'.
    */
-  const onNewLine = (
-    f: FormData,
-    barcode: ScanCode | null,
-    pickedRows: { brand?: { id: string; name: string }; material?: { id: string; name: string } },
-  ) => {
+  const onNewLine = (f: FormData, barcode: ScanCode | null, pickedRows: PickedRows) => {
     if (!newLine) return;
     const materialId = text(f, "materialId");
     const fields = {
@@ -231,18 +226,9 @@ export function ScanPage() {
     setCode("");
   };
 
-  /** The window's find: a hit adds its line with the scanned code and closes the window. */
-  const onHit = (hit: ScanCatalogHit | ScanDatabaseHit) => {
-    if (!newLine) return;
-    addLine(lineFor(hit, newLine.code));
-    setNewLine(null);
-    setCode("");
-  };
-
-  /** Several colors have the code: the window closes and **Which one is it?** opens. */
-  const onMany = (hits: (ScanCatalogHit | ScanDatabaseHit)[]) => {
-    if (!newLine) return;
-    setWhich({ hits, code: newLine.code, picked: -1 });
+  /** The window's Add over a color its Find filled in: the line is made there, changes and all. */
+  const onFoundLine = (line: ScanLine) => {
+    addLine(line);
     setNewLine(null);
     setCode("");
   };
@@ -661,8 +647,7 @@ export function ScanPage() {
           hasDb={hasDb || databaseOn}
           admin={admin}
           onAdd={onNewLine}
-          onHit={onHit}
-          onMany={onMany}
+          onAddFound={onFoundLine}
           onCancel={() => setNewLine(null)}
         />
       )}
@@ -671,9 +656,9 @@ export function ScanPage() {
         title={t("filament:scan.which")}
         submitLabel={t("filament:scan.add")}
         submitDisabled={which === null || which.picked < 0}
-        onSubmit={(f) => {
+        onSubmit={() => {
           if (!which) return;
-          const hit = which.hits[Number(text(f, "whichHit"))];
+          const hit = which.hits[which.picked];
           if (!hit) return;
           addLine(lineFor(hit, which.code));
           setWhich(null);
@@ -682,36 +667,11 @@ export function ScanPage() {
         onCancel={() => setWhich(null)}
       >
         {which && (
-          <fieldset className="grid gap-2">
-            {which.hits.map((hit, i) => (
-              <label key={i} className="flex items-center gap-2">
-                <input
-                  type="radio"
-                  name="whichHit"
-                  value={String(i)}
-                  checked={which.picked === i}
-                  onChange={() => setWhich((w) => (w ? { ...w, picked: i } : w))}
-                />
-                <Swatch hex={hit.colorHex} />
-                <span>
-                  {hit.brand
-                    ? t("filament:spools.filamentOption", {
-                        brand: hit.brand,
-                        name: hit.name,
-                        color: hit.colorName,
-                      })
-                    : t("filament:spools.filamentOptionNoBrand", {
-                        name: hit.name,
-                        color: hit.colorName,
-                      })}
-                </span>
-                {hit.grams !== null && (
-                  <span className="text-muted">{formatWeight(hit.grams)}</span>
-                )}
-                {hit.refill && <span className="text-muted">{t("filament:scan.refill")}</span>}
-              </label>
-            ))}
-          </fieldset>
+          <HitPicks
+            hits={which.hits}
+            picked={which.picked}
+            onPick={(i) => setWhich((w) => (w ? { ...w, picked: i } : w))}
+          />
         )}
       </FormDialog>
       <FormDialog
@@ -727,34 +687,9 @@ export function ScanPage() {
             return;
           }
           setBarcodeError(undefined);
-          const brandId = text(f, "brandId") || null;
-          const brandName = picked.current.brand?.name ?? editing.brand;
-          const materialId = text(f, "materialId") || editing.materialId;
-          const materialName = picked.current.material?.name ?? editing.material;
-          const shown = shownOf(editing, defaults);
-          const price = text(f, "price");
-          const purchased = text(f, "purchased");
-          // The brand and material keys go in only when the pick differs from the one the window
-          // opened with, and the price and date only when they differ from what the window opened
-          // with, so a line that follows the default goes on following it.
-          const change = {
-            ...(brandId !== editing.brandId || brandName !== editing.brand
-              ? { brand: brandId ? { id: brandId, name: brandName } : null }
-              : {}),
-            ...(materialId !== editing.materialId || materialName !== editing.material
-              ? { material: { id: materialId ?? "", name: materialName } }
-              : {}),
-            name: text(f, "name"),
-            colorName: text(f, "colorName"),
-            colorHex: text(f, "colorHex"),
-            grams: num(text(f, "initialGrams")),
-            ...(price !== shown.price ? { price } : {}),
-            ...(purchased !== shown.purchased ? { purchased } : {}),
-            ...(code === null ? { code: null } : code ? { code } : {}),
-            ...(manage && (editing.source.kind === "catalog" || editing.source.kind === "database")
-              ? { saveToCatalog: f.has("saveToCatalog") }
-              : {}),
-          };
+          const canSave =
+            manage && (editing.source.kind === "catalog" || editing.source.kind === "database");
+          const change = changeOf(f, editing, picked.current, defaults, code, canSave);
           setLines((ls) => ls.map((l) => (l.key === editing.key ? editLine(l, change) : l)));
           setEditing(null);
         }}

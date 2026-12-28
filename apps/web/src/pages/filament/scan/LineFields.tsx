@@ -22,7 +22,9 @@ export function LineFields(props: {
   colorName: string;
   /** The Barcode field opens on the line's code, as printed. */
   code?: ScanCode;
-  initialGrams: number;
+  /** The Barcode field's text as typed, over `code`'s. */
+  barcode?: string;
+  initialGrams: number | string;
   price: string;
   purchased: string;
   required?: boolean;
@@ -103,7 +105,9 @@ export function LineFields(props: {
             inputMode="numeric"
             autoComplete="off"
             className={inputClass}
-            defaultValue={props.code ? shownCode(props.code.kind, props.code.code) : ""}
+            defaultValue={
+              props.barcode ?? (props.code ? shownCode(props.code.kind, props.code.code) : "")
+            }
           />
         )}
       </FormField>

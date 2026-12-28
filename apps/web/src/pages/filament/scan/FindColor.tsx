@@ -10,12 +10,13 @@ import { FormField, inputClass } from "../../../components/FormField.tsx";
 import { useFilamentBrands, useFilamentColors, useFilamentNames } from "../../../lib/catalog.ts";
 import { textLink } from "../../../lib/cx.ts";
 import { databaseColors, lookupCode } from "../../../lib/scan.ts";
+import { HitPicks } from "./HitPicks.tsx";
 
 /**
  * The New spool window's find part (Step 5): a closed fold above its fields holding the old panel's
  * brand, filament code and color pick. Its queries run only while the window is open (the fold
- * mounts with it). A hit calls `onHit` — the page adds its line with the scanned code and closes
- * the window; several open the page's **Which one is it?** through `onMany`. `byHand`: the window
+ * mounts with it). A hit calls `onHit`: the window fills its fields from it and stays open. Several
+ * are listed under the filament code to pick from. `byHand`: the window
  * opened without a code, so finding the color is what it is for, and the fold starts open.
  */
 export function FindColor({
@@ -23,13 +24,11 @@ export function FindColor({
   admin,
   byHand,
   onHit,
-  onMany,
 }: {
   hasDb: boolean;
   admin: boolean;
   byHand: boolean;
   onHit: (hit: ScanCatalogHit | ScanDatabaseHit) => void;
-  onMany: (hits: (ScanCatalogHit | ScanDatabaseHit)[]) => void;
 }) {
   const { t } = useTranslation();
   const [brand, setBrand] = useState("");
@@ -37,6 +36,10 @@ export function FindColor({
   const [articleNote, setArticleNote] = useState<string>();
   const [pickName, setPickName] = useState("");
   const [pickColor, setPickColor] = useState("");
+  const [many, setMany] = useState<{
+    hits: (ScanCatalogHit | ScanDatabaseHit)[];
+    picked: number;
+  }>();
   const lookup = useMutation({ mutationFn: (q: ScanLookupQuery) => lookupCode(q) });
   // The database's brands, one brand's names, its colors of one name.
   const dbBrands = useQuery({
@@ -146,6 +149,7 @@ export function FindColor({
   const onBrand = (v: string) => {
     setBrand(v);
     setArticleNote(undefined);
+    setMany(undefined);
     setPickName("");
     setPickColor("");
   };
@@ -156,16 +160,26 @@ export function FindColor({
     const q = article.trim();
     if (!brand || !q || lookup.isPending) return;
     setArticleNote(undefined);
+    setMany(undefined);
     const res = await lookup.mutateAsync({ brand, article: q }).catch(() => undefined);
     if (!res) return;
     const hits = [...res.catalog, ...res.database];
     if (!hits.length) return setArticleNote(t("filament:scan.noArticle"));
-    if (hits.length > 1) return onMany(hits);
+    if (hits.length > 1) return setMany({ hits, picked: -1 });
     const hit = hits[0];
     if (hit) onHit(hit);
   };
 
-  /** The pick: the color's line from the Catalog's color or the database's. */
+  /** One of the several colors the filament code fits. */
+  const onManyPick = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const hit = many?.hits[many.picked];
+    if (!hit) return;
+    setMany(undefined);
+    onHit(hit);
+  };
+
+  /** The pick: the Catalog's color or the database's. */
   const onPick = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const hit = pickOptions[Number(pickColor)]?.hit;
@@ -222,6 +236,19 @@ export function FindColor({
             )}
           </FormField>
         </form>
+        {many && (
+          <form className="grid gap-4" onSubmit={onManyPick}>
+            <p className="font-medium">{t("filament:scan.which")}</p>
+            <HitPicks
+              hits={many.hits}
+              picked={many.picked}
+              onPick={(picked) => setMany({ ...many, picked })}
+            />
+            <Button type="submit" disabled={many.picked < 0} className="w-fit">
+              {t("filament:scan.useColor")}
+            </Button>
+          </form>
+        )}
         <form className="grid gap-4" onSubmit={onPick}>
           <p className="font-medium">{t("filament:scan.pickColor")}</p>
           <FormField label={t("filament:scan.name")}>
@@ -243,7 +270,7 @@ export function FindColor({
             )}
           </FormField>
           <Button type="submit" disabled={!pickColor} className="w-fit">
-            {t("filament:scan.add")}
+            {t("filament:scan.useColor")}
           </Button>
         </form>
         <p className="text-muted">
