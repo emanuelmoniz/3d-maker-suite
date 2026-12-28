@@ -260,7 +260,10 @@ export function DataTable<T>({
     status?: "busy" | "failed";
   }>({ list, rows: NOTHING });
   const current = selection.list === list ? selection : { list, rows: NOTHING };
-  const selected = current.rows;
+  // Client mode: a ticked row that left `rows` (its trash icon, the page's Clear) isn't ticked any
+  // more; a server list is read from the API, so its rows can't be compared here.
+  const ids = server ? null : new Set(rows.map(rowKey));
+  const selected = ids ? new Map([...current.rows].filter(([id]) => ids.has(id))) : current.rows;
   const clearSelection = () => setSelection({ list, rows: NOTHING });
   const selectable = (r: T) => bulk?.when?.(r) ?? true;
   const toRow = (r: T): BulkRow => ({

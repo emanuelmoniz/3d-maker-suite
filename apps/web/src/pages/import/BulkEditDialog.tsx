@@ -14,10 +14,10 @@ import {
 } from "@3d-maker-suite/core";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { fieldClass } from "../../components/BulkField.tsx";
 import { Combobox } from "../../components/Combobox.tsx";
 import { FormDialog } from "../../components/FormDialog.tsx";
 import { FormField, inputClass } from "../../components/FormField.tsx";
-import { cx } from "../../lib/cx.ts";
 import { CellInput, cellOut } from "./CellInput.tsx";
 
 type Choice = BulkOption | "keep";
@@ -45,14 +45,6 @@ const CHOICES: Record<Choice, string> = {
   value: "import:edit.value",
   empty: "import:review.empty",
 };
-
-/** Until you change it a field is muted; one you changed stands out. */
-const fieldClass = (changed: boolean, disabled = false) =>
-  cx(
-    inputClass,
-    changed ? "border-accent ring-1 ring-accent" : "text-muted",
-    disabled && "opacity-50",
-  );
 
 /** What's wrong with a typed value: "required" also covers one of only spaces. */
 const valueError = (col: ImportColumn, text: string): ImportErrorCode | undefined => {

@@ -5,6 +5,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import "../i18n.ts";
 import { type Column, DataTable, type Selection } from "./DataTable.tsx";
+import { SelectionBar } from "./SelectionBar.tsx";
 
 // Step 12: a list is one line per row while it fits, else cards with labelled fields (ADR-0028).
 // jsdom lays nothing out, so the widths are faked: a list drawn as `line` is `lineWidth` wide, its
@@ -181,6 +182,41 @@ describe("DataTable layouts", () => {
     expect(layoutOf(host)).toBe("line");
     act(() => input?.blur());
     expect(layoutOf(host)).toBe("several");
+  });
+});
+
+// Step 6: a client list's ticked row that leaves `rows` isn't ticked any more, so the bar counts
+// what is left.
+describe("DataTable client selection", () => {
+  const bar: Selection<Row>["bar"] = (s) => (
+    <SelectionBar count={s.rows.length} onClear={s.clear} />
+  );
+
+  it("a ticked row that leaves the rows leaves the bar's count", () => {
+    const host = document.createElement("div");
+    document.body.append(host);
+    const root = createRoot(host);
+    roots.push(root);
+    const qc = new QueryClient();
+    const draw = (r: Row[]) =>
+      act(() =>
+        root.render(
+          <QueryClientProvider client={qc}>
+            <DataTable
+              label="Clients"
+              columns={columns}
+              rows={r}
+              rowKey={(x) => x.id}
+              select={{ can: true, name: (x) => x.name, bar }}
+            />
+          </QueryClientProvider>,
+        ),
+      );
+    draw([ana, rui]);
+    act(() => host.querySelector<HTMLInputElement>('input[aria-label="Select Ana"]')?.click());
+    expect(host.textContent).toContain("1 selected");
+    draw([rui]);
+    expect(host.textContent).not.toContain("1 selected");
   });
 });
 

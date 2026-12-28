@@ -11,18 +11,22 @@ import { ColorChip } from "../../components/ColorChip.tsx";
 import { ConfirmDialog } from "../../components/ConfirmDialog.tsx";
 import { type Column, DataTable } from "../../components/DataTable.tsx";
 import { DateInput } from "../../components/DateInput.tsx";
+import { DeleteBar } from "../../components/DeleteBar.tsx";
 import { FormDialog } from "../../components/FormDialog.tsx";
 import { FormField, inputClass } from "../../components/FormField.tsx";
 import { IconButton } from "../../components/IconButton.tsx";
 import { PageHeader } from "../../components/PageHeader.tsx";
 import { SaveBar, useBack } from "../../components/SaveBar.tsx";
+import { SelectionResult } from "../../components/SelectionBar.tsx";
 import { Swatch } from "../../components/Swatch.tsx";
 import { useCan } from "../../lib/auth.ts";
+import { useFilamentBrands, useFilamentMaterials } from "../../lib/catalog.ts";
 import { textLink } from "../../lib/cx.ts";
 import { dateInputToIso, formatWeight } from "../../lib/format.ts";
 import { useCapable } from "../../lib/integrations.ts";
 import { lookupCode, useDatabaseOn, useSaveBatch } from "../../lib/scan.ts";
 import { SuggestDialog } from "./SuggestDialog.tsx";
+import { BulkLinesDialog } from "./scan/BulkLinesDialog.tsx";
 import { CameraScan, canUseCamera } from "./scan/CameraScan.tsx";
 import { LineFields } from "./scan/LineFields.tsx";
 import {
@@ -31,6 +35,7 @@ import {
   DEFAULTS_STORE,
   EMPTY_DEFAULTS,
   editLine,
+  type LineChange,
   type Look,
   lineFor,
   readDefaults,
@@ -86,6 +91,12 @@ export function ScanPage() {
   const databaseOn = useDatabaseOn();
   const manage = useCan("catalog", "manage");
   const admin = useCan("integrations.manage");
+  const brands = useFilamentBrands().data ?? [];
+  const materials = useFilamentMaterials().data ?? [];
+  // Step 6: the ticked lines, the bulk edit window over them, and what it changed.
+  const [bulkIds, setBulkIds] = useState<string[]>([]);
+  const [bulkEditing, setBulkEditing] = useState(false);
+  const [bulkResult, setBulkResult] = useState<number | null>(null);
   const lookup = useMutation({
     mutationFn: (q: ScanLookupQuery) => lookupCode(q),
     onSuccess: (r) => setHasDb(r.hasDatabase),
@@ -265,6 +276,15 @@ export function ScanPage() {
       : t("filament:spools.filamentOptionNoBrand", { name: l.name, color: l.colorName });
 
   const total = lines.reduce((n, l) => n + l.quantity, 0);
+
+  /** The bulk edit window's Apply: one change on every ticked line; they stay ticked. */
+  const onBulkApply = (change: LineChange) => {
+    const ids = new Set(bulkIds);
+    setLines((ls) => ls.map((l) => (ids.has(l.key) ? editLine(l, change) : l)));
+    setBulkEditing(false);
+    setBulkResult(ids.size);
+  };
+
   const onSave = () => {
     if (!lines.length) return;
     save.mutate(
@@ -515,6 +535,43 @@ export function ScanPage() {
             rows={lines}
             rowKey={(l) => l.key}
             columns={columns}
+            // The lines aren't saved yet, so no right beyond the page's; the bar deletes the
+            // ticked lines from the list and offers the bulk edit window over them.
+            select={{
+              can: true,
+              name: lineName,
+              bar: (s) => (
+                <DeleteBar
+                  {...s}
+                  remove={async (ids) => {
+                    const gone = new Set(ids);
+                    setLines((ls) => ls.filter((l) => !gone.has(l.key)));
+                    return [];
+                  }}
+                  busy={false}
+                  title={t("filament:scan.deleteMany", { count: s.rows.length })}
+                  description={t("filament:scan.deleteBody")}
+                >
+                  <Button
+                    onClick={() => {
+                      setBulkIds(s.rows.map((r) => r.id));
+                      setBulkEditing(true);
+                    }}
+                  >
+                    {t("import:edit.open")}
+                  </Button>
+                </DeleteBar>
+              ),
+            }}
+            notice={
+              bulkResult !== null && (
+                <SelectionResult open onDismiss={() => setBulkResult(null)}>
+                  <p className="font-medium">
+                    {t("import:edit.result.done", { count: bulkResult })}
+                  </p>
+                </SelectionResult>
+              )
+            }
           />
         ) : (
           <p className="text-muted">{t("filament:scan.empty")}</p>
@@ -718,6 +775,17 @@ export function ScanPage() {
           />
         )}
       </FormDialog>
+      {bulkEditing && (
+        <BulkLinesDialog
+          open
+          count={bulkIds.length}
+          manage={manage}
+          brands={brands}
+          materials={materials}
+          onApply={onBulkApply}
+          onCancel={() => setBulkEditing(false)}
+        />
+      )}
       <SuggestDialog
         open={suggesting !== null}
         details={suggesting ? lineDetails(suggesting) : {}}

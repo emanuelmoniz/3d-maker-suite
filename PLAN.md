@@ -12,7 +12,7 @@ Only the plan in progress lives here. Earlier plans: 6.8.0 is in `git show bad0d
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Release 6.9.1 | Docs, push & stable release | todo | none | - | Haiku | Low | none | - |
 | 7 | Closing: the bulk add page (Steps 1 to 6), the sideways test and new screenshots | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
-| 6 | Bulk add: tick lines, then delete or edit them together | todo | Qwen | high | Sonnet | Medium | Opus | High |
+| 6 | Bulk add: tick lines, then delete or edit them together | ✅ verified | Qwen | high | Sonnet | Medium | Opus | High |
 | 5 | Bulk add: an unknown code opens a new spool window with the barcode filled in | ✅ verified | Qwen | xhigh | Sonnet | High | Opus | High |
 | 4b | Bulk add: price and purchased date on each line, and in Edit with the barcode | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 4 | Bulk add: a line's rules in one tested file (own price and date, barcode, editing) | ✅ verified | Qwen | xhigh | Sonnet | High | Opus | High |
@@ -186,7 +186,7 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 - Round 1 · verified · small fixes · the note now comes first, above the fold, with a gap before the form (`FormDialog`'s `before` gets `mb-4`); a wrong barcode shows under its field (`barcodeError`), not at the form's end; the editor e2e test now edits the line before the save · looked at the New spool window at 1280 and 390 px, light and dark, the fold open and the wrong-barcode state
 
 ### Step 6 - Bulk add: tick lines, then delete or edit them together
-**Status:** todo
+**Status:** verified
 **Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Opus · High
 **Needs:** Step 5
 **Read first:** `apps/web/src/pages/import/BulkEditDialog.tsx` (the look and the "Don't change" of every field) · `apps/web/src/components/DeleteBar.tsx` and its test · `apps/web/src/components/DataTable.tsx`, `selection`, `bulkRows` and `select` · `apps/web/src/pages/filament/scan/lines.ts`, `editLine` and `codeOf`
@@ -210,7 +210,8 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 **Commit:** `feat(filament): bulk add lines are edited and deleted together`
 **Handoff:** -
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · small fixes · the bulk edit window lists its fields in the Edit window's order (Brand, Material, Name, Color, Color name, Barcode, Initial weight, Price, Purchased); a wrong barcode marks its input `aria-invalid` · Doubts: no Add in the Brand and Material picks is right (a bulk edit picks from the Catalog), the lint failure is outside this step · looked at the bar, the window (fresh, with values set, and Apply blocked by an empty required pick), the result and the delete question at 1280 and 390 px, light and dark
 
 ### Step 7 - Closing: the bulk add page (Steps 1 to 6), the sideways test and new screenshots
 **Status:** todo

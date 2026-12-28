@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
-import { act } from "react";
+import { act, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import "../i18n.ts";
 import type { BulkRow } from "./ArchiveActions.tsx";
+import { Button } from "./Button.tsx";
 import { DeleteBar } from "./DeleteBar.tsx";
 
 // The bar over a list whose rows can only be deleted (Step 12h, shared by Settings → Tags and the
@@ -31,6 +32,7 @@ let roots: Root[] = [];
 const render = (o: {
   remove: (ids: string[]) => Promise<string[]>;
   done: (failed: string[]) => void;
+  children?: ReactNode;
 }) => {
   const host = document.createElement("div");
   document.body.append(host);
@@ -74,6 +76,16 @@ describe("DeleteBar", () => {
     });
     expect(remove).toHaveBeenCalledWith(["b1", "b2"]);
     expect(done).toHaveBeenCalledWith([]);
+  });
+
+  it("children go before Delete N", () => {
+    const host = render({
+      remove: vi.fn().mockResolvedValue([]),
+      done: vi.fn(),
+      children: <Button>Bulk edit…</Button>,
+    });
+    const order = [...host.querySelectorAll("button")].map((b) => b.textContent?.trim());
+    expect(order.indexOf("Bulk edit…")).toBeLessThan(order.indexOf("Delete 2"));
   });
 
   it("one failed: Deleted 1 of 2, its name under it, and done keeps its id ticked", async () => {

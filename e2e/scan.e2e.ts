@@ -677,6 +677,111 @@ test("scan: the default fields come first, survive a reload and go with Clear li
   await expect(page.getByLabel("Location", { exact: true })).toHaveValue("");
 });
 
+/** Three Catalog colors of "PLA Basic", each with its barcode. */
+const seedThree = async (api: Api) => {
+  const { brandId, materialId } = await seedFilament(api);
+  const name = await api<{ id: string }>("POST", "/api/filament-names", {
+    brandId,
+    materialId,
+    name: "PLA Basic",
+  });
+  for (const [colorName, colorHex, code] of [
+    ["Plum", "#950051", "6977252427500"],
+    ["Mint", "#9be2b5", "6977252427517"],
+    ["Blue", "#0000ff", "6977252427524"],
+  ] as const) {
+    const color = await api<{ id: string }>("POST", "/api/filament-colors", {
+      nameId: name.id,
+      colorName,
+      colorHex,
+    });
+    await api("POST", "/api/filament-codes", { colorId: color.id, kind: "gtin", code });
+  }
+};
+
+// Step 6: tick two lines, edit them together, and the rest stay as they were; the save keeps it.
+test("scan: bulk edit changes the ticked lines at once", async ({ page, app }) => {
+  await seedThree(app.api);
+  await scan(page, "6977252427500");
+  await scan(page, "6977252427517");
+  await scan(page, "6977252427524");
+  const rows = page.getByRole("row").filter({ hasText: "Acme" });
+  await expect(rows).toHaveCount(3);
+  await rows.filter({ hasText: "Plum" }).getByRole("checkbox").check();
+  await rows.filter({ hasText: "Mint" }).getByRole("checkbox").check();
+  await expect(page.getByText("2 selected")).toBeVisible();
+  await page.getByRole("button", { name: "Bulk edit…" }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toContainText("Bulk edit 2 rows");
+  // Every field says "Don't change", and no value control is shown.
+  const combos = dialog.getByRole("combobox");
+  const n = await combos.count();
+  for (let i = 0; i < n; i += 1) await expect(combos.nth(i)).toHaveValue("Don't change");
+  await expect(dialog.getByLabel("Value for Price paid", { exact: true })).toHaveCount(0);
+  // Price and Purchased on Set a value; Apply.
+  await pick(dialog.getByRole("combobox", { name: "Price paid", exact: true }), "Set a value");
+  await dialog.getByLabel("Value for Price paid", { exact: true }).fill("15");
+  await pick(dialog.getByRole("combobox", { name: "Purchased", exact: true }), "Set a value");
+  await dialog.getByLabel("Value for Purchased", { exact: true }).fill("2026-02-10");
+  await dialog.getByRole("button", { name: "Apply" }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByText("2 rows changed.")).toBeVisible();
+  // The third line is as it was, and the two keep their names.
+  const blue = page.getByRole("row").filter({ hasText: "Blue" });
+  await expect(blue).toContainText("Acme · PLA Basic · Blue");
+  await expect(blue.getByLabel("Price", { exact: true })).toHaveValue("");
+  await expect(page.getByRole("row").filter({ hasText: "Plum" })).toContainText(
+    "Acme · PLA Basic · Plum",
+  );
+  await expect(page.getByRole("row").filter({ hasText: "Mint" })).toContainText(
+    "Acme · PLA Basic · Mint",
+  );
+  await page.getByRole("button", { name: "Save 3 spools" }).click();
+  await expect(page).toHaveURL(/\/filament(\?.*)?$/);
+  const list = await app.api<{ items: { pricePaid: number | null; purchasedAt: string | null }[] }>(
+    "GET",
+    "/api/filament/spools",
+  );
+  expect(list.items).toHaveLength(3);
+  const priced = list.items.filter((s) => s.pricePaid === 1500);
+  expect(priced).toHaveLength(2);
+  for (const spool of priced) expect(spool.purchasedAt).toBe("2026-02-10T12:00:00.000Z");
+  expect(list.items.some((s) => s.pricePaid === null)).toBe(true);
+});
+
+// Step 6: the ticked lines go together after a question, and select all ticks every line.
+test("scan: Delete 2 drops the ticked lines, and select all ticks every line", async ({
+  page,
+  app,
+}) => {
+  await seedThree(app.api);
+  await scan(page, "6977252427500");
+  await scan(page, "6977252427517");
+  await scan(page, "6977252427524");
+  const rows = page.getByRole("row").filter({ hasText: "Acme" });
+  await rows.filter({ hasText: "Plum" }).getByRole("checkbox").check();
+  await rows.filter({ hasText: "Mint" }).getByRole("checkbox").check();
+  await expect(page.getByText("2 selected")).toBeVisible();
+  await page.getByRole("button", { name: "Delete 2" }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toContainText("Delete 2 lines from the list?");
+  await expect(dialog).toContainText(
+    "These lines aren't saved yet. Your spools and the Catalog don't change.",
+  );
+  await dialog.getByRole("button", { name: "Delete" }).click();
+  await expect(rows).toHaveCount(1);
+  // Select all ticks every line (the visible select-all: the header's in a line list).
+  await page
+    .getByLabel("Select all matching rows, on every page")
+    .filter({ visible: true })
+    .first()
+    .check();
+  await expect(page.getByText("1 selected")).toBeVisible();
+  await expect(
+    page.getByRole("row").filter({ hasText: "Blue" }).getByRole("checkbox"),
+  ).toBeChecked();
+});
+
 // The row's trash icon drops the line at once, without a question.
 test("scan: the Remove icon drops the line", async ({ page, app }) => {
   await seedColor(app.api);

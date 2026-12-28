@@ -518,7 +518,8 @@ const routes: AnyRoute[] = [
     getParentRoute: () => root,
     path: "/filament/spools/scan",
     ...access(form(at("filament", "write"), at("filament", "read"), "/filament")),
-    loader: () => loadNamespace("filament"),
+    // The bulk edit window's keys live in the import namespace (shared with the review).
+    loader: () => Promise.all(["filament", "import"].map(loadNamespace)),
     component: ScanPage,
   }),
   ...(

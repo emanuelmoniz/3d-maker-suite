@@ -322,9 +322,15 @@ Source: `apps/web/src/components/BackLink.tsx`, `HelpLink.tsx`, `SettingsLink.ts
 
 `ArchiveActions` is the one set of buttons for an item of any of the entities that can be archived (ADR-0018): Archive or Restore, and Delete, as buttons on its page or as icons in a list row (`compact`). A delete the server refuses names what uses the item (`Dependents`) and offers Archive instead. `ArchivedBadge` is the "Archived" `Badge`. `archiveColumn` is a list's actions column for those entities: the icons, and the ticked rows with `BulkBar` (**Manage** on the module).
 
-A list whose rows can only be deleted, not archived (Settings → Tags, the publishing list), takes `DataTable`'s `select` with a `DeleteBar`: the ticked rows, one secondary **Delete N**, a confirm with the list's own title and description, then one request each; the result says how many were deleted, and the ones that failed stay ticked and are named.
+A list whose rows can only be deleted, not archived (Settings → Tags, the publishing list, the bulk add list), takes `DataTable`'s `select` with a `DeleteBar`: the ticked rows, more secondary buttons of the list (`children`, before **Delete N**), one **Delete N**, a confirm with the list's own title and description, then one request each; the result says how many were deleted, and the ones that failed stay ticked and are named.
 
 Source: `apps/web/src/components/ArchiveActions.tsx`, `DeleteBar.tsx`.
+
+## Bulk edit fields
+
+`BulkField` is one field of a bulk edit form: a choices `Combobox` (**Don't change** first, muted until you change it, the accent border once changed), and the value's control under it while the choice is **Set a value**. `fieldClass` is its muted/changed classes, shared with the import review's bulk edit window. The bulk add list's window (`BulkLinesDialog`) builds every field of the Edit window this way, each on **Don't change** at first.
+
+Source: `apps/web/src/components/BulkField.tsx`, `pages/filament/scan/BulkLinesDialog.tsx`.
 
 ## List bar and selection
 

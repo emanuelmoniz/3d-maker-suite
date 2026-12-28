@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { BulkRow } from "./ArchiveActions.tsx";
 import { Button } from "./Button.tsx";
@@ -6,9 +6,10 @@ import { ConfirmDialog } from "./ConfirmDialog.tsx";
 import { SelectionBar, SelectionResult } from "./SelectionBar.tsx";
 
 /**
- * The bar over a list whose rows can only be deleted, not archived (Settings → Tags, Publishing):
- * one secondary **Delete N**, a confirm with the list's own `title` and `description`, then one
- * request each; the ones that failed stay ticked (`done`) and are named under the result.
+ * The bar over a list whose rows can only be deleted, not archived (Settings → Tags, Publishing,
+ * the bulk add list): one secondary **Delete N**, a confirm with the list's own `title` and
+ * `description`, then one request each; the ones that failed stay ticked (`done`) and are named
+ * under the result. `children`, more secondary buttons of the list, go before **Delete N**.
  */
 export function DeleteBar({
   rows,
@@ -18,6 +19,7 @@ export function DeleteBar({
   description,
   remove,
   busy,
+  children,
 }: {
   rows: BulkRow[];
   clear: () => void;
@@ -29,6 +31,8 @@ export function DeleteBar({
   /** Deletes each id with its own request; gives back the ids that failed. */
   remove: (ids: string[]) => Promise<string[]>;
   busy: boolean;
+  /** More secondary buttons of the list, before **Delete N**. */
+  children?: ReactNode;
 }) {
   const { t } = useTranslation();
   const [asking, setAsking] = useState(false);
@@ -42,6 +46,7 @@ export function DeleteBar({
   return (
     <>
       <SelectionBar count={rows.length} onClear={clear}>
+        {children}
         <Button onClick={() => setAsking(true)}>
           {t("common:bulk.actions.delete", { count: rows.length })}
         </Button>
