@@ -5,6 +5,7 @@ import { emptyEmailContent } from "../packages/core/src/schemas/emailSections.ts
 import { TAGGABLE_TYPES } from "../packages/core/src/schemas/enums.ts";
 import { expect, test } from "./fixtures.ts";
 import {
+  type Api,
   addRoots,
   asAdmin,
   filamentOf,
@@ -702,6 +703,54 @@ const LONG = "a".repeat(60);
 const LONG_MAIL = `${"b".repeat(40)}@${"c".repeat(30)}.example.com`;
 /** A valid gtin on the seeded color, so the scan list's Code field types it and finds it. */
 const SCAN_GTIN = "69012345678908";
+/** Opens the bulk add page with one line, from a Catalog color holding `SCAN_GTIN`. */
+const seedScanLine = async (page: Page) => {
+  // The page's own requests: signed in after `asAdmin` in the sweep, open without a user in the
+  // window tests below.
+  const api = ((method: string, path: string, body?: unknown) =>
+    page.request.fetch(path, { method, data: body }).then(async (r) => {
+      if (!r.ok()) throw new Error(`${method} ${path}: ${r.status()} ${await r.text()}`);
+      return r.json();
+    })) as Api;
+  // A Catalog color with the gtin of its own brand and material: the sweep's seedLong already
+  // holds "Acme" and "PLA", and a name there is taken. One hit finds it.
+  const brand = (await api("POST", "/api/filament-brands", { name: "Scan" })) as { id: string };
+  const material = (await api("POST", "/api/filament-materials", {
+    name: "Scan PLA",
+  })) as { id: string };
+  const name = (await api("POST", "/api/filament-names", {
+    brandId: brand.id,
+    materialId: material.id,
+    name: "Scan Basic",
+  })) as { id: string };
+  const color = (await api("POST", "/api/filament-colors", {
+    nameId: name.id,
+    colorName: "Scan Plum",
+    colorHex: "#950051",
+  })) as { id: string };
+  await api("POST", "/api/filament-codes", { colorId: color.id, kind: "gtin", code: SCAN_GTIN });
+  await page.goto("/filament/spools/scan");
+  await page.getByLabel("Code").fill(SCAN_GTIN);
+  await page.getByRole("button", { name: "Add", exact: true }).click();
+  // The sweep's seedLong holds this gtin on its long color too, so there the lookup finds two
+  // and **Which one is it?** opens; the window tests' seed is the only color holding it.
+  const which = page.getByRole("dialog");
+  await expect
+    .poll(
+      async () =>
+        (await table(page, "Bulk add spools").getByRole("row").count()) > 1 ||
+        (await which.isVisible()),
+    )
+    .toBe(true);
+  if (await which.isVisible()) {
+    // The sweep's line is the long color's (its values are long like the rest), so pick it.
+    await which.getByRole("radio", { name: /^a{20}/ }).check();
+    await which.getByRole("button", { name: "Add", exact: true }).click();
+  }
+  await expect
+    .poll(() => table(page, "Bulk add spools").getByRole("row").count())
+    .toBeGreaterThan(1);
+};
 
 // Every page with a list (a `<DataTable`), by route. Seeded with long values below.
 const LIST_ROUTES = [
@@ -912,13 +961,13 @@ for (const width of WIDTHS) {
     for (const route of [...LIST_ROUTES, ...itemPages]) {
       await page.goto(route);
       await page.waitForLoadState("networkidle");
-      // The scan list lives in the browser: type the seeded color's gtin so its line has long values.
+      // The scan list lives in the browser: type the seeded color's gtin so its line has long
+      // values, then tick the line (6.9.1 Step 7): the bar shows under the sticky Filters & Order
+      // card, and the page must still not scroll sideways with it.
       if (route === "/filament/spools/scan") {
-        await page.getByLabel("Code").fill(SCAN_GTIN);
-        await page.getByRole("button", { name: "Add", exact: true }).click();
-        await expect
-          .poll(() => table(page, "Bulk add spools").getByRole("row").count())
-          .toBeGreaterThan(1);
+        await seedScanLine(page);
+        await table(page, "Bulk add spools").getByRole("checkbox").first().check();
+        await expect(page.getByRole("button", { name: /^Delete \d+/ })).toBeVisible();
       }
       if (await hasHorizontalScroll(page)) bad.push(`${route}: the page`);
       for (const section of await page.locator("section[data-layout]").all()) {
@@ -941,6 +990,36 @@ for (const width of WIDTHS) {
       }
     }
     expect(bad).toEqual([]);
+  });
+}
+
+// 6.9.1 Step 7: the bulk add page's windows - Edit on a line, and Bulk edit… over the ticked
+// lines - don't scroll sideways at 390 px. One test per window, so each fails by name.
+for (const window of ["Edit", "Bulk edit"] as const) {
+  test(`bulk add: the ${window} window doesn't scroll sideways at 390 px`, async ({ page }) => {
+    await page.setViewportSize(phone);
+    await seedScanLine(page);
+    if (window === "Bulk edit") {
+      // Bulk edit works on the ticked lines: tick the line, open the bar's window.
+      await table(page, "Bulk add spools").getByRole("checkbox").first().check();
+      await page.getByRole("button", { name: "Bulk edit…" }).click();
+    } else {
+      // The line's Edit icon: its label names the line ("Edit {{name}}").
+      await page
+        .getByRole("button", { name: /^Edit / })
+        .first()
+        .click();
+    }
+    const dialog = page.getByRole("dialog");
+    await expect(dialog).toBeVisible();
+    expect(
+      await hasHorizontalScroll(page),
+      `${window}: the page behind the window scrolls sideways`,
+    ).toBe(false);
+    expect(
+      await dialog.evaluate((el) => el.scrollWidth > el.clientWidth),
+      `${window}: the window scrolls sideways`,
+    ).toBe(false);
   });
 }
 

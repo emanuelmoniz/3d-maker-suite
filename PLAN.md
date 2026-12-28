@@ -11,7 +11,7 @@ Only the plan in progress lives here. Earlier plans: 6.8.0 is in `git show bad0d
 | Step | Title | Status | Local builder | Effort | Claude builder | Effort | Verifier | Effort |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Release 6.9.1 | Docs, push & stable release | todo | none | - | Haiku | Low | none | - |
-| 7 | Closing: the bulk add page (Steps 1 to 6), the sideways test and new screenshots | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 7 | Closing: the bulk add page (Steps 1 to 6), the sideways test and new screenshots | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 6 | Bulk add: tick lines, then delete or edit them together | ✅ verified | Qwen | high | Sonnet | Medium | Opus | High |
 | 5 | Bulk add: an unknown code opens a new spool window with the barcode filled in | ✅ verified | Qwen | xhigh | Sonnet | High | Opus | High |
 | 4b | Bulk add: price and purchased date on each line, and in Edit with the barcode | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
@@ -214,7 +214,7 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 - Round 1 · verified · small fixes · the bulk edit window lists its fields in the Edit window's order (Brand, Material, Name, Color, Color name, Barcode, Initial weight, Price, Purchased); a wrong barcode marks its input `aria-invalid` · Doubts: no Add in the Brand and Material picks is right (a bulk edit picks from the Catalog), the lint failure is outside this step · looked at the bar, the window (fresh, with values set, and Apply blocked by an empty required pick), the result and the delete question at 1280 and 390 px, light and dark
 
 ### Step 7 - Closing: the bulk add page (Steps 1 to 6), the sideways test and new screenshots
-**Status:** todo
+**Status:** verified
 **Closing step:** yes (6.9.1's last step: every new 6.9.1 step goes above it, into its Needs and its Scope)
 **Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
 **Needs:** Steps 1, 2, 3, 4, 4b, 5 and 6
@@ -231,9 +231,11 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 **Checks:** `pnpm check:changed --step 7 --e2e e2e/list-cards.e2e.ts e2e/app.e2e.ts e2e/scan.e2e.ts e2e/review-bulk-edit.e2e.ts e2e/publishing.e2e.ts e2e/tags-manage.e2e.ts`, then `pnpm wiki:check --strict`
 **Done when:** the bulk add page and its windows don't scroll sideways at 390, 768, 1280 and 1440 px; `docs/images` shows the page as Steps 2 to 6 leave it; `pnpm wiki:check --strict` passes
 **Commit:** `test(filament): the bulk add page, the sideways test and new screenshots`
-**Handoff:** -
+**Handoff:**
+-
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · clean · nothing (looked at the three new screenshots at 1280 px; the 390 px sweep and window tests pass)
 
 ### Release 6.9.1 - Docs, push & stable release
 **Status:** todo

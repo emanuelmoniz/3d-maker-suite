@@ -628,6 +628,22 @@ test("wiki screenshots", async ({ page, app }) => {
       { id: "reduced", name: "VAT reduced", percent: 6 },
     ],
   });
+  // The bulk add page's shots (6.9.1 Step 7) are prepared by hand below, like the listing's
+  // cards: the defaults with a price and a date, two lines (one a date of its own, one ticked,
+  // so the bar shows), the New spool window for an unknown barcode, and the bulk edit window
+  // over the ticked lines.
+  // The two shots' colors hold one valid barcode each, so scanning a code adds its color's
+  // one line straight: no **Which one is it?** window in the pictures.
+  const blueColor = await api<{ id: string }>("POST", "/api/filament-colors", {
+    nameId: catalogName.id,
+    colorName: "Blue",
+    colorHex: "#1e88e5",
+  });
+  await api("POST", "/api/filament-codes", {
+    colorId: blueColor.id,
+    kind: "gtin",
+    code: "69012345678915",
+  });
   type Shot = [name: string, path: string];
   const shoot = async (shots: Shot[], fullPage = false) => {
     for (const [name, path] of shots) {
@@ -656,7 +672,7 @@ test("wiki screenshots", async ({ page, app }) => {
     ["accessory-edit", `/printers/accessories/${accessory.id}/edit`],
     ["maintenance-new", "/maintenance/new"],
     ["maintenance-type-edit", `/maintenance/types/${task.id}/edit`],
-    ["scan", "/filament/spools/scan"],
+    // wiki-scan leaves this plain list: the shot below prepares the page by hand.
     ["filament-settings", "/filament/settings"],
     ["catalog-printers", "/catalog/printers"],
     ["catalog-filament", "/catalog/filament"],
@@ -707,6 +723,41 @@ test("wiki screenshots", async ({ page, app }) => {
     ],
     true,
   );
+  // The bulk add page (6.9.1 Step 7), prepared by hand: the defaults' price and date, the two
+  // colors' codes adding one line each, the second line's own date, and the first line ticked,
+  // so the bar shows.
+  await page.goto("/filament/spools/scan");
+  await page.waitForLoadState("networkidle");
+  await page.getByRole("button", { name: "Default fields for bulk add" }).click();
+  const defaults = page.getByRole("region", { name: "Default fields for bulk add" });
+  await defaults.getByLabel("Price per spool", { exact: true }).fill("22.99");
+  await defaults.getByLabel("Purchased", { exact: true }).fill("2026/05/02");
+  const scanRows = page.getByRole("table", { name: "Bulk add spools" }).getByRole("row");
+  // One code per lookup: the page drops an Add while its lookup is pending, so each line's row
+  // must be there before the next code goes in (header row plus the two lines).
+  for (const [i, code] of ["69012345678908", "69012345678915"].entries()) {
+    await page.getByLabel("Code").fill(code);
+    await page.getByRole("button", { name: "Add", exact: true }).click();
+    await expect(scanRows).toHaveCount(2 + i);
+  }
+  // The second line keeps its own date; the first follows the default.
+  await scanRows.nth(2).getByLabel("Purchased", { exact: true }).fill("2026/04/18");
+  await scanRows.nth(1).getByRole("checkbox").check();
+  await expect(page.getByText("1 selected")).toBeVisible();
+  await page.screenshot({ path: `${IMAGES}/wiki-scan.png` });
+  // The New spool window (Step 5): the unknown barcode 2000000000015 opens it with its Barcode.
+  await page.getByLabel("Code").fill("2000000000015");
+  await page.getByRole("button", { name: "Add", exact: true }).click();
+  const newSpool = page.getByRole("dialog", { name: "New spool" });
+  await expect(newSpool).toBeVisible();
+  await expect(newSpool.getByLabel("Barcode", { exact: true })).toHaveValue("2000000000015");
+  await page.screenshot({ path: `${IMAGES}/wiki-scan-new.png` });
+  await newSpool.getByRole("button", { name: "Cancel" }).click();
+  // The bulk edit window (Step 6): over the ticked line, every field on "Don't change".
+  await page.getByRole("button", { name: "Bulk edit…" }).click();
+  const bulkEdit = page.getByRole("dialog");
+  await expect(bulkEdit).toContainText("Bulk edit 1 row");
+  await page.screenshot({ path: `${IMAGES}/wiki-scan-bulk-edit.png` });
   // The list on a phone (Step 18): the Prints list at 390 x 844, its cards in several lines.
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/prints");

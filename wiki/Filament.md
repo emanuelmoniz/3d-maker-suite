@@ -89,7 +89,9 @@ If the number is taken, the form says **Another spool already has this number. I
 
 ## Bulk add spools
 
-![The scan page](../docs/images/wiki-scan.png)
+![The bulk add page with the Default fields card, the Code field and two lines: the second line has its own Purchased date, and the first is ticked under the selection bar](../docs/images/wiki-scan.png)
+![The New spool window for an unknown barcode, with the barcode in its Barcode field and the Find the color instead fold above it](../docs/images/wiki-scan-new.png)
+![The Bulk edit window over the ticked lines, every field on Don't change](../docs/images/wiki-scan-bulk-edit.png)
 
 **Bulk add spools** opens a page where you type the codes on the boxes of several spools and save them all at once. It sits beside **Add spool** on the Filament page, and at the top of the add form (**Adding several? Bulk add spools**). It needs **Filament** with **Write**, as adding a spool does.
 
