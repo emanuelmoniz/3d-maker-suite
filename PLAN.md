@@ -15,7 +15,7 @@ Only the plan in progress lives here. Earlier plans: 6.8.0 is in `git show bad0d
 | 6 | Bulk add: tick lines, then delete or edit them together | todo | Qwen | high | Sonnet | Medium | Opus | High |
 | 5 | Bulk add: an unknown code opens a new spool window with the barcode filled in | todo | Qwen | xhigh | Sonnet | High | Opus | High |
 | 4b | Bulk add: price and purchased date on each line, and in Edit with the barcode | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
-| 4 | Bulk add: a line's rules in one tested file (own price and date, barcode, editing) | todo | Qwen | xhigh | Sonnet | High | Opus | High |
+| 4 | Bulk add: a line's rules in one tested file (own price and date, barcode, editing) | ✅ verified | Qwen | xhigh | Sonnet | High | Opus | High |
 | 3 | Bulk add: "Default fields for bulk add" first and folded, and icons for a line's actions | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 2 | "Scan codes" is now "Bulk add spools": the button, the page and the guide | ✅ verified | Qwen | low | Haiku | Low | Sonnet | Medium |
 | 1 | Bulk add: each line can have its own price and purchased date (API) | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
@@ -109,7 +109,7 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 - Round 1 · verified · clean · nothing (diff, checks and e2e re-run; screens not opened in a browser, covered by the e2e specs)
 
 ### Step 4 - Bulk add: a line's rules in one tested file (own price and date, barcode, editing)
-**Status:** todo
+**Status:** verified
 **Local builder:** Qwen · xhigh · **Claude builder:** Sonnet · High · **Verifier:** Opus · High
 **Needs:** Steps 1 and 3
 **Read first:** `apps/web/src/pages/filament/ScanPage.tsx`, everything above `export function ScanPage` and the `onSubmit` of the Edit `FormDialog` · `packages/core/src/services/filamentCodes.ts`, `parseCode` · `apps/server/src/routes/filamentSpoolBatch.ts` (what it does with `source`, `spool` and `saveToCatalog`)
@@ -134,7 +134,8 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 **Commit:** `refactor(filament): the bulk add list's rules in one tested file`
 **Handoff:** -
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · small fixes · `editLine` dropped a line's `initialGrams` when `grams` was absent, now keeps it; tests for every source's color and brand change, a weight kept, and a database brand not in the Catalog; no screen changed (refactor), e2e covers the page
 
 ### Step 4b - Bulk add: price and purchased date on each line, and in Edit with the barcode
 **Status:** todo

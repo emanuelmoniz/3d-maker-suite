@@ -1,9 +1,4 @@
-import type {
-  ScanCatalogHit,
-  ScanDatabaseHit,
-  ScanLookupQuery,
-  SpoolBatchLine,
-} from "@3d-maker-suite/core";
+import type { ScanCatalogHit, ScanDatabaseHit, ScanLookupQuery } from "@3d-maker-suite/core";
 import { docsUrl } from "@3d-maker-suite/core";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
@@ -39,176 +34,27 @@ import { databaseColors, lookupCode, useDatabaseOn, useSaveBatch } from "../../l
 import { CatalogSelect } from "./CatalogSelect.tsx";
 import { SuggestDialog } from "./SuggestDialog.tsx";
 import { CameraScan, canUseCamera } from "./scan/CameraScan.tsx";
+import {
+  DEFAULT_GRAMS,
+  DEFAULTS_STORE,
+  EMPTY_DEFAULTS,
+  editLine,
+  type Look,
+  lineFor,
+  readDefaults,
+  readStored,
+  type ScanCode,
+  type ScanDefaults,
+  type ScanLine,
+  STORE,
+  sameSource,
+  toBatchLine,
+} from "./scan/lines.ts";
 import { PhotoScan } from "./scan/PhotoScan.tsx";
 
-/** The scanned code a line adds to its color (a catalog hit's color already has it: no code). */
-type ScanCode = NonNullable<SpoolBatchLine["code"]>;
-
-/** Where a line's color comes from: the Catalog's color, a database's, one filled in by hand, or none. */
-type ScanSource =
-  | { kind: "catalog"; colorId: string }
-  | {
-      kind: "database";
-      integrationId: string;
-      brand: string;
-      material: string;
-      name: string;
-      colorName: string;
-    }
-  | { kind: "manual"; manual: ManualSource }
-  | { kind: "none" };
-
-/** What the "fill in by hand" form holds: brand by id or name, material, name, color name and hex. */
-type ManualSource = Extract<SpoolBatchLine["source"], { manual: unknown }>["manual"];
-
-/** What a line shows of its filament. */
-type Look = {
-  brand: string;
-  brandId: string | null;
-  material: string;
-  materialId: string | null;
-  name: string;
-  colorName: string;
-  colorHex: string;
-};
-
-/**
- * One line of the scan list: its source, the code, how many, and what Edit changed. The line shows
- * its current look; `hit` keeps the one the lookup found, so `spool` holds only what Edit changed.
- */
-type ScanLine = Look & {
-  key: string;
-  source: ScanSource;
-  code?: ScanCode;
-  quantity: number;
-  hit: Look;
-  /** The weight the box says; the spool starts at 1,000 g unless Edit says otherwise. */
-  grams: number | null;
-  /** What Edit changed on the color, only the changed fields. */
-  spool?: SpoolBatchLine["spool"];
-  saveToCatalog?: boolean;
-  /** The line's code was suggested to the database (Step 26b): the save stamps it. */
-  suggested?: boolean;
-};
-
-const STORE = "scan-list";
-const DEFAULTS_STORE = "scan-defaults";
-const DEFAULT_GRAMS = 1000;
 const text = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 const num = (v: string, scale = 1) => (v ? Math.round(Number(v) * scale) : null);
 const clampQty = (v: string) => Math.min(50, Math.max(1, Math.round(Number(v) || 1)));
-
-/** The list lives in the browser until it is saved or cleared. */
-const readStored = (): ScanLine[] => {
-  try {
-    const raw = sessionStorage.getItem(STORE);
-    return raw ? (JSON.parse(raw) as ScanLine[]) : [];
-  } catch {
-    return [];
-  }
-};
-
-/** The fields every spool of the list gets; they live in the browser the way the list does. */
-type ScanDefaults = { purchased: string; price: string; location: string };
-
-const EMPTY_DEFAULTS: ScanDefaults = { purchased: "", price: "", location: "" };
-
-const readDefaults = (): ScanDefaults => {
-  try {
-    const raw = sessionStorage.getItem(DEFAULTS_STORE);
-    return raw ? (JSON.parse(raw) as ScanDefaults) : EMPTY_DEFAULTS;
-  } catch {
-    return EMPTY_DEFAULTS;
-  }
-};
-
-/** Two lines are the same spool source: the Catalog's color, the database's five names, or a hand's fields. */
-const sameSource = (a: ScanSource, b: ScanSource) => {
-  if (a.kind !== b.kind) return false;
-  if (a.kind === "catalog") return b.kind === "catalog" && a.colorId === b.colorId;
-  if (a.kind === "database")
-    return (
-      b.kind === "database" &&
-      a.integrationId === b.integrationId &&
-      a.brand === b.brand &&
-      a.material === b.material &&
-      a.name === b.name &&
-      a.colorName === b.colorName
-    );
-  if (a.kind === "manual")
-    return (
-      b.kind === "manual" &&
-      a.manual.materialId === b.manual.materialId &&
-      a.manual.name === b.manual.name &&
-      a.manual.colorName === b.manual.colorName &&
-      a.manual.colorHex === b.manual.colorHex
-    );
-  return false;
-};
-
-const lookOf = (hit: ScanCatalogHit | ScanDatabaseHit): Look => ({
-  brand: hit.brand,
-  brandId: hit.brandId,
-  material: hit.material,
-  materialId: hit.materialId,
-  name: hit.name,
-  colorName: hit.colorName,
-  colorHex: hit.colorHex,
-});
-
-const fromCatalog = (hit: ScanCatalogHit): ScanLine => ({
-  key: crypto.randomUUID(),
-  source: { kind: "catalog", colorId: hit.colorId },
-  quantity: 1,
-  ...lookOf(hit),
-  hit: lookOf(hit),
-  grams: hit.grams,
-});
-
-const fromDatabase = (hit: ScanDatabaseHit, code: ScanCode): ScanLine => ({
-  key: crypto.randomUUID(),
-  source: {
-    kind: "database",
-    integrationId: hit.integrationId,
-    brand: hit.brand,
-    material: hit.material,
-    name: hit.name,
-    colorName: hit.colorName,
-  },
-  code,
-  quantity: 1,
-  ...lookOf(hit),
-  hit: lookOf(hit),
-  grams: hit.grams,
-});
-
-const toBatchLine = (l: ScanLine): SpoolBatchLine => ({
-  quantity: l.quantity,
-  ...(l.code ? { code: l.code } : {}),
-  source:
-    l.source.kind === "catalog"
-      ? { colorId: l.source.colorId }
-      : l.source.kind === "database"
-        ? {
-            database: {
-              integrationId: l.source.integrationId,
-              brand: l.source.brand,
-              material: l.source.material,
-              name: l.source.name,
-              colorName: l.source.colorName,
-            },
-          }
-        : l.source.kind === "manual"
-          ? { manual: l.source.manual }
-          : { none: true },
-  spool: l.spool ?? {},
-  ...(l.saveToCatalog === undefined ? {} : { saveToCatalog: l.saveToCatalog }),
-  ...(l.suggested ? { suggested: true } : {}),
-});
-
-/** A line from a lookup's hit: the Catalog's color, or the database's with the code to add. */
-const lineFor = (hit: ScanCatalogHit | ScanDatabaseHit, code: ScanCode): ScanLine =>
-  "integrationId" in hit ? fromDatabase(hit, code) : { ...fromCatalog(hit), code };
 
 /**
  * Bulk add spools: type a code, look it up in the Catalog and
@@ -226,8 +72,11 @@ export function ScanPage() {
   const [editing, setEditing] = useState<ScanLine | null>(null);
   const [suggesting, setSuggesting] = useState<ScanLine | null>(null);
   const [clearing, setClearing] = useState(false);
-  // The brand and material names Edit picked, for the line's title.
-  const picked = useRef<{ brand?: string; material?: string }>({});
+  // The brand and material Edit picked, for the change's keys.
+  const picked = useRef<{
+    brand?: { id: string; name: string };
+    material?: { id: string; name: string };
+  }>({});
   const [defaults, setDefaults] = useState<ScanDefaults>(readDefaults);
   // Step 24b: a code the lookup found nowhere is identified here, once.
   const [panel, setPanel] = useState<ScanCode | null>(null);
@@ -1001,39 +850,25 @@ export function ScanPage() {
         onCancel={() => setEditing(null)}
         onSubmit={(f) => {
           if (!editing) return;
-          // The line shows the form; only what differs from the lookup's hit goes on its spool.
           const brandId = text(f, "brandId") || null;
-          const look: Look = {
-            brandId,
-            brand: brandId ? (picked.current.brand ?? editing.brand) : "",
-            materialId: text(f, "materialId") || editing.materialId,
-            material: picked.current.material ?? editing.material,
+          const brandName = picked.current.brand?.name ?? editing.brand;
+          const materialId = text(f, "materialId") || editing.materialId;
+          const materialName = picked.current.material?.name ?? editing.material;
+          // The brand and material keys go in only when the pick differs from the one the window opened with.
+          const change = {
+            ...(brandId !== editing.brandId || brandName !== editing.brand
+              ? { brand: brandId ? { id: brandId, name: brandName } : null }
+              : {}),
+            ...(materialId !== editing.materialId || materialName !== editing.material
+              ? { material: { id: materialId ?? "", name: materialName } }
+              : {}),
             name: text(f, "name"),
             colorName: text(f, "colorName"),
             colorHex: text(f, "colorHex"),
+            grams: num(text(f, "initialGrams")),
+            ...(manage ? { saveToCatalog: f.has("saveToCatalog") } : {}),
           };
-          const { hit } = editing;
-          const spool: SpoolBatchLine["spool"] = {};
-          if (look.brandId !== hit.brandId) spool.brandId = look.brandId;
-          if (look.materialId && look.materialId !== hit.materialId)
-            spool.materialId = look.materialId;
-          if (look.name !== hit.name) spool.name = look.name || null;
-          if (look.colorName !== hit.colorName) spool.colorName = look.colorName || null;
-          if (look.colorHex !== hit.colorHex) spool.colorHex = look.colorHex;
-          const grams = num(text(f, "initialGrams"));
-          if (grams !== null && grams !== DEFAULT_GRAMS) spool.initialGrams = grams;
-          setLines((ls) =>
-            ls.map((l) =>
-              l.key === editing.key
-                ? {
-                    ...l,
-                    ...look,
-                    spool: Object.keys(spool).length ? spool : undefined,
-                    saveToCatalog: manage ? f.has("saveToCatalog") : undefined,
-                  }
-                : l,
-            ),
-          );
+          setLines((ls) => ls.map((l) => (l.key === editing.key ? editLine(l, change) : l)));
           setEditing(null);
         }}
       >
@@ -1046,7 +881,7 @@ export function ScanPage() {
               addLabel={t("filament:catalog.brands.add")}
               defaultValue={editing.brandId}
               onPick={(row) => {
-                picked.current.brand = row?.name;
+                picked.current.brand = row ? { id: row.id, name: row.name } : undefined;
               }}
             />
             <CatalogSelect
@@ -1057,7 +892,7 @@ export function ScanPage() {
               required
               defaultValue={editing.materialId}
               onPick={(row) => {
-                picked.current.material = row?.name;
+                picked.current.material = row ? { id: row.id, name: row.name } : undefined;
               }}
             />
             <FormField label={t("filament:spools.filamentName")}>
