@@ -111,6 +111,7 @@ test("clients: resizing the window, Order moves under Filters before the filters
   page,
   app,
 }) => {
+  test.slow(); // Over 70 widths, each measured twice: about 30 s on a fast PC.
   for (const [name, mobile, email] of [
     ["Ana Pereira", "911111111", "ana@example.com"],
     ["Rui Costa", "922222222", "rui@example.com"],

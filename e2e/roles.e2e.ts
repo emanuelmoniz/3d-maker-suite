@@ -22,6 +22,7 @@ const signInAs = async (page: Page, email: string) => {
 test("roles: viewer and editor see only what they can do; logs show the actor", async ({
   page,
 }) => {
+  test.slow(); // Three accounts, every page of the menu each: about 25 s on a fast PC.
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/");
 

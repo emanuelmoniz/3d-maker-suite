@@ -28,11 +28,19 @@ const seedColor = async (api: Api) => {
   return color;
 };
 
-/** Opens the scan page and adds one code through the field's Search button. */
+/** Opens the scan page and looks one code up through the field's Search button. */
 const scan = async (page: Page, code: string) => {
   await page.goto("/filament/spools/scan");
   await page.getByLabel("Enter barcode manually", { exact: true }).fill(code);
   await page.getByRole("button", { name: "Search", exact: true }).click();
+};
+
+/** `scan` for codes that each add a line: the next one reloads the page, so wait for the line. */
+const scanLines = async (page: Page, codes: string[]) => {
+  for (const [i, code] of codes.entries()) {
+    await scan(page, code);
+    await expect(page.locator("tbody tr")).toHaveCount(i + 1);
+  }
 };
 
 /** After the New spool window's Find: the fields are filled, no line is added yet; then Add. */
@@ -790,9 +798,7 @@ const seedThree = async (api: Api) => {
 // Step 6: tick two lines, edit them together, and the rest stay as they were; the save keeps it.
 test("scan: bulk edit changes the ticked lines at once", async ({ page, app }) => {
   await seedThree(app.api);
-  await scan(page, "6977252427500");
-  await scan(page, "6977252427517");
-  await scan(page, "6977252427524");
+  await scanLines(page, ["6977252427500", "6977252427517", "6977252427524"]);
   const rows = page.getByRole("row").filter({ hasText: "Acme" });
   await expect(rows).toHaveCount(3);
   await rows.filter({ hasText: "Plum" }).getByRole("checkbox").check();
@@ -843,9 +849,7 @@ test("scan: Delete 2 drops the ticked lines, and select all ticks every line", a
   app,
 }) => {
   await seedThree(app.api);
-  await scan(page, "6977252427500");
-  await scan(page, "6977252427517");
-  await scan(page, "6977252427524");
+  await scanLines(page, ["6977252427500", "6977252427517", "6977252427524"]);
   const rows = page.getByRole("row").filter({ hasText: "Acme" });
   await rows.filter({ hasText: "Plum" }).getByRole("checkbox").check();
   await rows.filter({ hasText: "Mint" }).getByRole("checkbox").check();
