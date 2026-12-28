@@ -195,7 +195,7 @@ const lineFor = (hit: ScanCatalogHit | ScanDatabaseHit, code: ScanCode): ScanLin
   "integrationId" in hit ? fromDatabase(hit, code) : { ...fromCatalog(hit), code };
 
 /**
- * Scan codes to add several spools at once (Step 24): type a code, look it up in the Catalog and
+ * Bulk add spools: type a code, look it up in the Catalog and
  * the filament databases, and one line per hit; the list is saved in one batch.
  */
 export function ScanPage() {

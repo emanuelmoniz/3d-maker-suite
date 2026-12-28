@@ -67,9 +67,9 @@
     "addCodesSkip": "Not now"
   },
   "scan": {
-    "title": "Scan codes",
-    "link": "Scan codes",
-    "linkHint": "Adding several? Scan their codes",
+    "title": "Bulk add spools",
+    "link": "Bulk add spools",
+    "linkHint": "Adding several? Bulk add spools",
     "code": "Code",
     "codeHint": "The barcode on the box, or the filament code printed on the label.",
     "add": "Add",

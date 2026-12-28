@@ -87,11 +87,11 @@ On an existing spool the remaining weight is not on the form. Change it with [**
 
 If the number is taken, the form says **Another spool already has this number. It may be archived.** Any other failure says **Couldn't save the spool.**
 
-## Scan codes to add spools
+## Bulk add spools
 
 ![The scan page](../docs/images/wiki-scan.png)
 
-**Scan codes** opens a page where you type the codes on the boxes of several spools and save them all at once. It sits beside **Add spool** on the Filament page, and at the top of the add form (**Adding several? Scan their codes**). It needs **Filament** with **Write**, as adding a spool does.
+**Bulk add spools** opens a page where you type the codes on the boxes of several spools and save them all at once. It sits beside **Add spool** on the Filament page, and at the top of the add form (**Adding several? Bulk add spools**). It needs **Filament** with **Write**, as adding a spool does.
 
 1. Type a code in **Code** — the barcode on the box, or the filament code printed on the label — and press **Add** (Enter adds too). The code is looked up in your Catalog's colors first, then in the [Open Filament Database](Open-Filament-Database.md) if you added it. Nothing about the code leaves your server.
    Instead of typing, two buttons under the field read the code for you:

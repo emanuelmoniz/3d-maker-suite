@@ -917,7 +917,7 @@ for (const width of WIDTHS) {
         await page.getByLabel("Code").fill(SCAN_GTIN);
         await page.getByRole("button", { name: "Add", exact: true }).click();
         await expect
-          .poll(() => table(page, "Scan codes").getByRole("row").count())
+          .poll(() => table(page, "Bulk add spools").getByRole("row").count())
           .toBeGreaterThan(1);
       }
       if (await hasHorizontalScroll(page)) bad.push(`${route}: the page`);

@@ -17,7 +17,7 @@ Only the plan in progress lives here. Earlier plans: 6.8.0 is in `git show bad0d
 | 4b | Bulk add: price and purchased date on each line, and in Edit with the barcode | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 4 | Bulk add: a line's rules in one tested file (own price and date, barcode, editing) | todo | Qwen | xhigh | Sonnet | High | Opus | High |
 | 3 | Bulk add: "Default fields for bulk add" first and folded, and icons for a line's actions | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
-| 2 | "Scan codes" is now "Bulk add spools": the button, the page and the guide | todo | Qwen | low | Haiku | Low | Sonnet | Medium |
+| 2 | "Scan codes" is now "Bulk add spools": the button, the page and the guide | ✅ verified | Qwen | low | Haiku | Low | Sonnet | Medium |
 | 1 | Bulk add: each line can have its own price and purchased date (API) | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 
 <!-- steps:end -->
@@ -62,7 +62,7 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 - Round 1 · verified · clean · nothing (no screen changed)
 
 ### Step 2 - "Scan codes" is now "Bulk add spools": the button, the page and the guide
-**Status:** todo
+**Status:** verified
 **Local builder:** Qwen · low · **Claude builder:** Haiku · Low · **Verifier:** Sonnet · Medium
 **Needs:** none
 **Read first:** `apps/web/src/locales/en/filament.json`, `scan` · `wiki/Filament.md`, "Scan codes to add spools" · `docs/wiki-guide.md`, the route map rules
@@ -79,9 +79,12 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 **Checks:** `pnpm check:changed --step 2 --e2e e2e/scan.e2e.ts`, then `pnpm wiki:check`
 **Done when:** the button, the page and the guide say **Bulk add spools**; the page's Help link opens the renamed section; nothing says "Scan codes" any more
 **Commit:** `feat(filament): "Scan codes" is now "Bulk add spools"`
-**Handoff:** -
+**Handoff:**
+- -
+
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · clean · nothing (label-only change; no screen layout touched, screenshots are Step 7)
 
 ### Step 3 - Bulk add: "Default fields for bulk add" first and folded, and icons for a line's actions
 **Status:** todo

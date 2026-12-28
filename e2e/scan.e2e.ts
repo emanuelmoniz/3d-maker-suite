@@ -35,6 +35,14 @@ const scan = async (page: Page, code: string) => {
   await page.getByRole("button", { name: "Add", exact: true }).click();
 };
 
+// The button on Filament opens the page under its own name.
+test("scan: the Bulk add spools link opens the page", async ({ page }) => {
+  await page.goto("/filament");
+  await page.getByRole("link", { name: "Bulk add spools" }).click();
+  await expect(page).toHaveURL(/\/filament\/spools\/scan$/);
+  await expect(page.getByRole("heading", { level: 1, name: "Bulk add spools" })).toBeVisible();
+});
+
 // The list, the same code again, the shared fields and the one save.
 test("scan: codes add lines, the same code again asks, and the list saves at once", async ({
   page,
