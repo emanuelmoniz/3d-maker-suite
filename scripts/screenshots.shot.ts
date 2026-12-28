@@ -736,8 +736,8 @@ test("wiki screenshots", async ({ page, app }) => {
   // One code per lookup: the page drops an Add while its lookup is pending, so each line's row
   // must be there before the next code goes in (header row plus the two lines).
   for (const [i, code] of ["69012345678908", "69012345678915"].entries()) {
-    await page.getByLabel("Code").fill(code);
-    await page.getByRole("button", { name: "Add", exact: true }).click();
+    await page.getByLabel("Enter barcode manually").fill(code);
+    await page.getByRole("button", { name: "Search", exact: true }).click();
     await expect(scanRows).toHaveCount(2 + i);
   }
   // The second line keeps its own date; the first follows the default.
@@ -746,8 +746,8 @@ test("wiki screenshots", async ({ page, app }) => {
   await expect(page.getByText("1 selected")).toBeVisible();
   await page.screenshot({ path: `${IMAGES}/wiki-scan.png` });
   // The New spool window (Step 5): the unknown barcode 2000000000015 opens it with its Barcode.
-  await page.getByLabel("Code").fill("2000000000015");
-  await page.getByRole("button", { name: "Add", exact: true }).click();
+  await page.getByLabel("Enter barcode manually").fill("2000000000015");
+  await page.getByRole("button", { name: "Search", exact: true }).click();
   const newSpool = page.getByRole("dialog", { name: "New spool" });
   await expect(newSpool).toBeVisible();
   await expect(newSpool.getByLabel("Barcode", { exact: true })).toHaveValue("2000000000015");

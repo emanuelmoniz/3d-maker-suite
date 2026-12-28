@@ -730,8 +730,8 @@ const seedScanLine = async (page: Page) => {
   })) as { id: string };
   await api("POST", "/api/filament-codes", { colorId: color.id, kind: "gtin", code: SCAN_GTIN });
   await page.goto("/filament/spools/scan");
-  await page.getByLabel("Code").fill(SCAN_GTIN);
-  await page.getByRole("button", { name: "Add", exact: true }).click();
+  await page.getByLabel("Enter barcode manually").fill(SCAN_GTIN);
+  await page.getByRole("button", { name: "Search", exact: true }).click();
   // The sweep's seedLong holds this gtin on its long color too, so there the lookup finds two
   // and **Which one is it?** opens; the window tests' seed is the only color holding it.
   const which = page.getByRole("dialog");

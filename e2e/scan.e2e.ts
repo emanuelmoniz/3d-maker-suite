@@ -28,11 +28,11 @@ const seedColor = async (api: Api) => {
   return color;
 };
 
-/** Opens the scan page and adds one code through the field's Add button. */
+/** Opens the scan page and adds one code through the field's Search button. */
 const scan = async (page: Page, code: string) => {
   await page.goto("/filament/spools/scan");
-  await page.getByLabel("Code", { exact: true }).fill(code);
-  await page.getByRole("button", { name: "Add", exact: true }).click();
+  await page.getByLabel("Enter barcode manually", { exact: true }).fill(code);
+  await page.getByRole("button", { name: "Search", exact: true }).click();
 };
 
 // The button on Filament opens the page under its own name.
@@ -436,7 +436,9 @@ test("scan: an unknown code opens the New spool window with its barcode", async 
   // Cancel adds no line and keeps what was typed in the Code field.
   await dialog.getByRole("button", { name: "Cancel" }).click();
   await expect(page.getByRole("row")).toHaveCount(0);
-  await expect(page.getByLabel("Code", { exact: true })).toHaveValue(UNKNOWN_GTIN);
+  await expect(page.getByLabel("Enter barcode manually", { exact: true })).toHaveValue(
+    UNKNOWN_GTIN,
+  );
   // Filled in and added: the line has the code.
   await scan(page, UNKNOWN_GTIN);
   await pick(dialog.getByRole("combobox", { name: "Material" }), "PLA");
@@ -546,7 +548,7 @@ test("scan: offline, the suggest action isn't offered", async ({ page, app }) =>
     // Offline: the next render reads navigator.onLine, and the action is gone (no reload: the
     // page itself is served from the local server).
     await page.context().setOffline(true);
-    await page.getByLabel("Code", { exact: true }).fill(" ");
+    await page.getByLabel("Enter barcode manually", { exact: true }).fill(" ");
     await expect(page.getByRole("button", { name: "Suggest to the database" })).toHaveCount(0);
     await page.context().setOffline(false);
   } finally {
@@ -659,9 +661,9 @@ test("scan: the default fields come first, survive a reload and go with Clear li
   await seedColor(app.api);
   await scan(page, "6977252427500");
   const fold = page.getByRole("button", { name: "Default fields for bulk add" });
-  // The first card: above the Code form.
+  // The first card: above the barcode form.
   const foldBox = await fold.boundingBox();
-  const codeBox = await page.getByLabel("Code", { exact: true }).boundingBox();
+  const codeBox = await page.getByLabel("Enter barcode manually", { exact: true }).boundingBox();
   expect(foldBox !== null && codeBox !== null && foldBox.y < codeBox.y).toBe(true);
   // Closed at first: its fields are not shown.
   await expect(page.getByLabel("Location", { exact: true })).toBeHidden();
@@ -800,7 +802,7 @@ test("scan: no sideways scroll at 390 px", async ({ page, app }) => {
   expect(await hasHorizontalScroll(page)).toBe(false);
 });
 
-// Take a photo (Step 25): a picture of the box's Code 128 adds its line, as typing it does.
+// Take a photo and Upload a photo (Step 25): a picture of the box's Code 128 adds its line, as typing it does.
 test("scan: a photo of the barcode adds the line", async ({ page, app }) => {
   await seedColor(app.api);
   // The writer lives in the web app's dependencies; its wasm loads from node_modules.
@@ -812,10 +814,45 @@ test("scan: a photo of the barcode adds the line", async ({ page, app }) => {
   const file = test.info().outputPath("code128.png");
   writeFileSync(file, Buffer.from(await (out.image as Blob).arrayBuffer()));
   await page.goto("/filament/spools/scan");
-  await expect(page.getByRole("button", { name: "Take a photo" })).toBeVisible();
-  // The button opens a hidden file input; Playwright hands the file to that input.
-  await page.locator("input[type=file]").setInputFiles(file);
+  await expect(page.getByRole("button", { name: "Upload a photo" })).toBeVisible();
+  // The three buttons sit in one row, above the field.
+  const top = async (name: string) =>
+    (await page.getByRole("button", { name, exact: true }).boundingBox())?.y;
+  const row1 = await top("Scan with camera");
+  expect(await top("Take a photo")).toBe(row1);
+  expect(await top("Upload a photo")).toBe(row1);
+  expect(row1).toBeLessThan((await top("Search")) ?? 0);
+  // Each button opens its own file input; only Take a photo's asks a phone for its camera.
+  const pick = async (name: string) => {
+    const chooser = page.waitForEvent("filechooser");
+    await page.getByRole("button", { name }).click();
+    return chooser;
+  };
+  const take = await pick("Take a photo");
+  expect(await take.element().getAttribute("capture")).toBe("environment");
+  await take.setFiles(file);
   const row = page.getByRole("row").filter({ hasText: "Plum" });
   await expect(row).toHaveCount(1);
   await expect(row).toContainText("Acme · PLA Basic · Plum");
+  // The same picture uploaded is read too: its code is in the list already.
+  const upload = await pick("Upload a photo");
+  expect(await upload.element().getAttribute("capture")).toBeNull();
+  await upload.setFiles(file);
+  await expect(
+    page.getByText("This code is already in the list. Add one more spool?"),
+  ).toBeVisible();
+});
+
+test("scan: an address that isn't secure offers the two photo buttons, not the live camera", async ({
+  page,
+  app,
+}) => {
+  void app;
+  await page.addInitScript(() =>
+    Object.defineProperty(window, "isSecureContext", { value: false }),
+  );
+  await page.goto("/filament/spools/scan");
+  await expect(page.getByRole("button", { name: "Take a photo" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Upload a photo" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Scan with camera" })).toHaveCount(0);
 });

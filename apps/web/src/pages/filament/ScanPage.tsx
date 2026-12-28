@@ -477,6 +477,29 @@ export function ScanPage() {
             </FormField>
           </div>
         </Collapsible>
+        {/* The page's main way in is the live camera; without a secure address, a photo. */}
+        <PhotoScan onCode={add} primary={!cameraOk}>
+          {cameraOk && !camera && (
+            <Button variant="primary" onClick={() => setCamera(true)}>
+              <ScanBarcode aria-hidden="true" className="size-4" />
+              {t("filament:scan.camera")}
+            </Button>
+          )}
+        </PhotoScan>
+        {!cameraOk && (
+          <p className="text-muted">
+            {t("filament:scan.httpsHint")}{" "}
+            <a
+              href={docsUrl("Public-Access")}
+              target="_blank"
+              rel="noreferrer"
+              className={textLink}
+            >
+              {t("filament:scan.httpsLink")}
+            </a>
+          </p>
+        )}
+        {camera && <CameraScan onCode={add} onClose={() => setCamera(false)} />}
         <form
           className="grid gap-4 sm:max-w-md"
           onSubmit={(e) => {
@@ -500,35 +523,12 @@ export function ScanPage() {
                   autoComplete="off"
                 />
                 <Button type="submit" busy={lookup.isPending} className="shrink-0">
-                  {t("filament:scan.add")}
+                  {t("filament:scan.search")}
                 </Button>
               </div>
             )}
           </FormField>
         </form>
-        <div className="flex flex-wrap items-center gap-2">
-          {cameraOk && !camera && (
-            <Button onClick={() => setCamera(true)}>
-              <ScanBarcode aria-hidden="true" className="size-4" />
-              {t("filament:scan.camera")}
-            </Button>
-          )}
-          <PhotoScan onCode={add} />
-        </div>
-        {!cameraOk && (
-          <p className="text-muted">
-            {t("filament:scan.httpsHint")}{" "}
-            <a
-              href={docsUrl("Public-Access")}
-              target="_blank"
-              rel="noreferrer"
-              className={textLink}
-            >
-              {t("filament:scan.httpsLink")}
-            </a>
-          </p>
-        )}
-        {camera && <CameraScan onCode={add} onClose={() => setCamera(false)} />}
         {lines.length ? (
           <DataTable
             label={t("filament:scan.title")}

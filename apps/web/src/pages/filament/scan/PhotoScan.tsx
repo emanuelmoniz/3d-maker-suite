@@ -1,5 +1,5 @@
-import { Camera } from "lucide-react";
-import { type PointerEvent, useRef, useState } from "react";
+import { Camera, ImageUp } from "lucide-react";
+import { type ChangeEvent, type PointerEvent, type ReactNode, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "../../../components/Button.tsx";
 
@@ -34,13 +34,24 @@ async function pixelsOf(file: File): Promise<{ image: ImageData; url: string } |
 }
 
 /**
- * Take a photo (Step 25, item 4), the one camera on plain HTTP: the photo is searched whole, in
- * bands and in its center; nothing found, the user drags a box around the barcode and Decode
- * reads just that box.
+ * A photo of the barcode (Step 25, item 4), which works on plain HTTP too. **Take a photo** opens a
+ * phone's camera app, **Upload a photo** picks a picture it already has. The photo is searched
+ * whole, in bands and in its center; nothing found, the user drags a box around the barcode and
+ * Decode reads just that box. `children` are buttons drawn before the two, in the same row.
  */
-export function PhotoScan({ onCode }: { onCode: (text: string) => Promise<void> }) {
+export function PhotoScan({
+  onCode,
+  primary,
+  children,
+}: {
+  onCode: (text: string) => Promise<void>;
+  /** **Take a photo** is the page's main button: there is no live camera. */
+  primary?: boolean;
+  children?: ReactNode;
+}) {
   const { t } = useTranslation();
-  const input = useRef<HTMLInputElement>(null);
+  const takeInput = useRef<HTMLInputElement>(null);
+  const uploadInput = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [photo, setPhoto] = useState<{ image: ImageData; url: string } | null>(null);
   const [box, setBox] = useState<Box | null>(null);
@@ -93,26 +104,38 @@ export function PhotoScan({ onCode }: { onCode: (text: string) => Promise<void> 
     height: `${Math.abs(box.y1 - box.y0) * 100}%`,
   };
 
+  const fileInput = {
+    accept: "image/*",
+    className: "sr-only",
+    tabIndex: -1,
+    "aria-hidden": true,
+    onChange: (e: ChangeEvent<HTMLInputElement>) => {
+      const file = e.target.files?.[0];
+      e.target.value = "";
+      if (file) void onFile(file);
+    },
+  };
+
   return (
     <>
-      <Button onClick={() => input.current?.click()} busy={busy && !photo}>
-        <Camera aria-hidden="true" className="size-4" />
-        {t("filament:scan.photo")}
-      </Button>
-      <input
-        ref={input}
-        type="file"
-        accept="image/*"
-        capture="environment"
-        className="sr-only"
-        tabIndex={-1}
-        aria-hidden
-        onChange={(e) => {
-          const file = e.target.files?.[0];
-          e.target.value = "";
-          if (file) void onFile(file);
-        }}
-      />
+      <div className="flex flex-wrap items-center gap-2">
+        {children}
+        <Button
+          variant={primary ? "primary" : "secondary"}
+          onClick={() => takeInput.current?.click()}
+          busy={busy && !photo}
+        >
+          <Camera aria-hidden="true" className="size-4" />
+          {t("filament:scan.takePhoto")}
+        </Button>
+        <Button onClick={() => uploadInput.current?.click()} busy={busy && !photo}>
+          <ImageUp aria-hidden="true" className="size-4" />
+          {t("filament:scan.uploadPhoto")}
+        </Button>
+        {/* `capture` is what sends a phone straight to its camera; a computer ignores it. */}
+        <input type="file" {...fileInput} ref={takeInput} capture="environment" />
+        <input type="file" {...fileInput} ref={uploadInput} />
+      </div>
       {photo && (
         <div className="grid w-full gap-3 sm:max-w-md">
           <p>{t("filament:scan.markBox")}</p>
