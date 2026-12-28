@@ -249,7 +249,8 @@ export const spoolInputSchema = spoolSchema
  * Several spools at once (Step 23b, the scan list's save): `lines` are saved in order, in one
  * transaction. A line says where its color comes from (`source`), the `code` the scan read (added
  * to that color), how many spools (`quantity`) and what to change on them (`spool`); the batch's
- * purchase date, price (per spool) and location go on every spool.
+ * purchase date, price (per spool) and location are the default every spool gets, a line's own
+ * `pricePaid` and `purchasedAt` win over them, and `null` on a line means none.
  */
 const scanSpoolFieldsSchema = z.object({
   brandId: id.nullable().optional(),
@@ -262,6 +263,8 @@ const scanSpoolFieldsSchema = z.object({
 
 const spoolBatchLineSchema = z.object({
   quantity: z.number().int().min(1).max(50),
+  pricePaid: spoolSchema.shape.pricePaid.optional(),
+  purchasedAt: spoolSchema.shape.purchasedAt.optional(),
   code: z
     .object({ kind: filamentCodeSchema.shape.kind, code: z.string().trim().min(1).max(200) })
     .optional(),

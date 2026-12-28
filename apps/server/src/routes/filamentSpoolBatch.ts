@@ -365,8 +365,12 @@ export const spoolBatchRoutes =
                 colorId: color?.id ?? null,
                 initialGrams,
                 remainingGrams: initialGrams,
-                pricePaid: req.body.pricePaid ?? null,
-                purchasedAt: req.body.purchasedAt ?? null,
+                pricePaid:
+                  line.pricePaid !== undefined ? line.pricePaid : (req.body.pricePaid ?? null),
+                purchasedAt:
+                  line.purchasedAt !== undefined
+                    ? line.purchasedAt
+                    : (req.body.purchasedAt ?? null),
                 location: req.body.location ?? null,
               });
               ids.push(row.id);

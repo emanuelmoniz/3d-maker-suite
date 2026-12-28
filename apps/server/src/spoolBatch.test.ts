@@ -203,6 +203,40 @@ describe("POST /api/filament/spools/batch (Step 23b)", () => {
     ]);
   });
 
+  it("a line's own price and purchased date win over the batch's; null means none", async () => {
+    const { color } = galaxy();
+    const res = await post({
+      purchasedAt: "2026-12-01T00:00:00.000Z",
+      pricePaid: 2199,
+      lines: [
+        { quantity: 2, source: { colorId: color.id } },
+        {
+          quantity: 1,
+          pricePaid: 1850,
+          purchasedAt: "2026-12-20T00:00:00.000Z",
+          source: { colorId: color.id },
+        },
+        { quantity: 1, pricePaid: null, purchasedAt: null, source: { colorId: color.id } },
+      ],
+    });
+    expect(res.statusCode, res.body).toBe(201);
+    const body = res.json() as SpoolBatchResult;
+    expect(body.spools).toHaveLength(4);
+    for (const s of body.spools.slice(0, 2))
+      expect(s).toMatchObject({ pricePaid: 2199, purchasedAt: "2026-12-01T00:00:00.000Z" });
+    expect(body.spools[2]).toMatchObject({
+      pricePaid: 1850,
+      purchasedAt: "2026-12-20T00:00:00.000Z",
+    });
+    expect(body.spools[3]).toMatchObject({ pricePaid: null, purchasedAt: null });
+
+    const negative = await post({
+      lines: [{ quantity: 1, pricePaid: -1, source: { colorId: color.id } }],
+    });
+    expect(negative.statusCode).toBe(400);
+    expect(db.select().from(schema.spools).all()).toHaveLength(4);
+  });
+
   it("a suggested line stamps suggestedAt on the code it adds; PATCH sets it on a saved code", async () => {
     const { color } = galaxy();
     const res = await post({

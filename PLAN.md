@@ -18,7 +18,7 @@ Only the plan in progress lives here. Earlier plans: 6.8.0 is in `git show bad0d
 | 4 | Bulk add: a line's rules in one tested file (own price and date, barcode, editing) | todo | Qwen | xhigh | Sonnet | High | Opus | High |
 | 3 | Bulk add: "Default fields for bulk add" first and folded, and icons for a line's actions | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 2 | "Scan codes" is now "Bulk add spools": the button, the page and the guide | todo | Qwen | low | Haiku | Low | Sonnet | Medium |
-| 1 | Bulk add: each line can have its own price and purchased date (API) | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 1 | Bulk add: each line can have its own price and purchased date (API) | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 
 <!-- steps:end -->
 
@@ -42,7 +42,7 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 ## Steps
 
 ### Step 1 - Bulk add: each line can have its own price and purchased date (API)
-**Status:** todo
+**Status:** verified
 **Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
 **Needs:** none
 **Read first:** `packages/core/src/schemas/filament.ts`, from the comment "Several spools at once" to `spoolBatchResultSchema` · `apps/server/src/routes/filamentSpoolBatch.ts`, the `createSpool` call at the end · `apps/server/src/spoolBatch.test.ts`, its first test and `databaseLine`
@@ -58,7 +58,8 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 **Commit:** `feat(filament): a price and purchased date per line of the spool batch`
 **Handoff:** -
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · clean · nothing (no screen changed)
 
 ### Step 2 - "Scan codes" is now "Bulk add spools": the button, the page and the guide
 **Status:** todo
