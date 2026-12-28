@@ -210,7 +210,7 @@ A modal yes/no about one named thing: a title that asks, one sentence that says 
 - Title names the thing: "Archive {{name}}?". The description says the result, not "Are you sure?".
 - Buttons at the bottom right: Cancel (secondary), then the action: `primary`, or `danger` when it destroys data.
 - The action is `busy` while it runs and the dialog closes when it ends (`onSettled`); an error shows inside as `role="alert"`.
-- For a small form, `FormDialog` / `AddDialog` (`max-w-dialog-md`, 30rem; `wide` is `max-w-dialog-lg`).
+- For a small form, `FormDialog` / `AddDialog` (`max-w-dialog-md`, 30rem; `wide` is `max-w-dialog-lg`). `FormDialog`'s `before` draws content above its form, for content with forms of its own (the New spool window's **Find the color instead** fold).
 
 Source: `apps/web/src/components/ConfirmDialog.tsx`.
 

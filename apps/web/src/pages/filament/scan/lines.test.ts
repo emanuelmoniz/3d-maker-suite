@@ -268,6 +268,43 @@ test("editLine: code null removes it, another clears suggested, the same keeps b
   expect(same.suggested).toBe(true);
 });
 
+test("editLine: the New spool window's manual line, with a price of its own and with none", () => {
+  // What the window's Add builds: the base line, then the weight, price, date and code on it.
+  const base: ScanLine = {
+    key: "w1",
+    source: {
+      kind: "manual",
+      manual: {
+        brandId: "b1",
+        materialId: "m1",
+        name: "PLA Basic",
+        colorName: "Plum",
+        colorHex: "#808080",
+      },
+    },
+    quantity: 1,
+    ...look,
+    hit: look,
+    grams: null,
+  };
+  // Untouched defaults: no price or date of its own (the defaults apply), the scanned code on it.
+  const plain = editLine(base, { grams: 1000, code });
+  expect(plain.price).toBe(undefined);
+  expect(plain.purchased).toBe(undefined);
+  expect(shownOf(plain, defaults())).toEqual({ price: "20", purchased: "" });
+  expect(plain.code).toEqual(code);
+  expect(plain.spool).toBe(undefined);
+  // Its own price and date, and the weight the box says.
+  const own = editLine(base, { grams: 750, price: "18.5", purchased: "2026-12-04", code });
+  expect(own.price).toBe("18.5");
+  expect(own.purchased).toBe("2026-12-04");
+  expect(own.spool?.initialGrams).toBe(750);
+  const batch = toBatchLine(own);
+  expect(batch.pricePaid).toBe(1850);
+  expect(batch.purchasedAt).toBe(dateInputToIso("2026-12-04"));
+  expect(batch.code).toEqual(code);
+});
+
 test("editLine: price, purchased and saveToCatalog take the change's texts", () => {
   expect(editLine(catalogLine, { price: "18.5" }).price).toBe("18.5");
   expect(editLine(catalogLine, { purchased: "" }).purchased).toBe("");

@@ -369,8 +369,8 @@ test("scan: a shared gtin asks which color, and the picked one is made in the Ca
   }
 });
 
-// A code found nowhere: the panel identifies it once by brand and filament code, and the next
-// scan of the scanned code finds it in the Catalog.
+// A code found nowhere: the New spool window opens with it; the fold finds the color by brand and
+// filament code, and the next scan of the scanned code finds it in the Catalog.
 test("scan: a code not found is identified once, and the next scan finds it", async ({
   page,
   app,
@@ -390,18 +390,21 @@ test("scan: a code not found is identified once, and the next scan finds it", as
       filamentBrands: ["Bambu Lab"],
     });
     await scan(page, "6977252427500");
-    await expect(page.getByText("Code not found")).toBeVisible();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog).toContainText("New spool");
     // Typed as 13 digits, stored as 14, shown as 13 (ADR-0029).
-    await expect(page.getByText("The app read 6977252427500.")).toBeVisible();
+    await expect(dialog.getByLabel("Barcode", { exact: true })).toHaveValue("6977252427500");
     await expect(
-      page.getByText("Check it against the box: if it's wrong, scan it again or type it."),
+      dialog.getByText(
+        "Nothing has this code yet. Fill in the spool once; the next scan finds it.",
+      ),
     ).toBeVisible();
-    await expect(
-      page.getByText("Tell the app what it is once; the next scan finds it."),
-    ).toBeVisible();
-    await pick(page.getByRole("combobox", { name: "Brand" }), "Bambu Lab");
-    await page.getByLabel("Filament code", { exact: true }).fill("11204");
-    await page.getByRole("button", { name: "Find", exact: true }).click();
+    await dialog.getByRole("button", { name: "Find the color instead" }).click();
+    // The window has a Brand and a Name of its own: the fold's are inside its region.
+    const find = page.getByRole("region", { name: "Find the color instead" });
+    await pick(find.getByRole("combobox", { name: "Brand" }), "Bambu Lab");
+    await find.getByLabel("Filament code", { exact: true }).fill("11204");
+    await find.getByRole("button", { name: "Find", exact: true }).click();
     await expect(page.getByRole("row").filter({ hasText: "Plum" })).toHaveCount(1);
     await page.getByRole("button", { name: "Save 1 spool" }).click();
     await expect(page).toHaveURL(/\/filament(\?.*)?$/);
@@ -422,6 +425,39 @@ test("scan: a code not found is identified once, and the next scan finds it", as
 // can appear in the bundled copy at any release.
 const UNKNOWN_GTIN = "2000000000015";
 
+// Step 5: an unknown barcode opens the New spool window with its barcode; its Add puts the line in
+// the list, the same code again asks for one more spool, and after the save the next scan finds it.
+test("scan: an unknown code opens the New spool window with its barcode", async ({ page }) => {
+  await page.request.post("/api/filament-materials", { data: { name: "PLA" } });
+  await scan(page, UNKNOWN_GTIN);
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toContainText("New spool");
+  await expect(dialog.getByLabel("Barcode", { exact: true })).toHaveValue(UNKNOWN_GTIN);
+  // Cancel adds no line and keeps what was typed in the Code field.
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  await expect(page.getByRole("row")).toHaveCount(0);
+  await expect(page.getByLabel("Code", { exact: true })).toHaveValue(UNKNOWN_GTIN);
+  // Filled in and added: the line has the code.
+  await scan(page, UNKNOWN_GTIN);
+  await pick(dialog.getByRole("combobox", { name: "Material" }), "PLA");
+  // The fold's pick form also has a Name: the window's is its textbox.
+  await dialog.getByRole("textbox", { name: "Name", exact: true }).fill("Test name");
+  await dialog.getByLabel("Color name", { exact: true }).fill("Teal");
+  await dialog.getByRole("button", { name: "Add", exact: true }).click();
+  const row = page.getByRole("row").filter({ hasText: "Teal" });
+  await expect(row).toHaveCount(1);
+  // The same code again asks for one more spool, not for everything again.
+  await scan(page, UNKNOWN_GTIN);
+  await expect(dialog).toContainText("This code is already in the list. Add one more spool?");
+  await dialog.getByRole("button", { name: "Confirm" }).click();
+  await expect(row.getByLabel("Quantity", { exact: true })).toHaveValue("2");
+  // The save keeps the code: the next scan finds the color at once.
+  await page.getByRole("button", { name: "Save 2 spools" }).click();
+  await expect(page).toHaveURL(/\/filament(\?.*)?$/);
+  await scan(page, UNKNOWN_GTIN);
+  await expect(page.getByRole("row").filter({ hasText: "Teal" })).toHaveCount(1);
+});
+
 // Suggest to the database (Step 26b): a code the copy lacks offers the action; the dialog shows the
 // public notice and the details, the editor page's link, and pressing it marks the code suggested.
 test("scan: suggest to the database opens its editor page and marks the code", async ({
@@ -435,10 +471,13 @@ test("scan: suggest to the database opens its editor page and marks the code", a
       config: { host: stub.host },
     });
     await scan(page, UNKNOWN_GTIN);
-    await expect(page.getByText("Code not found")).toBeVisible();
-    await pick(page.getByRole("combobox", { name: "Brand" }), "Bambu Lab");
-    await page.getByLabel("Filament code", { exact: true }).fill("11204");
-    await page.getByRole("button", { name: "Find", exact: true }).click();
+    const win = page.getByRole("dialog");
+    await expect(win.getByLabel("Barcode", { exact: true })).toHaveValue(UNKNOWN_GTIN);
+    await win.getByRole("button", { name: "Find the color instead" }).click();
+    const find = page.getByRole("region", { name: "Find the color instead" });
+    await pick(find.getByRole("combobox", { name: "Brand" }), "Bambu Lab");
+    await find.getByLabel("Filament code", { exact: true }).fill("11204");
+    await find.getByRole("button", { name: "Find", exact: true }).click();
     const row = page.getByRole("row").filter({ hasText: "Plum" });
     await expect(row).toHaveCount(1);
     const suggest = row.getByRole("button", { name: "Suggest to the database", exact: true });
@@ -495,10 +534,13 @@ test("scan: offline, the suggest action isn't offered", async ({ page, app }) =>
       config: { host: stub.host },
     });
     await scan(page, UNKNOWN_GTIN);
-    await expect(page.getByText("Code not found")).toBeVisible();
-    await pick(page.getByRole("combobox", { name: "Brand" }), "Bambu Lab");
-    await page.getByLabel("Filament code", { exact: true }).fill("11204");
-    await page.getByRole("button", { name: "Find", exact: true }).click();
+    const win = page.getByRole("dialog");
+    await expect(win.getByLabel("Barcode", { exact: true })).toHaveValue(UNKNOWN_GTIN);
+    await win.getByRole("button", { name: "Find the color instead" }).click();
+    const find = page.getByRole("region", { name: "Find the color instead" });
+    await pick(find.getByRole("combobox", { name: "Brand" }), "Bambu Lab");
+    await find.getByLabel("Filament code", { exact: true }).fill("11204");
+    await find.getByRole("button", { name: "Find", exact: true }).click();
     await expect(page.getByRole("row").filter({ hasText: "Plum" })).toHaveCount(1);
     await expect(page.getByRole("button", { name: "Suggest to the database" })).toBeVisible();
     // Offline: the next render reads navigator.onLine, and the action is gone (no reload: the
@@ -535,49 +577,62 @@ const asEditor = async (page: Page) => {
   });
 };
 
-// An Editor without the right to manage: no Fill in by hand, but Add without a color saves.
+// An Editor without the right to manage: the window says nobody can add the color, and its Add
+// saves the spool without one.
 test("scan: an editor adds a spool without a color when nothing fits", async ({ page }) => {
   // The material in no-users mode, before the accounts exist.
   await page.request.post("/api/filament-materials", { data: { name: "PLA" } });
   await asEditor(page);
   await scan(page, "6977252427500");
-  await expect(page.getByText("Fill in by hand")).toHaveCount(0);
-  const withoutColor = page.getByRole("button", { name: "Add without a color", exact: true });
-  await expect(withoutColor).toBeVisible();
-  // The form's own fields: the pick form also has a Name and a Color.
-  const form = page
-    .locator("form")
-    .filter({ has: page.getByRole("button", { name: "Add without a color", exact: true }) });
-  await pick(form.getByRole("combobox", { name: "Material" }), "PLA");
-  await form.getByLabel("Name", { exact: true }).fill("Test name");
-  await form.getByLabel("Color name", { exact: true }).fill("Teal");
-  await withoutColor.click();
-  await expect(page.getByRole("row").filter({ hasText: "Teal" })).toHaveCount(1);
+  const dialog = page.getByRole("dialog");
+  await expect(
+    dialog.getByText(
+      "Nobody can add this color without the right to manage the Catalog. You can still add the spool: its code won't be remembered.",
+    ),
+  ).toBeVisible();
+  await pick(dialog.getByRole("combobox", { name: "Material" }), "PLA");
+  await dialog.getByRole("textbox", { name: "Name", exact: true }).fill("Test name");
+  await dialog.getByLabel("Color name", { exact: true }).fill("Teal");
+  await dialog.getByRole("button", { name: "Add", exact: true }).click();
+  const row = page.getByRole("row").filter({ hasText: "Teal" });
+  await expect(row).toHaveCount(1);
+  // The line edits like any other before the save.
+  await row.getByRole("button", { name: "Edit Test name · Teal" }).click();
+  await dialog.getByLabel("Initial weight (g)", { exact: true }).fill("750");
+  await dialog.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(row).toContainText("750 g");
   await page.getByRole("button", { name: "Save 1 spool" }).click();
   await expect(page).toHaveURL(/\/filament(\?.*)?$/);
   const list = await page.request
     .get("/api/filament/spools")
-    .then((r) => r.json() as Promise<{ items: { colorId: string | null }[] }>);
+    .then(
+      (r) => r.json() as Promise<{ items: { colorId: string | null; initialGrams: number }[] }>,
+    );
   expect(list.items).toHaveLength(1);
   expect(list.items[0].colorId).toBeNull();
+  expect(list.items[0].initialGrams).toBe(750);
 });
 
-// Without the database: the panel offers to add it (with the right) or asks an administrator.
-test("scan: without the database the panel offers to add it", async ({ page }) => {
+// Without the database: the window's fold offers to add it (with the right) or asks an administrator.
+test("scan: without the database the window offers to add it", async ({ page }) => {
   await scan(page, "6977252427500");
+  await page.getByRole("dialog").getByRole("button", { name: "Find the color instead" }).click();
+  const find = page.getByRole("region", { name: "Find the color instead" });
   await expect(
-    page.getByText("Add the Open Filament Database to find the codes of most brands."),
+    find.getByText("Add the Open Filament Database to find the codes of most brands."),
   ).toBeVisible();
-  const link = page.getByRole("link", { name: "Add it in Integrations", exact: true });
+  const link = find.getByRole("link", { name: "Add it in Integrations", exact: true });
   await expect(link).toBeVisible();
   await expect(link).toHaveAttribute("href", "/settings/integrations#ofd");
   // An editor is asked instead.
   await asEditor(page);
   await scan(page, "6977252427500");
+  await page.getByRole("dialog").getByRole("button", { name: "Find the color instead" }).click();
+  const editorFind = page.getByRole("region", { name: "Find the color instead" });
   await expect(
-    page.getByText("Ask an administrator to add the Open Filament Database integration."),
+    editorFind.getByText("Ask an administrator to add the Open Filament Database integration."),
   ).toBeVisible();
-  await expect(page.getByRole("link", { name: "Add it in Integrations" })).toHaveCount(0);
+  await expect(editorFind.getByRole("link", { name: "Add it in Integrations" })).toHaveCount(0);
 });
 
 // A barcode whose check digit is wrong: the message under the field.

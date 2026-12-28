@@ -13,7 +13,7 @@ Only the plan in progress lives here. Earlier plans: 6.8.0 is in `git show bad0d
 | Release 6.9.1 | Docs, push & stable release | todo | none | - | Haiku | Low | none | - |
 | 7 | Closing: the bulk add page (Steps 1 to 6), the sideways test and new screenshots | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 6 | Bulk add: tick lines, then delete or edit them together | todo | Qwen | high | Sonnet | Medium | Opus | High |
-| 5 | Bulk add: an unknown code opens a new spool window with the barcode filled in | todo | Qwen | xhigh | Sonnet | High | Opus | High |
+| 5 | Bulk add: an unknown code opens a new spool window with the barcode filled in | ✅ verified | Qwen | xhigh | Sonnet | High | Opus | High |
 | 4b | Bulk add: price and purchased date on each line, and in Edit with the barcode | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 4 | Bulk add: a line's rules in one tested file (own price and date, barcode, editing) | ✅ verified | Qwen | xhigh | Sonnet | High | Opus | High |
 | 3 | Bulk add: "Default fields for bulk add" first and folded, and icons for a line's actions | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
@@ -162,7 +162,7 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 - Round 1 · verified · clean · nothing (screens not opened in a browser; e2e covers the 390 px no-sideways scroll)
 
 ### Step 5 - Bulk add: an unknown code opens a new spool window with the barcode filled in
-**Status:** todo
+**Status:** verified
 **Local builder:** Qwen · xhigh · **Claude builder:** Sonnet · High · **Verifier:** Opus · High
 **Needs:** Step 4b
 **Read first:** `apps/web/src/pages/filament/ScanPage.tsx`: `add`, `onFind`, `onBrand`, `onPick`, `onHand`, `closePanel`, the options built for the panel, and the `Section` with `filament:scan.notFoundTitle` · `apps/web/src/pages/filament/scan/LineFields.tsx` and `lines.ts` · `apps/web/src/components/FormDialog.tsx` · `apps/web/src/pages/filament/scan/CameraScan.tsx` (how it calls `onCode`)
@@ -182,7 +182,8 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 **Commit:** `feat(filament): an unknown code opens a new spool window with its barcode`
 **Handoff:** -
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · small fixes · the note now comes first, above the fold, with a gap before the form (`FormDialog`'s `before` gets `mb-4`); a wrong barcode shows under its field (`barcodeError`), not at the form's end; the editor e2e test now edits the line before the save · looked at the New spool window at 1280 and 390 px, light and dark, the fold open and the wrong-barcode state
 
 ### Step 6 - Bulk add: tick lines, then delete or edit them together
 **Status:** todo

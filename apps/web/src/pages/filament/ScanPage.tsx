@@ -1,14 +1,13 @@
 import type { ScanCatalogHit, ScanDatabaseHit, ScanLookupQuery } from "@3d-maker-suite/core";
 import { docsUrl } from "@3d-maker-suite/core";
-import { useMutation, useQuery } from "@tanstack/react-query";
-import { Link, useNavigate } from "@tanstack/react-router";
+import { useMutation } from "@tanstack/react-query";
+import { useNavigate } from "@tanstack/react-router";
 import { Pencil, ScanBarcode, Send, Trash2 } from "lucide-react";
-import { type FormEvent, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { Button } from "../../components/Button.tsx";
 import { Collapsible } from "../../components/Collapsible.tsx";
 import { ColorChip } from "../../components/ColorChip.tsx";
-import { Combobox, type ComboOption } from "../../components/Combobox.tsx";
 import { ConfirmDialog } from "../../components/ConfirmDialog.tsx";
 import { type Column, DataTable } from "../../components/DataTable.tsx";
 import { DateInput } from "../../components/DateInput.tsx";
@@ -17,21 +16,12 @@ import { FormField, inputClass } from "../../components/FormField.tsx";
 import { IconButton } from "../../components/IconButton.tsx";
 import { PageHeader } from "../../components/PageHeader.tsx";
 import { SaveBar, useBack } from "../../components/SaveBar.tsx";
-import { Section } from "../../components/Section.tsx";
 import { Swatch } from "../../components/Swatch.tsx";
 import { useCan } from "../../lib/auth.ts";
-import {
-  useFilamentBrands,
-  useFilamentColors,
-  useFilamentMaterials,
-  useFilamentNames,
-} from "../../lib/catalog.ts";
 import { textLink } from "../../lib/cx.ts";
-import { shownCode } from "../../lib/filamentCodes.ts";
 import { dateInputToIso, formatWeight } from "../../lib/format.ts";
 import { useCapable } from "../../lib/integrations.ts";
-import { databaseColors, lookupCode, useDatabaseOn, useSaveBatch } from "../../lib/scan.ts";
-import { CatalogSelect } from "./CatalogSelect.tsx";
+import { lookupCode, useDatabaseOn, useSaveBatch } from "../../lib/scan.ts";
 import { SuggestDialog } from "./SuggestDialog.tsx";
 import { CameraScan, canUseCamera } from "./scan/CameraScan.tsx";
 import { LineFields } from "./scan/LineFields.tsx";
@@ -53,6 +43,7 @@ import {
   shownOf,
   toBatchLine,
 } from "./scan/lines.ts";
+import { NewLineDialog } from "./scan/NewLineDialog.tsx";
 import { PhotoScan } from "./scan/PhotoScan.tsx";
 
 const text = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
@@ -82,8 +73,8 @@ export function ScanPage() {
     material?: { id: string; name: string };
   }>({});
   const [defaults, setDefaults] = useState<ScanDefaults>(readDefaults);
-  // Step 24b: a code the lookup found nowhere is identified here, once.
-  const [panel, setPanel] = useState<ScanCode | null>(null);
+  // Step 5: a code the lookup found nowhere opens the New spool window with it.
+  const [newLine, setNewLine] = useState<ScanCode | null>(null);
   const [camera, setCamera] = useState(false);
   const cameraOk = canUseCamera();
   const [which, setWhich] = useState<{
@@ -91,11 +82,6 @@ export function ScanPage() {
     code: ScanCode;
     picked: number;
   } | null>(null);
-  const [brand, setBrand] = useState("");
-  const [article, setArticle] = useState("");
-  const [articleNote, setArticleNote] = useState<string>();
-  const [pickName, setPickName] = useState("");
-  const [pickColor, setPickColor] = useState("");
   const capable = useCapable("spools").length > 0;
   const databaseOn = useDatabaseOn();
   const manage = useCan("catalog", "manage");
@@ -105,26 +91,6 @@ export function ScanPage() {
     onSuccess: (r) => setHasDb(r.hasDatabase),
   });
   const save = useSaveBatch();
-  // The panel's picks: the database's brands, one brand's names, its colors of one name.
-  const dbBrands = useQuery({
-    queryKey: ["scan", "db-brands"],
-    queryFn: () => databaseColors({}),
-    enabled: panel !== null,
-  });
-  const dbNames = useQuery({
-    queryKey: ["scan", "db-names", brand],
-    queryFn: () => databaseColors({ brand }),
-    enabled: panel !== null && !!brand,
-  });
-  const dbColors = useQuery({
-    queryKey: ["scan", "db-colors", brand, pickName],
-    queryFn: () => databaseColors({ brand, name: pickName }),
-    enabled: panel !== null && !!brand && !!pickName,
-  });
-  const catalogBrands = useFilamentBrands().data ?? [];
-  const catalogNames = useFilamentNames().data ?? [];
-  const catalogColors = useFilamentColors().data ?? [];
-  const materials = useFilamentMaterials().data ?? [];
 
   useEffect(() => {
     try {
@@ -145,92 +111,6 @@ export function ScanPage() {
     }
   }, [defaults]);
 
-  /** The panel's Brand: the Catalog's brands, the database's merged by name, database-only marked. */
-  const brandOptions: ComboOption[] = [];
-  const seenBrands = new Set<string>();
-  for (const b of catalogBrands) {
-    if (b.archivedAt) continue;
-    seenBrands.add(b.name.toLowerCase());
-    brandOptions.push({ value: b.name, label: b.name });
-  }
-  const dbBrandNames = dbBrands.data && "brands" in dbBrands.data ? dbBrands.data.brands : [];
-  for (const name of dbBrandNames) {
-    if (!seenBrands.has(name.toLowerCase()))
-      brandOptions.push({ value: name, label: name, group: t("filament:scan.onlyInDatabase") });
-  }
-
-  /** The panel's Name: the brand's names in the Catalog and the database, merged by name. */
-  const nameOptions: ComboOption[] = [];
-  const seenNames = new Set<string>();
-  const lowerBrand = brand.toLowerCase();
-  for (const n of catalogNames) {
-    if (n.archivedAt || n.brand.toLowerCase() !== lowerBrand) continue;
-    seenNames.add(n.name.toLowerCase());
-    nameOptions.push({ value: n.name, label: n.name });
-  }
-  const dbNamesOfBrand = dbNames.data && "names" in dbNames.data ? dbNames.data.names : [];
-  for (const name of dbNamesOfBrand) {
-    if (!seenNames.has(name.toLowerCase())) nameOptions.push({ value: name, label: name });
-  }
-
-  /** The panel's Color: the picked name's colors, the Catalog's first, swatches on each. */
-  const pickOptions: (ComboOption & { hit: ScanCatalogHit | ScanDatabaseHit })[] = [];
-  const seenColorIds = new Set<string>();
-  const lowerName = pickName.toLowerCase();
-  for (const c of catalogColors) {
-    if (c.archivedAt || c.brand.toLowerCase() !== lowerBrand || c.name.toLowerCase() !== lowerName)
-      continue;
-    seenColorIds.add(c.id);
-    pickOptions.push({
-      value: String(pickOptions.length),
-      label: c.colorName,
-      color: c.colorHex,
-      hit: {
-        colorId: c.id,
-        brandId: c.brandId,
-        brand: c.brand,
-        materialId: c.materialId,
-        material: c.material,
-        name: c.name,
-        colorName: c.colorName,
-        colorHex: c.colorHex,
-        grams: null,
-        refill: false,
-      },
-    });
-  }
-  const dbColorsOfName = dbColors.data && "colors" in dbColors.data ? dbColors.data.colors : [];
-  for (const hit of dbColorsOfName) {
-    if (hit.colorId) {
-      if (seenColorIds.has(hit.colorId)) continue;
-      seenColorIds.add(hit.colorId);
-      pickOptions.push({
-        value: String(pickOptions.length),
-        label: hit.colorName,
-        color: hit.colorHex,
-        hit: {
-          colorId: hit.colorId,
-          brandId: hit.brandId,
-          brand: hit.brand,
-          materialId: hit.materialId ?? "",
-          material: hit.material,
-          name: hit.name,
-          colorName: hit.colorName,
-          colorHex: hit.colorHex,
-          grams: hit.grams,
-          refill: hit.refill,
-        },
-      });
-    } else {
-      pickOptions.push({
-        value: String(pickOptions.length),
-        label: hit.colorName,
-        color: hit.colorHex,
-        hit,
-      });
-    }
-  }
-
   /** A line joins the list; the same source again asks to add one more spool. */
   const addLine = (line: ScanLine) => {
     const same = lines.find((l) => sameSource(l.source, line.source));
@@ -238,38 +118,29 @@ export function ScanPage() {
     else setLines((ls) => [...ls, line]);
   };
 
-  /** The panel is done with: it closes and its picks reset. */
-  const closePanel = () => {
-    setPanel(null);
-    setCode("");
-    setBrand("");
-    setArticle("");
-    setArticleNote(undefined);
-    setPickName("");
-    setPickColor("");
-  };
-
-  /** Step 24's add path: the typed code, or one the camera or a photo read (Step 25). */
+  /**
+   * Step 5's add path: the typed code, or one the camera or a photo read (Step 25). While a window
+   * is open the camera's reads are ignored: one code, one window, one question.
+   */
   const add = async (raw?: string) => {
+    if (raw !== undefined && (newLine !== null || which !== null || again !== null)) return;
     const q = (raw ?? code).trim();
     if (!q || lookup.isPending) return;
     setError(undefined);
     const res = await lookup.mutateAsync({ code: q }).catch(() => undefined);
     if (!res) return; // the request itself failed; nothing is added
     if (res.parsed.kind === "invalid") return setError(t("filament:scan.invalid"));
-    const hits = [...res.catalog, ...res.database];
     const scanned: ScanCode = { kind: res.parsed.kind, code: res.parsed.code };
+    // A line already holds this code — a second box of the same spool: ask for one more, not for
+    // everything again.
+    const same = lines.find((l) => l.code?.kind === scanned.kind && l.code.code === scanned.code);
+    if (same) return setAgain(same);
+    const hits = [...res.catalog, ...res.database];
     if (!hits.length) {
-      // Nothing found: the panel identifies the code once (Step 24b).
-      setPanel(scanned);
-      setBrand("");
-      setArticle("");
-      setArticleNote(undefined);
-      setPickName("");
-      setPickColor("");
+      // Nothing found: the New spool window opens with the code (Step 5).
+      setNewLine(scanned);
       return;
     }
-    setPanel(null);
     if (hits.length > 1) return setWhich({ hits, code: scanned, picked: -1 });
     const hit = hits[0];
     if (!hit) return;
@@ -278,55 +149,18 @@ export function ScanPage() {
     if (raw === undefined) setCode("");
   };
 
-  /** The panel's Find: the brand's filament code, in the Catalog then the database. */
-  const onFind = async (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    const q = article.trim();
-    if (!panel || !brand || !q || lookup.isPending) return;
-    setArticleNote(undefined);
-    const res = await lookup.mutateAsync({ brand, article: q }).catch(() => undefined);
-    if (!res) return;
-    const hits = [...res.catalog, ...res.database];
-    if (!hits.length) return setArticleNote(t("filament:scan.noArticle"));
-    if (hits.length > 1) {
-      setWhich({ hits, code: panel, picked: -1 });
-      closePanel();
-      return;
-    }
-    const hit = hits[0];
-    if (!hit) return;
-    addLine(lineFor(hit, panel));
-    closePanel();
-  };
-
-  /** The panel's brand pick: the Catalog's brand when it has one, else the name alone. */
-  const brandId =
-    catalogBrands.find((b) => !b.archivedAt && b.name.toLowerCase() === brand.toLowerCase())?.id ??
-    null;
-
-  const onBrand = (v: string) => {
-    setBrand(v);
-    setArticleNote(undefined);
-    setPickName("");
-    setPickColor("");
-  };
-
-  /** The panel's pick: the color's line from the Catalog's color or the database's. */
-  const onPick = (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    const hit = pickOptions[Number(pickColor)]?.hit;
-    if (!panel || !hit) return;
-    addLine(lineFor(hit, panel));
-    closePanel();
-  };
-
   /**
-   * The by-hand form: with `catalog` manage a `manual` line that makes the color and takes the
-   * scanned code; without it a `none` line (Add without a color), whose code is not remembered.
+   * The window's Add: what the by-hand form made — with `catalog` manage a `manual` line that
+   * makes the color and takes the Barcode's code, without it a `none` line whose code is not
+   * remembered. The weight, price and date go on through `editLine`; the price and date only when
+   * they differ from the defaults'.
    */
-  const onHand = (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    const f = new FormData(e.currentTarget);
+  const onNewLine = (
+    f: FormData,
+    barcode: ScanCode | null,
+    pickedRows: { brand?: { id: string; name: string }; material?: { id: string; name: string } },
+  ) => {
+    if (!newLine) return;
     const materialId = text(f, "materialId");
     const fields = {
       materialId,
@@ -334,27 +168,66 @@ export function ScanPage() {
       colorName: text(f, "colorName"),
       colorHex: text(f, "colorHex"),
     };
-    if (!panel || !materialId || !fields.name || !fields.colorName) return;
-    const material = materials.find((m) => m.id === materialId)?.name ?? "";
-    const look: Look = { brand, brandId, material, ...fields };
+    if (!materialId || !fields.name || !fields.colorName) return;
+    const material = pickedRows.material?.name ?? "";
+    const brandId = text(f, "brandId") || null;
+    const brandName = pickedRows.brand?.name ?? "";
+    const look: Look = {
+      brand: brandName,
+      brandId,
+      material,
+      materialId: materialId || null,
+      name: fields.name,
+      colorName: fields.colorName,
+      colorHex: fields.colorHex,
+    };
     const base = { key: crypto.randomUUID(), quantity: 1, ...look, hit: look, grams: null };
+    const price = text(f, "price");
+    const purchased = text(f, "purchased");
     addLine(
-      manage
-        ? {
-            ...base,
-            source: {
-              kind: "manual",
-              manual: { ...(brandId ? { brandId } : { brandName: brand || undefined }), ...fields },
+      editLine(
+        manage
+          ? {
+              ...base,
+              source: {
+                kind: "manual",
+                manual: {
+                  ...(brandId ? { brandId } : { brandName: brandName || undefined }),
+                  ...fields,
+                },
+              },
+            }
+          : {
+              ...base,
+              source: { kind: "none" },
+              spool: { ...(brandId ? { brandId } : {}), ...fields },
             },
-            code: panel,
-          }
-        : {
-            ...base,
-            source: { kind: "none" },
-            spool: { ...(brandId ? { brandId } : {}), ...fields },
-          },
+        {
+          grams: num(text(f, "initialGrams")),
+          ...(price !== defaults.price ? { price } : {}),
+          ...(purchased !== defaults.purchased ? { purchased } : {}),
+          ...(manage && barcode ? { code: barcode } : {}),
+        },
+      ),
     );
-    closePanel();
+    setNewLine(null);
+    setCode("");
+  };
+
+  /** The window's find: a hit adds its line with the scanned code and closes the window. */
+  const onHit = (hit: ScanCatalogHit | ScanDatabaseHit) => {
+    if (!newLine) return;
+    addLine(lineFor(hit, newLine));
+    setNewLine(null);
+    setCode("");
+  };
+
+  /** Several colors have the code: the window closes and **Which one is it?** opens. */
+  const onMany = (hits: (ScanCatalogHit | ScanDatabaseHit)[]) => {
+    if (!newLine) return;
+    setWhich({ hits, code: newLine, picked: -1 });
+    setNewLine(null);
+    setCode("");
   };
 
   /**
@@ -636,131 +509,6 @@ export function ScanPage() {
           </p>
         )}
         {camera && <CameraScan onCode={add} onClose={() => setCamera(false)} />}
-        {panel && (
-          <Section title={t("filament:scan.notFoundTitle")}>
-            <div className="grid gap-4">
-              <p>
-                <Trans
-                  i18nKey="filament:scan.readCode"
-                  values={{ code: shownCode(panel.kind, panel.code) }}
-                  components={{ code: <span className="font-mono font-semibold" /> }}
-                />
-              </p>
-              <p className="text-muted">{t("filament:scan.readCodeHint")}</p>
-              <p className="text-muted">{t("filament:scan.notFoundBody")}</p>
-              {!hasDb && (
-                <div className="grid gap-2">
-                  <p className="text-muted">{t("filament:scan.noDatabase")}</p>
-                  {admin ? (
-                    <Link to="/settings/integrations" hash="ofd" className={textLink}>
-                      {t("filament:scan.addDatabase")}
-                    </Link>
-                  ) : (
-                    <p className="text-muted">{t("filament:scan.askAdmin")}</p>
-                  )}
-                </div>
-              )}
-              <FormField label={t("filament:scan.brand")}>
-                {(p) => <Combobox {...p} value={brand} onChange={onBrand} options={brandOptions} />}
-              </FormField>
-              <form className="grid gap-4" onSubmit={onFind}>
-                <FormField
-                  label={t("filament:scan.articleCode")}
-                  hint={t("filament:scan.articleHint")}
-                  note={articleNote}
-                >
-                  {(p) => (
-                    <div className="flex gap-2">
-                      <input
-                        {...p}
-                        value={article}
-                        onChange={(e) => setArticle(e.target.value)}
-                        className={inputClass}
-                        autoComplete="off"
-                      />
-                      <Button
-                        type="submit"
-                        busy={lookup.isPending}
-                        disabled={!brand || !article.trim()}
-                        className="shrink-0"
-                      >
-                        {t("filament:scan.find")}
-                      </Button>
-                    </div>
-                  )}
-                </FormField>
-              </form>
-              <form className="grid gap-4" onSubmit={onPick}>
-                <p className="font-medium">{t("filament:scan.pickColor")}</p>
-                <FormField label={t("filament:scan.name")}>
-                  {(p) => (
-                    <Combobox
-                      {...p}
-                      value={pickName}
-                      onChange={(v) => {
-                        setPickName(v);
-                        setPickColor("");
-                      }}
-                      options={nameOptions}
-                    />
-                  )}
-                </FormField>
-                <FormField label={t("filament:scan.color")}>
-                  {(p) => (
-                    <Combobox
-                      {...p}
-                      value={pickColor}
-                      onChange={setPickColor}
-                      options={pickOptions}
-                    />
-                  )}
-                </FormField>
-                <Button type="submit" disabled={!pickColor} className="w-fit">
-                  {t("filament:scan.add")}
-                </Button>
-              </form>
-              <form className="grid gap-4" onSubmit={onHand}>
-                {manage ? (
-                  <p className="font-medium">{t("filament:scan.byHand")}</p>
-                ) : (
-                  <p className="text-muted">{t("filament:scan.noRight")}</p>
-                )}
-                <CatalogSelect
-                  kind="filament-materials"
-                  name="materialId"
-                  label={t("filament:spools.material")}
-                  addLabel={t("filament:catalog.materials.add")}
-                  required
-                />
-                <FormField label={t("filament:spools.filamentName")}>
-                  {(p) => <input {...p} name="name" required className={inputClass} />}
-                </FormField>
-                <FormField label={t("filament:spools.colorName")}>
-                  {(p) => <input {...p} name="colorName" required className={inputClass} />}
-                </FormField>
-                <FormField label={t("filament:spools.color")}>
-                  {(p) => (
-                    <input
-                      {...p}
-                      name="colorHex"
-                      type="color"
-                      defaultValue="#808080"
-                      className={inputClass}
-                    />
-                  )}
-                </FormField>
-                <Button type="submit" className="w-fit">
-                  {manage ? t("filament:scan.add") : t("filament:scan.withoutColor")}
-                </Button>
-              </form>
-              <p className="text-muted">
-                <Link to="/catalog/filament" hash="filament-colors" className={textLink}>
-                  {t("filament:scan.taughtCodes")}
-                </Link>
-              </p>
-            </div>
-          </Section>
-        )}
         {lines.length ? (
           <DataTable
             label={t("filament:scan.title")}
@@ -834,6 +582,20 @@ export function ScanPage() {
         }}
         onCancel={() => setClearing(false)}
       />
+      {newLine && (
+        <NewLineDialog
+          open
+          code={newLine}
+          defaults={defaults}
+          manage={manage}
+          hasDb={hasDb}
+          admin={admin}
+          onAdd={onNewLine}
+          onHit={onHit}
+          onMany={onMany}
+          onCancel={() => setNewLine(null)}
+        />
+      )}
       <FormDialog
         open={which !== null}
         title={t("filament:scan.which")}

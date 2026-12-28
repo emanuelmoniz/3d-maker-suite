@@ -13,6 +13,7 @@ export function FormDialog({
   submitLabel,
   submitDisabled,
   wide,
+  before,
   onSubmit,
   onCancel,
   children,
@@ -29,6 +30,8 @@ export function FormDialog({
   submitDisabled?: boolean;
   /** Room for an editor beside its preview. */
   wide?: boolean;
+  /** Content above the form: its own forms can't sit inside this one's. */
+  before?: ReactNode;
   onSubmit: (f: FormData) => void;
   onCancel: () => void;
   children: ReactNode;
@@ -36,6 +39,7 @@ export function FormDialog({
   const { t } = useTranslation();
   return (
     <AddDialog open={open} title={title} hint={hint} wide={wide} onClose={onCancel}>
+      {before && <div className="mb-4">{before}</div>}
       <form
         onSubmit={(e) => {
           e.preventDefault();
