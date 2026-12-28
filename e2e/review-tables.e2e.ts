@@ -102,7 +102,7 @@ test("print review: prints can be imported with no project (calibration prints)"
     secrets: { token: "t" },
   });
   await app.api("PATCH", `/api/integrations/${id}`, {
-    policies: [{ type: "prints", mode: "auto", frequency: "1h" }],
+    policies: [{ type: "prints", mode: "manual" }], // auto: the scheduler's tick, each minute, can import them first
   });
   await app.api("POST", `/api/integrations/${id}/sync`, { type: "printers" });
   await seedProject(app.api);
