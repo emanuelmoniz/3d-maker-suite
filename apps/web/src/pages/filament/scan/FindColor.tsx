@@ -15,16 +15,19 @@ import { databaseColors, lookupCode } from "../../../lib/scan.ts";
  * The New spool window's find part (Step 5): a closed fold above its fields holding the old panel's
  * brand, filament code and color pick. Its queries run only while the window is open (the fold
  * mounts with it). A hit calls `onHit` — the page adds its line with the scanned code and closes
- * the window; several open the page's **Which one is it?** through `onMany`.
+ * the window; several open the page's **Which one is it?** through `onMany`. `byHand`: the window
+ * opened without a code, so finding the color is what it is for, and the fold starts open.
  */
 export function FindColor({
   hasDb,
   admin,
+  byHand,
   onHit,
   onMany,
 }: {
   hasDb: boolean;
   admin: boolean;
+  byHand: boolean;
   onHit: (hit: ScanCatalogHit | ScanDatabaseHit) => void;
   onMany: (hits: (ScanCatalogHit | ScanDatabaseHit)[]) => void;
 }) {
@@ -171,7 +174,11 @@ export function FindColor({
   };
 
   return (
-    <Collapsible as="h3" title={t("filament:scan.findInstead")}>
+    <Collapsible
+      as="h3"
+      title={byHand ? t("filament:scan.findColor") : t("filament:scan.findInstead")}
+      defaultOpen={byHand}
+    >
       <div className="grid gap-4">
         {!hasDb && (
           <div className="grid gap-2">

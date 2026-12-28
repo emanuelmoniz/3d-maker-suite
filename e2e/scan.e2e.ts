@@ -460,6 +460,43 @@ test("scan: an unknown code opens the New spool window with its barcode", async 
   await expect(page.getByRole("row").filter({ hasText: "Teal" })).toHaveCount(1);
 });
 
+// Search with nothing typed opens the New spool window to find the color by hand: the fold is open,
+// with no code in Barcode, and the line it adds has none.
+test("scan: Search with no barcode opens the window to find the color by its filament code", async ({
+  page,
+  app,
+}) => {
+  const stub = await ofdStub();
+  try {
+    const { id } = await app.api<{ id: string }>("POST", "/api/integrations", {
+      adapterId: "ofd",
+      config: { host: stub.host },
+    });
+    await app.api("POST", `/api/catalog/filament-databases/${id}/refresh`);
+    await scan(page, "");
+    const dialog = page.getByRole("dialog");
+    await expect(dialog).toContainText("New spool");
+    await expect(dialog.getByLabel("Barcode", { exact: true })).toHaveValue("");
+    await expect(dialog.getByText("Nothing has this code yet.")).toHaveCount(0);
+    const find = page.getByRole("region", { name: "Find the color", exact: true });
+    const article = find.getByLabel("Filament code", { exact: true });
+    await expect(article).toBeVisible();
+    // The database is on, though no lookup has said so yet.
+    await expect(find.getByText("Add the Open Filament Database")).toHaveCount(0);
+    await pick(find.getByRole("combobox", { name: "Brand" }), "Bambu Lab");
+    await article.fill("11204");
+    await find.getByRole("button", { name: "Find", exact: true }).click();
+    await expect(page.getByRole("row").filter({ hasText: "Plum" })).toHaveCount(1);
+    await expect(dialog).toHaveCount(0);
+    const saved = page.waitForRequest((r) => r.url().endsWith("/api/filament/spools/batch"));
+    await page.getByRole("button", { name: "Save 1 spool" }).click();
+    expect((await saved).postDataJSON().lines[0].code).toBeUndefined();
+    await expect(page).toHaveURL(/\/filament(\?.*)?$/);
+  } finally {
+    await stub.close();
+  }
+});
+
 // Suggest to the database (Step 26b): a code the copy lacks offers the action; the dialog shows the
 // public notice and the details, the editor page's link, and pressing it marks the code suggested.
 test("scan: suggest to the database opens its editor page and marks the code", async ({

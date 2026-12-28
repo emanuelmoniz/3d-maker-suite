@@ -131,7 +131,7 @@ const fromCatalog = (hit: ScanCatalogHit): ScanLine => ({
   grams: hit.grams,
 });
 
-const fromDatabase = (hit: ScanDatabaseHit, code: ScanCode): ScanLine => ({
+const fromDatabase = (hit: ScanDatabaseHit, code?: ScanCode): ScanLine => ({
   key: crypto.randomUUID(),
   source: {
     kind: "database",
@@ -149,7 +149,7 @@ const fromDatabase = (hit: ScanDatabaseHit, code: ScanCode): ScanLine => ({
 });
 
 /** A line from a lookup's hit: the Catalog's color, or the database's with the code to add. */
-export const lineFor = (hit: ScanCatalogHit | ScanDatabaseHit, code: ScanCode): ScanLine =>
+export const lineFor = (hit: ScanCatalogHit | ScanDatabaseHit, code?: ScanCode): ScanLine =>
   "integrationId" in hit ? fromDatabase(hit, code) : { ...fromCatalog(hit), code };
 
 const cents = (v: string) => Math.round(Number(v) * 100);

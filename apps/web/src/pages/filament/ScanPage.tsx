@@ -78,13 +78,14 @@ export function ScanPage() {
     material?: { id: string; name: string };
   }>({});
   const [defaults, setDefaults] = useState<ScanDefaults>(readDefaults);
-  // Step 5: a code the lookup found nowhere opens the New spool window with it.
-  const [newLine, setNewLine] = useState<ScanCode | null>(null);
+  // Step 5: a code the lookup found nowhere opens the New spool window with it; Search with an
+  // empty field opens it with no code.
+  const [newLine, setNewLine] = useState<{ code?: ScanCode } | null>(null);
   const [camera, setCamera] = useState(false);
   const cameraOk = canUseCamera();
   const [which, setWhich] = useState<{
     hits: (ScanCatalogHit | ScanDatabaseHit)[];
-    code: ScanCode;
+    code?: ScanCode;
     picked: number;
   } | null>(null);
   const capable = useCapable("spools").length > 0;
@@ -136,8 +137,13 @@ export function ScanPage() {
   const add = async (raw?: string) => {
     if (raw !== undefined && (newLine !== null || which !== null || again !== null)) return;
     const q = (raw ?? code).trim();
-    if (!q || lookup.isPending) return;
+    if (lookup.isPending) return;
     setError(undefined);
+    if (!q) {
+      // Nothing typed: the New spool window opens to find the color by hand.
+      if (raw === undefined) setNewLine({});
+      return;
+    }
     const res = await lookup.mutateAsync({ code: q }).catch(() => undefined);
     if (!res) return; // the request itself failed; nothing is added
     if (res.parsed.kind === "invalid") return setError(t("filament:scan.invalid"));
@@ -149,7 +155,7 @@ export function ScanPage() {
     const hits = [...res.catalog, ...res.database];
     if (!hits.length) {
       // Nothing found: the New spool window opens with the code (Step 5).
-      setNewLine(scanned);
+      setNewLine({ code: scanned });
       return;
     }
     if (hits.length > 1) return setWhich({ hits, code: scanned, picked: -1 });
@@ -228,7 +234,7 @@ export function ScanPage() {
   /** The window's find: a hit adds its line with the scanned code and closes the window. */
   const onHit = (hit: ScanCatalogHit | ScanDatabaseHit) => {
     if (!newLine) return;
-    addLine(lineFor(hit, newLine));
+    addLine(lineFor(hit, newLine.code));
     setNewLine(null);
     setCode("");
   };
@@ -236,7 +242,7 @@ export function ScanPage() {
   /** Several colors have the code: the window closes and **Which one is it?** opens. */
   const onMany = (hits: (ScanCatalogHit | ScanDatabaseHit)[]) => {
     if (!newLine) return;
-    setWhich({ hits, code: newLine, picked: -1 });
+    setWhich({ hits, code: newLine.code, picked: -1 });
     setNewLine(null);
     setCode("");
   };
@@ -642,10 +648,10 @@ export function ScanPage() {
       {newLine && (
         <NewLineDialog
           open
-          code={newLine}
+          code={newLine.code}
           defaults={defaults}
           manage={manage}
-          hasDb={hasDb}
+          hasDb={hasDb || databaseOn}
           admin={admin}
           onAdd={onNewLine}
           onHit={onHit}

@@ -13,7 +13,8 @@ const text = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
  * code in Barcode and the defaults' price and date, the note that filling the spool in once makes
  * the next scan find it, and the fold that finds the color instead above them. Its Add gives the
  * page the form and the Barcode's code (`null` when the field is empty); a wrong check digit shows
- * the message under the field and keeps the window open.
+ * the message under the field and keeps the window open. Without a code (Search with an empty
+ * field) the fold starts open, to find the color by hand.
  */
 export function NewLineDialog({
   open,
@@ -28,8 +29,8 @@ export function NewLineDialog({
   onCancel,
 }: {
   open: boolean;
-  /** The scanned code, in the Barcode field and on the line the Add makes. */
-  code: ScanCode;
+  /** The scanned code, in the Barcode field and on the line the Add makes; none for a find by hand. */
+  code?: ScanCode;
   defaults: ScanDefaults;
   manage: boolean;
   hasDb: boolean;
@@ -60,8 +61,10 @@ export function NewLineDialog({
       before={
         open ? (
           <div className="grid gap-4">
-            <p>{manage ? t("filament:scan.notFoundBody") : t("filament:scan.noRight")}</p>
-            <FindColor hasDb={hasDb} admin={admin} onHit={onHit} onMany={onMany} />
+            {!code && <p>{t("filament:scan.byHandBody")}</p>}
+            {!manage && <p>{t("filament:scan.noRight")}</p>}
+            {code && manage && <p>{t("filament:scan.notFoundBody")}</p>}
+            <FindColor hasDb={hasDb} admin={admin} byHand={!code} onHit={onHit} onMany={onMany} />
           </div>
         ) : undefined
       }
@@ -88,7 +91,7 @@ export function NewLineDialog({
           price={defaults.price}
           purchased={defaults.purchased}
           required
-          barcodeHint={t("filament:scan.readCodeHint")}
+          barcodeHint={code ? t("filament:scan.readCodeHint") : undefined}
           barcodeError={error}
           onPickBrand={(row) => {
             picked.current.brand = row ? { id: row.id, name: row.name } : undefined;
