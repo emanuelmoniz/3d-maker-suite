@@ -7,10 +7,11 @@ import type {
 import { docsUrl } from "@3d-maker-suite/core";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { ScanBarcode, Trash2 } from "lucide-react";
+import { Pencil, ScanBarcode, Send, Trash2 } from "lucide-react";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { Button } from "../../components/Button.tsx";
+import { Collapsible } from "../../components/Collapsible.tsx";
 import { ColorChip } from "../../components/ColorChip.tsx";
 import { Combobox, type ComboOption } from "../../components/Combobox.tsx";
 import { ConfirmDialog } from "../../components/ConfirmDialog.tsx";
@@ -91,6 +92,7 @@ type ScanLine = Look & {
 };
 
 const STORE = "scan-list";
+const DEFAULTS_STORE = "scan-defaults";
 const DEFAULT_GRAMS = 1000;
 const text = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 const num = (v: string, scale = 1) => (v ? Math.round(Number(v) * scale) : null);
@@ -103,6 +105,20 @@ const readStored = (): ScanLine[] => {
     return raw ? (JSON.parse(raw) as ScanLine[]) : [];
   } catch {
     return [];
+  }
+};
+
+/** The fields every spool of the list gets; they live in the browser the way the list does. */
+type ScanDefaults = { purchased: string; price: string; location: string };
+
+const EMPTY_DEFAULTS: ScanDefaults = { purchased: "", price: "", location: "" };
+
+const readDefaults = (): ScanDefaults => {
+  try {
+    const raw = sessionStorage.getItem(DEFAULTS_STORE);
+    return raw ? (JSON.parse(raw) as ScanDefaults) : EMPTY_DEFAULTS;
+  } catch {
+    return EMPTY_DEFAULTS;
   }
 };
 
@@ -212,9 +228,7 @@ export function ScanPage() {
   const [clearing, setClearing] = useState(false);
   // The brand and material names Edit picked, for the line's title.
   const picked = useRef<{ brand?: string; material?: string }>({});
-  const [purchasedAt, setPurchasedAt] = useState("");
-  const [price, setPrice] = useState("");
-  const [location, setLocation] = useState("");
+  const [defaults, setDefaults] = useState<ScanDefaults>(readDefaults);
   // Step 24b: a code the lookup found nowhere is identified here, once.
   const [panel, setPanel] = useState<ScanCode | null>(null);
   const [camera, setCamera] = useState(false);
@@ -267,6 +281,16 @@ export function ScanPage() {
       // Storage off: the list lives in the page only.
     }
   }, [lines]);
+
+  useEffect(() => {
+    try {
+      const empty = !defaults.purchased && !defaults.price && !defaults.location;
+      if (empty) sessionStorage.removeItem(DEFAULTS_STORE);
+      else sessionStorage.setItem(DEFAULTS_STORE, JSON.stringify(defaults));
+    } catch {
+      // Storage off: the fields live in the page only.
+    }
+  }, [defaults]);
 
   /** The panel's Brand: the Catalog's brands, the database's merged by name, database-only marked. */
   const brandOptions: ComboOption[] = [];
@@ -504,14 +528,24 @@ export function ScanPage() {
     grams: l.grams,
   });
 
+  /** The line's name as the title column shows it and the row's action labels name it. */
+  const lineName = (l: ScanLine) =>
+    l.brand
+      ? t("filament:spools.filamentOption", {
+          brand: l.brand,
+          name: l.name,
+          color: l.colorName,
+        })
+      : t("filament:spools.filamentOptionNoBrand", { name: l.name, color: l.colorName });
+
   const total = lines.reduce((n, l) => n + l.quantity, 0);
   const onSave = () => {
     if (!lines.length) return;
     save.mutate(
       {
-        purchasedAt: purchasedAt ? dateInputToIso(purchasedAt) : undefined,
-        pricePaid: num(price, 100) ?? undefined,
-        location: location || undefined,
+        purchasedAt: defaults.purchased ? dateInputToIso(defaults.purchased) : undefined,
+        pricePaid: num(defaults.price, 100) ?? undefined,
+        location: defaults.location || undefined,
         lines: lines.map(toBatchLine),
       },
       {
@@ -521,6 +555,7 @@ export function ScanPage() {
             // replaces the location, which would drop a router state.
             sessionStorage.setItem("scan-saved", String(total));
             sessionStorage.removeItem(STORE);
+            sessionStorage.removeItem(DEFAULTS_STORE);
           } catch {
             // Storage off: nothing to clear.
           }
@@ -538,13 +573,7 @@ export function ScanPage() {
       cell: (l) => (
         <span className="flex items-center gap-2">
           <ColorChip hex={l.colorHex} name={l.colorName} />
-          {l.brand
-            ? t("filament:spools.filamentOption", {
-                brand: l.brand,
-                name: l.name,
-                color: l.colorName,
-              })
-            : t("filament:spools.filamentOptionNoBrand", { name: l.name, color: l.colorName })}
+          {lineName(l)}
         </span>
       ),
       sortValue: (l) => `${l.brand} ${l.name} ${l.colorName}`.toLowerCase(),
@@ -591,22 +620,25 @@ export function ScanPage() {
     {
       id: "actions",
       header: t("common:table.actions"),
-      rowActions: "row",
+      rowActions: "corner",
       cell: (l) => (
-        <span className="flex gap-2">
-          <Button
+        <span className="flex items-center justify-end gap-1">
+          <IconButton
+            label={t("filament:scan.editNamed", { name: lineName(l) })}
             onClick={() => {
               picked.current = {};
               setEditing(l);
             }}
           >
-            {t("filament:scan.edit")}
-          </Button>
+            <Pencil className="size-4" aria-hidden />
+          </IconButton>
           {canSuggest(l) && (
-            <Button onClick={() => setSuggesting(l)}>{t("filament:suggest.action")}</Button>
+            <IconButton label={t("filament:suggest.action")} onClick={() => setSuggesting(l)}>
+              <Send className="size-4" aria-hidden />
+            </IconButton>
           )}
           <IconButton
-            label={t("filament:scan.remove")}
+            label={t("filament:scan.removeNamed", { name: lineName(l) })}
             onClick={() => setLines((ls) => ls.filter((x) => x.key !== l.key))}
           >
             <Trash2 className="size-4 text-bad" aria-hidden />
@@ -629,6 +661,42 @@ export function ScanPage() {
         }
       />
       <div className="grid gap-6">
+        <Collapsible title={t("filament:scan.defaults")} hint={t("filament:scan.defaultsHint")}>
+          <div className="grid gap-4 sm:grid-cols-3">
+            <FormField label={t("filament:spools.purchasedAt")}>
+              {(p) => (
+                <DateInput
+                  {...p}
+                  value={defaults.purchased}
+                  onChange={(v) => setDefaults((d) => ({ ...d, purchased: v }))}
+                />
+              )}
+            </FormField>
+            <FormField label={t("filament:scan.pricePerSpool")}>
+              {(p) => (
+                <input
+                  {...p}
+                  type="number"
+                  min={0}
+                  step={0.01}
+                  value={defaults.price}
+                  onChange={(e) => setDefaults((d) => ({ ...d, price: e.target.value }))}
+                  className={inputClass}
+                />
+              )}
+            </FormField>
+            <FormField label={t("filament:spools.locationLabel")}>
+              {(p) => (
+                <input
+                  {...p}
+                  value={defaults.location}
+                  onChange={(e) => setDefaults((d) => ({ ...d, location: e.target.value }))}
+                  className={inputClass}
+                />
+              )}
+            </FormField>
+          </div>
+        </Collapsible>
         <form
           className="grid gap-4 sm:max-w-md"
           onSubmit={(e) => {
@@ -836,36 +904,6 @@ export function ScanPage() {
             />
           </p>
         )}
-        <Section title={t("filament:scan.forAll")}>
-          <div className="grid gap-4 sm:grid-cols-3">
-            <FormField label={t("filament:spools.purchasedAt")}>
-              {(p) => <DateInput {...p} value={purchasedAt} onChange={setPurchasedAt} />}
-            </FormField>
-            <FormField label={t("filament:scan.pricePerSpool")}>
-              {(p) => (
-                <input
-                  {...p}
-                  type="number"
-                  min={0}
-                  step={0.01}
-                  value={price}
-                  onChange={(e) => setPrice(e.target.value)}
-                  className={inputClass}
-                />
-              )}
-            </FormField>
-            <FormField label={t("filament:spools.locationLabel")}>
-              {(p) => (
-                <input
-                  {...p}
-                  value={location}
-                  onChange={(e) => setLocation(e.target.value)}
-                  className={inputClass}
-                />
-              )}
-            </FormField>
-          </div>
-        </Section>
         <SaveBar
           dirty={lines.length > 0}
           busy={save.isPending}
@@ -904,6 +942,7 @@ export function ScanPage() {
         description=""
         onConfirm={() => {
           setLines([]);
+          setDefaults(EMPTY_DEFAULTS);
           setClearing(false);
         }}
         onCancel={() => setClearing(false)}

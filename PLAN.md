@@ -16,7 +16,7 @@ Only the plan in progress lives here. Earlier plans: 6.8.0 is in `git show bad0d
 | 5 | Bulk add: an unknown code opens a new spool window with the barcode filled in | todo | Qwen | xhigh | Sonnet | High | Opus | High |
 | 4b | Bulk add: price and purchased date on each line, and in Edit with the barcode | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 4 | Bulk add: a line's rules in one tested file (own price and date, barcode, editing) | todo | Qwen | xhigh | Sonnet | High | Opus | High |
-| 3 | Bulk add: "Default fields for bulk add" first and folded, and icons for a line's actions | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 3 | Bulk add: "Default fields for bulk add" first and folded, and icons for a line's actions | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 2 | "Scan codes" is now "Bulk add spools": the button, the page and the guide | ✅ verified | Qwen | low | Haiku | Low | Sonnet | Medium |
 | 1 | Bulk add: each line can have its own price and purchased date (API) | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 
@@ -87,7 +87,7 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 - Round 1 · verified · clean · nothing (label-only change; no screen layout touched, screenshots are Step 7)
 
 ### Step 3 - Bulk add: "Default fields for bulk add" first and folded, and icons for a line's actions
-**Status:** todo
+**Status:** verified
 **Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
 **Needs:** Step 2
 **Read first:** `apps/web/src/pages/filament/ScanPage.tsx`, `readStored`, the `useEffect` that stores the list, `onSave`, the `actions` column, the `Section` with `filament:scan.forAll` and the Clear list `ConfirmDialog` · `apps/web/src/components/Collapsible.tsx` · `docs/design/patterns.md`, "Lists: `DataTable`", Row actions
@@ -102,9 +102,11 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 **Checks:** `pnpm check:changed --step 3 --e2e e2e/scan.e2e.ts`
 **Done when:** the page starts with a closed **Default fields for bulk add**; a line's row has only icon buttons, in the corner like the other lists; the defaults survive a reload
 **Commit:** `feat(filament): bulk add starts with its default fields, and a line's actions are icons`
-**Handoff:** -
+**Handoff:**
+-
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · clean · nothing (diff, checks and e2e re-run; screens not opened in a browser, covered by the e2e specs)
 
 ### Step 4 - Bulk add: a line's rules in one tested file (own price and date, barcode, editing)
 **Status:** todo

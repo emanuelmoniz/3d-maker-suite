@@ -59,7 +59,9 @@ test("scan: codes add lines, the same code again asks, and the list saves at onc
   await expect(dialog).toContainText("This code is already in the list. Add one more spool?");
   await dialog.getByRole("button", { name: "Confirm" }).click();
   await expect(row.getByRole("spinbutton")).toHaveValue("2");
-  // The shared fields, then one save: back on Filament with the toast and the spools.
+  // The default fields (open first, it starts closed), then one save: back on Filament with the
+  // toast and the spools.
+  await page.getByRole("button", { name: "Default fields for bulk add" }).click();
   await page.getByLabel("Location", { exact: true }).fill("Shelf A");
   await page.getByRole("button", { name: "Save 2 spools" }).click();
   await expect(page).toHaveURL(/\/filament(\?.*)?$/);
@@ -81,7 +83,7 @@ test("scan: Edit corrects a line, and a second Edit keeps the change", async ({ 
   await scan(page, "6977252427500");
   const row = page.getByRole("row").filter({ hasText: "PLA Basic" });
   const dialog = page.getByRole("dialog");
-  await row.getByRole("button", { name: "Edit" }).click();
+  await row.getByRole("button", { name: "Edit Acme · PLA Basic · Plum" }).click();
   await dialog.getByLabel("Color name", { exact: true }).fill("Deep purple");
   await dialog.getByLabel("Initial weight (g)", { exact: true }).fill("750");
   await dialog.getByLabel("Save to the Catalog too").uncheck();
@@ -89,7 +91,7 @@ test("scan: Edit corrects a line, and a second Edit keeps the change", async ({ 
   await expect(row).toContainText("Acme · PLA Basic · Deep purple");
   await expect(row).toContainText("750 g");
   // A second Edit opens on the change; saving it untouched keeps it.
-  await row.getByRole("button", { name: "Edit" }).click();
+  await row.getByRole("button", { name: "Edit Acme · PLA Basic · Deep purple" }).click();
   await expect(dialog.getByLabel("Color name", { exact: true })).toHaveValue("Deep purple");
   await dialog.getByRole("button", { name: "Save", exact: true }).click();
   await page.getByRole("button", { name: "Save 1 spool" }).click();
@@ -441,6 +443,42 @@ test("scan: the list survives a reload", async ({ page, app }) => {
   await expect(page.getByRole("spinbutton").first()).toBeVisible();
   await page.reload();
   await expect(page.getByRole("row").filter({ hasText: "Plum" })).toHaveCount(1);
+});
+
+// The default fields: the first card of the page, closed; what's typed survives a reload, and
+// Clear list empties them with the list.
+test("scan: the default fields come first, survive a reload and go with Clear list", async ({
+  page,
+  app,
+}) => {
+  await seedColor(app.api);
+  await scan(page, "6977252427500");
+  const fold = page.getByRole("button", { name: "Default fields for bulk add" });
+  // The first card: above the Code form.
+  const foldBox = await fold.boundingBox();
+  const codeBox = await page.getByLabel("Code", { exact: true }).boundingBox();
+  expect(foldBox !== null && codeBox !== null && foldBox.y < codeBox.y).toBe(true);
+  // Closed at first: its fields are not shown.
+  await expect(page.getByLabel("Location", { exact: true })).toBeHidden();
+  await fold.click();
+  await page.getByLabel("Location", { exact: true }).fill("Shelf A");
+  await page.reload();
+  await fold.click();
+  await expect(page.getByLabel("Location", { exact: true })).toHaveValue("Shelf A");
+  await page.getByRole("button", { name: "Clear list" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("button", { name: "Confirm" }).click();
+  await expect(page.getByRole("row")).toHaveCount(0);
+  await expect(page.getByLabel("Location", { exact: true })).toHaveValue("");
+});
+
+// The row's trash icon drops the line at once, without a question.
+test("scan: the Remove icon drops the line", async ({ page, app }) => {
+  await seedColor(app.api);
+  await scan(page, "6977252427500");
+  const row = page.getByRole("row").filter({ hasText: "Plum" });
+  await row.getByRole("button", { name: "Remove Acme · PLA Basic · Plum" }).click();
+  await expect(page.getByRole("row")).toHaveCount(0);
 });
 
 // At 390 px the page does not scroll sideways.
