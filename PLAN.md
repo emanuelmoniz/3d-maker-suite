@@ -14,7 +14,7 @@ Only the plan in progress lives here. Earlier plans: 6.8.0 is in `git show bad0d
 | 7 | Closing: the bulk add page (Steps 1 to 6), the sideways test and new screenshots | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 6 | Bulk add: tick lines, then delete or edit them together | todo | Qwen | high | Sonnet | Medium | Opus | High |
 | 5 | Bulk add: an unknown code opens a new spool window with the barcode filled in | todo | Qwen | xhigh | Sonnet | High | Opus | High |
-| 4b | Bulk add: price and purchased date on each line, and in Edit with the barcode | todo | Qwen | high | Sonnet | Medium | Sonnet | Medium |
+| 4b | Bulk add: price and purchased date on each line, and in Edit with the barcode | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 4 | Bulk add: a line's rules in one tested file (own price and date, barcode, editing) | ✅ verified | Qwen | xhigh | Sonnet | High | Opus | High |
 | 3 | Bulk add: "Default fields for bulk add" first and folded, and icons for a line's actions | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 2 | "Scan codes" is now "Bulk add spools": the button, the page and the guide | ✅ verified | Qwen | low | Haiku | Low | Sonnet | Medium |
@@ -138,7 +138,7 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 - Round 1 · verified · small fixes · `editLine` dropped a line's `initialGrams` when `grams` was absent, now keeps it; tests for every source's color and brand change, a weight kept, and a database brand not in the Catalog; no screen changed (refactor), e2e covers the page
 
 ### Step 4b - Bulk add: price and purchased date on each line, and in Edit with the barcode
-**Status:** todo
+**Status:** verified
 **Local builder:** Qwen · high · **Claude builder:** Sonnet · Medium · **Verifier:** Sonnet · Medium
 **Needs:** Step 4
 **Read first:** `apps/web/src/pages/filament/scan/lines.ts` (Step 4) · `apps/web/src/pages/filament/ScanPage.tsx`, the `quantity` column and the Edit `FormDialog` · `apps/web/src/pages/filament/CatalogSelect.tsx` · `apps/web/src/components/DateInput.tsx`, its props
@@ -155,9 +155,11 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 **Checks:** `pnpm check:changed --step 4b --e2e e2e/scan.e2e.ts`
 **Done when:** each line has its price and purchased date, filled from the defaults and changeable in the list and in Edit; Edit has the barcode; the spools are saved with each line's own values
 **Commit:** `feat(filament): a price, a purchased date and the barcode on each bulk add line`
-**Handoff:** -
+**Handoff:**
+-
 **Fix list:** -
-**Verify log:** -
+**Verify log:**
+- Round 1 · verified · clean · nothing (screens not opened in a browser; e2e covers the 390 px no-sideways scroll)
 
 ### Step 5 - Bulk add: an unknown code opens a new spool window with the barcode filled in
 **Status:** todo

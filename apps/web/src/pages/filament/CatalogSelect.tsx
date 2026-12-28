@@ -23,6 +23,8 @@ export function CatalogSelect<K extends Kind>(props: {
   addLabel: string;
   required?: boolean;
   defaultValue?: string | null;
+  /** A hint under the label, drawn by the field. */
+  hint?: string;
   /** Called with the picked (or just added) row, or undefined for "none". */
   onPick?: (row: Row | undefined) => void;
 }) {
@@ -40,7 +42,7 @@ export function CatalogSelect<K extends Kind>(props: {
 
   return (
     <>
-      <FormField label={props.label}>
+      <FormField label={props.label} hint={props.hint}>
         {(p) => {
           const picker = (
             <Combobox

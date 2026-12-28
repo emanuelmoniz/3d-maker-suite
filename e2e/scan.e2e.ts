@@ -58,7 +58,7 @@ test("scan: codes add lines, the same code again asks, and the list saves at onc
   const dialog = page.getByRole("dialog");
   await expect(dialog).toContainText("This code is already in the list. Add one more spool?");
   await dialog.getByRole("button", { name: "Confirm" }).click();
-  await expect(row.getByRole("spinbutton")).toHaveValue("2");
+  await expect(row.getByLabel("Quantity", { exact: true })).toHaveValue("2");
   // The default fields (open first, it starts closed), then one save: back on Filament with the
   // toast and the spools.
   await page.getByRole("button", { name: "Default fields for bulk add" }).click();
@@ -105,6 +105,156 @@ test("scan: Edit corrects a line, and a second Edit keeps the change", async ({ 
   // Save to the Catalog too was off: the Catalog's color keeps its name.
   const saved = await app.api<{ colorName: string }>("GET", `/api/filament-colors/${color.id}`);
   expect(saved.colorName).toBe("Plum");
+});
+
+/** A second Catalog color of the same name, with its own barcode. */
+const seedSecondColor = async (api: Api, nameId: string) => {
+  const color = await api<{ id: string }>("POST", "/api/filament-colors", {
+    nameId,
+    colorName: "Mint",
+    colorHex: "#9be2b5",
+  });
+  await api("POST", "/api/filament-codes", {
+    colorId: color.id,
+    kind: "gtin",
+    code: "6977252427517",
+  });
+  return color;
+};
+
+// The line's price: every line shows the default's, its own typed price wins over a changed
+// default, and the save keeps each line's own value in cents.
+test("scan: a line's price follows the default until it is changed on the line", async ({
+  page,
+  app,
+}) => {
+  const { brandId, materialId } = await seedFilament(app.api);
+  const name = await app.api<{ id: string }>("POST", "/api/filament-names", {
+    brandId,
+    materialId,
+    name: "PLA Basic",
+  });
+  await app.api("POST", "/api/filament-codes", {
+    colorId: (
+      await app.api<{ id: string }>("POST", "/api/filament-colors", {
+        nameId: name.id,
+        colorName: "Plum",
+        colorHex: "#950051",
+      })
+    ).id,
+    kind: "gtin",
+    code: "6977252427500",
+  });
+  await seedSecondColor(app.api, name.id);
+  await scan(page, "6977252427500");
+  const row = page.getByRole("row").filter({ hasText: "Plum" });
+  await expect(row.getByLabel("Price", { exact: true })).toHaveValue("");
+  // The default price shows on the line.
+  await page.getByRole("button", { name: "Default fields for bulk add" }).click();
+  await page.getByLabel("Price per spool", { exact: true }).fill("20");
+  await expect(row.getByLabel("Price", { exact: true })).toHaveValue("20");
+  // The line's own price, and a second line of another color.
+  await row.getByLabel("Price", { exact: true }).fill("18.50");
+  await scan(page, "6977252427517");
+  const second = page.getByRole("row").filter({ hasText: "Mint" });
+  await expect(second.getByLabel("Price", { exact: true })).toHaveValue("20");
+  // The default changes: the line that follows it shows the new one, its own stays. (The scan's
+  // navigation remounts the page, so the defaults card starts closed again.)
+  await page.getByRole("button", { name: "Default fields for bulk add" }).click();
+  await page.getByLabel("Price per spool", { exact: true }).fill("25");
+  await expect(row.getByLabel("Price", { exact: true })).toHaveValue("18.50");
+  await expect(second.getByLabel("Price", { exact: true })).toHaveValue("25");
+  await page.getByRole("button", { name: "Save 2 spools" }).click();
+  await expect(page).toHaveURL(/\/filament(\?.*)?$/);
+  const list = await app.api<{ items: { pricePaid: number | null }[] }>(
+    "GET",
+    "/api/filament/spools",
+  );
+  expect(list.items.map((s) => s.pricePaid).sort()).toEqual([1850, 2500]);
+});
+
+// Edit's new fields: the barcode and the purchased date go on the spool and the color.
+test("scan: Edit changes the barcode and the purchased date", async ({ page, app }) => {
+  const color = await seedColor(app.api);
+  await scan(page, "6977252427500");
+  const row = page.getByRole("row").filter({ hasText: "Plum" });
+  const dialog = page.getByRole("dialog");
+  await row.getByRole("button", { name: "Edit Acme · PLA Basic · Plum" }).click();
+  await dialog.getByLabel("Barcode", { exact: true }).fill("6977252427517");
+  await dialog.getByLabel("Purchased", { exact: true }).fill("2026/02/10");
+  await dialog.getByRole("button", { name: "Save", exact: true }).click();
+  await page.getByRole("button", { name: "Save 1 spool" }).click();
+  await expect(page).toHaveURL(/\/filament(\?.*)?$/);
+  const [spool] = (
+    await app.api<{ items: { colorId: string; purchasedAt: string | null }[] }>(
+      "GET",
+      "/api/filament/spools",
+    )
+  ).items;
+  expect(spool.purchasedAt).toBe("2026-02-10T12:00:00.000Z");
+  // After the save the color has the new barcode.
+  const codes = await app.api<{ kind: string; code: string }[]>(
+    "GET",
+    `/api/filament-codes?colorId=${color.id}`,
+  );
+  expect(codes.some((c) => c.kind === "gtin" && c.code === "06977252427517")).toBe(true);
+});
+
+// A barcode with a wrong check digit in Edit: the message under the field, the window stays open.
+test("scan: a wrong barcode in Edit keeps the window open with its message", async ({
+  page,
+  app,
+}) => {
+  await seedColor(app.api);
+  await scan(page, "6977252427500");
+  const row = page.getByRole("row").filter({ hasText: "Plum" });
+  const dialog = page.getByRole("dialog");
+  await row.getByRole("button", { name: "Edit Acme · PLA Basic · Plum" }).click();
+  await dialog.getByLabel("Barcode", { exact: true }).fill("6977252427501");
+  await dialog.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByText("This isn't a valid barcode: check the digits.")).toBeVisible();
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  await expect(dialog).toHaveCount(0);
+});
+
+// A database line of a brand the Catalog doesn't have: its picks open empty (Material's hint says
+// so), only its price is edited, and the save keeps the brand's name in its title.
+test("scan: a database line of a brand the Catalog lacks is edited and saved", async ({
+  page,
+  app,
+}) => {
+  const stub = await ofdStub();
+  try {
+    await app.api("POST", "/api/integrations", {
+      adapterId: "ofd",
+      config: { host: stub.host },
+    });
+    await scan(page, "6977252400022");
+    const which = page.getByRole("dialog");
+    await which.getByRole("radio").nth(1).check();
+    await which.getByRole("button", { name: "Add", exact: true }).click();
+    const row = page.getByRole("row").filter({ hasText: "Grey" });
+    await expect(row).toContainText("Bambu Lab · Basic · Grey");
+    await row.getByRole("button", { name: "Edit Bambu Lab · Basic · Grey" }).click();
+    const dialog = page.getByRole("dialog");
+    // The empty pick's hint (behind its (i) icon); Save is not blocked by it.
+    await dialog.getByRole("button", { name: "Hint" }).hover();
+    await expect(dialog.getByRole("tooltip")).toContainText(
+      "Leave it empty to add PLA to the Catalog on save.",
+    );
+    await dialog.getByLabel("Price paid", { exact: true }).fill("12");
+    await dialog.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(row).toContainText("Bambu Lab · Basic · Grey");
+    await page.getByRole("button", { name: "Save 1 spool" }).click();
+    await expect(page).toHaveURL(/\/filament(\?.*)?$/);
+    const [spool] = (
+      await app.api<{ items: { pricePaid: number | null }[] }>("GET", "/api/filament/spools")
+    ).items;
+    expect(spool.pricePaid).toBe(1200);
+  } finally {
+    await stub.close();
+  }
 });
 
 // A stub of the database's public files (Step 22d): the e2e servers never call the real API.

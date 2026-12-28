@@ -34,7 +34,9 @@ import { databaseColors, lookupCode, useDatabaseOn, useSaveBatch } from "../../l
 import { CatalogSelect } from "./CatalogSelect.tsx";
 import { SuggestDialog } from "./SuggestDialog.tsx";
 import { CameraScan, canUseCamera } from "./scan/CameraScan.tsx";
+import { LineFields } from "./scan/LineFields.tsx";
 import {
+  codeOf,
   DEFAULT_GRAMS,
   DEFAULTS_STORE,
   EMPTY_DEFAULTS,
@@ -48,6 +50,7 @@ import {
   type ScanLine,
   STORE,
   sameSource,
+  shownOf,
   toBatchLine,
 } from "./scan/lines.ts";
 import { PhotoScan } from "./scan/PhotoScan.tsx";
@@ -70,6 +73,7 @@ export function ScanPage() {
   const [hasDb, setHasDb] = useState(false);
   const [again, setAgain] = useState<ScanLine | null>(null);
   const [editing, setEditing] = useState<ScanLine | null>(null);
+  const [barcodeError, setBarcodeError] = useState<string>();
   const [suggesting, setSuggesting] = useState<ScanLine | null>(null);
   const [clearing, setClearing] = useState(false);
   // The brand and material Edit picked, for the change's keys.
@@ -467,6 +471,39 @@ export function ScanPage() {
       },
     },
     {
+      id: "price",
+      header: t("filament:spools.priceColumn"),
+      numeric: true,
+      cell: (l) => (
+        <input
+          type="number"
+          min={0}
+          step={0.01}
+          value={shownOf(l, defaults).price}
+          aria-label={t("filament:spools.priceColumn")}
+          onChange={(e) =>
+            setLines((ls) => ls.map((x) => (x.key === l.key ? { ...x, price: e.target.value } : x)))
+          }
+          className={`${inputClass} w-24`}
+        />
+      ),
+    },
+    {
+      id: "purchased",
+      header: t("filament:spools.purchasedAt"),
+      cell: (l) => (
+        <span className="block w-40">
+          <DateInput
+            value={shownOf(l, defaults).purchased}
+            aria-label={t("filament:spools.purchasedAt")}
+            onChange={(v) =>
+              setLines((ls) => ls.map((x) => (x.key === l.key ? { ...x, purchased: v } : x)))
+            }
+          />
+        </span>
+      ),
+    },
+    {
       id: "actions",
       header: t("common:table.actions"),
       rowActions: "corner",
@@ -476,6 +513,7 @@ export function ScanPage() {
             label={t("filament:scan.editNamed", { name: lineName(l) })}
             onClick={() => {
               picked.current = {};
+              setBarcodeError(undefined);
               setEditing(l);
             }}
           >
@@ -850,11 +888,23 @@ export function ScanPage() {
         onCancel={() => setEditing(null)}
         onSubmit={(f) => {
           if (!editing) return;
+          const code = codeOf(text(f, "barcode"), editing.code);
+          // A wrong check digit: the message under the field, the window stays open.
+          if (code === "invalid") {
+            setBarcodeError(t("filament:spools.barcodeInvalid"));
+            return;
+          }
+          setBarcodeError(undefined);
           const brandId = text(f, "brandId") || null;
           const brandName = picked.current.brand?.name ?? editing.brand;
           const materialId = text(f, "materialId") || editing.materialId;
           const materialName = picked.current.material?.name ?? editing.material;
-          // The brand and material keys go in only when the pick differs from the one the window opened with.
+          const shown = shownOf(editing, defaults);
+          const price = text(f, "price");
+          const purchased = text(f, "purchased");
+          // The brand and material keys go in only when the pick differs from the one the window
+          // opened with, and the price and date only when they differ from what the window opened
+          // with, so a line that follows the default goes on following it.
           const change = {
             ...(brandId !== editing.brandId || brandName !== editing.brand
               ? { brand: brandId ? { id: brandId, name: brandName } : null }
@@ -866,85 +916,44 @@ export function ScanPage() {
             colorName: text(f, "colorName"),
             colorHex: text(f, "colorHex"),
             grams: num(text(f, "initialGrams")),
-            ...(manage ? { saveToCatalog: f.has("saveToCatalog") } : {}),
+            ...(price !== shown.price ? { price } : {}),
+            ...(purchased !== shown.purchased ? { purchased } : {}),
+            ...(code === null ? { code: null } : code ? { code } : {}),
+            ...(manage && (editing.source.kind === "catalog" || editing.source.kind === "database")
+              ? { saveToCatalog: f.has("saveToCatalog") }
+              : {}),
           };
           setLines((ls) => ls.map((l) => (l.key === editing.key ? editLine(l, change) : l)));
           setEditing(null);
         }}
       >
         {editing && (
-          <div key={editing.key} className="grid gap-4">
-            <CatalogSelect
-              kind="filament-brands"
-              name="brandId"
-              label={t("filament:spools.brand")}
-              addLabel={t("filament:catalog.brands.add")}
-              defaultValue={editing.brandId}
-              onPick={(row) => {
-                picked.current.brand = row ? { id: row.id, name: row.name } : undefined;
-              }}
-            />
-            <CatalogSelect
-              kind="filament-materials"
-              name="materialId"
-              label={t("filament:spools.material")}
-              addLabel={t("filament:catalog.materials.add")}
-              required
-              defaultValue={editing.materialId}
-              onPick={(row) => {
-                picked.current.material = row ? { id: row.id, name: row.name } : undefined;
-              }}
-            />
-            <FormField label={t("filament:spools.filamentName")}>
-              {(p) => (
-                <input {...p} name="name" className={inputClass} defaultValue={editing.name} />
-              )}
-            </FormField>
-            <FormField label={t("filament:spools.color")}>
-              {(p) => (
-                <input
-                  {...p}
-                  name="colorHex"
-                  type="color"
-                  className={inputClass}
-                  defaultValue={editing.colorHex}
-                />
-              )}
-            </FormField>
-            <FormField label={t("filament:spools.colorName")}>
-              {(p) => (
-                <input
-                  {...p}
-                  name="colorName"
-                  className={inputClass}
-                  defaultValue={editing.colorName}
-                />
-              )}
-            </FormField>
-            <FormField label={t("filament:spools.initial")}>
-              {(p) => (
-                <input
-                  {...p}
-                  name="initialGrams"
-                  type="number"
-                  min={0}
-                  step={0.01}
-                  className={inputClass}
-                  defaultValue={editing.spool?.initialGrams ?? DEFAULT_GRAMS}
-                />
-              )}
-            </FormField>
-            {manage && (
-              <label className="flex items-center gap-2">
-                <input
-                  type="checkbox"
-                  name="saveToCatalog"
-                  defaultChecked={editing.saveToCatalog !== false}
-                />
-                {t("filament:scan.saveToCatalog")}
-              </label>
-            )}
-          </div>
+          <LineFields
+            key={editing.key}
+            brandId={editing.brandId}
+            materialId={editing.materialId}
+            material={editing.material}
+            name={editing.name}
+            colorHex={editing.colorHex}
+            colorName={editing.colorName}
+            code={editing.code}
+            initialGrams={editing.spool?.initialGrams ?? DEFAULT_GRAMS}
+            price={shownOf(editing, defaults).price}
+            purchased={shownOf(editing, defaults).purchased}
+            required={editing.source.kind === "manual"}
+            barcodeError={barcodeError}
+            saveToCatalog={
+              manage && (editing.source.kind === "catalog" || editing.source.kind === "database")
+                ? editing.saveToCatalog !== false
+                : undefined
+            }
+            onPickBrand={(row) => {
+              picked.current.brand = row ? { id: row.id, name: row.name } : undefined;
+            }}
+            onPickMaterial={(row) => {
+              picked.current.material = row ? { id: row.id, name: row.name } : undefined;
+            }}
+          />
         )}
       </FormDialog>
       <SuggestDialog
