@@ -10,7 +10,7 @@ Only the plan in progress lives here. Earlier plans: 6.8.0 is in `git show bad0d
 
 | Step | Title | Status | Local builder | Effort | Claude builder | Effort | Verifier | Effort |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Release 6.9.1 | Docs, push & stable release | todo | none | - | Haiku | Low | none | - |
+| Release 6.9.1 | Docs, push & stable release | ✅ verified | none | - | Haiku | Low | none | - |
 | 7 | Closing: the bulk add page (Steps 1 to 6), the sideways test and new screenshots | ✅ verified | Qwen | high | Sonnet | Medium | Sonnet | Medium |
 | 6 | Bulk add: tick lines, then delete or edit them together | ✅ verified | Qwen | high | Sonnet | Medium | Opus | High |
 | 5 | Bulk add: an unknown code opens a new spool window with the barcode filled in | ✅ verified | Qwen | xhigh | Sonnet | High | Opus | High |
@@ -238,7 +238,7 @@ Every step runs **plan → build → verify** (details in CLAUDE.md, "Workflow")
 - Round 1 · verified · clean · nothing (looked at the three new screenshots at 1280 px; the 390 px sweep and window tests pass)
 
 ### Release 6.9.1 - Docs, push & stable release
-**Status:** todo
+**Status:** verified
 **Local builder:** none · **Claude builder:** Haiku · Low · **Verifier:** none (the release checks are its verification)
 **Scope:** `/release stable 6.9.1`: CHANGELOG (everything since 6.9.0), version `6.9.1` in root, `apps/*` and `packages/*`, README Status line, docs naming the version, `pnpm filaments:update`, `pnpm version:check`, the full suite by the timeout rules. Commit on `dev`, fast-forward `main` to `dev`, push both, tag `v6.9.1` on `main`. Check the run, the release and the wiki.
 **Done when:** Steps 1 to 7 are `verified`; `main`, `dev` and the tag are pushed; the workflow is green; the release is the latest.

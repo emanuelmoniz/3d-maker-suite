@@ -2,6 +2,36 @@
 
 All notable changes are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [6.9.1] - 2026-12-28
+
+Stable release of 6.9.1. Lists everything since 6.9.0. It reworks the page that adds many spools at once. No migration runs on update, and updating keeps all data. Connectors update to the hub's version. This release publishes the wiki and the documentation site.
+
+### Added
+- **Price and purchased date per spool line** on the bulk add page; a line follows the default until you change it there
+- **Bulk edit and delete**: tick lines, then change any field of all of them at once, every field on "Don't change" at first, or delete them together
+- **An unknown code opens a New spool window** with its barcode filled in. Finding the color by its filament code, or picking it from the list, fills the window's fields, which you can change before you press Add
+- **Search with no barcode** opens the same window, to find the color by its brand and filament code
+- **Upload a photo** reads the barcode from a picture you already have, beside Take a photo
+
+### Changed
+- "Scan codes" is now **Bulk add spools**, the button and the page
+- "For all spools" is now **Default fields for bulk add**: first on the page, closed until you open it, and kept when the page reloads
+- The scan buttons come first and share a line with the barcode field on a desktop. Scan with camera is the main one, or Take a photo where the address isn't secure
+- The Code field is now "Enter barcode manually", and its button "Search"
+- Edit corrects a line's barcode, price and date too, and a line's actions are icons, as in every other list
+
+### Fixed
+- Editing a line added without the right to manage the Catalog no longer makes the save fail
+- Two spools filled in by hand with the same name and color but different brands are two lines
+- A line from the database whose brand or material isn't in the Catalog yet can be edited without losing them
+
+### Filament data
+Filament data: Open Filament Database 2026.12.27.
+
+### Not tested on real hardware
+- Scanning boxes with a phone's camera, live and from a photo, and Upload a photo on a phone (R17)
+- The items still open from earlier releases (R1 to R16, R18 and R19), as listed in `plans/real-world-tests.md`
+
 ## [6.9.0] - 2026-12-27
 
 Stable release of 6.9.0. Lists everything since 6.8.0. Back up before updating. Migrations 0184 to 0186 run on update: they add the AI connections and the publishing listings, and record where each tag in use can be used. Updating keeps all data. Connectors update to the hub's version. This release publishes the wiki and the documentation site.
