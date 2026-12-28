@@ -484,13 +484,49 @@ export function ScanPage() {
           </div>
         </Collapsible>
         {/* The page's main way in is the live camera; without a secure address, a photo. */}
-        <PhotoScan onCode={add} primary={!cameraOk}>
-          {cameraOk && !camera && (
-            <Button variant="primary" onClick={() => setCamera(true)}>
-              <ScanBarcode aria-hidden="true" className="size-4" />
-              {t("filament:scan.camera")}
-            </Button>
-          )}
+        <PhotoScan
+          onCode={add}
+          primary={!cameraOk}
+          before={
+            cameraOk &&
+            !camera && (
+              <Button variant="primary" onClick={() => setCamera(true)}>
+                <ScanBarcode aria-hidden="true" className="size-4" />
+                {t("filament:scan.camera")}
+              </Button>
+            )
+          }
+        >
+          {/* On the buttons' line on a desktop, else under them. */}
+          <form
+            className="sm:max-w-md xl:flex-1"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void add();
+            }}
+          >
+            <FormField
+              label={t("filament:scan.code")}
+              hint={t("filament:scan.codeHint")}
+              note={lookup.isPending && hasDb ? t("filament:scan.checking") : undefined}
+              error={error}
+            >
+              {(p) => (
+                <div className="flex gap-2">
+                  <input
+                    {...p}
+                    value={code}
+                    onChange={(e) => setCode(e.target.value)}
+                    className={inputClass}
+                    autoComplete="off"
+                  />
+                  <Button type="submit" busy={lookup.isPending} className="shrink-0">
+                    {t("filament:scan.search")}
+                  </Button>
+                </div>
+              )}
+            </FormField>
+          </form>
         </PhotoScan>
         {!cameraOk && (
           <p className="text-muted">
@@ -506,35 +542,6 @@ export function ScanPage() {
           </p>
         )}
         {camera && <CameraScan onCode={add} onClose={() => setCamera(false)} />}
-        <form
-          className="grid gap-4 sm:max-w-md"
-          onSubmit={(e) => {
-            e.preventDefault();
-            void add();
-          }}
-        >
-          <FormField
-            label={t("filament:scan.code")}
-            hint={t("filament:scan.codeHint")}
-            note={lookup.isPending && hasDb ? t("filament:scan.checking") : undefined}
-            error={error}
-          >
-            {(p) => (
-              <div className="flex gap-2">
-                <input
-                  {...p}
-                  value={code}
-                  onChange={(e) => setCode(e.target.value)}
-                  className={inputClass}
-                  autoComplete="off"
-                />
-                <Button type="submit" busy={lookup.isPending} className="shrink-0">
-                  {t("filament:scan.search")}
-                </Button>
-              </div>
-            )}
-          </FormField>
-        </form>
         {lines.length ? (
           <DataTable
             label={t("filament:scan.title")}

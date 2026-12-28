@@ -37,16 +37,19 @@ async function pixelsOf(file: File): Promise<{ image: ImageData; url: string } |
  * A photo of the barcode (Step 25, item 4), which works on plain HTTP too. **Take a photo** opens a
  * phone's camera app, **Upload a photo** picks a picture it already has. The photo is searched
  * whole, in bands and in its center; nothing found, the user drags a box around the barcode and
- * Decode reads just that box. `children` are buttons drawn before the two, in the same row.
+ * Decode reads just that box. `before` is a button drawn before the two and `children` what follows
+ * them on the line; the photo to mark shows under it all.
  */
 export function PhotoScan({
   onCode,
   primary,
+  before,
   children,
 }: {
   onCode: (text: string) => Promise<void>;
   /** **Take a photo** is the page's main button: there is no live camera. */
   primary?: boolean;
+  before?: ReactNode;
   children?: ReactNode;
 }) {
   const { t } = useTranslation();
@@ -118,23 +121,32 @@ export function PhotoScan({
 
   return (
     <>
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="grid gap-6 xl:flex xl:items-start xl:gap-4">
+        <div className="grid gap-1.5">
+          {/* As high as the field's label, so the buttons are level with the field itself. */}
+          <span aria-hidden="true" className="hidden font-medium xl:block">
+            &nbsp;
+          </span>
+          <div className="flex flex-wrap items-center gap-2">
+            {before}
+            <Button
+              variant={primary ? "primary" : "secondary"}
+              onClick={() => takeInput.current?.click()}
+              busy={busy && !photo}
+            >
+              <Camera aria-hidden="true" className="size-4" />
+              {t("filament:scan.takePhoto")}
+            </Button>
+            <Button onClick={() => uploadInput.current?.click()} busy={busy && !photo}>
+              <ImageUp aria-hidden="true" className="size-4" />
+              {t("filament:scan.uploadPhoto")}
+            </Button>
+            {/* `capture` is what sends a phone straight to its camera; a computer ignores it. */}
+            <input type="file" {...fileInput} ref={takeInput} capture="environment" />
+            <input type="file" {...fileInput} ref={uploadInput} />
+          </div>
+        </div>
         {children}
-        <Button
-          variant={primary ? "primary" : "secondary"}
-          onClick={() => takeInput.current?.click()}
-          busy={busy && !photo}
-        >
-          <Camera aria-hidden="true" className="size-4" />
-          {t("filament:scan.takePhoto")}
-        </Button>
-        <Button onClick={() => uploadInput.current?.click()} busy={busy && !photo}>
-          <ImageUp aria-hidden="true" className="size-4" />
-          {t("filament:scan.uploadPhoto")}
-        </Button>
-        {/* `capture` is what sends a phone straight to its camera; a computer ignores it. */}
-        <input type="file" {...fileInput} ref={takeInput} capture="environment" />
-        <input type="file" {...fileInput} ref={uploadInput} />
       </div>
       {photo && (
         <div className="grid w-full gap-3 sm:max-w-md">

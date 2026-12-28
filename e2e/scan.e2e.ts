@@ -852,13 +852,17 @@ test("scan: a photo of the barcode adds the line", async ({ page, app }) => {
   writeFileSync(file, Buffer.from(await (out.image as Blob).arrayBuffer()));
   await page.goto("/filament/spools/scan");
   await expect(page.getByRole("button", { name: "Upload a photo" })).toBeVisible();
-  // The three buttons sit in one row, above the field.
+  // The three buttons, the field and Search sit on one line on a desktop.
   const top = async (name: string) =>
     (await page.getByRole("button", { name, exact: true }).boundingBox())?.y;
   const row1 = await top("Scan with camera");
   expect(await top("Take a photo")).toBe(row1);
   expect(await top("Upload a photo")).toBe(row1);
-  expect(row1).toBeLessThan((await top("Search")) ?? 0);
+  expect(await top("Search")).toBe(row1);
+  // On a phone the field goes under the buttons.
+  await page.setViewportSize({ width: 390, height: 900 });
+  expect(await top("Search")).toBeGreaterThan((await top("Upload a photo")) ?? Infinity);
+  await page.setViewportSize({ width: 1280, height: 720 });
   // Each button opens its own file input; only Take a photo's asks a phone for its camera.
   const pick = async (name: string) => {
     const chooser = page.waitForEvent("filechooser");
